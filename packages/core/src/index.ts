@@ -4,6 +4,7 @@ export * from './stats';
 export * from './rules';
 export * from './bundle';
 export * from './crypto';
+export * from './security';
 export * from './i18n';
 export * from './config';
 export * from './synthetic';

@@ -49,7 +49,8 @@ export const IC: Record<string, string> = {
   crown: '<path d="M3 18h18l1-11-5 4-5-7-5 7-5-4z"/>', gift: '<rect x="4" y="9" width="16" height="11"/><path d="M12 9v11M4 13h16M12 9c-4 0-5-5-1-5 2 0 1 5 1 5zM12 9c4 0 5-5 1-5-2 0-1 5-1 5z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
 };
-export const icon = (k: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] ?? IC.star}</svg>`;
+/** Solo claves propias de IC: un identificador como «constructor» o «__proto__» (que puede venir de reglas propias) no llega al HTML. */
+export const icon = (k: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${Object.hasOwn(IC, k) ? IC[k] : IC.star}</svg>`;
 
 /** Emblemas de arquetipos (viewBox 64). */
 export const GL: Record<string, string> = {

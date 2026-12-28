@@ -1,4 +1,4 @@
-import { emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
+import { HOSTNAME, emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
 import { request, type Fetch } from './http';
 
 export interface GitLabOptions { host: string; token: string; fetch?: Fetch }
@@ -9,7 +9,10 @@ interface GlCommit { id: string; created_at: string; committed_date: string; mes
 
 export class GitLab {
   private f: Fetch;
-  constructor(private o: GitLabOptions) { this.f = o.fetch ?? fetch; }
+  constructor(private o: GitLabOptions) {
+    if (!HOSTNAME.test(o.host)) throw new Error(`El servidor de GitLab «${o.host}» no es un nombre de servidor válido (sin esquema ni ruta).`);
+    this.f = o.fetch ?? fetch;
+  }
   private url(path: string) { return `https://${this.o.host}/api/v4${path}`; }
   private headers() { return { 'PRIVATE-TOKEN': this.o.token, 'User-Agent': 'git-wrapped' }; }
   async get<T>(path: string): Promise<T> {

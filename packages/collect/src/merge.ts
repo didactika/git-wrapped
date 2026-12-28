@@ -1,4 +1,4 @@
-import { emptyEvents, type Person, type PersonEvents } from '@git-wrapped/core';
+import { emptyEvents, safeId, type Person, type PersonEvents } from '@git-wrapped/core';
 
 /** Clave de cuenta: github:login, gitlab:host:login o email:correo. Siempre en minúsculas. */
 export const accountKey = (platform: string, login: string, host?: string): string =>
@@ -30,6 +30,7 @@ export function assemblePeople(
 ): Assembled[] {
   const used = new Set<string>();
   const out: Assembled[] = [];
+  const taken = new Set<string>(people.map((p) => p.id.toLowerCase()));
   const excluded = new Set(opts.exclude.map((x) => x.toLowerCase()));
   for (const p of people) {
     let ev = emptyEvents();
@@ -50,8 +51,19 @@ export function assemblePeople(
       if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = (k.split(':')[0] ?? 'git') as 'github' | 'gitlab' | 'git';
       const host = platform === 'gitlab' ? k.split(':')[1] : undefined;
-      out.push({ person: { id: login.replace(/[^a-z0-9._-]/gi, '-'), name: opts.names?.get(k) ?? login, accounts: [{ platform, host, login }] }, events: ev, sources: [platform] });
+      // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.
+      const shown = login.includes('@') ? (login.split('@')[0] || 'user') : login;
+      out.push({ person: { id: uniqueId(shown, taken), name: opts.names?.get(k) ?? shown, accounts: [{ platform, host, login: shown }] }, events: ev, sources: [platform] });
     }
   }
   return out;
+}
+
+/** Identificador seguro (nombre de archivo y URL) y único entre las personas ya asignadas. */
+function uniqueId(login: string, taken: Set<string>): string {
+  const base = safeId(login);
+  let id = base;
+  for (let n = 2; taken.has(id.toLowerCase()); n++) id = `${base.slice(0, 60)}-${n}`;
+  taken.add(id.toLowerCase());
+  return id;
 }

@@ -1,0 +1,88 @@
+# Security
+
+This page describes how git-wrapped protects the data it handles, what it publishes and what is expected from the people who deploy it. To report a vulnerability, follow the instructions in `SECURITY.md` at the root of the repository.
+
+## Threat model
+
+git-wrapped builds a static site from the history of your repositories. The following parties and assets are considered.
+
+| Asset | Protection |
+|---|---|
+| Access tokens (GitHub, GitLab) | Read from environment variables. Never written to the generated site, to the cache or to the log. |
+| Personal data of contributors | Public instances publish only what is public. Private instances publish encrypted files. Email addresses are never published. |
+| Personal links and master key | Written only to the file given with `--keys-out`, which must lie outside the site folder. |
+| Visitors of the site | The site is static, runs no third-party code and sends nothing to servers other than its own and the GitHub API. |
+| The build environment | The build reads configuration files with size limits and refuses paths that leave the working folder. |
+
+The configuration file is trusted input: whoever can change it decides which servers receive the tokens. Review changes to it as you would review code.
+
+## What data travels and where
+
+| Data | From | To | Notes |
+|---|---|---|---|
+| Commits, pull requests, reviews, issues | GitHub or GitLab API, or a local git repository | The build environment | Read with a read-only token. Redirects to another server are refused, so a token is never sent outside the server that was configured. |
+| Per-person results | The build | The `data` folder of the site | Plain JSON on public instances, encrypted files on private ones. |
+| Commit messages | The build | Not published as text | Only the most frequent words and the title of each person's biggest commit appear. |
+| Token typed in the personal mode | The visitor's browser | `api.github.com` | Kept in memory. Not stored, not sent anywhere else. |
+| Personal key | The link `#u=<file>&k=<key>` | The visitor's browser | The part after `#` is never sent to the server and is not included in the `Referer` header. |
+
+## Encryption
+
+With `encrypt: true`, each person's file is encrypted with AES-GCM and a 256-bit key.
+
+- The key of each person is derived with HKDF-SHA-256 from the master secret and the person's identifier. Keys of different people, and of different master secrets, are independent.
+- Each file uses a new random 96-bit initialisation vector, so a vector is never reused with the same key. The file holds the vector, the ciphertext and the 16-byte authentication tag.
+- A file that has been altered, truncated or opened with a wrong key fails authentication. The error is always the same message, so it does not reveal whether the key or the data was at fault.
+- A key must be exactly 256 bits (43 characters in base64url). `WRAPPED_MASTER_KEY` must be at least 256 bits; a shorter value stops the build. Without it, a new random master secret is generated on every build.
+- File names are derived from the identifier and the master secret, so they do not reveal who a file belongs to.
+
+Anyone who holds a personal link can open that person's file. Distribute the links privately. To revoke every link, build with a new master secret.
+
+## Content Security Policy
+
+Every generated site carries a strict Content Security Policy in a `<meta>` tag of `index.html`, so it applies on any static host:
+
+```
+default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline';
+img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com;
+media-src 'none'; manifest-src 'self'; object-src 'none'; frame-src 'none';
+base-uri 'none'; form-action 'none'
+```
+
+- No inline script and no `eval`. If the page ever contains an inline script or style element, it is authorised by its hash and never with `'unsafe-inline'`. An inline event handler, a `javascript:` address or a script from another server stops the build.
+- Only style attributes (written by the story player on each screen) are allowed inline; style elements are not.
+- Fonts and images are served by the site itself. Remote stylesheets and preconnect hints found in the page are removed during the build, and a notice is written to the log.
+- `connect-src` lists the origins the browser may contact. To add servers, for example a sign-in service, pass them to the build:
+
+```sh
+git-wrapped build --config config/wrapped.yml --out dist --csp-connect https://auth.example.org,https://keys.example.org
+```
+
+A wildcard that covers every host, or an address that does not use `https`, is rejected. `--csp-style-inline` also allows style elements; use it only if a customisation requires it.
+
+The build also writes a `_headers` file with the headers that a `<meta>` tag cannot express: `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (camera, microphone, geolocation and similar features disabled), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and cross-origin isolation headers. Netlify and Cloudflare Pages apply this file as it is. GitHub Pages does not support custom headers; there the policy in the `<meta>` tag is the protection. For other servers, copy the values of `_headers` into the server configuration.
+
+## Protections during the build
+
+- **Identifiers.** The identifier of a person is used as a file name and in links. It may contain only letters, digits, dot, hyphen and underscore, up to 64 characters, and must not start with a dot or a hyphen. Identifiers that are generated from account names are sanitised and made unique. Server names, organisations, groups, language codes, the custom domain and environment variable names in the configuration are validated in the same way.
+- **Paths.** The files given in `rules` and `impact` must lie inside the folder of the configuration file or the working folder. The keys file and the cache must lie outside the site folder, or the build stops.
+- **Sizes.** The configuration file is limited to 1 MiB, the rules file to 1 MiB and the impact file to 8 MiB.
+- **Secrets.** Values of environment variables whose name contains `TOKEN`, `SECRET`, `PASSWORD`, `PRIVATE_KEY`, `MASTER_KEY` or `API_KEY`, and the keys of the build, are searched for in the finished site. If one is found, the build fails and nothing is published. Error messages and log lines have these values and the usual token formats replaced by `***`. Email addresses in log lines are shortened.
+- **Redirects.** Requests made with a token follow redirects only inside the same server.
+
+## Supply chain
+
+- The workflows of the repository declare no permissions by default and each job asks only for what it needs. Actions are pinned to a commit and the checkout does not keep the credentials.
+- The composite Action passes its inputs to the shell as environment variables, never inside the script, and installs the dependencies from the lock file without running their install scripts.
+- The container image is based on a pinned Node.js image, runs as the unprivileged user `node` and contains no secrets. Dependencies are updated weekly by Dependabot and the code is analysed by CodeQL.
+
+## Recommendations for deployment
+
+1. Use a fine-grained, read-only token limited to the organisation, or a GitHub App with read-only permissions. Store it as a secret of the repository or of an environment, never in the configuration file.
+2. Run the workflow only on `schedule`, `workflow_dispatch` or pushes to protected branches. Do not run it on pull requests from forks, and do not use `pull_request_target` with it.
+3. Protect the default branch and require review for changes to `config/` and to the workflow. Use a `CODEOWNERS` file for them.
+4. Pin the Action to a full commit instead of `@main` and let Dependabot update it.
+5. For private instances, write the keys file outside the site folder, keep it out of the repository and distribute each link only to its owner.
+6. Serve the site over HTTPS only and, where the host allows it, enable HTTP Strict Transport Security.
+7. With Docker, run with `--user "$(id -u):$(id -g)"` so that the files you create belong to you.
+8. Enable secret scanning, push protection and Dependabot alerts in the repository.

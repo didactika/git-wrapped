@@ -1,8 +1,15 @@
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
 
-const account = z.object({ platform: z.enum(['git', 'github', 'gitlab']), host: z.string().optional(), login: z.string() });
-const person = z.object({ id: z.string(), name: z.string(), accounts: z.array(account), aliases: z.array(z.string()).optional(), lang: z.string().optional() });
+const serverHost = z.string().regex(HOSTNAME, 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com');
+const accountName = z.string().max(200).regex(ACCOUNT_NAME, 'solo puede tener letras, cifras, punto, guion y guion bajo');
+const envName = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');
+const account = z.object({ platform: z.enum(['git', 'github', 'gitlab']), host: serverHost.optional(), login: z.string().min(1).max(200) });
+const person = z.object({
+  id: z.string().regex(SAFE_ID, `identificador no válido: ${SAFE_ID_HELP}`).refine(isSafeId, 'no puede contener «..»'),
+  name: z.string().min(1).max(200), accounts: z.array(account), aliases: z.array(z.string().max(200)).optional(), lang: z.string().regex(LANG_CODE).optional(),
+});
 
 const repoFilter = z.object({
   include: z.array(z.string()).default(['*']),
@@ -12,8 +19,8 @@ const repoFilter = z.object({
 }).prefault({});
 
 const source = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('github'), org: z.string(), token_env: z.string().default('GITHUB_TOKEN'), repos: repoFilter }),
-  z.object({ type: z.literal('gitlab'), host: z.string().default('gitlab.com'), groups: z.array(z.string()), token_env: z.string().default('GITLAB_TOKEN'), repos: repoFilter }),
+  z.object({ type: z.literal('github'), org: accountName, token_env: envName.default('GITHUB_TOKEN'), repos: repoFilter }),
+  z.object({ type: z.literal('gitlab'), host: serverHost.default('gitlab.com'), groups: z.array(accountName), token_env: envName.default('GITLAB_TOKEN'), repos: repoFilter }),
   z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
 ]);
 
@@ -103,9 +110,9 @@ export const ConfigSchema = z.object({
   auth: AuthSchema,
   /** Usuarios (login de GitHub o GitLab) con rol de administración. */
   admins: z.array(z.string().min(1)).default([]),
-  title: z.string().default('Wrapped'),
+  title: z.string().max(200).default('Wrapped'),
   edition: z.enum(['community', 'team']).default('community'),
-  languages: z.array(z.string()).default(['es', 'en']),
+  languages: z.array(z.string().regex(LANG_CODE, 'código de idioma no válido')).default(['es', 'en']),
   timezone: z.string().default('UTC'),
   period: z.object({
     mode: z.enum(['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom']).default('calendar-year'),
@@ -121,7 +128,7 @@ export const ConfigSchema = z.object({
   /** all: todo el historial (varios años). period: solo el periodo elegido. */
   history: z.enum(['all', 'period']).default('all'),
   /** Dominio propio para GitHub Pages (genera el archivo CNAME). */
-  domain: z.string().optional(),
+  domain: serverHost.optional(),
   sources: z.array(source).default([]),
   people: z.array(person).default([]),
   exclude: z.array(z.string()).default([]),
@@ -178,7 +185,7 @@ export function parseConfig(yamlText: string): WrappedConfig {
 
 /** Coincidencia sencilla con comodines * para nombres de repositorio. */
 export function matchGlob(pattern: string, name: string): boolean {
-  const re = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i');
+  const re = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*') + '$', 'i');
   return re.test(name);
 }
 

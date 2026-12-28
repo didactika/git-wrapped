@@ -1,13 +1,13 @@
 # Servicio de autenticación de git-wrapped como contenedor pequeño.
 #   docker build -t git-wrapped-auth auth/worker
 #   docker run --rm -p 8080:8080 --read-only --cap-drop ALL -e ALLOWED_ORIGINS=https://wrapped.example.org git-wrapped-auth
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /src
 COPY src ./src
 RUN npx --yes esbuild@0.25.0 src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs
 
 # Sin shell ni gestor de paquetes, usuario sin privilegios (uid 65532).
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs22-debian12@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
 COPY --from=build /out/server.mjs /app/server.mjs
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080

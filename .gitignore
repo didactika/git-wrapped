@@ -10,3 +10,6 @@ worker-accounts.json
 .wrangler/
 !.env.example
 !.env.*.example
+keys.json
+**/keys.json
+*.pem
