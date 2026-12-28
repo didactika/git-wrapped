@@ -126,6 +126,36 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
   return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '' }, 200, cors);
 }
 
+/**
+ * Comprueba que el token de GitHub se emitió a la aplicación configurada (la GitHub App del inicio de sesión) y no a otra
+ * aplicación OAuth de la misma persona. Usa `POST /applications/{client_id}/token`, autenticado con el client id y su secreto:
+ * GitHub responde 404 si el token no es válido o pertenece a otra aplicación. Devuelve el login del dueño si lo informa.
+ */
+async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ login?: string } | { status: number; error: string }> {
+  const id = env.GITHUB_CLIENT_ID; const secret = env.GITHUB_CLIENT_SECRET;
+  if (!id || !secret) return { status: 501, error: 'github_not_configured' };
+  let res: Response;
+  try {
+    res = await f(`https://api.github.com/applications/${encodeURIComponent(id)}/token`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${btoa(`${id}:${secret}`)}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': UA },
+      body: JSON.stringify({ access_token: token }),
+      signal: signal(),
+    });
+  } catch {
+    return { status: 502, error: 'provider_unreachable' };
+  }
+  // 404: token inexistente, caducado o de otra aplicación. 422: formato que GitHub no reconoce como token.
+  if (res.status === 404 || res.status === 422) return { status: 401, error: 'invalid_token' };
+  // 401 o 403: GitHub rechaza las credenciales de la propia aplicación (o el límite de uso): es un fallo del despliegue, no de la persona.
+  if (!res.ok) return { status: 502, error: 'provider_error' };
+  let data: { app?: { client_id?: unknown }; user?: { login?: unknown } } = {};
+  try { data = (await res.json()) as typeof data; } catch { return { status: 502, error: 'provider_error' }; }
+  const appId = data.app?.client_id;
+  if (typeof appId === 'string' && appId.toLowerCase() !== id.toLowerCase()) return { status: 401, error: 'invalid_token' };
+  return { login: str(data.user?.login) };
+}
+
 /** Pregunta al proveedor quién es el dueño del token. Devuelve la clave de búsqueda de la cuenta o un estado de error. */
 async function providerLogin(
   provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
@@ -133,6 +163,10 @@ async function providerLogin(
   let url: string;
   let accountKey: (login: string) => string;
   if (provider === 'github') {
+    // Antes de fiarse del token se comprueba que lo emitió esta aplicación: un token válido de otra aplicación no sirve.
+    const checked = await verifyGithubToken(token, env, f);
+    if ('error' in checked) return checked;
+    if (checked.login) return { key: `github:${checked.login.toLowerCase()}` };
     url = 'https://api.github.com/user';
     accountKey = (l) => `github:${l}`;
   } else if (provider === 'gitlab') {

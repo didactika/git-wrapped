@@ -5,7 +5,7 @@ Este servicio permite que una persona inicie sesión con GitHub o GitLab en un s
 | Ruta | Para qué sirve |
 |---|---|
 | `POST /github/token` | Intercambia el código de OAuth de GitHub por un token. GitHub exige el secreto de la aplicación, que no puede estar en el navegador. |
-| `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. |
+| `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. Con GitHub solo acepta tokens emitidos a la GitHub App configurada (se comprueban con su client ID y su secreto) y rechaza los demás con `401`. |
 | `GET /health` | Devuelve `{"ok":true}`. |
 
 GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
@@ -133,9 +133,9 @@ curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https:/
 curl -i -X OPTIONS https://wrapped-auth.example.workers.dev/key -H "Origin: https://wrapped.example.org"
 # HTTP/2 204   access-control-allow-origin: https://wrapped.example.org
 
-# Clave de una persona (con un token de GitHub suyo, por ejemplo uno personal con el alcance read:user)
+# Clave de una persona. El token debe haberlo emitido su GitHub App (el que obtiene el sitio al iniciar sesión, `ghu_...`); un token personal o de otra aplicación recibe 401 invalid_token
 curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https://wrapped.example.org" -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"provider\":\"github\"}"
-# 200 {"file":"...","key":"...","admin":false}   |   404 {"error":"not_found"} si la cuenta no está en ACCOUNTS
+# 200 {"file":"...","key":"...","admin":false}   |   404 {"error":"not_found"} si la cuenta no está en ACCOUNTS   |   401 {"error":"invalid_token"} si el token no es de la App
 ```
 
 Códigos de error: `400` petición no válida o instancia no permitida; `429` demasiadas peticiones; `401` falta el token o el proveedor lo rechaza; `403` origen no permitido; `404` la cuenta no tiene Wrapped; `501` falta un secreto; `502` el proveedor no responde.

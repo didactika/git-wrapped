@@ -51,7 +51,7 @@ For an instance whose data is published without encryption. **GitHub** needs a G
 
 ### Encrypted instance with the key service
 
-For an instance with `encrypt: true`. Each person's data is encrypted with a personal key. After signing in, the sign-in service checks who the visitor is with the provider and returns the file and the key of that person, and nobody else's. Add the address of the service as `key_proxy`:
+For an instance with `encrypt: true`. Each person's data is encrypted with a personal key. After signing in, the sign-in service checks who the visitor is with the provider and returns the file and the key of that person, and nobody else's. With GitHub, the service accepts only tokens issued to the GitHub App whose Client ID and client secret it holds (`GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`) and rejects any other token with `401`. Add the address of the service as `key_proxy`:
 
 ```yaml
 encrypt: true
