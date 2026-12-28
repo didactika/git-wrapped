@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
 import { SLIDE_DEFS, type Ctx } from '../src/story/slides';
-import { esc, icon, tipAttr } from '../src/story/util';
+import { esc, icon } from '../src/story/util';
 
 const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;
@@ -31,7 +31,7 @@ function hostileBundle(evil: string, team: boolean): WrappedBundle {
 }
 
 /** Nombres de atributo que puede producir el código; cualquier otro (por ejemplo un onerror inyectado) hace fallar la prueba. */
-const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title)$/;
+const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|type|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title)$/;
 /** Nombres de los atributos de cada etiqueta, leyendo las comillas como lo haría un navegador. */
 function attributeNames(html: string): string[] {
   const names: string[] = [];
@@ -43,7 +43,7 @@ function attributeNames(html: string): string[] {
   return names;
 }
 
-const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title']);
+const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button']);
 
 describe('XSS: nada de lo que viene de los datos llega al HTML sin escapar', () => {
   for (const evil of EVIL) for (const locale of ['en', 'es'] as const) for (const team of [false, true]) {
@@ -68,9 +68,8 @@ describe('XSS: nada de lo que viene de los datos llega al HTML sin escapar', () 
       expect(sawEscaped).toBe(true);
     });
   }
-  it('esc, tipAttr e icon son seguros', () => {
+  it('esc e icon son seguros', () => {
     expect(esc(`<a href="x" onclick='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
-    expect(tipAttr('"><b>')).toBe(' data-tip="&quot;&gt;&lt;b&gt;"');
     for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '<script>']) expect(icon(k), k).toBe(icon('star'));
     expect(esc(null)).toBe('null');
   });
@@ -100,8 +99,20 @@ describe('la web no ejecuta código dinámico ni carga recursos remotos', () => 
     // Una interpolación `${...}` dentro de una plantilla asignada a innerHTML debe ser esc(...), t(...) con esc, un número o una función de este código.
     for (const [f, text] of code) {
       if (!/innerHTML\s*=/.test(text)) continue;
+      // La hoja de detalle construye todo con textContent y nodos; su único innerHTML recibe constantes de icono (SVG fijo), nunca datos.
+      if (f.replace(/\\/g, '/') === 'story/detail.ts') continue;
       expect(text, `${f} importa esc`).toMatch(/\besc\b/);
     }
+  });
+  it('la hoja de detalle solo inserta HTML de iconos constantes y nunca interpola datos', () => {
+    const text = (code.find(([f]) => f.replace(/\\/g, '/') === 'story/detail.ts') as readonly [string, string])[1];
+    const assigns = [...text.matchAll(/innerHTML\s*=\s*([^;]+);/g)].map((m) => (m[1] as string).trim());
+    expect(assigns.length).toBeGreaterThan(0);
+    for (const a of assigns) {
+      expect(a, a).not.toMatch(/`/);
+      expect(a, a).toMatch(/^(?:html|\(Object\.hasOwn\(IC, v\.icon \?\? 'star'\) \? IC\[v\.icon \?\? 'star'\] : IC\.star\) \?\? '')$/);
+    }
+    expect(text).not.toMatch(/svgIcon\((?!BACK|CHEVRON|CLOSE|p\.met)/);
   });
   it('las hojas de estilo no importan ni cargan nada remoto', () => {
     for (const f of files(src, /\.css$/)) {

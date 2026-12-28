@@ -196,7 +196,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   function render(v: DetailView): HTMLElement {
     const root2 = h('div', 'dt-view'); root2.style.setProperty('--accent', v.accent ?? 'var(--dt-primary)');
     const head = h('header', 'dt-head');
-    const med = h('span', 'dt-medal'); med.setAttribute('aria-hidden', 'true'); const ic = s('svg', { viewBox: '0 0 24 24' }); ic.innerHTML = IC[v.icon ?? 'star'] ?? IC.star ?? ''; med.append(ic);
+    const med = h('span', 'dt-medal'); med.setAttribute('aria-hidden', 'true'); const ic = s('svg', { viewBox: '0 0 24 24' }); ic.innerHTML = (Object.hasOwn(IC, v.icon ?? 'star') ? IC[v.icon ?? 'star'] : IC.star) ?? ''; med.append(ic);
     const txt = h('div', 'dt-ht');
     if (v.kicker) txt.append(h('p', 'dt-kicker', v.kicker));
     const title = h('h2', 'dt-title', v.title); title.id = `${id}-t`; title.tabIndex = -1;
