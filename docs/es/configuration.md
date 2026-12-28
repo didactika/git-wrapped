@@ -22,6 +22,8 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `encrypt` | `false` | Cifra los datos de cada persona con su propia clave (véase [Privacidad y acceso](privacy-and-access.md)). |
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
+| `auth` | ninguno | Inicio de sesión con GitHub y GitLab (véase [Inicio de sesión](authentication.md)). |
+| `admins` | `[]` | Usuarios de GitHub o GitLab que reciben el rol de administración al iniciar sesión. |
 
 ## Fuentes
 
@@ -78,6 +80,26 @@ El archivo asocia el `id` de cada persona (el de `people`) con sus cifras:
 ```
 
 Solo `accounts` es obligatorio para cada persona. Las pantallas de impacto aparecen para las personas con entrada: la de alcance siempre, y las del globo, el complemento y el pulso cuando existen `sites`, `topPlugin` y `firstUse`. Las personas sin entrada no las reciben. Si el archivo no existe, la compilación continúa sin pantallas de impacto y escribe un aviso en el registro. Un archivo no válido detiene la compilación con un mensaje que indica el campo.
+## Inicio de sesión
+
+```yaml
+auth:
+  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
+  gitlab: [{ host: gitlab.example.com, client_id: abc }]
+  key_proxy: https://wrapped-auth.example.workers.dev
+admins: [usuario-github]
+```
+
+| Clave | Significado |
+|---|---|
+| `auth.github.client_id` | Identificador público de la OAuth App de GitHub. |
+| `auth.github.proxy` | Dirección del servicio de inicio de sesión que intercambia el código de GitHub por un token. |
+| `auth.gitlab[].host` y `client_id` | Instancia de GitLab e identificador de su aplicación (PKCE, sin secreto y sin servicio). |
+| `auth.key_proxy` | Dirección del servicio que entrega las claves personales. Solo para instancias cifradas. |
+| `admins` | Usuarios con el rol de administración. |
+
+Las direcciones deben ser URL válidas. Ninguno de estos valores es secreto: se escriben en `data/config.json`. Véase [Inicio de sesión](authentication.md) para las tres configuraciones.
+
 ## Avisos
 
 `git-wrapped reminders --config config/wrapped.yml` muestra cuántos días faltan para `publish_on` y qué aviso toca hoy (por defecto, 30, 14, 7, 3, 2 y 1 días antes). Úselo en un flujo programado para abrir una incidencia y avisar a la administración.

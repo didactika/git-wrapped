@@ -17,7 +17,22 @@ const source = z.discriminatedUnion('type', [
   z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
 ]);
 
+const httpsUrl = z.string().url().refine((u) => /^https?:\/\//i.test(u), 'debe ser una URL http o https');
+
+/** Inicio de sesión del navegador. Solo datos públicos: nunca secretos. */
+export const AuthSchema = z.object({
+  /** OAuth App de GitHub: identificador público y URL del Worker que intercambia el código. */
+  github: z.object({ client_id: z.string().min(1), proxy: httpsUrl }).optional(),
+  /** Aplicaciones de GitLab (PKCE, sin secreto ni intermediario), una por instancia. */
+  gitlab: z.array(z.object({ host: z.string().min(1), client_id: z.string().min(1) })).default([]),
+  /** Worker que entrega la clave personal, solo para instancias cifradas. */
+  key_proxy: httpsUrl.optional(),
+}).default({});
+
 export const ConfigSchema = z.object({
+  auth: AuthSchema,
+  /** Usuarios (login de GitHub o GitLab) con rol de administración. */
+  admins: z.array(z.string().min(1)).default([]),
   title: z.string().default('Wrapped'),
   edition: z.enum(['community', 'team']).default('community'),
   languages: z.array(z.string()).default(['es', 'en']),

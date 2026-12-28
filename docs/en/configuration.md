@@ -22,6 +22,8 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](privacy-and-access.md)). |
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
+| `auth` | none | Sign-in with GitHub and GitLab (see [Sign-in](authentication.md)). |
+| `admins` | `[]` | GitHub or GitLab logins that receive the administration role after signing in. |
 
 ## Sources
 
@@ -78,6 +80,26 @@ The file maps each person `id` (the one in `people`) to their figures:
 ```
 
 Only `accounts` is required for each person. The impact screens appear for the people with an entry: the audience screen always, and the globe, plugin and pulse screens when `sites`, `topPlugin` and `firstUse` are present. People without an entry simply do not get them. If the file does not exist the build continues without impact screens and writes a warning to the log. A file that is not valid stops the build with a message that names the field.
+## Sign-in
+
+```yaml
+auth:
+  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
+  gitlab: [{ host: gitlab.example.com, client_id: abc }]
+  key_proxy: https://wrapped-auth.example.workers.dev
+admins: [github-login]
+```
+
+| Key | Meaning |
+|---|---|
+| `auth.github.client_id` | Public identifier of the GitHub OAuth App. |
+| `auth.github.proxy` | Address of the sign-in service that exchanges the GitHub code for a token. |
+| `auth.gitlab[].host` and `client_id` | GitLab instance and the identifier of its application (PKCE, no secret, no service). |
+| `auth.key_proxy` | Address of the service that delivers personal keys. Only for encrypted instances. |
+| `admins` | Logins with the administration role. |
+
+The addresses must be valid URLs. None of these values is secret: they are written to `data/config.json`. See [Sign-in](authentication.md) for the three setups.
+
 ## Reminders
 
 `git-wrapped reminders --config config/wrapped.yml` prints how many days are left until `publish_on` and which reminder is due today (default: 30, 14, 7, 3, 2 and 1 days before). Use it in a scheduled workflow to open an issue and notify the administrators.

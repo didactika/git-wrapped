@@ -7,6 +7,7 @@ import {
   buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
+import { publicAuth, workerAccounts } from './auth';
 import {
   GitHub, GitLab, accountKey, assemblePeople, collectGitHubOrg, collectGitLabGroups, collectLocalGit, type Assembled,
 } from '@git-wrapped/collect/node';
@@ -146,20 +147,22 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const demoMode = cfg.demo;
   const master = cfg.encrypt ? (o.env.WRAPPED_MASTER_KEY ?? randomKey()) : '';
   const keys: Record<string, { file: string; key: string; link: string }> = {};
-  const index: { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean }[] = [];
+  const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
+  const workerPeople: { accounts: Person['accounts']; file: string; key: string }[] = [];
   const summary: SummaryRow[] = [];
   for (const a of o.assembled) {
     const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
-    index.push({ id: a.person.id, name: a.person.name, login: pf.login, commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: x.login })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
       writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(pf, key));
       files.push(`data/people/${file}.enc`);
       keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
+      workerPeople.push({ accounts: a.person.accounts, file, key });
     } else {
       writeFileSync(join(data, 'people', `${a.person.id}.json`), JSON.stringify(pf));
       files.push(`data/people/${a.person.id}.json`);
@@ -171,6 +174,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
+  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.admins });
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
@@ -185,6 +189,9 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     mkdirSync(dirname(o.keysOut), { recursive: true });
     writeFileSync(o.keysOut, JSON.stringify({ master, people: keys }, null, 2));
     log(`claves personales escritas en ${o.keysOut} (no se publican)`);
+    const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
+    writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
+    log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
   }
   log(`sitio escrito en ${out}: ${index.length} personas`);
   return { people: index.length, files };

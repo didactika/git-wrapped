@@ -1,0 +1,107 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseConfig } from '@git-wrapped/core';
+import { publicAuth, workerAccounts, workerKey } from '../src/auth';
+import { buildFromConfig } from '../src/pipeline';
+
+const now = new Date('2026-12-28T10:00:00Z');
+const tmp = () => mkdtempSync(join(tmpdir(), 'gw-auth-'));
+
+function repo(): string {
+  const dir = tmp();
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana@x.io' };
+  execFileSync('git', ['init', '-q', '-b', 'main', dir]);
+  for (let i = 0; i < 3; i++) {
+    writeFileSync(join(dir, `f${i}.ts`), `export const a${i} = ${i};\n`);
+    execFileSync('git', ['-C', dir, 'add', '-A']);
+    execFileSync('git', ['-C', dir, 'commit', '-q', '-m', `feat: ${i}`], { env: { ...env, GIT_AUTHOR_DATE: `2026-0${i + 1}-10T10:00:00+00:00`, GIT_COMMITTER_DATE: `2026-0${i + 1}-10T10:00:00+00:00` } });
+  }
+  return dir;
+}
+
+const AUTH = `auth:
+  github: { client_id: Iv1.abc, proxy: "https://wrapped-auth.example.workers.dev/" }
+  gitlab: [{ host: GitLab.Example.com, client_id: xyz }]
+  key_proxy: https://wrapped-auth.example.workers.dev
+admins: [Ana-GL]
+`;
+const PEOPLE = `people_mode: list
+people:
+  - id: ana
+    name: Ana Dev
+    accounts: [{ platform: github, login: Ana-Dev }, { platform: gitlab, host: gitlab.example.com, login: Ana-GL }]
+    aliases: ["email:ana@x.io"]
+`;
+
+describe('auth: datos públicos y cuentas del Worker', () => {
+  it('publicAuth solo contiene datos públicos y normaliza', () => {
+    const cfg = parseConfig(AUTH);
+    expect(publicAuth(cfg)).toEqual({
+      github: { clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' },
+      gitlab: [{ host: 'gitlab.example.com', clientId: 'xyz' }],
+      keyProxy: 'https://wrapped-auth.example.workers.dev',
+    });
+    expect(publicAuth(parseConfig('title: X\n'))).toEqual({});
+  });
+  it('workerKey usa minúsculas y gitlab.com por defecto', () => {
+    expect(workerKey({ platform: 'github', login: 'Ana-Dev' })).toBe('github:ana-dev');
+    expect(workerKey({ platform: 'gitlab', login: 'Ana' })).toBe('gitlab:gitlab.com:ana');
+    expect(workerKey({ platform: 'gitlab', host: 'GitLab.X.org', login: 'Ana' })).toBe('gitlab:gitlab.x.org:ana');
+  });
+  it('workerAccounts ignora cuentas git y marca a los administradores', () => {
+    const m = workerAccounts([
+      { accounts: [{ platform: 'git', login: 'x' }, { platform: 'github', login: 'Bo' }], file: 'f1', key: 'k1' },
+      { accounts: [{ platform: 'gitlab', host: 'g.org', login: 'cy' }], file: 'f2', key: 'k2' },
+    ], ['bo']);
+    expect(m).toEqual({ 'github:bo': { file: 'f1', key: 'k1', admin: true }, 'gitlab:g.org:cy': { file: 'f2', key: 'k2', admin: false } });
+  });
+});
+
+describe('auth: sitio generado', () => {
+  it('escribe auth, admins y las cuentas de cada persona en el índice', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
+    expect(conf.auth.github).toEqual({ clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' });
+    expect(conf.auth.keyProxy).toBe('https://wrapped-auth.example.workers.dev');
+    expect(conf.admins).toEqual(['Ana-GL']);
+    expect(JSON.stringify(conf)).not.toMatch(/secret/i);
+    const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; accounts: unknown[] }[];
+    expect(index[0]?.accounts).toEqual([{ platform: 'github', login: 'Ana-Dev' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'Ana-GL' }]);
+    expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
+  });
+  it('sin configuración, auth queda vacío', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
+    expect(conf.auth).toEqual({}); expect(conf.admins).toEqual([]);
+  });
+  it('una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json');
+    writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, keysOut, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
+    const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
+    const acc = JSON.parse(readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')) as Record<string, { file: string; key: string; admin: boolean }>;
+    const ana = keys.people.ana as { file: string; key: string };
+    expect(acc).toEqual({
+      'github:ana-dev': { file: ana.file, key: ana.key, admin: true },
+      'gitlab:gitlab.example.com:ana-gl': { file: ana.file, key: ana.key, admin: true },
+    });
+    expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
+    expect(existsSync(join(out, 'data/index.json'))).toBe(false);
+    const conf = JSON.stringify(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')));
+    expect(conf).not.toContain(ana.key);
+  });
+  it('sin --keys-out no se escribe ningún archivo de cuentas', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    expect(existsSync(join(cfgDir, 'worker-accounts.json'))).toBe(false);
+  });
+});
