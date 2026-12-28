@@ -24,8 +24,8 @@ describe('prueba de humo', () => {
     expect(rendered('<div id="app"><div class="loading">…</div></div>')).toBe(false);
     expect(rendered('<div id="app"><main id="main"><p class="loading">No se pudieron cargar los datos.</p></main></div>')).toBe(false);
   });
-  it('elige el navegador indicado o ninguno', async () => {
+  it('elige el navegador indicado en BROWSER', async () => {
     const { findBrowser } = await load();
-    expect(findBrowser({ BROWSER: '/no/existe' }, 'linux')).toBeNull();
+    expect(findBrowser({ BROWSER: process.execPath }, 'linux')).toBe(process.execPath);
   });
 });
