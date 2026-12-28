@@ -13,6 +13,7 @@ import { TopBar } from './views/TopBar';
 import { Login } from './views/Login';
 import { PersonHome } from './views/PersonHome';
 import { WrappedView } from './views/WrappedView';
+import { Journey } from './views/Journey';
 import { AdminHome } from './views/admin/AdminHome';
 import { Button, EmptyState, Skeleton } from './ui/kit';
 import { Icon } from './ui/icons';
@@ -188,6 +189,7 @@ export function App() {
     if (route.name === 'admin' && roles.includes('admin')) return <AdminHome tab={route.tab} />;
     if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;
+    if (route.name === 'journey') return <Journey />;
     return <PersonHome />;
   })();
   return (

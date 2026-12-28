@@ -7,7 +7,7 @@ Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub
 ## Qué incluye
 
 - Una historia vertical 9:16 por persona, con hasta 23 pantallas. Una pantalla sin datos para esa persona se omite.
-- Una pantalla de inicio de sesión con portada según el rol: cada persona ve su propio Wrapped, sus años anteriores y la actualización en directo; la administración dispone de resumen, selección de datos, estudio de insignias, ajustes de acceso y un botón de sincronización.
+- Una pantalla de inicio de sesión con portada según el rol: cada persona ve su propio Wrapped, una línea de tiempo de sus años, un explorador de estadísticas (tendencias entre años, comparación lado a lado, filtros por año y repositorio, y el detalle en un panel junto a los gráficos) y la actualización en directo; la administración dispone de resumen, selección de datos, estudio de insignias, ajustes de acceso y un botón de sincronización.
 - Un usuario demo con datos sintéticos, para probarlo sin cuenta.
 - Español e inglés según el idioma del navegador. Añadir otros idiomas es cuestión de un archivo (véase [Idiomas](languages.md)).
 - Arquetipos e insignias definidos como datos, para crear los propios (véase [Reglas](rules.md)).
