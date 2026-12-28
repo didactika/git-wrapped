@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+participant "App" as a
+participant "Servicio de inicio de sesión" as s
+participant "Proveedor (GitHub o GitLab)" as p
+participant "Archivos del sitio" as d
+
+a -> s : POST /key  Authorization: Bearer token
+s -> s : origen, ritmo, tamaño del cuerpo, ACCOUNTS
+s -> p : ¿quién es el propietario del token?
+p --> s : login
+alt cuenta en ACCOUNTS
+s --> a : { file, key, admin }
+a -> d : GET data/people/file.enc
+a -> a : decryptJSON(blob, key)
+else no encontrada, 401, 403, 429, 501 o 502
+s --> a : error sin otras entradas
+end
+@enduml

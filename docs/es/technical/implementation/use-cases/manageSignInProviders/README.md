@@ -1,0 +1,36 @@
+---
+id: UC-007
+name: manageSignInProviders
+title: Administrar los proveedores de acceso
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-007 Administrar los proveedores de acceso — implementación
+
+| Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
+| --- | --- | --- | --- | --- | --- |
+| [Casos de uso](../../../requirements/use-case-overview.svg) | [Requisitos](../../../requirements/use-cases/manageSignInProviders/README.md) | [Análisis](../../../analysis/use-cases/manageSignInProviders/README.md) | [Diseño](../../../design/use-cases/manageSignInProviders/README.md) | **Implementación** | [Pruebas](../../../implementation/use-cases/manageSignInProviders/README.md#pruebas) |
+
+Diseño: [README](../../../design/use-cases/manageSignInProviders/README.md)
+
+## Código
+
+| Elemento | Tipo | Ubicación |
+| --- | --- | --- |
+| SignInTab | vista | `packages/web/src/views/admin/SignInTab.tsx:15` |
+| validateDrafts | servicio | `packages/web/src/auth/draft.ts:14` |
+| authPatch | servicio | `packages/web/src/auth/draft.ts:34` |
+| visibleProviders | servicio | `packages/web/src/auth/providers.ts:20` |
+| AuthSchema | esquema | `packages/core/src/config.ts:62` |
+
+## Pruebas
+
+| Prueba | Cubre | Ubicación |
+| --- | --- | --- |
+| validates fields and duplicates | A1 | `packages/web/test/admin.test.ts:9` |
+| writes the auth section in snake case, with order and no secrets | Paso 5 | `packages/web/test/admin.test.ts:17` |
+| reads the configuration back into drafts and moves items | Pasos 1 y 2 | `packages/web/test/admin.test.ts:22` |
+| reads the older keys and the providers list, in order, hiding what is switched off or incomplete | RN-014 | `packages/web/test/auth.test.ts:122` |
+| rechaza valores no válidos con mensajes que nombran el campo | A1 | `packages/core/test/config-auth.test.ts:42` |

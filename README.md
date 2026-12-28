@@ -1,24 +1,42 @@
 # git-wrapped
 
-A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub, GitLab and any git remote. Static site, no database, no server.
+A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub, GitLab and any git remote. Static site, no database, no server of its own.
 
-- Animated 9:16 story per person: commits, rhythm, languages, collaboration, archetype, badges, shareable images.
-- Admin sandbox, people dashboard, demo user, Spanish and English (more languages are one file away).
+- A sign-in screen, then a role-based home: each person sees an animated 9:16 story of their year (commits, rhythm, languages, collaboration, archetype, badges, shareable images) with details inside the story, a journey through all their years and a statistics explorer.
+- An administration area: overview of everyone who contributed, data selection, a badge and archetype studio, sign-in providers and a sync button, with the configuration they produce ready to copy or to send as a pull request.
+- A demo with fictional data and two roles, Spanish and English (more languages are one file away), community and team editions.
 - Your own archetypes and badges as YAML rules.
-- Public build, personal data computed in the browser with a read-only token, or encrypted personal links.
+- Public build, personal data computed in the browser with a read-only token, or encrypted personal links with a sign-in service that delivers the keys.
+- Self-hosting with Docker Compose, Kubernetes and Helm.
 
 ```sh
 git-wrapped demo --out dist        # fictional data
 git-wrapped build --config config/wrapped.yml --out dist
 ```
 
-Documentation: [English](docs/en/index.md) · [Español](docs/es/index.md). Licensed under Apache-2.0.
+## Documentation
+
+The documentation is published at <https://docs.didactika.org/> and lives in [`docs`](docs):
+
+| | English | Español |
+|---|---|---|
+| Home, with a route for people, administrators and the people who deploy it | [docs/en/index.mdx](docs/en/index.mdx) | [docs/es/index.mdx](docs/es/index.mdx) |
+| Getting started | [docs/en/getting-started](docs/en/getting-started) | [docs/es/getting-started](docs/es/getting-started) |
+| Concepts | [docs/en/concepts](docs/en/concepts) | [docs/es/concepts](docs/es/concepts) |
+| Guides | [docs/en/guides](docs/en/guides) | [docs/es/guides](docs/es/guides) |
+| Reference | [docs/en/reference](docs/en/reference) | [docs/es/reference](docs/es/reference) |
+| Technical documentation (domain, requirements, use cases, analysis, design, code map, quality) | [docs/en/technical](docs/en/technical/README.md) | [docs/es/technical](docs/es/technical/README.md) |
+
+A live demo is at <https://didactika.github.io/git-wrapped-demo/>. Licensed under Apache-2.0.
+
+## Development
 
 Development runs entirely in Docker, nothing to install locally:
 
 ```sh
 docker run --rm -v "$PWD:/w" -w /w node:22-bookworm sh scripts/ci.sh
 ```
+
 Smoke test of a served site (needs Edge or Chrome; CI does not run it):
 
 ```sh

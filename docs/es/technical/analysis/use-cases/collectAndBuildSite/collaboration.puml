@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Planificador" as actor <<actor>>
+class "BuildCommand" as BuildCommand <<boundary>>
+class "PublicationController" as PublicationController <<control>>
+class "Configuration" as Configuration <<entity>>
+class "Person" as Person <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> BuildCommand : 1: inicia
+BuildCommand --> PublicationController : 2: build(config)
+PublicationController --> Configuration : 3: lee y valida
+PublicationController --> Person : 4: une cuentas
+PublicationController --> Wrapped : 5: calcula y escribe
+@enduml

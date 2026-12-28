@@ -1,0 +1,83 @@
+---
+id: DOM
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# Domain model
+
+## Purpose
+
+git-wrapped turns the history of repositories into a year in review for each person who contributed, shows it to that person after they sign in, and lets administrators choose the data, the rules and the access. This model names the concepts behind that: who a person is, what a Wrapped is made of, how it is computed and published, and how access is decided.
+
+## Hierarchy of entities
+
+The vertical position of an entity expresses its importance to the project objective. It is not UML inheritance or composition.
+
+| Level | Meaning | Entities | Why they are here |
+| --- | --- | --- | --- |
+| 1 | Core: the project cannot exist without them | Person, Wrapped | git-wrapped exists to give each person the year in review of their own work. |
+| 2 | Structural: depend directly on the core | Account, Period, ActivityEvent, Archetype, Badge | A Wrapped is made of the activity of the accounts of a person over a period, and shows an archetype and badges. |
+| 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
+| 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder | They configure an instance and its access without changing what a Wrapped is. |
+
+## Diagrams
+
+![Domain model](./domain-model.svg)
+
+![Simplified domain model](./domain-model-simple.svg)
+
+## Entity dictionary
+
+| Entity | Level | Definition | Key attributes | Omitted attributes and why |
+| --- | --- | --- | --- | --- |
+| Person | 1 | A contributor, known by one or more accounts. The Wrapped is about a person. | `id`, `name`, `aliases` | `lang`: a preference that is not used by any screen. |
+| Wrapped | 1 | The year in review of one person for one period: statistics, archetype, badges and the list of screens that exist. | `period`, `stats`, `profile`, `slides`, `generatedAt` | `years`, `sources`, `tz`: copies of build facts. |
+| Account | 2 | The identity of a person on a platform: GitHub, a GitLab instance or a local git author. | `platform`, `host`, `login` |  |
+| Period | 2 | The span a Wrapped covers: calendar year, last 12 months, half year, quarter, three years or custom. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: used only to compare. |
+| ActivityEvent | 2 | A commit, pull request, review, issue or pipeline of an account. | `repo`, `date`, `additions`, `deletions`, `state` | Messages, hashes and per-event details are not part of any published file. |
+| Archetype | 2 | The profile that fits a person best, with an optional modifier. | `id`, `score`, `modifier` |  |
+| Badge | 2 | A recognition earned by meeting a rule, with a rarity. | `id`, `rarity`, `secret`, `team` |  |
+| Statistics | 3 | The figures computed for one person and one period: volume, rhythm, code, collaboration, delivery and trivia. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Only the keys that a screen or a rule reads are listed. |
+| RulePack | 3 | The archetypes, modifiers and badges in force: the built-in ones plus the rules file of the instance. | `archetypes`, `modifiers`, `badges` |  |
+| ImpactData | 3 | Figures that do not come from git (audience, reach, most used plugin) supplied by a provider, for the Team edition. | `accounts`, `sites`, `topPlugin` |  |
+| Source | 3 | Where activity is read from: a GitHub organization, GitLab groups or a local repository. | `type`, `org`, `host`, `groups`, `path` | Token names are configuration, not part of the model. |
+| PersonalKey | 3 | The key that opens the encrypted file of one person, and the name of that file. | `file`, `key`, `admin` |  |
+| Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
+| SignInProvider | 4 | A way to sign in: GitHub or a GitLab instance, with its public client identifier. | `type`, `host`, `client_id`, `proxy`, `order`, `visible` |  |
+| Session | 4 | The sign-in of a visitor in a browser tab, with its roles. | `provider`, `login`, `expiresAt`, `access` | The token is never part of any published data. |
+| Reminder | 4 | A warning before the day the Wrapped is generated. | `publish_on`, offsets |  |
+
+## Business rules
+
+| ID | Rule | Entities | Source |
+| --- | --- | --- | --- |
+| RN-001 | A person is recognised by their user name on each platform, never by email. Accounts of one person on several platforms or instances are joined through the `people` list. | Person, Account | `packages/collect/src/merge.ts:26` |
+| RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. | Person | `packages/core/src/security.ts:6` |
+| RN-003 | A screen of the story exists only when there is data for it. | Wrapped | `packages/core/src/bundle.ts:40` |
+| RN-004 | A condition whose data is missing is ignored, never treated as false. An archetype whose metrics are all missing is ignored. | Badge, Archetype, RulePack | `packages/core/src/rules.ts:65` |
+| RN-005 | A person gets the archetype with the highest weighted score; a modifier is added when its condition holds. A badge with rarity `auto` takes its rarity from the share of people who earn it. | Archetype, Badge | `packages/core/src/rules.ts:140` |
+| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. | Wrapped, Period | `packages/cli/src/pipeline.ts:137` |
+| RN-007 | Commit messages are never published as text and email addresses are never published. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:103` |
+| RN-008 | With `visibility: public` only public repositories are read. | Source | `packages/collect/src/github.ts:126` |
+| RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector; any failure shows the same message. | PersonalKey | `packages/core/src/crypto.ts:53` |
+| RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. | PersonalKey, Configuration | `packages/cli/src/harden.ts:216` |
+| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; GitLab also uses a PKCE challenge. The one-time code never stays in the address bar. | Session | `packages/web/src/auth/oauth.ts:35` |
+| RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. | Session | `packages/web/src/auth/session.ts:32` |
+| RN-013 | An account is an administrator when its login is in `admins` (`login` for GitHub, `host/login` for GitLab) or when the key service says so. Demo visitors get exactly the role they chose. | Session, Configuration | `packages/web/src/auth/roles.ts:18` |
+| RN-014 | Only providers that are switched on and complete are offered and published. A GitHub provider needs the address of the sign-in service; a GitLab provider must not have one. | SignInProvider | `packages/core/src/config.ts:39` |
+| RN-015 | The key service delivers a file and a key only to the account that the provider says owns the token, only to allowed origins, with a rate limit per address; for GitHub it accepts only tokens issued to its own App. | PersonalKey, Session | `auth/worker/src/index.ts:196` |
+| RN-016 | A reminder is due when the days left until `publish_on` equal one of the offsets of the list (default 30, 14, 7, 3, 2 and 1 days). | Reminder | `packages/core/src/reminders.ts:23` |
+| RN-017 | A live update is computed in the browser from the GitHub token of the session and is never stored or sent anywhere else. | Wrapped, Session | `packages/web/src/live.ts:6` |
+| RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. | Configuration | `deploy/sync.sh:19` |
+
+## Lifecycles
+
+A Wrapped goes from the data collected to the page of a person. A live update replaces it in the browser only.
+
+![Wrapped](./entity-states/wrapped.svg)
+
+A session starts at the sign-in, may ask for more permissions and ends when the visitor signs out or the time runs out.
+
+![Session](./entity-states/session.svg)

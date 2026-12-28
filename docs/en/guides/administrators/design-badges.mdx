@@ -1,0 +1,25 @@
+---
+title: "Design badges"
+summary: "Pick a metric, a condition and a value, see how many people would earn the badge and its rarity, and get the YAML for your rules file."
+order: 30
+---
+
+The **Badges and archetypes** tab is a studio to try a badge before you publish it.
+
+<Screenshot src="asset:en/admin-studio.webp" alt="The badge studio with name, metric, condition, value and icon, a preview of the badge and how many people would earn it" caption="The studio: the rule on the left, the preview and the YAML on the right." url="#/admin/studio" />
+
+1. Write the **Name** of the badge.
+2. Choose a **Metric**, such as longest streak or commits, a **Condition** (at least, more than, at most, less than) and a **Value**.
+3. Choose an **Icon**.
+4. Read the preview. It shows the badge and "N of M people would earn it", and the **Rarity** that results: common, rare, epic or legendary. If nobody earns it, it says "nobody yet". The studio uses the people of the published data; if there are none it says it cannot try the badge.
+5. Copy or download the YAML, which has this shape:
+
+   ```yaml
+   badges:
+     - id: my-badge
+       icon: flame
+       rarity: auto
+       when: { metric: streak, gte: 14 }
+   ```
+
+Add it to the rules file named by `rules` in your configuration and publish again (see [Rules](page:reference/rules) and [Custom rules](page:guides/developers/custom-rules)). On an encrypted instance there is no public data to try the badge on, and the studio says so.

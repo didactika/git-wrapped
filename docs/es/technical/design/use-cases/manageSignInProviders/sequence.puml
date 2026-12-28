@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "SignInTab" as t
+participant "draft" as d
+participant "providers" as p
+participant "ConfigOutput" as o
+
+a -> t : abre Inicio de sesión
+t -> d : draftsFrom(config.auth)
+a -> t : edita, ordena, añade
+t -> d : validateDrafts(list)
+alt sin errores
+t -> p : vista previa: los completos y visibles
+t -> d : authPatch(list)
+t -> o : YAML de auth, válido
+else errores
+t --> a : mensaje en cada campo
+end
+a -> t : Comprobar conexión
+t --> a : accesible o no
+@enduml

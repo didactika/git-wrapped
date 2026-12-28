@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Scheduler" as s
+participant "cli" as c
+participant "reminders" as r
+
+s -> c : reminders --config
+c -> c : parseConfig
+alt publish_on set
+c -> r : daysUntil(publish_on, today)
+c -> r : dueReminder(list, left)
+c --> s : left, due, none, publish_on
+else not set
+c --> s : left=, due=, none=true
+end
+@enduml

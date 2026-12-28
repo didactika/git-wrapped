@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+top to bottom direction
+
+package "Capa pública" {
+  component "data/people/id.json" as pub
+  component "data/index.json and\nsummary.json" as idx
+}
+package "Capa personal" {
+  component "Wrapped en directo en\nla pestaña del navegador" as live
+}
+package "Capa interna" {
+  component "data/people/file.enc" as enc
+  component "keys.json and\nworker-accounts.json" as keys
+}
+cloud "Repositorios públicos" as pubrepo
+cloud "Todo lo que la persona puede leer" as privrepo
+cloud "Varias fuentes, privadas" as internal
+actor "Visitante" as v
+
+pubrepo -down-> pub : compilación
+internal -down-> enc : compilación, cifrado
+internal -down-> keys : compilación
+privrepo -down-> live : navegador, token de la persona
+v -down-> pub : tras iniciar sesión
+v -down-> live : Actualizar mis datos
+v -down-> enc : clave del servicio
+@enduml

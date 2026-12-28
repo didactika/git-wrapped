@@ -1,0 +1,15 @@
+@startsalt
+{
+  Selección de datos
+  --
+  { Periodo | ^Año natural^ | Se genera el | ^diciembre^ | Día | ^1^ }
+  { "Organización de GitHub" | "Servidor GitLab" }
+  { "Grupos de GitLab" | Repositorios | ^Solo públicos^ }
+  { "Incluir (patrones)" | "Excluir (patrones)" }
+  { [ ] Incluir archivados | [ ] Incluir forks }
+  --
+  Configuración válida
+  Cambios para config/wrapped.yml
+  { [ Copiar ] | [ Descargar ] | [ Abrir una solicitud de cambios ] }
+}
+@endsalt

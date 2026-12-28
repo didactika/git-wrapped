@@ -1,0 +1,90 @@
+---
+id: UC-010
+name: collectAndBuildSite
+title: Recoger los datos y construir el sitio
+actor: Planificador
+package: Publicación
+requirement: RF-010
+entryPoints: "git-wrapped collect, git-wrapped build, git-wrapped demo, action.yml, deploy/sync.sh"
+includes: 
+extends: 
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-010 Recoger los datos y construir el sitio
+
+| Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
+| --- | --- | --- | --- | --- | --- |
+| [Casos de uso](../../use-case-overview.svg) | **Requisitos** | [Análisis](../../../analysis/use-cases/collectAndBuildSite/README.md) | [Diseño](../../../design/use-cases/collectAndBuildSite/README.md) | [Implementación](../../../implementation/use-cases/collectAndBuildSite/README.md) | [Pruebas](../../../implementation/use-cases/collectAndBuildSite/README.md#pruebas) |
+
+## Información del caso de uso
+
+| Campo | Valor |
+| --- | --- |
+| Actor | Planificador |
+| Paquete | Publicación |
+| Objetivo | Leer las fuentes, calcular el Wrapped de cada persona y escribir el sitio estático, listo para publicar. |
+| Tipo | Principal, esencial |
+| Nivel | Objetivo de usuario |
+| Requisito | RF-010 |
+| Entidades de dominio | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ImpactData |
+
+## Contexto
+
+El sitio es estático, de modo que todo lo que ve una persona visitante se calcula de antemano, en un entorno que guarda las credenciales: una GitHub Action, un contenedor que se repite según un calendario, un CronJob o una línea de órdenes.
+
+## Precondiciones
+
+- Un `config/wrapped.yml` válido y una credencial de solo lectura para cada fuente (token o GitHub App), o un repositorio local.
+
+## Postcondiciones
+
+- Éxito: La carpeta de salida contiene el sitio, los datos y las cabeceras, y ningún secreto.
+- Fallo: La compilación se detiene con un mensaje que nombra el problema, sin el valor de ningún secreto, y no se publica nada; el sitio anterior se mantiene.
+
+## Flujo principal
+
+| Paso | Actor | Sistema |
+| --- | --- | --- |
+| 1 | Inicia la compilación. | Lee la configuración (1 MiB como máximo), la valida con el esquema y carga el archivo de reglas y el de impacto desde dentro de la carpeta de trabajo. |
+| 2 | — | Recoge los eventos de cada fuente: organizaciones de GitHub con un token o con el token de instalación de una GitHub App, grupos de GitLab con un token, o un repositorio local, aplicando visibilidad, archivados, forks, inclusión y exclusión. |
+| 3 | — | Une las cuentas en personas, descarta las excluidas, añade la persona ficticia si `demo_user` está activo y asocia los datos de impacto. |
+| 4 | — | Para cada persona y periodo calcula las estadísticas, el arquetipo y las insignias, y escribe los archivos de la persona (véase [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) cuando el cifrado está activo). |
+| 5 | — | Escribe `data/config.json`, `data/index.json` y `data/summary.json`, copia la aplicación web, aplica la política de seguridad de contenido y escribe `_headers`. |
+| 6 | — | Busca en la salida los valores de los secretos y, si no hay ninguno, termina; el planificador publica la carpeta. |
+
+## Flujos alternativos
+
+| ID | Empieza en el paso | Condición | Comportamiento | Termina |
+| --- | --- | --- | --- | --- |
+| A1 | 1 | La configuración o el archivo de reglas o de impacto no es válido, es demasiado grande o está fuera de las carpetas permitidas. | Se detiene con el nombre del campo o del archivo. | Fin |
+| A2 | 2 | La variable del token está vacía y no hay credenciales de GitHub App. | Se detiene indicando qué variable falta. | Fin |
+| A3 | 2 | Los autores de GitLab no se pueden asociar a un miembro. | Los lista en el registro con los correos enmascarados y continúa. | Paso 3 |
+| A4 | 4 | Una persona no tiene commits, pull requests ni revisiones. | No recibe archivo. | Paso 5 |
+| A5 | 3 | Dos personas tienen el mismo identificador o un identificador no es seguro. | Se detiene nombrando el identificador. | Fin |
+| A6 | 6 | Se encuentra el valor de un secreto en la salida, o el archivo de claves o la caché están dentro del sitio. | Se detiene sin repetir el valor; no se publica nada. | Fin |
+| A7 | Any | La sincronización programada falla. | Mantiene el sitio anterior y reintenta tras el intervalo de reintento. | Paso 1 |
+
+## Reglas de negocio
+
+| ID | Regla |
+| --- | --- |
+| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. |
+| RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
+| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. |
+| RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. |
+| RN-008 | Con `visibility: public` solo se leen repositorios públicos. |
+| RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
+| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. |
+
+## Especificación
+
+Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
+
+![Especificación](./specification.svg)
+
+## Prototipos de interfaz
+
+![Prototipos de interfaz](./wireframes.svg)

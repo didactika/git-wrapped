@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrador" as actor <<actor>>
+class "ConfigOutput" as ConfigOutput <<boundary>>
+class "ConfigurationProposer" as ConfigurationProposer <<control>>
+class "Configuration" as Configuration <<entity>>
+class "Session" as Session <<entity>>
+
+actor --> ConfigOutput : 1: elige cómo aplicar
+ConfigOutput --> ConfigurationProposer : 2: abre la solicitud de cambios
+ConfigurationProposer --> Session : 3: usa el token
+ConfigurationProposer --> Configuration : 4: lee y fusiona el archivo
+@enduml

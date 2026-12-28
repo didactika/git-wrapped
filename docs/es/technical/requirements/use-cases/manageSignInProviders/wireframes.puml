@@ -1,0 +1,18 @@
+@startsalt
+{
+  Proveedores de acceso
+  Dirección de redirección que debe registrar en cada proveedor
+  https://wrapped.example.org/
+  --
+  {+
+    GitHub | [X] Mostrar | [ Subir ] | [ Bajar ] | [ Quitar ]
+    "Texto del botón" | "Dirección del servicio de acceso" | "Identificador de cliente"
+    [ Comprobar conexión ]
+  }
+  [ Añadir un GitLab ]
+  --
+  Así se verá el acceso
+  [ Continuar con GitHub ]
+  Cambios para config/wrapped.yml
+}
+@endsalt

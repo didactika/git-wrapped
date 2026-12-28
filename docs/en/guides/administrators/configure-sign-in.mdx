@@ -1,0 +1,23 @@
+---
+title: "Configure sign-in"
+summary: "Decide which sign-in buttons the login screen shows, rename and order them, add a GitLab, check connections and read the redirect address to register."
+order: 40
+---
+
+The **Sign-in** tab edits the `auth` section of the configuration.
+
+<Screenshot src="asset:en/admin-signin.webp" alt="The sign-in tab with the redirect address, a GitHub provider with its fields, a preview of the login buttons and the YAML" caption="The providers, the preview of the login screen and the YAML." url="#/admin/signin" />
+
+1. Copy the **redirect address to register with each provider**. Use exactly this address as the redirect (callback) URL of the application you create at the provider (see [Credentials](page:guides/developers/credentials)).
+2. For each provider you can:
+   - switch it on or off with **Show**. A hidden provider stays configured but is neither offered nor published;
+   - move it up or down;
+   - remove it;
+   - write the **Button text**, optional, to replace the default;
+   - fill in its **Client ID** and, for GitHub, the **Sign-in service address** (see [Sign-in service](page:reference/sign-in-service)), or for GitLab its **host**.
+3. Select **Add a GitLab** to add an instance of your own, or add GitHub if it is missing.
+4. **Check connection** tests that an address answers. It does not sign in.
+5. **How the login looks** previews the buttons exactly as visitors will see them. Only providers that are switched on and complete appear. If none is configured, the login screen tells administrators to add one.
+6. Apply the YAML of the last card (see [Apply the changes](page:guides/administrators/apply-the-changes)).
+
+Fields that are incomplete show "This field is required" and keep the YAML from being applied until they are fixed. The administrators themselves are set with `admins` in the configuration (see [Roles and demo](page:concepts/roles-and-demo)).

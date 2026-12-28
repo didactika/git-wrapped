@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "sendReminders" as sendReminders {
+  state " " as Reading
+  state " " as Counting
+  state " " as Comparing
+  state " " as End
+
+  [*] --> Reading
+  Reading --> Counting : Configuración leída
+  Reading --> End : Sin publish_on o no válido
+  Counting --> Comparing : Días restantes conocidos
+  Comparing --> End : Imprime due o none
+  End --> [*]
+}
+@enduml

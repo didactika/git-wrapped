@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "viewJourney" as viewJourney {
+  state " " as Timeline
+  state " " as Trends
+  state " " as Panel
+  state " " as Compare
+  state " " as End
+
+  [*] --> Timeline
+  Timeline --> Trends : Abre la trayectoria
+  Trends --> Panel : Selecciona una barra
+  Panel --> Trends : Cierra el panel
+  Trends --> Compare : Abre Comparar años
+  Compare --> Trends : Abre Tendencias
+  Trends --> End : Vuelve o abre un Wrapped
+  Timeline --> End : Sin años
+  End --> [*]
+}
+@enduml

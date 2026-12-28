@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "SyncTab" as t
+participant "sync" as s
+participant "GitHub API" as g
+
+a -> t : Sync now
+t -> s : dispatchWorkflow(repository, workflow, token)
+s -> g : GET /repos/{repository}
+g --> s : default_branch
+s -> g : POST /actions/workflows/{workflow}/dispatches { ref }
+alt 204
+s --> t : { ok, ref }
+t --> a : Sincronización iniciada, Ver ejecuciones
+else 401, 403, 404, 422 o red
+s --> t : { ok: false, reason }
+t --> a : mensaje con el motivo
+end
+@enduml

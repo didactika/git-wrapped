@@ -1,0 +1,86 @@
+---
+id: UC-001
+name: signIn
+title: Sign in
+actor: Person
+package: Access
+requirement: RF-001
+entryPoints: "#/login, ?code=&state=, #u=&k=, #/demo/person, #/demo/admin"
+includes: 
+extends: 
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-001 Sign in
+
+| Overview | Requirements | Analysis | Design | Implementation | Tests |
+| --- | --- | --- | --- | --- | --- |
+| [Use cases](../../use-case-overview.svg) | **Requirements** | [Analysis](../../../analysis/use-cases/signIn/README.md) | [Design](../../../design/use-cases/signIn/README.md) | [Implementation](../../../implementation/use-cases/signIn/README.md) | [Tests](../../../implementation/use-cases/signIn/README.md#tests) |
+
+## Use-case information
+
+| Field | Value |
+| --- | --- |
+| Actor | Person |
+| Package | Access |
+| Goal | Identify the visitor and open the access that corresponds to them. |
+| Type | Primary, essential |
+| Level | User goal |
+| Requirement | RF-001 |
+| Domain entities | Session, Account, SignInProvider, PersonalKey |
+
+## Context
+
+Nobody sees a Wrapped without signing in. A person signs in with the provider of their account, with a personal link or, on a demo, with a role.
+
+## Preconditions
+
+- The site is published and `data/config.json` can be read.
+
+## Postconditions
+
+- Success: A session exists in the tab with its roles and the visitor is on the cover, in the administration area or at the address they asked for.
+- Failure: No session is created, nothing is stored and the sign-in screen explains why.
+
+## Main flow
+
+| Step | Actor | System |
+| --- | --- | --- |
+| 1 | Opens the site. | Shows the sign-in screen with the providers that are switched on and complete, the demo roles when it is a demo, and the personal link. |
+| 2 | Chooses a provider. | Creates a random `state` (and a PKCE challenge for GitLab), keeps them in the session storage and sends the visitor to the provider. |
+| 3 | Authorises the application at the provider. | Receives the one-time code and the `state` in the address, removes them from the address bar and checks that the `state` is the one it stored. |
+| 4 | — | Exchanges the code for a token (GitHub through the sign-in service, GitLab with the PKCE verifier) and reads the profile. |
+| 5 | — | Creates the session (at most eight hours), works out the roles and opens the cover, the administration area or the address the visitor asked for. |
+
+## Alternative flows
+
+| ID | Starts at step | Condition | Behaviour | Ends |
+| --- | --- | --- | --- | --- |
+| A1 | 2 | The visitor has a personal link. | Takes the file and the key from the link, downloads the encrypted file, decrypts it, creates a session of kind link and removes the key from the address bar. | Step 5 |
+| A2 | 2 | The site is a demo and the visitor chooses a role. | Creates a demo session with exactly that role. | Step 5 |
+| A3 | 3 | The visitor refuses the access. | Shows "Sign-in cancelled". | Step 1 |
+| A4 | 3 | The `state` is missing or differs. | Shows "The sign-in could not be verified" and keeps nothing. | Step 1 |
+| A5 | 4 | The exchange, the profile or the network fails, or the provider is not configured. | Shows the message of that failure: the provider did not complete the sign-in, the profile could not be read, no connection, or sign-in not available. | Step 1 |
+| A6 | 5 | The instance is encrypted and the key service does not answer. | Signs the visitor out and shows "Your access could not be checked". | Step 1 |
+| A7 | Any | The session reaches its end, or an address that needs a session is opened without one. | Ends the session with "Your session ended", or sends the visitor to the sign-in screen and returns them to that address afterwards. | Step 1 or 5 |
+
+## Business rules
+
+| ID | Rule |
+| --- | --- |
+| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; GitLab also uses a PKCE challenge. The one-time code never stays in the address bar. |
+| RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
+| RN-013 | An account is an administrator when its login is in `admins` (`login` for GitHub, `host/login` for GitLab) or when the key service says so. Demo visitors get exactly the role they chose. |
+| RN-014 | Only providers that are switched on and complete are offered and published. A GitHub provider needs the address of the sign-in service; a GitLab provider must not have one. |
+
+## Specification
+
+Behaviour source of truth: [specification.puml](./specification.puml)
+
+![Specification](./specification.svg)
+
+## Wireframes
+
+![Wireframes](./wireframes.svg)

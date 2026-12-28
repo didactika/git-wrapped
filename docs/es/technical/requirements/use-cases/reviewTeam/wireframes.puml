@@ -1,0 +1,12 @@
+@startsalt
+{
+  Administración
+  { [Resumen] | [Selección de datos] | [Insignias y arquetipos] | [Inicio de sesión] | [Sincronizar] }
+  --
+  "Buscar una persona" | ^Desde el mes^ | [ Quitar todos los filtros ]
+  { [X] proyecto-a | [X] proyecto-b | [X] proyecto-c }
+  { Personas | Commits | Líneas añadidas | Pull y merge requests | Revisiones }
+  Commits por mes
+  {# Persona | Estado | Proyectos | Commits | Líneas añadidas | Último }
+}
+@endsalt

@@ -1,0 +1,31 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+top to bottom direction
+
+node "Visitor" {
+  component "Browser"
+}
+node "Static host" {
+  component "Site (nginx or GitHub Pages)" as site
+}
+node "Sign-in service" {
+  component "Worker or container" as auth
+}
+node "Synchronisation" {
+  component "Build (Action, container or CronJob)" as build
+}
+database "Site volume" as vol
+cloud "GitHub" as gh
+cloud "GitLab" as gl
+
+"Browser" --> site : HTTPS
+"Browser" --> auth : HTTPS
+"Browser" --> gh : HTTPS
+build --> gh : HTTPS read-only
+build --> gl : HTTPS read-only
+build --> vol : writes
+site --> vol : reads
+auth --> gh : OAuth, user
+auth --> gl : user
+@enduml

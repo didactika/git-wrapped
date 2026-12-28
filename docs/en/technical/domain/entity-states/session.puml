@@ -1,0 +1,14 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+[*] --> Anonymous
+Anonymous --> Authorizing : signIn
+Authorizing --> Active : code and state accepted
+Authorizing --> Anonymous : refused or state differs
+Anonymous --> Active : personal link or demo role
+Active --> Active : ask for more permissions
+Active --> Anonymous : sign out
+Active --> Anonymous : session expires
+@enduml

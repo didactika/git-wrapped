@@ -1,0 +1,15 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrador" as actor <<actor>>
+class "OverviewScreen" as OverviewScreen <<boundary>>
+class "OverviewController" as OverviewController <<control>>
+class "Person" as Person <<entity>>
+
+actor --> OverviewScreen : 1: abre y filtra
+OverviewScreen --> OverviewController : 2: filtrar y sumar
+OverviewController --> Person : 3: lee estado, commits, líneas
+@enduml

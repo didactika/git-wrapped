@@ -1,0 +1,50 @@
+---
+id: UC-010
+name: collectAndBuildSite
+title: Recoger los datos y construir el sitio
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-010 Recoger los datos y construir el sitio — realización de diseño
+
+| Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
+| --- | --- | --- | --- | --- | --- |
+| [Casos de uso](../../../requirements/use-case-overview.svg) | [Requisitos](../../../requirements/use-cases/collectAndBuildSite/README.md) | [Análisis](../../../analysis/use-cases/collectAndBuildSite/README.md) | **Diseño** | [Implementación](../../../implementation/use-cases/collectAndBuildSite/README.md) | [Pruebas](../../../implementation/use-cases/collectAndBuildSite/README.md#pruebas) |
+
+Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
+
+## Elementos
+
+| Elemento de diseño | Tipo | Destino en el código |
+| --- | --- | --- |
+| cli (`build`, `collect`, `demo`) | orden | `packages/cli/src/cli.ts:77` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:22` |
+| collectGitHubOrg, collectGitLabGroups, collectLocalGit | recolector | `packages/collect/src/github.ts:126` |
+| assemblePeople | recolector | `packages/collect/src/merge.ts:26` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:156` |
+| buildBundle | núcleo | `packages/core/src/bundle.ts:74` |
+| hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:163` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:19` |
+| Action | Action | `action.yml:30` |
+
+## Secuencia
+
+![Recoger los datos y construir el sitio](./sequence.svg)
+
+## Contratos
+
+| Operación | Entrada | Salida | Errores |
+| --- | --- | --- | --- |
+| git-wrapped build | `--config`, `--out`, `--cache`, `--from-cache`, `--keys-out`, `--web`, `--csp-connect`, `--csp-style-inline` | La carpeta del sitio; salida 0 | Mensaje y salida distinta de cero |
+| Action `didactika/git-wrapped` | `config`, `out`, `keys-out`, `from-cache`, `app-client-id`, `app-private-key`, `app-owner`, `node-version` | La carpeta `out` | El paso falla |
+
+## Datos que toca
+
+| Dato | Operación |
+| --- | --- |
+| Fuentes (GitHub, GitLab, git) | Leer |
+| `config/wrapped.yml`, archivo de reglas, archivo de impacto | Leer |
+| Carpeta de salida: `data/*`, aplicación web, `_headers` | Crear |
+| Caché de los datos recogidos (fuera del sitio) | Crear o leer |

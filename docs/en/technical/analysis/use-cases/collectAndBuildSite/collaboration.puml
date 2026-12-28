@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Scheduler" as actor <<actor>>
+class "BuildCommand" as BuildCommand <<boundary>>
+class "PublicationController" as PublicationController <<control>>
+class "Configuration" as Configuration <<entity>>
+class "Person" as Person <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> BuildCommand : 1: starts
+BuildCommand --> PublicationController : 2: build(config)
+PublicationController --> Configuration : 3: reads and validates
+PublicationController --> Person : 4: joins accounts
+PublicationController --> Wrapped : 5: computes and writes
+@enduml

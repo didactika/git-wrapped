@@ -1,0 +1,10 @@
+@startsalt
+{
+  Actualizar mis datos
+  Recalcule su Wrapped ahora, en este navegador, con su cuenta de GitHub.
+  { [ Actualizar mis datos ] | [ Incluir mis repositorios privados ] }
+  { Incluir también organizaciones }
+  "Organizaciones (separadas por comas)"
+  Leyendo sus repositorios...
+}
+@endsalt

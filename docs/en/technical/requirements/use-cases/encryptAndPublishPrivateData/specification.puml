@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "encryptAndPublishPrivateData" as encryptAndPublishPrivateData {
+  state " " as Plain
+  state " " as Checking
+  state " " as Stopped
+  state " " as Encrypting
+  state " " as Keys
+  state " " as End
+
+  [*] --> Plain
+  Plain --> Checking : encrypt is on
+  Checking --> Stopped : Secret too short or badly formed
+  Checking --> Encrypting : Secret accepted
+  Encrypting --> Keys : Files written
+  Keys --> Stopped : Keys file inside the site
+  Keys --> End : Keys and accounts written outside
+  End --> [*]
+}
+@enduml

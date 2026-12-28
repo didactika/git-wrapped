@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Persona" as actor <<actor>>
+class "CoverScreen" as CoverScreen <<boundary>>
+class "StoryPlayer" as StoryPlayer <<boundary>>
+class "WrappedController" as WrappedController <<control>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> CoverScreen : 1: abre la portada
+CoverScreen --> WrappedController : 2: cargar
+WrappedController --> Wrapped : 3: lee el archivo
+actor --> StoryPlayer : 4: reproduce y explora
+StoryPlayer --> Wrapped : 5: lee pantallas y detalles
+@enduml

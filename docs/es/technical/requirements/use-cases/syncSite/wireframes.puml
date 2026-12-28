@@ -1,0 +1,11 @@
+@startsalt
+{
+  Sincronizar ahora
+  Inicie el flujo de trabajo que vuelve a leer los datos y publica el sitio.
+  { Repositorio | didactika/git-wrapped-demo }
+  { Flujo de trabajo | wrapped.yml }
+  { Datos generados | 2026-12-28 }
+  [ Sincronizar ahora ]
+  Sincronización iniciada | [ Ver ejecuciones ]
+}
+@endsalt

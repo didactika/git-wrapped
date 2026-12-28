@@ -1,0 +1,42 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class SignInScreen <<boundary>>
+class WrappedScreens <<boundary>>
+class AdminScreens <<boundary>>
+class BuildCommand <<boundary>>
+class SignInController <<control>>
+class WrappedController <<control>>
+class ConfigurationController <<control>>
+class PublicationController <<control>>
+class Person <<entity>>
+class Wrapped <<entity>>
+class Session <<entity>>
+class Configuration <<entity>>
+class PersonalKey <<entity>>
+
+SignInScreen -down-> SignInController
+WrappedScreens -down-> WrappedController
+AdminScreens -down-> ConfigurationController
+BuildCommand -down-> PublicationController
+SignInController -down-> Session
+SignInController -down-> PersonalKey
+WrappedController -down-> Wrapped
+WrappedController -down-> Session
+ConfigurationController -down-> Configuration
+PublicationController -down-> Person
+PublicationController -down-> Wrapped
+PublicationController -down-> PersonalKey
+PublicationController -down-> Configuration
+
+SignInScreen -[hidden]right- WrappedScreens
+WrappedScreens -[hidden]right- AdminScreens
+AdminScreens -[hidden]right- BuildCommand
+Session -[hidden]right- Wrapped
+Wrapped -[hidden]right- Configuration
+Configuration -[hidden]right- Person
+Person -[hidden]right- PersonalKey
+@enduml

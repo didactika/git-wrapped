@@ -1,0 +1,27 @@
+---
+title: "Sincronizar el sitio"
+summary: "Inicie el flujo de trabajo de publicación desde el área de administración y configure recordatorios antes del día en que se genera el Wrapped."
+order: 60
+---
+
+La pestaña **Sincronizar** inicia el flujo de trabajo que reconstruye y publica el sitio.
+
+<Screenshot src="asset:es/admin-sync.webp" alt="La pestaña de sincronización en la demostración, que indica que no se publica nada desde ella" caption="En la demostración la pestaña explica que no hay un repositorio que sincronizar. En una instancia real muestra el repositorio, el flujo de trabajo y la fecha de la última generación, con el botón Sincronizar ahora." url="#/admin/sync" />
+
+## Sincronizar ahora
+
+**Sincronizar ahora** inicia el flujo de trabajo (`workflow_dispatch`) indicado por `workflow` en el repositorio indicado por `repository`, en su rama predeterminada, con su propia cuenta de GitHub. La tarjeta muestra ambos nombres y cuándo se generaron los datos. Cuando el flujo de trabajo se inicia, «Sincronización iniciada» ofrece **Ver ejecuciones** (la página de acciones del repositorio).
+
+Necesita acceso de escritura al repositorio. La primera vez, el botón dice **Permitir el acceso a GitHub para sincronizar**: GitHub le pide aprobar el permiso y usted vuelve a la pestaña.
+
+| Caso | Qué ve |
+|---|---|
+| Demostración | «No disponible en la demostración»: la demostración no tiene un repositorio que sincronizar. |
+| Sesión con GitLab o con un enlace personal | «Se necesita una cuenta de GitHub»: iniciar el flujo de trabajo requiere acceder con GitHub. |
+| El sitio no conoce su repositorio | «Repositorio no configurado». La compilación toma el repositorio del entorno de GitHub Actions. |
+
+El flujo de trabajo debe admitir `workflow_dispatch`, como en [Inicio rápido](page:getting-started/quick-start).
+
+## Recordatorios
+
+Establezca `publish_on` en la configuración y ejecute `git-wrapped reminders` en un flujo de trabajo programado para recibir avisos 30, 14, 7, 3, 2 y 1 días antes de ese día. La orden imprime `left` (días que faltan), `due` (el recordatorio que toca hoy, si lo hay) y `none`. Úselos en el flujo de trabajo para abrir una incidencia o enviar un mensaje. Los recordatorios se pueden cambiar con `--remind`, por ejemplo `--remind 30d,2w,1w`. Véase [Línea de órdenes](page:reference/command-line).

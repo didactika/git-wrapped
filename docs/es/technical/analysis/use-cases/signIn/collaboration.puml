@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Persona" as actor <<actor>>
+class "SignInScreen" as SignInScreen <<boundary>>
+class "SignInController" as SignInController <<control>>
+class "Session" as Session <<entity>>
+class "SignInProvider" as SignInProvider <<entity>>
+
+actor --> SignInScreen : 1: elige un proveedor
+SignInScreen --> SignInController : 2: preparar
+SignInController --> SignInProvider : 3: lee cliente y servicio
+SignInController --> Session : 4: crea tras el intercambio
+@enduml

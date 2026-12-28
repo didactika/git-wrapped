@@ -1,0 +1,40 @@
+---
+title: "Archivos publicados"
+summary: "Los archivos que escribe una compilación, qué contiene cada uno, cuáles son públicos y cuáles no deben publicarse nunca."
+order: 70
+---
+
+## El sitio
+
+| Archivo | Qué contiene |
+|---|---|
+| `index.html` y la aplicación compilada | El sitio estático, con su política de seguridad de contenido en una etiqueta `<meta>` |
+| `_headers` | Las cabeceras HTTP que una etiqueta `<meta>` no puede expresar, para los alojamientos que aplican el archivo |
+| `CNAME` | Solo cuando se establece `domain` (dominio propio en GitHub Pages) |
+| `.nojekyll` | Indica a GitHub Pages que no procese la carpeta |
+
+## `data/`
+
+| Archivo | Cuándo | Qué contiene |
+|---|---|---|
+| `data/config.json` | Siempre | Título, edición, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
+| `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
+| `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado. El nombre no revela a quién pertenece. |
+| `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas, commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |
+| `data/summary.json` | Instancias públicas | Para cada persona: estado, primera y última actividad, pull requests, revisiones y, por proyecto y mes, commits y líneas. Alimenta el Resumen de administración. |
+
+Una instancia cifrada no publica ni `index.json` ni `summary.json`.
+
+## Archivos que no se publican nunca
+
+| Archivo | Contiene |
+|---|---|
+| `keys.json` (`--keys-out`) | El secreto maestro y los enlaces personales |
+| `worker-accounts.json` (junto a él) | Las cuentas y claves del servicio de inicio de sesión |
+| La caché (`--cache`) | Los datos recogidos |
+
+La compilación se detiene si alguno está dentro de la carpeta de salida, y busca en el sitio terminado los valores de los secretos antes de terminar.
+
+## Qué contiene un archivo de Wrapped
+
+Para cada periodo: la persona, la fecha de generación, el periodo, la zona horaria, las estadísticas, el arquetipo y las insignias, la lista de pantallas que existen, los commits de cada año y las fuentes. Los mensajes de commit no se publican como texto: solo aparecen las palabras más frecuentes y el título del commit más grande. Las direcciones de correo nunca se publican.

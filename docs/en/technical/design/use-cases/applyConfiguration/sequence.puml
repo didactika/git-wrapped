@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as a
+participant "ConfigOutput" as o
+participant "configpr" as c
+participant "GitHub API" as g
+
+a -> o : Open a pull request
+o -> c : openConfigPr(token, repository, path, patch)
+c -> g : GET repository, ref, file
+alt all reads succeed
+c -> c : mergeConfig(current, patch)
+c -> g : POST branch, PUT file, POST pull
+g --> c : html_url
+c --> o : ok, url
+o --> a : Pull request opened
+else 401, 403, 404, 422 or network
+c --> o : reason
+o --> a : message and YAML still available
+end
+@enduml

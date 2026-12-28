@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Planificador" as actor <<actor>>
+class "BuildCommand" as BuildCommand <<boundary>>
+class "PublicationController" as PublicationController <<control>>
+class "PersonalKey" as PersonalKey <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> BuildCommand : 1: build con --keys-out
+BuildCommand --> PublicationController : 2: cifrar
+PublicationController --> PersonalKey : 3: deriva clave y archivo
+PublicationController --> Wrapped : 4: cifra
+@enduml

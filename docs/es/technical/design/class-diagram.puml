@@ -1,0 +1,55 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+package "web: views" {
+  class App
+  class Login
+  class PersonHome
+  class WrappedView
+  class Journey
+  class AdminHome
+}
+package "web: services" {
+  class "oauth" as oauth
+  class "session" as session
+  class "roles" as roles
+  class "data" as data
+  class "live" as live
+  class "configpr" as configpr
+  class "sync" as sync
+}
+package "cli and core" {
+  class "pipeline" as pipeline
+  class "crypto" as crypto
+  class "rules" as rules
+}
+package "auth worker" {
+  class "handle" as handle
+}
+
+App -down-> Login
+App -down-> PersonHome
+App -down-> WrappedView
+App -down-> Journey
+App -down-> AdminHome
+Login -down-> oauth
+App -down-> session
+App -down-> roles
+App -down-> data
+PersonHome -down-> live
+AdminHome -down-> configpr
+AdminHome -down-> sync
+data -down-> crypto
+oauth -down-> handle : POST /github/token
+data -down-> handle : POST /key
+pipeline -down-> crypto
+pipeline -down-> rules
+
+Login -[hidden]right- PersonHome
+PersonHome -[hidden]right- WrappedView
+WrappedView -[hidden]right- Journey
+Journey -[hidden]right- AdminHome
+@enduml

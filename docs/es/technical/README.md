@@ -1,0 +1,12 @@
+# Documentación técnica
+
+Cómo está construido git-wrapped: qué modela, qué debe hacer, cómo se analiza y se diseña, y dónde vive cada parte en el código. Sigue el método RUP y describe el código tal como es; cada diagrama es una fuente PlantUML con su SVG renderizado al lado, dibujado con los colores de Didactika.
+
+| Disciplina | Propósito |
+| --- | --- |
+| [Modelo de dominio](./domain/README.md) | Los conceptos de negocio, ordenados por importancia, y las reglas entre ellos. |
+| [Requisitos](./requirements/README.md) | Actores, requisitos y la especificación de cada caso de uso. |
+| [Análisis](./analysis/README.md) | Clases de análisis y cómo colaboran en cada caso de uso. |
+| [Diseño](./design/README.md) | Arquitectura, componentes, datos, despliegue, canalización, capas de datos y las secuencias de cada caso de uso. |
+| [Implementación](./implementation/README.md) | El mapa del código y el código y las pruebas de cada caso de uso. |
+| [Calidad](./quality/README.md) | Cómo se comprueba el producto, las decisiones tomadas y la trazabilidad. |

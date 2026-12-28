@@ -1,0 +1,26 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "viewMyWrapped" as viewMyWrapped {
+  state " " as Cover
+  state " " as Loading
+  state " " as Empty
+  state " " as Ready
+  state " " as Story
+  state " " as Detail
+  state " " as End
+
+  [*] --> Cover
+  Cover --> Loading : Visitor arrives
+  Loading --> Empty : No file, no access or error
+  Loading --> Ready : Wrapped loaded
+  Ready --> Story : Opens the Wrapped
+  Story --> Detail : Taps an item
+  Detail --> Story : Closes the sheet
+  Story --> End : Goes back to the cover
+  Empty --> End : Signs out or updates data
+  End --> [*]
+}
+@enduml

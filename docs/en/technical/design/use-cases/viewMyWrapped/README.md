@@ -1,0 +1,46 @@
+---
+id: UC-002
+name: viewMyWrapped
+title: View my Wrapped
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-002 View my Wrapped — design realization
+
+| Overview | Requirements | Analysis | Design | Implementation | Tests |
+| --- | --- | --- | --- | --- | --- |
+| [Use cases](../../../requirements/use-case-overview.svg) | [Requirements](../../../requirements/use-cases/viewMyWrapped/README.md) | [Analysis](../../../analysis/use-cases/viewMyWrapped/README.md) | **Design** | [Implementation](../../../implementation/use-cases/viewMyWrapped/README.md) | [Tests](../../../implementation/use-cases/viewMyWrapped/README.md#tests) |
+
+Analysis: [README](../../../analysis/use-cases/viewMyWrapped/README.md)
+
+## Elements
+
+| Design element | Kind | Code target |
+| --- | --- | --- |
+| PersonHome | view | `packages/web/src/views/PersonHome.tsx:16` |
+| WrappedBanner | view | `packages/web/src/views/home/WrappedBanner.tsx:8` |
+| SummaryCards | view | `packages/web/src/views/home/SummaryCards.tsx:19` |
+| WrappedView | view | `packages/web/src/views/WrappedView.tsx:19` |
+| loadPerson | service | `packages/web/src/data.ts:25` |
+| mountStory | player | `packages/web/src/story/engine.ts:14` |
+| openDetail | player | `packages/web/src/story/detail.ts:49` |
+| soundtrack | service | `packages/web/src/audio/soundtrack.ts:8` |
+
+## Sequence
+
+![View my Wrapped](./sequence.svg)
+
+## Contracts
+
+| Operation | Input | Output | Errors |
+| --- | --- | --- | --- |
+| loadPerson | Public configuration, session | PersonFile, or none, denied, error | The three reasons |
+| mountStory | Container, bundle, texts, start screen | A handle with `destroy` | — |
+
+## Data touched
+
+| Data | Operation |
+| --- | --- |
+| `data/index.json`, `data/people/*` | Read |

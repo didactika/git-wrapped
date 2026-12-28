@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "manageSignInProviders" as manageSignInProviders {
+  state " " as Editing
+  state " " as Invalid
+  state " " as Checking
+  state " " as End
+
+  [*] --> Editing
+  Editing --> Invalid : A field is incomplete
+  Invalid --> Editing : Completes the field
+  Editing --> Checking : Check connection
+  Checking --> Editing : Reachable or not
+  Editing --> End : Applies the YAML
+  End --> [*]
+}
+@enduml

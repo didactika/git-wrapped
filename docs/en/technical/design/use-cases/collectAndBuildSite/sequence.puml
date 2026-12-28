@@ -1,0 +1,31 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Scheduler" as s
+participant "cli" as c
+participant "pipeline" as p
+participant "collect" as k
+participant "core" as e
+participant "harden" as h
+database "Output folder" as f
+
+s -> c : build --config --out
+c -> p : buildFromConfig
+p -> e : parseConfig (schema)
+p -> k : collectDataset: GitHub, GitLab, git
+k --> p : events by account
+p -> k : assemblePeople(events, people)
+p -> e : buildBundle for each person and period
+p -> f : data/people, config, index, summary
+p -> h : hardenSite(out)
+h -> f : index.html with policy, _headers
+p -> h : assertNoSecrets(out, secrets)
+alt a secret is found
+h --> c : error without the value
+else none
+p --> c : site written
+c --> s : exit 0
+end
+@enduml

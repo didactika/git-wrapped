@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+top to bottom direction
+
+package "Browser" {
+  component "Web application" as web
+}
+package "Build and publication" {
+  component "Command line (build)" as cli
+  component "Collectors" as collect
+  component "Core (statistics, rules, crypto)" as core
+  component "Scheduled synchronisation" as syncer
+}
+package "Access" {
+  component "Sign-in service" as auth
+}
+package "Static hosting" {
+  component "Static site" as site
+}
+interface "GitHub and GitLab APIs" as api
+interface "GitHub sign-in" as oauth
+
+web -down-> site : HTTPS
+web -down-> auth : HTTPS
+web -down-> api : HTTPS
+web -down-> core : uses
+cli -down-> collect
+cli -down-> core
+collect -down-> api : requires
+auth -down-> oauth : requires
+syncer -down-> cli : runs
+cli -down-> site : writes
+@enduml

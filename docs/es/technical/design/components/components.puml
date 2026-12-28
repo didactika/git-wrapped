@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+top to bottom direction
+
+package "Navegador" {
+  component "Aplicación web" as web
+}
+package "Compilación y publicación" {
+  component "Línea de órdenes (build)" as cli
+  component "Recolectores" as collect
+  component "Núcleo (estadísticas, reglas, cifrado)" as core
+  component "Sincronización programada" as syncer
+}
+package "Acceso" {
+  component "Servicio de inicio de sesión" as auth
+}
+package "Alojamiento estático" {
+  component "Sitio estático" as site
+}
+interface "APIs de GitHub y GitLab" as api
+interface "Inicio de sesión de GitHub" as oauth
+
+web -down-> site : HTTPS
+web -down-> auth : HTTPS
+web -down-> api : HTTPS
+web -down-> core : usa
+cli -down-> collect
+cli -down-> core
+collect -down-> api : requiere
+auth -down-> oauth : requires
+syncer -down-> cli : ejecuta
+cli -down-> site : escribe
+@enduml

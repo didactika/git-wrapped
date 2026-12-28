@@ -1,0 +1,59 @@
+---
+title: "git-wrapped"
+summary: "Un resumen del año para cualquier equipo que use git. Cada persona inicia sesión y ve su propia historia, sus años y sus estadísticas; la administración elige los datos, diseña insignias y publica de nuevo."
+order: 1
+---
+
+git-wrapped lee el historial de GitHub, GitLab o de cualquier remoto git y lo convierte en un resumen del año al estilo de un Wrapped. Cada persona inicia sesión y encuentra una historia animada en formato 9:16 con sus commits, su ritmo, sus lenguajes, su colaboración, su arquetipo y sus insignias, los años anteriores y un explorador de estadísticas. Las personas administradoras disponen de un área para ver a quienes han contribuido, elegir qué datos se leen, diseñar insignias, configurar cómo se inicia sesión y publicar el sitio de nuevo.
+
+Es un sitio estático. No necesita base de datos ni servidor propio: funciona en GitHub Pages, en cualquier alojamiento estático o en su propio Docker Compose o clúster de Kubernetes.
+
+> [!NOTE]
+> La demostración en vivo en [didactika.github.io/git-wrapped-demo](https://didactika.github.io/git-wrapped-demo/) muestra todo lo que se describe aquí. Elija **Entrar como persona (demostración)** o **Entrar como administración (demostración)** en su pantalla de acceso. La demostración usa datos ficticios para la persona y contribuciones públicas para el área de administración; nada de lo que se haga allí se guarda.
+
+## Encuentre su camino
+
+Elija la ruta que corresponda a lo que desea hacer. Cada una enumera las páginas que conviene leer, en orden.
+
+<div class="d-paths">
+<Path title="Quiero ver mi Wrapped" icon="person-rounded" time="15 min" goal="Iniciar sesión, abrir su historia, explorar sus años y actualizar sus datos." pages={['getting-started/first-access', 'guides/see-your-wrapped', 'guides/explore-your-journey', 'guides/update-your-data', 'concepts/the-wrapped']} />
+<Path title="Administro una instancia" icon="admin-panel-settings-rounded" time="40 min" goal="Ver quién ha contribuido, elegir los datos, diseñar insignias, configurar el acceso y publicar de nuevo." pages={['concepts/roles-and-demo', 'guides/administrators/review-the-team', 'guides/administrators/choose-the-data', 'guides/administrators/design-badges', 'guides/administrators/configure-sign-in', 'guides/administrators/apply-the-changes', 'guides/administrators/sync-the-site']} />
+<Path title="Despliego e integro" icon="dns-rounded" time="60 min" goal="Publicar un sitio, alojarlo por su cuenta, crear las credenciales y conectar el servicio de inicio de sesión." pages={['getting-started/quick-start', 'guides/developers/credentials', 'guides/developers/self-hosted-deployment', 'guides/developers/encrypted-instance', 'reference/configuration', 'reference/sign-in-service']} />
+</div>
+
+## Cómo se organiza esta documentación
+
+<FeatureGrid>
+  <Feature icon="rocket-launch-rounded" title="Primeros pasos" href="page:getting-started/overview">Qué es git-wrapped, cómo iniciar sesión por primera vez y cómo publicar su primer Wrapped.</Feature>
+  <Feature icon="lightbulb-rounded" title="Conceptos" href="page:concepts/how-it-works">Cómo se construye el sitio, qué contiene la historia, los roles, las ediciones, la privacidad y la seguridad.</Feature>
+  <Feature icon="task-alt-rounded" title="Guías" href="page:guides/see-your-wrapped">Una tarea por página, para personas, administración y quienes despliegan el producto.</Feature>
+  <Feature icon="menu-book-rounded" title="Referencia" href="page:reference/configuration">Cada opción, orden, dirección, métrica de reglas, archivo publicado y variable del servicio.</Feature>
+  <Feature icon="schema-rounded" title="Documentación técnica" href="page:technical">Modelo de dominio, requisitos, casos de uso, análisis, diseño y el mapa del código.</Feature>
+</FeatureGrid>
+
+## Qué ofrece
+
+<FeatureGrid>
+  <Feature icon="play-circle-rounded" title="Una historia por persona">Hasta 23 pantallas en un reproductor 9:16. Una pantalla sin datos para esa persona se omite. Pulse un día, una hora, un lenguaje o una insignia para abrir su detalle dentro de la historia.</Feature>
+  <Feature icon="timeline-rounded" title="Años y estadísticas">Una línea de tiempo de cada año con Wrapped, tendencias entre años, dos años lado a lado y filtros por año y repositorio.</Feature>
+  <Feature icon="admin-panel-settings-rounded" title="Administración">Un resumen de todas las personas que han contribuido, selección de datos, un estudio de insignias y arquetipos, proveedores de acceso y un botón de sincronización, con la configuración que producen lista para aplicar.</Feature>
+  <Feature icon="lock-rounded" title="Privacidad desde el diseño">El Wrapped de nadie se muestra sin iniciar sesión, el sitio nunca lista personas a quienes lo visitan y los datos privados pueden cifrarse, con una clave para cada persona.</Feature>
+  <Feature icon="tune-rounded" title="Sus propias reglas">Los arquetipos y las insignias son datos en un archivo YAML, con nombres en cada idioma de su sitio.</Feature>
+  <Feature icon="language-rounded" title="Idiomas">Español e inglés, según el idioma del navegador, y más idiomas a un archivo de distancia.</Feature>
+</FeatureGrid>
+
+## Todas las páginas
+
+**Primeros pasos:** [Visión general](page:getting-started/overview), [Primer acceso](page:getting-started/first-access), [Inicio rápido](page:getting-started/quick-start).
+
+**Conceptos:** [Cómo funciona](page:concepts/how-it-works), [El Wrapped](page:concepts/the-wrapped), [Roles y demostración](page:concepts/roles-and-demo), [Ediciones](page:concepts/editions), [Privacidad y acceso](page:concepts/privacy-and-access), [Seguridad](page:concepts/security).
+
+**Guías para personas:** [Ver su Wrapped](page:guides/see-your-wrapped), [Explorar su trayectoria](page:guides/explore-your-journey), [Actualizar sus datos](page:guides/update-your-data).
+
+**Guías para la administración:** [Revisar al equipo](page:guides/administrators/review-the-team), [Elegir los datos](page:guides/administrators/choose-the-data), [Diseñar insignias](page:guides/administrators/design-badges), [Configurar el inicio de sesión](page:guides/administrators/configure-sign-in), [Aplicar los cambios](page:guides/administrators/apply-the-changes), [Sincronizar el sitio](page:guides/administrators/sync-the-site).
+
+**Guías de despliegue e integración:** [Despliegue autoalojado](page:guides/developers/self-hosted-deployment), [Credenciales](page:guides/developers/credentials), [Instancia cifrada](page:guides/developers/encrypted-instance), [Reglas propias](page:guides/developers/custom-rules), [Añadir un idioma](page:guides/developers/add-a-language).
+
+**Referencia:** [Configuración](page:reference/configuration), [Configuración del inicio de sesión](page:reference/sign-in-configuration), [Reglas](page:reference/rules), [Servicio de inicio de sesión](page:reference/sign-in-service), [Línea de órdenes](page:reference/command-line), [Direcciones](page:reference/addresses), [Archivos publicados](page:reference/published-files).
+
+**Documentación técnica:** [Modelo de dominio, requisitos, casos de uso, análisis, diseño, mapa del código y calidad](page:technical).

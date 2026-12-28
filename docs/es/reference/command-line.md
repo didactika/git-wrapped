@@ -1,0 +1,47 @@
+---
+title: "Línea de órdenes"
+summary: "Las órdenes de git-wrapped, sus opciones y las variables de entorno que leen."
+order: 50
+---
+
+```sh
+git-wrapped <orden> [opciones]
+```
+
+| Orden | Qué hace |
+|---|---|
+| `init [--dir .]` | Crea un `config/wrapped.yml` de ejemplo. Nunca sobrescribe un archivo existente. |
+| `collect --config <yml> [--cache f]` | Lee las fuentes y guarda los datos en un archivo de caché (por defecto `.wrapped/dataset.json`). |
+| `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
+| `demo --out <dir> [--team] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
+| `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today AAAA-MM-DD]` | Imprime los días que faltan para `publish_on` y el recordatorio que toca hoy. |
+| `i18n new <código> [--dir packages/web/src/locales]` | Copia los textos en inglés a un archivo de idioma nuevo. |
+
+## Opciones de `build`
+
+| Opción | Significado |
+|---|---|
+| `--config` | Archivo de configuración. Por defecto `config/wrapped.yml`. |
+| `--out` | Carpeta de salida. Por defecto `dist`. |
+| `--cache` | Caché de los datos recogidos. Debe estar fuera de la carpeta de salida. Por defecto `.wrapped/dataset.json`. |
+| `--from-cache` | Reutiliza la caché en lugar de leer de nuevo las fuentes. |
+| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. |
+| `--web` | Carpeta con la aplicación web compilada, cuando no está junto a la orden. |
+| `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
+| `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
+
+## Variables de entorno
+
+| Variable | Se usa para |
+|---|---|
+| `GITHUB_TOKEN`, `GITLAB_TOKEN` | Tokens de solo lectura. Los nombres se pueden cambiar con `token_env` en cada fuente. |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` o `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Leer GitHub con una GitHub App en lugar de un token. Véase [Credenciales](page:guides/developers/credentials). |
+| `WRAPPED_MASTER_KEY` | Secreto maestro de una instancia cifrada (al menos 256 bits, base64url). |
+| `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la pestaña **Sincronizar**. |
+| `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la pestaña **Sincronizar**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
+
+Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros. Los mensajes de la línea de órdenes están en español.
+
+## Salida
+
+Una orden que falla imprime un mensaje que nombra el problema y termina con un código distinto de cero. Una configuración no válida detiene la compilación con el nombre del campo.

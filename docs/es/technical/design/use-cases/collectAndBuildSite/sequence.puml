@@ -1,0 +1,31 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Planificador" as s
+participant "cli" as c
+participant "pipeline" as p
+participant "collect" as k
+participant "core" as e
+participant "harden" as h
+database "Carpeta de salida" as f
+
+s -> c : build --config --out
+c -> p : buildFromConfig
+p -> e : parseConfig (esquema)
+p -> k : collectDataset: GitHub, GitLab, git
+k --> p : eventos por cuenta
+p -> k : assemblePeople(events, people)
+p -> e : buildBundle para cada persona y periodo
+p -> f : data/people, config, índice, resumen
+p -> h : hardenSite(out)
+h -> f : index.html con política, _headers
+p -> h : assertNoSecrets(out, secrets)
+alt se encuentra un secreto
+h --> c : error sin el valor
+else ninguno
+p --> c : sitio escrito
+c --> s : salida 0
+end
+@enduml

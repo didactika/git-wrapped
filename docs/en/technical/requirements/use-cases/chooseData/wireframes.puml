@@ -1,0 +1,15 @@
+@startsalt
+{
+  Data selection
+  --
+  { Period | ^Calendar year^ | Generated on | ^December^ | Day | ^1^ }
+  { "GitHub organization" | "GitLab host" }
+  { "GitLab groups" | Repositories | ^Public only^ }
+  { "Include (patterns)" | "Exclude (patterns)" }
+  { [ ] Include archived | [ ] Include forks }
+  --
+  Valid configuration
+  Changes for config/wrapped.yml
+  { [ Copy ] | [ Download ] | [ Open a pull request ] }
+}
+@endsalt
