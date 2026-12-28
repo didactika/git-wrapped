@@ -4,8 +4,6 @@ export const esc = (s: unknown): string =>
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T => root.querySelector(sel) as T;
 export const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T[] => [...root.querySelectorAll(sel)] as T[];
 
-export const tipAttr = (text: string): string => ` data-tip="${esc(text)}"`;
-
 /** Línea de texto que aparece desde abajo, con retraso escalonado. */
 export const rv = (html: string, i = 0, cls = ''): string => `<span class="rv${cls ? ' ' + cls : ''}" style="--i:${i}"><span>${html}</span></span>`;
 

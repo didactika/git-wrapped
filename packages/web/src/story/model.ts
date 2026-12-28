@@ -1,0 +1,97 @@
+/**
+ * Modelo de las vistas de detalle: datos planos, sin DOM. Una vista es una cabecera más una lista de bloques;
+ * cualquier fila, barra o chip con `to` abre otra vista (la clave se resuelve con `viewFor`).
+ */
+
+export interface Metric { label: string; value: number; decimals?: number; prefix?: string; suffix?: string; note?: string }
+/** Punto de una serie. `label` es la marca del eje y `text` lo que se lee al enfocarlo. */
+export interface Point { label: string; value: number; text: string; to?: string; current?: boolean }
+export interface Row { label: string; value?: string; sub?: string; /** 0..1, longitud de la barra. */ share?: number; to?: string; current?: boolean; lead?: string }
+export interface Chip { label: string; to?: string; on?: boolean }
+export interface Part { label: string; value: string; target: string; met: boolean }
+
+export type Block =
+  | { kind: 'metrics'; items: Metric[] }
+  | { kind: 'ring'; ratio: number; value: string; label: string }
+  | { kind: 'series'; title?: string; style: 'bars' | 'line'; points: Point[] }
+  | { kind: 'ranking'; title?: string; rows: Row[] }
+  | { kind: 'list'; title?: string; rows: Row[] }
+  | { kind: 'chips'; title?: string; chips: Chip[] }
+  | { kind: 'progress'; title?: string; ratio: number; caption: string; parts: Part[] }
+  | { kind: 'text'; text: string };
+
+export interface DetailView {
+  /** Clave con la que se pidió (`day:2025-03-04`). */
+  key: string;
+  kicker?: string;
+  title: string;
+  subtitle?: string;
+  /** Nombre de un icono de insignia (`IC`) o de un emblema; si falta, se pinta un punto. */
+  icon?: string;
+  /** Color CSS de la medalla de la cabecera; por defecto el primario. */
+  accent?: string;
+  blocks: Block[];
+}
+
+export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
+export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });
+export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars'): Block => ({ kind: 'series', title, style, points });
+export const ranking = (rows: Row[], title?: string): Block => ({ kind: 'ranking', title, rows });
+export const list = (rows: Row[], title?: string): Block => ({ kind: 'list', title, rows });
+export const chips = (items: Chip[], title?: string): Block => ({ kind: 'chips', title, chips: items });
+export const progress = (ratio: number, caption: string, parts: Part[], title?: string): Block => ({ kind: 'progress', title, ratio: Math.max(0, Math.min(1, ratio)), caption, parts });
+export const text = (t: string): Block => ({ kind: 'text', text: t });
+
+/** Clave de una vista: `tipo:argumento`. */
+export const keyOf = (kind: string, arg = ''): string => (arg ? `${kind}:${arg}` : kind);
+export function parseKey(key: string): { kind: string; arg: string } {
+  const i = key.indexOf(':');
+  return i < 0 ? { kind: key, arg: '' } : { kind: key.slice(0, i), arg: key.slice(i + 1) };
+}
+
+/** Todas las claves a las que apunta una vista (para comprobar que ninguna fila está muerta). */
+export function targets(v: DetailView): string[] {
+  const out: string[] = [];
+  for (const b of v.blocks) {
+    if (b.kind === 'series') b.points.forEach((p) => p.to && out.push(p.to));
+    else if (b.kind === 'ranking' || b.kind === 'list') b.rows.forEach((r) => r.to && out.push(r.to));
+    else if (b.kind === 'chips') b.chips.forEach((c) => c.to && out.push(c.to));
+  }
+  return out;
+}
+
+export type NavEvent = 'push' | 'pop' | 'none';
+export interface NavEntry { key: string; scroll: number }
+
+/**
+ * Pila de navegación de la hoja. Una vista que ya está en la pila no se apila otra vez: se vuelve a ella
+ * (así, mes → día → mes no crece sin fin). La profundidad máxima evita pilas interminables.
+ */
+export class NavStack {
+  private items: NavEntry[] = [];
+  constructor(first?: string, private readonly max = 8) { if (first) this.items.push({ key: first, scroll: 0 }); }
+  get depth(): number { return this.items.length; }
+  get top(): NavEntry | undefined { return this.items[this.items.length - 1]; }
+  /** Vista anterior, la que se vería al volver. */
+  get below(): NavEntry | undefined { return this.items[this.items.length - 2]; }
+  get keys(): string[] { return this.items.map((i) => i.key); }
+  get canBack(): boolean { return this.items.length > 1; }
+  /** Guarda la posición de desplazamiento de la vista actual. */
+  remember(scroll: number): void { const t = this.top; if (t) t.scroll = scroll; }
+  /** Va a una vista. Devuelve si hubo que apilar, desapilar o nada (la misma vista). */
+  go(key: string): NavEvent {
+    const t = this.top;
+    if (t && t.key === key) return 'none';
+    const at = this.items.findIndex((i) => i.key === key);
+    if (at >= 0) { this.items.length = at + 1; return 'pop'; }
+    if (this.items.length >= this.max) this.items.splice(1, 1);
+    this.items.push({ key, scroll: 0 });
+    return 'push';
+  }
+  /** Vuelve un nivel. Devuelve la vista a la que se vuelve, o undefined si ya estaba en la primera. */
+  back(): NavEntry | undefined {
+    if (this.items.length < 2) return undefined;
+    this.items.pop();
+    return this.top;
+  }
+}
