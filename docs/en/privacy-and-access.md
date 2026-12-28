@@ -1,24 +1,36 @@
 # Privacy and access
 
+## Signing in
+
+The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in, and the site never lists people. What you see depends on how you sign in:
+
+| How you sign in | What you see |
+|---|---|
+| **Continue with GitHub** or **Continue with GitLab** | Your own Wrapped, and the administration area if your account is an administrator. |
+| **I have a personal link** | Your own Wrapped, from the link you were sent (encrypted instances). |
+| **Enter as…** (demo only) | A demo role: a fictional person or the administration of a synthetic organization. You choose a role, not a person. |
+
+Only the sign-in providers that are configured appear. The sign-in reads your public profile (`read:user` on GitHub, `read_user` on GitLab) to recognize you. The token stays in the browser tab (`sessionStorage`), expires after a few hours and is deleted when you sign out. It is never written to the address bar or to local storage.
+
 ## Three layers of data
 
 | Layer | What it holds | Where it is computed | Where it ends up |
 |---|---|---|---|
 | Public | Contributions to public repositories, for every contributor | During the build | In the Pages artifact. Not in git. |
-| Personal | Everything a person can read, including private repositories | In their browser, after they paste a read-only token | Nowhere. Memory only. |
+| Personal | Everything a person can read, including private repositories | In their browser, after **Update my data** | Nowhere. Memory only. |
 | Internal | Several sources joined per person, optionally encrypted | During the build, in your own environment | Encrypted files, one key per person |
 
 ## Public instances
 
-The public build reads only public repositories (`visibility: public`) and the site says so: private information is hidden for protection. Anyone can find a person's public Wrapped. There is no ranking of people. To remove someone, add their login to `exclude`.
+The public build reads only public repositories (`visibility: public`). After signing in, each person sees their own Wrapped. The site does not show a list of people or a ranking. The data files of a public instance are static files on the site; if they must not be readable by anyone, use an encrypted instance. To remove someone, add their login to `exclude`.
 
-## Personal data in the browser
+## Update my data
 
-On the landing page, **Load my private data** asks for a read-only GitHub token. The browser calls the API directly, builds the Wrapped on the spot and keeps the token in memory only. Nothing is sent to any other server and nothing is stored.
+On the person home, **Update my data** recomputes the Wrapped in the browser with the GitHub sign-in token. Nothing is sent to any other server and nothing is stored; the result stays in the tab until it is closed. The first sign-in only asks for `read:user`. **Include my private repositories** signs in again with the `repo` permission so private repositories are read too. Updating is available for GitHub accounts.
 
-## Encrypted personal links
+## Encrypted instances
 
-With `encrypt: true` each person's data is encrypted with AES-GCM using a key derived from a master secret and their id. The site publishes only ciphertext, with file names that do not reveal who they belong to, and no people list. Each person opens their own link, `https://your-site/#u=<file>&k=<key>`: the part after `#` is never sent to the server.
+With `encrypt: true` each person's data is encrypted with AES-GCM using a key derived from a master secret and their id. The site publishes only ciphertext, with file names that do not reveal who they belong to, and no people list. After signing in, a small key service returns the person's file name and key (see Authentication). A person can also open the file with the personal link `https://your-site/#u=<file>&k=<key>`: paste it under **I have a personal link**, or open it directly. The part after `#` is never sent to the server and is removed from the address bar once it is read.
 
 ```sh
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json

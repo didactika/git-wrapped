@@ -1,14 +1,34 @@
 import type { WrappedBundle } from '@git-wrapped/core';
 
+/** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
+export interface AuthProvider { type: 'github' | 'gitlab'; label?: string; host?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
+
+/** Sign-in settings published in data/config.json (no secrets: the client secret lives in the proxy). */
+export interface AuthConfig {
+  /** The list of sign-in methods. When it is absent, the github and gitlab keys below are read instead. */
+  providers?: AuthProvider[];
+  github?: { clientId: string; proxy: string };
+  gitlab?: { host: string; clientId: string }[];
+  /** Base URL of the service that returns the personal file and key of an encrypted instance. */
+  keyProxy?: string;
+}
+
 export interface PublicConfig {
   v: 1; title: string; edition: 'community' | 'team'; languages: string[]; timezone: string; period: string; publishOn: string | null;
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
-  /** «propietario/nombre» del repositorio que publica el sitio, si se conoce (lo escribe la compilación). */
+  auth?: AuthConfig;
+  /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. */
+  admins?: string[];
+  /** Roles the demo offers (Enter as...). Both when absent. */
+  demoRoles?: ('person' | 'admin')[];
+  /** Path of the configuration file in the repository, used to propose changes. */
+  configPath?: string;
+  /** «owner/name» of the repository that publishes the site, and the file name of its workflow. */
   repository?: string | null;
-  /** Archivo del flujo que publica el sitio, para lanzarlo a mano. */
   workflow?: string;
 }
-export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean }
+export interface IndexAccount { platform: 'github' | 'gitlab' | 'git'; host?: string; login: string }
+export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 export interface SummaryRow {
   id: string; name: string; login?: string; status: 'activa' | 'pasada' | 'puntual'; first: string | null; last: string | null; prs: number; reviews: number;

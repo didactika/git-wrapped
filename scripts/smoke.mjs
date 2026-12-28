@@ -3,9 +3,9 @@
 // registra errores o si la aplicación no llega a pintarse. No necesita dependencias, y la integración continua no lo ejecuta.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
-//   npm run smoke -- http://localhost:8080 "#/" "#/me/demo?s=3" "#/admin"
+//   npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin/sync"
 //
-// Sin direcciones, prueba la portada, el panel, la administración, el modo en directo y la persona demo.
+// Sin direcciones, prueba el acceso, la portada de la persona demo, su historia y la administración demo.
 // Con BROWSER=<ruta> se elige el navegador; si no, se busca Edge o Chrome en los sitios habituales.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const DEFAULT_HASHES = ['#/', '#/dashboard', '#/admin', '#/live', '#/me/demo'];
+const DEFAULT_HASHES = ['#/', '#/demo/person', '#/demo/person/wrapped/2026', '#/demo/admin', '#/demo/admin/signin'];
 const BAD = /Uncaught|TypeError|ReferenceError|SyntaxError|RangeError|Refused to|Failed to load resource|net::ERR_/;
 
 /** Mensajes de consola de la página que indican un fallo (se ignoran los de extensiones del navegador). */

@@ -1,0 +1,42 @@
+import type { IndexRow, PublicConfig } from '../types';
+import type { Role, Session } from './session';
+
+const same = (a: string | undefined, b: string | undefined) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+const defaultHost = (p: string) => (p === 'gitlab' ? 'gitlab.com' : 'github.com');
+
+/** `login` names a GitHub account; `host/login` names a GitLab account on that host. */
+export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 'provider' | 'host' | 'login'>): boolean {
+  if (!admins?.length) return false;
+  return admins.some((a) => {
+    const slash = a.lastIndexOf('/');
+    if (slash < 0) return s.provider === 'github' && same(a, s.login);
+    return s.provider === 'gitlab' && same(a.slice(0, slash), s.host) && same(a.slice(slash + 1), s.login);
+  });
+}
+
+/** The roles a session may enter with. Demo visitors get exactly the role they chose; the person role is open to every other member. */
+export function resolveRoles(cfg: Pick<PublicConfig, 'admins'>, s: Session): Role[] {
+  if (s.provider === 'demo') return s.role ? [s.role] : [];
+  if (s.provider === 'link') return ['person'];
+  const roles: Role[] = [];
+  if (!s.denied) roles.push('person');
+  if (s.access?.admin || isAdmin(cfg.admins, s)) roles.push('admin');
+  return roles;
+}
+
+/** The index row that belongs to the signed-in account. The list is only used to find the file; it is never shown. */
+export function findRow(rows: readonly IndexRow[], s: Pick<Session, 'provider' | 'host' | 'login'>): IndexRow | null {
+  if (s.provider !== 'github' && s.provider !== 'gitlab') return null;
+  const host = s.host ?? defaultHost(s.provider);
+  const hasAccounts = rows.some((r) => r.accounts?.length);
+  for (const r of rows) {
+    if (r.accounts?.some((a) => a.platform === s.provider && same(a.login, s.login) && same(a.host ?? defaultHost(a.platform), host))) return r;
+  }
+  // Data built before the accounts field existed: match the first login (GitHub only, to avoid mixing platforms).
+  if (!hasAccounts && s.provider === 'github') return rows.find((r) => same(r.login, s.login)) ?? null;
+  return null;
+}
+
+export function demoSession(role: Role, now = Date.now(), ttl = 8 * 3600_000): Session {
+  return { provider: 'demo', login: role === 'admin' ? 'demo-admin' : 'demo-user', name: role === 'admin' ? 'Demo' : 'Demo Persona', token: '', expiresAt: now + ttl, role };
+}

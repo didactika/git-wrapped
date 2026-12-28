@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": { "build": "vite build", "dev": "vite" },
-  "dependencies": { "@git-wrapped/core": "*", "@git-wrapped/collect": "*", "three": "^0.170.0", "html-to-image": "^1.11.11", "yaml": "^2.7.0" },
+  "dependencies": { "@git-wrapped/core": "*", "@git-wrapped/collect": "*", "three": "^0.170.0", "html-to-image": "^1.11.11", "preact": "^10.25.0", "yaml": "^2.7.0" },
   "devDependencies": { "vite": "^6.0.0", "@types/three": "^0.170.0" },
   "license": "Apache-2.0"
 }

@@ -7,7 +7,7 @@ Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub
 ## Qué incluye
 
 - Una historia vertical 9:16 por persona, con hasta 23 pantallas. Una pantalla sin datos para esa persona se omite.
-- Una portada, un panel de personas y un entorno de prueba de administración.
+- Una pantalla de inicio de sesión con portada según el rol: cada persona ve su propio Wrapped, sus años anteriores y la actualización en directo; la administración dispone de resumen, selección de datos, estudio de insignias, ajustes de acceso y un botón de sincronización.
 - Un usuario demo con datos sintéticos, para probarlo sin cuenta.
 - Español e inglés según el idioma del navegador. Añadir otros idiomas es cuestión de un archivo (véase [Idiomas](languages.md)).
 - Arquetipos e insignias definidos como datos, para crear los propios (véase [Reglas](rules.md)).
@@ -21,4 +21,4 @@ Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub
 - [Credenciales](credentials.md): GitHub App, tokens de GitLab y cómo rotarlos.
 - [Despliegue autoalojado](deployment.md): Docker Compose, Kubernetes y Helm.
 - [Seguridad](security.md): modelo de amenazas, cifrado, política de seguridad de contenido y recomendaciones de despliegue.
-- [Administración](admin.md): selección de datos, panel y estudio.
+- [Administración](admin.md): resumen, selección de datos, estudio, inicio de sesión y sincronización.

@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { available, makeT, pickLocale, remember } from './i18n';
+import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf, type SignInFailure, type Target } from './auth/oauth';
+import { fetchAccess } from './auth/access';
+import { demoSession, resolveRoles } from './auth/roles';
+import { SESSION_MS, loadSession, rememberNext, saveSession, signOut as clearAll, takeNext, type Role, type Session } from './auth/session';
+import { Ctx, type AppCtx, type PersonState } from './ctx';
+import { load, loadPerson } from './data';
+import { parseRoute, hrefs, needsSession, type Route } from './route';
+import type { PersonFile, PublicConfig } from './types';
+import { decryptJSON } from '@git-wrapped/core';
+import { TopBar } from './views/TopBar';
+import { Login } from './views/Login';
+import { PersonHome } from './views/PersonHome';
+import { WrappedView } from './views/WrappedView';
+import { AdminHome } from './views/admin/AdminHome';
+import { Button, EmptyState, Skeleton } from './ui/kit';
+import { Icon } from './ui/icons';
+import { soundtrack } from './audio/soundtrack';
+
+type Boot = { cfg: PublicConfig } | { error: true };
+export type LoginNotice = { kind: SignInFailure | 'badLink' | 'keys' | 'expired' } | null;
+
+function useHash(): string {
+  const [h, setH] = useState(location.hash);
+  useEffect(() => { const f = () => setH(location.hash); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  return h;
+}
+const go = (hash: string, replace = false) => { if (replace) history.replaceState(null, '', location.pathname + location.search + hash), window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
+
+export function App() {
+  const [boot, setBoot] = useState<Boot | null>(null);
+  const [locale, setLocaleState] = useState('en');
+  const [session, setSession] = useState<Session | null>(() => loadSession());
+  const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState<LoginNotice>(null);
+  const [person, setPerson] = useState<PersonState>({ status: 'loading' });
+  const [busy, setBusy] = useState(false);
+  const hash = useHash();
+  const route: Route = useMemo(() => parseRoute(hash), [hash]);
+  const started = useRef(false);
+
+  const t = useMemo(() => makeT(locale), [locale]);
+  const cfg = 'cfg' in (boot ?? {}) ? (boot as { cfg: PublicConfig }).cfg : null;
+
+  // 1. Configuration, language, and the return from an OAuth provider (if this load is one).
+  useEffect(() => {
+    if (started.current) return; started.current = true;
+    (async () => {
+      soundtrack.arm();
+      let c: PublicConfig;
+      try { c = await load<PublicConfig>('data/config.json'); } catch { setBoot({ error: true }); return; }
+      const l = pickLocale(c.languages);
+      setLocaleState(l); document.documentElement.lang = l; document.title = c.title;
+      setBoot({ cfg: c });
+      const cb = parseCallback(location.search);
+      if (cb) {
+        // The one-time code never stays in the address bar.
+        history.replaceState(null, '', location.pathname + location.hash);
+        setBusy(true);
+        const res = await completeSignIn(cb, c.auth);
+        if (res.ok) {
+          saveSession(res.session); setSession(res.session);
+          const next = takeNext() ?? res.next;
+          history.replaceState(null, '', location.pathname + (next || hrefs.home));
+        } else { setNotice({ kind: res.reason }); history.replaceState(null, '', location.pathname + hrefs.login); }
+        setBusy(false);
+      }
+      setReady(true);
+    })();
+  }, []);
+
+  const setLocale = useCallback((l: string) => { setLocaleState(l); remember(l); document.documentElement.lang = l; }, []);
+
+  // 2. Personal links and demo roles are entries that create a session.
+  useEffect(() => {
+    if (!ready || !cfg) return;
+    if (route.name === 'demo') {
+      if (!cfg.demo && !cfg.demoId) { go(hrefs.login, true); return; }
+      const s = demoSession(route.role); saveSession(s); setSession(s); setPerson({ status: 'loading' });
+      go(route.to ?? (route.role === 'admin' ? hrefs.admin() : hrefs.home), true);
+    } else if (route.name === 'link') {
+      (async () => {
+        try {
+          const blob = await load<string>(`data/people/${encodeURIComponent(route.file)}.enc`, true);
+          const file = await decryptJSON<PersonFile>(blob, route.key);
+          const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt: Date.now() + SESSION_MS, access: { file: route.file, key: route.key } };
+          saveSession(s); setSession(s); setPerson({ status: 'loading' });
+          // The key does not stay in the address bar.
+          go(hrefs.home, true);
+        } catch { setNotice({ kind: 'badLink' }); go(hrefs.login, true); }
+      })();
+    }
+  }, [ready, cfg, route.name === 'demo' ? route.role : route.name === 'link' ? route.file : route.name]);
+
+  // 3. Encrypted instances: ask the key service who this account is.
+  const [accessDone, setAccessDone] = useState(false);
+  useEffect(() => {
+    if (!ready || !cfg) return;
+    setAccessDone(false);
+    const s = session;
+    if (!s || (s.provider !== 'github' && s.provider !== 'gitlab') || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
+    let live = true;
+    fetchAccess(cfg.auth.keyProxy, s).then((a) => {
+      if (!live) return;
+      const n: Session = a ? { ...s, access: a } : { ...s, denied: true };
+      saveSession(n); setSession(n); setAccessDone(true);
+    }).catch(() => { if (!live) return; setNotice({ kind: 'keys' }); clearAll(); setSession(null); setAccessDone(true); });
+    return () => { live = false; };
+  }, [ready, cfg, session?.login, session?.provider, session?.host]);
+
+  const roles: Role[] = useMemo(() => (cfg && session ? resolveRoles(cfg, session) : []), [cfg, session]);
+
+  // 4. The Wrapped of the signed-in person.
+  const [nonce, setNonce] = useState(0);
+  useEffect(() => {
+    if (!cfg || !session || !accessDone || !roles.includes('person')) return;
+    let live = true;
+    setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'loading' }));
+    loadPerson(cfg, session).then((r) => {
+      if (!live) return;
+      if (r.ok) { setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'ready', file: r.file, live: false })); }
+      else setPerson({ status: r.reason });
+    });
+    return () => { live = false; };
+  }, [cfg, session?.login, session?.provider, session?.host, accessDone, roles.includes('person'), nonce]);
+
+  // The music follows where the visitor is.
+  useEffect(() => { if (!ready) return; soundtrack.scene(!session ? 'login' : route.name === 'admin' ? 'login' : route.name === 'wrapped' ? 'open' : 'home'); }, [ready, !!session, route.name]);
+
+  // A token that expires ends the session and asks for the access again; nothing is left half working.
+  useEffect(() => {
+    if (!session) return;
+    const ms = session.expiresAt - Date.now();
+    const id = window.setTimeout(() => { clearAll(); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); }, Math.max(0, Math.min(ms, 2 ** 31 - 1)));
+    return () => clearTimeout(id);
+  }, [session?.expiresAt, session?.login]);
+
+  // 5. Routing rules.
+  useEffect(() => {
+    if (!ready || !cfg || busy || !accessDone) return;
+    if (route.name === 'demo' || route.name === 'link') return;
+    if (!session) {
+      if (needsSession(route)) { rememberNext(hash); go(hrefs.login, true); }
+      else if (route.name === 'root') go(hrefs.login, true);
+      return;
+    }
+    if (!roles.length) return;
+    const home = roles.includes('person') ? hrefs.home : hrefs.admin();
+    if (route.name === 'root' || route.name === 'login') go(takeNext() ?? home, true);
+    else if (route.name === 'admin' && !roles.includes('admin')) go(hrefs.home, true);
+    else if ((route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') && !roles.includes('person')) go(hrefs.admin(), true);
+  }, [ready, cfg, busy, accessDone, session, roles.join(), route.name, route.name === 'admin' ? route.tab : '']);
+
+  const signOut = useCallback(() => { clearAll(); setSession(null); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, []);
+  const signIn = useCallback(async (target: Target, o: { scope?: string; next?: string } = {}) => {
+    if (!cfg?.auth) return;
+    try {
+      const url = await prepareSignIn(cfg.auth, target, { scope: o.scope, next: o.next ?? hrefs.home, redirectUri: redirectUriOf(location) });
+      location.assign(url);
+    } catch { setNotice({ kind: 'config' }); }
+  }, [cfg]);
+
+  if (!boot) return <div class="boot"><Skeleton lines={4} /></div>;
+  if ('error' in boot) {
+    const es = /^es/i.test(navigator.language);
+    return <div class="boot"><EmptyState icon="alert" title={es ? 'No se encontraron datos' : 'No data found'}>{es ? 'Ejecute primero git-wrapped build y publique la carpeta resultante.' : 'Run git-wrapped build first and publish the folder it creates.'}</EmptyState></div>;
+  }
+  const c = boot.cfg;
+  const base = { cfg: c, t, locale, setLocale, signOut, signIn };
+
+  // Not signed in: the login is the only screen.
+  if (!session || !ready) {
+    return (
+      <Ctx.Provider value={null}>
+        <Login cfg={c} t={t} locale={locale} setLocale={setLocale} busy={busy || !ready} notice={notice} dismiss={() => setNotice(null)} signIn={signIn} onLink={(h) => go(h)} />
+      </Ctx.Provider>
+    );
+  }
+  const value: AppCtx = {
+    ...base, session, roles, person,
+    setLive: (f) => setPerson({ status: 'ready', file: f, live: true }),
+    reloadPerson: () => setNonce((n) => n + 1),
+  };
+  const body = (() => {
+    if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
+    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.login })}</EmptyState></div>;
+    if (route.name === 'admin' && roles.includes('admin')) return <AdminHome tab={route.tab} />;
+    if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
+    if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;
+    return <PersonHome />;
+  })();
+  return (
+    <Ctx.Provider value={value}>
+      <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>{t('app.skip')}</a>
+      {c.demo && <div class="banner" role="note"><Icon name="info" size={16} />{t('app.demoBanner')}</div>}
+      <TopBar route={route} />
+      <main id="main" tabIndex={-1}>{body}</main>
+    </Ctx.Provider>
+  );
+}

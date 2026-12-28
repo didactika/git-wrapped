@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLogin, dispatchBody, dispatchWorkflow, isLiveHash, liveHref, liveLogin, validLogin, validRepository } from '../src/sync';
+import { cleanLogin, dispatchBody, dispatchWorkflow, validLogin, validRepository } from '../src/sync';
 import { localTime } from '../src/story/util';
 
 type Call = { url: string; init?: RequestInit };
@@ -59,17 +59,6 @@ describe('sincronizar ahora', () => {
     expect(validRepository('didactika/git-wrapped')).toBe(true); expect(validRepository('didactika')).toBe(false); expect(validRepository('a/b/c')).toBe(false);
     expect(validLogin('ana-dev')).toBe(true); expect(validLogin('-x')).toBe(false); expect(validLogin('a b')).toBe(false); expect(validLogin('')).toBe(false);
     expect(cleanLogin('  @octocat ')).toBe('octocat'); expect(dispatchBody('main', '  ')).toEqual({ ref: 'main' });
-  });
-});
-
-describe('enlace al modo en directo', () => {
-  it('lleva la cuenta si se conoce y la recupera al leerlo', () => {
-    expect(liveHref(null)).toBe('#/live');
-    expect(liveHref('ana-dev')).toBe('#/live?login=ana-dev');
-    expect(liveLogin('#/live?login=ana-dev')).toBe('ana-dev');
-    expect(liveLogin('#/live?x=1&login=%40ana')).toBe('ana');
-    expect(liveLogin('#/live')).toBeNull(); expect(liveLogin('#/live?login=a%20b')).toBeNull(); expect(liveLogin('#/live?login=%E0%A4%A')).toBeNull();
-    expect(isLiveHash('#/live')).toBe(true); expect(isLiveHash('#/live?login=a')).toBe(true); expect(isLiveHash('#/liver')).toBe(false);
   });
 });
 
