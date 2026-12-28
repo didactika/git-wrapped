@@ -1,0 +1,98 @@
+import { evaluateProfile, DEFAULT_PACK, type ProfileResult, type RulePack } from './rules';
+import { computeStats, localTime, type Stats } from './stats';
+import type { PersonEvents, ResolvedPeriod } from './types';
+
+export interface SlideMeta {
+  id: string;
+  act: number;
+  /** Estadísticas que debe tener (no nulas) para mostrarse. */
+  requires?: string[];
+  check?: (s: Stats) => boolean;
+}
+
+/** Registro de pantallas. Una pantalla solo existe si hay datos para ella. */
+export const SLIDES: SlideMeta[] = [
+  { id: 'open', act: 0 },
+  { id: 'commits', act: 0, check: (s) => s['volume.commits'] > 0 },
+  { id: 'lines', act: 0, check: (s) => s['volume.additions'] + s['volume.deletions'] > 0 },
+  { id: 'calendar', act: 0, check: (s) => s['volume.activeDays'] > 0 },
+  { id: 'streak', act: 0, check: (s) => s['streak.longest'] >= 2 },
+  { id: 'biggest', act: 0, check: (s) => !!s['code.biggest'] },
+  { id: 'clock', act: 1, check: (s) => s['volume.commits'] >= 5 },
+  { id: 'chrono', act: 1, check: (s) => s['volume.commits'] >= 5 },
+  { id: 'words', act: 1, check: (s) => s['text.words'].length >= 3 },
+  { id: 'languages', act: 2, check: (s) => s['code.languages'].length >= 2 },
+  { id: 'repos', act: 2, check: (s) => s['code.repos'].length >= 1 },
+  { id: 'pipes', act: 2, requires: ['delivery.pipelines'] },
+  { id: 'people', act: 3, check: (s) => !!s.impact },
+  { id: 'globe', act: 3, check: (s) => !!s.impact?.sites },
+  { id: 'plugin', act: 3, check: (s) => !!s.impact?.topPlugin },
+  { id: 'pulse', act: 3, check: (s) => !!s.impact?.firstUse },
+  { id: 'net', act: 4, check: (s) => !!s['collab.network'] && s['collab.network'].length >= 2 },
+  { id: 'reviews', act: 4, check: (s) => s['collab.reviewsGiven'] !== null && (s['collab.reviewsGiven'] ?? 0) + (s['collab.reviewsReceived'] ?? 0) > 0 },
+  { id: 'growth', act: 5, check: (s) => !!s.growth },
+  { id: 'archetype', act: 5, check: (s) => s['volume.commits'] >= 5 },
+  { id: 'badges', act: 5, check: (s) => s['volume.commits'] >= 5 },
+  { id: 'print', act: 5, check: (s) => s['volume.commits'] >= 20 },
+  { id: 'share', act: 5 },
+];
+
+export function availableSlides(s: Stats): string[] {
+  return SLIDES.filter((m) => {
+    for (const k of m.requires ?? []) { if ((s as unknown as Record<string, unknown>)[k] === null || (s as unknown as Record<string, unknown>)[k] === undefined) return false; }
+    return m.check ? m.check(s) : true;
+  }).map((m) => m.id);
+}
+
+export interface WrappedBundle {
+  v: 1;
+  person: { id: string; name: string; login?: string };
+  generatedAt: string;
+  period: ResolvedPeriod;
+  tz: string;
+  stats: Stats;
+  profile: ProfileResult;
+  slides: string[];
+  years: { year: number; commits: number; additions: number; deletions: number }[];
+  sources: string[];
+  demo?: boolean;
+}
+
+export interface BuildInput {
+  person: { id: string; name: string; login?: string };
+  events: PersonEvents;
+  period: ResolvedPeriod;
+  tz?: string;
+  me?: string[];
+  pack?: RulePack;
+  team?: boolean;
+  sources?: string[];
+  demo?: boolean;
+  now?: Date;
+}
+
+export function buildBundle(inp: BuildInput): WrappedBundle {
+  const tz = inp.tz ?? 'UTC';
+  const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []) });
+  const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK, { team: inp.team });
+  const years = new Map<number, { commits: number; additions: number; deletions: number }>();
+  for (const c of inp.events.commits) {
+    if (c.merge) continue;
+    const y = Number(localTime(c.date, tz).date.slice(0, 4));
+    const r = years.get(y) ?? { commits: 0, additions: 0, deletions: 0 };
+    r.commits++; r.additions += c.additions; r.deletions += c.deletions; years.set(y, r);
+  }
+  return {
+    v: 1,
+    person: inp.person,
+    generatedAt: (inp.now ?? new Date()).toISOString(),
+    period: inp.period,
+    tz,
+    stats,
+    profile,
+    slides: availableSlides(stats),
+    years: [...years.entries()].sort((a, b) => a[0] - b[0]).map(([year, v]) => ({ year, ...v })),
+    sources: inp.sources ?? [],
+    demo: inp.demo,
+  };
+}

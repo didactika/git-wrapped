@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import {
+  availableSlides, buildBundle, createT, decryptJSON, deriveKey, detectLocale, encryptJSON, evalCond, missingKeys, parseConfig,
+  randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity,
+} from '../src';
+
+const today = new Date('2026-12-28T10:00:00Z');
+
+describe('periodo', () => {
+  it('año natural', () => {
+    const p = resolvePeriod({ mode: 'calendar-year' }, today);
+    expect(p.start).toBe('2026-01-01'); expect(p.end).toBe('2026-12-31'); expect(p.prevStart).toBe('2025-01-01');
+  });
+  it('últimos 12 meses hasta hoy', () => {
+    const p = resolvePeriod({ mode: 'rolling-12-months' }, today);
+    expect(p.end).toBe('2026-12-28'); expect(p.start).toBe('2025-12-29');
+  });
+  it('personalizado desde un día y mes', () => {
+    const p = resolvePeriod({ mode: 'custom', start: '09-01', months: 12 }, today);
+    expect(p.start).toBe('2026-09-01'); expect(p.end).toBe('2027-08-31');
+    const q = resolvePeriod({ mode: 'custom', start: '09-01', months: 12 }, new Date('2026-03-10T00:00:00Z'));
+    expect(q.start).toBe('2025-09-01');
+  });
+});
+
+describe('estadísticas', () => {
+  const ev = syntheticEvents(1, DEMO_PERSONA, '2024-01-01', '2026-12-31');
+  const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, today);
+  const s = computeStats(ev, period, { me: ['demo-user'] });
+  it('es determinista', () => {
+    const again = computeStats(syntheticEvents(1, DEMO_PERSONA, '2024-01-01', '2026-12-31'), period, { me: ['demo-user'] });
+    expect(again['volume.commits']).toBe(s['volume.commits']);
+  });
+  it('calcula volumen y ritmo coherentes', () => {
+    expect(s['volume.commits']).toBeGreaterThan(300);
+    expect(s['rhythm.hours'].reduce((a, b) => a + b, 0)).toBe(s['volume.commits']);
+    expect(s['volume.net']).toBe(s['volume.additions'] - s['volume.deletions']);
+    expect(Object.keys(s['calendar.days']).length).toBe(s['volume.activeDays']);
+    expect(s['streak.longest']).toBeGreaterThan(0);
+  });
+  it('respeta la zona horaria', () => {
+    expect(localTime('2026-01-01T23:30:00Z', 'Europe/Madrid').date).toBe('2026-01-02');
+    expect(localTime('2026-01-01T23:30:00Z', 'UTC').hour).toBe(23);
+  });
+  it('devuelve null donde no hay datos', () => {
+    const empty = computeStats({ commits: [], pulls: [], reviews: [], issues: [], pipelines: [] }, period);
+    expect(empty['collab.prsOpened']).toBeNull();
+    expect(empty['delivery.successPct']).toBeNull();
+    expect(empty.impact).toBeNull();
+  });
+});
+
+describe('pantallas y perfil', () => {
+  const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, today);
+  it('omite lo que no tiene datos (sin Moodle ni CI)', () => {
+    const ev = syntheticEvents(2, DEMO_PERSONA, '2026-01-01', '2026-12-31');
+    ev.pipelines = [];
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, now: today });
+    expect(b.slides).toContain('commits');
+    expect(b.slides).not.toContain('pipes');
+    expect(b.slides).not.toContain('people');
+  });
+  it('incluye impacto en la edición con datos de Moodle', () => {
+    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', true);
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, team: true, now: today });
+    expect(b.slides).toEqual(expect.arrayContaining(['people', 'globe', 'plugin']));
+    expect(availableSlides(b.stats).length).toBe(b.slides.length);
+  });
+  it('asigna un arquetipo y evalúa insignias', () => {
+    const ev = syntheticEvents(4, DEMO_PERSONA, '2026-01-01', '2026-12-31');
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, now: today });
+    expect(b.profile.archetype).not.toBeNull();
+    expect(DEFAULT_PACK.archetypes.map((a) => a.id)).toContain(b.profile.archetype?.id);
+  });
+  it('las condiciones desconocidas se ignoran', () => {
+    const s = computeStats({ commits: [], pulls: [], reviews: [], issues: [], pipelines: [] }, period);
+    expect(evalCond({ metric: 'reach', gte: 10 }, s)).toBeNull();
+    expect(evalCond({ any: [{ metric: 'reach', gte: 10 }, { metric: 'commits', gte: 0 }] }, s)).toBe(true);
+  });
+  it('rareza automática', () => {
+    expect(autoRarity(1, 20)).toBe(3);
+    expect(autoRarity(15, 20)).toBe(0);
+  });
+});
+
+describe('cifrado', () => {
+  it('cifra y descifra', async () => {
+    const key = randomKey();
+    const blob = await encryptJSON({ a: 1, b: 'ñ' }, key);
+    expect(await decryptJSON(blob, key)).toEqual({ a: 1, b: 'ñ' });
+  });
+  it('falla con otra clave', async () => {
+    const blob = await encryptJSON({ a: 1 }, randomKey());
+    await expect(decryptJSON(blob, randomKey())).rejects.toThrow();
+  });
+  it('deriva claves distintas por persona', async () => {
+    const m = randomKey();
+    expect(await deriveKey(m, 'a')).not.toBe(await deriveKey(m, 'b'));
+    expect(await deriveKey(m, 'a')).toBe(await deriveKey(m, 'a'));
+  });
+});
+
+describe('idiomas', () => {
+  const dicts = { en: { hi: 'Hi {name}', n_one: '{n} commit', n_other: '{n} commits', only_en: 'Only' }, es: { hi: 'Hola {name}', n_one: '{n} commit', n_other: '{n} commits' } };
+  it('detecta el idioma del navegador', () => {
+    expect(detectLocale(['es-ES', 'en'], ['en', 'es'])).toBe('es');
+    expect(detectLocale(['fr-FR'], ['en', 'es'])).toBe('en');
+  });
+  it('interpola, pluraliza y cae al idioma de reserva', () => {
+    const t = createT(dicts, 'es');
+    expect(t('hi', { name: 'Ana' })).toBe('Hola Ana');
+    expect(t('n', { n: 1 })).toBe('1 commit');
+    expect(t('n', { n: 5 })).toBe('5 commits');
+    expect(t('only_en')).toBe('Only');
+    expect(t('nope')).toBe('nope');
+  });
+  it('lista las cadenas que faltan', () => {
+    expect(missingKeys(dicts, 'es')).toEqual(['only_en']);
+  });
+});
+
+describe('configuración', () => {
+  it('lee YAML y aplica valores por defecto', () => {
+    const c = parseConfig('title: Demo\nsources:\n  - type: github\n    org: didactika\n');
+    expect(c.period.mode).toBe('calendar-year');
+    expect(c.visibility).toBe('public');
+    expect(c.sources[0]).toMatchObject({ type: 'github', org: 'didactika' });
+  });
+  it('rechaza una configuración inválida', () => {
+    expect(() => parseConfig('period:\n  mode: nope\n')).toThrow();
+  });
+  it('rng determinista', () => {
+    const a = rng(5); const b = rng(5);
+    expect(a()).toBe(b());
+  });
+});

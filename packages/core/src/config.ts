@@ -1,0 +1,62 @@
+import { parse } from 'yaml';
+import { z } from 'zod';
+
+const account = z.object({ platform: z.enum(['git', 'github', 'gitlab']), host: z.string().optional(), login: z.string() });
+const person = z.object({ id: z.string(), name: z.string(), accounts: z.array(account), aliases: z.array(z.string()).optional(), lang: z.string().optional() });
+
+const repoFilter = z.object({
+  include: z.array(z.string()).default(['*']),
+  exclude: z.array(z.string()).default([]),
+  archived: z.boolean().default(false),
+  forks: z.boolean().default(false),
+}).default({});
+
+const source = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('github'), org: z.string(), token_env: z.string().default('GITHUB_TOKEN'), repos: repoFilter }),
+  z.object({ type: z.literal('gitlab'), host: z.string().default('gitlab.com'), groups: z.array(z.string()), token_env: z.string().default('GITLAB_TOKEN'), repos: repoFilter }),
+  z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
+]);
+
+export const ConfigSchema = z.object({
+  title: z.string().default('Wrapped'),
+  edition: z.enum(['community', 'team']).default('community'),
+  languages: z.array(z.string()).default(['es', 'en']),
+  timezone: z.string().default('UTC'),
+  period: z.object({
+    mode: z.enum(['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom']).default('calendar-year'),
+    year: z.number().int().optional(),
+    start: z.string().regex(/^\d{2}-\d{2}$/).optional(),
+    months: z.number().int().min(1).max(60).optional(),
+    compare_previous: z.boolean().default(false),
+  }).default({}),
+  publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
+  /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
+  visibility: z.enum(['public', 'all']).default('public'),
+  people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
+  sources: z.array(source).default([]),
+  people: z.array(person).default([]),
+  exclude: z.array(z.string()).default([]),
+  encrypt: z.boolean().default(false),
+  demo: z.boolean().default(false),
+});
+
+export type WrappedConfig = z.infer<typeof ConfigSchema>;
+
+export function parseConfig(yamlText: string): WrappedConfig {
+  const raw = parse(yamlText) ?? {};
+  return ConfigSchema.parse(raw);
+}
+
+/** Coincidencia sencilla con comodines * para nombres de repositorio. */
+export function matchGlob(pattern: string, name: string): boolean {
+  const re = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i');
+  return re.test(name);
+}
+
+export function repoAllowed(filter: z.infer<typeof repoFilter>, name: string, flags: { archived?: boolean; fork?: boolean }): boolean {
+  if (flags.archived && !filter.archived) return false;
+  if (flags.fork && !filter.forks) return false;
+  if (!filter.include.some((p) => matchGlob(p, name))) return false;
+  if (filter.exclude.some((p) => matchGlob(p, name))) return false;
+  return true;
+}
