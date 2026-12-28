@@ -354,3 +354,4 @@ code,pre,kbd{font-family:var(--bs-font-mono);font-size:.8125rem}
 @media (prefers-color-scheme:dark){.cmp td.down{color:var(--bs-danger-text-emphasis)}}
 .compare-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}@media (min-width:760px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .metric-pick{max-width:16rem}
+.sheet-body{display:grid;gap:.6rem}.sheet h4.eyebrow{margin-top:.5rem}.sheet-body>.btn{margin-top:.5rem;justify-self:start}.sheet .facts dd small{font-weight:400}

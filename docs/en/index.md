@@ -7,7 +7,7 @@ It is a static site. It needs no database and no server. Everything runs in GitH
 ## What you get
 
 - A 9:16 story per person with up to 23 screens. A screen with no data for that person is skipped.
-- A sign-in screen with a role-based home: each person sees their own Wrapped, their previous years and live updates; administrators get an overview, data selection, a badge studio, sign-in settings and a sync button.
+- A sign-in screen with a role-based home: each person sees their own Wrapped, a timeline of their years, a statistics explorer (trends between years, a side-by-side comparison, filters by year and repository, details in a panel next to the charts) and live updates; administrators get an overview, data selection, a badge studio, sign-in settings and a sync button.
 - A demo user with synthetic data, so anyone can try it without an account.
 - Spanish and English, chosen from the browser language. More languages are a file away (see [Languages](languages.md)).
 - Archetypes and badges defined as data, so you can create your own (see [Rules](rules.md)).

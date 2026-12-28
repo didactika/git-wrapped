@@ -101,15 +101,15 @@ function Trends({ list, bundles }: { list: YearSummary[]; bundles: Record<string
       {cur && (
         <Sheet title={`${cur.year}`} closeLabel={t('ui.close')} prevLabel={t('nav.prevItem')} nextLabel={t('nav.nextItem')} onClose={() => setDetail(null)} position={`${idx + 1} / ${list.length}`}
           onPrev={idx > 0 ? () => setDetail({ kind: 'year', key: (list[idx - 1] as YearSummary).key }) : undefined} onNext={idx < list.length - 1 ? () => setDetail({ kind: 'year', key: (list[idx + 1] as YearSummary).key }) : undefined}>
-          {archetypeName(t, locale, bundles[cur.key] as WrappedBundle) && <p class="eyebrow">{archetypeName(t, locale, bundles[cur.key] as WrappedBundle)}</p>}
+          {archetypeName(t, locale, bundles[cur.key] as WrappedBundle) && <p class="eyebrow sheet-kicker">{archetypeName(t, locale, bundles[cur.key] as WrappedBundle)}</p>}
           <dl class="facts">
             <div><dt>{t('slide.commits')}</dt><dd>{nf.format(cur.commits)}{idx > 0 && <small class="muted"> {fmtChange(change((list[idx - 1] as YearSummary).commits, cur.commits))}</small>}</dd></div>
             <div><dt>{t('home.sum.days')}</dt><dd>{nf.format(cur.activeDays)}</dd></div>
-            <div><dt>{t('s.streak.days')}</dt><dd>{cur.streak}</dd></div>
+            <div><dt>{t('journey.cmp.streak')}</dt><dd>{cur.streak}</dd></div>
             <div><dt>{t('slide.lines')}</dt><dd>+{nf.format(cur.additions)}</dd></div>
             <div><dt>{t('home.sum.repos')}</dt><dd>{cur.repos}</dd></div>
             <div><dt>{t('slide.badges')}</dt><dd>{cur.badges}</dd></div>
-            {cur.reviewsGiven !== null && <div><dt>{t('journey.given')}</dt><dd>{cur.reviewsGiven}</dd></div>}
+            {cur.reviewsGiven !== null && <div><dt>{t('journey.cmp.reviewsGiven')}</dt><dd>{cur.reviewsGiven}</dd></div>}
           </dl>
           {cur.langs.length > 0 && <><h4 class="eyebrow">{t('journey.languages')}</h4><ul class="plain">{cur.langs.slice(0, 5).map((l) => <li key={l.name}><span>{l.name}</span><b>{Math.round(l.pct)} %</b></li>)}</ul></>}
           <LinkButton variant="primary" icon="play" href={hrefs.wrapped(cur.key)}>{t('journey.openYear', { year: cur.year })}</LinkButton>
