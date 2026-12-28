@@ -4,10 +4,12 @@ export type Fetch = typeof fetch;
 
 export class HttpError extends Error {
   constructor(public status: number, public url: string, body: string) {
-    super(redact(`HTTP ${status} en ${url.replace(/[?#].*$/, '')}: ${body.slice(0, 200)}`));
+    super(redact(`HTTP ${status} en ${withoutQuery(url)}: ${body.slice(0, 200)}`));
   }
 }
 
+/** La dirección sin consulta ni fragmento (no se usa una expresión regular con '.*' sobre texto externo). */
+const withoutQuery = (u: string): string => { const i = u.search(/[?#]/); return i < 0 ? u : u.slice(0, i); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const MAX_REDIRECTS = 3;
 const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';

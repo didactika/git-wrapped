@@ -107,7 +107,7 @@ export function hardenHtml(html: string, opts: CspOptions = {}): HardenResult {
   });
 
   const scriptHashes: string[] = []; const styleHashes: string[] = [];
-  for (const m of out.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  for (const m of out.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
     const open = m[1] as string; const body = m[2] as string;
     const src = attr(`<script ${open}>`, 'src');
     if (src !== undefined) {
@@ -118,7 +118,7 @@ export function hardenHtml(html: string, opts: CspOptions = {}): HardenResult {
     if (/json/.test(type) && type !== 'importmap') continue; // datos, no se ejecutan
     if (body.trim()) scriptHashes.push(sha256(body));
   }
-  for (const m of out.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) if ((m[1] as string).trim()) styleHashes.push(sha256(m[1] as string));
+  for (const m of out.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style[^>]*>/gi)) if ((m[1] as string).trim()) styleHashes.push(sha256(m[1] as string));
 
   for (const tag of out.match(/<[a-z][^<>]*>/gi) ?? []) {
     if (/\son[a-z]+\s*=/i.test(tag)) throw new Error(`El HTML generado contiene un manejador de eventos en línea (${tag.slice(0, 60)}…); la política lo bloquearía.`);

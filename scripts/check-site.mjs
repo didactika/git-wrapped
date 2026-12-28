@@ -24,7 +24,7 @@ for (const [name, values] of dirs) {
 }
 if (!/<meta\b[^>]*name\s*=\s*["']referrer["'][^>]*content\s*=\s*["']no-referrer["']/i.test(html)) fail('falta <meta name="referrer" content="no-referrer">');
 
-for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
   const src = /\ssrc\s*=\s*["']([^"']+)/i.exec(m[1])?.[1];
   if (src === undefined) { if (m[2].trim()) fail('hay un script en línea'); } else if (/^(?:[a-z]+:)?\/\//i.test(src)) fail(`script remoto: ${src}`);
 }
