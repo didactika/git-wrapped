@@ -55,9 +55,10 @@ export type Cond =
   | { any: Cond[] };
 
 export type Rarity = 0 | 1 | 2 | 3;
-export interface BadgeRule { id: string; icon: string; when: Cond; rarity: Rarity | 'auto'; secret?: boolean; team?: boolean }
-export interface ArchetypeRule { id: string; emblem: string; color: string; score: { metric: MetricId; weight: number; invert?: boolean }[]; rarity: Rarity }
-export interface ModifierRule { id: string; when: Cond }
+export type Label = string | Record<string, string>;
+export interface BadgeRule { id: string; icon: string; when: Cond; rarity: Rarity | 'auto'; secret?: boolean; team?: boolean; name?: Label; description?: Label }
+export interface ArchetypeRule { id: string; emblem: string; color: string; score: { metric: MetricId; weight: number; invert?: boolean }[]; rarity: Rarity; name?: Label; description?: Label }
+export interface ModifierRule { id: string; when: Cond; name?: Label }
 export interface RulePack { archetypes: ArchetypeRule[]; modifiers: ModifierRule[]; badges: BadgeRule[] }
 
 /** Evalúa una condición. Devuelve null si falta algún dato (la regla se ignora). */
@@ -101,9 +102,11 @@ export function archetypeScore(rule: ArchetypeRule, s: Stats): number | null {
 }
 
 export interface ProfileResult {
-  archetype: { id: string; score: number; second: string | null } | null;
+  archetype: { id: string; score: number; second: string | null; emblem?: string; color?: string } | null;
   modifier: string | null;
   badges: { id: string; icon: string; rarity: Rarity }[];
+  /** Nombres y descripciones de las reglas propias, para que la web los muestre sin traducciones. */
+  custom: Record<string, { name?: Label; description?: Label }>;
   /** Insignias casi conseguidas (para la pantalla de la colección). */
   near: string[];
 }
@@ -113,18 +116,22 @@ export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean
     .map((a) => ({ a, v: archetypeScore(a, s) }))
     .filter((x): x is { a: ArchetypeRule; v: number } => x.v !== null && s['volume.commits'] > 0)
     .sort((x, y) => y.v - x.v);
-  const archetype = scored[0] ? { id: scored[0].a.id, score: Math.round(scored[0].v * 100) / 100, second: scored[1]?.a.id ?? null } : null;
+  const custom: ProfileResult['custom'] = {};
+  const note = (r: { id: string; name?: Label; description?: Label }) => { if (r.name || r.description) custom[r.id] = { name: r.name, description: r.description }; };
+  const archetype = scored[0] ? { id: scored[0].a.id, score: Math.round(scored[0].v * 100) / 100, second: scored[1]?.a.id ?? null, emblem: scored[0].a.emblem, color: scored[0].a.color } : null;
+  if (scored[0]) note(scored[0].a);
   let modifier: string | null = null;
-  for (const m of pack.modifiers) { if (evalCond(m.when, s) === true) { modifier = m.id; break; } }
+  for (const m of pack.modifiers) { if (evalCond(m.when, s) === true) { modifier = m.id; note(m); break; } }
   const badges: ProfileResult['badges'] = [];
   const near: string[] = [];
   for (const b of pack.badges) {
     if (b.team && !opts.team) continue;
     const r = evalCond(b.when, s);
-    if (r === true) badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity });
+    if (r === true) { badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity }); note(b); }
+    else if (r === false && !b.secret) note(b);
     else if (r === false && !b.secret) near.push(b.id);
   }
-  return { archetype, modifier, badges, near: near.slice(0, 3) };
+  return { archetype, modifier, badges, near: near.slice(0, 3), custom };
 }
 
 /** Rareza automática a partir de cuánta gente de la población gana la insignia. */
@@ -180,3 +187,10 @@ export const DEFAULT_PACK: RulePack = {
     { id: 'shooting-star', icon: 'star', rarity: 2, secret: true, when: { trivia: 'perseids' } },
   ],
 };
+
+/** Une las reglas propias con las de serie (o las sustituye con replace_defaults). */
+export function mergeRulePack(base: RulePack, custom: Partial<RulePack> & { replace_defaults?: boolean }): RulePack {
+  if (custom.replace_defaults) return { archetypes: custom.archetypes ?? [], modifiers: custom.modifiers ?? [], badges: custom.badges ?? [] };
+  const byId = <T extends { id: string }>(a: T[], b: T[] = []) => [...a.filter((x) => !b.some((y) => y.id === x.id)), ...b];
+  return { archetypes: byId(base.archetypes, custom.archetypes), modifiers: byId(base.modifiers, custom.modifiers), badges: byId(base.badges, custom.badges) };
+}

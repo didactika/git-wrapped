@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   availableSlides, buildBundle, createT, decryptJSON, deriveKey, detectLocale, encryptJSON, evalCond, missingKeys, parseConfig,
-  randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity,
+  randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity, mergeRulePack,
 } from '../src';
 
 const today = new Date('2026-12-28T10:00:00Z');
@@ -132,5 +132,15 @@ describe('configuración', () => {
   it('rng determinista', () => {
     const a = rng(5); const b = rng(5);
     expect(a()).toBe(b());
+  });
+});
+
+describe('reglas propias', () => {
+  it('se añaden a las de serie y una con el mismo id la sustituye', () => {
+    const custom = { badges: [{ id: 'palindrome', icon: 'star', rarity: 3 as const, when: { metric: 'commits' as const, gte: 1 } }, { id: 'nueva', icon: 'bolt', rarity: 1 as const, when: { metric: 'streak' as const, gte: 3 } }] };
+    const m = mergeRulePack(DEFAULT_PACK, custom);
+    expect(m.badges.length).toBe(DEFAULT_PACK.badges.length + 1);
+    expect(m.badges.find((b) => b.id === 'palindrome')?.icon).toBe('star');
+    expect(mergeRulePack(DEFAULT_PACK, { replace_defaults: true, badges: [] }).archetypes).toEqual([]);
   });
 });

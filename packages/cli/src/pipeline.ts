@@ -1,8 +1,9 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, parseConfig, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
+  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, DEFAULT_PACK, type RulePack, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import {
@@ -52,6 +53,13 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
   return { events, names, unmatched };
 }
 
+/** Lee las reglas propias (YAML) y las une con las de serie. */
+export function loadPack(cfg: WrappedConfig, baseDir: string): RulePack | undefined {
+  if (!cfg.rules) return undefined;
+  const raw = parseYaml(readFileSync(resolve(baseDir, cfg.rules), 'utf8')) as Partial<RulePack> & { replace_defaults?: boolean };
+  return mergeRulePack(DEFAULT_PACK, raw ?? {});
+}
+
 export function saveDataset(path: string, d: Dataset): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify({ events: [...d.events], names: [...d.names], unmatched: d.unmatched }));
@@ -89,13 +97,14 @@ const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 
 export interface WriteOptions {
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
-  keysOut?: string; team?: boolean; demoId?: string; log: Log;
+  keysOut?: string; team?: boolean; demoId?: string; pack?: RulePack; log: Log;
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean): PersonFile | null {
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack): PersonFile | null {
+  demo = demo || a.person.id === 'demo';
   const login = a.person.accounts[0]?.login;
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo };
+  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo, pack };
   const bundles: Record<string, WrappedBundle> = {};
   const main = resolvePeriod(cfg.period, now);
   bundles[main.label] = buildBundle({ ...common, period: main });
@@ -121,7 +130,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const index: { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean }[] = [];
   const summary: SummaryRow[] = [];
   for (const a of o.assembled) {
-    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode);
+    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
@@ -167,12 +176,19 @@ export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
   const cfg = parseConfig(readFileSync(cfgPath, 'utf8'));
+  const pack = loadPack(cfg, dirname(resolve(cfgPath)));
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${dataset.unmatched.slice(0, 3).join(', ')}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', log });
+  if (cfg.demo_user) assembled.unshift(demoAssembled(now, cfg.edition === 'team'));
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log });
+}
+
+export function demoAssembled(now: Date, team: boolean): Assembled {
+  const year = now.getUTCFullYear();
+  return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events: syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`, team), sources: ['demo'] };
 }
 
 /** Sitio de demostración con datos sintéticos: una persona ficticia y una organización de ejemplo. */

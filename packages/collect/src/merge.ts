@@ -46,7 +46,8 @@ export function assemblePeople(
     for (const [k, ev] of dataset) {
       if (used.has(k)) continue;
       const login = k.split(':').pop() as string;
-      if (excluded.has(login) || /\[bot\]$|^bot-|dependabot|github-actions/i.test(login)) continue;
+      if (excluded.has(login) || /\[bot\]$|^bot-|dependabot|github-actions|copilot|advanced-security|renovate|jules/i.test(login)) continue;
+      if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = (k.split(':')[0] ?? 'git') as 'github' | 'gitlab' | 'git';
       const host = platform === 'gitlab' ? k.split(':')[1] : undefined;
       out.push({ person: { id: login.replace(/[^a-z0-9._-]/gi, '-'), name: opts.names?.get(k) ?? login, accounts: [{ platform, host, login }] }, events: ev, sources: [platform] });

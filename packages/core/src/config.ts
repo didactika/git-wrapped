@@ -40,8 +40,13 @@ export const ConfigSchema = z.object({
   sources: z.array(source).default([]),
   people: z.array(person).default([]),
   exclude: z.array(z.string()).default([]),
+  /** Archivo YAML con insignias, arquetipos y modificadores propios. */
+  rules: z.string().optional(),
   encrypt: z.boolean().default(false),
+  /** Todo el sitio es sintético (banner de demostración). */
   demo: z.boolean().default(false),
+  /** Añade una persona ficticia («usuario demo») a una instancia con datos reales. */
+  demo_user: z.boolean().default(false),
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;

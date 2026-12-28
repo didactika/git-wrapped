@@ -72,4 +72,31 @@ describe('build desde git local', () => {
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
+  it('añade el usuario demo a una instancia con datos reales', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp();
+    const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `title: Real\ndemo_user: true\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: all-contributors\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
+    expect(conf.demoId).toBe('demo'); expect(conf.demo).toBe(false);
+    const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
+    expect((demo.bundles['2026'] as WrappedBundle).demo).toBe(true);
+    const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; demo?: boolean }[];
+    expect(index[0]).toMatchObject({ id: 'demo', demo: true });
+    expect(index.length).toBe(2);
+  });
+  it('aplica las insignias y arquetipos propios del archivo de reglas', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp();
+    writeFileSync(join(cfgDir, 'rules.yml'), `badges:\n  - id: mine\n    icon: flame\n    rarity: 1\n    name: { es: Mía, en: Mine }\n    description: { en: Any commit }\n    when: { metric: commits, gte: 1 }\narchetypes:\n  - id: only\n    emblem: storm\n    color: blue\n    rarity: 0\n    name: { en: Only one }\n    score: [{ metric: commits, weight: 1 }]\n`);
+    const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `title: R\nrules: rules.yml\nperiod: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    const id = readdirSync(join(out, 'data/people'))[0] as string;
+    const pf = JSON.parse(readFileSync(join(out, 'data/people', id), 'utf8')) as PersonFile;
+    const p = (pf.bundles['2026'] as WrappedBundle).profile;
+    expect(p.badges.map((b) => b.id)).toContain('mine');
+    expect(p.custom.mine?.name).toEqual({ es: 'Mía', en: 'Mine' });
+    expect(p.archetype).not.toBeNull();
+    expect(p.custom[p.archetype?.id ?? '']?.name ?? 'serie').toBeDefined();
+  });
 });
