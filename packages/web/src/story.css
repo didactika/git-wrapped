@@ -488,6 +488,8 @@ button.pname::after{content:" \203A"}
 .dt-num{display:block;font-size:1.5rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .dt-m:first-child .dt-num{font-size:2.75rem;line-height:1.05;color:var(--dt-primary)}
 @media (prefers-color-scheme:dark){.dt-m:first-child .dt-num{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}}
+.dt-num.long{font-size:1.1rem;line-height:1.3;overflow-wrap:normal}
+.dt-m:first-child .dt-num.long{font-size:2rem}
 .dt-ml{display:block;font-size:.8125rem;color:var(--dt-muted)}
 .dt-mn{display:block;font-size:.75rem;color:var(--dt-muted);opacity:.85}
 @media (min-width:420px){.dt-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.dt-m:first-child{grid-column:1/-1}}
