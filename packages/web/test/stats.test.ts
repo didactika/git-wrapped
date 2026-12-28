@@ -3,11 +3,11 @@ import { allRepos, change, compare, languageSeries, monthSeries, repoByYear, sum
 
 const y = (key: string, o: Partial<YearSummary>): YearSummary => ({
   key, year: key, start: `${key}-01-01`, end: `${key}-12-31`, commits: 0, additions: 0, deletions: 0, activeDays: 0, streak: 0, repos: 0, langCount: 0, langs: [], archetype: null, modifier: null, badges: 0, slides: 0,
-  reviewsGiven: null, reviewsReceived: null, prsMerged: null, nightPct: 0, weekendPct: 0, peakHour: 0, hours: Array(24).fill(0), weekdays: Array(7).fill(0), monthly: [], repoList: [], network: null, ...o,
+  reviewsGiven: null, reviewsReceived: null, prsMerged: null, nightPct: 0, weekendPct: 0, peakHour: 0, hours: Array(24).fill(0), weekdays: Array(7).fill(0), monthly: [], repoList: [], network: null, days: {}, busiest: null, ...o,
 });
 const list = [
-  y('2024', { commits: 100, langs: [{ name: 'PHP', pct: 80 }, { name: 'JS', pct: 20 }], monthly: [{ month: '2024-01', commits: 5 }, { month: '2024-02', commits: 7 }], hours: Array(24).fill(1), repoList: [{ name: 'a', commits: 60, additions: 1 }, { name: 'b', commits: 40, additions: 1 }] }),
-  y('2025', { commits: 150, langs: [{ name: 'PHP', pct: 50 }, { name: 'Go', pct: 30 }, { name: 'JS', pct: 20 }], monthly: [{ month: '2025-01', commits: 9 }], hours: Array(24).fill(2), repoList: [{ name: 'a', commits: 150, additions: 1 }] }),
+  y('2024', { commits: 100, langs: [{ name: 'PHP', pct: 80, lines: 0 }, { name: 'JS', pct: 20, lines: 0 }], monthly: [{ month: '2024-01', commits: 5 }, { month: '2024-02', commits: 7 }], hours: Array(24).fill(1), repoList: [{ name: 'a', commits: 60, additions: 1 }, { name: 'b', commits: 40, additions: 1 }] }),
+  y('2025', { commits: 150, langs: [{ name: 'PHP', pct: 50, lines: 0 }, { name: 'Go', pct: 30, lines: 0 }, { name: 'JS', pct: 20, lines: 0 }], monthly: [{ month: '2025-01', commits: 9 }], hours: Array(24).fill(2), repoList: [{ name: 'a', commits: 150, additions: 1 }] }),
 ];
 
 describe('statistics across years', () => {

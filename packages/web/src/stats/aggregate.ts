@@ -4,7 +4,9 @@ import type { PersonFile } from '../types';
 export interface YearSummary {
   key: string; year: string; start: string; end: string;
   commits: number; additions: number; deletions: number; activeDays: number; streak: number; repos: number; langCount: number;
-  langs: { name: string; pct: number }[];
+  langs: { name: string; pct: number; lines: number }[];
+  /** Commits of each day of the period, by date (YYYY-MM-DD). */
+  days: Record<string, number>; busiest: { date: string; commits: number } | null;
   archetype: string | null; modifier: string | null; badges: number; slides: number;
   reviewsGiven: number | null; reviewsReceived: number | null; prsMerged: number | null;
   nightPct: number; weekendPct: number; peakHour: number;
@@ -20,7 +22,7 @@ export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
   return {
     key, year: b.period.end.slice(0, 4), start: b.period.start, end: b.period.end,
     commits: s['volume.commits'], additions: s['volume.additions'], deletions: s['volume.deletions'], activeDays: s['volume.activeDays'], streak: s['streak.longest'],
-    repos: s['volume.repos'], langCount: s['code.langCount'], langs: (s['code.languages'] ?? []).map((l) => ({ name: l.name, pct: l.pct })),
+    repos: s['volume.repos'], langCount: s['code.langCount'], langs: (s['code.languages'] ?? []).map((l) => ({ name: l.name, pct: l.pct, lines: l.lines ?? 0 })), days: s['calendar.days'] ?? {}, busiest: s['calendar.busiest'] ?? null,
     archetype: b.profile.archetype?.id ?? null, modifier: b.profile.modifier, badges: b.profile.badges.length, slides: b.slides.length,
     reviewsGiven: s['collab.reviewsGiven'], reviewsReceived: s['collab.reviewsReceived'], prsMerged: s['collab.prsMerged'],
     nightPct: s['rhythm.nightPct'], weekendPct: s['rhythm.weekendPct'], peakHour: s['rhythm.peakHour'],
