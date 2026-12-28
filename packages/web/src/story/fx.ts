@@ -2,8 +2,7 @@ import type { WrappedBundle } from '@git-wrapped/core';
 import { hashStr, rng } from './util';
 
 export type Stop = () => void;
-export type Tip = (text: string, clientX: number, clientY: number) => void;
-export interface FxCtx { el: HTMLElement; b: WrappedBundle; reduce: boolean; tip: Tip; locale: string }
+export interface FxCtx { el: HTMLElement; b: WrappedBundle; reduce: boolean; locale: string; /** Abre la vista de detalle de una clave (`day:2025-03-04`). */ open: (key: string) => void }
 
 function loop(reduce: boolean, draw: (t: number) => void): Stop {
   let on = true; let id = 0; let start: number | null = null;
@@ -31,9 +30,9 @@ export function globeFx(x: FxCtx): Stop {
   const N = 700; const ga = Math.PI * (3 - Math.sqrt(5)); const pts: [number, number, number][] = [];
   for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N; const q = Math.sqrt(1 - y * y); const th = ga * i; pts.push([Math.cos(th) * q, y, Math.sin(th) * q]); }
   const r = rng(hashStr(x.b.person.id)); const count = Math.min(24, Math.max(3, Number(cv.dataset.sites) || 12));
-  const sites: { p: [number, number, number]; n: string; u: number }[] = [];
+  const sites: { p: [number, number, number] }[] = [];
   const used = new Set<number>();
-  while (sites.length < count) { const k = Math.floor(r() * N); if (!used.has(k)) { used.add(k); sites.push({ p: pts[k] as [number, number, number], n: `#${String(sites.length + 1).padStart(2, '0')}`, u: Math.round(300 + r() * 4200) }); } }
+  while (sites.length < count) { const k = Math.floor(r() * N); if (!used.has(k)) { used.add(k); sites.push({ p: pts[k] as [number, number, number] }); } }
   const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
   const arcs: { a: number[]; b: number[]; om: number; off: number }[] = []; const seen = new Set<string>();
   const addArc = (i: number, j: number) => { const k = i < j ? `${i}-${j}` : `${j}-${i}`; if (i === j || seen.has(k)) return; seen.add(k); const A = sites[i]!.p; const B = sites[j]!.p; arcs.push({ a: A, b: B, om: Math.acos(Math.max(-1, Math.min(1, dot(A, B)))), off: r() }); };
@@ -45,14 +44,7 @@ export function globeFx(x: FxCtx): Stop {
   drags(cv, {
     down: () => { drag = true; vy = 0; vp = 0; },
     move: (_e, dx, dy) => { yaw += dx * 0.008; pit = Math.max(-0.9, Math.min(0.9, pit + dy * 0.006)); vy = dx * 0.0016; vp = dy * 0.0012; },
-    up: (e, moved) => {
-      drag = false;
-      if (moved < 6) {
-        const b = cv.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * cv.width; const py = ((e.clientY - b.top) / b.height) * cv.height; const R = cv.width * 0.4; let best: { s: (typeof sites)[number]; o: [number, number, number] } | null = null; let bd = 1e9;
-        for (const s of sites) { const o = proj(s.p, R, cv.width / 2, cv.height / 2); if (o[2] < 0) continue; const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; best = { s, o }; } }
-        if (best && bd < 26 * d) x.tip(`${best.s.n} · ${best.s.u.toLocaleString(x.locale)}`, b.left + (best.o[0] / cv.width) * b.width, b.top + (best.o[1] / cv.height) * b.height);
-      }
-    },
+    up: () => { drag = false; },
   });
   return loop(x.reduce, (t) => {
     const dt = t - last; last = t;
@@ -78,30 +70,33 @@ export function printFx(x: FxCtx): Stop {
   const s = x.b.stats; const r = rng(hashStr(x.b.person.id));
   const hours = s['rhythm.hours']; const cum: number[] = []; let tot = 0; hours.forEach((v) => { tot += v; cum.push(tot); });
   const startMs = Date.parse(x.b.period.start); const span = Math.max(1, Date.parse(x.b.period.end) - startMs);
-  interface P { ang: number; rad: number; sz: number; col: string; label: string }
+  interface P { ang: number; rad: number; sz: number; col: string; day: string }
   const P: P[] = [];
   for (const [day, n] of Object.entries(s['calendar.days'])) {
     const frac = Math.min(1, Math.max(0, (Date.parse(day) - startMs) / span));
     for (let i = 0; i < Math.min(n, 60); i++) {
       const u = r() * (tot || 1); let hr = 0; while (hr < 23 && (cum[hr] as number) < u) hr++;
       const mi = Math.floor(r() * 60);
-      P.push({ ang: frac * 6.2832 - 1.5708, rad: 0.2 + 0.74 * ((hr + mi / 60) / 24) + (r() - 0.5) * 0.05, sz: 1.1 + r() * 2.1, col: `hsl(${Math.round(230 - frac * 190)},95%,${(58 + r() * 10).toFixed(0)}%)`, label: `${day} · ${String(hr).padStart(2, '0')}:${String(mi).padStart(2, '0')}` });
+      P.push({ ang: frac * 6.2832 - 1.5708, rad: 0.2 + 0.74 * ((hr + mi / 60) / 24) + (r() - 0.5) * 0.05, sz: 1.1 + r() * 2.1, col: `hsl(${Math.round(230 - frac * 190)},95%,${(58 + r() * 10).toFixed(0)}%)`, day });
     }
   }
   const w = cv.width; const h = cv.height; const Rr = w * 0.47; let rot = 0; let vr = 0; let drag = false; let hi = -1;
   const pos = (p: P) => { const a = p.ang + rot; return [w / 2 + Math.cos(a) * p.rad * Rr, h / 2 + Math.sin(a) * p.rad * Rr] as const; };
+  // Punto más cercano al puntero, si está a tiro: cada punto es un commit de un día real, que abre el detalle de ese día.
+  const nearest = (e: PointerEvent): number => {
+    const b = cv.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * w; const py = ((e.clientY - b.top) / b.height) * h; let bd = 1e9; let bi = -1;
+    P.forEach((p, k) => { if (k >= shown) return; const o = pos(p); const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; bi = k; } });
+    return bd < 16 * d ? bi : -1;
+  };
+  let shown = 0;
   drags(cv, {
     down: () => { drag = true; vr = 0; },
     move: (e, dx, dy) => { const b = cv.getBoundingClientRect(); const mx = e.clientX - b.left - b.width / 2; const my = e.clientY - b.top - b.height / 2; const da = (mx * dy - my * dx) / (mx * mx + my * my + 1); rot += da; vr = da; },
-    up: () => { drag = false; },
-    hover: (e) => {
-      const b = cv.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * w; const py = ((e.clientY - b.top) / b.height) * h; let bd = 1e9; let bi = -1;
-      P.forEach((p, k) => { const o = pos(p); const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; bi = k; } });
-      if (bd < 14 * d && bi >= 0) { hi = bi; x.tip((P[bi] as P).label, e.clientX, e.clientY - 8); } else hi = -1;
-    },
+    up: (e, moved) => { drag = false; if (moved < 6) { const k = nearest(e); if (k >= 0) x.open(`day:${(P[k] as P).day}`); } },
+    hover: (e) => { hi = nearest(e); cv.style.cursor = hi >= 0 ? 'pointer' : ''; },
   });
   return loop(x.reduce, (t) => {
-    const to = Math.min(P.length, Math.floor(Math.min(1, t / 3.8) * P.length));
+    const to = Math.min(P.length, Math.floor(Math.min(1, t / 3.8) * P.length)); shown = to;
     if (!drag) { if (!x.reduce) rot += 0.0012; rot += vr; vr *= 0.95; }
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = d;
     for (const k of [0.2, 0.46, 0.7, 0.94]) { g.beginPath(); g.arc(w / 2, h / 2, Rr * k, 0, 6.283); g.stroke(); }
