@@ -11,3 +11,25 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - run: sh scripts/ci.sh
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose file
+        working-directory: deploy/compose
+        run: |
+          touch secrets/github_client_secret secrets/worker_accounts.json secrets/github_app_private_key.pem secrets/gitlab_token
+          SITE_URL=https://wrapped.example.org docker compose config -q
+      - name: Helm chart and Kubernetes manifests
+        run: |
+          set -e
+          sets="--set site.url=https://wrapped.example.org --set auth.image.repository=registry.example.org/git-wrapped-auth --set sync.image.repository=registry.example.org/git-wrapped-sync --set auth.existingSecret=wrapped-auth --set sync.existingSecret=wrapped-sync --set ingress.enabled=true --set ingress.host=wrapped.example.org --set ingress.tls.enabled=true --set ingress.tls.secretName=wrapped-tls"
+          helm() { docker run --rm -v "$PWD/deploy:/d" alpine/helm:3.16.4 "$@"; }
+          helm lint /d/helm/git-wrapped $sets
+          helm template wrapped /d/helm/git-wrapped $sets > rendered.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.30.0 - < rendered.yaml
+          docker run --rm -v "$PWD/deploy/kubernetes:/k" ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.30.0 /k
+      - name: Images
+        run: |
+          docker build -t git-wrapped-auth auth/worker
+          docker build --target sync -t git-wrapped-sync .

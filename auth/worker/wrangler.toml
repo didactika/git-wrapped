@@ -6,11 +6,11 @@ compatibility_date = "2025-01-01"
 [vars]
 # Orígenes del sitio, separados por comas, sin barra final.
 ALLOWED_ORIGINS = "https://wrapped.example.org"
-# Identificador (público) de la OAuth App de GitHub.
-GITHUB_CLIENT_ID = "Iv1.0000000000000000"
+# Client ID (público) de la GitHub App.
+GITHUB_CLIENT_ID = "Iv23xxxxxxxxxxxxxxxx"
 # Instancias de GitLab permitidas, separadas por comas.
 GITLAB_HOSTS = "gitlab.com"
 
 # Secretos (se crean con `wrangler secret put`, nunca aquí):
-#   GITHUB_CLIENT_SECRET   secreto de la OAuth App de GitHub
+#   GITHUB_CLIENT_SECRET   client secret de la GitHub App
 #   ACCOUNTS               contenido de worker-accounts.json (solo instancias cifradas)

@@ -1,0 +1,35 @@
+{{- if .Values.ingress.enabled }}
+{{- $host := required "ingress.host es obligatorio cuando ingress.enabled es true" .Values.ingress.host }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "gw.fullname" . }}
+  labels: {{- include "gw.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ required "ingress.tls.secretName es obligatorio con ingress.tls.enabled" .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          {{- if .Values.auth.enabled }}
+          - path: /github/token
+            pathType: Exact
+            backend: { service: { name: {{ include "gw.fullname" . }}-auth, port: { name: http } } }
+          - path: /key
+            pathType: Exact
+            backend: { service: { name: {{ include "gw.fullname" . }}-auth, port: { name: http } } }
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ include "gw.fullname" . }}-web, port: { name: http } } }
+{{- end }}

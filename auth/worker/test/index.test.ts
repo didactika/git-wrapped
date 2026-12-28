@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, { handle, type Env } from '../src/index';
+import { RateLimiter } from '../src/ratelimit';
 
 const SITE = 'https://wrapped.example.org';
 const env: Env = {
@@ -7,6 +8,7 @@ const env: Env = {
   GITHUB_CLIENT_ID: 'Iv1.public',
   GITHUB_CLIENT_SECRET: 'TOP-SECRET-VALUE',
   GITLAB_HOSTS: 'gitlab.example.com, GitLab.com',
+  RATE_LIMIT_PER_MINUTE: '0',
   ACCOUNTS: JSON.stringify({
     'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true },
     'github:bo': { file: 'f-bo', key: 'k-bo' },
@@ -196,5 +198,67 @@ describe('POST /key', () => {
   it('una entrada incompleta no se entrega', async () => {
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), { ...env, ACCOUNTS: JSON.stringify({ 'github:x': { file: 'f' } }) }, asUser('x') as unknown as typeof fetch);
     expect(r.status).toBe(404);
+  });
+});
+
+describe('seguridad', () => {
+  it('todas las respuestas llevan cabeceras de seguridad y no se almacenan en caché', async () => {
+    for (const r of [
+      await handle(new Request('https://a.dev/health'), env),
+      await handle(post('/key', {}, {}, 'https://evil.example'), env),
+      await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, vi.fn(async () => reply({ login: 'bo' })) as unknown as typeof fetch),
+    ]) {
+      expect(r.headers.get('Cache-Control')).toBe('no-store');
+      expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
+      expect(r.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+      expect(r.headers.get('Strict-Transport-Security')).toContain('max-age=');
+      expect(r.headers.get('X-Frame-Options')).toBe('DENY');
+    }
+  });
+  it('limita el ritmo por dirección y devuelve 429 con Retry-After', async () => {
+    const limiter = new RateLimiter(2);
+    const f = vi.fn(async () => reply({ login: 'nadie' }));
+    const call = (ip: string) => handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, { ip, limiter, fetch: f as unknown as typeof fetch, now: 1_000 });
+    expect((await call('1.1.1.1')).status).toBe(404);
+    expect((await call('1.1.1.1')).status).toBe(404);
+    const blocked = await call('1.1.1.1');
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({ error: 'rate_limited' });
+    expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect(blocked.headers.get('Access-Control-Allow-Origin')).toBe(SITE);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((await call('2.2.2.2')).status).toBe(404);
+  });
+  it('la ventana se renueva y el límite 0 lo desactiva', () => {
+    const l = new RateLimiter(1, 1000);
+    expect(l.check('a', 0)).toBe(0); expect(l.check('a', 10)).toBeGreaterThan(0); expect(l.check('a', 1001)).toBe(0);
+    const off = new RateLimiter(0);
+    for (let i = 0; i < 100; i++) expect(off.check('a')).toBe(0);
+  });
+  it('no cuenta las peticiones de origen no permitido ni /health', async () => {
+    const limiter = new RateLimiter(1);
+    for (let i = 0; i < 5; i++) {
+      expect((await handle(new Request('https://a.dev/health'), env, { ip: 'x', limiter })).status).toBe(200);
+      expect((await handle(post('/key', {}, {}, 'https://evil.example'), env, { ip: 'x', limiter })).status).toBe(403);
+    }
+  });
+  it('reenvía code_verifier (PKCE) solo si tiene un formato válido', async () => {
+    const f = vi.fn(async () => reply({ access_token: 'gho_p', scope: '' }));
+    const verifier = 'a'.repeat(43);
+    const ok = await handle(post('/github/token', { code: 'c', redirect_uri: SITE, code_verifier: verifier }), env, f as unknown as typeof fetch);
+    expect(ok.status).toBe(200);
+    expect(JSON.parse(((f.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).code_verifier).toBe(verifier);
+    const bad = await handle(post('/github/token', { code: 'c', redirect_uri: SITE, code_verifier: 'corto' }), env, f as unknown as typeof fetch);
+    expect(bad.status).toBe(400);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('los errores internos y las respuestas nunca contienen el token recibido', async () => {
+    const token = 'gho_SUPERSECRETTOKEN1234567890';
+    const down = vi.fn(async () => { throw new Error(`fallo con ${token}`); });
+    for (const f of [down, vi.fn(async () => reply({ message: 'Bad credentials' }, 401)), vi.fn(async () => reply({}, 500))]) {
+      const r = await handle(post('/key', { provider: 'github' }, { Authorization: `Bearer ${token}` }), env, f as unknown as typeof fetch);
+      expect(await r.text()).not.toContain(token);
+    }
   });
 });

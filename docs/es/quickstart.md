@@ -33,7 +33,9 @@ Elija una de las tres formas. Todas generan el mismo sitio estático.
        steps:
          - uses: actions/checkout@v4
          - uses: didactika/git-wrapped@main
-           env: { GITHUB_TOKEN: "${{ secrets.WRAPPED_TOKEN }}" }
+           with:
+             app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
+             app-private-key: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
          - uses: actions/upload-pages-artifact@v3
            with: { path: dist }
      deploy:
@@ -44,7 +46,7 @@ Elija una de las tres formas. Todas generan el mismo sitio estático.
          - uses: actions/deploy-pages@v4
    ```
 
-3. Cree un token de solo lectura y guárdelo como secreto `WRAPPED_TOKEN`. En Settings, Pages, elija «GitHub Actions» como origen.
+3. Cree una GitHub App con permisos de solo lectura y guarde su Client ID como variable `WRAPPED_APP_CLIENT_ID` y su clave privada como secreto `WRAPPED_APP_PRIVATE_KEY` (véase [Credenciales](credentials.md)). Para una instancia pública que lea solo repositorios públicos, puede usar en su lugar `env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }`. En Settings, Pages, elija «GitHub Actions» como origen.
 
 Los datos se calculan durante la compilación y se publican dentro del artefacto de Pages. Nunca se guardan en el repositorio.
 

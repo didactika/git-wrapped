@@ -1,6 +1,9 @@
-import type { Account, WrappedConfig } from '@git-wrapped/core';
+import { resolveProviders, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
 
 export interface PublicAuth {
+  /** Proveedores visibles, en el orden en que se ofrecen. */
+  providers?: ResolvedProvider[];
+  /** Formas anteriores, derivadas de `providers`, para clientes que aún las leen. */
   github?: { clientId: string; proxy: string };
   gitlab?: { host: string; clientId: string }[];
   keyProxy?: string;
@@ -11,13 +14,18 @@ export interface WorkerAccount { file: string; key: string; admin: boolean }
 const trimSlash = (u: string) => u.replace(/\/+$/, '');
 const normHost = (h: string) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
-/** Parte pública de la configuración de inicio de sesión (nunca contiene secretos). */
+/** Parte pública de la configuración de inicio de sesión (nunca contiene secretos). Solo se publican los proveedores configurados y visibles. */
 export function publicAuth(cfg: WrappedConfig): PublicAuth {
   const out: PublicAuth = {};
-  const { github, gitlab, key_proxy } = cfg.auth;
-  if (github) out.github = { clientId: github.client_id, proxy: trimSlash(github.proxy) };
-  if (gitlab.length) out.gitlab = gitlab.map((g) => ({ host: normHost(g.host), clientId: g.client_id }));
-  if (key_proxy) out.keyProxy = trimSlash(key_proxy);
+  const providers = resolveProviders(cfg.auth);
+  if (providers.length) {
+    out.providers = providers;
+    const gh = providers.find((p) => p.type === 'github');
+    if (gh?.proxy) out.github = { clientId: gh.clientId, proxy: gh.proxy };
+    const gl = providers.filter((p) => p.type === 'gitlab');
+    if (gl.length) out.gitlab = gl.map((p) => ({ host: p.host as string, clientId: p.clientId }));
+  }
+  if (cfg.auth.key_proxy) out.keyProxy = trimSlash(cfg.auth.key_proxy);
   return out;
 }
 
@@ -32,7 +40,7 @@ export function workerKey(a: Account): string {
   return a.platform === 'github' ? `github:${login}` : `gitlab:${normHost(a.host ?? 'gitlab.com')}:${login}`;
 }
 
-/** Mapa `ACCOUNTS` del Worker: cada cuenta de GitHub o GitLab de una persona apunta a su archivo y su clave. */
+/** Mapa `ACCOUNTS` del servicio: cada cuenta de GitHub o GitLab de una persona apunta a su archivo y su clave. */
 export function workerAccounts(
   people: { accounts: Account[]; file: string; key: string }[],
   admins: string[],

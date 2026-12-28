@@ -8,3 +8,5 @@ dist-*/
 .env.*
 worker-accounts.json
 .wrangler/
+!.env.example
+!.env.*.example

@@ -1,0 +1,68 @@
+# git-wrapped autoalojado: sitio estático (nginx), servicio de autenticación y tarea de sincronización programada.
+#   cp .env.example .env   y complete los valores
+#   mkdir -p secrets       y cree los archivos que se indican en secrets/README.md
+#   docker compose up -d --build
+# El servicio «web» escucha en el puerto 8080 sin TLS: ponga delante su proxy inverso (Caddy, Traefik, nginx...).
+name: git-wrapped
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    ports: ["${WEB_PORT:-8080}:8080"]
+    volumes:
+      - site:/site:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    tmpfs: [/tmp]
+    depends_on:
+      auth: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  auth:
+    <<: *hardening
+    build: { context: ../../auth/worker }
+    environment:
+      ALLOWED_ORIGINS: ${SITE_URL:?Defina SITE_URL en .env, por ejemplo https://wrapped.example.org}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITLAB_HOSTS: ${GITLAB_HOSTS:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+      TRUSTED_PROXIES: "1"
+      GITHUB_CLIENT_SECRET_FILE: /run/secrets/github_client_secret
+      ACCOUNTS_FILE: /run/secrets/worker_accounts
+    secrets: [github_client_secret, worker_accounts]
+    # La imagen incluye su propia comprobación de salud (HEALTHCHECK).
+
+  sync:
+    <<: *hardening
+    build: { context: ../.., target: sync }
+    environment:
+      CONFIG: /config/wrapped.yml
+      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-604800}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID:-}
+      GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
+      GITLAB_TOKEN_FILE: /run/secrets/gitlab_token
+    volumes:
+      - site:/site
+      - ${CONFIG_DIR:-../../config}:/config:ro
+    tmpfs: [/tmp]
+    secrets: [github_app_private_key, gitlab_token]
+
+volumes:
+  site:
+
+secrets:
+  github_client_secret: { file: ./secrets/github_client_secret }
+  worker_accounts: { file: ./secrets/worker_accounts.json }
+  github_app_private_key: { file: ./secrets/github_app_private_key.pem }
+  gitlab_token: { file: ./secrets/gitlab_token }

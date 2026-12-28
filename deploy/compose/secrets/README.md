@@ -1,0 +1,10 @@
+# Secretos
+
+Cree estos archivos antes de `docker compose up`. No se publican: están en `.gitignore`.
+
+| Archivo | Contenido |
+|---|---|
+| `github_client_secret` | Secreto de cliente de la GitHub App (inicio de sesión). Vacío si no se usa GitHub. |
+| `worker_accounts.json` | `{}` en una instancia pública; en una instancia cifrada, el `worker-accounts.json` que escribe la compilación. |
+| `github_app_private_key.pem` | Clave privada de la GitHub App que lee la organización. Vacío si no se usa. |
+| `gitlab_token` | Token de acceso de grupo de GitLab con caducidad. Vacío si no se usa. |

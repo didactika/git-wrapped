@@ -1,0 +1,61 @@
+{{- if .Values.auth.enabled }}
+{{- $origins := include "gw.origins" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gw.fullname" . }}-auth
+  labels: {{- include "gw.labels" . | nindent 4 }}
+    app.kubernetes.io/component: auth
+spec:
+  replicas: {{ .Values.auth.replicas }}
+  selector:
+    matchLabels: {{- include "gw.selector" (dict "ctx" . "component" "auth") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "gw.labels" . | nindent 8 }}
+        app.kubernetes.io/component: auth
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: auth
+          image: "{{ required "auth.image.repository es obligatorio cuando auth.enabled es true" .Values.auth.image.repository }}:{{ .Values.auth.image.tag }}"
+          imagePullPolicy: {{ .Values.auth.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: ALLOWED_ORIGINS, value: {{ $origins | quote }} }
+            - { name: GITHUB_CLIENT_ID, value: {{ .Values.auth.githubClientId | quote }} }
+            - { name: GITLAB_HOSTS, value: {{ join "," .Values.auth.gitlabHosts | quote }} }
+            - { name: RATE_LIMIT_PER_MINUTE, value: {{ .Values.auth.rateLimitPerMinute | quote }} }
+            - { name: TRUSTED_PROXIES, value: {{ .Values.auth.trustedProxies | quote }} }
+            {{- if .Values.auth.existingSecret }}
+            - name: GITHUB_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.auth.existingSecret }}, key: github-client-secret, optional: true } }
+            - name: ACCOUNTS
+              valueFrom: { secretKeyRef: { name: {{ .Values.auth.existingSecret }}, key: accounts, optional: true } }
+            {{- end }}
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 30, initialDelaySeconds: 5 }
+          resources: {{- toYaml .Values.auth.resources | nindent 12 }}
+          securityContext: {{- include "gw.containerSecurity" . | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gw.fullname" . }}-auth
+  labels: {{- include "gw.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "gw.selector" (dict "ctx" . "component" "auth") | nindent 4 }}
+  ports: [{ name: http, port: 80, targetPort: http }]
+{{- end }}

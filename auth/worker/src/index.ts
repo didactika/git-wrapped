@@ -1,31 +1,53 @@
 /**
- * Worker de inicio de sesión de git-wrapped.
+ * Servicio de autenticación de git-wrapped.
  *
- * Solo usa APIs web (fetch, Request, Response, URL), de modo que también funciona en Deno y en Node 22.
- * No guarda nada y no registra tokens. Dos tareas:
- *   POST /github/token  intercambia el código de OAuth de GitHub (necesita el secreto de la aplicación).
+ * Solo usa APIs web (fetch, Request, Response, URL): la misma lógica corre como Cloudflare Worker (`index.ts`)
+ * y como servidor Node en un contenedor (`server.ts`). No guarda nada y no registra tokens. Dos tareas:
+ *   POST /github/token  intercambia el código de OAuth de la GitHub App (necesita su secreto de cliente).
  *   POST /key           entrega la clave personal de una instancia cifrada a quien demuestre quién es.
  */
+import { RateLimiter } from './ratelimit';
 
 export interface Env {
   /** Orígenes del sitio permitidos, separados por comas (por ejemplo `https://wrapped.example.org`). */
   ALLOWED_ORIGINS: string;
-  /** Identificador público de la OAuth App de GitHub. */
+  /** Client ID de la GitHub App (o de la OAuth App) usada para iniciar sesión. */
   GITHUB_CLIENT_ID?: string;
-  /** Secreto de la OAuth App de GitHub (secret). */
+  /** Secreto de cliente de esa aplicación (secreto). */
   GITHUB_CLIENT_SECRET?: string;
   /** Instancias de GitLab permitidas, separadas por comas (por ejemplo `gitlab.example.com`). */
   GITLAB_HOSTS?: string;
-  /** JSON `{ "github:<login>": {file,key,admin}, "gitlab:<host>:<login>": {...} }` (secret). */
+  /** JSON `{ "github:<login>": {file,key,admin}, "gitlab:<host>:<login>": {...} }` (secreto). */
   ACCOUNTS?: string;
+  /** Peticiones POST por minuto y dirección IP. 0 desactiva el límite. Por defecto 30. */
+  RATE_LIMIT_PER_MINUTE?: string;
 }
 
 type Fetch = typeof fetch;
 
 interface AccountEntry { file: string; key: string; admin?: boolean }
 
+export interface HandleOptions {
+  /** Dirección del cliente, para el límite de ritmo. */
+  ip?: string;
+  fetch?: Fetch;
+  limiter?: RateLimiter;
+  now?: number;
+}
+
 const MAX_BODY = 8 * 1024;
 const UA = 'git-wrapped-auth';
+const TIMEOUT_MS = 8000;
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'Permissions-Policy': 'interest-cohort=()',
+};
 
 const list = (s: string | undefined): string[] => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const normOrigin = (o: string): string => o.trim().replace(/\/+$/, '');
@@ -47,10 +69,10 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
   return h;
 }
 
-function json(data: unknown, status: number, cors: Record<string, string>): Response {
+function json(data: unknown, status: number, cors: Record<string, string>, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...SECURITY_HEADERS, ...cors, ...extra },
   });
 }
 
@@ -66,13 +88,15 @@ async function readBody(req: Request): Promise<Record<string, unknown> | null> {
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
+const signal = (): AbortSignal => AbortSignal.timeout(TIMEOUT_MS);
 
 async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) return json({ error: 'github_not_configured' }, 501, cors);
   const body = await readBody(req);
   const code = str(body?.code);
   const redirect = str(body?.redirect_uri);
-  if (!code || !redirect) return json({ error: 'invalid_request' }, 400, cors);
+  const verifier = str(body?.code_verifier);
+  if (!code || !redirect || code.length > 256 || (verifier && !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier))) return json({ error: 'invalid_request' }, 400, cors);
   let redirectOrigin: string;
   try { redirectOrigin = new URL(redirect).origin; } catch { return json({ error: 'invalid_redirect_uri' }, 400, cors); }
   if (!allowedOrigins(env).includes(redirectOrigin)) return json({ error: 'redirect_uri_not_allowed' }, 400, cors);
@@ -81,7 +105,8 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
     res = await f('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA },
-      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: redirect }),
+      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: redirect, ...(verifier ? { code_verifier: verifier } : {}) }),
+      signal: signal(),
     });
   } catch {
     return json({ error: 'provider_unreachable' }, 502, cors);
@@ -96,7 +121,7 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
   return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '' }, 200, cors);
 }
 
-/** Pregunta al proveedor quién es el dueño del token. Devuelve el usuario en minúsculas o un estado de error. */
+/** Pregunta al proveedor quién es el dueño del token. Devuelve la clave de búsqueda de la cuenta o un estado de error. */
 async function providerLogin(
   provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
 ): Promise<{ key: string } | { status: number; error: string }> {
@@ -116,7 +141,7 @@ async function providerLogin(
   }
   let res: Response;
   try {
-    res = await f(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA } });
+    res = await f(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal() });
   } catch {
     return { status: 502, error: 'provider_unreachable' };
   }
@@ -130,7 +155,7 @@ async function providerLogin(
 }
 
 async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
-  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '');
+  const m = /^Bearer\s+(\S{1,2048})$/i.exec(req.headers.get('Authorization') ?? '');
   if (!m) return json({ error: 'missing_token' }, 401, cors);
   const body = await readBody(req);
   const provider = str(body?.provider);
@@ -150,7 +175,18 @@ async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string
   return json({ file: entry.file, key: entry.key, admin: entry.admin === true }, 200, cors);
 }
 
-export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<Response> {
+const limiters = new Map<number, RateLimiter>();
+/** Un limitador por cada valor de RATE_LIMIT_PER_MINUTE, compartido entre peticiones del mismo proceso. */
+function defaultLimiter(env: Env): RateLimiter {
+  const n = env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0);
+  let l = limiters.get(n);
+  if (!l) { l = new RateLimiter(n); limiters.set(n, l); }
+  return l;
+}
+
+export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch = {}): Promise<Response> {
+  const o: HandleOptions = typeof opts === 'function' ? { fetch: opts } : opts;
+  const f = o.fetch ?? fetch;
   const url = new URL(req.url);
   const origin = req.headers.get('Origin');
   const cors = corsHeaders(origin, env);
@@ -158,18 +194,20 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
   if (req.method === 'OPTIONS') {
-    return originOk ? new Response(null, { status: 204, headers: cors }) : json({ error: 'origin_not_allowed' }, 403, cors);
+    return originOk ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } }) : json({ error: 'origin_not_allowed' }, 403, cors);
   }
   if (path === '/health' && req.method === 'GET') return json({ ok: true }, 200, cors);
 
   // Todo lo demás exige un origen permitido: los navegadores siempre envían Origin en las peticiones POST entre sitios.
   if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
 
-  if (path === '/github/token') return req.method === 'POST' ? githubToken(req, env, f, cors) : json({ error: 'method_not_allowed' }, 405, cors);
-  if (path === '/key') return req.method === 'POST' ? key(req, env, f, cors) : json({ error: 'method_not_allowed' }, 405, cors);
-  return json({ error: 'not_found' }, 404, cors);
+  if (path !== '/github/token' && path !== '/key') return json({ error: 'not_found' }, 404, cors);
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
+  const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
+  if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
+  return path === '/key' ? key(req, env, f, cors) : githubToken(req, env, f, cors);
 }
 
 export default {
-  fetch: (req: Request, env: Env): Promise<Response> => handle(req, env),
+  fetch: (req: Request, env: Env): Promise<Response> => handle(req, env, { ip: req.headers.get('CF-Connecting-IP') ?? undefined }),
 };

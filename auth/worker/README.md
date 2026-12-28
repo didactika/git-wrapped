@@ -1,6 +1,6 @@
 # Worker de inicio de sesión
 
-Este Worker de Cloudflare permite que una persona inicie sesión con GitHub o GitLab en un sitio de git-wrapped. Hace dos tareas y no guarda nada:
+Este servicio permite que una persona inicie sesión con GitHub o GitLab en un sitio de git-wrapped. Hace dos tareas y no guarda nada:
 
 | Ruta | Para qué sirve |
 |---|---|
@@ -10,27 +10,28 @@ Este Worker de Cloudflare permite que una persona inicie sesión con GitHub o Gi
 
 GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
 
-Todas las respuestas son JSON. Los errores tienen la forma `{"error": "..."}`. El Worker solo responde a los orígenes de `ALLOWED_ORIGINS`, no registra tokens y no usa ningún almacenamiento.
+La misma lógica se ejecuta de dos maneras: como Worker de Cloudflare (esta guía) o como contenedor Docker pequeño, sin shell, con usuario sin privilegios y comprobación de salud (véase el último apartado y la guía de despliegue: <https://github.com/didactika/git-wrapped/blob/main/docs/es/deployment.md>).
+
+Todas las respuestas son JSON. Los errores tienen la forma `{"error": "..."}`. El servicio solo responde a los orígenes de `ALLOWED_ORIGINS`, limita las peticiones POST por dirección (`RATE_LIMIT_PER_MINUTE`, 30 por defecto; `429` con `Retry-After`), añade cabeceras de seguridad, no registra tokens y no usa ningún almacenamiento. Si la aplicación usa PKCE con GitHub, `POST /github/token` acepta también `code_verifier`.
 
 ## Qué necesita
 
 - Docker. No se instala nada más en el equipo: Node y Wrangler se ejecutan dentro de un contenedor.
 - Una cuenta gratuita de Cloudflare.
-- Permiso para crear aplicaciones OAuth en GitHub (en la organización o en su cuenta) y, si hay GitLab, en la instancia.
+- Permiso para crear una GitHub App en la organización y, si hay GitLab, una aplicación OAuth en la instancia.
 
 Los comandos de esta guía se ejecutan en la carpeta `auth/worker` del repositorio. En PowerShell, `${PWD}` es la carpeta actual; en Bash, use `"$PWD"`.
 
-## 1. Crear la aplicación OAuth de GitHub
+## 1. Crear la GitHub App
 
-1. Abra GitHub, **Settings** (de la organización o de su cuenta), **Developer settings**, **OAuth Apps**, **New OAuth App**.
-2. **Application name**: el nombre que verá la gente al autorizar, por ejemplo `Wrapped`.
-3. **Homepage URL**: la dirección del sitio, por ejemplo `https://wrapped.example.org`.
-4. **Authorization callback URL**: la misma dirección del sitio, `https://wrapped.example.org/`. Es la dirección a la que GitHub devuelve a la persona con el código.
-5. Pulse **Register application**.
-6. Copie el **Client ID** (empieza por `Iv1.` o `Ov23`).
-7. Pulse **Generate a new client secret** y copie el valor ahora: no se vuelve a mostrar.
+Una sola GitHub App sirve para iniciar sesión y para que la sincronización lea la organización sin tokens personales. Los pasos, los permisos mínimos (solo lectura de Contents, Pull requests e Issues) y la rotación están en la guía de credenciales: <https://github.com/didactika/git-wrapped/blob/main/docs/es/credentials.md>.
 
-Si la aplicación pertenece a una organización con acceso restringido de aplicaciones, un propietario debe aprobarla en **Settings**, **Third-party access**.
+Para este servicio necesita dos valores de la App:
+
+- El **Client ID** (variable pública `GITHUB_CLIENT_ID`).
+- Un **client secret** (secreto `GITHUB_CLIENT_SECRET`, se guarda en el paso 6).
+
+La **Callback URL** de la App debe ser la dirección del sitio con barra final, por ejemplo `https://wrapped.example.org/`.
 
 ## 2. Crear la aplicación de GitLab (opcional)
 
@@ -106,8 +107,9 @@ En `config/wrapped.yml`:
 
 ```yaml
 auth:
-  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
-  gitlab: [{ host: gitlab.example.com, client_id: abc }]
+  providers:
+    - { type: github, client_id: Iv23xxxx, proxy: https://wrapped-auth.example.workers.dev }
+    - { type: gitlab, host: gitlab.example.com, client_id: abc }
   key_proxy: https://wrapped-auth.example.workers.dev   # solo en instancias cifradas
 admins: [login-de-github, login-de-gitlab]
 ```
@@ -136,7 +138,7 @@ curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https:/
 # 200 {"file":"...","key":"...","admin":false}   |   404 {"error":"not_found"} si la cuenta no está en ACCOUNTS
 ```
 
-Códigos de error: `400` petición no válida, origen o instancia no permitidos; `401` falta el token o el proveedor lo rechaza; `403` origen no permitido; `404` la cuenta no tiene Wrapped; `501` falta un secreto; `502` el proveedor no responde.
+Códigos de error: `400` petición no válida o instancia no permitida; `429` demasiadas peticiones; `401` falta el token o el proveedor lo rechaza; `403` origen no permitido; `404` la cuenta no tiene Wrapped; `501` falta un secreto; `502` el proveedor no responde.
 
 ## Qué comprueba el Worker
 
@@ -144,6 +146,17 @@ Códigos de error: `400` petición no válida, origen o instancia no permitidos;
 - En `/key`, el token se verifica con la API del proveedor (`https://api.github.com/user` o `https://<instancia>/api/v4/user`) y solo se aceptan las instancias de `GITLAB_HOSTS`. La respuesta contiene únicamente la entrada de esa cuenta.
 - El token de la persona identifica a su dueño: cualquier token válido de esa cuenta en ese proveedor da acceso a su propia clave, y a ninguna otra.
 - No se guardan tokens ni se escriben en registros.
+
+## Ejecutarlo como contenedor
+
+El mismo servicio se ejecuta en cualquier sitio con Docker:
+
+```sh
+docker build -t git-wrapped-auth .
+docker run -d --name wrapped-auth -p 8080:8080 --read-only --cap-drop ALL --security-opt no-new-privileges \n  -e ALLOWED_ORIGINS=https://wrapped.example.org -e GITHUB_CLIENT_ID=Iv23xxxx \n  -e GITHUB_CLIENT_SECRET_FILE=/run/secrets/gh -e ACCOUNTS_FILE=/run/secrets/accounts \n  -v /ruta/secretos/gh:/run/secrets/gh:ro -v /ruta/secretos/accounts.json:/run/secrets/accounts:ro git-wrapped-auth
+```
+
+Las variables son las de `wrangler.toml` más `GITHUB_CLIENT_SECRET` y `ACCOUNTS` (o sus variantes `_FILE`), `TRUSTED_PROXIES` (cuántos proxies delante añaden su dirección a `X-Forwarded-For`), `PORT` y `HOST`. Deje un proxy con TLS delante. Para Docker Compose, Kubernetes y Helm, véase la guía de despliegue.
 
 ## Desarrollo
 

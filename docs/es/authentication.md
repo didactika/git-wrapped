@@ -9,49 +9,56 @@ Los visitantes pueden iniciar sesión con GitHub o con GitLab. Iniciar sesión i
 - En una instancia cifrada, entrega la clave personal del visitante, de modo que no necesita un enlace personal.
 - Concede el rol de administración a los usuarios incluidos en `admins`.
 
-## Permisos solicitados
+Solo se ofrecen los proveedores de `auth.providers`, en el orden configurado, y solo ellos se publican en `data/config.json`.
 
-El sitio solicita el mínimo:
+## Permisos
 
-| Permiso | Cuándo | Para qué |
-|---|---|---|
-| `read:user` | Siempre (GitHub) | Leer el nombre de usuario. |
-| `read_user` | Siempre (GitLab) | Leer el nombre de usuario. |
-| `repo` | Solo si la persona decide incluir repositorios privados | Leer las contribuciones a repositorios privados, en el navegador. |
+- **GitHub**: el inicio de sesión usa una GitHub App (véase [Credenciales](credentials.md)). El token no tiene ámbitos: puede leer aquello donde la App está instalada y que la persona puede ver, con los permisos de solo lectura de la App.
+- **GitLab**: solo el ámbito `read_user`.
 
 El token de acceso se conserva en la memoria de la pestaña o en el almacenamiento de sesión de la pestaña. El sitio no lo escribe nunca en disco, no se envía a ningún servidor distinto de GitHub, GitLab y el servicio de inicio de sesión descrito más abajo, y desaparece al cerrar la pestaña o al cerrar la sesión.
 
-## Configuraciones
-
-Hay tres configuraciones. Elija la que corresponda a su instancia.
-
-### Instancia pública con OAuth
-
-Para una instancia cuyos datos se publican sin cifrar.
-
-- **GitHub** necesita una OAuth App y un pequeño servicio de inicio de sesión (un Worker de Cloudflare) que guarda el secreto de la aplicación e intercambia el código de autorización por un token. El secreto no puede estar en el navegador.
-- **GitLab** no necesita servicio: el navegador usa el flujo de código de autorización con PKCE, que no tiene secreto.
+## Proveedores
 
 ```yaml
 auth:
-  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
-  gitlab:
-    - { host: gitlab.example.com, client_id: abc }
+  providers:
+    - { type: github, label: GitHub, client_id: Iv23xxxx, proxy: https://wrapped.example.org }
+    - { type: gitlab, label: GitLab de la empresa, host: gitlab.example.com, client_id: abc, order: 2 }
+    - { type: gitlab, host: gitlab.com, client_id: def, visible: false }
 admins: [usuario-github, otro-usuario]
 ```
 
-`client_id` es el identificador público de cada aplicación y `proxy` es la dirección del servicio de inicio de sesión. Nada de este bloque es secreto y todo se escribe en el archivo público `data/config.json`.
+| Campo | Significado |
+|---|---|
+| `type` | `github` o `gitlab`. |
+| `label` | Texto del botón. Por defecto: `GitHub`, o la dirección de la instancia de GitLab. |
+| `host` | Solo GitLab, incluidas las instancias autoalojadas. Por defecto: `gitlab.com`. GitHub no lo admite. |
+| `client_id` | Identificador público de la aplicación en ese proveedor. Obligatorio. |
+| `proxy` | Solo GitHub, obligatorio: dirección del servicio de inicio de sesión que intercambia el código por un token. GitLab no lo admite: usa PKCE y no guarda ningún secreto. |
+| `order` | Posición del botón, de menor a mayor. Por defecto: el orden de la lista. |
+| `visible` | `false` mantiene el proveedor configurado pero no lo ofrece ni lo publica. Por defecto: `true`. |
+
+Los campos desconocidos, los proveedores repetidos y las direcciones no válidas detienen la compilación con un mensaje que indica el campo, por ejemplo `auth.providers.0.proxy: es obligatorio con GitHub`. Las formas abreviadas anteriores `auth.github` y `auth.gitlab` siguen funcionando y equivalen a elementos de `providers`.
+
+Nada de este bloque es secreto y todo se escribe en el archivo público `data/config.json`.
+
+## Configuraciones
+
+### Instancia pública
+
+Para una instancia cuyos datos se publican sin cifrar. **GitHub** necesita una GitHub App y el servicio de inicio de sesión, que guarda el secreto de cliente e intercambia el código de autorización por un token; el secreto no puede estar en el navegador. **GitLab** no necesita servicio: el navegador usa el flujo de código de autorización con PKCE.
 
 ### Instancia cifrada con el servicio de claves
 
-Para una instancia con `encrypt: true`. Los datos de cada persona están cifrados con una clave personal. Tras iniciar sesión, el servicio comprueba con el proveedor quién es el visitante y devuelve el archivo y la clave de esa persona, y de nadie más.
+Para una instancia con `encrypt: true`. Los datos de cada persona están cifrados con una clave personal. Tras iniciar sesión, el servicio comprueba con el proveedor quién es el visitante y devuelve el archivo y la clave de esa persona, y de nadie más. Añada la dirección del servicio como `key_proxy`:
 
 ```yaml
 encrypt: true
 auth:
-  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
-  gitlab: [{ host: gitlab.example.com, client_id: abc }]
-  key_proxy: https://wrapped-auth.example.workers.dev
+  providers:
+    - { type: github, client_id: Iv23xxxx, proxy: https://wrapped.example.org }
+  key_proxy: https://wrapped.example.org
 admins: [usuario-github]
 ```
 
@@ -61,15 +68,15 @@ Para que el servicio conozca cada clave, la compilación escribe, junto a las cl
 WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-Esto escribe además `.wrapped/worker-accounts.json`: un mapa de `github:<usuario>` o `gitlab:<instancia>:<usuario>` (en minúsculas) a `{ file, key, admin }`. Se guarda en el servicio como el secreto `ACCOUNTS` y no se publica nunca, igual que `keys.json`. Vuelva a compilar y actualice el secreto cuando cambie la clave maestra o se añadan personas. Los enlaces personales siguen funcionando como alternativa.
+Esto escribe además `.wrapped/worker-accounts.json`: un mapa de `github:<usuario>` o `gitlab:<instancia>:<usuario>` (en minúsculas) a `{ file, key, admin }`. El servicio lo lee como el secreto `ACCOUNTS`. No se publica nunca, igual que `keys.json`. Vuelva a compilar y actualice el secreto cuando cambie la clave maestra o se añadan personas. Los enlaces personales siguen funcionando como alternativa.
 
 ### Sin inicio de sesión
 
 Omita `auth`. El sitio funciona como antes: los datos públicos son visibles para todos y los datos privados pueden cargarse con un token que la persona pega (véase [Privacidad y acceso](privacy-and-access.md)).
 
-## Preparar el servicio y las aplicaciones
+## El servicio de inicio de sesión
 
-La guía paso a paso explica cómo crear la OAuth App de GitHub, la aplicación de GitLab y el token de Cloudflare, y cómo desplegar el servicio con Docker sin instalar nada en el equipo. Está en la carpeta [`auth/worker`](https://github.com/didactika/git-wrapped/tree/main/auth/worker) del repositorio.
+Es un único código con dos formas de ejecutarlo: como Worker de Cloudflare o como contenedor pequeño (un servidor Node con usuario sin privilegios, sistema de archivos de solo lectura y comprobación de salud). No almacena nada, no registra ningún token, acepta solo los orígenes que usted indique, limita el ritmo por dirección y responde con cabeceras de seguridad. Los pasos de despliegue, las variables y las medidas de seguridad están en [Despliegue autoalojado](deployment.md); los pasos para Cloudflare están en la carpeta [`auth/worker`](https://github.com/didactika/git-wrapped/tree/main/auth/worker) del repositorio.
 
 ## Administradores
 

@@ -84,21 +84,24 @@ Solo `accounts` es obligatorio para cada persona. Las pantallas de impacto apare
 
 ```yaml
 auth:
-  github: { client_id: Iv1.xxxx, proxy: https://wrapped-auth.example.workers.dev }
-  gitlab: [{ host: gitlab.example.com, client_id: abc }]
-  key_proxy: https://wrapped-auth.example.workers.dev
+  providers:
+    - { type: github, client_id: Iv23xxxx, proxy: https://wrapped.example.org }
+    - { type: gitlab, label: GitLab de la empresa, host: gitlab.example.com, client_id: abc }
+  key_proxy: https://wrapped.example.org
 admins: [usuario-github]
 ```
 
 | Clave | Significado |
 |---|---|
-| `auth.github.client_id` | Identificador público de la OAuth App de GitHub. |
-| `auth.github.proxy` | Dirección del servicio de inicio de sesión que intercambia el código de GitHub por un token. |
-| `auth.gitlab[].host` y `client_id` | Instancia de GitLab e identificador de su aplicación (PKCE, sin secreto y sin servicio). |
+| `auth.providers[].type` | `github` o `gitlab`. |
+| `auth.providers[].client_id` | Identificador público de la aplicación. Obligatorio. |
+| `auth.providers[].proxy` | Solo GitHub, obligatorio: dirección del servicio de inicio de sesión. |
+| `auth.providers[].host` | Solo GitLab: instancia, incluidas las autoalojadas. Por defecto `gitlab.com`. |
+| `auth.providers[].label`, `order`, `visible` | Texto del botón, posición y si el proveedor se ofrece (por defecto `true`). |
 | `auth.key_proxy` | Dirección del servicio que entrega las claves personales. Solo para instancias cifradas. |
 | `admins` | Usuarios con el rol de administración. |
 
-Las direcciones deben ser URL válidas. Ninguno de estos valores es secreto: se escriben en `data/config.json`. Véase [Inicio de sesión](authentication.md) para las tres configuraciones.
+Las direcciones deben ser URL válidas y se rechazan los campos desconocidos. Ninguno de estos valores es secreto: se escriben en `data/config.json`. Véase [Inicio de sesión](authentication.md) para las configuraciones y [Credenciales](credentials.md) para crear las aplicaciones.
 
 ## Avisos
 

@@ -8,6 +8,7 @@ import {
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
+import { appCredentials, installationToken } from './apptoken';
 import {
   GitHub, GitLab, accountKey, assemblePeople, collectGitHubOrg, collectGitLabGroups, collectLocalGit, type Assembled,
 } from '@git-wrapped/collect/node';
@@ -25,8 +26,10 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
   const unmatched: string[] = [];
   for (const src of cfg.sources) {
     if (src.type === 'github') {
-      const token = env[src.token_env];
-      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub.`);
+      let token = env[src.token_env];
+      const app = token ? null : appCredentials(env);
+      if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
+      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
       const gh = new GitHub({ token });
       const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log });
       for (const [login, ev] of got) events.set(accountKey('github', login), ev);

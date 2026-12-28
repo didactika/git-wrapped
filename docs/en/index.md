@@ -18,4 +18,6 @@ It is a static site. It needs no database and no server. Everything runs in GitH
 - [Configuration](configuration.md): every option.
 - [Privacy and access](privacy-and-access.md): what is public, what stays in the browser, how to encrypt.
 - [Sign-in](authentication.md): sign in with GitHub or GitLab, and the service that delivers personal keys.
+- [Credentials](credentials.md): GitHub App, GitLab tokens and how to rotate them.
+- [Self-hosted deployment](deployment.md): Docker Compose, Kubernetes and Helm.
 - [Administration](admin.md): selecting data, the dashboard and the studio.

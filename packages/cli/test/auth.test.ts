@@ -37,14 +37,20 @@ people:
 `;
 
 describe('auth: datos públicos y cuentas del Worker', () => {
-  it('publicAuth solo contiene datos públicos y normaliza', () => {
+  it('publicAuth solo contiene datos públicos, normaliza y respeta visible', () => {
     const cfg = parseConfig(AUTH);
     expect(publicAuth(cfg)).toEqual({
+      providers: [
+        { type: 'github', label: 'GitHub', clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev', order: 0 },
+        { type: 'gitlab', label: 'gitlab.example.com', host: 'gitlab.example.com', clientId: 'xyz', order: 1 },
+      ],
       github: { clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' },
       gitlab: [{ host: 'gitlab.example.com', clientId: 'xyz' }],
       keyProxy: 'https://wrapped-auth.example.workers.dev',
     });
     expect(publicAuth(parseConfig('title: X\n'))).toEqual({});
+    const hidden = parseConfig('auth:\n  providers: [{ type: gitlab, client_id: a, visible: false }]\n');
+    expect(publicAuth(hidden)).toEqual({});
   });
   it('workerKey usa minúsculas y gitlab.com por defecto', () => {
     expect(workerKey({ platform: 'github', login: 'Ana-Dev' })).toBe('github:ana-dev');
@@ -66,6 +72,7 @@ describe('auth: sitio generado', () => {
     writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
+    expect(conf.auth.providers.map((p: { type: string }) => p.type)).toEqual(['github', 'gitlab']);
     expect(conf.auth.github).toEqual({ clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' });
     expect(conf.auth.keyProxy).toBe('https://wrapped-auth.example.workers.dev');
     expect(conf.admins).toEqual(['Ana-GL']);

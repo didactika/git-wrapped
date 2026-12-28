@@ -1,0 +1,88 @@
+/**
+ * Servidor Node del servicio de autenticación: la misma lógica que el Worker de Cloudflare, para ejecutarla en un
+ * contenedor (Docker, Kubernetes). Los secretos se leen solo del entorno, o de archivos con el sufijo `_FILE`
+ * (secretos de Docker y de Kubernetes montados como archivo).
+ */
+import { readFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { handle, type Env } from './index';
+import { RateLimiter } from './ratelimit';
+
+const MAX_BODY = 8 * 1024;
+const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
+
+/** Construye el entorno del servicio. `NOMBRE_FILE` (ruta de un archivo) tiene prioridad sobre `NOMBRE`. */
+export function envFromProcess(p: Record<string, string | undefined>, read: (path: string) => string = (f) => readFileSync(f, 'utf8')): Env {
+  const env: Record<string, string | undefined> = {};
+  for (const n of NAMES) {
+    const file = p[`${n}_FILE`];
+    env[n] = file ? read(file).replace(/\r?\n$/, '') : p[n];
+  }
+  return { ALLOWED_ORIGINS: '', ...env } as Env;
+}
+
+/** Dirección del cliente. Detrás de un proxy de confianza se toma la entrada que añadió el proxy, nunca la que escribió el cliente. */
+export function clientIp(req: IncomingMessage, trustedProxies: number): string {
+  if (trustedProxies > 0) {
+    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const ip = xff[xff.length - trustedProxies];
+    if (ip) return ip;
+  }
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
+async function readBody(req: IncomingMessage): Promise<Buffer | null> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    size += (c as Buffer).length;
+    if (size > MAX_BODY) return null;
+    chunks.push(c as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
+
+export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch } = {}): Server {
+  const limiter = new RateLimiter(env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0));
+  const server = createServer(async (req, res) => {
+    try {
+      const body = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' ? undefined : await readBody(req);
+      if (body === null) { res.writeHead(413, { 'Content-Type': 'application/json' }).end('{"error":"payload_too_large"}'); return; }
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+      const r = await handle(
+        new Request(`http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { method: req.method, headers, body: body && body.length ? new Uint8Array(body) : undefined }),
+        env, { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch },
+      );
+      res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+    } catch {
+      // Nunca se escribe el contenido de la petición: puede incluir tokens.
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end('{"error":"internal_error"}');
+    }
+  });
+  server.requestTimeout = 15_000;
+  server.headersTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 50;
+  return server;
+}
+
+/** Comprobación de salud para HEALTHCHECK: sale con 0 si el servicio local responde. */
+export async function healthcheck(port: number, f: typeof fetch = fetch): Promise<boolean> {
+  try { return (await f(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; }
+}
+
+async function main(): Promise<void> {
+  const port = Number(process.env.PORT ?? 8080);
+  if (process.argv.includes('--healthcheck')) process.exit((await healthcheck(port)) ? 0 : 1);
+  const env = envFromProcess(process.env);
+  if (!env.ALLOWED_ORIGINS) { console.error('Falta ALLOWED_ORIGINS: el servicio no aceptaría ningún origen.'); process.exit(1); }
+  const server = createAuthServer(env, { trustedProxies: Number(process.env.TRUSTED_PROXIES ?? 0) || 0 });
+  server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`git-wrapped auth escuchando en el puerto ${port}`));
+  const stop = () => server.close(() => process.exit(0));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}
+
+if (process.argv[1] && /server\.(m?js|ts)$/.test(process.argv[1])) void main();
