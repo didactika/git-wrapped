@@ -1,0 +1,218 @@
+/**
+ * Servicio de autenticación de git-wrapped.
+ *
+ * Solo usa APIs web (fetch, Request, Response, URL): la misma lógica corre como Cloudflare Worker (`index.ts`)
+ * y como servidor Node en un contenedor (`server.ts`). No guarda nada y no registra tokens. Dos tareas:
+ *   POST /github/token  intercambia el código de OAuth de la GitHub App (necesita su secreto de cliente).
+ *   POST /key           entrega la clave personal de una instancia cifrada a quien demuestre quién es.
+ */
+import { RateLimiter } from './ratelimit';
+
+export interface Env {
+  /** Orígenes del sitio permitidos, separados por comas (por ejemplo `https://wrapped.example.org`). */
+  ALLOWED_ORIGINS: string;
+  /** Client ID de la GitHub App (o de la OAuth App) usada para iniciar sesión. */
+  GITHUB_CLIENT_ID?: string;
+  /** Secreto de cliente de esa aplicación (secreto). */
+  GITHUB_CLIENT_SECRET?: string;
+  /** Instancias de GitLab permitidas, separadas por comas (por ejemplo `gitlab.example.com`). */
+  GITLAB_HOSTS?: string;
+  /** JSON `{ "github:<login>": {file,key,admin}, "gitlab:<host>:<login>": {...} }` (secreto). */
+  ACCOUNTS?: string;
+  /** Peticiones POST por minuto y dirección IP. 0 desactiva el límite. Por defecto 30. */
+  RATE_LIMIT_PER_MINUTE?: string;
+}
+
+type Fetch = typeof fetch;
+
+interface AccountEntry { file: string; key: string; admin?: boolean }
+
+export interface HandleOptions {
+  /** Dirección del cliente, para el límite de ritmo. */
+  ip?: string;
+  fetch?: Fetch;
+  limiter?: RateLimiter;
+  now?: number;
+}
+
+const MAX_BODY = 8 * 1024;
+const UA = 'git-wrapped-auth';
+const TIMEOUT_MS = 8000;
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'Permissions-Policy': 'interest-cohort=()',
+};
+
+const list = (s: string | undefined): string[] => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const trimSlashes = (s: string): string => {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+};
+const normOrigin = (o: string): string => trimSlashes(o.trim());
+const normHost = (h: string): string => h.trim().toLowerCase();
+const isHostname = (h: string): boolean => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h);
+
+function allowedOrigins(env: Env): string[] {
+  return list(env.ALLOWED_ORIGINS).map(normOrigin);
+}
+
+function corsHeaders(origin: string | null, env: Env): Record<string, string> {
+  const h: Record<string, string> = { Vary: 'Origin' };
+  if (origin && allowedOrigins(env).includes(normOrigin(origin))) {
+    h['Access-Control-Allow-Origin'] = normOrigin(origin);
+    h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+    h['Access-Control-Max-Age'] = '600';
+  }
+  return h;
+}
+
+function json(data: unknown, status: number, cors: Record<string, string>, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...SECURITY_HEADERS, ...cors, ...extra },
+  });
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const text = await req.text();
+    if (text.length > MAX_BODY) return null;
+    const v: unknown = JSON.parse(text);
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
+const signal = (): AbortSignal => AbortSignal.timeout(TIMEOUT_MS);
+
+async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) return json({ error: 'github_not_configured' }, 501, cors);
+  const body = await readBody(req);
+  const code = str(body?.code);
+  const redirect = str(body?.redirect_uri);
+  const verifier = str(body?.code_verifier);
+  if (!code || !redirect || code.length > 256 || (verifier && !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier))) return json({ error: 'invalid_request' }, 400, cors);
+  let redirectOrigin: string;
+  try { redirectOrigin = new URL(redirect).origin; } catch { return json({ error: 'invalid_redirect_uri' }, 400, cors); }
+  if (!allowedOrigins(env).includes(redirectOrigin)) return json({ error: 'redirect_uri_not_allowed' }, 400, cors);
+  let res: Response;
+  try {
+    res = await f('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA },
+      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: redirect, ...(verifier ? { code_verifier: verifier } : {}) }),
+      signal: signal(),
+    });
+  } catch {
+    return json({ error: 'provider_unreachable' }, 502, cors);
+  }
+  let data: { access_token?: unknown; scope?: unknown; error?: unknown } = {};
+  try { data = (await res.json()) as typeof data; } catch { return json({ error: 'provider_error' }, 502, cors); }
+  const token = str(data.access_token);
+  if (!res.ok || !token) {
+    const err = typeof data.error === 'string' && /^[a-z_]{1,64}$/.test(data.error) ? data.error : 'exchange_failed';
+    return json({ error: err }, res.status >= 500 ? 502 : 400, cors);
+  }
+  return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '' }, 200, cors);
+}
+
+/** Pregunta al proveedor quién es el dueño del token. Devuelve la clave de búsqueda de la cuenta o un estado de error. */
+async function providerLogin(
+  provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
+): Promise<{ key: string } | { status: number; error: string }> {
+  let url: string;
+  let accountKey: (login: string) => string;
+  if (provider === 'github') {
+    url = 'https://api.github.com/user';
+    accountKey = (l) => `github:${l}`;
+  } else if (provider === 'gitlab') {
+    const h = host ? normHost(host) : '';
+    if (!h || !isHostname(h)) return { status: 400, error: 'invalid_host' };
+    if (!list(env.GITLAB_HOSTS).map(normHost).includes(h)) return { status: 400, error: 'host_not_allowed' };
+    url = `https://${h}/api/v4/user`;
+    accountKey = (l) => `gitlab:${h}:${l}`;
+  } else {
+    return { status: 400, error: 'invalid_provider' };
+  }
+  let res: Response;
+  try {
+    res = await f(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal() });
+  } catch {
+    return { status: 502, error: 'provider_unreachable' };
+  }
+  if (res.status === 401 || res.status === 403) return { status: 401, error: 'invalid_token' };
+  if (!res.ok) return { status: 502, error: 'provider_error' };
+  let user: { login?: unknown; username?: unknown } = {};
+  try { user = (await res.json()) as typeof user; } catch { return { status: 502, error: 'provider_error' }; }
+  const login = str(provider === 'github' ? user.login : user.username);
+  if (!login) return { status: 502, error: 'provider_error' };
+  return { key: accountKey(login.toLowerCase()) };
+}
+
+async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
+  const m = /^Bearer\s+(\S{1,2048})$/i.exec(req.headers.get('Authorization') ?? '');
+  if (!m) return json({ error: 'missing_token' }, 401, cors);
+  const body = await readBody(req);
+  const provider = str(body?.provider);
+  if (!provider) return json({ error: 'invalid_request' }, 400, cors);
+  let accounts: Record<string, AccountEntry>;
+  try {
+    const parsed: unknown = JSON.parse(env.ACCOUNTS ?? '');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('shape');
+    accounts = parsed as Record<string, AccountEntry>;
+  } catch {
+    return json({ error: 'accounts_not_configured' }, 501, cors);
+  }
+  const who = await providerLogin(provider, str(body?.host), m[1] as string, env, f);
+  if ('error' in who) return json({ error: who.error }, who.status, cors);
+  const entry = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
+  if (!entry || typeof entry.file !== 'string' || typeof entry.key !== 'string') return json({ error: 'not_found' }, 404, cors);
+  return json({ file: entry.file, key: entry.key, admin: entry.admin === true }, 200, cors);
+}
+
+const limiters = new Map<number, RateLimiter>();
+/** Un limitador por cada valor de RATE_LIMIT_PER_MINUTE, compartido entre peticiones del mismo proceso. */
+function defaultLimiter(env: Env): RateLimiter {
+  const n = env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0);
+  let l = limiters.get(n);
+  if (!l) { l = new RateLimiter(n); limiters.set(n, l); }
+  return l;
+}
+
+export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch = {}): Promise<Response> {
+  const o: HandleOptions = typeof opts === 'function' ? { fetch: opts } : opts;
+  const f = o.fetch ?? fetch;
+  const url = new URL(req.url);
+  const origin = req.headers.get('Origin');
+  const cors = corsHeaders(origin, env);
+  const originOk = 'Access-Control-Allow-Origin' in cors;
+  const path = trimSlashes(url.pathname) || '/';
+
+  if (req.method === 'OPTIONS') {
+    return originOk ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } }) : json({ error: 'origin_not_allowed' }, 403, cors);
+  }
+  if (path === '/health' && req.method === 'GET') return json({ ok: true }, 200, cors);
+
+  // Todo lo demás exige un origen permitido: los navegadores siempre envían Origin en las peticiones POST entre sitios.
+  if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
+
+  if (path !== '/github/token' && path !== '/key') return json({ error: 'not_found' }, 404, cors);
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
+  const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
+  if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
+  return path === '/key' ? key(req, env, f, cors) : githubToken(req, env, f, cors);
+}
+
+export default {
+  fetch: (req: Request, env: Env): Promise<Response> => handle(req, env, { ip: req.headers.get('CF-Connecting-IP') ?? undefined }),
+};

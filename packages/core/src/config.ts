@@ -17,7 +17,92 @@ const source = z.discriminatedUnion('type', [
   z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
 ]);
 
+const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
+/** Quita las barras finales sin expresiones regulares (evita retrocesos polinómicos). */
+export function trimSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+}
+
+const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
+  .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');
+
+/** Un proveedor de inicio de sesión. GitHub necesita el servicio de autenticación (`proxy`); GitLab usa PKCE, sin secreto ni servicio. */
+const provider = z.object({
+  type: z.enum(['github', 'gitlab'], { message: 'debe ser «github» o «gitlab»' }),
+  /** Texto del botón. Por defecto, GitHub o la dirección de la instancia de GitLab. */
+  label: z.string().trim().min(1).max(40).optional(),
+  /** Solo GitLab (incluye instancias autoalojadas). Por defecto gitlab.com. */
+  host: hostname.optional(),
+  client_id: z.string().trim().min(1, 'no puede estar vacío'),
+  /** Solo GitHub: dirección del servicio que intercambia el código por un token. */
+  proxy: httpsUrl.optional(),
+  /** Posición del botón: de menor a mayor. Por defecto, el orden de la lista. */
+  order: z.number().int().optional(),
+  /** Con `false` el proveedor se configura pero no se publica ni se ofrece. */
+  visible: z.boolean().default(true),
+}).strict().superRefine((p, ctx) => {
+  if (p.type === 'github') {
+    if (!p.proxy) ctx.addIssue({ code: 'custom', path: ['proxy'], message: 'es obligatorio con GitHub: dirección del servicio de autenticación' });
+    if (p.host) ctx.addIssue({ code: 'custom', path: ['host'], message: 'GitHub no admite «host»; solo github.com' });
+  } else if (p.proxy) {
+    ctx.addIssue({ code: 'custom', path: ['proxy'], message: 'GitLab usa PKCE y no necesita «proxy»' });
+  }
+});
+
+/** Inicio de sesión del navegador. Solo datos públicos: nunca secretos. */
+export const AuthSchema = z.object({
+  /** Proveedores de inicio de sesión, en el orden en que se ofrecen. */
+  providers: z.array(provider).default([]),
+  /** Forma abreviada de un proveedor GitHub (equivale a un elemento de `providers`). */
+  github: z.object({ client_id: z.string().trim().min(1), proxy: httpsUrl }).strict().optional(),
+  /** Forma abreviada de proveedores GitLab (equivale a elementos de `providers`). */
+  gitlab: z.array(z.object({ host: hostname, client_id: z.string().trim().min(1) }).strict()).default([]),
+  /** Servicio que entrega las claves personales, solo para instancias cifradas. */
+  key_proxy: httpsUrl.optional(),
+}).strict().superRefine((a, ctx) => {
+  const seen = new Set<string>();
+  resolveProviders(a as AuthInput).forEach((p) => {
+    const k = `${p.type}:${p.host ?? ''}`;
+    if (seen.has(k)) ctx.addIssue({ code: 'custom', path: ['providers'], message: `el proveedor ${p.type}${p.host ? ' ' + p.host : ''} está repetido` });
+    seen.add(k);
+  });
+}).prefault({});
+
+type AuthInput = {
+  providers: z.infer<typeof provider>[]; github?: { client_id: string; proxy: string };
+  gitlab: { host: string; client_id: string }[]; key_proxy?: string;
+};
+
+export interface ResolvedProvider {
+  type: 'github' | 'gitlab'; label: string; host?: string; clientId: string; proxy?: string; order: number;
+}
+
+/** Proveedores visibles, con las formas abreviadas incluidas, ordenados y con valores por defecto. */
+export function resolveProviders(a: AuthInput): ResolvedProvider[] {
+  const all: z.infer<typeof provider>[] = [
+    ...(a.github ? [{ type: 'github' as const, client_id: a.github.client_id, proxy: a.github.proxy, visible: true }] : []),
+    ...a.gitlab.map((g) => ({ type: 'gitlab' as const, host: g.host, client_id: g.client_id, visible: true })),
+    ...a.providers,
+  ];
+  return all
+    .map((p, i) => ({ p, i }))
+    .filter(({ p }) => p.visible)
+    .map(({ p, i }): ResolvedProvider => {
+      const host = p.type === 'gitlab' ? (p.host ?? 'gitlab.com') : undefined;
+      return {
+        type: p.type, label: p.label ?? (p.type === 'github' ? 'GitHub' : (host as string)), ...(host ? { host } : {}),
+        clientId: p.client_id, ...(p.proxy ? { proxy: trimSlashes(p.proxy) } : {}), order: p.order ?? i,
+      };
+    })
+    .sort((x, y) => x.order - y.order);
+}
+
 export const ConfigSchema = z.object({
+  auth: AuthSchema,
+  /** Usuarios (login de GitHub o GitLab) con rol de administración. */
+  admins: z.array(z.string().min(1)).default([]),
   title: z.string().default('Wrapped'),
   edition: z.enum(['community', 'team']).default('community'),
   languages: z.array(z.string()).default(['es', 'en']),
@@ -85,7 +170,10 @@ export function parseImpact(jsonText: string): z.infer<typeof ImpactFileSchema> 
 
 export function parseConfig(yamlText: string): WrappedConfig {
   const raw = parse(yamlText) ?? {};
-  return ConfigSchema.parse(raw);
+  const r = ConfigSchema.safeParse(raw);
+  if (r.success) return r.data;
+  const lines = r.error.issues.map((i) => `  - ${i.path.length ? i.path.join(".") : "(raíz)"}: ${i.message}`);
+  throw new Error(['La configuración no es válida:', ...lines].join('\n'));
 }
 
 /** Coincidencia sencilla con comodines * para nombres de repositorio. */

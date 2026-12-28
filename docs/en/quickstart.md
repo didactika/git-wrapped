@@ -33,7 +33,9 @@ Pick one of three ways. All of them produce the same static site.
        steps:
          - uses: actions/checkout@v4
          - uses: didactika/git-wrapped@main
-           env: { GITHUB_TOKEN: "${{ secrets.WRAPPED_TOKEN }}" }
+           with:
+             app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
+             app-private-key: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
          - uses: actions/upload-pages-artifact@v3
            with: { path: dist }
      deploy:
@@ -44,7 +46,7 @@ Pick one of three ways. All of them produce the same static site.
          - uses: actions/deploy-pages@v4
    ```
 
-3. Create a read-only token and store it as the secret `WRAPPED_TOKEN`. In Settings, Pages, choose "GitHub Actions" as the source.
+3. Create a GitHub App with read-only permissions and store its Client ID as the variable `WRAPPED_APP_CLIENT_ID` and its private key as the secret `WRAPPED_APP_PRIVATE_KEY` (see [Credentials](credentials.md)). For a public instance that reads public repositories only, you can use `env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }` instead. In Settings, Pages, choose "GitHub Actions" as the source.
 
 The data are computed during the build and published as part of the Pages artifact. They are never committed to the repository.
 

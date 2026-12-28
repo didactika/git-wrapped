@@ -1,0 +1,9 @@
+apiVersion: v2
+name: git-wrapped
+description: "git-wrapped self-hosted - static site, sign-in service and scheduled synchronisation."
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/didactika/git-wrapped
+sources:
+  - https://github.com/didactika/git-wrapped

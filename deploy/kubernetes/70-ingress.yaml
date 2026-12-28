@@ -1,0 +1,20 @@
+# El sitio y el servicio de autenticación comparten dirección: /github/token y /key van al servicio, el resto al sitio.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wrapped
+  namespace: git-wrapped
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 8k
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [wrapped.example.org]
+      secretName: wrapped-tls
+  rules:
+    - host: wrapped.example.org
+      http:
+        paths:
+          - { path: /github/token, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
+          - { path: /key, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: wrapped-web, port: { name: http } } } }

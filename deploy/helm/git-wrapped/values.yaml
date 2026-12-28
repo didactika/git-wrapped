@@ -1,0 +1,89 @@
+# Valores de git-wrapped. Los secretos nunca van aquí: se referencian por el nombre de un Secret existente.
+
+nameOverride: ""
+fullnameOverride: ""
+
+site:
+  # Dirección pública del sitio, sin barra final. Obligatoria. Es el único origen que acepta el servicio de autenticación.
+  url: ""
+
+# Contenido de config/wrapped.yml (véase la documentación de configuración).
+config: |
+  title: Wrapped
+  sources: []
+
+web:
+  image:
+    repository: nginxinc/nginx-unprivileged
+    tag: 1.27-alpine
+    pullPolicy: IfNotPresent
+  replicas: 1
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 128Mi }
+
+auth:
+  # Servicio de inicio de sesión. Desactívelo si el sitio no ofrece inicio de sesión.
+  enabled: true
+  image:
+    # Construya y publique la imagen: docker build -t <registro>/git-wrapped-auth:1 auth/worker
+    repository: ""
+    tag: "1"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  # Client ID (público) de la GitHub App usada para iniciar sesión.
+  githubClientId: ""
+  # Instancias de GitLab permitidas para entregar claves (instancias cifradas).
+  gitlabHosts: []
+  # Orígenes permitidos. Por defecto, solo site.url.
+  allowedOrigins: []
+  rateLimitPerMinute: 30
+  # Número de proxies de confianza delante del servicio (el Ingress cuenta como uno).
+  trustedProxies: 1
+  # Secret existente con las claves «github-client-secret» y «accounts» (JSON; {} en instancias públicas).
+  existingSecret: ""
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+sync:
+  enabled: true
+  image:
+    # docker build --target sync -t <registro>/git-wrapped-sync:1 .
+    repository: ""
+    tag: "1"
+    pullPolicy: IfNotPresent
+  # Expresión cron (UTC). Por defecto, cada lunes a las 05:00.
+  schedule: "0 5 * * 1"
+  # Con un volumen ReadWriteOnce, la tarea se programa en el mismo nodo que el sitio.
+  colocateWithWeb: true
+  githubApp:
+    id: ""
+    installationId: ""
+  # Secret existente con las claves opcionales «github-app-private-key», «gitlab-token» y «master-key».
+  existingSecret: ""
+  # Con encrypt: true, escribe las claves personales y worker-accounts.json en este volumen (no se publican).
+  keysOut: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+persistence:
+  size: 1Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  # Use un PersistentVolumeClaim existente en lugar de crear uno.
+  existingClaim: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls:
+    enabled: false
+    secretName: ""
+
+imagePullSecrets: []
+nodeSelector: {}
+tolerations: []

@@ -17,4 +17,7 @@ Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub
 - [Inicio rápido](quickstart.md): publique su primer Wrapped en unos cinco minutos.
 - [Configuración](configuration.md): todas las opciones.
 - [Privacidad y acceso](privacy-and-access.md): qué es público, qué se queda en el navegador y cómo cifrar.
+- [Inicio de sesión](authentication.md): iniciar sesión con GitHub o GitLab y servicio que entrega las claves personales.
+- [Credenciales](credentials.md): GitHub App, tokens de GitLab y cómo rotarlos.
+- [Despliegue autoalojado](deployment.md): Docker Compose, Kubernetes y Helm.
 - [Administración](admin.md): selección de datos, panel y estudio.

@@ -15,6 +15,15 @@ inputs:
   from-cache:
     description: Reuse the dataset collected in a previous step.
     default: 'false'
+  app-client-id:
+    description: Client ID of the GitHub App that reads the organization. When set, a short-lived installation token is created and used as GITHUB_TOKEN, so no personal token is needed.
+    default: ''
+  app-private-key:
+    description: Private key (PEM) of that GitHub App. Pass it from a secret.
+    default: ''
+  app-owner:
+    description: Organization or user where the App is installed.
+    default: ${{ github.repository_owner }}
   node-version:
     description: Node.js version.
     default: '22'
@@ -23,6 +32,17 @@ runs:
   steps:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with: { node-version: '${{ inputs.node-version }}' }
+    - name: Create the GitHub App token
+      id: app
+      if: ${{ inputs.app-client-id != '' }}
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ inputs.app-client-id }}
+        private-key: ${{ inputs.app-private-key }}
+        owner: ${{ inputs.app-owner }}
+        permission-contents: read
+        permission-pull-requests: read
+        permission-issues: read
     - name: Install and build git-wrapped
       shell: bash
       working-directory: ${{ github.action_path }}
@@ -36,7 +56,9 @@ runs:
         GW_OUT: ${{ inputs.out }}
         GW_KEYS: ${{ inputs.keys-out }}
         GW_CACHE: ${{ inputs.from-cache }}
+        GW_APP_TOKEN: ${{ steps.app.outputs.token }}
       run: |
+        [ -n "$GW_APP_TOKEN" ] && export GITHUB_TOKEN="$GW_APP_TOKEN"
         args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
         [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)

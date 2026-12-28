@@ -26,6 +26,8 @@ WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config confi
 
 `keys.json` contiene los enlaces personales. Distribúyalos de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
 
+Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a `keys.json`: las cuentas de cada persona y su clave, para el servicio de claves descrito en [Inicio de sesión](authentication.md). No lo publique nunca.
+
 ## Qué no se publica nunca
 
 Direcciones de correo ni nada de repositorios privados en una instancia pública. Los mensajes de commit no se publican como texto: solo aparecen las palabras más frecuentes y el título del commit más grande de cada persona.

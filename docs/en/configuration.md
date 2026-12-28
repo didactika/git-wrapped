@@ -22,6 +22,8 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](privacy-and-access.md)). |
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
+| `auth` | none | Sign-in with GitHub and GitLab (see [Sign-in](authentication.md)). |
+| `admins` | `[]` | GitHub or GitLab logins that receive the administration role after signing in. |
 
 ## Sources
 
@@ -78,6 +80,29 @@ The file maps each person `id` (the one in `people`) to their figures:
 ```
 
 Only `accounts` is required for each person. The impact screens appear for the people with an entry: the audience screen always, and the globe, plugin and pulse screens when `sites`, `topPlugin` and `firstUse` are present. People without an entry simply do not get them. If the file does not exist the build continues without impact screens and writes a warning to the log. A file that is not valid stops the build with a message that names the field.
+## Sign-in
+
+```yaml
+auth:
+  providers:
+    - { type: github, client_id: Iv23xxxx, proxy: https://wrapped.example.org }
+    - { type: gitlab, label: Company GitLab, host: gitlab.example.com, client_id: abc }
+  key_proxy: https://wrapped.example.org
+admins: [github-login]
+```
+
+| Key | Meaning |
+|---|---|
+| `auth.providers[].type` | `github` or `gitlab`. |
+| `auth.providers[].client_id` | Public identifier of the application. Required. |
+| `auth.providers[].proxy` | GitHub only, required: address of the sign-in service. |
+| `auth.providers[].host` | GitLab only: instance, including self-hosted ones. Default `gitlab.com`. |
+| `auth.providers[].label`, `order`, `visible` | Button text, position and whether the provider is offered (default `true`). |
+| `auth.key_proxy` | Address of the service that delivers personal keys. Only for encrypted instances. |
+| `admins` | Logins with the administration role. |
+
+The addresses must be valid URLs and unknown fields are rejected. None of these values is secret: they are written to `data/config.json`. See [Sign-in](authentication.md) for the setups and [Credentials](credentials.md) for how to create the applications.
+
 ## Reminders
 
 `git-wrapped reminders --config config/wrapped.yml` prints how many days are left until `publish_on` and which reminder is due today (default: 30, 14, 7, 3, 2 and 1 days before). Use it in a scheduled workflow to open an issue and notify the administrators.

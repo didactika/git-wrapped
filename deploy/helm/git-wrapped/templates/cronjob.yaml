@@ -1,0 +1,84 @@
+{{- if .Values.sync.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "gw.fullname" . }}-sync
+  labels: {{- include "gw.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sync
+spec:
+  schedule: {{ .Values.sync.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels: {{- include "gw.labels" . | nindent 12 }}
+            app.kubernetes.io/component: sync
+          annotations:
+            checksum/config: {{ .Values.config | sha256sum }}
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
+            seccompProfile: { type: RuntimeDefault }
+          {{- if .Values.sync.colocateWithWeb }}
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels: {{- include "gw.selector" (dict "ctx" . "component" "web") | nindent 22 }}
+          {{- end }}
+          containers:
+            - name: sync
+              image: "{{ required "sync.image.repository es obligatorio cuando sync.enabled es true" .Values.sync.image.repository }}:{{ .Values.sync.image.tag }}"
+              imagePullPolicy: {{ .Values.sync.image.pullPolicy }}
+              env:
+                - { name: SYNC_ONCE, value: "1" }
+                - { name: CONFIG, value: /config/wrapped.yml }
+                - { name: GITHUB_APP_ID, value: {{ .Values.sync.githubApp.id | quote }} }
+                - { name: GITHUB_APP_INSTALLATION_ID, value: {{ .Values.sync.githubApp.installationId | quote }} }
+                {{- if .Values.sync.existingSecret }}
+                - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
+                - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
+                - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
+                {{- end }}
+                {{- if .Values.sync.keysOut }}
+                - { name: KEYS_OUT, value: {{ .Values.sync.keysOut | quote }} }
+                {{- end }}
+              resources: {{- toYaml .Values.sync.resources | nindent 16 }}
+              securityContext: {{- include "gw.containerSecurity" . | nindent 16 }}
+              volumeMounts:
+                - { name: site, mountPath: /site }
+                - { name: config, mountPath: /config, readOnly: true }
+                {{- if .Values.sync.existingSecret }}
+                - { name: secrets, mountPath: /secrets, readOnly: true }
+                {{- end }}
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: site
+              persistentVolumeClaim: { claimName: {{ include "gw.claim" . }} }
+            - name: config
+              configMap: { name: {{ include "gw.fullname" . }}, items: [{ key: wrapped.yml, path: wrapped.yml }] }
+            {{- if .Values.sync.existingSecret }}
+            - name: secrets
+              secret: { secretName: {{ .Values.sync.existingSecret }}, defaultMode: 288, optional: true }
+            {{- end }}
+            - { name: tmp, emptyDir: {} }
+          {{- with .Values.nodeSelector }}
+          nodeSelector: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations: {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gw.fullname" . }}-web
+  labels: {{- include "gw.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels: {{- include "gw.selector" (dict "ctx" . "component" "web") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "gw.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      annotations:
+        checksum/config: {{ .Values.config | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: nginx
+          image: "{{ .Values.web.image.repository }}:{{ .Values.web.image.tag }}"
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 30, initialDelaySeconds: 5 }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {{- include "gw.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - { name: site, mountPath: /site, readOnly: true }
+            - { name: nginx-conf, mountPath: /etc/nginx/conf.d/default.conf, subPath: nginx.conf, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: site
+          persistentVolumeClaim: { claimName: {{ include "gw.claim" . }}, readOnly: true }
+        - name: nginx-conf
+          configMap: { name: {{ include "gw.fullname" . }}, items: [{ key: nginx.conf, path: nginx.conf }] }
+        - { name: tmp, emptyDir: {} }
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gw.fullname" . }}-web
+  labels: {{- include "gw.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "gw.selector" (dict "ctx" . "component" "web") | nindent 4 }}
+  ports: [{ name: http, port: 80, targetPort: http }]

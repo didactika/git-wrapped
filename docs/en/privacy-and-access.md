@@ -26,6 +26,8 @@ WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config confi
 
 `keys.json` holds the personal links. Distribute them privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
 
+With `--keys-out` the build also writes `worker-accounts.json` next to `keys.json`: the accounts of each person and their key, for the key service described in [Sign-in](authentication.md). Never publish it.
+
 ## What is never published
 
 Email addresses, and anything from private repositories on a public instance. Commit messages are not published as text: only the most frequent words and the title of each person's biggest commit appear.
