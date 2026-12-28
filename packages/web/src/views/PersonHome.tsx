@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
 import { useApp } from '../ctx';
-import { ChipGroup, EmptyState, Skeleton } from '../ui/kit';
+import { ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
+import { hrefs } from '../route';
 import { bundleYear, sortedKeys } from '../ui/labels';
 import { CommitScene, monthlySeries } from './home/CommitScene';
 import { SummaryCards } from './home/SummaryCards';
+import { Timeline } from './home/Timeline';
 import { UpdateCard } from './home/UpdateCard';
 import { WrappedBanner } from './home/WrappedBanner';
 
@@ -41,6 +43,12 @@ export function PersonHome() {
         <EmptyState icon={person.status === 'error' ? 'alert' : 'info'} title={t(`home.${person.status}.title`)}>{t(`home.${person.status}.text`)}</EmptyState>
       )}
       {usable && <SummaryCards bundle={bundle as WrappedBundle} />}
+      {file && keys.length > 0 && (
+        <section aria-labelledby="journey-h">
+          <div class="section-head"><h2 id="journey-h" class="section-title">{t('journey.title')}</h2><LinkButton variant="outline" size="sm" icon="chart" href={hrefs.journey}>{t('journey.explore')}</LinkButton></div>
+          <Timeline file={file} />
+        </section>
+      )}
       {person.status !== 'loading' && <UpdateCard />}
     </div>
   );
