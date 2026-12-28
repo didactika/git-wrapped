@@ -112,7 +112,9 @@ function ecgHtml(): string {
   return `<svg class="ecg" viewBox="0 0 200 66" aria-hidden="true"><path class="base" d="${d}"/><path class="run" pathLength="1" d="${d}"/></svg>`;
 }
 
-const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}" style="--n:${txt.replace(/<[^>]+>/g, '').length};--i:${i}">${txt}</span>`;
+/** Número de caracteres visibles de un fragmento de HTML (solo para medir; no se usa como saneamiento). */
+const visibleLength = (html: string): number => { let n = 0; let inTag = false; for (const ch of html) { if (ch === '<') inTag = true; else if (ch === '>') inTag = false; else if (!inTag) n++; } return n; };
+const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}" style="--n:${visibleLength(txt)};--i:${i}">${txt}</span>`;
 
 const traits = (s: Stats): [string, number][] => traitValues(s).map(([id, v]) => [id, v]);
 

@@ -26,7 +26,7 @@ const team = bundle(3, true);
 const solo = bundle(2, false);
 
 /** Todas las claves `data-d` que una pantalla ofrece. */
-const keysIn = (html: string): string[] => [...html.matchAll(/data-d="([^"]*)"/g)].map((m) => (m[1] as string).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
+const keysIn = (html: string): string[] => [...html.matchAll(/data-d="([^"]*)"/g)].map((m) => (m[1] as string).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
 /** Recorre las vistas alcanzables desde una clave (anchura), con un tope. */
 function reach(x: Ctx, start: string[], seen = new Map<string, DetailView>()): { seen: Map<string, DetailView>; dead: string[] } {
   const dead: string[] = []; const queue = [...start];
