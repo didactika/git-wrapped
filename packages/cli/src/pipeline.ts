@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, DEFAULT_PACK, type RulePack, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
+  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import {
@@ -58,6 +58,24 @@ export function loadPack(cfg: WrappedConfig, baseDir: string): RulePack | undefi
   if (!cfg.rules) return undefined;
   const raw = parseYaml(readFileSync(resolve(baseDir, cfg.rules), 'utf8')) as Partial<RulePack> & { replace_defaults?: boolean };
   return mergeRulePack(DEFAULT_PACK, raw ?? {});
+}
+
+/** Lee el archivo de impacto y lo asocia a cada persona. Si el archivo no existe, no hace nada. */
+export function attachImpact(cfg: WrappedConfig, baseDir: string, assembled: Assembled[], log: Log): number {
+  if (!cfg.impact) return 0;
+  const path = resolve(baseDir, cfg.impact);
+  if (!existsSync(path)) { log(`aviso: no existe el archivo de impacto ${path}; se omiten las pantallas de impacto`); return 0; }
+  const impact = parseImpact(readFileSync(path, 'utf8'));
+  const ids = new Set(assembled.map((a) => a.person.id));
+  const unknown = Object.keys(impact).filter((k) => !ids.has(k));
+  if (unknown.length) log(`aviso: el archivo de impacto incluye ${unknown.length} identificadores que no son personas de esta instancia`);
+  let n = 0;
+  for (const a of assembled) {
+    const d = impact[a.person.id];
+    if (d) { a.events.impact = d; n++; }
+  }
+  log(`impacto asociado a ${n} personas`);
+  return n;
 }
 
 export function saveDataset(path: string, d: Dataset): void {
@@ -182,6 +200,7 @@ export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${dataset.unmatched.slice(0, 3).join(', ')}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
+  attachImpact(cfg, dirname(resolve(cfgPath)), assembled, log);
   if (cfg.demo_user) assembled.unshift(demoAssembled(now, cfg.edition === 'team'));
   await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log });
 }

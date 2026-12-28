@@ -18,6 +18,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `people` | `[]` | People with several accounts or aliases (see below). |
 | `exclude` | `[]` | Logins that must not get a Wrapped. |
 | `rules` | none | Path to a YAML file with your own badges and archetypes (see [Rules](rules.md)). |
+| `impact` | none | Path to a JSON file with impact data per person, relative to the configuration file (see [Impact data](#impact-data)). |
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](privacy-and-access.md)). |
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
@@ -55,6 +56,28 @@ people:
 
 On GitLab, commits carry a name and an email but not a user. They are matched with the project members and with `aliases` (names or emails). Authors that cannot be matched are listed in the build log.
 
+## Impact data
+
+The team edition can show how far someone's work reaches (accounts, sites, countries, the most used plugin, first and last use). Those figures do not come from git, so a provider writes them to a JSON file and `impact` points to it:
+
+```yaml
+impact: ../data/impact.json
+```
+
+The file maps each person `id` (the one in `people`) to their figures:
+
+```json
+{
+  "ana": {
+    "accounts": 1200, "teachers": 80, "students": 1100,
+    "sites": 4, "countries": 2, "courses": 30, "actions": 50000,
+    "topPlugin": { "name": "local_demo", "accounts": 400, "monthly": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+    "firstUse": "01-02 08:00", "lastUse": "12-20 18:00", "peakHour": "Tue 10:00"
+  }
+}
+```
+
+Only `accounts` is required for each person. The impact screens appear for the people with an entry: the audience screen always, and the globe, plugin and pulse screens when `sites`, `topPlugin` and `firstUse` are present. People without an entry simply do not get them. If the file does not exist the build continues without impact screens and writes a warning to the log. A file that is not valid stops the build with a message that names the field.
 ## Reminders
 
 `git-wrapped reminders --config config/wrapped.yml` prints how many days are left until `publish_on` and which reminder is due today (default: 30, 14, 7, 3, 2 and 1 days before). Use it in a scheduled workflow to open an issue and notify the administrators.

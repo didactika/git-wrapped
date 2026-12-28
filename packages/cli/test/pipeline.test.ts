@@ -85,6 +85,46 @@ describe('build desde git local', () => {
     expect(index[0]).toMatchObject({ id: 'demo', demo: true });
     expect(index.length).toBe(2);
   });
+  it('asocia el archivo de impacto a cada persona y omite a quien no tiene entrada', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp();
+    const impact = { accounts: 1200, teachers: 80, students: 1100, sites: 4, countries: 2, courses: 30, actions: 50000,
+      topPlugin: { name: 'local_demo', accounts: 400, monthly: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, firstUse: '01-02 08:00', lastUse: '12-20 18:00', peakHour: 'Tue 10:00' };
+    mkdirSync(join(cfgDir, 'data'));
+    writeFileSync(join(cfgDir, 'data/impact.json'), JSON.stringify({ ana: impact, nadie: impact }));
+    const cfg = join(cfgDir, 'config.yml');
+    writeFileSync(cfg, `title: I\nedition: team\nencrypt: true\nimpact: data/impact.json\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
+    const logs: string[] = []; const keys = join(cfgDir, 'keys.json');
+    await buildFromConfig(cfg, { out, keysOut: keys, now, log: (m) => logs.push(m), env: { WRAPPED_MASTER_KEY: 'B'.repeat(43) } });
+    expect(logs.join('\n')).toContain('impacto asociado a 1 personas');
+    expect(logs.join('\n')).toContain('1 identificadores');
+    const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
+    const ana = await decryptJSON<PersonFile>(readFileSync(join(out, `data/people/${(k.people.ana as { file: string }).file}.enc`), 'utf8'), (k.people.ana as { key: string }).key);
+    const b = ana.bundles['2026'] as WrappedBundle;
+    expect(b.slides).toEqual(expect.arrayContaining(['people', 'globe', 'plugin', 'pulse']));
+    expect(b.stats.impact?.accounts).toBe(1200);
+    const files = readdirSync(join(out, 'data/people'));
+    expect(files.every((f) => f.endsWith('.enc'))).toBe(true);
+    // sin entrada para la persona: no hay pantallas de impacto
+    writeFileSync(join(cfgDir, 'data/impact.json'), JSON.stringify({ nadie: impact }));
+    const out2 = tmp();
+    await buildFromConfig(cfg, { out: out2, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'B'.repeat(43) } });
+    const k2 = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
+    const ana2 = await decryptJSON<PersonFile>(readFileSync(join(out2, `data/people/${(k2.people.ana as { file: string }).file}.enc`), 'utf8'), (k2.people.ana as { key: string }).key);
+    const b2 = ana2.bundles['2026'] as WrappedBundle;
+    expect(b2.slides).not.toContain('people'); expect(b2.stats.impact).toBeNull();
+  });
+  it('compila sin impacto si el archivo no existe y falla si no es válido', async () => {
+    const dir = repo(); const cfgDir = tmp();
+    const cfg = join(cfgDir, 'config.yml');
+    writeFileSync(cfg, `title: I\nimpact: ../falta/impact.json\nperiod: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    const logs: string[] = []; const out = tmp();
+    await buildFromConfig(cfg, { out, now, log: (m) => logs.push(m), env: {} });
+    expect(logs.join('\n')).toContain('no existe el archivo de impacto');
+    expect(readdirSync(join(out, 'data/people')).length).toBe(1);
+    writeFileSync(join(cfgDir, 'bad.json'), JSON.stringify({ ana: { accounts: 'muchas' } }));
+    writeFileSync(cfg, `title: I\nimpact: bad.json\nperiod: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await expect(buildFromConfig(cfg, { out: tmp(), now, log: () => {}, env: {} })).rejects.toThrow(/ana\.accounts/);
+  });
   it('aplica las insignias y arquetipos propios del archivo de reglas', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     writeFileSync(join(cfgDir, 'rules.yml'), `badges:\n  - id: mine\n    icon: flame\n    rarity: 1\n    name: { es: Mía, en: Mine }\n    description: { en: Any commit }\n    when: { metric: commits, gte: 1 }\narchetypes:\n  - id: only\n    emblem: storm\n    color: blue\n    rarity: 0\n    name: { en: Only one }\n    score: [{ metric: commits, weight: 1 }]\n`);

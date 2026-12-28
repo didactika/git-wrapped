@@ -42,6 +42,8 @@ export const ConfigSchema = z.object({
   exclude: z.array(z.string()).default([]),
   /** Archivo YAML con insignias, arquetipos y modificadores propios. */
   rules: z.string().optional(),
+  /** Archivo JSON con datos de impacto por persona (lo produce un proveedor externo, por ejemplo Moodle). */
+  impact: z.string().optional(),
   encrypt: z.boolean().default(false),
   /** Todo el sitio es sintético (banner de demostración). */
   demo: z.boolean().default(false),
@@ -50,6 +52,36 @@ export const ConfigSchema = z.object({
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;
+
+const count = z.number().nonnegative();
+export const ImpactDataSchema = z.object({
+  accounts: count,
+  teachers: count.optional(),
+  students: count.optional(),
+  sites: count.optional(),
+  countries: count.optional(),
+  courses: count.optional(),
+  actions: count.optional(),
+  topPlugin: z.object({ name: z.string(), accounts: count, monthly: z.array(count) }).optional(),
+  hoursCovered: count.optional(),
+  firstUse: z.string().optional(),
+  lastUse: z.string().optional(),
+  peakHour: z.string().optional(),
+});
+
+/** Archivo de impacto: `{ "<id de persona>": ImpactData }`. */
+export const ImpactFileSchema = z.record(z.string(), ImpactDataSchema);
+
+export function parseImpact(jsonText: string): z.infer<typeof ImpactFileSchema> {
+  let raw: unknown;
+  try { raw = JSON.parse(jsonText); } catch (e) { throw new Error(`El archivo de impacto no es JSON válido: ${(e as Error).message}`); }
+  const r = ImpactFileSchema.safeParse(raw);
+  if (!r.success) {
+    const i = r.error.issues[0];
+    throw new Error(`El archivo de impacto no es válido en «${i?.path.join('.') ?? ''}»: ${i?.message ?? ''}`);
+  }
+  return r.data;
+}
 
 export function parseConfig(yamlText: string): WrappedConfig {
   const raw = parse(yamlText) ?? {};
