@@ -33,6 +33,10 @@ export const ConfigSchema = z.object({
   /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
   visibility: z.enum(['public', 'all']).default('public'),
   people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
+  /** all: todo el historial (varios años). period: solo el periodo elegido. */
+  history: z.enum(['all', 'period']).default('all'),
+  /** Dominio propio para GitHub Pages (genera el archivo CNAME). */
+  domain: z.string().optional(),
   sources: z.array(source).default([]),
   people: z.array(person).default([]),
   exclude: z.array(z.string()).default([]),

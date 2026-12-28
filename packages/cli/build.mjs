@@ -1,0 +1,24 @@
+import { build } from 'esbuild';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+rmSync(resolve(here, 'dist'), { recursive: true, force: true });
+await build({
+  entryPoints: [resolve(here, 'src/cli.ts')],
+  outfile: resolve(here, 'dist/cli.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  banner: { js: '#!/usr/bin/env node\nimport { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
+});
+const web = resolve(here, '../web/dist');
+if (existsSync(web)) {
+  mkdirSync(resolve(here, 'dist/web'), { recursive: true });
+  cpSync(web, resolve(here, 'dist/web'), { recursive: true });
+  console.log('web copiada en dist/web');
+} else {
+  console.log('aviso: no hay packages/web/dist; compila la web antes para incluirla');
+}

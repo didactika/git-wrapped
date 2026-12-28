@@ -1,0 +1,188 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join, resolve } from 'node:path';
+import {
+  buildBundle, deriveKey, encryptJSON, parseConfig, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
+  type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
+} from '@git-wrapped/core';
+import {
+  GitHub, GitLab, accountKey, assemblePeople, collectGitHubOrg, collectGitLabGroups, collectLocalGit, type Assembled,
+} from '@git-wrapped/collect/node';
+
+type Log = (m: string) => void;
+export interface Dataset { events: Map<string, PersonEvents>; names: Map<string, string>; unmatched: string[] }
+
+export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
+
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date()): Promise<Dataset> {
+  const period = resolvePeriod(cfg.period, now);
+  const since = cfg.history === 'period' ? `${period.start}T00:00:00Z` : undefined;
+  const events = new Map<string, PersonEvents>();
+  const names = new Map<string, string>();
+  const unmatched: string[] = [];
+  for (const src of cfg.sources) {
+    if (src.type === 'github') {
+      const token = env[src.token_env];
+      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub.`);
+      const gh = new GitHub({ token });
+      const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log });
+      for (const [login, ev] of got) events.set(accountKey('github', login), ev);
+      for (const login of [...got.keys()].slice(0, 400)) {
+        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login), u.name); } catch { /* sin nombre público */ }
+      }
+    } else if (src.type === 'gitlab') {
+      const token = env[src.token_env];
+      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
+      const aliases = new Map<string, string>();
+      for (const p of cfg.people) {
+        const acc = p.accounts.find((a) => a.platform === 'gitlab' && (a.host ?? 'gitlab.com') === src.host);
+        if (!acc) continue;
+        aliases.set(p.name.toLowerCase(), acc.login);
+        for (const al of p.aliases ?? []) aliases.set(al.toLowerCase(), acc.login);
+      }
+      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
+      for (const [login, ev] of people) events.set(accountKey('gitlab', login, src.host), ev);
+      for (const [k, n] of um) unmatched.push(`${k} (${n})`);
+    } else {
+      const { events: ev, names: nm } = await collectLocalGit(src.path, src.name ?? src.path.split(/[\\/]/).pop() ?? 'repo', since);
+      for (const [k, v] of ev) events.set(k, v);
+      for (const [k, v] of nm) names.set(k, v);
+    }
+  }
+  return { events, names, unmatched };
+}
+
+export function saveDataset(path: string, d: Dataset): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify({ events: [...d.events], names: [...d.names], unmatched: d.unmatched }));
+}
+export function loadDataset(path: string): Dataset {
+  const j = JSON.parse(readFileSync(path, 'utf8')) as { events: [string, PersonEvents][]; names: [string, string][]; unmatched: string[] };
+  return { events: new Map(j.events), names: new Map(j.names), unmatched: j.unmatched ?? [] };
+}
+
+export interface SummaryRow {
+  id: string; name: string; login?: string; status: 'activa' | 'pasada' | 'puntual';
+  first: string | null; last: string | null; prs: number; reviews: number;
+  repos: Record<string, { commits: number; additions: number; deletions: number; months: Record<string, number> }>;
+}
+
+export function summarize(a: Assembled, now: Date): SummaryRow {
+  const repos: SummaryRow['repos'] = {};
+  let first: string | null = null; let last: string | null = null;
+  for (const c of a.events.commits) {
+    if (c.merge) continue;
+    const r = (repos[c.repo] ??= { commits: 0, additions: 0, deletions: 0, months: {} });
+    r.commits++; r.additions += c.additions; r.deletions += c.deletions;
+    const m = c.date.slice(0, 7); r.months[m] = (r.months[m] ?? 0) + 1;
+    const d = c.date.slice(0, 10);
+    if (!first || d < first) first = d;
+    if (!last || d > last) last = d;
+  }
+  const total = a.events.commits.length;
+  const idleDays = last ? (now.getTime() - Date.parse(last)) / 86400000 : 9999;
+  const status = total <= 30 ? 'puntual' : idleDays > 120 ? 'pasada' : 'activa';
+  return { id: a.person.id, name: a.person.name, login: a.person.accounts[0]?.login, status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
+}
+
+const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
+
+export interface WriteOptions {
+  cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
+  keysOut?: string; team?: boolean; demoId?: string; log: Log;
+}
+
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean): PersonFile | null {
+  const login = a.person.accounts[0]?.login;
+  const me = a.person.accounts.map((x) => x.login);
+  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo };
+  const bundles: Record<string, WrappedBundle> = {};
+  const main = resolvePeriod(cfg.period, now);
+  bundles[main.label] = buildBundle({ ...common, period: main });
+  if (cfg.period.mode === 'calendar-year' && cfg.history === 'all') {
+    const years = new Set(a.events.commits.map((c) => Number(c.date.slice(0, 4))));
+    for (const y of [...years].sort().slice(-12)) {
+      const p = resolvePeriod({ mode: 'calendar-year', year: y }, now);
+      if (!bundles[p.label]) bundles[p.label] = buildBundle({ ...common, period: p });
+    }
+  }
+  if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length) return null;
+  return { v: 1, id: a.person.id, name: a.person.name, login, current: main.label, bundles };
+}
+
+export async function writeSite(o: WriteOptions): Promise<{ people: number; files: string[] }> {
+  const { cfg, out, now, log } = o;
+  const files: string[] = [];
+  const data = join(out, 'data');
+  mkdirSync(join(data, 'people'), { recursive: true });
+  const demoMode = cfg.demo;
+  const master = cfg.encrypt ? (o.env.WRAPPED_MASTER_KEY ?? randomKey()) : '';
+  const keys: Record<string, { file: string; key: string; link: string }> = {};
+  const index: { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean }[] = [];
+  const summary: SummaryRow[] = [];
+  for (const a of o.assembled) {
+    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode);
+    if (!pf) continue;
+    summary.push(summarize(a, now));
+    const cur = pf.bundles[pf.current] as WrappedBundle;
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    if (cfg.encrypt) {
+      const key = await deriveKey(master, a.person.id);
+      const file = slug(a.person.id + master);
+      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(pf, key));
+      files.push(`data/people/${file}.enc`);
+      keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
+    } else {
+      writeFileSync(join(data, 'people', `${a.person.id}.json`), JSON.stringify(pf));
+      files.push(`data/people/${a.person.id}.json`);
+    }
+  }
+  const period = resolvePeriod(cfg.period, now);
+  const pub = {
+    v: 1, title: cfg.title, edition: cfg.edition, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
+    publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
+    demoId: o.demoId ?? null,
+  };
+  writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
+  if (!cfg.encrypt) {
+    writeFileSync(join(data, 'index.json'), JSON.stringify(index));
+    writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
+  }
+  const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
+  if (existsSync(web)) cpSync(web, out, { recursive: true });
+  else log(`aviso: no encuentro la web en ${web}; solo se han escrito los datos`);
+  if (cfg.domain) writeFileSync(join(out, 'CNAME'), cfg.domain + '\n');
+  writeFileSync(join(out, '.nojekyll'), '');
+  if (cfg.encrypt && o.keysOut) {
+    mkdirSync(dirname(o.keysOut), { recursive: true });
+    writeFileSync(o.keysOut, JSON.stringify({ master, people: keys }, null, 2));
+    log(`claves personales escritas en ${o.keysOut} (no se publican)`);
+  }
+  log(`sitio escrito en ${out}: ${index.length} personas`);
+  return { people: index.length, files };
+}
+
+export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log }): Promise<void> {
+  const log = o.log ?? console.log;
+  const env = o.env ?? process.env;
+  const now = o.now ?? new Date();
+  const cfg = parseConfig(readFileSync(cfgPath, 'utf8'));
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
+  if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
+  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${dataset.unmatched.slice(0, 3).join(', ')}`);
+  const people: Person[] = cfg.people;
+  const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', log });
+}
+
+/** Sitio de demostración con datos sintéticos: una persona ficticia y una organización de ejemplo. */
+export async function buildDemo(o: { out: string; webDir?: string; now?: Date; title?: string; team?: boolean; log?: Log; domain?: string }): Promise<void> {
+  const now = o.now ?? new Date();
+  const year = now.getUTCFullYear();
+  const from = `${year - 3}-01-01`; const to = `${year}-12-31`;
+  const cfg = parseConfig(`title: ${JSON.stringify(o.title ?? 'git-wrapped demo')}\nedition: ${o.team ? 'team' : 'community'}\ndemo: true\n${o.domain ? `domain: ${o.domain}\n` : ''}period:\n  mode: calendar-year\n  year: ${year}\n`);
+  const demoEvents = syntheticEvents(7, DEMO_PERSONA, from, to, !!o.team);
+  const assembled: Assembled[] = [{ person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events: demoEvents, sources: ['demo'] }];
+  for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: p.events, sources: ['demo'] });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, team: !!o.team, demoId: 'demo', log: o.log ?? console.log });
+}
