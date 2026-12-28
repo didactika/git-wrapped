@@ -184,13 +184,13 @@ describe('POST /key', () => {
     expect((await handle(post('/key', { provider: 'github' }, h), env, s500 as unknown as typeof fetch)).status).toBe(502);
     const noLogin = vi.fn(async () => reply({ id: 1 }));
     expect((await handle(post('/key', { provider: 'github' }, h), env, noLogin as unknown as typeof fetch)).status).toBe(502);
-    expect((await handle(post('/key', { provider: 'bitbucket' }, h), env, vi.fn())).status).toBe(400);
-    expect((await handle(post('/key', {}, h), env, vi.fn())).status).toBe(400);
+    expect((await handle(post('/key', { provider: 'bitbucket' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
+    expect((await handle(post('/key', {}, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
   });
   it('ACCOUNTS ausente o corrupto: 501 y nada se filtra', async () => {
     const h = { Authorization: 'Bearer t' };
     for (const accounts of [undefined, '{no json', '[]']) {
-      const r = await handle(post('/key', { provider: 'github' }, h), { ...env, ACCOUNTS: accounts }, vi.fn());
+      const r = await handle(post('/key', { provider: 'github' }, h), { ...env, ACCOUNTS: accounts }, vi.fn() as unknown as typeof fetch);
       expect(r.status).toBe(501);
       expect(await r.json()).toEqual({ error: 'accounts_not_configured' });
     }

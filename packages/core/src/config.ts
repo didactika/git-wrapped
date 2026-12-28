@@ -61,7 +61,7 @@ export const AuthSchema = z.object({
     if (seen.has(k)) ctx.addIssue({ code: 'custom', path: ['providers'], message: `el proveedor ${p.type}${p.host ? ' ' + p.host : ''} está repetido` });
     seen.add(k);
   });
-}).default({});
+}).prefault({});
 
 type AuthInput = {
   providers: z.infer<typeof provider>[]; github?: { client_id: string; proxy: string };
