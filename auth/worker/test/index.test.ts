@@ -115,8 +115,18 @@ describe('POST /github/token', () => {
   });
 });
 
+/** GitHub simulado: `POST /applications/{id}/token` (comprobación del token) y `GET /user`. */
+const githubApi = (login: string, o: { appClientId?: string; check?: number; user?: boolean } = {}) =>
+  vi.fn(async (url: string) => {
+    if (url.includes('/applications/')) {
+      if (o.check && o.check !== 200) return reply({ message: 'x' }, o.check);
+      return reply({ app: { client_id: o.appClientId ?? 'Iv1.public' }, ...(o.user === false ? {} : { user: { login, email: 'private@x.io' } }) });
+    }
+    return reply({ login });
+  });
+
 describe('POST /key', () => {
-  const asUser = (login: string, key = 'login') => vi.fn(async () => reply({ [key]: login, email: 'private@x.io' }));
+  const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async () => reply({ [key]: login, email: 'private@x.io' })));
 
   it('GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas)', async () => {
     const f = asUser('Ana-Dev');
@@ -124,8 +134,42 @@ describe('POST /key', () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: true });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://api.github.com/user');
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer gho_tok');
+    expect(url).toBe('https://api.github.com/applications/Iv1.public/token');
+    expect(init.method).toBe('POST');
+    const headers = init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe(`Basic ${btoa('Iv1.public:TOP-SECRET-VALUE')}`);
+    expect(JSON.parse(init.body as string)).toEqual({ access_token: 'gho_tok' });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('GitHub: un token válido de otra aplicación se rechaza con 401', async () => {
+    const other = githubApi('ana-dev', { check: 404 });
+    const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer gho_otra_app' }), env, other as unknown as typeof fetch);
+    expect(r.status).toBe(401); expect(await r.json()).toEqual({ error: 'invalid_token' });
+    expect(other.mock.calls.every(([u]) => !String(u).endsWith('/user'))).toBe(true);
+    const mismatch = githubApi('ana-dev', { appClientId: 'Iv1.otra' });
+    const r2 = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, mismatch as unknown as typeof fetch);
+    expect(r2.status).toBe(401); expect(await r2.json()).toEqual({ error: 'invalid_token' });
+    const bad = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, githubApi('ana-dev', { check: 422 }) as unknown as typeof fetch);
+    expect(bad.status).toBe(401);
+  });
+  it('GitHub: si la comprobación no informa del usuario se consulta /user', async () => {
+    const f = githubApi('Bo', { user: false });
+    const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, f as unknown as typeof fetch);
+    expect(r.status).toBe(200); expect(await r.json()).toEqual({ file: 'f-bo', key: 'k-bo', admin: false });
+    expect(f.mock.calls.map(([u]) => u)).toEqual(['https://api.github.com/applications/Iv1.public/token', 'https://api.github.com/user']);
+  });
+  it('GitHub: sin credenciales de la aplicación responde 501; si GitHub las rechaza, 502', async () => {
+    const f = githubApi('bo');
+    for (const e of [{ ...env, GITHUB_CLIENT_SECRET: undefined }, { ...env, GITHUB_CLIENT_ID: undefined }]) {
+      const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), e, f as unknown as typeof fetch);
+      expect(r.status).toBe(501); expect(await r.json()).toEqual({ error: 'github_not_configured' });
+    }
+    expect(f).not.toHaveBeenCalled();
+    for (const check of [401, 403, 500]) {
+      const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, githubApi('bo', { check }) as unknown as typeof fetch);
+      expect(r.status).toBe(502);
+      expect(JSON.stringify(await r.json())).not.toContain('TOP-SECRET-VALUE');
+    }
   });
   it('admin es falso cuando la entrada no lo indica', async () => {
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, asUser('BO') as unknown as typeof fetch);
@@ -172,7 +216,7 @@ describe('POST /key', () => {
     expect(f).not.toHaveBeenCalled();
   });
   it('token rechazado por el proveedor: 401', async () => {
-    const f = vi.fn(async () => reply({ message: 'Bad credentials' }, 401));
+    const f = githubApi('x', { check: 404 });
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer malo' }), env, f as unknown as typeof fetch);
     expect(r.status).toBe(401); expect(await r.json()).toEqual({ error: 'invalid_token' });
   });
@@ -218,7 +262,7 @@ describe('seguridad', () => {
   });
   it('limita el ritmo por dirección y devuelve 429 con Retry-After', async () => {
     const limiter = new RateLimiter(2);
-    const f = vi.fn(async () => reply({ login: 'nadie' }));
+    const f = githubApi('nadie');
     const call = (ip: string) => handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, { ip, limiter, fetch: f as unknown as typeof fetch, now: 1_000 });
     expect((await call('1.1.1.1')).status).toBe(404);
     expect((await call('1.1.1.1')).status).toBe(404);
@@ -227,7 +271,7 @@ describe('seguridad', () => {
     expect(await blocked.json()).toEqual({ error: 'rate_limited' });
     expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
     expect(blocked.headers.get('Access-Control-Allow-Origin')).toBe(SITE);
-    expect(f).toHaveBeenCalledTimes(2);
+    expect(f).toHaveBeenCalledTimes(2); // solo la comprobación del token: el login ya viene en la respuesta
     expect((await call('2.2.2.2')).status).toBe(404);
   });
   it('la ventana se renueva y el límite 0 lo desactiva', () => {

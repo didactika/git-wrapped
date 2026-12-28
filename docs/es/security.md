@@ -69,6 +69,7 @@ La compilación escribe también un archivo `_headers` con las cabeceras que una
 - **Tamaños.** El archivo de configuración se limita a 1 MiB, el de reglas a 1 MiB y el de impacto a 8 MiB.
 - **Secretos.** Los valores de las variables de entorno cuyo nombre contiene `TOKEN`, `SECRET`, `PASSWORD`, `PRIVATE_KEY`, `MASTER_KEY` o `API_KEY`, y las claves de la compilación, se buscan en el sitio terminado. Si se encuentra alguno, la compilación falla y no se publica nada. En los mensajes de error y en el registro, estos valores y los formatos habituales de token se sustituyen por `***`. Las direcciones de correo del registro se abrevian.
 - **Redirecciones.** Las peticiones que llevan un token solo siguen redirecciones dentro del mismo servidor.
+- **Fuentes git.** Una fuente de `type: git` debe ser un repositorio de confianza, porque git lee la configuración que contiene; no utilice repositorios cuyo contenido no controle.
 
 ## Cadena de suministro
 

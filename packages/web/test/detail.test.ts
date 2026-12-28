@@ -152,6 +152,17 @@ describe('vistas de detalle desde el paquete de datos', () => {
     }
     expect(viewFor(x, 'badge:no-existe')).toBeNull();
   });
+  it('insignia: las cercanas salen del perfil, sin recalcularlas', () => {
+    const b = structuredClone(team);
+    const ids = DEFAULT_PACK.badges.filter((r) => !r.secret && !b.profile.badges.some((e) => e.id === r.id)).map((r) => r.id).slice(0, 3);
+    expect(ids.length).toBe(3);
+    b.profile.near = ids; b.profile.nearProgress = { [ids[0] as string]: 0.91, [ids[1] as string]: 0.72, [ids[2] as string]: 0.61 };
+    const v = viewFor(ctxFor(b), `badge:${ids[0]}`) as DetailView;
+    const rk = v.blocks.find((k) => k.kind === 'ranking');
+    expect(rk && rk.kind === 'ranking' ? rk.rows.map((r) => r.value) : []).toEqual(['72 %', '61 %']);
+    b.profile.near = []; b.profile.nearProgress = {};
+    expect((viewFor(ctxFor(b), `badge:${ids[0]}`) as DetailView).blocks.some((k) => k.kind === 'ranking')).toBe(false);
+  });
   it('la solicitud de un dato que falta no abre nada', () => {
     const none = bundle(2, false);
     const c = ctxFor(none);

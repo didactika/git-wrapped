@@ -107,8 +107,34 @@ export interface ProfileResult {
   badges: { id: string; icon: string; rarity: Rarity }[];
   /** Nombres y descripciones de las reglas propias, para que la web los muestre sin traducciones. */
   custom: Record<string, { name?: Label; description?: Label }>;
-  /** Insignias casi conseguidas (para la pantalla de la colección). */
+  /** Insignias casi conseguidas (para la pantalla de la colección), de la más cercana a la más lejana. */
   near: string[];
+  /** Avance (0..1, sin llegar a 1) de cada insignia de `near`, para mostrarlo sin recalcularlo. */
+  nearProgress: Record<string, number>;
+}
+
+/** Avance mínimo (sobre el umbral de la condición) para considerar una insignia casi conseguida. */
+export const NEAR_MIN_RATIO = 0.6;
+/** Máximo de insignias casi conseguidas que se devuelven. */
+export const NEAR_MAX = 3;
+
+export interface CondPart { id: MetricId; value: number; target: number; op: 'gte' | 'gt' | 'lte' | 'lt' | 'eq'; met: boolean }
+export interface CondRatio { ratio: number; parts: CondPart[]; known: boolean }
+
+/**
+ * Avance hacia una condición (0..1). Mínimo en `all` (manda la parte más exigente), máximo en `any`.
+ * Una condición sin cumplir nunca llega a 1. Las de calendario (trivia) no tienen avance.
+ */
+export function condProgress(c: Cond, s: Stats): CondRatio {
+  if ('all' in c) { const rs = c.all.map((k) => condProgress(k, s)); return { ratio: Math.min(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.every((r) => r.known) }; }
+  if ('any' in c) { const rs = c.any.map((k) => condProgress(k, s)); return { ratio: Math.max(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.some((r) => r.known) }; }
+  if ('trivia' in c) return { ratio: s.trivia[c.trivia] ? 1 : 0, parts: [], known: false };
+  const v = METRICS[c.metric]?.get(s);
+  if (v === null || v === undefined) return { ratio: 0, parts: [], known: false };
+  const op = (['gte', 'gt', 'lte', 'lt', 'eq'] as const).find((k) => c[k] !== undefined) ?? 'gte';
+  const target = c[op] as number; const met = evalCond(c, s) === true;
+  const ratio = met ? 1 : op === 'gte' || op === 'gt' ? (target > 0 ? Math.max(0, v / target) : 0) : op === 'eq' ? 0 : v > 0 ? Math.max(0, target / v) : 0;
+  return { ratio: met ? 1 : Math.min(0.99, ratio), parts: [{ id: c.metric, value: v, target, op, met }], known: true };
 }
 
 export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean } = {}): ProfileResult {
@@ -123,15 +149,23 @@ export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean
   let modifier: string | null = null;
   for (const m of pack.modifiers) { if (evalCond(m.when, s) === true) { modifier = m.id; note(m); break; } }
   const badges: ProfileResult['badges'] = [];
-  const near: string[] = [];
+  const close: { id: string; ratio: number }[] = [];
   for (const b of pack.badges) {
     if (b.team && !opts.team) continue;
     const r = evalCond(b.when, s);
     if (r === true) { badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity }); note(b); }
-    else if (r === false && !b.secret) note(b);
-    else if (r === false && !b.secret) near.push(b.id);
+    else if (r === false && !b.secret) {
+      note(b);
+      // Casi conseguida: tiene avance medible (no es de calendario) y ya recorrió gran parte del umbral.
+      const p = condProgress(b.when, s);
+      if (p.known && p.parts.length && p.ratio >= NEAR_MIN_RATIO) close.push({ id: b.id, ratio: p.ratio });
+    }
   }
-  return { archetype, modifier, badges, near: near.slice(0, 3), custom };
+  close.sort((a, b) => b.ratio - a.ratio);
+  const top = close.slice(0, NEAR_MAX);
+  const nearProgress: Record<string, number> = {};
+  for (const e of top) nearProgress[e.id] = Math.min(0.99, Math.round(e.ratio * 100) / 100);
+  return { archetype, modifier, badges, near: top.map((e) => e.id), nearProgress, custom };
 }
 
 /** Rareza automática a partir de cuánta gente de la población gana la insignia. */

@@ -51,7 +51,7 @@ Para una instancia cuyos datos se publican sin cifrar. **GitHub** necesita una G
 
 ### Instancia cifrada con el servicio de claves
 
-Para una instancia con `encrypt: true`. Los datos de cada persona están cifrados con una clave personal. Tras iniciar sesión, el servicio comprueba con el proveedor quién es el visitante y devuelve el archivo y la clave de esa persona, y de nadie más. Añada la dirección del servicio como `key_proxy`:
+Para una instancia con `encrypt: true`. Los datos de cada persona están cifrados con una clave personal. Tras iniciar sesión, el servicio comprueba con el proveedor quién es el visitante y devuelve el archivo y la clave de esa persona, y de nadie más. Con GitHub, el servicio solo acepta tokens emitidos a la GitHub App cuyo Client ID y client secret conoce (`GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`) y rechaza con `401` cualquier otro token. Añada la dirección del servicio como `key_proxy`:
 
 ```yaml
 encrypt: true
