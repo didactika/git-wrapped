@@ -1,10 +1,11 @@
 import { repoInfo } from './repoinfo';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
+  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
@@ -61,7 +62,7 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
 /** Lee las reglas propias (YAML) y las une con las de serie. */
 export function loadPack(cfg: WrappedConfig, baseDir: string): RulePack | undefined {
   if (!cfg.rules) return undefined;
-  const raw = parseYaml(readFileSync(resolve(baseDir, cfg.rules), 'utf8')) as Partial<RulePack> & { replace_defaults?: boolean };
+  const raw = parseYaml(readLimited(resolveInside(baseDir, cfg.rules, undefined, 'El archivo de reglas'), 1024 * 1024, 'El archivo de reglas')) as Partial<RulePack> & { replace_defaults?: boolean };
   return mergeRulePack(DEFAULT_PACK, raw ?? {});
 }
 
@@ -70,7 +71,8 @@ export function attachImpact(cfg: WrappedConfig, baseDir: string, assembled: Ass
   if (!cfg.impact) return 0;
   const path = resolve(baseDir, cfg.impact);
   if (!existsSync(path)) { log(`aviso: no existe el archivo de impacto ${path}; se omiten las pantallas de impacto`); return 0; }
-  const impact = parseImpact(readFileSync(path, 'utf8'));
+  resolveInside(baseDir, cfg.impact, undefined, 'El archivo de impacto');
+  const impact = parseImpact(readLimited(path, 8 * 1024 * 1024, 'El archivo de impacto'));
   const ids = new Set(assembled.map((a) => a.person.id));
   const unknown = Object.keys(impact).filter((k) => !ids.has(k));
   if (unknown.length) log(`aviso: el archivo de impacto incluye ${unknown.length} identificadores que no son personas de esta instancia`);
@@ -121,6 +123,15 @@ const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 export interface WriteOptions {
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
   keysOut?: string; team?: boolean; demoId?: string; pack?: RulePack; log: Log;
+  /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
+  csp?: CspOptions;
+}
+
+/** Secreto maestro: el de WRAPPED_MASTER_KEY (de al menos 256 bits) o uno nuevo aleatorio. */
+function masterKey(v: string | undefined): string {
+  if (!v) return randomKey();
+  assertKey(v, 'WRAPPED_MASTER_KEY');
+  return v;
 }
 
 function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack): PersonFile | null {
@@ -148,12 +159,17 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const data = join(out, 'data');
   mkdirSync(join(data, 'people'), { recursive: true });
   const demoMode = cfg.demo;
-  const master = cfg.encrypt ? (o.env.WRAPPED_MASTER_KEY ?? randomKey()) : '';
+  const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY) : '';
+  if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`El archivo de claves (${o.keysOut}) está dentro del sitio (${out}) y se publicaría. Escríbalo fuera de la carpeta de salida.`);
+  const seenIds = new Set<string>();
   const keys: Record<string, { file: string; key: string; link: string }> = {};
   const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
   const workerPeople: { accounts: Person['accounts']; file: string; key: string }[] = [];
   const summary: SummaryRow[] = [];
   for (const a of o.assembled) {
+    if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
+    if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
+    seenIds.add(a.person.id.toLowerCase());
     const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack);
     if (!pf) continue;
     summary.push(summarize(a, now));
@@ -188,6 +204,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   else log(`aviso: no encuentro la web en ${web}; solo se han escrito los datos`);
   if (cfg.domain) writeFileSync(join(out, 'CNAME'), cfg.domain + '\n');
   writeFileSync(join(out, '.nojekyll'), '');
+  const sec = hardenSite(out, { ...o.csp, connect: [...(o.csp?.connect ?? []), ...connectOrigins(cfg)] });
+  sec.warnings.forEach((w) => log(`aviso: ${w}`));
   if (cfg.encrypt && o.keysOut) {
     mkdirSync(dirname(o.keysOut), { recursive: true });
     writeFileSync(o.keysOut, JSON.stringify({ master, people: keys }, null, 2));
@@ -196,24 +214,26 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
   }
+  assertNoSecrets(out, [...secretsFromEnv(o.env, cfg.sources.flatMap((s) => (s.type === 'git' ? [] : [s.token_env]))), master, ...Object.values(keys).map((k) => k.key)]);
   log(`sitio escrito en ${out}: ${index.length} personas`);
   return { people: index.length, files };
 }
 
-export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log }): Promise<void> {
+export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions }): Promise<void> {
   const log = o.log ?? console.log;
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
-  const cfg = parseConfig(readFileSync(cfgPath, 'utf8'));
+  const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
+  if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Use otra ruta con --cache.`);
   const pack = loadPack(cfg, dirname(resolve(cfgPath)));
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
-  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${dataset.unmatched.slice(0, 3).join(', ')}`);
+  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
   attachImpact(cfg, dirname(resolve(cfgPath)), assembled, log);
   if (cfg.demo_user) assembled.unshift(demoAssembled(now, cfg.edition === 'team'));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp });
 }
 
 export function demoAssembled(now: Date, team: boolean): Assembled {

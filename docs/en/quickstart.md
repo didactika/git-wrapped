@@ -32,6 +32,7 @@ Pick one of three ways. All of them produce the same static site.
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
+           with: { persist-credentials: false }
          - uses: didactika/git-wrapped@main
            with:
              app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
@@ -54,7 +55,7 @@ The data are computed during the build and published as part of the Pages artifa
 
 ```sh
 docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
-docker run --rm -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
+docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
 
 Serve the `dist` folder with any static server.

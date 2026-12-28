@@ -14,8 +14,9 @@ You will receive an acknowledgement within five working days. Fixes are publishe
 ## Design principles
 
 - Tokens are read from environment variables and are never written to the generated data.
-- The generated site is static and loads no third-party scripts at run time.
+- The generated site is static, serves its own fonts and loads nothing from third-party servers at run time. A strict Content Security Policy is generated with every build (see `docs/en/security.md`).
 - In private instances every personal file is encrypted (AES-GCM, key derived with HKDF) and the key travels only in the URL fragment, which the server never receives.
+- The build refuses unsafe person identifiers and file paths, and stops if a secret appears in the generated site.
 - Dependencies are audited on every change and updated weekly by Dependabot.
 
 ---

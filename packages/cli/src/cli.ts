@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { DEFAULT_REMINDERS, daysUntil, dueReminder, parseConfig } from '@git-wrapped/core';
+import { DEFAULT_REMINDERS, LANG_CODE, daysUntil, dueReminder, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 
 const HELP = `git-wrapped: tu año en git, como un Wrapped.
@@ -10,6 +10,7 @@ Uso:
   git-wrapped collect --config <yml> [--cache f]   recoge los datos y los guarda en una caché
   git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
+        [--csp-connect https://host,...] [--csp-style-inline]
   git-wrapped demo --out <dir> [--team] [--domain d]   sitio con datos sintéticos
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
@@ -54,7 +55,7 @@ exclude: []
 
 async function main(): Promise<void> {
   const { cmd, pos, flags } = parseArgs(process.argv.slice(2));
-  const log = (m: string) => console.log(m);
+  const log = (m: string) => console.log(redact(m, secretsFromEnv(process.env)));
   switch (cmd) {
     case 'init': {
       const dir = resolve(str(flags.dir, '.') as string, 'config');
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
         fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log,
+        csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
       return;
     }
@@ -97,6 +99,7 @@ async function main(): Promise<void> {
     }
     case 'i18n': {
       if (pos[0] !== 'new' || !pos[1]) { log('Uso: git-wrapped i18n new <código>'); process.exitCode = 1; return; }
+      if (!LANG_CODE.test(pos[1])) { log(`«${pos[1]}» no es un código de idioma válido (por ejemplo es, pt-BR).`); process.exitCode = 1; return; }
       const dir = resolve(str(flags.dir, 'packages/web/src/locales') as string);
       const src = join(dir, 'en.json'); const dst = join(dir, `${pos[1]}.json`);
       if (!existsSync(src)) { log(`No encuentro ${src}`); process.exitCode = 1; return; }
@@ -111,4 +114,5 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e: unknown) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
+/** Los mensajes de error nunca llevan tokens: se sustituyen los valores secretos del entorno y los formatos habituales. */
+main().catch((e: unknown) => { console.error(redact(e instanceof Error ? e.message : String(e), secretsFromEnv(process.env))); process.exit(1); });

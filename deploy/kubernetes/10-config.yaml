@@ -19,6 +19,8 @@ data:
     server_tokens off;
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
+    # Cache policy by path, set once at server level: an add_header inside a location would discard the security headers below.
+    map $uri $wrapped_cache { default "no-cache"; ~^/assets/ "public, max-age=31536000, immutable"; ~^/(github/token|key)$ "no-store"; }
     server {
       listen 8080;
       root /site/current;
@@ -26,9 +28,9 @@ data:
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "no-referrer" always;
       add_header X-Frame-Options "SAMEORIGIN" always;
-      add_header Permissions-Policy "interest-cohort=()" always;
+      add_header Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()" always;
+      add_header Content-Security-Policy "frame-ancestors 'self'" always;
+      add_header Cache-Control $wrapped_cache always;
       location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
-      location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; add_header X-Content-Type-Options "nosniff" always; }
-      location /data/ { add_header Cache-Control "no-cache"; add_header X-Content-Type-Options "nosniff" always; }
-      location / { add_header Cache-Control "no-cache"; add_header X-Content-Type-Options "nosniff" always; try_files $uri $uri/ =404; }
+      location / { try_files $uri $uri/ =404; }
     }

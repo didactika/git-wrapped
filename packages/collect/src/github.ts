@@ -81,15 +81,15 @@ export class GitHub {
     return d.viewer;
   }
   async listOrgRepos(org: string): Promise<RepoInfo[]> {
-    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/orgs/${org}/repos?type=all`);
+    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/orgs/${encodeURIComponent(org)}/repos?type=all`);
     return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
   }
   async listUserRepos(login: string): Promise<RepoInfo[]> {
-    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/users/${login}/repos?type=owner`);
+    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/users/${encodeURIComponent(login)}/repos?type=owner`);
     return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
   }
   async languages(owner: string, name: string): Promise<Record<string, number>> {
-    try { return await this.rest<Record<string, number>>(`/repos/${owner}/${name}/languages`); } catch { return {}; }
+    try { return await this.rest<Record<string, number>>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`); } catch { return {}; }
   }
   async commits(repo: RepoInfo, opts: { since?: string; authorId?: string } = {}): Promise<CommitNode[]> {
     const out: CommitNode[] = [];
