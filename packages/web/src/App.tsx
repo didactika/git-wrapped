@@ -17,7 +17,6 @@ import { Journey } from './views/Journey';
 import { AdminHome } from './views/admin/AdminHome';
 import { Button, EmptyState, Skeleton } from './ui/kit';
 import { Icon } from './ui/icons';
-import { soundtrack } from './audio/soundtrack';
 
 type Boot = { cfg: PublicConfig } | { error: true };
 export type LoginNotice = { kind: SignInFailure | 'badLink' | 'keys' | 'expired' } | null;
@@ -48,7 +47,6 @@ export function App() {
   useEffect(() => {
     if (started.current) return; started.current = true;
     (async () => {
-      soundtrack.arm();
       let c: PublicConfig;
       try { c = await load<PublicConfig>('data/config.json'); } catch { setBoot({ error: true }); return; }
       const l = pickLocale(c.languages);
@@ -125,9 +123,6 @@ export function App() {
     });
     return () => { live = false; };
   }, [cfg, session?.login, session?.provider, session?.host, accessDone, roles.includes('person'), nonce]);
-
-  // The music follows where the visitor is.
-  useEffect(() => { if (!ready) return; soundtrack.scene(!session ? 'login' : route.name === 'admin' ? 'login' : route.name === 'wrapped' ? 'open' : 'home'); }, [ready, !!session, route.name]);
 
   // A token that expires ends the session and asks for the access again; nothing is left half working.
   useEffect(() => {

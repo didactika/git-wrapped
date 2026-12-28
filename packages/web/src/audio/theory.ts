@@ -1,92 +1,83 @@
-/** The musical rules of the soundtrack, as plain data and pure functions so they can be tested without sound. */
-export type ModeName = 'major' | 'minor' | 'dorian' | 'lydian' | 'mixolydian';
-export type Timbre = 'warm' | 'glass' | 'deep';
-export type ArpName = 'up' | 'pluck' | 'wide' | 'clean' | 'bells' | 'none';
-export type PulseName = 'none' | 'soft' | 'build' | 'drive';
+/** The musical rules of the soundtrack as plain data and pure functions, so they are tested without making a sound. */
+export type ModeName = 'major' | 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'harmonicMinor';
 
 export const MODES: Record<ModeName, number[]> = {
-  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10], harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
 };
 
-export interface Mood {
-  /** MIDI note of the tonic in the pad register. */
-  root: number; mode: ModeName; bpm: number; timbre: Timbre; arp: ArpName; pulse: PulseName;
-  /** Scale degrees of the four bars. */
-  prog: number[];
-  /** 0 calm … 1 festive. */
-  energy: number;
-  /** Plays one octave lower and slower. */
-  low?: boolean;
-}
+/** A bar in sixteenth notes (`steps`) and the number of sixteenths in one beat (`beat`). The tempo is always quarter notes per minute. */
+export type MeterName = '4/4' | '3/4' | '6/8' | '5/4';
+export const METERS: Record<MeterName, { steps: number; beat: number }> = {
+  '4/4': { steps: 16, beat: 4 }, '3/4': { steps: 12, beat: 4 }, '6/8': { steps: 12, beat: 6 }, '5/4': { steps: 20, beat: 4 },
+};
 
 /** MIDI note of a scale degree (any integer: degrees past 6 go up an octave, negative ones down). */
 export function scaleNote(mode: ModeName, degree: number, root: number): number {
   const s = MODES[mode]; const oct = Math.floor(degree / 7); const d = ((degree % 7) + 7) % 7;
   return root + oct * 12 + (s[d] as number);
 }
-/** A seventh chord on a degree: root, third, fifth and seventh of the scale. */
-export const chordNotes = (m: Mood, bar: number): number[] => { const d = m.prog[((bar % 4) + 4) % 4] as number; return [0, 2, 4, 6].map((k) => scaleNote(m.mode, d + k, m.root)); };
 export const midiHz = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
+export const dbToGain = (db: number): number => Math.pow(10, db / 20);
+export const gainToDb = (g: number): number => 20 * Math.log10(Math.max(1e-9, g));
 
-/** Arpeggio patterns: index into the chord tones (4 = the root an octave up), null = rest. One entry per sixteenth. */
-export const PATTERNS: Record<Exclude<ArpName, 'none'>, (number | null)[]> = {
-  up: [0, null, 1, null, 2, null, 3, null, 4, null, 3, null, 2, null, 1, null],
-  pluck: [0, null, null, 2, null, null, 1, null, null, 3, null, null, 2, null, null, null],
-  wide: [0, null, null, null, null, null, null, null, 2, null, null, null, 4, null, null, null],
-  clean: [0, 2, 1, 3, 0, 2, 1, 3, 4, 2, 1, 3, 0, 2, 1, 3],
-  bells: [4, null, null, 2, null, 3, null, null, 4, null, 1, null, null, 3, null, 2],
-};
-
-const PROGS = { warm: [0, 5, 3, 4], rise: [0, 1, 3, 4], bright: [0, 4, 5, 3], drive: [5, 3, 0, 4], dream: [0, 2, 5, 4], hold: [0, 0, 3, 3] };
-const base = (over: Partial<Mood>): Mood => ({ root: 48, mode: 'major', bpm: 88, timbre: 'warm', arp: 'pluck', pulse: 'soft', prog: PROGS.warm, energy: 0.5, ...over });
-
-/** The character of each screen. The archetype later sets the key, tempo and timbre; the screen sets how it is played. */
-const SLIDE_MOODS: Record<string, Partial<Mood>> = {
-  login: { arp: 'wide', pulse: 'none', energy: 0.28, mode: 'lydian', prog: PROGS.dream },
-  home: { arp: 'pluck', pulse: 'soft', energy: 0.4, mode: 'lydian', prog: PROGS.bright },
-  open: { mode: 'lydian', arp: 'wide', pulse: 'none', energy: 0.4, prog: PROGS.bright },
-  commits: { mode: 'major', arp: 'up', pulse: 'soft', energy: 0.58, prog: PROGS.warm },
-  lines: { mode: 'dorian', arp: 'clean', pulse: 'soft', energy: 0.55, prog: PROGS.rise },
-  calendar: { mode: 'major', arp: 'bells', pulse: 'none', energy: 0.4, prog: PROGS.hold },
-  streak: { mode: 'mixolydian', arp: 'up', pulse: 'build', energy: 0.7, prog: PROGS.rise },
-  biggest: { mode: 'minor', arp: 'clean', pulse: 'drive', energy: 0.82, prog: PROGS.drive },
-  clock: { mode: 'major', arp: 'pluck', pulse: 'soft', energy: 0.45, prog: PROGS.warm },
-  chrono: { mode: 'minor', arp: 'wide', pulse: 'none', energy: 0.3, prog: PROGS.hold, timbre: 'deep', low: true },
-  words: { mode: 'dorian', arp: 'bells', pulse: 'none', energy: 0.4, prog: PROGS.dream },
-  languages: { mode: 'dorian', arp: 'up', pulse: 'soft', energy: 0.55, prog: PROGS.bright },
-  repos: { mode: 'major', arp: 'pluck', pulse: 'soft', energy: 0.5, prog: PROGS.warm },
-  pipes: { mode: 'mixolydian', arp: 'clean', pulse: 'soft', energy: 0.58, prog: PROGS.bright },
-  people: { mode: 'lydian', arp: 'wide', pulse: 'none', energy: 0.5, prog: PROGS.dream, timbre: 'glass' },
-  globe: { mode: 'lydian', arp: 'wide', pulse: 'none', energy: 0.55, prog: PROGS.dream, timbre: 'glass' },
-  plugin: { mode: 'major', arp: 'up', pulse: 'build', energy: 0.68, prog: PROGS.rise },
-  pulse: { mode: 'minor', arp: 'wide', pulse: 'none', energy: 0.3, prog: PROGS.hold, timbre: 'deep', low: true },
-  net: { mode: 'dorian', arp: 'bells', pulse: 'soft', energy: 0.5, prog: PROGS.bright },
-  reviews: { mode: 'major', arp: 'clean', pulse: 'none', energy: 0.5, prog: PROGS.warm, timbre: 'glass' },
-  growth: { mode: 'major', arp: 'up', pulse: 'build', energy: 0.7, prog: PROGS.rise },
-  archetype: { mode: 'lydian', arp: 'bells', pulse: 'soft', energy: 0.62, prog: PROGS.bright },
-  badges: { mode: 'major', arp: 'bells', pulse: 'soft', energy: 0.7, prog: PROGS.bright, timbre: 'glass' },
-  print: { mode: 'lydian', arp: 'bells', pulse: 'none', energy: 0.45, prog: PROGS.dream, timbre: 'glass' },
-  share: { mode: 'major', arp: 'up', pulse: 'drive', energy: 0.92, prog: PROGS.bright },
-};
-
-/** Key (tonic as a MIDI note near C3), tempo and timbre of each archetype. */
-const ARCHETYPES: Record<string, { root: number; bpm: number; timbre: Timbre }> = {
-  scalpel: { root: 50, bpm: 108, timbre: 'glass' }, cartographer: { root: 57 - 12, bpm: 88, timbre: 'warm' }, cathedral: { root: 45, bpm: 64, timbre: 'deep' },
-  gardener: { root: 53, bpm: 80, timbre: 'warm' }, lighthouse: { root: 55, bpm: 72, timbre: 'glass' }, firefighter: { root: 52, bpm: 124, timbre: 'warm' },
-  alchemist: { root: 49, bpm: 92, timbre: 'glass' }, clockmaker: { root: 46, bpm: 100, timbre: 'glass' }, storm: { root: 54, bpm: 128, timbre: 'warm' }, bridge: { root: 55, bpm: 94, timbre: 'warm' },
-};
-const MODIFIERS: Record<string, { bpm?: number; low?: boolean }> = { night: { bpm: 0.85, low: true }, dawn: { bpm: 0.95 }, steady: {}, bursty: { bpm: 1.08 }, lightning: { bpm: 1.15 }, polyglot: {} };
-
-export function moodFor(slide: string, o: { archetype?: string | null; modifier?: string | null } = {}): Mood {
-  const a = o.archetype ? ARCHETYPES[o.archetype] : undefined; const mod = o.modifier ? MODIFIERS[o.modifier] : undefined;
-  const m = base({ ...(a ?? {}), ...(SLIDE_MOODS[slide] ?? {}) });
-  // The archetype keeps its own timbre except where the screen asks for a special one (deep for night, glass for the globe).
-  if (a && !SLIDE_MOODS[slide]?.timbre) m.timbre = a.timbre;
-  if (mod?.bpm) m.bpm = Math.round(m.bpm * mod.bpm);
-  if (mod?.low) m.low = true;
-  if (m.low) { m.root = Math.max(36, m.root - 12); m.bpm = Math.round(m.bpm * 0.72); }
-  return m;
+export type ChordKind = 'triad' | 'seventh' | 'sus' | 'open' | 'power';
+/** The tones of a chord built on a scale degree. Index 0 is the root and 1, 2 and 3 are the third, fifth and seventh (or their replacements). */
+export function chordTones(mode: ModeName, degree: number, root: number, kind: ChordKind = 'seventh'): number[] {
+  const ks = kind === 'triad' ? [0, 2, 4, 7] : kind === 'sus' ? [0, 1, 4, 6] : kind === 'open' ? [0, 4, 8, 9] : kind === 'power' ? [0, 4, 7, 11] : [0, 2, 4, 6];
+  // Besides the four chord tones: the root and the third an octave up, the fifth up, and the seventh up.
+  const [a, b, c, d] = ks.map((k) => scaleNote(mode, degree + k, root)) as [number, number, number, number];
+  return [a, b, c, d, a + 12, b + 12, c + 12, d + 12];
 }
 
-/** Playing density of the arpeggio for an energy level: how many of the pattern's notes are heard. */
-export const arpKeep = (energy: number): number => (energy < 0.35 ? 0.4 : energy < 0.6 ? 0.7 : 1);
+/** A step pattern: one character per sixteenth. '.' and ' ' are rests. */
+export function parsePattern(p: string, steps: number): string {
+  if (p.length === steps) return p;
+  // A shorter pattern repeats, a longer one is cut: an authoring slip never breaks the bar.
+  return Array.from({ length: steps }, (_, i) => p[i % Math.max(1, p.length)] ?? '.').join('');
+}
+/** Velocity of a drum character: X accent, x normal, o ghost. */
+export const charVel = (ch: string | undefined): number => (ch === 'X' ? 1 : ch === 'x' ? 0.72 : ch === 'o' ? 0.34 : 0);
+
+/** Deterministic random numbers (mulberry32), so the music and its tests repeat exactly. */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** Times of the sixteenth notes of a cue, with an optional tempo ramp (the tempo glides from `from` to `to` over `rampSteps`). */
+export class Timeline {
+  private times: number[];
+  constructor(readonly start: number, readonly bpm: number, readonly from: number, readonly rampSteps: number) { this.times = [start]; }
+  bpmAt(k: number): number { return this.rampSteps > 0 && k < this.rampSteps ? this.from + (this.bpm - this.from) * (k / this.rampSteps) : this.bpm; }
+  /** Absolute time of sixteenth number k. */
+  at(k: number): number {
+    while (this.times.length <= k) { const i = this.times.length - 1; this.times.push((this.times[i] as number) + 60 / (this.bpmAt(i) * 4)); }
+    return this.times[k] as number;
+  }
+  /** Index of the first sixteenth at or after time t. */
+  firstAtOrAfter(t: number): number {
+    let k = 0; while (this.at(k) < t - 1e-9) k++;
+    return k;
+  }
+}
+
+/**
+ * The moment a change of cue lands: the first line of the bar at least `minLead` seconds away; if it is farther than `maxWait`, the first half-bar line,
+ * and failing that the first beat. Always a point of the metrical grid of the cue that is playing.
+ */
+export function quantizeSwitch(tl: Timeline, meter: MeterName, now: number, minLead: number, maxWait: number): { step: number; time: number; unit: 'bar' | 'half' | 'beat' } {
+  const { steps, beat } = METERS[meter]; const earliest = now + minLead;
+  const next = (unit: number) => { let k = Math.max(0, Math.ceil(tl.firstAtOrAfter(earliest) / unit) * unit); while (tl.at(k) < earliest) k += unit; return k; };
+  const bar = next(steps);
+  if (tl.at(bar) - now <= maxWait) return { step: bar, time: tl.at(bar), unit: 'bar' };
+  const half = steps % (2 * beat) === 0 ? next(steps / 2) : -1;
+  if (half >= 0 && tl.at(half) - now <= maxWait) return { step: half, time: tl.at(half), unit: 'half' };
+  const b = next(beat);
+  return { step: b, time: tl.at(b), unit: 'beat' };
+}

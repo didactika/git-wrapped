@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
+import { describe as shapeOf, planFor } from '../audio/choreo';
+import { profileOf } from '../audio/cues';
 import { soundtrack } from '../audio/soundtrack';
 import { useApp } from '../ctx';
 import { hrefs } from '../route';
+import { openSheet } from '../story/detail';
 import { mountStory, type StoryHandle } from '../story/engine';
 import { Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
 import { Icon } from '../ui/icons';
@@ -41,13 +44,15 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     const paint = () => {
       const on = stage?.querySelector<HTMLElement>('.slide.on'); if (!on) return;
       el.style.setProperty('--amb', getComputedStyle(on).getPropertyValue('--bgc').trim());
-      // The music follows the screen: each one has its own character, set in the key, tempo and timbre of the archetype.
+      // The music follows the screen: each one has its own piece, and the hits go with what its animations do.
       const id = [...on.classList].find((c) => c.startsWith('sl-'))?.slice(3) ?? '';
-      if (id && id !== shown) { shown = id; soundtrack.scene(id, { archetype: bundle.profile.archetype?.id, modifier: bundle.profile.modifier }); if (id === 'share') soundtrack.sfx('confetti'); }
+      if (id && id !== shown) { shown = id; soundtrack.scene(id, planFor(id, shapeOf(on, id))); }
     };
-    const click = (e: Event) => { const a = (e.target as HTMLElement).closest('[data-a],.tapl,.tapr'); if (!a) { soundtrack.sfx('tap'); return; } const k = a.getAttribute('data-a') ?? (a.classList.contains('tapl') ? 'prev' : 'next'); if (k === 'next' || k === 'prev') soundtrack.sfx(k); else soundtrack.sfx('tap'); };
+    const click = (e: Event) => { const a = (e.target as HTMLElement).closest('[data-a],.tapl,.tapr,[data-d]'); if (!a) { soundtrack.hit('tap'); return; } if (a.hasAttribute('data-d')) { soundtrack.hit('select'); return; } const k = a.getAttribute('data-a') ?? (a.classList.contains('tapl') ? 'prev' : 'next'); if (k === 'next' || k === 'prev') soundtrack.hit(k); else soundtrack.hit('tap'); };
     slot.current.addEventListener('click', click);
-    soundtrack.sfx('open');
+    // The music exists only while the story is open; it sits low under a pause by the person or a detail sheet.
+    const playBtn = () => slot.current?.querySelector<HTMLElement>('[data-a="pp"]');
+    soundtrack.enter(profileOf(bundle), { duck: () => !!openSheet() || (!!playBtn() && !playBtn()?.hidden && playBtn()?.getAttribute('aria-label') === t('ui.play')) });
     const mo = stage ? new MutationObserver(paint) : null;
     if (stage && mo) { mo.observe(stage, { subtree: true, attributes: true, attributeFilter: ['class'] }); paint(); }
     // The stage takes the height that is left in the window.
@@ -58,7 +63,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     document.addEventListener('fullscreenchange', fs);
     slot.current.querySelector<HTMLElement>('.player')?.focus({ preventScroll: true });
     const slotEl = slot.current;
-    return () => { slotEl.removeEventListener('click', click); soundtrack.scene('home'); handle.destroy(); mo?.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fs); };
+    return () => { slotEl.removeEventListener('click', click); soundtrack.leave(); handle.destroy(); mo?.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fs); };
   }, [usable, key, locale, start]);
 
   const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => {}); };
