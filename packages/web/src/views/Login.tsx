@@ -11,6 +11,7 @@ import type { PublicConfig } from '../types';
 import { Alert, Button, Skeleton } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { TextField } from '../ui/inputs';
+import { LoginHero } from './home/LoginHero';
 import { LoginScene } from './home/LoginScene';
 
 interface Props { cfg: PublicConfig; t: TFn; locale: string; setLocale: (l: string) => void; busy: boolean; notice: LoginNotice; dismiss: () => void; signIn: (t: Target) => Promise<void>; onLink: (hash: string) => void }
@@ -31,6 +32,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const start = (p: (typeof providers)[number]) => { soundtrack.start(); setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { soundtrack.start(); location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
+  const words = t('login.headline').split(' ');
   return (
     <div class="login">
       <LoginScene />
@@ -46,13 +48,14 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
       <main id="main" class="container login-grid" tabIndex={-1}>
         <section class="login-intro">
           <p class="eyebrow">{cfg.period}</p>
-          <h1><span class="grad">{t('login.headline')}</span></h1>
+          <h1 aria-label={t('login.headline')}>{words.map((w, i) => <span key={i} class={`word${i >= words.length - 2 ? ' accent' : ''}`} style={{ '--w': i }} aria-hidden="true">{w}</span>)}</h1>
           <p class="lede">{t('login.lead')}</p>
           <ul class="feature-list">
-            <li style={{ '--i': 0 }}><Icon name="play" size={18} /><span>{t('login.f1')}</span></li>
-            <li style={{ '--i': 1 }}><Icon name="chart" size={18} /><span>{t('login.f2')}</span></li>
-            <li style={{ '--i': 2 }}><Icon name="lock" size={18} /><span>{t('login.f3')}</span></li>
+            <li style={{ '--i': 0 }}><Icon name="play" size={16} /><span>{t('login.f1')}</span></li>
+            <li style={{ '--i': 1 }}><Icon name="chart" size={16} /><span>{t('login.f2')}</span></li>
+            <li style={{ '--i': 2 }}><Icon name="lock" size={16} /><span>{t('login.f3')}</span></li>
           </ul>
+          <LoginHero t={t} year={cfg.period.slice(0, 4)} locale={locale} />
         </section>
         <section class="card login-card" aria-labelledby="login-h">
           <div class="card-body">
