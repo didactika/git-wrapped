@@ -1,16 +1,25 @@
-# Imagen para autoalojar git-wrapped: compila el sitio a partir de un archivo de configuración.
+# Image for self-hosting git-wrapped: builds the site from a configuration file.
 #   docker build -t git-wrapped .
-#   docker run --rm -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config /work/config/wrapped.yml --out /work/dist
-FROM node:22-bookworm-slim AS build
+#   docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config /work/config/wrapped.yml --out /work/dist
+#
+# The base image is pinned by digest (node:22-bookworm-slim); Dependabot proposes new digests weekly.
+# The container runs as the unprivileged user "node". Pass --user "$(id -u):$(id -g)" so that files written
+# to the mounted folder belong to you and git accepts a repository that you own. No secret is ever copied into
+# the image: tokens are read from environment variables at run time.
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json tsconfig.json ./
 COPY packages ./packages
-RUN npm ci --no-audit --no-fund && npm run build
+# Lifecycle scripts of the dependencies are not needed to build and are not run.
+RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
 
-FROM node:22-bookworm-slim AS base
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
+LABEL org.opencontainers.image.source="https://github.com/didactika/git-wrapped" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.title="git-wrapped"
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
-# Tarea programada para despliegues autoalojados (Docker Compose, Kubernetes): docker build --target sync .
+
+# Scheduled task for self-hosted deployments (Docker Compose, Kubernetes): docker build --target sync .
 FROM base AS sync
 COPY --from=build /app/packages/cli/dist /opt/git-wrapped
 COPY deploy/sync.sh /usr/local/bin/wrapped-sync
@@ -19,8 +28,11 @@ USER node
 WORKDIR /tmp
 ENTRYPOINT ["/usr/local/bin/wrapped-sync"]
 
-# Imagen de la línea de órdenes (la que se construye por defecto)
+# Command line image (the one built by default)
 FROM base
 COPY --from=build /app/packages/cli/dist /opt/git-wrapped
+RUN mkdir /work && chown node:node /work
 WORKDIR /work
+USER node
+ENV NODE_ENV=production
 ENTRYPOINT ["node", "/opt/git-wrapped/cli.js"]

@@ -1,17 +1,33 @@
+import { redact } from '@git-wrapped/core';
+
 export type Fetch = typeof fetch;
 
 export class HttpError extends Error {
   constructor(public status: number, public url: string, body: string) {
-    super(`HTTP ${status} en ${url.replace(/\?.*$/, '')}: ${body.slice(0, 200)}`);
+    super(redact(`HTTP ${status} en ${url.replace(/[?#].*$/, '')}: ${body.slice(0, 200)}`));
   }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const MAX_REDIRECTS = 3;
+const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 
-/** fetch con reintentos ante límites de uso y errores transitorios. */
+/**
+ * fetch con reintentos ante límites de uso y errores transitorios.
+ * En Node las redirecciones se siguen a mano y solo dentro del mismo origen: nunca se reenvía un token (que puede ir en una
+ * cabecera propia, como PRIVATE-TOKEN) a otro servidor. En el navegador el estándar ya quita las credenciales entre orígenes.
+ */
 export async function request(f: Fetch, url: string, init: RequestInit, retries = 3): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await f(url, init);
+    let target = url;
+    let res = await f(target, inBrowser ? init : { ...init, redirect: 'manual' });
+    for (let hop = 0; !inBrowser && res.status >= 300 && res.status < 400 && res.headers.get('location'); hop++) {
+      const next = new URL(res.headers.get('location') as string, target);
+      if (next.origin !== new URL(target).origin) throw new Error(`Redirección a otro servidor bloqueada (${next.origin}): no se envían credenciales fuera de ${new URL(target).origin}.`);
+      if (hop >= MAX_REDIRECTS) throw new Error('Demasiadas redirecciones.');
+      target = next.href;
+      res = await f(target, { ...init, redirect: 'manual' });
+    }
     if (res.ok) return res;
     const body = await res.text();
     const limited = res.status === 429 || (res.status === 403 && /rate limit|abuse/i.test(body));
@@ -20,6 +36,6 @@ export async function request(f: Fetch, url: string, init: RequestInit, retries 
       await sleep(Math.min(reset, 30) * 1000);
       continue;
     }
-    throw new HttpError(res.status, url, body);
+    throw new HttpError(res.status, target, body);
   }
 }

@@ -1,3 +1,4 @@
+@import './fonts.css';
 :root{
   --bg:#EEF0F6;--fg:#0F1220;--muted:#59607A;--surface:#FFFFFF;--surface2:#E3E6F1;--line:#D3D8E6;--accent:#2E3BFF;--accent-fg:#FFFFFF;
   --blue:#2E3BFF;--orange:#FF5B1F;--mint:#2FE0B0;--pink:#FF9AD5;--lemon:#F2E63D;--ink:#10121C;--violet:#6A3DF0;--cyan:#19B5D8;--white:#FFFFFF;

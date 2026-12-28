@@ -47,10 +47,11 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
-        npm install --no-audit --no-fund --loglevel=error
+        npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
         npm run build
     - name: Build the site
       shell: bash
+      # Inputs are never interpolated into the script: they reach the shell only as environment variables.
       env:
         GW_CONFIG: ${{ inputs.config }}
         GW_OUT: ${{ inputs.out }}
@@ -62,4 +63,4 @@ runs:
         args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
         [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)
-        node "${{ github.action_path }}/packages/cli/dist/cli.js" "${args[@]}"
+        node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" "${args[@]}"

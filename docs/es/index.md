@@ -20,4 +20,5 @@ Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub
 - [Inicio de sesión](authentication.md): iniciar sesión con GitHub o GitLab y servicio que entrega las claves personales.
 - [Credenciales](credentials.md): GitHub App, tokens de GitLab y cómo rotarlos.
 - [Despliegue autoalojado](deployment.md): Docker Compose, Kubernetes y Helm.
+- [Seguridad](security.md): modelo de amenazas, cifrado, política de seguridad de contenido y recomendaciones de despliegue.
 - [Administración](admin.md): selección de datos, panel y estudio.

@@ -32,6 +32,7 @@ Elija una de las tres formas. Todas generan el mismo sitio estático.
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
+           with: { persist-credentials: false }
          - uses: didactika/git-wrapped@main
            with:
              app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
@@ -54,7 +55,7 @@ Los datos se calculan durante la compilación y se publican dentro del artefacto
 
 ```sh
 docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
-docker run --rm -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
+docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
 
 Sirva la carpeta `dist` con cualquier servidor estático.
