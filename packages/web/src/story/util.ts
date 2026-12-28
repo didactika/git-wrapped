@@ -64,3 +64,16 @@ export const GL: Record<string, string> = {
   bridge: '<path d="M26.7 34.7a13.3 13.3 0 0 0 20.1 1.4l8-8a13.3 13.3 0 0 0-18.9-18.9l-4.6 4.6M37.3 29.3a13.3 13.3 0 0 0-20.1-1.4l-8 8a13.3 13.3 0 0 0 18.9 18.9l4.6-4.6"/>',
   strata: '<path d="M8 54h48M14 44h36M20 34h24M26 24h12M32 14v6"/>',
 };
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/**
+ * Pasa a la lengua de la persona las marcas de tiempo de la fuente de impacto ("Tue 10:00", "01-01 00:04").
+ * Lo que no encaja con esos formatos se devuelve tal cual.
+ */
+export function localTime(locale: string, s: string): string {
+  const w = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{1,2}:\d{2})$/.exec(s);
+  if (w) return `${new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + WEEKDAYS.indexOf(w[1] as string))))} ${w[2]}`;
+  const d = /^(\d{2})-(\d{2})\s+(\d{1,2}:\d{2})$/.exec(s);
+  if (d) return `${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, Number(d[1]) - 1, Number(d[2]))))} ${d[3]}`;
+  return s;
+}

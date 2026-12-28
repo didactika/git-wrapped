@@ -19,3 +19,9 @@ Development runs entirely in Docker, nothing to install locally:
 ```sh
 docker run --rm -v "$PWD:/w" -w /w node:22-bookworm sh scripts/ci.sh
 ```
+Smoke test of a served site (needs Edge or Chrome; CI does not run it):
+
+```sh
+node scripts/serve.mjs dist-demo 8080 &
+npm run smoke -- http://localhost:8080 "#/" "#/me/demo?s=3"
+```
