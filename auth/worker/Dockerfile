@@ -3,8 +3,11 @@
 #   docker run --rm -p 8080:8080 --read-only --cap-drop ALL -e ALLOWED_ORIGINS=https://wrapped.example.org git-wrapped-auth
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /src
+# esbuild se instala desde package-lock.json (versión y huella fijas), sin ejecutar scripts de instalación.
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
-RUN npx --yes esbuild@0.25.0 src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs
+RUN ./node_modules/.bin/esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs
 
 # Sin shell ni gestor de paquetes, usuario sin privilegios (uid 65532).
 FROM gcr.io/distroless/nodejs22-debian12@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e

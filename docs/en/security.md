@@ -69,6 +69,7 @@ The build also writes a `_headers` file with the headers that a `<meta>` tag can
 - **Sizes.** The configuration file is limited to 1 MiB, the rules file to 1 MiB and the impact file to 8 MiB.
 - **Secrets.** Values of environment variables whose name contains `TOKEN`, `SECRET`, `PASSWORD`, `PRIVATE_KEY`, `MASTER_KEY` or `API_KEY`, and the keys of the build, are searched for in the finished site. If one is found, the build fails and nothing is published. Error messages and log lines have these values and the usual token formats replaced by `***`. Email addresses in log lines are shortened.
 - **Redirects.** Requests made with a token follow redirects only inside the same server.
+- **Git sources.** A source of `type: git` must be a trusted repository, because git reads the configuration stored in it; do not use repositories whose content you do not control.
 
 ## Supply chain
 
