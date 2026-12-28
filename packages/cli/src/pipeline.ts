@@ -1,3 +1,4 @@
+import { repoInfo } from './repoinfo';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
@@ -168,7 +169,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const pub = {
     v: 1, title: cfg.title, edition: cfg.edition, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
-    demoId: o.demoId ?? null,
+    demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {

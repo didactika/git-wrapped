@@ -72,6 +72,14 @@ describe('build desde git local', () => {
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
+  it('escribe el repositorio y el flujo en config.json para el botón «Sincronizar ahora»', async () => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp();
+    const cfg = join(cfgDir, 'wrapped.yml');
+    writeFileSync(cfg, `title: Real\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: all-contributors\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, log: () => {}, env: { GITHUB_REPOSITORY: 'didactika/wrapped', GW_WORKFLOW: 'site.yml' } });
+    const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
+    expect(conf.repository).toBe('didactika/wrapped'); expect(conf.workflow).toBe('site.yml');
+  });
   it('añade el usuario demo a una instancia con datos reales', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml');
@@ -79,6 +87,7 @@ describe('build desde git local', () => {
     await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.demoId).toBe('demo'); expect(conf.demo).toBe(false);
+    expect(conf.repository).toBeNull(); expect(conf.workflow).toBe('wrapped.yml');
     const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
     expect((demo.bundles['2026'] as WrappedBundle).demo).toBe(true);
     const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; demo?: boolean }[];

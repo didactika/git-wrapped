@@ -1,7 +1,7 @@
 import type { Stats, TFn, WrappedBundle } from '@git-wrapped/core';
-import { GL, IC, PAL, esc, icon, odo, rv, tipAttr } from './util';
+import { GL, IC, PAL, esc, icon, localTime, odo, rv, tipAttr } from './util';
 
-export interface Ctx { b: WrappedBundle; s: Stats; t: TFn; n: (v: number) => string; locale: string; name: string }
+export interface Ctx { b: WrappedBundle; s: Stats; t: TFn; n: (v: number) => string; /** Decimal con un máximo de un decimal, según el idioma. */ d: (v: number) => string; locale: string; name: string }
 export interface SlideDef {
   id: string;
   act: number;
@@ -78,10 +78,10 @@ function waffle(x: Ctx): { cells: string; legend: string } {
   parts.forEach((p, k) => {
     acc += p.pct;
     const upto = Math.round(acc);
-    while (i < upto && i < 100) { cells += `<i data-lg="${k}" style="--c:${colors[k]};--i:${i}"${tipAttr(`${p.name} · ${p.pct} %`)}></i>`; i++; }
+    while (i < upto && i < 100) { cells += `<i data-lg="${k}" style="--c:${colors[k]};--i:${i}"${tipAttr(`${p.name} · ${x.d(p.pct)} %`)}></i>`; i++; }
   });
   while (i < 100) { cells += `<i style="--c:rgba(255,255,255,.2);--i:${i}"></i>`; i++; }
-  return { cells, legend: parts.map((p, k) => `<span data-lg="${k}" style="--c:${colors[k]}">${esc(p.name)} · ${p.pct} %</span>`).join('') };
+  return { cells, legend: parts.map((p, k) => `<span data-lg="${k}" style="--c:${colors[k]}">${esc(p.name)} · ${x.d(p.pct)} %</span>`).join('') };
 }
 
 function netHtml(x: Ctx): string {
@@ -112,12 +112,12 @@ function sparkHtml(x: Ctx): string {
 
 function ecgHtml(): string {
   let d = 'M0,40';
-  for (let x0 = 0; x0 < 190; x0 += 62) d += ` L${x0 + 10},40 L${x0 + 14},34 L${x0 + 18},40 L${x0 + 30},40 L${x0 + 33},46 L${x0 + 38},6 L${x0 + 43},60 L${x0 + 47},40 L${x0 + 60},40`;
+  for (let x0 = 0; x0 + 60 <= 200; x0 += 62) d += ` L${x0 + 10},40 L${x0 + 14},34 L${x0 + 18},40 L${x0 + 30},40 L${x0 + 33},46 L${x0 + 38},6 L${x0 + 43},60 L${x0 + 47},40 L${x0 + 60},40`;
   d += ' L200,40';
   return `<svg class="ecg" viewBox="0 0 200 66" aria-hidden="true"><path class="base" d="${d}"/><path class="run" pathLength="1" d="${d}"/></svg>`;
 }
 
-const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}" style="--n:${txt.replace(/<[^>]+>/g, '').length};--i:${i}">${txt}</span>`;
+const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}" style="--n:${txt.replace(/<[^>]+>/g, '').length};--i:${i}" title="${txt.replace(/<[^>]+>/g, '')}">${txt}</span>`;
 
 const traits = (s: Stats) => [
   ['consistency', Math.min(100, Math.round((s['volume.activeDays'] / 260) * 100))],
@@ -131,7 +131,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'commits', act: 0, c: ['orange', 'ink', 'white', 'lemon'], dur: 7000, interactive: true, html: (x) => {
     const months = periodMonths(x.b); const by = new Map(x.s['volume.monthly'].map((m) => [m.month, m.commits])); const vals = months.map((m) => by.get(m) ?? 0); const max = Math.max(1, ...vals);
     const bars = months.map((m, i) => `<i style="--h:${Math.max(3, Math.round(((vals[i] as number) / max) * 100))}%;--i:${i}"${(vals[i] as number) === max ? ' class="pk"' : ''}${tipAttr(`${monthName(x.locale, m)} · ${x.t('u.commits', { n: vals[i] as number })}`)}></i>`).join('');
-    return `<p class="k fi">${esc(x.t('s.commits.k'))}</p><p class="say">${rv(esc(x.t('s.commits.say')), 0)}</p><div class="huge" data-replay style="font-size:30cqw">${odo(x.s['volume.commits'], x.n)}</div><p class="unit">${rv(esc(x.t('u.commitsWord')), 1)}</p><div class="mbars">${bars}</div><div class="mlab">${months.map((m) => `<span>${esc(monthName(x.locale, m).slice(0, 1).toUpperCase())}</span>`).join('')}</div><div class="pillrow fi" style="--i:7"><span>${esc(x.t('s.commits.perDay', { v: x.s['volume.perDay'] }))}</span><span>${esc(x.t('s.commits.repos', { n: x.s['volume.repos'] }))}</span></div>`;
+    return `<p class="k fi">${esc(x.t('s.commits.k'))}</p><p class="say">${rv(esc(x.t('s.commits.say')), 0)}</p><div class="huge" data-replay style="font-size:30cqw">${odo(x.s['volume.commits'], x.n)}</div><p class="unit">${rv(esc(x.t('u.commitsWord')), 1)}</p><div class="mbars">${bars}</div><div class="mlab">${months.map((m) => `<span>${esc(monthName(x.locale, m).slice(0, 1).toUpperCase())}</span>`).join('')}</div><div class="pillrow fi" style="--i:7">${x.s['volume.perDay'] > 0 ? `<span>${esc(x.t('s.commits.perDay', { v: x.d(x.s['volume.perDay']) }))}</span>` : ''}<span>${esc(x.t('s.commits.repos', { n: x.s['volume.repos'] }))}</span></div>`;
   } },
   { id: 'lines', act: 0, c: ['violet', 'white', 'lemon', 'mint'], html: (x) => {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const pct = a ? Math.min(100, Math.round((d / a) * 100)) : 0;
@@ -151,7 +151,7 @@ export const SLIDE_DEFS: SlideDef[] = [
     const g = x.s['code.biggest'] as NonNullable<Stats['code.biggest']>;
     return `<p class="k fi">${esc(x.t('s.biggest.k'))}</p><p class="say">${rv(esc(x.t('s.biggest.l1')), 0)}${rv(esc(x.t('s.biggest.l2')), 1)}</p><div class="term" data-replay>${tl(esc(`$ git show --stat ${g.sha}`), 0, 'p')}${tl(esc(g.message), 1)}${tl(esc(g.repo), 2)}${tl(esc(`${g.files} ${x.t('u.files')}, `) + `<span class="a">+${x.n(g.additions)}</span> <span class="d">−${x.n(g.deletions)}</span>`, 3)}</div><div class="duo"><div><b class="hl" data-count="${g.additions}" data-pre="+">+${x.n(g.additions)}</b><span>${esc(x.t('s.lines.added'))}</span></div><div><b data-count="${g.files}">${x.n(g.files)}</b><span>${esc(x.t('u.filesTouched'))}</span></div></div><p class="foot fi" style="--i:6">${esc(dayLabel(x.locale, g.date))}</p>`;
   } },
-  { id: 'clock', act: 1, c: ['pink', 'ink', 'blue', 'lemon'], interactive: true, html: (x) => `<p class="k fi">${esc(x.t('s.clock.k'))}</p><p class="say">${rv(esc(x.t('s.clock.l1')), 0)}${rv(esc(x.t('s.clock.l2', { h: `${x.s['rhythm.peakHour']}:00` })), 1)}</p><div class="dial">${clockHtml(x)}</div><p class="foot fi" style="--i:8">${esc(x.t('s.clock.night', { v: x.s['rhythm.nightPct'] }))}</p>` },
+  { id: 'clock', act: 1, c: ['pink', 'ink', 'blue', 'lemon'], interactive: true, html: (x) => `<p class="k fi">${esc(x.t('s.clock.k'))}</p><p class="say">${rv(esc(x.t('s.clock.l1')), 0)}${rv(esc(x.t('s.clock.l2', { h: `${x.s['rhythm.peakHour']}:00` })), 1)}</p><div class="dial">${clockHtml(x)}</div><p class="foot fi" style="--i:8">${esc(x.t('s.clock.night', { v: x.d(x.s['rhythm.nightPct']) }))}</p>` },
   { id: 'chrono', act: 1, c: ['ink', 'white', 'lemon', 'violet'], interactive: true, html: (x) => {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
@@ -192,7 +192,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   } },
   { id: 'pulse', act: 3, c: ['ink', 'white', 'pink', 'blue'], html: (x) => {
     const im = x.s.impact as NonNullable<Stats['impact']>;
-    return `<p class="k fi">${esc(x.t('s.pulse.k'))}</p><p class="h2">${rv(esc(x.t('s.pulse.l1')), 0)}${rv(hl(esc(x.t('s.pulse.l2'))), 1)}</p>${ecgHtml()}<div class="tm"><div><span>${esc(x.t('s.pulse.first'))}</span><b>${esc(im.firstUse ?? '–')}</b></div><div><span>${esc(x.t('s.pulse.last'))}</span><b>${esc(im.lastUse ?? '–')}</b></div><div><span>${esc(x.t('s.pulse.peak'))}</span><b>${esc(im.peakHour ?? '–')}</b></div></div>`;
+    return `<p class="k fi">${esc(x.t('s.pulse.k'))}</p><p class="h2">${rv(esc(x.t('s.pulse.l1')), 0)}${rv(hl(esc(x.t('s.pulse.l2'))), 1)}</p>${ecgHtml()}<div class="tm"><div><span>${esc(x.t('s.pulse.first'))}</span><b>${esc(im.firstUse ? localTime(x.locale, im.firstUse) : '–')}</b></div><div><span>${esc(x.t('s.pulse.last'))}</span><b>${esc(im.lastUse ? localTime(x.locale, im.lastUse) : '–')}</b></div><div><span>${esc(x.t('s.pulse.peak'))}</span><b>${esc(im.peakHour ? localTime(x.locale, im.peakHour) : '–')}</b></div></div>`;
   } },
   { id: 'net', act: 4, c: ['violet', 'white', 'lemon', 'pink'], interactive: true, html: (x) => {
     const n = x.s['collab.network'] ?? []; const names = n.slice(0, 2).map((v) => hl(esc(v.login))).join(` ${esc(x.t('u.and'))} `);
@@ -200,7 +200,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   } },
   { id: 'reviews', act: 4, c: ['lemon', 'ink', 'blue', 'orange'], html: (x) => {
     const g = x.s['collab.reviewsGiven'] ?? 0; const r = x.s['collab.reviewsReceived'] ?? 0; const more = g >= r;
-    return `<p class="k fi">${esc(x.t('s.reviews.k'))}</p><p class="say">${rv(esc(x.t(more ? 's.reviews.more1' : 's.reviews.less1')), 0)}${rv(esc(x.t(more ? 's.reviews.more2' : 's.reviews.less2')), 1)}</p><div class="venn"><div class="c c1" style="--i:0"><div><b data-count="${g}">${x.n(g)}</b><span>${esc(x.t('s.reviews.given'))}</span></div></div><div class="c c2" style="--i:1"><div><b data-count="${r}">${x.n(r)}</b><span>${esc(x.t('s.reviews.received'))}</span></div></div></div>${x.s['collab.avgFirstReviewHours'] !== null ? `<p class="foot fi" style="--i:8">${esc(x.t('s.reviews.first'))} ${hl(esc(x.t('u.hours', { v: x.s['collab.avgFirstReviewHours'] as number })))}</p>` : ''}`;
+    return `<p class="k fi">${esc(x.t('s.reviews.k'))}</p><p class="say">${rv(esc(x.t(more ? 's.reviews.more1' : 's.reviews.less1')), 0)}${rv(esc(x.t(more ? 's.reviews.more2' : 's.reviews.less2')), 1)}</p><div class="venn"><div class="c c1" style="--i:0"><div><b data-count="${g}">${x.n(g)}</b><span>${esc(x.t('s.reviews.given'))}</span></div></div><div class="c c2" style="--i:1"><div><b data-count="${r}">${x.n(r)}</b><span>${esc(x.t('s.reviews.received'))}</span></div></div></div>${x.s['collab.avgFirstReviewHours'] !== null ? `<p class="foot fi" style="--i:8">${esc(x.t('s.reviews.first'))} ${hl(esc(x.t('u.hours', { v: x.d(x.s['collab.avgFirstReviewHours'] as number) })))}</p>` : ''}`;
   } },
   { id: 'growth', act: 5, c: ['ink', 'white', 'mint', 'lemon'], html: (x) => {
     const g = x.s.growth as NonNullable<Stats['growth']>;
