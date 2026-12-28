@@ -1,4 +1,7 @@
-import { DEFAULT_PACK, METRICS, evalCond, type BadgeRule, type Cond, type MetricId, type Stats } from '@git-wrapped/core';
+import { DEFAULT_PACK, condProgress, type BadgeRule, type CondPart, type MetricId, type Stats } from '@git-wrapped/core';
+
+// El avance hacia una condición vive en el núcleo (lo usa también la evaluación del perfil); se reexporta para la web.
+export { condProgress };
 import { addDays, dayLabel, dayLong, label, monthLong, monthName, periodMonths, weekdayOf, weekdayShort, type Ctx } from './ctx';
 import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, type DetailView, type Metric, type Part, type Point, type Row } from './model';
 
@@ -333,29 +336,13 @@ export function traitView(x: Ctx, id: string): DetailView | null {
 
 // ───────────────────────────── insignias ─────────────────────────────
 
-interface Ratio { ratio: number; parts: { id: MetricId; value: number; target: number; op: 'gte' | 'gt' | 'lte' | 'lt' | 'eq'; met: boolean }[]; known: boolean }
-
-/** Avance hacia una condición (0..1). Mínimo en `all`, máximo en `any`. Las condiciones de calendario (trivia) no tienen avance. */
-export function condProgress(c: Cond, s: Stats): Ratio {
-  if ('all' in c) { const rs = c.all.map((k) => condProgress(k, s)); return { ratio: Math.min(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.every((r) => r.known) }; }
-  if ('any' in c) { const rs = c.any.map((k) => condProgress(k, s)); return { ratio: Math.max(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.some((r) => r.known) }; }
-  if ('trivia' in c) return { ratio: s.trivia[c.trivia] ? 1 : 0, parts: [], known: false };
-  const v = METRICS[c.metric]?.get(s);
-  if (v === null || v === undefined) return { ratio: 0, parts: [], known: false };
-  const op = (['gte', 'gt', 'lte', 'lt', 'eq'] as const).find((k) => c[k] !== undefined) ?? 'gte';
-  const target = c[op] as number; const met = evalCond(c, s) === true;
-  const ratio = met ? 1 : op === 'gte' || op === 'gt' ? (target > 0 ? Math.max(0, v / target) : 0) : op === 'eq' ? 0 : v > 0 ? Math.max(0, target / v) : 0;
-  return { ratio: Math.min(1, ratio), parts: [{ id: c.metric, value: v, target, op, met }], known: true };
-}
-
 const METRIC_KEY = (id: MetricId) => `d.metric.${id}`;
-function partRows(x: Ctx, parts: Ratio['parts']): Part[] {
+function partRows(x: Ctx, parts: CondPart[]): Part[] {
   const sign: Record<string, string> = { gte: '≥', gt: '>', lte: '≤', lt: '<', eq: '=' };
   return parts.map((p) => ({ label: x.t(METRIC_KEY(p.id)) === METRIC_KEY(p.id) ? p.id : x.t(METRIC_KEY(p.id)), value: x.d(p.value), target: `${sign[p.op]} ${x.n(p.target)}`, met: p.met }));
 }
 
 const ruleOf = (id: string): BadgeRule | undefined => DEFAULT_PACK.badges.find((b) => b.id === id);
-const isEarned = (x: Ctx, id: string) => x.b.profile.badges.some((e) => e.id === id);
 
 export function badgeView(x: Ctx, id: string): DetailView | null {
   const earned = x.b.profile.badges.find((e) => e.id === id); const rule = ruleOf(id);
@@ -369,13 +356,10 @@ export function badgeView(x: Ctx, id: string): DetailView | null {
   blocks.push(chips([{ label: x.t('rarity.' + rarity), on: false }, { label: x.t(earned ? 'd.badge.earned' : 'd.badge.locked'), on: !!earned }, ...(rule?.secret ? [{ label: x.t('d.badge.secret') }] : []), ...(rule?.team ? [{ label: x.t('d.badge.team') }] : [])]));
   if (pr && pr.parts.length) blocks.push(progress(earned ? 1 : pr.ratio, earned ? x.t('d.badge.done') : x.t('d.badge.pct', { n: Math.round(pr.ratio * 100) }), partRows(x, pr.parts), x.t('d.badge.progress')));
   else if (pr && !earned && !pr.known) blocks.push(text(x.t('d.badge.calendar')));
-  // Otras insignias al alcance: las que aún no tiene, de la colección de serie, ordenadas por avance.
-  const team = !!x.s.impact;
-  const near = DEFAULT_PACK.badges
-    .filter((b) => b.id !== id && !isEarned(x, b.id) && !b.secret && (!b.team || team))
-    .map((b) => ({ b, p: condProgress(b.when, x.s) })).filter((e) => e.p.known && e.p.parts.length)
-    .sort((p, q) => q.p.ratio - p.p.ratio).slice(0, 3);
-  if (near.length) blocks.push(ranking(near.map((e) => ({ label: label(x, 'badge.' + e.b.id, e.b.id), value: `${Math.round(e.p.ratio * 100)} %`, share: e.p.ratio, to: keyOf('badge', e.b.id) })), x.t('d.badge.near')));
+  // Otras insignias al alcance: las que calcula el núcleo (`profile.near`), sin repetir la que se está viendo.
+  const prog = x.b.profile.nearProgress ?? {};
+  const near = (x.b.profile.near ?? []).filter((n) => n !== id && prog[n] !== undefined);
+  if (near.length) blocks.push(ranking(near.map((n) => ({ label: label(x, 'badge.' + n, n), value: `${Math.round((prog[n] as number) * 100)} %`, share: prog[n] as number, to: keyOf('badge', n) })), x.t('d.badge.near')));
   const mine = x.b.profile.badges.filter((e) => e.id !== id);
   if (mine.length) blocks.push(chips(mine.map((e) => ({ label: label(x, 'badge.' + e.id, e.id), to: keyOf('badge', e.id) })), x.t('d.badge.others')));
   return { key: keyOf('badge', id), kicker: x.t('d.kicker.badge'), title: name, subtitle: x.t('rarity.' + rarity), icon: earned?.icon ?? rule?.icon ?? 'key', blocks };

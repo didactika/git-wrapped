@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availableSlides, buildBundle, createT, decryptJSON, deriveKey, detectLocale, encryptJSON, evalCond, missingKeys, parseConfig,
   randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity, mergeRulePack,
+  evaluateProfile, condProgress, NEAR_MAX, NEAR_MIN_RATIO,
 } from '../src';
 
 const today = new Date('2026-12-28T10:00:00Z');
@@ -80,6 +81,53 @@ describe('pantallas y perfil', () => {
   it('rareza automática', () => {
     expect(autoRarity(1, 20)).toBe(3);
     expect(autoRarity(15, 20)).toBe(0);
+  });
+});
+
+describe('insignias casi conseguidas', () => {
+  const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, today);
+  const base = computeStats({ commits: [], pulls: [], reviews: [], issues: [], pipelines: [] }, period);
+  const withStats = (patch: Partial<typeof base>, trivia: Partial<typeof base.trivia> = {}) => ({ ...base, ...patch, trivia: { ...base.trivia, ...trivia } });
+
+  it('con avance suficiente aparecen ordenadas por cercanía y con su avance', () => {
+    const s = withStats({ 'volume.commits': 900, 'streak.longest': 27, 'volume.deletions': 7000 }, { maxRepoCommits: 80 });
+    const p = evaluateProfile(s, DEFAULT_PACK);
+    expect(p.near).toEqual(['fire-streak', 'thousand-nights', 'zero-to-hundred']);
+    expect(p.nearProgress['fire-streak']).toBe(0.9);
+    expect(p.nearProgress['thousand-nights']).toBe(0.9);
+    expect(p.nearProgress['zero-to-hundred']).toBe(0.8);
+    expect(p.near.every((id) => p.nearProgress[id]! >= NEAR_MIN_RATIO && p.nearProgress[id]! < 1)).toBe(true);
+  });
+  it('por debajo del umbral de cercanía no aparecen', () => {
+    const p = evaluateProfile(withStats({ 'volume.commits': 500, 'streak.longest': 10 }), DEFAULT_PACK);
+    expect(p.near).toEqual([]);
+    expect(p.nearProgress).toEqual({});
+  });
+  it('hay un tope y se quedan las más cercanas', () => {
+    const s = withStats({ 'volume.commits': 1000, 'streak.longest': 25, 'volume.deletions': 9000, 'text.maxLen': 450 }, { maxRepoCommits: 70, monthsWith20: 11 });
+    const p = evaluateProfile(s, DEFAULT_PACK);
+    expect(p.near).toHaveLength(NEAR_MAX);
+    expect(p.near[0]).toBe('thousand-nights');
+    const ratios = p.near.map((id) => p.nearProgress[id] as number);
+    expect([...ratios].sort((a, b) => b - a)).toEqual(ratios);
+  });
+  it('las ya obtenidas, las secretas, las de calendario y las de equipo sin equipo no cuentan', () => {
+    const s = withStats({ 'volume.commits': 900 }, { christmas: false, maxRepoCommits: 150 });
+    const p = evaluateProfile(s, DEFAULT_PACK);
+    expect(p.badges.map((b) => b.id)).toContain('zero-to-hundred');
+    expect(p.near).not.toContain('zero-to-hundred');
+    expect(p.near).not.toContain('santa');
+    expect(p.near).not.toContain('palindrome');
+    const pack = { archetypes: [], modifiers: [], badges: [{ id: 'team-b', icon: 'x', rarity: 0 as const, team: true, when: { metric: 'commits' as const, gte: 1000 } }] };
+    expect(evaluateProfile(s, pack).near).toEqual([]);
+    expect(evaluateProfile(s, pack, { team: true }).near).toEqual(['team-b']);
+  });
+  it('una condición «menor que» también avanza y nunca llega a 1 sin cumplirse', () => {
+    const s = withStats({ 'collab.avgFirstReviewHours': 5 });
+    const p = evaluateProfile(s, DEFAULT_PACK);
+    expect(p.near).toContain('lightning-review');
+    expect(p.nearProgress['lightning-review']).toBe(0.8);
+    expect(condProgress({ metric: 'commits', gt: 10 }, withStats({ 'volume.commits': 10 })).ratio).toBeLessThan(1);
   });
 });
 
