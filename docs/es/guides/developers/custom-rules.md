@@ -1,6 +1,6 @@
 ---
-title: Reglas propias
-summary: Añada sus propias insignias y arquetipos con un archivo YAML, pruébelos en el estudio y publíquelos.
+title: "Reglas propias"
+summary: "Añada sus propias insignias y arquetipos con un archivo YAML, pruébelos en el estudio y publíquelos."
 order: 40
 ---
 

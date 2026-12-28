@@ -1,6 +1,6 @@
 ---
-title: Credentials
-summary: Create the GitHub App, the GitLab application and the tokens that git-wrapped needs, with the least permission for each, and rotate them.
+title: "Credentials"
+summary: "Create the GitHub App, the GitLab application and the tokens that git-wrapped needs, with the least permission for each, and rotate them."
 order: 20
 ---
 

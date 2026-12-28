@@ -1,6 +1,6 @@
 ---
-title: Addresses
-summary: The addresses (the part after #) of every screen of the site, and which role opens each one.
+title: "Addresses"
+summary: "The addresses (the part after #) of every screen of the site, and which role opens each one."
 order: 60
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: Custom rules
-summary: Add your own badges and archetypes with a YAML file, try them in the studio and publish them.
+title: "Custom rules"
+summary: "Add your own badges and archetypes with a YAML file, try them in the studio and publish them."
 order: 40
 ---
 

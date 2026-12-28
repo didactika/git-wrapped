@@ -1,6 +1,6 @@
 ---
-title: Sign-in configuration
-summary: The auth and admins keys, the providers, the setups for public and encrypted instances, and the permissions each sign-in asks for.
+title: "Sign-in configuration"
+summary: "The auth and admins keys, the providers, the setups for public and encrypted instances, and the permissions each sign-in asks for."
 order: 20
 ---
 

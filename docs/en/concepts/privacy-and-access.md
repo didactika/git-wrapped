@@ -1,6 +1,6 @@
 ---
-title: Privacy and access
-summary: Who sees what, the three layers of data, public and encrypted instances, and what is never published.
+title: "Privacy and access"
+summary: "Who sees what, the three layers of data, public and encrypted instances, and what is never published."
 order: 40
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: Privacidad y acceso
-summary: Quién ve qué, las tres capas de datos, instancias públicas y cifradas, y qué no se publica nunca.
+title: "Privacidad y acceso"
+summary: "Quién ve qué, las tres capas de datos, instancias públicas y cifradas, y qué no se publica nunca."
 order: 40
 ---
 

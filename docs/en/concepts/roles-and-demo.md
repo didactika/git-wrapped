@@ -1,6 +1,6 @@
 ---
-title: Roles and demo
-summary: The two roles of the site, how an account becomes an administrator, and how a demo differs from a real instance.
+title: "Roles and demo"
+summary: "The two roles of the site, how an account becomes an administrator, and how a demo differs from a real instance."
 order: 30
 ---
 

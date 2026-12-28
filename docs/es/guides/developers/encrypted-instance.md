@@ -1,6 +1,6 @@
 ---
-title: Instancia cifrada
-summary: Publique datos privados cifrados, con una clave para cada persona, y entregue las claves mediante enlaces personales o el servicio de inicio de sesión.
+title: "Instancia cifrada"
+summary: "Publique datos privados cifrados, con una clave para cada persona, y entregue las claves mediante enlaces personales o el servicio de inicio de sesión."
 order: 30
 ---
 

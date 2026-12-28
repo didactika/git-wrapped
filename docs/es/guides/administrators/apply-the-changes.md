@@ -1,6 +1,6 @@
 ---
-title: Aplicar los cambios
-summary: Copie o descargue el YAML que producen las pestañas de administración, o abra una solicitud de cambios con su propia sesión de GitHub.
+title: "Aplicar los cambios"
+summary: "Copie o descargue el YAML que producen las pestañas de administración, o abra una solicitud de cambios con su propia sesión de GitHub."
 order: 50
 ---
 

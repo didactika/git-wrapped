@@ -1,6 +1,6 @@
 ---
-title: Encrypted instance
-summary: Publish private data encrypted, one key for each person, and deliver the keys through personal links or the sign-in service.
+title: "Encrypted instance"
+summary: "Publish private data encrypted, one key for each person, and deliver the keys through personal links or the sign-in service."
 order: 30
 ---
 

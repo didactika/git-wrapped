@@ -1,6 +1,6 @@
 ---
-title: Command line
-summary: The commands of git-wrapped, their options and the environment variables they read.
+title: "Command line"
+summary: "The commands of git-wrapped, their options and the environment variables they read."
 order: 50
 ---
 

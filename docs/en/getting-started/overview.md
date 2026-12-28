@@ -1,6 +1,6 @@
 ---
-title: Overview
-summary: What git-wrapped is, who uses each part of it, the editions, and the words this documentation uses.
+title: "Overview"
+summary: "What git-wrapped is, who uses each part of it, the editions, and the words this documentation uses."
 order: 10
 ---
 

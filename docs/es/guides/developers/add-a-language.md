@@ -1,6 +1,6 @@
 ---
-title: Añadir un idioma
-summary: Añada un idioma al sitio, tradúzcalo y ofrézcalo a las personas visitantes.
+title: "Añadir un idioma"
+summary: "Añada un idioma al sitio, tradúzcalo y ofrézcalo a las personas visitantes."
 order: 60
 ---
 

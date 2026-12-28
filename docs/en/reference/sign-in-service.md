@@ -1,6 +1,6 @@
 ---
-title: Sign-in service
-summary: The service that exchanges the GitHub sign-in code for a token and delivers personal keys: endpoints, variables, headers and how to run it.
+title: "Sign-in service"
+summary: "The service that exchanges the GitHub sign-in code for a token and delivers personal keys: endpoints, variables, headers and how to run it."
 order: 40
 ---
 

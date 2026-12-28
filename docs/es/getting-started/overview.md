@@ -1,6 +1,6 @@
 ---
-title: Visión general
-summary: Qué es git-wrapped, quién usa cada parte, las ediciones y las palabras que emplea esta documentación.
+title: "Visión general"
+summary: "Qué es git-wrapped, quién usa cada parte, las ediciones y las palabras que emplea esta documentación."
 order: 10
 ---
 

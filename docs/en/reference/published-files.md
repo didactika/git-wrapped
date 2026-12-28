@@ -1,6 +1,6 @@
 ---
-title: Published files
-summary: The files a build writes, what each holds, which are public and which must never be published.
+title: "Published files"
+summary: "The files a build writes, what each holds, which are public and which must never be published."
 order: 70
 ---
 

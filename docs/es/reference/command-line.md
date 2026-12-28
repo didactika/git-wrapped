@@ -1,6 +1,6 @@
 ---
-title: Línea de órdenes
-summary: Las órdenes de git-wrapped, sus opciones y las variables de entorno que leen.
+title: "Línea de órdenes"
+summary: "Las órdenes de git-wrapped, sus opciones y las variables de entorno que leen."
 order: 50
 ---
 

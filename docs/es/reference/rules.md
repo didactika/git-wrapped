@@ -1,6 +1,6 @@
 ---
-title: Reglas
-summary: El formato del archivo de reglas: insignias, arquetipos y modificadores, las condiciones, las métricas, los iconos y las insignias incluidas.
+title: "Reglas"
+summary: "El formato del archivo de reglas: insignias, arquetipos y modificadores, las condiciones, las métricas, los iconos y las insignias incluidas."
 order: 30
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: Servicio de inicio de sesión
-summary: El servicio que intercambia el código de acceso de GitHub por un token y entrega claves personales: puntos de acceso, variables, cabeceras y cómo ejecutarlo.
+title: "Servicio de inicio de sesión"
+summary: "El servicio que intercambia el código de acceso de GitHub por un token y entrega claves personales: puntos de acceso, variables, cabeceras y cómo ejecutarlo."
 order: 40
 ---
 

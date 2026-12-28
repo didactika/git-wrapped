@@ -1,6 +1,6 @@
 ---
-title: Roles y demostración
-summary: Los dos roles del sitio, cómo una cuenta pasa a ser de administración y en qué se diferencia una demostración de una instancia real.
+title: "Roles y demostración"
+summary: "Los dos roles del sitio, cómo una cuenta pasa a ser de administración y en qué se diferencia una demostración de una instancia real."
 order: 30
 ---
 

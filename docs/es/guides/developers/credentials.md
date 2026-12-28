@@ -1,6 +1,6 @@
 ---
-title: Credenciales
-summary: Cree la GitHub App, la aplicación de GitLab y los tokens que necesita git-wrapped, con el mínimo permiso para cada uno, y rótelos.
+title: "Credenciales"
+summary: "Cree la GitHub App, la aplicación de GitLab y los tokens que necesita git-wrapped, con el mínimo permiso para cada uno, y rótelos."
 order: 20
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: Configuración del inicio de sesión
-summary: Las claves auth y admins, los proveedores, las configuraciones para instancias públicas y cifradas, y los permisos que pide cada inicio de sesión.
+title: "Configuración del inicio de sesión"
+summary: "Las claves auth y admins, los proveedores, las configuraciones para instancias públicas y cifradas, y los permisos que pide cada inicio de sesión."
 order: 20
 ---
 

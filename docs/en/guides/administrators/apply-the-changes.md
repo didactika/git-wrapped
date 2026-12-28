@@ -1,6 +1,6 @@
 ---
-title: Apply the changes
-summary: Copy or download the YAML that the administration tabs produce, or open a pull request with your own GitHub session.
+title: "Apply the changes"
+summary: "Copy or download the YAML that the administration tabs produce, or open a pull request with your own GitHub session."
 order: 50
 ---
 

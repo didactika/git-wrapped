@@ -1,6 +1,6 @@
 ---
-title: Actualizar sus datos
-summary: Recalcule su Wrapped en su navegador con su cuenta de GitHub, incluya repositorios privados y organizaciones, y qué se conserva y dónde.
+title: "Actualizar sus datos"
+summary: "Recalcule su Wrapped en su navegador con su cuenta de GitHub, incluya repositorios privados y organizaciones, y qué se conserva y dónde."
 order: 30
 ---
 

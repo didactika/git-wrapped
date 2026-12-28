@@ -1,6 +1,6 @@
 ---
-title: Ediciones
-summary: Qué muestran las ediciones Community y Team y cómo dar datos de impacto a la edición Team.
+title: "Ediciones"
+summary: "Qué muestran las ediciones Community y Team y cómo dar datos de impacto a la edición Team."
 order: 35
 ---
 

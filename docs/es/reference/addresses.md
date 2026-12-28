@@ -1,6 +1,6 @@
 ---
-title: Direcciones
-summary: Las direcciones (la parte posterior a #) de cada pantalla del sitio y qué rol abre cada una.
+title: "Direcciones"
+summary: "Las direcciones (la parte posterior a #) de cada pantalla del sitio y qué rol abre cada una."
 order: 60
 ---
 

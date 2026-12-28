@@ -1,6 +1,6 @@
 ---
-title: Cómo funciona
-summary: Cómo una compilación convierte repositorios en un sitio estático, cómo decide el sitio qué ve cada visitante y qué archivos publica.
+title: "Cómo funciona"
+summary: "Cómo una compilación convierte repositorios en un sitio estático, cómo decide el sitio qué ve cada visitante y qué archivos publica."
 order: 10
 ---
 

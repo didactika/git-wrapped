@@ -1,6 +1,6 @@
 ---
-title: Inicio rápido
-summary: Publique su primer Wrapped con una GitHub Action y GitHub Pages, con Docker o desde un repositorio local, y pruebe la herramienta con datos ficticios.
+title: "Inicio rápido"
+summary: "Publique su primer Wrapped con una GitHub Action y GitHub Pages, con Docker o desde un repositorio local, y pruebe la herramienta con datos ficticios."
 order: 30
 ---
 

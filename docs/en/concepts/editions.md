@@ -1,6 +1,6 @@
 ---
-title: Editions
-summary: What the Community and Team editions show and how to give impact data to the Team edition.
+title: "Editions"
+summary: "What the Community and Team editions show and how to give impact data to the Team edition."
 order: 35
 ---
 

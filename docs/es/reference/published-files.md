@@ -1,6 +1,6 @@
 ---
-title: Archivos publicados
-summary: Los archivos que escribe una compilación, qué contiene cada uno, cuáles son públicos y cuáles no deben publicarse nunca.
+title: "Archivos publicados"
+summary: "Los archivos que escribe una compilación, qué contiene cada uno, cuáles son públicos y cuáles no deben publicarse nunca."
 order: 70
 ---
 

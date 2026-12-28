@@ -1,6 +1,6 @@
 ---
-title: Seguridad
-summary: El modelo de amenazas, qué datos viajan y adónde, el cifrado, la política de seguridad de contenido, las protecciones durante la compilación y recomendaciones de despliegue.
+title: "Seguridad"
+summary: "El modelo de amenazas, qué datos viajan y adónde, el cifrado, la política de seguridad de contenido, las protecciones durante la compilación y recomendaciones de despliegue."
 order: 50
 ---
 

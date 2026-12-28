@@ -1,6 +1,6 @@
 ---
-title: Configuration
-summary: Every option of config/wrapped.yml: general keys, sources, people and accounts, impact data and reminders.
+title: "Configuration"
+summary: "Every option of config/wrapped.yml: general keys, sources, people and accounts, impact data and reminders."
 order: 10
 ---
 

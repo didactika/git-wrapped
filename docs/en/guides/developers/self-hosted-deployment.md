@@ -1,6 +1,6 @@
 ---
-title: Self-hosted deployment
-summary: Run the site, the sign-in service and the scheduled synchronisation on your own servers with Docker Compose, Kubernetes or Helm.
+title: "Self-hosted deployment"
+summary: "Run the site, the sign-in service and the scheduled synchronisation on your own servers with Docker Compose, Kubernetes or Helm."
 order: 10
 ---
 

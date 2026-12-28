@@ -1,6 +1,6 @@
 ---
-title: Security
-summary: The threat model, what data travels where, encryption, the content security policy, protections during the build and recommendations for deployment.
+title: "Security"
+summary: "The threat model, what data travels where, encryption, the content security policy, protections during the build and recommendations for deployment."
 order: 50
 ---
 

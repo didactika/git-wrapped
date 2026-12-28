@@ -1,6 +1,6 @@
 ---
-title: Rules
-summary: The format of the rules file: badges, archetypes and modifiers, the conditions, the metrics, the icons and the built-in badges.
+title: "Rules"
+summary: "The format of the rules file: badges, archetypes and modifiers, the conditions, the metrics, the icons and the built-in badges."
 order: 30
 ---
 

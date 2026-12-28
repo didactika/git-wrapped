@@ -1,6 +1,6 @@
 ---
-title: Quick start
-summary: Publish your first Wrapped with a GitHub Action and GitHub Pages, with Docker, or from a local repository, and try the tool with fictional data.
+title: "Quick start"
+summary: "Publish your first Wrapped with a GitHub Action and GitHub Pages, with Docker, or from a local repository, and try the tool with fictional data."
 order: 30
 ---
 

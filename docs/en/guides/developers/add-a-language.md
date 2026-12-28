@@ -1,6 +1,6 @@
 ---
-title: Add a language
-summary: Add a language to the site, translate it and offer it to visitors.
+title: "Add a language"
+summary: "Add a language to the site, translate it and offer it to visitors."
 order: 60
 ---
 

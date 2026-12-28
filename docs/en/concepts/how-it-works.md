@@ -1,6 +1,6 @@
 ---
-title: How it works
-summary: How a build turns repositories into a static site, how the site decides what each visitor sees, and the files it publishes.
+title: "How it works"
+summary: "How a build turns repositories into a static site, how the site decides what each visitor sees, and the files it publishes."
 order: 10
 ---
 

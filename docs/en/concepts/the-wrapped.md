@@ -1,6 +1,6 @@
 ---
-title: The Wrapped
-summary: What the story contains, which screens a person gets, the details inside the story, the sound, archetypes and badges.
+title: "The Wrapped"
+summary: "What the story contains, which screens a person gets, the details inside the story, the sound, archetypes and badges."
 order: 20
 ---
 

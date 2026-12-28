@@ -1,6 +1,6 @@
 ---
-title: El Wrapped
-summary: Qué contiene la historia, qué pantallas recibe una persona, los detalles dentro de la historia, el sonido, los arquetipos y las insignias.
+title: "El Wrapped"
+summary: "Qué contiene la historia, qué pantallas recibe una persona, los detalles dentro de la historia, el sonido, los arquetipos y las insignias."
 order: 20
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: Update your data
-summary: Recompute your Wrapped in your browser with your GitHub account, include private repositories and organizations, and what stays where.
+title: "Update your data"
+summary: "Recompute your Wrapped in your browser with your GitHub account, include private repositories and organizations, and what stays where."
 order: 30
 ---
 

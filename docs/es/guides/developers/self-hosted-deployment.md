@@ -1,6 +1,6 @@
 ---
-title: Despliegue autoalojado
-summary: Ejecute el sitio, el servicio de inicio de sesión y la sincronización programada en sus propios servidores con Docker Compose, Kubernetes o Helm.
+title: "Despliegue autoalojado"
+summary: "Ejecute el sitio, el servicio de inicio de sesión y la sincronización programada en sus propios servidores con Docker Compose, Kubernetes o Helm."
 order: 10
 ---
 
