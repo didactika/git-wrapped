@@ -13,6 +13,15 @@ export interface SlideDef {
 }
 
 const hl = (s: string) => `<span class="hl">${s}</span>`;
+/** Nombre traducido si existe; si no, el nombre propio de la regla (por idioma) o el identificador. */
+function label(x: Ctx, key: string, id: string, field: 'name' | 'description' = 'name'): string {
+  const tr = x.t(key);
+  if (tr !== key) return tr;
+  const c = x.b.profile.custom?.[id]?.[field];
+  if (typeof c === 'string') return c;
+  if (c) return c[x.locale] ?? c[x.locale.split('-')[0] as string] ?? c.en ?? Object.values(c)[0] ?? id;
+  return id;
+}
 const monthName = (locale: string, ym: string) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(`${ym}-01T00:00:00Z`));
 const dayLabel = (locale: string, iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -204,20 +213,20 @@ export const SLIDE_DEFS: SlideDef[] = [
   } },
   { id: 'archetype', act: 5, c: ['ink', 'white', 'pink', 'blue'], fx: 'crystal', dur: 9000, interactive: true, html: (x) => {
     const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
-    return `<p class="k fi">${esc(x.t('s.archetype.k'))}</p><p class="say">${rv(esc(x.t('s.archetype.you')), 0)}</p><p class="arch">${rv(esc(x.t('archetype.' + a.id)), 1)}</p>${x.b.profile.modifier ? `<p class="say" style="margin-top:1cqw;color:var(--hi)">${rv(esc(x.t('modifier.' + x.b.profile.modifier)), 2)}</p>` : ''}<div class="crys" data-drag><div class="scene" aria-hidden="true"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="traits">${traits(x.s).map((tr, i) => `<div class="trait"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></div>`).join('')}</div>`;
+    return `<p class="k fi">${esc(x.t('s.archetype.k'))}</p><p class="say">${rv(esc(x.t('s.archetype.you')), 0)}</p><p class="arch">${rv(esc(label(x, 'archetype.' + a.id, a.id)), 1)}</p>${x.b.profile.modifier ? `<p class="say" style="margin-top:1cqw;color:var(--hi)">${rv(esc(label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier)), 2)}</p>` : ''}<div class="crys" data-drag><div class="scene" aria-hidden="true"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="traits">${traits(x.s).map((tr, i) => `<div class="trait"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></div>`).join('')}</div>`;
   } },
   { id: 'badges', act: 5, c: ['lemon', 'ink', 'blue', 'pink'], interactive: true, html: (x) => {
     const earned = x.b.profile.badges.slice(0, 6); const near = x.b.profile.near.slice(0, 2);
     const colors = ['var(--blue)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--violet)', 'var(--white)'];
     const cells = [
-      ...earned.map((e, i) => `<div class="bd" style="--i:${i};--c:${colors[i % 6]}"${tipAttr(x.t('badge.' + e.id + '.rule'))}><span class="hx">${icon(e.icon)}</span><span>${esc(x.t('badge.' + e.id))}</span></div>`),
-      ...near.map((id, i) => `<div class="bd lock" style="--i:${earned.length + i}"${tipAttr(x.t('badge.' + id + '.rule'))}><span class="hx">${icon('key')}</span><span>${esc(x.t('badge.' + id))}</span></div>`),
+      ...earned.map((e, i) => `<div class="bd" style="--i:${i};--c:${colors[i % 6]}"${tipAttr(label(x, 'badge.' + e.id + '.rule', e.id, 'description'))}><span class="hx">${icon(e.icon)}</span><span>${esc(label(x, 'badge.' + e.id, e.id))}</span></div>`),
+      ...near.map((id, i) => `<div class="bd lock" style="--i:${earned.length + i}"${tipAttr(label(x, 'badge.' + id + '.rule', id, 'description'))}><span class="hx">${icon('key')}</span><span>${esc(label(x, 'badge.' + id, id))}</span></div>`),
     ];
     return `<p class="k fi">${esc(x.t('s.badges.k'))}</p><p class="say">${rv(esc(x.t('s.badges.l1')), 0)}${rv(esc(x.t('s.badges.l2', { n: earned.length })), 1)}</p><div class="badges">${cells.join('')}</div><p class="foot fi" style="--i:9">${esc(near.length ? x.t('s.badges.near') : x.t('s.badges.all'))}</p>`;
   } },
   { id: 'print', act: 5, c: ['ink', 'white', 'orange', 'blue'], fx: 'print', dur: 9000, interactive: true, html: (x) => `<p class="k fi">${esc(x.t('s.print.k'))}</p><p class="say">${rv(esc(x.t('s.print.l1', { n: x.n(x.s['volume.commits']) })), 0)}${rv(esc(x.t('s.print.l2')), 1)}</p><canvas class="print" data-drag aria-label="${esc(x.t('s.print.alt'))}"></canvas><p class="foot fi" style="--i:7">${esc(x.t('s.print.foot'))}</p>` },
   { id: 'share', act: 5, c: ['blue', 'white', 'lemon', 'pink'], fx: 'confetti', dur: 9000, interactive: true, html: (x) => {
-    const a = x.b.profile.archetype; const name = a ? x.t('archetype.' + a.id) + (x.b.profile.modifier ? ' ' + x.t('modifier.' + x.b.profile.modifier) : '') : '';
+    const a = x.b.profile.archetype; const name = a ? label(x, 'archetype.' + a.id, a.id) + (x.b.profile.modifier ? ' ' + label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '') : '';
     return `<canvas class="conf" aria-hidden="true"></canvas><p class="k fi">${esc(x.t('s.share.k'))}</p><p class="h2">${rv(esc(x.t('s.share.l1')), 0)}${rv(hl(esc(x.t('s.share.l2'))), 1)}</p><div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div><p class="foot fi" style="--i:6;margin-top:3cqw">${esc(x.t('s.share.hint'))}</p>`;
   } },
 ];

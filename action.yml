@@ -1,0 +1,43 @@
+name: git-wrapped
+description: Builds a year-in-review "Wrapped" site for a git team (GitHub, GitLab or any git remote).
+author: Didactika
+branding: { icon: gift, color: blue }
+inputs:
+  config:
+    description: Path to the configuration file.
+    default: config/wrapped.yml
+  out:
+    description: Output directory for the static site.
+    default: dist
+  keys-out:
+    description: Where to write personal keys when encryption is on. Never publish this file.
+    default: ''
+  from-cache:
+    description: Reuse the dataset collected in a previous step.
+    default: 'false'
+  node-version:
+    description: Node.js version.
+    default: '22'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: '${{ inputs.node-version }}' }
+    - name: Install and build git-wrapped
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm install --no-audit --no-fund --loglevel=error
+        npm run build
+    - name: Build the site
+      shell: bash
+      env:
+        GW_CONFIG: ${{ inputs.config }}
+        GW_OUT: ${{ inputs.out }}
+        GW_KEYS: ${{ inputs.keys-out }}
+        GW_CACHE: ${{ inputs.from-cache }}
+      run: |
+        args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
+        [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
+        [ "$GW_CACHE" = "true" ] && args+=(--from-cache)
+        node "${{ github.action_path }}/packages/cli/dist/cli.js" "${args[@]}"

@@ -111,7 +111,11 @@ describe('identidades', () => {
     const only = assemblePeople(ds, [], { mode: 'list', exclude: [] });
     expect(only).toHaveLength(0);
   });
-  it('respeta las exclusiones', () => {
+  it('ignora las cuentas que solo revisan, como las aplicaciones', () => {
+    const rev = emptyEvents(); rev.reviews.push({ repo: 'r', pr: 1, date: '2026-01-01T00:00:00Z', state: 'COMMENTED', author: 'x' });
+    const out = assemblePeople(new Map([[accountKey('github', 'copilot-pull-request-reviewer'), rev], [accountKey('github', 'solo-revisa'), rev]]), [], { mode: 'all-contributors', exclude: [] });
+    expect(out).toHaveLength(0);
+  });  it('respeta las exclusiones', () => {
     const a = emptyEvents();
     const out = assemblePeople(new Map([[accountKey('github', 'quien'), a]]), [], { mode: 'all-contributors', exclude: ['quien'] });
     expect(out).toHaveLength(0);

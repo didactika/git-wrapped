@@ -1,0 +1,20 @@
+# git-wrapped
+
+Un resumen del año, al estilo «Wrapped», para cualquier equipo que use git. Lee el historial de GitHub, GitLab o cualquier remoto git y lo convierte en una historia animada para cada persona: commits, ritmo, lenguajes, colaboración, un arquetipo y una colección de insignias, con imágenes para compartir.
+
+Es un sitio estático. No necesita base de datos ni servidor. Funciona en GitHub Pages o en cualquier alojamiento estático.
+
+## Qué incluye
+
+- Una historia vertical 9:16 por persona, con hasta 23 pantallas. Una pantalla sin datos para esa persona se omite.
+- Una portada, un panel de personas y un entorno de prueba de administración.
+- Un usuario demo con datos sintéticos, para probarlo sin cuenta.
+- Español e inglés según el idioma del navegador. Añadir otros idiomas es cuestión de un archivo (véase [Idiomas](languages.md)).
+- Arquetipos e insignias definidos como datos, para crear los propios (véase [Reglas](rules.md)).
+
+## Siguientes pasos
+
+- [Inicio rápido](quickstart.md): publique su primer Wrapped en unos cinco minutos.
+- [Configuración](configuration.md): todas las opciones.
+- [Privacidad y acceso](privacy-and-access.md): qué es público, qué se queda en el navegador y cómo cifrar.
+- [Administración](admin.md): selección de datos, panel y estudio.

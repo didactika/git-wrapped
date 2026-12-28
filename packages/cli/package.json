@@ -6,7 +6,7 @@
   "bin": { "git-wrapped": "dist/cli.js" },
   "files": ["dist"],
   "scripts": { "build": "node build.mjs" },
-  "dependencies": { "@git-wrapped/core": "*", "@git-wrapped/collect": "*" },
+  "dependencies": { "@git-wrapped/core": "*", "@git-wrapped/collect": "*", "yaml": "^2.7.0" },
   "devDependencies": { "esbuild": "^0.25.0" },
   "engines": { "node": ">=22" },
   "license": "Apache-2.0"
