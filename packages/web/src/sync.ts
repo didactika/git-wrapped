@@ -37,11 +37,3 @@ export async function dispatchWorkflow(repo: string, workflow: string, token: st
   }
 }
 
-/** Enlaces para abrir el modo en directo con la cuenta ya indicada. */
-export const liveHref = (login?: string | null): string => (login ? `#/live?login=${encodeURIComponent(login)}` : '#/live');
-export const isLiveHash = (h: string): boolean => h === '#/live' || h.startsWith('#/live?');
-export function liveLogin(h: string): string | null {
-  const m = /^#\/live\?(?:[^#]*&)?login=([^&]+)/.exec(h);
-  if (!m) return null;
-  try { const l = cleanLogin(decodeURIComponent(m[1] as string)); return validLogin(l) ? l : null; } catch { return null; }
-}

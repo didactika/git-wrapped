@@ -88,6 +88,11 @@ export class GitHub {
     const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/users/${encodeURIComponent(login)}/repos?type=owner`);
     return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
   }
+  /** Repositories the signed-in account owns. With the `repo` scope this includes the private ones; without it, only the public ones. */
+  async listViewerRepos(): Promise<RepoInfo[]> {
+    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/user/repos?affiliation=owner`);
+    return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
+  }
   async languages(owner: string, name: string): Promise<Record<string, number>> {
     try { return await this.rest<Record<string, number>>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`); } catch { return {}; }
   }
@@ -201,7 +206,7 @@ export async function collectViewer(
   const me = await gh.viewer();
   const repos: RepoInfo[] = [];
   for (const org of opts.orgs ?? []) repos.push(...(await gh.listOrgRepos(org)));
-  if (!opts.orgs?.length) repos.push(...(await gh.listUserRepos(me.login)));
+  if (!opts.orgs?.length) repos.push(...(await gh.listViewerRepos()));
   const events = emptyEvents();
   events.langsEstimated = true;
   const sink: Sink = (login) => (login.toLowerCase() === me.login.toLowerCase() ? events : emptyEvents());

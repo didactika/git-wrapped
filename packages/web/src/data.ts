@@ -1,0 +1,48 @@
+import { decryptJSON } from '@git-wrapped/core';
+import { fetchAccess } from './auth/access';
+import { findRow } from './auth/roles';
+import type { Session } from './auth/session';
+import type { IndexRow, PersonFile, PublicConfig, SummaryRow } from './types';
+
+export async function load<T>(path: string, text = false): Promise<T> {
+  const res = await fetch(`./${path}`, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return (text ? await res.text() : await res.json()) as T;
+}
+export const tryLoad = async <T,>(p: string): Promise<T | null> => { try { return await load<T>(p); } catch { return null; } };
+
+const safeId = (s: string) => encodeURIComponent(s);
+let indexCache: IndexRow[] | null | undefined;
+let summaryCache: SummaryRow[] | null | undefined;
+export const loadIndex = async (): Promise<IndexRow[] | null> => (indexCache ??= await tryLoad<IndexRow[]>('data/index.json'));
+export const loadSummary = async (): Promise<SummaryRow[] | null> => (summaryCache ??= await tryLoad<SummaryRow[]>('data/summary.json'));
+
+export type PersonResult =
+  | { ok: true; file: PersonFile; access?: Session['access'] }
+  | { ok: false; reason: 'none' | 'denied' | 'error' };
+
+/** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */
+export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonResult> {
+  try {
+    if (s.provider === 'demo') {
+      return cfg.demoId ? { ok: true, file: await load<PersonFile>(`data/people/${safeId(cfg.demoId)}.json`) } : { ok: false, reason: 'none' };
+    }
+    if (cfg.encrypted || s.access) {
+      let access = s.access;
+      if (!access) {
+        if (!cfg.auth?.keyProxy) return { ok: false, reason: 'none' };
+        const got = await fetchAccess(cfg.auth.keyProxy, s);
+        if (!got) return { ok: false, reason: 'denied' };
+        access = got;
+      }
+      const blob = await load<string>(`data/people/${safeId(access.file)}.enc`, true);
+      return { ok: true, file: await decryptJSON<PersonFile>(blob, access.key), access };
+    }
+    const rows = await loadIndex();
+    const row = rows ? findRow(rows, s) : null;
+    if (!row) return { ok: false, reason: 'none' };
+    return { ok: true, file: await load<PersonFile>(`data/people/${safeId(row.id)}.json`) };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}

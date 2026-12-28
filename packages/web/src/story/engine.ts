@@ -6,7 +6,6 @@ import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
 
-const CHORDS: number[][] = [[220, 277.18, 329.63], [196, 246.94, 293.66], [174.61, 220, 261.63], [196, 261.63, 329.63], [220, 293.66, 349.23], [246.94, 293.66, 370]];
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 export interface StoryOptions { t: TFn; locale: string; /** Pantalla con la que empezar (0 por defecto). */ start?: number }
@@ -20,14 +19,14 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const t = o.t;
 
   root.innerHTML = `<div class="story-wrap"><div class="player" tabindex="0"><div class="phone"><div class="stage">
-    <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span>${b.demo ? `<span class="ex">${esc(t('ui.example'))}</span>` : ''}<span class="toast" role="status"></span>
+    <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
     ${defs.map((d) => {
       const st = `--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]});--lo:var(--${d.c[3]})`;
       const html = d.html(ctx);
       return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
     }).join('')}
   </div></div></div>
-  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG('M15 5l-7 7 7 7')}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG('M8 5v14M16 5v14')}</button><span class="cnt"></span><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG('M9 5l7 7-7 7')}</button><button type="button" data-a="snd" aria-pressed="false" aria-label="${esc(t('ui.sound'))}">${SVG('M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12')}</button><button type="button" data-a="png" aria-label="${esc(t('ui.sharePng'))}">${SVG('M12 3v12M7 8l5-5 5 5M5 21h14')}</button></div>
+  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG('M15 5l-7 7 7 7')}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG('M8 5v14M16 5v14')}</button><span class="cnt"></span><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG('M9 5l7 7-7 7')}</button><button type="button" data-a="png" aria-label="${esc(t('ui.sharePng'))}">${SVG('M12 3v12M7 8l5-5 5 5M5 21h14')}</button></div>
   <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div>`;
 
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root);
@@ -90,18 +89,6 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     step(t0);
   };
 
-  // sonido generativo opcional
-  let snd: { ac: AudioContext; v: { o: OscillatorNode; g: GainNode }[]; m: GainNode } | null = null; let sndOn = false;
-  const sndSlide = (i: number) => {
-    if (!sndOn || !snd) return; const { ac } = snd; const now = ac.currentTime; const d = defs[i] as SlideDef;
-    snd.v.forEach((v) => { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.35); try { v.o.stop(now + 1.8); } catch { /* ya parado */ } }); snd.v = [];
-    (CHORDS[d.act % CHORDS.length] as number[]).forEach((f, k) => {
-      const os = ac.createOscillator(); const g = ac.createGain(); const fl = ac.createBiquadFilter();
-      os.type = k === 0 ? 'sine' : 'triangle'; os.frequency.value = f * (k === 2 ? 2 : 1); fl.type = 'lowpass'; fl.frequency.value = 1100;
-      g.gain.value = 0; g.gain.setTargetAtTime(0.07, now, 0.5); os.connect(fl); fl.connect(g); g.connect(snd!.m); os.start(); snd!.v.push({ o: os, g });
-    });
-  };
-
   const setPaused = () => { player.classList.toggle('paused', user || hov || off || det); player.classList.toggle('still', reduce); };
   const wipe = (x: string, y: string) => { stage.style.setProperty('--wx', x); stage.style.setProperty('--wy', y); };
   const hint = $('[data-hint]', root); const live = $('[data-live]', root); const cnt = $('.cnt', root); const actl = $('.actl', stage);
@@ -120,12 +107,11 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     cnt.textContent = `${idx + 1} / ${defs.length}`; hint.textContent = d.interactive ? t('s.' + d.id + '.hint') : '';
     if (announce || first) live.textContent = `${idx + 1} / ${defs.length}: ${t('slide.' + d.id)}${d.interactive ? '. ' + t('s.' + d.id + '.hint') : ''}`;
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
-    prog.style.color = fg; actl.style.color = fg; stage.querySelector<HTMLElement>('.ex')?.style.setProperty('color', fg);
+    prog.style.color = fg; actl.style.color = fg;
     actl.textContent = `${t('ui.act')} ${d.act + 1} · ${t('act.' + d.act)}`;
     runCounts(slides[idx] as HTMLElement);
     const fx = d.fx ? fxMap[d.fx] : undefined;
     if (fx) stopFx = fx({ el: slides[idx] as HTMLElement, b, reduce, locale: o.locale, open: (key) => { open(key, null); } });
-    sndSlide(idx);
   }
   on(prog, 'animationend', (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce) { wipe('50%', '88%'); go(idx + 1); } });
   const nav = (dir: number) => { wipe(dir < 0 ? '8%' : '92%', '50%'); go(idx + dir, false, true); };
@@ -148,7 +134,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const io = new IntersectionObserver((e) => { off = !e[0]?.isIntersecting; setPaused(); }, { threshold: 0.25 }); io.observe(player); cleanups.push(() => io.disconnect());
   if (reduce) user = true;
 
-  const pp = $('[data-a="pp"]', root); const sb = $('[data-a="snd"]', root);
+  const pp = $('[data-a="pp"]', root);
   const ppIcon = () => { pp.innerHTML = SVG(user ? 'M7 4l12 8-12 8z' : 'M8 5v14M16 5v14'); pp.setAttribute('aria-label', user ? t('ui.play') : t('ui.pause')); };
   ppIcon();
   // Con «reducir movimiento» no hay reproducción automática: solo se navega a mano, así que el botón de pausa no pinta nada.
@@ -170,13 +156,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
     if (a === 'prev') nav(-1); else if (a === 'next') nav(1);
     else if (a === 'pp') { user = !user; ppIcon(); setPaused(); }
-    else if (a === 'snd') {
-      try {
-        if (!snd) { const AC = window.AudioContext; const ac = new AC(); snd = { ac, v: [], m: ac.createGain() }; snd.m.gain.value = 0; snd.m.connect(ac.destination); }
-        sndOn = !sndOn; sb.setAttribute('aria-pressed', String(sndOn)); void snd.ac.resume(); snd.m.gain.setTargetAtTime(sndOn ? 0.6 : 0, snd.ac.currentTime, 0.3);
-        if (sndOn) sndSlide(idx); else snd.v.forEach((v) => v.g.gain.setTargetAtTime(0, snd!.ac.currentTime, 0.2));
-      } catch { /* sin audio */ }
-    } else if (a === 'png') void exportPng();
+    else if (a === 'png') void exportPng();
   });
 
   async function exportPng(): Promise<void> {
@@ -193,5 +173,5 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
 
   setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
   void ACT_COUNT;
-  return { destroy() { openSheet()?.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); cleanups.forEach((c) => c()); sndOn = false; snd?.ac.close().catch(() => {}); root.innerHTML = ''; } };
+  return { destroy() { openSheet()?.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
 }

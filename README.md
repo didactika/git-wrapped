@@ -23,5 +23,5 @@ Smoke test of a served site (needs Edge or Chrome; CI does not run it):
 
 ```sh
 node scripts/serve.mjs dist-demo 8080 &
-npm run smoke -- http://localhost:8080 "#/" "#/me/demo?s=3"
+npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin"
 ```
