@@ -18,8 +18,15 @@ const source = z.discriminatedUnion('type', [
 ]);
 
 const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
-const hostname = z.string().min(1).transform((h) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''))
-  .refine((h) => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');
+/** Quita las barras finales sin expresiones regulares (evita retrocesos polinómicos). */
+export function trimSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+}
+
+const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
+  .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');
 
 /** Un proveedor de inicio de sesión. GitHub necesita el servicio de autenticación (`proxy`); GitLab usa PKCE, sin secreto ni servicio. */
 const provider = z.object({
@@ -86,7 +93,7 @@ export function resolveProviders(a: AuthInput): ResolvedProvider[] {
       const host = p.type === 'gitlab' ? (p.host ?? 'gitlab.com') : undefined;
       return {
         type: p.type, label: p.label ?? (p.type === 'github' ? 'GitHub' : (host as string)), ...(host ? { host } : {}),
-        clientId: p.client_id, ...(p.proxy ? { proxy: p.proxy.replace(/\/+$/, '') } : {}), order: p.order ?? i,
+        clientId: p.client_id, ...(p.proxy ? { proxy: trimSlashes(p.proxy) } : {}), order: p.order ?? i,
       };
     })
     .sort((x, y) => x.order - y.order);

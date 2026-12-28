@@ -50,9 +50,14 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 const list = (s: string | undefined): string[] => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-const normOrigin = (o: string): string => o.trim().replace(/\/+$/, '');
+const trimSlashes = (s: string): string => {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+};
+const normOrigin = (o: string): string => trimSlashes(o.trim());
 const normHost = (h: string): string => h.trim().toLowerCase();
-const isHostname = (h: string): boolean => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(h);
+const isHostname = (h: string): boolean => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h);
 
 function allowedOrigins(env: Env): string[] {
   return list(env.ALLOWED_ORIGINS).map(normOrigin);
@@ -191,7 +196,7 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   const origin = req.headers.get('Origin');
   const cors = corsHeaders(origin, env);
   const originOk = 'Access-Control-Allow-Origin' in cors;
-  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const path = trimSlashes(url.pathname) || '/';
 
   if (req.method === 'OPTIONS') {
     return originOk ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } }) : json({ error: 'origin_not_allowed' }, 403, cors);

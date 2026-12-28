@@ -1,4 +1,4 @@
-import { resolveProviders, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
+import { resolveProviders, trimSlashes, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
 
 export interface PublicAuth {
   /** Proveedores visibles, en el orden en que se ofrecen. */
@@ -11,8 +11,8 @@ export interface PublicAuth {
 
 export interface WorkerAccount { file: string; key: string; admin: boolean }
 
-const trimSlash = (u: string) => u.replace(/\/+$/, '');
-const normHost = (h: string) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const trimSlash = trimSlashes;
+const normHost = (h: string) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, ''));
 
 /** Parte pública de la configuración de inicio de sesión (nunca contiene secretos). Solo se publican los proveedores configurados y visibles. */
 export function publicAuth(cfg: WrappedConfig): PublicAuth {
