@@ -1,0 +1,182 @@
+import type { Stats } from './stats';
+
+/**
+ * Motor de reglas declarativas para arquetipos, modificadores e insignias.
+ * Las reglas son datos (YAML o JSON), no código: administración puede crear las suyas.
+ */
+
+export type MetricId =
+  | 'commits' | 'streak' | 'nightPct' | 'dawnPct' | 'weekendPct' | 'prs' | 'reviews' | 'greenPct' | 'langs'
+  | 'repos' | 'activeDays' | 'avgLines' | 'deleteRatio' | 'fixPct' | 'reviewRatio' | 'burst' | 'network'
+  | 'firstReviewHours' | 'pipelinesFixed' | 'issuesClosed' | 'additions' | 'deletions' | 'biggest'
+  | 'maxRepoCommits' | 'monthsWith20' | 'reach' | 'conventionalPct' | 'wip' | 'maxMsgLen' | 'pipelines';
+
+export interface MetricDef { id: MetricId; label: string; min: number; max: number; get: (s: Stats) => number | null }
+
+const c = (n: number | null | undefined) => (n === null || n === undefined ? null : n);
+
+export const METRICS: Record<MetricId, MetricDef> = {
+  commits: { id: 'commits', label: 'Commits', min: 0, max: 2000, get: (s) => s['volume.commits'] },
+  streak: { id: 'streak', label: 'Racha más larga (días)', min: 0, max: 45, get: (s) => s['streak.longest'] },
+  nightPct: { id: 'nightPct', label: 'Commits entre 21:00 y 05:00 (%)', min: 0, max: 60, get: (s) => s['rhythm.nightPct'] },
+  dawnPct: { id: 'dawnPct', label: 'Commits entre 05:00 y 08:00 (%)', min: 0, max: 40, get: (s) => s['rhythm.dawnPct'] },
+  weekendPct: { id: 'weekendPct', label: 'Commits en fin de semana (%)', min: 0, max: 40, get: (s) => s['rhythm.weekendPct'] },
+  prs: { id: 'prs', label: 'PR y MR fusionados', min: 0, max: 200, get: (s) => c(s['collab.prsMerged']) },
+  reviews: { id: 'reviews', label: 'Revisiones hechas', min: 0, max: 400, get: (s) => c(s['collab.reviewsGiven']) },
+  greenPct: { id: 'greenPct', label: 'Pipelines en verde (%)', min: 60, max: 100, get: (s) => c(s['delivery.successPct']) },
+  langs: { id: 'langs', label: 'Lenguajes distintos', min: 1, max: 9, get: (s) => s['code.langCount'] },
+  repos: { id: 'repos', label: 'Repositorios con contribuciones', min: 1, max: 40, get: (s) => s['volume.repos'] },
+  activeDays: { id: 'activeDays', label: 'Días con actividad', min: 0, max: 300, get: (s) => s['volume.activeDays'] },
+  avgLines: { id: 'avgLines', label: 'Líneas medias por commit', min: 0, max: 300, get: (s) => s['code.avgLines'] },
+  deleteRatio: { id: 'deleteRatio', label: 'Proporción de líneas borradas', min: 0, max: 1.5, get: (s) => s['code.deleteRatio'] },
+  fixPct: { id: 'fixPct', label: 'Commits de tipo fix (%)', min: 0, max: 60, get: (s) => s['text.fixPct'] },
+  reviewRatio: { id: 'reviewRatio', label: 'Revisiones por cada PR propio', min: 0, max: 5, get: (s) => (s['collab.reviewsGiven'] === null ? null : s['collab.reviewsGiven'] / Math.max(1, s['collab.prsOpened'] ?? 0)) },
+  burst: { id: 'burst', label: 'Commits concentrados en 20 días', min: 0.2, max: 1, get: (s) => s['burst.top20Share'] },
+  network: { id: 'network', label: 'Personas con las que colaboras', min: 0, max: 10, get: (s) => (s['collab.network'] ? s['collab.network'].length : null) },
+  firstReviewHours: { id: 'firstReviewHours', label: 'Horas hasta la primera revisión', min: 0, max: 48, get: (s) => c(s['collab.avgFirstReviewHours']) },
+  pipelinesFixed: { id: 'pipelinesFixed', label: 'Pipelines devueltos a verde', min: 0, max: 20, get: (s) => c(s['delivery.fixed']) },
+  issuesClosed: { id: 'issuesClosed', label: 'Issues cerrados', min: 0, max: 100, get: (s) => c(s['collab.issuesClosed']) },
+  additions: { id: 'additions', label: 'Líneas añadidas', min: 0, max: 100000, get: (s) => s['volume.additions'] },
+  deletions: { id: 'deletions', label: 'Líneas borradas', min: 0, max: 60000, get: (s) => s['volume.deletions'] },
+  biggest: { id: 'biggest', label: 'Líneas del commit más grande', min: 0, max: 3000, get: (s) => (s['code.biggest'] ? s['code.biggest'].additions + s['code.biggest'].deletions : null) },
+  maxRepoCommits: { id: 'maxRepoCommits', label: 'Commits en un solo repositorio', min: 0, max: 600, get: (s) => s.trivia.maxRepoCommits },
+  monthsWith20: { id: 'monthsWith20', label: 'Meses con 20 commits o más', min: 0, max: 12, get: (s) => s.trivia.monthsWith20 },
+  reach: { id: 'reach', label: 'Cuentas alcanzadas (impacto)', min: 0, max: 100000, get: (s) => (s.impact ? s.impact.accounts : null) },
+  conventionalPct: { id: 'conventionalPct', label: 'Commits con formato convencional (%)', min: 0, max: 100, get: (s) => s['text.conventionalPct'] },
+  wip: { id: 'wip', label: 'Commits «wip»', min: 0, max: 30, get: (s) => s['text.wip'] },
+  maxMsgLen: { id: 'maxMsgLen', label: 'Mensaje de commit más largo (caracteres)', min: 0, max: 800, get: (s) => s['text.maxLen'] },
+  pipelines: { id: 'pipelines', label: 'Pipelines lanzados', min: 0, max: 200, get: (s) => c(s['delivery.pipelines']) },
+};
+
+export type Cond =
+  | { metric: MetricId; gte?: number; gt?: number; lte?: number; lt?: number; eq?: number }
+  | { trivia: 'palindrome' | 'sunday' | 'newYear' | 'christmas' | 'newYearsEve' | 'perseids' | 'sameSecond' | 'oneLineFix' }
+  | { all: Cond[] }
+  | { any: Cond[] };
+
+export type Rarity = 0 | 1 | 2 | 3;
+export interface BadgeRule { id: string; icon: string; when: Cond; rarity: Rarity | 'auto'; secret?: boolean; team?: boolean }
+export interface ArchetypeRule { id: string; emblem: string; color: string; score: { metric: MetricId; weight: number; invert?: boolean }[]; rarity: Rarity }
+export interface ModifierRule { id: string; when: Cond }
+export interface RulePack { archetypes: ArchetypeRule[]; modifiers: ModifierRule[]; badges: BadgeRule[] }
+
+/** Evalúa una condición. Devuelve null si falta algún dato (la regla se ignora). */
+export function evalCond(cond: Cond, s: Stats): boolean | null {
+  if ('all' in cond) {
+    let unknown = false;
+    for (const x of cond.all) { const r = evalCond(x, s); if (r === null) unknown = true; else if (!r) return false; }
+    return unknown ? null : true;
+  }
+  if ('any' in cond) {
+    let unknown = false;
+    for (const x of cond.any) { const r = evalCond(x, s); if (r === true) return true; if (r === null) unknown = true; }
+    return unknown ? null : false;
+  }
+  if ('trivia' in cond) return !!s.trivia[cond.trivia];
+  const v = METRICS[cond.metric]?.get(s);
+  if (v === null || v === undefined) return null;
+  if (cond.gte !== undefined && !(v >= cond.gte)) return false;
+  if (cond.gt !== undefined && !(v > cond.gt)) return false;
+  if (cond.lte !== undefined && !(v <= cond.lte)) return false;
+  if (cond.lt !== undefined && !(v < cond.lt)) return false;
+  if (cond.eq !== undefined && v !== cond.eq) return false;
+  return true;
+}
+
+const norm = (v: number, m: MetricDef) => Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min)));
+
+/** Afinidad de una persona con un arquetipo, de 0 a 1. Null si no hay ningún dato aplicable. */
+export function archetypeScore(rule: ArchetypeRule, s: Stats): number | null {
+  let total = 0; let weights = 0; let known = 0;
+  for (const part of rule.score) {
+    const m = METRICS[part.metric];
+    const v = m?.get(s);
+    if (v === null || v === undefined) continue;
+    known++;
+    const n = norm(v, m);
+    total += part.weight * (part.invert ? 1 - n : n);
+    weights += part.weight;
+  }
+  return known && weights ? total / weights : null;
+}
+
+export interface ProfileResult {
+  archetype: { id: string; score: number; second: string | null } | null;
+  modifier: string | null;
+  badges: { id: string; icon: string; rarity: Rarity }[];
+  /** Insignias casi conseguidas (para la pantalla de la colección). */
+  near: string[];
+}
+
+export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean } = {}): ProfileResult {
+  const scored = pack.archetypes
+    .map((a) => ({ a, v: archetypeScore(a, s) }))
+    .filter((x): x is { a: ArchetypeRule; v: number } => x.v !== null && s['volume.commits'] > 0)
+    .sort((x, y) => y.v - x.v);
+  const archetype = scored[0] ? { id: scored[0].a.id, score: Math.round(scored[0].v * 100) / 100, second: scored[1]?.a.id ?? null } : null;
+  let modifier: string | null = null;
+  for (const m of pack.modifiers) { if (evalCond(m.when, s) === true) { modifier = m.id; break; } }
+  const badges: ProfileResult['badges'] = [];
+  const near: string[] = [];
+  for (const b of pack.badges) {
+    if (b.team && !opts.team) continue;
+    const r = evalCond(b.when, s);
+    if (r === true) badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity });
+    else if (r === false && !b.secret) near.push(b.id);
+  }
+  return { archetype, modifier, badges, near: near.slice(0, 3) };
+}
+
+/** Rareza automática a partir de cuánta gente de la población gana la insignia. */
+export function autoRarity(winners: number, population: number): Rarity {
+  if (!population) return 1;
+  const p = winners / population;
+  return p < 0.1 ? 3 : p < 0.25 ? 2 : p < 0.5 ? 1 : 0;
+}
+
+const A = (id: string, emblem: string, color: string, rarity: Rarity, score: ArchetypeRule['score']): ArchetypeRule => ({ id, emblem, color, rarity, score });
+
+export const DEFAULT_PACK: RulePack = {
+  archetypes: [
+    A('scalpel', 'scalpel', 'pink', 0, [{ metric: 'avgLines', weight: 0.6, invert: true }, { metric: 'fixPct', weight: 0.4 }]),
+    A('cartographer', 'compass', 'cyan', 0, [{ metric: 'repos', weight: 1 }]),
+    A('cathedral', 'cathedral', 'lemon', 1, [{ metric: 'avgLines', weight: 0.6 }, { metric: 'biggest', weight: 0.4 }]),
+    A('gardener', 'garden', 'mint', 0, [{ metric: 'deleteRatio', weight: 0.8 }, { metric: 'fixPct', weight: 0.2 }]),
+    A('lighthouse', 'lighthouse', 'blue', 0, [{ metric: 'reviewRatio', weight: 1 }]),
+    A('firefighter', 'fire', 'orange', 1, [{ metric: 'pipelinesFixed', weight: 1 }]),
+    A('alchemist', 'flask', 'violet', 2, [{ metric: 'issuesClosed', weight: 1 }]),
+    A('clockmaker', 'clock', 'blue', 0, [{ metric: 'activeDays', weight: 0.6 }, { metric: 'weekendPct', weight: 0.4, invert: true }]),
+    A('storm', 'storm', 'violet', 1, [{ metric: 'burst', weight: 1 }]),
+    A('bridge', 'bridge', 'mint', 1, [{ metric: 'network', weight: 0.6 }, { metric: 'repos', weight: 0.4 }]),
+  ],
+  modifiers: [
+    { id: 'night', when: { metric: 'nightPct', gte: 30 } },
+    { id: 'dawn', when: { metric: 'dawnPct', gte: 25 } },
+    { id: 'steady', when: { all: [{ metric: 'streak', gte: 14 }, { metric: 'activeDays', gte: 220 }] } },
+    { id: 'bursty', when: { metric: 'burst', gte: 0.5 } },
+    { id: 'lightning', when: { metric: 'firstReviewHours', lt: 4 } },
+    { id: 'polyglot', when: { metric: 'langs', gte: 5 } },
+  ],
+  badges: [
+    { id: 'palindrome', icon: 'arrows', rarity: 0, when: { trivia: 'palindrome' } },
+    { id: 'sunday', icon: 'sun', rarity: 0, when: { trivia: 'sunday' } },
+    { id: 'newyear', icon: 'spark', rarity: 0, when: { trivia: 'newYear' } },
+    { id: 'zero-to-hundred', icon: 'one', rarity: 0, when: { metric: 'maxRepoCommits', gte: 100 } },
+    { id: 'novel', icon: 'book', rarity: 0, when: { metric: 'maxMsgLen', gte: 500 } },
+    { id: 'no-wip', icon: 'check', rarity: 0, when: { all: [{ metric: 'wip', eq: 0 }, { metric: 'commits', gte: 20 }] } },
+    { id: 'tidy', icon: 'tag', rarity: 0, when: { all: [{ metric: 'conventionalPct', gte: 100 }, { metric: 'commits', gte: 20 }] } },
+    { id: 'one-line', icon: 'one', rarity: 1, when: { trivia: 'oneLineFix' } },
+    { id: 'green-guardian', icon: 'check', rarity: 1, when: { all: [{ metric: 'greenPct', gte: 95 }, { metric: 'pipelines', gte: 50 }] } },
+    { id: 'clean-pen', icon: 'eraser', rarity: 1, when: { metric: 'deletions', gte: 10000 } },
+    { id: 'lightning-review', icon: 'bolt', rarity: 1, when: { metric: 'firstReviewHours', lt: 4 } },
+    { id: 'fire-streak', icon: 'flame', rarity: 2, when: { metric: 'streak', gte: 30 } },
+    { id: 'thousand-nights', icon: 'star', rarity: 2, when: { metric: 'commits', gte: 1001 } },
+    { id: 'twelve-months', icon: 'cal', rarity: 2, when: { metric: 'monthsWith20', gte: 12 } },
+    { id: 'cosmopolitan', icon: 'globe', rarity: 2, team: true, when: { metric: 'reach', gte: 10000 } },
+    { id: 'great-hall', icon: 'crown', rarity: 3, team: true, when: { metric: 'reach', gte: 100000 } },
+    { id: 'new-years-eve', icon: 'spark', rarity: 2, secret: true, when: { trivia: 'newYearsEve' } },
+    { id: 'santa', icon: 'gift', rarity: 1, secret: true, when: { trivia: 'christmas' } },
+    { id: 'echo', icon: 'drops', rarity: 2, secret: true, when: { trivia: 'sameSecond' } },
+    { id: 'shooting-star', icon: 'star', rarity: 2, secret: true, when: { trivia: 'perseids' } },
+  ],
+};
