@@ -9,7 +9,7 @@ const repoFilter = z.object({
   exclude: z.array(z.string()).default([]),
   archived: z.boolean().default(false),
   forks: z.boolean().default(false),
-}).default({});
+}).prefault({});
 
 const source = z.discriminatedUnion('type', [
   z.object({ type: z.literal('github'), org: z.string(), token_env: z.string().default('GITHUB_TOKEN'), repos: repoFilter }),
@@ -28,7 +28,7 @@ export const ConfigSchema = z.object({
     start: z.string().regex(/^\d{2}-\d{2}$/).optional(),
     months: z.number().int().min(1).max(60).optional(),
     compare_previous: z.boolean().default(false),
-  }).default({}),
+  }).prefault({}),
   publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
   /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
   visibility: z.enum(['public', 'all']).default('public'),
