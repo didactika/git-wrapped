@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+top to bottom direction
+
+package "Public layer" {
+  component "data/people/id.json" as pub
+  component "data/index.json and\nsummary.json" as idx
+}
+package "Personal layer" {
+  component "Live Wrapped in\nthe browser tab" as live
+}
+package "Internal layer" {
+  component "data/people/file.enc" as enc
+  component "keys.json and\nworker-accounts.json" as keys
+}
+cloud "Public repositories" as pubrepo
+cloud "Everything the person can read" as privrepo
+cloud "Several sources, private" as internal
+actor "Visitor" as v
+
+pubrepo -down-> pub : build
+internal -down-> enc : build, encrypted
+internal -down-> keys : build
+privrepo -down-> live : browser, token of the person
+v -down-> pub : after sign-in
+v -down-> live : Update my data
+v -down-> enc : key from the service
+@enduml

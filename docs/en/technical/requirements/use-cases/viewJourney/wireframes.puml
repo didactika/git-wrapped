@@ -1,0 +1,16 @@
+@startsalt
+{
+  Didactika Wrapped | ^EN^ | Demo Persona
+  ==
+  My journey
+  { 2023 | 2024 | 2025 | 2026 }
+  --
+  { [Trends] | [Compare years] }
+  { [X] 2023 | [X] 2024 | [X] 2025 | [X] 2026 }
+  {+
+    Year by year | ^Commits^
+    Commits by month
+    Languages over time
+  }
+}
+@endsalt

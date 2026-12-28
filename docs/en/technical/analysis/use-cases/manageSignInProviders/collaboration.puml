@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class "SignInScreen" as SignInScreen <<boundary>>
+class "ConfigurationController" as ConfigurationController <<control>>
+class "SignInProvider" as SignInProvider <<entity>>
+class "Configuration" as Configuration <<entity>>
+
+actor --> SignInScreen : 1: edits providers
+SignInScreen --> ConfigurationController : 2: validate, preview
+ConfigurationController --> SignInProvider : 3: checks fields
+ConfigurationController --> Configuration : 4: builds the auth patch
+@enduml

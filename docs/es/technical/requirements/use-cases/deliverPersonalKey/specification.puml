@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "deliverPersonalKey" as deliverPersonalKey {
+  state " " as Asked
+  state " " as Refused
+  state " " as Identified
+  state " " as Denied
+  state " " as Delivered
+  state " " as End
+
+  [*] --> Asked
+  Asked --> Refused : Origen, ritmo, token o fallo del proveedor
+  Asked --> Identified : El proveedor nombra al propietario del token
+  Identified --> Denied : La cuenta no está en ACCOUNTS
+  Identified --> Delivered : Archivo y clave respondidos
+  Delivered --> End : El sitio descifra el archivo
+  Refused --> End : El sitio cierra la sesión
+  Denied --> End : El sitio dice que no es miembro
+  End --> [*]
+}
+@enduml

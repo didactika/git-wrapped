@@ -1,0 +1,15 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Person" as actor <<actor>>
+class "JourneyScreen" as JourneyScreen <<boundary>>
+class "JourneyAnalyzer" as JourneyAnalyzer <<control>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> JourneyScreen : 1: opens and chooses
+JourneyScreen --> JourneyAnalyzer : 2: summarise, series, compare
+JourneyAnalyzer --> Wrapped : 3: reads the statistics of each period
+@enduml

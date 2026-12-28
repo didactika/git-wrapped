@@ -1,0 +1,47 @@
+---
+title: Command line
+summary: The commands of git-wrapped, their options and the environment variables they read.
+order: 50
+---
+
+```sh
+git-wrapped <command> [options]
+```
+
+| Command | What it does |
+|---|---|
+| `init [--dir .]` | Creates an example `config/wrapped.yml`. It never overwrites an existing file. |
+| `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
+| `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
+| `demo --out <dir> [--team] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
+| `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |
+| `i18n new <code> [--dir packages/web/src/locales]` | Copies the English texts to a new language file. |
+
+## Options of `build`
+
+| Option | Meaning |
+|---|---|
+| `--config` | Configuration file. Default `config/wrapped.yml`. |
+| `--out` | Output folder. Default `dist`. |
+| `--cache` | Cache of the collected data. It must lie outside the output folder. Default `.wrapped/dataset.json`. |
+| `--from-cache` | Reuse the cache instead of reading the sources again. |
+| `--keys-out` | File for the personal keys of an encrypted instance. It must lie outside the output folder. A second file, `worker-accounts.json`, is written next to it. |
+| `--web` | Folder with the compiled web application, when it is not next to the command. |
+| `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
+| `--csp-style-inline` | Allow style elements in the content security policy. |
+
+## Environment variables
+
+| Variable | Used for |
+|---|---|
+| `GITHUB_TOKEN`, `GITLAB_TOKEN` | Read-only tokens. The names can be changed with `token_env` in each source. |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` or `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Read GitHub with a GitHub App instead of a token. See [Credentials](page:guides/developers/credentials). |
+| `WRAPPED_MASTER_KEY` | Master secret of an encrypted instance (at least 256 bits, base64url). |
+| `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** tab starts. |
+| `GW_WORKFLOW` | Name of the workflow file the **Sync** tab starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |
+
+Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs. The messages are written in Spanish.
+
+## Exit
+
+A command that fails prints a message that names the problem and ends with a non-zero code. A configuration that is not valid stops the build with the name of the field.

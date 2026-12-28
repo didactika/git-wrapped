@@ -1,0 +1,26 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+
+start
+:Read and validate the configuration;
+:Collect events from each source;
+:Join accounts into people;
+:Attach impact data;
+repeat
+  :Compute statistics for each period;
+  :Pick the archetype and evaluate the badges;
+  if (encrypt?) then (yes)
+    :Derive the key and encrypt the file;
+  else (no)
+    :Write the JSON file;
+  endif
+repeat while (more people?) is (yes)
+:Write config, index and summary;
+:Copy the web application and harden it;
+:Search the output for secrets;
+if (keys file asked?) then (yes)
+  :Write keys and accounts outside the site;
+endif
+stop
+@enduml

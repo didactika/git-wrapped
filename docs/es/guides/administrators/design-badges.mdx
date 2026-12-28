@@ -1,0 +1,25 @@
+---
+title: Diseñar insignias
+summary: Elija una métrica, una condición y un valor, vea cuántas personas obtendrían la insignia y su rareza, y obtenga el YAML para su archivo de reglas.
+order: 30
+---
+
+La pestaña **Insignias y arquetipos** es un estudio para probar una insignia antes de publicarla.
+
+<Screenshot src="asset:es/admin-studio.webp" alt="El estudio de insignias con nombre, métrica, condición, valor e icono, una vista previa de la insignia y cuántas personas la obtendrían" caption="El estudio: la regla a la izquierda, la vista previa y el YAML a la derecha." url="#/admin/studio" />
+
+1. Escriba el **Nombre** de la insignia.
+2. Elija una **Métrica**, como la racha más larga o los commits, una **Condición** (al menos, más de, como máximo, menos de) y un **Valor**.
+3. Elija un **Icono**.
+4. Lea la vista previa. Muestra la insignia y «La ganarían N de M personas», y la **Rareza** resultante: común, rara, épica o legendaria. Si nadie la obtiene, dice «nadie todavía». El estudio usa las personas de los datos publicados; si no hay ninguna, indica que no puede probar la insignia.
+5. Copie o descargue el YAML, que tiene esta forma:
+
+   ```yaml
+   badges:
+     - id: mi-insignia
+       icon: flame
+       rarity: auto
+       when: { metric: streak, gte: 14 }
+   ```
+
+Añádalo al archivo de reglas indicado por `rules` en su configuración y publique de nuevo (véanse [Reglas](page:reference/rules) y [Reglas propias](page:guides/developers/custom-rules)). En una instancia cifrada no hay datos públicos con los que probar la insignia, y el estudio lo indica.

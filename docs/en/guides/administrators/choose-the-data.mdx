@@ -1,0 +1,24 @@
+---
+title: Choose the data
+summary: Set the period, the day the Wrapped is generated, the sources and the repository filters, and get the YAML that applies them.
+order: 20
+---
+
+The **Data selection** tab is a form for the data options of the configuration. Each field validates as you type and the page checks the result with the same schema the build uses.
+
+<Screenshot src="asset:en/admin-data.webp" alt="The data selection tab with period, sources and repositories on the left and the generated YAML on the right" caption="The form on the left and, on the right, the YAML it produces." url="#/admin/data" />
+
+## The fields
+
+| Section | Field | What it sets |
+|---|---|---|
+| Period | **Period** | Calendar year, last 12 months to today, second half, last quarter, last three years or custom from a day and month. |
+| | **Starts on** and **Months back** | Only with the custom period: the day and month it starts and how many months it covers. |
+| | **Generated on** | The month and day the Wrapped is generated (`publish_on`). |
+| Where the data comes from | **GitHub organization** | The organization to read. |
+| | **GitLab host** and **GitLab groups** | A GitLab instance and its groups, separated by commas. |
+| | **Repositories** | Public only, or everything the token can read (`visibility`). |
+| Repositories | **Include** and **Exclude** | Patterns that match repository names, with `*` as a wildcard. |
+| | **Include archived**, **Include forks** | Whether archived repositories and forks are read. |
+
+The panel on the right shows "Valid configuration" or "Configuration error" with the reason, and the YAML to apply. How to apply it is in [Apply the changes](page:guides/administrators/apply-the-changes).

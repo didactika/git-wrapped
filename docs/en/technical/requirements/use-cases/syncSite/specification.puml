@@ -1,0 +1,26 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "syncSite" as syncSite {
+  state " " as Tab
+  state " " as Unavailable
+  state " " as Ready
+  state " " as Starting
+  state " " as Started
+  state " " as Refused
+  state " " as End
+
+  [*] --> Tab
+  Tab --> Unavailable : Demo, no GitHub session or no repository
+  Tab --> Ready : Conditions met
+  Ready --> Starting : Sync now
+  Starting --> Started : GitHub accepts the dispatch
+  Starting --> Refused : GitHub refuses or fails
+  Refused --> Ready : Reads the reason
+  Started --> End : Views the runs
+  Unavailable --> End : Changes tab
+  End --> [*]
+}
+@enduml

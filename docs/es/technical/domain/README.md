@@ -1,0 +1,83 @@
+---
+id: DOM
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# Modelo de dominio
+
+## Propósito
+
+git-wrapped convierte el historial de los repositorios en un resumen del año para cada persona que ha contribuido, se lo muestra a esa persona cuando inicia sesión y permite a la administración elegir los datos, las reglas y el acceso. Este modelo nombra los conceptos que hay detrás: quién es una persona, de qué se compone un Wrapped, cómo se calcula y se publica y cómo se decide el acceso.
+
+## Jerarquía de entidades
+
+La posición vertical de una entidad expresa su importancia para el objetivo del proyecto. No es herencia ni composición de UML.
+
+| Nivel | Significado | Entidades | Por qué están aquí |
+| --- | --- | --- | --- |
+| 1 | Núcleo: el proyecto no puede existir sin ellas | Person, Wrapped | git-wrapped existe para dar a cada persona el resumen del año de su propio trabajo. |
+| 2 | Estructurales: dependen directamente del núcleo | Account, Period, ActivityEvent, Archetype, Badge | Un Wrapped se compone de la actividad de las cuentas de una persona durante un periodo, y muestra un arquetipo e insignias. |
+| 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
+| 4 | Soporte: catálogos, auditoría, configuración | Configuration, SignInProvider, Session, Reminder | Configuran una instancia y su acceso sin cambiar lo que es un Wrapped. |
+
+## Diagramas
+
+![Modelo de dominio](./domain-model.svg)
+
+![Modelo de dominio simplificado](./domain-model-simple.svg)
+
+## Diccionario de entidades
+
+| Entidad | Nivel | Definición | Atributos clave | Atributos omitidos y por qué |
+| --- | --- | --- | --- | --- |
+| Person | 1 | Una persona colaboradora, conocida por una o más cuentas. El Wrapped trata de una persona. | `id`, `name`, `aliases` | `lang`: una preferencia que ninguna pantalla usa. |
+| Wrapped | 1 | El resumen del año de una persona para un periodo: estadísticas, arquetipo, insignias y la lista de pantallas que existen. | `period`, `stats`, `profile`, `slides`, `generatedAt` | `years`, `sources`, `tz`: copias de datos de la compilación. |
+| Account | 2 | La identidad de una persona en una plataforma: GitHub, una instancia de GitLab o un autor de git local. | `platform`, `host`, `login` |  |
+| Period | 2 | El intervalo que cubre un Wrapped: año natural, últimos 12 meses, semestre, trimestre, tres años o personalizado. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: solo sirven para comparar. |
+| ActivityEvent | 2 | Un commit, pull request, revisión, incidencia o pipeline de una cuenta. | `repo`, `date`, `additions`, `deletions`, `state` | Los mensajes, los hashes y los detalles de cada evento no forman parte de ningún archivo publicado. |
+| Archetype | 2 | El perfil que mejor encaja con una persona, con un modificador opcional. | `id`, `score`, `modifier` |  |
+| Badge | 2 | Un reconocimiento que se obtiene al cumplir una regla, con una rareza. | `id`, `rarity`, `secret`, `team` |  |
+| Statistics | 3 | Las cifras calculadas para una persona y un periodo: volumen, ritmo, código, colaboración, entrega y curiosidades. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Solo se enumeran las claves que lee una pantalla o una regla. |
+| RulePack | 3 | Los arquetipos, modificadores e insignias vigentes: los incluidos más el archivo de reglas de la instancia. | `archetypes`, `modifiers`, `badges` |  |
+| ImpactData | 3 | Cifras que no proceden de git (audiencia, alcance, plugin más usado) aportadas por un proveedor, para la edición Team. | `accounts`, `sites`, `topPlugin` |  |
+| Source | 3 | De dónde se lee la actividad: una organización de GitHub, grupos de GitLab o un repositorio local. | `type`, `org`, `host`, `groups`, `path` | Los nombres de token son configuración, no parte del modelo. |
+| PersonalKey | 3 | La clave que abre el archivo cifrado de una persona y el nombre de ese archivo. | `file`, `key`, `admin` |  |
+| Configuration | 4 | El `config/wrapped.yml` de una instancia, validado al leerlo. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Cada opción se enumera en la referencia de configuración. |
+| SignInProvider | 4 | Una forma de iniciar sesión: GitHub o una instancia de GitLab, con su identificador de cliente público. | `type`, `host`, `client_id`, `proxy`, `order`, `visible` |  |
+| Session | 4 | El inicio de sesión de una persona visitante en una pestaña del navegador, con sus roles. | `provider`, `login`, `expiresAt`, `access` | El token no forma parte de ningún dato publicado. |
+| Reminder | 4 | Un aviso antes del día en que se genera el Wrapped. | `publish_on`, offsets |  |
+
+## Reglas de negocio
+
+| ID | Regla | Entidades | Origen |
+| --- | --- | --- | --- |
+| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. | Person, Account | `packages/collect/src/merge.ts:26` |
+| RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. | Person | `packages/core/src/security.ts:6` |
+| RN-003 | Una pantalla de la historia existe solo cuando hay datos para ella. | Wrapped | `packages/core/src/bundle.ts:40` |
+| RN-004 | Una condición cuyos datos faltan se ignora, nunca se trata como falsa. Un arquetipo cuyas métricas faltan por completo se ignora. | Badge, Archetype, RulePack | `packages/core/src/rules.ts:65` |
+| RN-005 | Una persona recibe el arquetipo con la puntuación ponderada más alta; se añade un modificador cuando se cumple su condición. Una insignia con rareza `auto` toma su rareza del porcentaje de personas que la obtienen. | Archetype, Badge | `packages/core/src/rules.ts:140` |
+| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. | Wrapped, Period | `packages/cli/src/pipeline.ts:137` |
+| RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:103` |
+| RN-008 | Con `visibility: public` solo se leen repositorios públicos. | Source | `packages/collect/src/github.ts:126` |
+| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. | PersonalKey | `packages/core/src/crypto.ts:53` |
+| RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. | PersonalKey, Configuration | `packages/cli/src/harden.ts:216` |
+| RN-011 | Cada intento de inicio de sesión lleva un `state` aleatorio que se comprueba una sola vez cuando el proveedor regresa; GitLab usa además un desafío PKCE. El código de un solo uso no permanece en la barra de direcciones. | Session | `packages/web/src/auth/oauth.ts:35` |
+| RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. | Session | `packages/web/src/auth/session.ts:32` |
+| RN-013 | Una cuenta es de administración cuando su inicio de sesión está en `admins` (`login` en GitHub, `host/login` en GitLab) o cuando lo indica el servicio de claves. Quien visita una demostración recibe exactamente el rol que eligió. | Session, Configuration | `packages/web/src/auth/roles.ts:18` |
+| RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Un proveedor de GitHub necesita la dirección del servicio de inicio de sesión; uno de GitLab no puede tenerla. | SignInProvider | `packages/core/src/config.ts:39` |
+| RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos y con un límite de ritmo por dirección; con GitHub solo acepta tokens emitidos a su propia App. | PersonalKey, Session | `auth/worker/src/index.ts:196` |
+| RN-016 | Un recordatorio toca cuando los días que faltan para `publish_on` coinciden con uno de los desplazamientos de la lista (por defecto 30, 14, 7, 3, 2 y 1 días). | Reminder | `packages/core/src/reminders.ts:23` |
+| RN-017 | Una actualización en directo se calcula en el navegador a partir del token de GitHub de la sesión y nunca se guarda ni se envía a otro sitio. | Wrapped, Session | `packages/web/src/live.ts:6` |
+| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. | Configuration | `deploy/sync.sh:19` |
+
+## Ciclos de vida
+
+Un Wrapped va de los datos recogidos a la página de una persona. Una actualización en directo lo sustituye solo en el navegador.
+
+![Wrapped](./entity-states/wrapped.svg)
+
+Una sesión empieza en el inicio de sesión, puede pedir más permisos y termina cuando la persona cierra sesión o se agota el tiempo.
+
+![Session](./entity-states/session.svg)

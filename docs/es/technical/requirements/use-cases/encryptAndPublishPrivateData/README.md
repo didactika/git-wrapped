@@ -1,0 +1,83 @@
+---
+id: UC-011
+name: encryptAndPublishPrivateData
+title: Cifrar y publicar datos privados
+actor: Planificador
+package: Publicación
+requirement: RF-011
+entryPoints: "git-wrapped build with encrypt: true and --keys-out"
+includes: 
+extends: collectAndBuildSite
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-011 Cifrar y publicar datos privados
+
+| Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
+| --- | --- | --- | --- | --- | --- |
+| [Casos de uso](../../use-case-overview.svg) | **Requisitos** | [Análisis](../../../analysis/use-cases/encryptAndPublishPrivateData/README.md) | [Diseño](../../../design/use-cases/encryptAndPublishPrivateData/README.md) | [Implementación](../../../implementation/use-cases/encryptAndPublishPrivateData/README.md) | [Pruebas](../../../implementation/use-cases/encryptAndPublishPrivateData/README.md#pruebas) |
+
+## Información del caso de uso
+
+| Campo | Valor |
+| --- | --- |
+| Actor | Planificador |
+| Paquete | Publicación |
+| Objetivo | Publicar el Wrapped de cada persona como un archivo que solo ella puede abrir, y producir las claves que lo entregan. |
+| Tipo | Secundario, esencial |
+| Nivel | Subfunción |
+| Requisito | RF-011 |
+| Entidades de dominio | PersonalKey, Wrapped, Person, Configuration |
+
+## Contexto
+
+Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada persona recibe un archivo cifrado con su propia clave, y el sitio no lista a nadie.
+
+## Precondiciones
+
+- `encrypt: true` en la configuración.
+- `WRAPPED_MASTER_KEY` de al menos 256 bits en base64url, o ninguna (se crea una aleatoria).
+
+## Postcondiciones
+
+- Éxito: El sitio contiene solo archivos `.enc` con nombres que no revelan a quién pertenecen; `keys.json` y `worker-accounts.json` existen fuera del sitio y ninguna clave aparece en la salida.
+- Fallo: La compilación se detiene nombrando el problema sin mostrar ninguna clave.
+
+## Flujo principal
+
+| Paso | Actor | Sistema |
+| --- | --- | --- |
+| 1 | — | Lee el secreto maestro del entorno (o de un archivo) y comprueba que tiene al menos 256 bits; sin él, crea uno aleatorio. |
+| 2 | — | Para cada persona deriva una clave de 256 bits con HKDF-SHA-256 a partir del secreto maestro y del identificador, y nombra el archivo con un hash del identificador y del secreto maestro. |
+| 3 | — | Cifra el archivo de Wrapped con AES-GCM y un vector aleatorio nuevo de 96 bits, y lo escribe como `data/people/<archivo>.enc`. |
+| 4 | — | No escribe `index.json` ni `summary.json`. |
+| 5 | — | Con `--keys-out`, escribe `keys.json` (secreto maestro, archivo, clave y enlace personal de cada persona) y, junto a él, `worker-accounts.json` (clave de cuenta a archivo, clave y marca de administración), ambos fuera del sitio. |
+| 6 | — | Busca en la salida el secreto maestro y las claves personales, además de los demás secretos. |
+
+## Flujos alternativos
+
+| ID | Empieza en el paso | Condición | Comportamiento | Termina |
+| --- | --- | --- | --- | --- |
+| A1 | 1 | El secreto maestro no es base64url o tiene menos de 256 bits. | Se detiene indicando qué falla, sin el valor. | Fin |
+| A2 | 5 | `--keys-out` está dentro de la carpeta del sitio. | Se detiene: el archivo se publicaría. | Fin |
+| A3 | 5 | No se indica `--keys-out`. | No se escribe archivo de claves ni de cuentas; con un secreto maestro aleatorio las claves se pierden. | Paso 6 |
+
+## Reglas de negocio
+
+| ID | Regla |
+| --- | --- |
+| RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
+| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. |
+| RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
+
+## Especificación
+
+Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
+
+![Especificación](./specification.svg)
+
+## Prototipos de interfaz
+
+![Prototipos de interfaz](./wireframes.svg)

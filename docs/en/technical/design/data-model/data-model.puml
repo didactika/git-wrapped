@@ -1,0 +1,64 @@
+@startuml
+!theme plain
+hide circle
+skinparam linetype polyline
+top to bottom direction
+
+entity "data/config.json" as config {
+  * title
+  * languages
+  * period
+  * encrypted
+  * demo
+  --
+  auth
+  admins
+  repository
+  workflow
+  generatedAt
+}
+entity "data/index.json" as index {
+  * id <<PK>>
+  --
+  name
+  accounts
+  commits
+  years
+}
+entity "data/summary.json" as summary {
+  * id <<PK>>
+  --
+  status
+  first, last
+  repos by month
+}
+entity "data/people/id.json" as person {
+  * id <<PK>>
+  --
+  name
+  current
+  bundles by period
+}
+entity "data/people/file.enc" as enc {
+  * file <<PK>>
+  --
+  ciphertext
+}
+entity "keys.json (never published)" as keys {
+  * master
+  --
+  people: file, key, link
+}
+entity "worker-accounts.json (never published)" as accounts {
+  * account key <<PK>>
+  --
+  file
+  key
+  admin
+}
+
+index ||..|| person : id
+summary ||..|| person : id
+keys ||..|| enc : file
+accounts }o..|| enc : file
+@enduml

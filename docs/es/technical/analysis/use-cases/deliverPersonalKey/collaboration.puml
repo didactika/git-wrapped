@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Persona" as actor <<actor>>
+class "SignInService" as SignInService <<boundary>>
+class "KeyDeliverer" as KeyDeliverer <<control>>
+class "PersonalKey" as PersonalKey <<entity>>
+class "Session" as Session <<entity>>
+
+actor --> SignInService : 1: pide la clave con el token
+SignInService --> KeyDeliverer : 2: identificar
+KeyDeliverer --> PersonalKey : 3: busca la cuenta
+KeyDeliverer --> Session : 4: responde archivo y clave
+@enduml

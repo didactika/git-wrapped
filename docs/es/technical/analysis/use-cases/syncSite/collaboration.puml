@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrador" as actor <<actor>>
+class "SyncScreen" as SyncScreen <<boundary>>
+class "SyncStarter" as SyncStarter <<control>>
+class "Session" as Session <<entity>>
+class "Configuration" as Configuration <<entity>>
+
+actor --> SyncScreen : 1: Sincronizar ahora
+SyncScreen --> SyncStarter : 2: lanzar
+SyncStarter --> Session : 3: usa el token
+SyncStarter --> Configuration : 4: lee repositorio y flujo de trabajo
+@enduml

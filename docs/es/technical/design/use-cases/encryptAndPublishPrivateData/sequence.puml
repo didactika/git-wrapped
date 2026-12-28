@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+participant "pipeline" as p
+participant "crypto" as c
+database "Carpeta del sitio" as f
+database "Carpeta de claves (fuera)" as k
+participant "harden" as h
+
+p -> c : assertKey(master)
+alt demasiado corto o mal formado
+c --> p : error sin el valor
+else aceptado
+p -> c : deriveKey(master, id) para cada persona
+p -> c : encryptJSON(file, key)
+p -> f : data/people/file.enc
+p -> k : keys.json, worker-accounts.json
+p -> h : assertNoSecrets(out, secreto, claves)
+end
+@enduml

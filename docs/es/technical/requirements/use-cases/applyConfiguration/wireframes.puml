@@ -1,0 +1,12 @@
+@startsalt
+{
+  Cambios para config/wrapped.yml
+  {+
+    auth:
+    providers:
+    - type: github
+  }
+  { [ Copiar ] | [ Descargar ] | [ Abrir una solicitud de cambios ] }
+  Solicitud de cambios abierta | [ Ver en GitHub ]
+}
+@endsalt

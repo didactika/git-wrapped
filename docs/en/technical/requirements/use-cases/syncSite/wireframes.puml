@@ -1,0 +1,11 @@
+@startsalt
+{
+  Sync now
+  Start the workflow that reads the data again and publishes the site.
+  { Repository | didactika/git-wrapped-demo }
+  { Workflow | wrapped.yml }
+  { Data generated | 2026-12-28 }
+  [ Sync now ]
+  Synchronization started | [ View runs ]
+}
+@endsalt

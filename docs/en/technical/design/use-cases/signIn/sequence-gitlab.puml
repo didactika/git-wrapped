@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Visitor" as v
+participant "Login" as login
+participant "App" as app
+participant "oauth" as oauth
+participant "GitLab" as gl
+
+v -> login : Continue with GitLab
+login -> oauth : prepareSignIn(gitlab, host)
+oauth -> oauth : state and PKCE verifier, keep; S256 challenge
+oauth --> login : authorize address
+login -> gl : redirect to authorize
+gl --> app : ?code=&state=
+app -> oauth : completeSignIn(code, state)
+alt state differs or refused
+  oauth --> app : denied / state
+  app --> v : message on the sign-in screen
+else state accepted
+  oauth -> gl : POST /oauth/token { code, code_verifier }
+  gl --> oauth : access_token
+  oauth -> gl : GET /api/v4/user
+  gl --> oauth : { username, name }
+  oauth --> app : session
+  app --> v : cover or administration
+end
+@enduml

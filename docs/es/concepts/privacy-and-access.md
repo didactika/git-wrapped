@@ -1,0 +1,50 @@
+---
+title: Privacidad y acceso
+summary: Quién ve qué, las tres capas de datos, instancias públicas y cifradas, y qué no se publica nunca.
+order: 40
+---
+
+
+## Inicio de sesión
+
+El sitio se abre en una pantalla de inicio de sesión. El Wrapped de nadie se muestra sin iniciar sesión y el sitio nunca lista personas. Lo que usted ve depende de cómo inicia sesión:
+
+| Cómo inicia sesión | Qué ve |
+|---|---|
+| **Continuar con GitHub** o **Continuar con GitLab** | Su propio Wrapped y, si su cuenta es administradora, el área de administración. |
+| **Tengo un enlace personal** | Su propio Wrapped, desde el enlace que le enviaron (instancias cifradas). |
+| **Entrar como…** (solo en la demostración) | Un rol de demostración: una persona ficticia o la administración de una organización sintética. Usted elige un rol, no una persona. |
+
+Solo aparecen los proveedores de acceso que están configurados. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. El token permanece en la pestaña del navegador (`sessionStorage`), caduca a las pocas horas y se elimina al cerrar la sesión. Nunca se escribe en la barra de direcciones ni en el almacenamiento local.
+
+## Tres capas de datos
+
+| Capa | Qué contiene | Dónde se calcula | Dónde acaba |
+|---|---|---|---|
+| Pública | Contribuciones a repositorios públicos, de todas las personas | Durante la compilación | En el artefacto de Pages. No en git. |
+| Personal | Todo lo que una persona puede leer, también lo privado | En su navegador, tras **Actualizar mis datos** | En ningún sitio. Solo memoria. |
+| Interna | Varias fuentes unidas por persona, opcionalmente cifradas | Durante la compilación, en su propio entorno | Archivos cifrados, una clave por persona |
+
+## Instancias públicas
+
+La compilación pública lee solo repositorios públicos (`visibility: public`). Tras iniciar sesión, cada persona ve su propio Wrapped. El sitio no muestra una lista de personas ni una clasificación. Los archivos de datos de una instancia pública son archivos estáticos del sitio; si no deben poder leerse libremente, use una instancia cifrada. Para quitar a alguien, añada su usuario a `exclude`.
+
+## Actualizar mis datos
+
+En la portada de la persona, **Actualizar mis datos** recalcula el Wrapped en el navegador con el token del inicio de sesión de GitHub. No se envía nada a ningún otro servidor ni se guarda nada; el resultado permanece en la pestaña hasta que se cierra. El primer acceso solo solicita `read:user`. **Incluir mis repositorios privados** vuelve a iniciar sesión con el permiso `repo` para leer también los repositorios privados. La actualización está disponible para cuentas de GitHub.
+
+## Instancias cifradas
+
+Con `encrypt: true`, los datos de cada persona se cifran con AES-GCM con una clave derivada de un secreto maestro y su id. El sitio publica solo texto cifrado, con nombres de archivo que no revelan a quién pertenecen, y sin lista de personas. Tras iniciar sesión, un pequeño servicio de claves devuelve el nombre del archivo y la clave de la persona (véase Autenticación). También puede abrirse con el enlace personal `https://su-sitio/#u=<archivo>&k=<clave>`: péguelo en **Tengo un enlace personal** o ábralo directamente. La parte posterior a `#` nunca se envía al servidor y se quita de la barra de direcciones una vez leída.
+
+```sh
+WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
+```
+
+`keys.json` contiene los enlaces personales. Distribúyalos de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
+
+Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a `keys.json`: las cuentas de cada persona y su clave, para el servicio de claves descrito en [Inicio de sesión](page:reference/sign-in-configuration). No lo publique nunca.
+
+## Qué no se publica nunca
+
+Direcciones de correo, y nada de repositorios privados en una instancia pública. Los mensajes de commit no se publican como texto: solo aparecen las palabras más frecuentes y el título del commit más grande de cada persona.

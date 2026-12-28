@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "applyConfiguration" as applyConfiguration {
+  state " " as Ready
+  state " " as Copied
+  state " " as Working
+  state " " as Opened
+  state " " as Refused
+  state " " as End
+
+  [*] --> Ready
+  Ready --> Copied : Copy or Download
+  Ready --> Working : Open a pull request
+  Working --> Opened : Pull request opened
+  Working --> Refused : GitHub refuses or fails
+  Refused --> Ready : Reads the reason
+  Copied --> End : Pastes the YAML
+  Opened --> End : Reviews and merges outside
+  End --> [*]
+}
+@enduml

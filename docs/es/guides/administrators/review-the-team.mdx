@@ -1,0 +1,34 @@
+---
+title: Revisar al equipo
+summary: El resumen de todas las personas que han contribuido: filtros, totales, commits por mes, la tabla de personas y el panel con los detalles.
+order: 10
+---
+
+Las personas administradoras ven **Administración** tras iniciar sesión. La primera pestaña, **Resumen**, enumera a todas las personas que han contribuido a los proyectos seleccionados, ya sean activas, pasadas o puntuales.
+
+<Screenshot src="asset:es/admin-overview.webp" alt="La pestaña de resumen con un campo de búsqueda, el filtro de mes, los botones de proyecto y los totales de personas, commits, líneas, pull requests y revisiones" caption="El resumen: filtros, proyectos y totales." url="#/admin/overview" />
+
+## Filtrar
+
+| Control | Qué hace |
+|---|---|
+| Buscar una persona | Filtra por nombre. Sugiere nombres mientras escribe. |
+| Desde el mes | Cuenta solo a partir de ese mes. |
+| Botones de proyecto | Dejan proyectos fuera o los vuelven a incluir. Siempre queda al menos uno seleccionado. |
+| Quitar todos los filtros (la flecha redonda) | Vuelve a todos los proyectos, al primer mes y a sin búsqueda. |
+
+## Totales y gráfico
+
+Las tarjetas muestran las personas, los commits, las líneas añadidas, las pull y merge requests y las revisiones de la selección. **Commits por mes** muestra los últimos 24 meses desde el mes inicial. Seleccione una barra para ver en un panel a las personas que hicieron commits ese mes.
+
+## La tabla de personas
+
+Una tabla ordenable con la persona, el estado (activa, pasada o puntual), los proyectos, los commits, las líneas añadidas y la última actividad, con paginación. Las personas se listan por orden alfabético. El volumen de commits no mide el valor del trabajo de nadie, por lo que no hay clasificación, y la página lo indica bajo la tabla.
+
+Seleccione un nombre para abrir junto a la lista un panel con el estado, los commits, las líneas, las pull requests, las revisiones, la primera y la última actividad y los commits de cada proyecto. Las flechas del panel pasan a la persona anterior o siguiente.
+
+<Screenshot src="asset:es/admin-person.webp" alt="El resumen con un panel junto a la tabla que muestra los detalles de una persona" caption="El panel de una persona, junto a la lista." url="#/admin/overview" />
+
+## Cuando no hay nada que mostrar
+
+El resumen necesita el archivo de resumen público. En una instancia cifrada no se publica, y la pestaña lo indica. Una instancia que no publica un resumen de personas muestra «Esta instancia no publica un resumen de personas».

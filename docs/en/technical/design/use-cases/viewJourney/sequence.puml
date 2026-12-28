@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Person" as v
+participant "Journey" as j
+participant "aggregate" as a
+participant "PersonFile" as w
+
+v -> j : opens #/journey
+j -> a : summarize(file)
+a -> w : statistics of each period
+a --> j : YearSummary list
+alt no years
+j --> v : empty page and back button
+else years exist
+v -> j : chooses years, measure, bar
+j -> a : monthSeries, languageSeries, repoByYear, compare
+j --> v : charts, panel, comparison
+end
+@enduml

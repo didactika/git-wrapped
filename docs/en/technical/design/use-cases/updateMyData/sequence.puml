@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Person" as v
+participant "UpdateCard" as c
+participant "live" as l
+participant "GitHub" as g
+participant "core" as b
+
+v -> c : Update my data
+c -> l : buildLive(token, orgs)
+l -> g : viewer, repositories, pulls, reviews
+alt GitHub answers
+g --> l : events of the person
+l -> b : buildBundle for each year
+l --> c : PersonFile
+c --> v : updated, periods calculated, Open
+else 401, 403 or other failure
+l --> c : error
+c --> v : did not finish: try again or sign in again
+end
+@enduml

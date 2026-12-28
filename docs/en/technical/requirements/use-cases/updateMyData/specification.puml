@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "updateMyData" as updateMyData {
+  state " " as Idle
+  state " " as Running
+  state " " as Done
+  state " " as Failed
+  state " " as End
+
+  [*] --> Idle
+  Idle --> Running : Selects Update my data
+  Running --> Done : Wrapped computed
+  Running --> Failed : GitHub or network fails
+  Failed --> Running : Try again
+  Failed --> Idle : Signs in again
+  Done --> End : Opens the Wrapped
+  End --> [*]
+}
+@enduml

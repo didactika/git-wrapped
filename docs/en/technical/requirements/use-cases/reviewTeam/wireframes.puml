@@ -1,0 +1,12 @@
+@startsalt
+{
+  Administration
+  { [Overview] | [Data selection] | [Badges and archetypes] | [Sign-in] | [Sync] }
+  --
+  "Search a person" | ^From month^ | [ Clear all filters ]
+  { [X] project-a | [X] project-b | [X] project-c }
+  { People | Commits | Lines added | Pull and merge requests | Reviews }
+  Commits by month
+  {# Person | Status | Projects | Commits | Lines added | Last }
+}
+@endsalt

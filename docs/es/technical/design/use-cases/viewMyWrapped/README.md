@@ -1,0 +1,46 @@
+---
+id: UC-002
+name: viewMyWrapped
+title: Ver mi Wrapped
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-002 Ver mi Wrapped — realización de diseño
+
+| Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
+| --- | --- | --- | --- | --- | --- |
+| [Casos de uso](../../../requirements/use-case-overview.svg) | [Requisitos](../../../requirements/use-cases/viewMyWrapped/README.md) | [Análisis](../../../analysis/use-cases/viewMyWrapped/README.md) | **Diseño** | [Implementación](../../../implementation/use-cases/viewMyWrapped/README.md) | [Pruebas](../../../implementation/use-cases/viewMyWrapped/README.md#pruebas) |
+
+Análisis: [README](../../../analysis/use-cases/viewMyWrapped/README.md)
+
+## Elementos
+
+| Elemento de diseño | Tipo | Destino en el código |
+| --- | --- | --- |
+| PersonHome | vista | `packages/web/src/views/PersonHome.tsx:16` |
+| WrappedBanner | vista | `packages/web/src/views/home/WrappedBanner.tsx:8` |
+| SummaryCards | vista | `packages/web/src/views/home/SummaryCards.tsx:19` |
+| WrappedView | vista | `packages/web/src/views/WrappedView.tsx:19` |
+| loadPerson | servicio | `packages/web/src/data.ts:25` |
+| mountStory | reproductor | `packages/web/src/story/engine.ts:14` |
+| openDetail | reproductor | `packages/web/src/story/detail.ts:49` |
+| soundtrack | servicio | `packages/web/src/audio/soundtrack.ts:8` |
+
+## Secuencia
+
+![Ver mi Wrapped](./sequence.svg)
+
+## Contratos
+
+| Operación | Entrada | Salida | Errores |
+| --- | --- | --- | --- |
+| loadPerson | Configuración pública, sesión | PersonFile, o none, denied, error | Los tres motivos |
+| mountStory | Contenedor, paquete, textos, pantalla inicial | Un manejador con `destroy` | — |
+
+## Datos que toca
+
+| Dato | Operación |
+| --- | --- |
+| `data/index.json`, `data/people/*` | Leer |

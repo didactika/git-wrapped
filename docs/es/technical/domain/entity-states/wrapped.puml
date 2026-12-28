@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+[*] --> Collected : collectAndBuildSite
+Collected --> Computed : estadísticas, arquetipo, insignias
+Computed --> Published : collectAndBuildSite
+Computed --> Encrypted : encryptAndPublishPrivateData
+Published --> Viewed : viewMyWrapped
+Encrypted --> Viewed : signIn / deliverPersonalKey
+Viewed --> Live : updateMyData
+Live --> Viewed : recargar la página
+Published --> Collected : syncSite
+Encrypted --> Collected : syncSite
+Viewed --> [*] : cerrar la pestaña
+@enduml

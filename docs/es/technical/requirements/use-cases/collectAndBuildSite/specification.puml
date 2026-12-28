@@ -1,0 +1,28 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "collectAndBuildSite" as collectAndBuildSite {
+  state " " as Waiting
+  state " " as Reading
+  state " " as Stopped
+  state " " as Collecting
+  state " " as Computing
+  state " " as Writing
+  state " " as Checking
+  state " " as End
+
+  [*] --> Waiting
+  Waiting --> Reading : Empieza la compilación
+  Reading --> Stopped : Entrada no válida o credencial ausente
+  Reading --> Collecting : Configuración aceptada
+  Collecting --> Computing : Eventos recogidos, personas unidas
+  Computing --> Writing : Wrapped de cada persona listo
+  Writing --> Checking : Sitio escrito y endurecido
+  Checking --> Stopped : Secreto encontrado
+  Checking --> End : Sin secretos: listo para publicar
+  Stopped --> End : El sitio anterior se mantiene
+  End --> [*]
+}
+@enduml

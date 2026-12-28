@@ -1,0 +1,56 @@
+---
+title: Primer acceso
+summary: Cómo iniciar sesión con GitHub o GitLab, con un enlace personal o con un rol de demostración, y qué hacer cuando el inicio de sesión no funciona.
+order: 20
+---
+
+El sitio se abre en una pantalla de inicio de sesión. El Wrapped de nadie se muestra sin iniciar sesión y el sitio nunca muestra una lista de personas.
+
+## Elija cómo iniciar sesión
+
+<Screenshot src="asset:es/login.webp" alt="La pantalla de inicio de sesión: un titular, una vista previa de un Wrapped animado y una tarjeta con los roles de demostración y el enlace para abrir un enlace personal" caption="La pantalla de inicio de sesión de un sitio de demostración: los proveedores, cuando están configurados, aparecen sobre los roles de demostración." url="#/login" />
+
+| Opción | Qué abre |
+|---|---|
+| **Continuar con GitHub** o **Continuar con GitLab** | Su propio Wrapped y, además, el área de administración si su cuenta es de administración. El texto del botón puede ser distinto en su sitio. |
+| **Tengo un enlace personal** | Su propio Wrapped, a partir del enlace que recibió. Se usa en instancias cifradas. |
+| **Entrar como persona (demostración)** y **Entrar como administración (demostración)** | Un rol de demostración. Solo aparecen en un sitio de demostración: se elige un rol, no una persona. |
+
+Solo aparecen los proveedores que la administración ha configurado. Si no hay ninguno, la pantalla lo indica y dice a la administración qué añadir; un enlace personal sigue funcionando.
+
+1. Seleccione **Continuar con GitHub** (o el botón de GitLab).
+2. El proveedor le pide autorizar la aplicación. El acceso solo lee su perfil público para reconocerle.
+3. Regresa al sitio, a su portada.
+
+Puede cambiar el idioma con el selector de la parte superior. El sitio lo toma del navegador la primera vez y recuerda su elección.
+
+## El enlace personal
+
+En una instancia cifrada puede recibir un enlace que termina en `#u=…&k=…`. Ábralo, o seleccione **Tengo un enlace personal**, péguelo y seleccione **Abrir mi Wrapped**. Puede pegar la dirección completa o solo su final. La parte posterior a `#` nunca se envía a un servidor y desaparece de la barra de direcciones en cuanto se lee.
+
+## Cuánto dura la sesión
+
+La sesión dura hasta ocho horas, o hasta que caduque el token del proveedor si ocurre antes, y termina al cerrar la pestaña o al seleccionar **Cerrar sesión** (la flecha de la esquina superior derecha). Se conserva en el almacenamiento de sesión de la pestaña, nunca en la barra de direcciones ni en el almacenamiento local. Cuando termina, la pantalla se lo indica y debe iniciar sesión de nuevo.
+
+## Cuando algo no funciona
+
+| Mensaje | Qué significa | Qué hacer |
+|---|---|---|
+| Inicio de sesión cancelado | No autorizó el acceso. | Elija un proveedor para intentarlo de nuevo. |
+| No se pudo verificar el inicio de sesión | La página se abrió desde un inicio de sesión antiguo o distinto. | Empiece de nuevo desde la pantalla de inicio de sesión. |
+| El proveedor no completó el inicio de sesión | El proveedor lo rechazó o no respondió. | Inténtelo de nuevo en unos instantes; si persiste, avise a la administración. |
+| No se pudo leer su perfil | El acceso funcionó, pero el proveedor no devolvió su perfil. | Inténtelo de nuevo. |
+| Sin conexión con el proveedor | Su red o el proveedor no están disponibles. | Compruebe su conexión e inténtelo de nuevo. |
+| El inicio de sesión no está disponible | El proveedor no está bien configurado. | Avise a la administración. |
+| Ese enlace no se abre | El enlace o su clave no son válidos. | Solicite un nuevo enlace personal. |
+| No se pudo comprobar su acceso | El servicio que guarda las claves personales no respondió. | Inténtelo más tarde. |
+| Su sesión terminó | Se agotó el tiempo de la sesión. | Inicie sesión de nuevo. |
+
+Tras iniciar sesión, un mensaje en la portada puede indicar que no hay un Wrapped publicado para su cuenta, o que su cuenta no es miembro de una instancia cifrada. En el primer caso, si usa GitHub, **Actualizar mis datos** crea su Wrapped en su navegador (véase [Actualizar sus datos](page:guides/update-your-data)). En el segundo, solicite a la administración que incorpore su cuenta.
+
+Una cuenta sin Wrapped y sin rol de administración ve «Esta cuenta no tiene acceso aquí», con un botón para cerrar sesión e intentarlo con otra cuenta.
+
+## Qué sigue
+
+- [Ver su Wrapped](page:guides/see-your-wrapped)
+- [Explorar su trayectoria](page:guides/explore-your-journey)

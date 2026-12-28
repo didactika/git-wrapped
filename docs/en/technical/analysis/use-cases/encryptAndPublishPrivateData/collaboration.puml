@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Scheduler" as actor <<actor>>
+class "BuildCommand" as BuildCommand <<boundary>>
+class "PublicationController" as PublicationController <<control>>
+class "PersonalKey" as PersonalKey <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> BuildCommand : 1: build with --keys-out
+BuildCommand --> PublicationController : 2: encrypt
+PublicationController --> PersonalKey : 3: derives key and file
+PublicationController --> Wrapped : 4: encrypts
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "chooseData" as chooseData {
+  state " " as Editing
+  state " " as Invalid
+  state " " as Ready
+  state " " as End
+
+  [*] --> Editing
+  Editing --> Invalid : Un campo falla la validación
+  Invalid --> Editing : Corrige el campo
+  Editing --> Ready : El esquema acepta el resultado
+  Ready --> Editing : Cambia un campo
+  Ready --> End : Aplica el YAML
+  End --> [*]
+}
+@enduml

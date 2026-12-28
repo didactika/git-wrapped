@@ -1,0 +1,33 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 90
+skinparam ranksep 60
+top to bottom direction
+
+package "Level 1 - Core" <<level1>> {
+  class Person
+  class Wrapped
+}
+package "Level 2 - Structural" <<level2>> {
+  class Account
+  class Period
+  class ActivityEvent
+  class Archetype
+  class Badge
+}
+
+Person "1" *-down- "1..*" Account
+Person "1" o-down- "0..*" Wrapped
+Wrapped "0..*" -down-> "1" Period
+Wrapped -down-> "0..1" Archetype
+Wrapped -down-> "0..*" Badge
+Account "1" -down-> "0..*" ActivityEvent
+Person -[hidden]right- Wrapped
+Account -[hidden]right- Period
+Period -[hidden]right- ActivityEvent
+ActivityEvent -[hidden]right- Archetype
+Archetype -[hidden]right- Badge
+@enduml

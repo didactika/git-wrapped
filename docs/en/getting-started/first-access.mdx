@@ -1,0 +1,56 @@
+---
+title: First access
+summary: How to sign in with GitHub or GitLab, with a personal link or as a demo role, and what to do when the sign-in does not work.
+order: 20
+---
+
+The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in, and the site never shows a list of people.
+
+## Choose how to sign in
+
+<Screenshot src="asset:en/login.webp" alt="The sign-in screen: a headline, a preview of an animated Wrapped and a card with the demo roles and the link to open a personal link" caption="The sign-in screen of a demo site: the providers, when configured, appear above the demo roles." url="#/login" />
+
+| Option | What it opens |
+|---|---|
+| **Continue with GitHub** or **Continue with GitLab** | Your own Wrapped, and the administration area as well if your account is an administrator. The text of the button can be different on your site. |
+| **I have a personal link** | Your own Wrapped, from the link you were sent. It is used on encrypted instances. |
+| **Enter as a person (demo)** and **Enter as administration (demo)** | A demo role. They appear only on a demo site: you choose a role, not a person. |
+
+Only the providers that your administrators configured appear. If none is configured, the screen says so and tells administrators what to add; a personal link still works.
+
+1. Select **Continue with GitHub** (or the GitLab button).
+2. The provider asks you to authorise the application. The sign-in only reads your public profile to recognise you.
+3. You return to the site, on your cover.
+
+You can change the language with the selector at the top. The site picks it from your browser the first time and remembers your choice.
+
+## The personal link
+
+On an encrypted instance you can be given a link that ends in `#u=…&k=…`. Open it, or select **I have a personal link**, paste it and select **Open my Wrapped**. You can paste the whole address or only its end. The part after `#` is never sent to a server and disappears from the address bar once it is read.
+
+## How long you stay signed in
+
+The sign-in lasts up to eight hours, or until the provider's token expires if that is sooner, and it ends when you close the tab or select **Sign out** (the arrow at the top right). It is kept in the session storage of the tab, never in the address bar and never in local storage. When it ends, the screen tells you and you sign in again.
+
+## When something does not work
+
+| Message | What it means | What to do |
+|---|---|---|
+| Sign-in cancelled | You did not authorise the access. | Choose a provider to try again. |
+| The sign-in could not be verified | The page was opened from an old or different sign-in. | Start again from the sign-in screen. |
+| The provider did not complete the sign-in | The provider refused or did not answer. | Try again in a moment; if it keeps failing, tell your administrators. |
+| Your profile could not be read | The sign-in worked but the provider did not return your profile. | Try again. |
+| No connection with the provider | Your network or the provider is down. | Check your connection and try again. |
+| Sign-in is not available | The provider is not configured correctly. | Tell your administrators. |
+| That link does not open | The link or its key is not valid. | Ask for a new personal link. |
+| Your access could not be checked | The service that holds personal keys did not answer. | Try again later. |
+| Your session ended | The time of the session ran out. | Sign in again. |
+
+After signing in, a message on the cover can say that no Wrapped is published for your account, or that your account is not a member of an encrypted instance. In the first case, if you use GitHub, **Update my data** builds your Wrapped in your browser (see [Update your data](page:guides/update-your-data)). In the second, ask your administrators to add your account.
+
+An account that has no Wrapped and no administration role sees "This account has no access here" with a button to sign out and try another account.
+
+## What comes next
+
+- [See your Wrapped](page:guides/see-your-wrapped)
+- [Explore your journey](page:guides/explore-your-journey)

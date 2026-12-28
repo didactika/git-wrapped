@@ -1,0 +1,24 @@
+---
+title: Elegir los datos
+summary: Establezca el periodo, el día en que se genera el Wrapped, las fuentes y los filtros de repositorios, y obtenga el YAML que los aplica.
+order: 20
+---
+
+La pestaña **Selección de datos** es un formulario para las opciones de datos de la configuración. Cada campo se valida mientras escribe y la página comprueba el resultado con el mismo esquema que usa la compilación.
+
+<Screenshot src="asset:es/admin-data.webp" alt="La pestaña de selección de datos con periodo, fuentes y repositorios a la izquierda y el YAML generado a la derecha" caption="El formulario a la izquierda y, a la derecha, el YAML que produce." url="#/admin/data" />
+
+## Los campos
+
+| Sección | Campo | Qué establece |
+|---|---|---|
+| Periodo | **Periodo** | Año natural, últimos 12 meses hasta hoy, segundo semestre, último trimestre, últimos tres años o personalizado desde un día y mes. |
+| | **Empieza el** y **Meses hacia atrás** | Solo con el periodo personalizado: el día y el mes en que empieza y cuántos meses cubre. |
+| | **Se genera el** | El mes y el día en que se genera el Wrapped (`publish_on`). |
+| De dónde vienen los datos | **Organización de GitHub** | La organización que se lee. |
+| | **Servidor y grupos de GitLab** | Una instancia de GitLab y sus grupos, separados por comas. |
+| | **Repositorios** | Solo públicos, o todo lo que el token pueda leer (`visibility`). |
+| Repositorios | **Incluir** y **Excluir** | Patrones que coinciden con nombres de repositorio, con `*` como comodín. |
+| | **Incluir archivados**, **Incluir forks** | Si se leen los repositorios archivados y los forks. |
+
+El panel de la derecha muestra «Configuración válida» o «Error de configuración» con el motivo, y el YAML que se aplicará. Cómo aplicarlo se explica en [Aplicar los cambios](page:guides/administrators/apply-the-changes).

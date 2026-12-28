@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Visitor" as v
+participant "Login" as login
+participant "App" as app
+participant "oauth" as oauth
+participant "Sign-in service" as svc
+participant "GitHub" as gh
+
+v -> login : Continue with GitHub
+login -> oauth : prepareSignIn(github)
+oauth -> oauth : random state, keep in session storage
+oauth --> login : authorize address
+login -> gh : redirect to authorize
+gh --> app : ?code=&state=
+app -> oauth : completeSignIn(code, state)
+alt state differs or refused
+  oauth --> app : denied / state
+  app --> v : message on the sign-in screen
+else state accepted
+  oauth -> svc : POST /github/token { code, redirect_uri }
+  svc -> gh : exchange with client secret
+  gh --> svc : access_token
+  svc --> oauth : { access_token, scope }
+  oauth -> gh : GET /user
+  gh --> oauth : { login, name }
+  oauth --> app : session
+  app -> app : resolveRoles
+  app --> v : cover or administration
+end
+@enduml

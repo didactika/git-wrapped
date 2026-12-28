@@ -1,0 +1,35 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Person" as v
+participant "PersonHome" as home
+participant "data" as data
+participant "crypto" as crypto
+participant "Site files" as site
+participant "WrappedView" as view
+participant "story" as story
+
+v -> home : opens the cover
+home -> data : loadPerson(config, session)
+alt encrypted instance
+  data -> site : GET data/people/file.enc
+  data -> crypto : decryptJSON(blob, key)
+else public instance
+  data -> site : GET data/index.json
+  data -> data : findRow(accounts)
+  data -> site : GET data/people/id.json
+end
+alt loaded
+  data --> home : ready: PersonFile
+  home --> v : cover, banner, numbers
+  v -> view : Open my Wrapped
+  view -> story : mountStory(bundle, start)
+  v -> story : tap, keys, swipe
+  story --> v : screens, details, sound
+else none, denied or error
+  data --> home : reason
+  home --> v : explanation
+end
+@enduml

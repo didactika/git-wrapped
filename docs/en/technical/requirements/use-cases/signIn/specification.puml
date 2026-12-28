@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "signIn" as signIn {
+  state " " as Screen
+  state " " as Redirect
+  state " " as Opened
+  state " " as Verify
+  state " " as Exchange
+  state " " as End
+
+  [*] --> Screen
+  Screen --> Redirect : Visitor chooses a provider
+  Screen --> Opened : Visitor uses a personal link or a demo role
+  Redirect --> Verify : Provider returns with code and state
+  Verify --> Screen : Refused, or state differs
+  Verify --> Exchange : State accepted
+  Exchange --> Screen : Exchange or profile fails
+  Exchange --> Opened : Token and profile obtained
+  Opened --> End : Session created, roles resolved
+  End --> [*]
+}
+@enduml

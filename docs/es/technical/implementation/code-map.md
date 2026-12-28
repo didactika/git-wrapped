@@ -1,0 +1,65 @@
+---
+id: MAP
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# Mapa del código
+
+## Paquetes
+
+| Carpeta | Contenido |
+| --- | --- |
+| `packages/core` | Dominio: tipos, configuración, periodos, estadísticas, reglas, paquetes, cifrado, recordatorios, utilidades de seguridad, datos sintéticos. |
+| `packages/collect` | Recolectores de GitHub, GitLab y git local, y la unión de identidades. |
+| `packages/cli` | La orden `git-wrapped`, la canalización, el endurecimiento, los archivos de claves y el token de GitHub App. |
+| `packages/web` | El sitio: `views`, `auth`, `story`, `stats`, `charts`, `audio`, `ui`, `locales`. |
+| `auth/worker` | El servicio de inicio de sesión: `index.ts` (lógica), `server.ts` (servidor Node), `ratelimit.ts`. |
+| `deploy`, `Dockerfile`, `action.yml`, `.github/workflows` | Compose, Kubernetes, Helm, el script de sincronización, la Action y la integración continua. |
+
+## Elementos del modelo
+
+| Elemento del modelo | Tipo | Ubicación en el código |
+| --- | --- | --- |
+| Person | entidad | `packages/core/src/types.ts:12` |
+| Account | entidad | `packages/core/src/types.ts:5` |
+| ActivityEvent | entidad | `packages/core/src/types.ts:22` |
+| Period | entidad | `packages/core/src/types.ts:128` |
+| Wrapped | entidad | `packages/core/src/bundle.ts:47` |
+| Statistics | entidad | `packages/core/src/stats.ts:37` |
+| Archetype | entidad | `packages/core/src/rules.ts:60` |
+| Badge | entidad | `packages/core/src/rules.ts:59` |
+| RulePack | entidad | `packages/core/src/rules.ts:62` |
+| ImpactData | entidad | `packages/core/src/types.ts:76` |
+| Source | entidad | `packages/core/src/config.ts:21` |
+| PersonalKey | entidad | `packages/cli/src/auth.ts:12` |
+| Configuration | entidad | `packages/core/src/config.ts:109` |
+| SignInProvider | entidad | `packages/web/src/types.ts:4` |
+| Session | entidad | `packages/web/src/auth/session.ts:6` |
+| Reminder | entidad | `packages/core/src/reminders.ts:27` |
+| PersonFile | formato de archivo | `packages/web/src/types.ts:32` |
+| PublicConfig | formato de archivo | `packages/web/src/types.ts:16` |
+| SummaryRow | formato de archivo | `packages/cli/src/pipeline.ts:97` |
+
+## Casos de uso
+
+| Caso de uso | Entrada principal | Ficha |
+| --- | --- | --- |
+| UC-001 Iniciar sesión | `packages/web/src/App.tsx:32` | [signIn](./use-cases/signIn/README.md) |
+| UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
+| UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:16` | [viewJourney](./use-cases/viewJourney/README.md) |
+| UC-004 Actualizar mis datos | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
+| UC-005 Revisar al equipo | `packages/web/src/views/admin/Overview.tsx:12` | [reviewTeam](./use-cases/reviewTeam/README.md) |
+| UC-006 Elegir los datos y diseñar insignias | `packages/web/src/views/admin/DataTab.tsx:24` | [chooseData](./use-cases/chooseData/README.md) |
+| UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInTab.tsx:15` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
+| UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/ConfigOutput.tsx:11` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
+| UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncTab.tsx:10` | [syncSite](./use-cases/syncSite/README.md) |
+| UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:77` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
+| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:131` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
+| UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:89` | [sendReminders](./use-cases/sendReminders/README.md) |
+
+## Reglas de negocio
+
+Cada regla del [modelo de dominio](../domain/README.md#reglas-de-negocio) nombra la función que la aplica.

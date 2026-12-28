@@ -1,0 +1,27 @@
+---
+title: Sync the site
+summary: Start the publication workflow from the administration area, and set up reminders before the day the Wrapped is generated.
+order: 60
+---
+
+The **Sync** tab starts the workflow that rebuilds and publishes the site.
+
+<Screenshot src="asset:en/admin-sync.webp" alt="The sync tab in the demo, saying that nothing is published from the demo" caption="In the demo the tab explains that there is no repository to synchronise. On a real instance it shows the repository, the workflow and the date of the last generation, with the Sync now button." url="#/admin/sync" />
+
+## Sync now
+
+**Sync now** starts the workflow (`workflow_dispatch`) named by `workflow` in the repository named by `repository`, on its default branch, with your own GitHub account. The card shows both names and when the data was generated. When the workflow starts, "Synchronization started" offers **View runs** (the actions page of the repository).
+
+It needs write access to the repository. The first time, the button reads **Allow GitHub access to sync**: GitHub asks you to approve the permission and you return to the tab.
+
+| Case | What you see |
+|---|---|
+| Demo | "Not available in the demo": the demo has no repository to synchronise. |
+| Signed in with GitLab or with a personal link | "GitHub account needed": starting the workflow needs a GitHub sign-in. |
+| The site does not know its repository | "Repository not configured". The build takes the repository from the environment of GitHub Actions. |
+
+The workflow must accept `workflow_dispatch`, as in [Quick start](page:getting-started/quick-start).
+
+## Reminders
+
+Set `publish_on` in the configuration and run `git-wrapped reminders` in a scheduled workflow to be warned 30, 14, 7, 3, 2 and 1 days before that day. The command prints `left` (days until), `due` (the reminder that is due today, if any) and `none`. Use them in the workflow to open an issue or send a message. The reminders can be changed with `--remind`, for example `--remind 30d,2w,1w`. See [Command line](page:reference/command-line).

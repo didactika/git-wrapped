@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "reviewTeam" as reviewTeam {
+  state " " as Loading
+  state " " as Empty
+  state " " as List
+  state " " as Panel
+  state " " as End
+
+  [*] --> Loading
+  Loading --> Empty : No summary
+  Loading --> List : Summary loaded
+  List --> List : Filters change
+  List --> Panel : Selects a person or a month
+  Panel --> List : Closes the panel
+  List --> End : Changes tab
+  Empty --> End : Changes tab
+  End --> [*]
+}
+@enduml

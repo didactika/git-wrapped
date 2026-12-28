@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Person" as actor <<actor>>
+class "UpdateCard" as UpdateCard <<boundary>>
+class "LiveUpdater" as LiveUpdater <<control>>
+class "Session" as Session <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> UpdateCard : 1: updates
+UpdateCard --> LiveUpdater : 2: build
+LiveUpdater --> Session : 3: reads the token
+LiveUpdater --> Wrapped : 4: creates one per year
+@enduml

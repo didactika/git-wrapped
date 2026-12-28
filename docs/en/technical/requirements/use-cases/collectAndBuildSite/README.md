@@ -1,0 +1,90 @@
+---
+id: UC-010
+name: collectAndBuildSite
+title: Collect the data and build the site
+actor: Scheduler
+package: Publication
+requirement: RF-010
+entryPoints: "git-wrapped collect, git-wrapped build, git-wrapped demo, action.yml, deploy/sync.sh"
+includes: 
+extends: 
+status: reviewed
+origin: code
+sourceOfTruth: code
+---
+
+# UC-010 Collect the data and build the site
+
+| Overview | Requirements | Analysis | Design | Implementation | Tests |
+| --- | --- | --- | --- | --- | --- |
+| [Use cases](../../use-case-overview.svg) | **Requirements** | [Analysis](../../../analysis/use-cases/collectAndBuildSite/README.md) | [Design](../../../design/use-cases/collectAndBuildSite/README.md) | [Implementation](../../../implementation/use-cases/collectAndBuildSite/README.md) | [Tests](../../../implementation/use-cases/collectAndBuildSite/README.md#tests) |
+
+## Use-case information
+
+| Field | Value |
+| --- | --- |
+| Actor | Scheduler |
+| Package | Publication |
+| Goal | Read the sources, compute the Wrapped of each person and write the static site, ready to publish. |
+| Type | Primary, essential |
+| Level | User goal |
+| Requirement | RF-010 |
+| Domain entities | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ImpactData |
+
+## Context
+
+The site is static, so everything a visitor sees is computed ahead, in an environment that holds the credentials: a GitHub Action, a container that repeats on a schedule, a CronJob or a command line.
+
+## Preconditions
+
+- A valid `config/wrapped.yml` and a read-only credential for each source (token or GitHub App), or a local repository.
+
+## Postconditions
+
+- Success: The output folder holds the site, the data and the headers, and no secret.
+- Failure: The build stops with a message that names the problem, without the value of any secret, and nothing is published; the previous site stays.
+
+## Main flow
+
+| Step | Actor | System |
+| --- | --- | --- |
+| 1 | Starts the build. | Reads the configuration (at most 1 MiB), validates it with the schema, and loads the rules file and the impact file from inside the working folder. |
+| 2 | — | Collects the events of each source: GitHub organizations with a token or the installation token of a GitHub App, GitLab groups with a token, or a local repository, applying visibility, archived, forks, include and exclude. |
+| 3 | — | Joins the accounts into people, drops the excluded ones, adds the fictional person if `demo_user` is set and attaches the impact data. |
+| 4 | — | For each person and period computes the statistics, the archetype and the badges, and writes the files of the person (see [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) when encryption is on). |
+| 5 | — | Writes `data/config.json`, `data/index.json` and `data/summary.json`, copies the web application, applies the content security policy and writes `_headers`. |
+| 6 | — | Searches the output for the values of secrets and, if there are none, ends; the scheduler publishes the folder. |
+
+## Alternative flows
+
+| ID | Starts at step | Condition | Behaviour | Ends |
+| --- | --- | --- | --- | --- |
+| A1 | 1 | The configuration or the rules or impact file is not valid, too big or outside the allowed folders. | Stops with the name of the field or the file. | End |
+| A2 | 2 | The token variable is empty and there are no GitHub App credentials. | Stops saying which variable is missing. | End |
+| A3 | 2 | GitLab authors cannot be matched to a member. | Lists them in the log with masked emails and goes on. | Step 3 |
+| A4 | 4 | A person has no commits, pull requests or reviews. | Gets no file. | Step 5 |
+| A5 | 3 | Two people have the same identifier or an identifier is not safe. | Stops naming the identifier. | End |
+| A6 | 6 | A secret value is found in the output, or the keys file or the cache lie inside the site. | Stops without repeating the value; nothing is published. | End |
+| A7 | Any | The scheduled synchronisation fails. | Keeps the previous site and tries again after the retry interval. | Step 1 |
+
+## Business rules
+
+| ID | Rule |
+| --- | --- |
+| RN-001 | A person is recognised by their user name on each platform, never by email. Accounts of one person on several platforms or instances are joined through the `people` list. |
+| RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
+| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. |
+| RN-007 | Commit messages are never published as text and email addresses are never published. |
+| RN-008 | With `visibility: public` only public repositories are read. |
+| RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
+| RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. |
+
+## Specification
+
+Behaviour source of truth: [specification.puml](./specification.puml)
+
+![Specification](./specification.svg)
+
+## Wireframes
+
+![Wireframes](./wireframes.svg)

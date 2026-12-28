@@ -1,0 +1,18 @@
+@startsalt
+{
+  Sign-in providers
+  Redirect address to register with each provider
+  https://wrapped.example.org/
+  --
+  {+
+    GitHub | [X] Show | [ Up ] | [ Down ] | [ Remove ]
+    "Button text" | "Sign-in service address" | "Client ID"
+    [ Check connection ]
+  }
+  [ Add a GitLab ]
+  --
+  How the login looks
+  [ Continue with GitHub ]
+  Changes for config/wrapped.yml
+}
+@endsalt

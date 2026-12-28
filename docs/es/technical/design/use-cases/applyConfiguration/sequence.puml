@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "ConfigOutput" as o
+participant "configpr" as c
+participant "GitHub API" as g
+
+a -> o : Abrir una solicitud de cambios
+o -> c : openConfigPr(token, repository, path, patch)
+c -> g : GET repositorio, rama, archivo
+alt todas las lecturas funcionan
+c -> c : mergeConfig(current, patch)
+c -> g : POST rama, PUT archivo, POST solicitud
+g --> c : html_url
+c --> o : ok, url
+o --> a : Solicitud de cambios abierta
+else 401, 403, 404, 422 o red
+c --> o : motivo
+o --> a : mensaje y YAML aún disponible
+end
+@enduml

@@ -1,0 +1,12 @@
+@startsalt
+{
+  $ git-wrapped reminders --config config/wrapped.yml
+  --
+  {+
+    left=7
+    due=7d
+    none=false
+    publish_on=12-01
+  }
+}
+@endsalt

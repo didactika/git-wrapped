@@ -1,0 +1,23 @@
+---
+title: Configurar el inicio de sesión
+summary: Decida qué botones de acceso muestra la pantalla de inicio de sesión, renómbrelos y ordénelos, añada un GitLab, compruebe conexiones y lea la dirección de redirección que debe registrar.
+order: 40
+---
+
+La pestaña **Inicio de sesión** edita la sección `auth` de la configuración.
+
+<Screenshot src="asset:es/admin-signin.webp" alt="La pestaña de inicio de sesión con la dirección de redirección, un proveedor de GitHub con sus campos, una vista previa de los botones de acceso y el YAML" caption="Los proveedores, la vista previa de la pantalla de acceso y el YAML." url="#/admin/signin" />
+
+1. Copie la **dirección de redirección que debe registrar en cada proveedor**. Use exactamente esta dirección como URL de redirección (callback) de la aplicación que cree en el proveedor (véase [Credenciales](page:guides/developers/credentials)).
+2. Para cada proveedor puede:
+   - activarlo o desactivarlo con **Mostrar**. Un proveedor oculto sigue configurado, pero ni se ofrece ni se publica;
+   - subirlo o bajarlo;
+   - quitarlo;
+   - escribir el **Texto del botón**, opcional, para sustituir el predeterminado;
+   - rellenar su **Identificador de cliente** y, en GitHub, la **Dirección del servicio de acceso** (véase [Servicio de inicio de sesión](page:reference/sign-in-service)), o en GitLab su **servidor**.
+3. Seleccione **Añadir un GitLab** para añadir una instancia propia, o añada GitHub si falta.
+4. **Comprobar conexión** verifica que una dirección responde. No inicia sesión.
+5. **Así se verá el acceso** muestra los botones exactamente como los verán las personas. Solo aparecen los proveedores activados y completos. Si no hay ninguno, la pantalla de acceso indica a la administración que añada uno.
+6. Aplique el YAML de la última tarjeta (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).
+
+Los campos incompletos muestran «Este campo es obligatorio» e impiden aplicar el YAML hasta que se corrijan. Las propias personas administradoras se establecen con `admins` en la configuración (véase [Roles y demostración](page:concepts/roles-and-demo)).

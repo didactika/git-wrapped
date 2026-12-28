@@ -1,0 +1,11 @@
+@startsalt
+{
+  $ git-wrapped build --config config/wrapped.yml --out dist
+  --
+  {+
+    token of GitHub App obtained
+    github my-organization: 38 repositories
+    sitio escrito en dist: 9 personas
+  }
+}
+@endsalt

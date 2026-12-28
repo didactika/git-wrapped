@@ -1,0 +1,40 @@
+---
+title: Published files
+summary: The files a build writes, what each holds, which are public and which must never be published.
+order: 70
+---
+
+## The site
+
+| File | What it holds |
+|---|---|
+| `index.html` and the compiled application | The static site, with its content security policy in a `<meta>` tag |
+| `_headers` | The HTTP headers a `<meta>` tag cannot express, for hosts that apply the file |
+| `CNAME` | Only when `domain` is set (custom domain on GitHub Pages) |
+| `.nojekyll` | Tells GitHub Pages not to process the folder |
+
+## `data/`
+
+| File | When | What it holds |
+|---|---|---|
+| `data/config.json` | Always | Title, edition, languages, time zone, period, publication day, whether it is encrypted or a demo, when it was generated, how many people it has, the sign-in providers, the administrators, and the repository and workflow that the Sync tab starts. No secret. |
+| `data/people/<id>.json` | Public instances | The Wrapped of one person for every period: a `PersonFile` with `v`, `id`, `name`, `login`, `current` (the key of the current period) and `bundles`. |
+| `data/people/<file>.enc` | Encrypted instances | The same content, encrypted. The name does not reveal who it belongs to. |
+| `data/index.json` | Public instances | For each person: id, name, accounts, commits and years. The site uses it only to find the file of the signed-in account. |
+| `data/summary.json` | Public instances | For each person: status, first and last activity, pull requests, reviews and, by project and month, commits and lines. It feeds the administration Overview. |
+
+An encrypted instance publishes neither `index.json` nor `summary.json`.
+
+## Files that are never published
+
+| File | Holds |
+|---|---|
+| `keys.json` (`--keys-out`) | The master secret and the personal links |
+| `worker-accounts.json` (next to it) | The accounts and keys of the sign-in service |
+| The cache (`--cache`) | The collected data |
+
+The build stops if one of them lies inside the output folder, and searches the finished site for the values of secrets before it ends.
+
+## What a Wrapped file contains
+
+For each period: the person, the generation date, the period, the time zone, the statistics, the archetype and badges, the list of screens that exist, the commits of each year and the sources. Commit messages are not published as text: only the most frequent words and the title of the biggest commit appear. Email addresses are never published.

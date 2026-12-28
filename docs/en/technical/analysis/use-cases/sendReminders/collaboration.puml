@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Scheduler" as actor <<actor>>
+class "BuildCommand" as BuildCommand <<boundary>>
+class "ReminderChecker" as ReminderChecker <<control>>
+class "Reminder" as Reminder <<entity>>
+class "Configuration" as Configuration <<entity>>
+
+actor --> BuildCommand : 1: runs each day
+BuildCommand --> ReminderChecker : 2: check
+ReminderChecker --> Configuration : 3: reads publish_on
+ReminderChecker --> Reminder : 4: compares days with offsets
+@enduml

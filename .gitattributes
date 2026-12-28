@@ -3,3 +3,5 @@
 *.png binary
 *.webp binary
 *.woff2 binary
+/docs export-ignore
+/rup.config.json export-ignore
