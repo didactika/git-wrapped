@@ -1,169 +1,172 @@
-# Worker de inicio de sesión
+# Sign-in Worker
 
-Este servicio permite que una persona inicie sesión con GitHub o GitLab en un sitio de git-wrapped. Hace dos tareas y no guarda nada:
+This service lets a person sign in with GitHub or GitLab to a git-wrapped site. It does two jobs and stores nothing:
 
-| Ruta | Para qué sirve |
+| Route | What it is for |
 |---|---|
-| `POST /github/token` | Intercambia el código de OAuth de GitHub por un token. GitHub exige el secreto de la aplicación, que no puede estar en el navegador. |
-| `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. Con GitHub solo acepta tokens emitidos a la GitHub App configurada (se comprueban con su client ID y su secreto) y rechaza los demás con `401`. |
-| `POST /oauth/token` | Canjea el código de Gitea, Forgejo y Codeberg (PKCE, solo en los servidores de `GITEA_HOSTS`) o de Bitbucket Cloud (`BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET`). Para entregar claves de Azure DevOps, `/key` exige `AZURE_CLIENT_ID` y `AZURE_TENANTS` (GUID) e identifica a la persona por `tid` y `oid`; las de GitLab y Gitea exigen escribir el servidor como `host=client_id`. |
-| `POST /github/revoke` | Revoca un token de la GitHub App al cerrar la sesión. Solo revoca los emitidos a ella. |
-| `GET /health` | Devuelve `{"ok":true}`. |
+| `POST /github/token` | Exchanges the GitHub OAuth code for a token. GitHub demands the application's secret, which cannot live in the browser. |
+| `POST /key` | On an encrypted instance, hands each person their file and personal key after checking who they are. With GitHub it only accepts tokens issued to the configured GitHub App (checked with its client ID and secret) and rejects the rest with `401`. |
+| `POST /oauth/token` | Exchanges the code of Gitea, Forgejo and Codeberg (PKCE, only on the servers in `GITEA_HOSTS`) or of Bitbucket Cloud (`BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET`). To hand out Azure DevOps keys, `/key` demands `AZURE_CLIENT_ID` and `AZURE_TENANTS` (GUIDs) and identifies the person by `tid` and `oid`; GitLab and Gitea keys demand the server written as `host=client_id`. |
+| `POST /github/revoke` | Revokes a GitHub App token when signing out. It only revokes those issued to it. |
+| `GET /health` | Returns `{"ok":true}`. |
 
-GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
+GitLab does not need this Worker to sign in: it uses PKCE, without a secret.
 
-La misma lógica se ejecuta de dos maneras: como Worker de Cloudflare (esta guía) o como contenedor Docker pequeño, sin shell, con usuario sin privilegios y comprobación de salud (véase el último apartado y la guía de despliegue: <https://github.com/didactika/git-wrapped/blob/main/docs/es/guides/developers/self-hosted-deployment.md>).
+The same logic runs in two ways: as a Cloudflare Worker (this guide) or as a small Docker container, without a shell, with an unprivileged user and a health check (see the last section and the deployment guide: <https://github.com/didactika/git-wrapped/blob/main/docs/en/guides/developers/self-hosted-deployment.md>).
 
-Todas las respuestas son JSON. Los errores tienen la forma `{"error": "..."}`. El servicio solo responde a los orígenes de `ALLOWED_ORIGINS`, limita las peticiones POST por dirección (`RATE_LIMIT_PER_MINUTE`, 30 por defecto; `429` con `Retry-After`), añade cabeceras de seguridad, no registra tokens y no usa ningún almacenamiento. El sitio usa PKCE con GitHub y `POST /github/token` reenvía el `code_verifier`.
+All answers are JSON. Errors have the form `{"error": "..."}`. The service only answers the origins in `ALLOWED_ORIGINS`, limits POST requests per address (`RATE_LIMIT_PER_MINUTE`, 30 by default; `429` with `Retry-After`), adds security headers, logs no tokens and uses no storage. The site uses PKCE with GitHub and `POST /github/token` forwards the `code_verifier`.
 
-## Qué necesita
+## What you need
 
-- Docker. No se instala nada más en el equipo: Node y Wrangler se ejecutan dentro de un contenedor.
-- Una cuenta gratuita de Cloudflare.
-- Permiso para crear una GitHub App en la organización y, si hay GitLab, una aplicación OAuth en la instancia.
+- Docker. Nothing else is installed on the machine: Node and Wrangler run inside a container.
+- A free Cloudflare account.
+- Permission to create a GitHub App in the organization and, with GitLab, an OAuth application on the instance.
 
-Los comandos de esta guía se ejecutan en la carpeta `auth/worker` del repositorio. En PowerShell, `${PWD}` es la carpeta actual; en Bash, use `"$PWD"`.
+The commands of this guide run in the `auth/worker` folder of the repository. In PowerShell, `${PWD}` is the current folder; in Bash, use `"$PWD"`.
 
-## 1. Crear la GitHub App
+## 1. Create the GitHub App
 
-Una sola GitHub App sirve para iniciar sesión y para que la sincronización lea la organización sin tokens personales. Los pasos, los permisos mínimos (solo lectura de Contents, Pull requests e Issues) y la rotación están en la guía de credenciales: <https://github.com/didactika/git-wrapped/blob/main/docs/es/guides/developers/credentials.md>.
+A single GitHub App serves both to sign in and to let the synchronisation read the organization without personal tokens. The steps, the minimum permissions (read-only Contents, Pull requests and Issues) and the rotation are in the credentials guide: <https://github.com/didactika/git-wrapped/blob/main/docs/en/guides/developers/credentials.md>.
 
-Para este servicio necesita dos valores de la App:
+This service needs two values of the App:
 
-- El **Client ID** (variable pública `GITHUB_CLIENT_ID`).
-- Un **client secret** (secreto `GITHUB_CLIENT_SECRET`, se guarda en el paso 6).
+- The **Client ID** (public variable `GITHUB_CLIENT_ID`).
+- A **client secret** (secret `GITHUB_CLIENT_SECRET`, stored in step 6).
 
-La **Callback URL** de la App debe ser la dirección del sitio con barra final, por ejemplo `https://wrapped.example.org/`.
+The **Callback URL** of the App must be the address of the site with a trailing slash, for example `https://wrapped.example.org/`.
 
-## 2. Crear la aplicación de GitLab (opcional)
+## 2. Create the GitLab application (optional)
 
-Repita estos pasos en cada instancia de GitLab.
+Repeat these steps on each GitLab instance.
 
-1. Abra GitLab, **Preferences**, **Applications**, **Add new application** (también puede crearla en un grupo o, como administrador, en toda la instancia).
-2. **Name**: por ejemplo `Wrapped`.
-3. **Redirect URI**: la dirección del sitio, `https://wrapped.example.org/`.
-4. Desactive **Confidential**. La aplicación usa PKCE y no tiene secreto.
-5. En **Scopes**, marque solo `read_user`.
-6. Pulse **Save application** y copie el **Application ID**. No necesita el secreto.
+1. Open GitLab, **Preferences**, **Applications**, **Add new application** (you can also create it in a group or, as an administrator, for the whole instance).
+2. **Name**: for example `Wrapped`.
+3. **Redirect URI**: the address of the site, `https://wrapped.example.org/`.
+4. Clear **Confidential**. The application uses PKCE and has no secret.
+5. In **Scopes**, select only `read_user`.
+6. Select **Save application** and copy the **Application ID**. The secret is not needed.
 
-## 3. Crear el token de Cloudflare
+## 3. Create the Cloudflare token
 
-1. Inicie sesión en <https://dash.cloudflare.com>.
-2. Abra **My Profile**, **API Tokens**, **Create Token**.
-3. En la plantilla **Edit Cloudflare Workers**, pulse **Use template**.
-4. En **Account Resources** elija su cuenta y en **Zone Resources** elija **All zones** (o la zona de su dominio, si va a usar uno propio).
-5. Pulse **Continue to summary**, **Create Token** y copie el token: no se vuelve a mostrar.
-6. La primera vez, abra **Workers & Pages** en el panel y elija un nombre de subdominio `workers.dev` si Cloudflare se lo pide.
+1. Sign in to <https://dash.cloudflare.com>.
+2. Open **My Profile**, **API Tokens**, **Create Token**.
+3. In the **Edit Cloudflare Workers** template, select **Use template**.
+4. In **Account Resources** choose your account and in **Zone Resources** choose **All zones** (or the zone of your domain, if you are going to use one).
+5. Select **Continue to summary**, **Create Token** and copy the token: it is not shown again.
+6. The first time, open **Workers & Pages** in the dashboard and choose a `workers.dev` subdomain name if Cloudflare asks for one.
 
-Guarde el token en su gestor de contraseñas. No lo escriba en ningún archivo del repositorio.
+Keep the token in your password manager. Do not write it in any file of the repository.
 
-## 4. Ajustar `wrangler.toml`
+## 4. Adjust `wrangler.toml`
 
-Edite la sección `[vars]`:
+Edit the `[vars]` section:
 
-| Variable | Valor |
+| Variable | Value |
 |---|---|
-| `ALLOWED_ORIGINS` | Dirección del sitio sin barra final. Varias, separadas por comas (por ejemplo la del sitio y la de pruebas). |
-| `GITHUB_CLIENT_ID` | El Client ID del paso 1. |
-| `GITLAB_HOSTS` | Instancias de GitLab permitidas, separadas por comas, como `host=client_id`, por ejemplo `gitlab.example.com=abc123`. Solo hace falta en instancias cifradas. Sin el identificador de cliente no se entregan claves. |
+| `ALLOWED_ORIGINS` | Address of the site without a trailing slash. Several, separated by commas (for example the site and the test one). |
+| `GITHUB_CLIENT_ID` | The Client ID of step 1. |
+| `GITLAB_HOSTS` | Allowed GitLab instances, separated by commas, as `host=client_id`, for example `gitlab.example.com=abc123`. Only needed on encrypted instances. Without the client identifier no keys are handed out. |
 
-## 5. Desplegar
+## 5. Deploy
 
-Con PowerShell:
+With PowerShell:
 
 ```powershell
-$env:CLOUDFLARE_API_TOKEN = '<token del paso 3>'
+$env:CLOUDFLARE_API_TOKEN = '<token of step 3>'
 docker run --rm -it -v "${PWD}:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
 ```
 
-Con Bash:
+With Bash:
 
 ```sh
-export CLOUDFLARE_API_TOKEN='<token del paso 3>'
+export CLOUDFLARE_API_TOKEN='<token of step 3>'
 docker run --rm -it -v "$PWD:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
 ```
 
-Si su token da acceso a varias cuentas de Cloudflare, añada `-e CLOUDFLARE_ACCOUNT_ID=<id de la cuenta>`.
+If your token gives access to several Cloudflare accounts, add `-e CLOUDFLARE_ACCOUNT_ID=<account id>`.
 
-El resultado indica la dirección del Worker, por ejemplo `https://wrapped-auth.example.workers.dev`. Es el valor de `proxy` y de `key_proxy` en la configuración.
+The output shows the address of the Worker, for example `https://wrapped-auth.example.workers.dev`. It is the value of `proxy` and of `key_proxy` in the configuration.
 
-## 6. Guardar los secretos
+## 6. Store the secrets
 
-El secreto de GitHub (se pide por teclado, no queda en el historial del terminal):
+The GitHub secret (asked on the keyboard, it does not stay in the history of the terminal):
 
 ```powershell
 docker run --rm -it -v "${PWD}:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
-Solo en instancias cifradas: las cuentas con sus claves. El archivo `worker-accounts.json` lo escribe `git-wrapped build` junto al archivo de `--keys-out` (por ejemplo `.wrapped/worker-accounts.json`). Móntelo en el contenedor y páselo por entrada estándar:
+On encrypted instances only: the accounts with their keys. `git-wrapped build` writes the `worker-accounts.json` file next to the `--keys-out` one (for example `.wrapped/worker-accounts.json`). Mount it in the container and pass it on standard input:
 
 ```powershell
-docker run --rm -v "${PWD}:/w" -v "<carpeta de keys-out>:/keys:ro" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm sh -c "npx wrangler secret put ACCOUNTS < /keys/worker-accounts.json"
+docker run --rm -v "${PWD}:/w" -v "<keys-out folder>:/keys:ro" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm sh -c "npx wrangler secret put ACCOUNTS < /keys/worker-accounts.json"
 ```
 
-Repita este último comando cada vez que se genere de nuevo el sitio con una clave maestra distinta o con personas nuevas. Con una `WRAPPED_MASTER_KEY` fija, las claves no cambian. Nunca publique `worker-accounts.json` ni `keys.json`.
+Repeat this last command every time the site is generated again with a different master key or with new people. With a fixed `WRAPPED_MASTER_KEY`, the keys do not change. Never publish `worker-accounts.json` or `keys.json`.
 
-## 7. Configurar la instancia
+## 7. Configure the instance
 
-En `config/wrapped.yml`:
+In `config/wrapped.yml`:
 
 ```yaml
 auth:
   providers:
     - { type: github, client_id: Iv23xxxx, proxy: https://wrapped-auth.example.workers.dev }
     - { type: gitlab, host: gitlab.example.com, client_id: abc }
-  key_proxy: https://wrapped-auth.example.workers.dev   # solo en instancias cifradas
-admins: [login-de-github, login-de-gitlab]
+  key_proxy: https://wrapped-auth.example.workers.dev   # encrypted instances only
+admins: [github-login, gitlab-login]
 ```
 
-Todo lo que contiene este bloque es público. Los secretos solo existen en Cloudflare.
+Everything in this block is public. The secrets only exist in Cloudflare.
 
-## 8. Comprobar el funcionamiento
+## 8. Check that it works
 
-Sustituya las direcciones por las suyas.
+Replace the addresses with yours.
 
 ```sh
-# Estado
+# Status
 curl https://wrapped-auth.example.workers.dev/health
 # {"ok":true}
 
-# Un origen no permitido se rechaza
-curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https://otro.example" -H "Content-Type: application/json" -d "{\"provider\":\"github\"}"
+# An origin that is not allowed is rejected
+curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https://other.example" -H "Content-Type: application/json" -d "{\"provider\":\"github\"}"
 # HTTP/2 403   {"error":"origin_not_allowed"}
 
-# Petición previa de un origen permitido
+# Preflight request of an allowed origin
 curl -i -X OPTIONS https://wrapped-auth.example.workers.dev/key -H "Origin: https://wrapped.example.org"
 # HTTP/2 204   access-control-allow-origin: https://wrapped.example.org
 
-# Clave de una persona. El token debe haberlo emitido su GitHub App (el que obtiene el sitio al iniciar sesión, `ghu_...`); un token personal o de otra aplicación recibe 401 invalid_token
+# Key of a person. Your GitHub App must have issued the token (the one the site gets on sign-in, `ghu_...`); a personal token or one of another application gets 401 invalid_token
 curl -i -X POST https://wrapped-auth.example.workers.dev/key -H "Origin: https://wrapped.example.org" -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"provider\":\"github\"}"
-# 200 {"file":"...","key":"...","admin":false}   |   404 {"error":"not_found"} si la cuenta no está en ACCOUNTS   |   401 {"error":"invalid_token"} si el token no es de la App
+# 200 {"file":"...","key":"...","admin":false}   |   404 {"error":"not_found"} if the account is not in ACCOUNTS   |   401 {"error":"invalid_token"} if the token is not of the App
 ```
 
-Códigos de error: `400` petición no válida o instancia no permitida; `429` demasiadas peticiones; `401` falta el token o el proveedor lo rechaza; `403` origen no permitido; `404` la cuenta no tiene Wrapped; `501` falta un secreto; `502` el proveedor no responde.
+Error codes: `400` invalid request or instance not allowed; `429` too many requests; `401` the token is missing or the provider rejects it; `403` origin not allowed; `404` the account has no Wrapped; `501` a secret is missing; `502` the provider does not answer.
 
-## Qué comprueba el Worker
+## What the Worker checks
 
-- Solo atiende a los orígenes de `ALLOWED_ORIGINS`, y la `redirect_uri` de GitHub debe pertenecer a uno de ellos.
-- En `/key`, el token se verifica con la API del proveedor (`https://api.github.com/user` o `https://<instancia>/api/v4/user`) y solo se aceptan las instancias de `GITLAB_HOSTS`. En GitLab, además, `https://<instancia>/oauth/token/info` debe indicar que el token se emitió a la aplicación configurada; un token personal se rechaza. La respuesta contiene únicamente la entrada de esa cuenta.
-- El token identifica a su dueño y solo da acceso a la clave de esa persona. Debe haberse emitido a la aplicación configurada.
-- En GitHub, GitLab, Gitea, Forgejo y Codeberg, además del nombre de usuario debe coincidir el identificador numérico (`id`) de la cuenta: un nombre que ha pasado a otra persona no entrega nada.
-- No se guardan tokens ni se escriben en registros.
+- It only serves the origins in `ALLOWED_ORIGINS`, and the GitHub `redirect_uri` must belong to one of them.
+- In `/key`, the token is verified with the provider's API (`https://api.github.com/user` or `https://<instance>/api/v4/user`) and only the instances in `GITLAB_HOSTS` are accepted. On GitLab, `https://<instance>/oauth/token/info` must also say that the token was issued to the configured application; a personal token is rejected. The answer holds only the entry of that account.
+- The token identifies its owner and only gives access to the key of that person. It must have been issued to the configured application.
+- On GitHub, GitLab, Gitea, Forgejo and Codeberg, the numeric identifier (`id`) of the account must match as well as the username: a name that has passed to another person hands out nothing.
+- No tokens are stored or written to logs.
 
-## Ejecutarlo como contenedor
+## Run it as a container
 
-El mismo servicio se ejecuta en cualquier sitio con Docker:
+The same service runs anywhere with Docker:
 
 ```sh
 docker build -t git-wrapped-auth .
-docker run -d --name wrapped-auth -p 8080:8080 --read-only --cap-drop ALL --security-opt no-new-privileges \n  -e ALLOWED_ORIGINS=https://wrapped.example.org -e GITHUB_CLIENT_ID=Iv23xxxx \n  -e GITHUB_CLIENT_SECRET_FILE=/run/secrets/gh -e ACCOUNTS_FILE=/run/secrets/accounts \n  -v /ruta/secretos/gh:/run/secrets/gh:ro -v /ruta/secretos/accounts.json:/run/secrets/accounts:ro git-wrapped-auth
+docker run -d --name wrapped-auth -p 8080:8080 --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e ALLOWED_ORIGINS=https://wrapped.example.org -e GITHUB_CLIENT_ID=Iv23xxxx \
+  -e GITHUB_CLIENT_SECRET_FILE=/run/secrets/gh -e ACCOUNTS_FILE=/run/secrets/accounts \
+  -v /path/to/secrets/gh:/run/secrets/gh:ro -v /path/to/secrets/accounts.json:/run/secrets/accounts:ro git-wrapped-auth
 ```
 
-Las variables son las de `wrangler.toml` más `GITHUB_CLIENT_SECRET` y `ACCOUNTS` (o sus variantes `_FILE`), `TRUSTED_PROXIES` (cuántos proxies delante añaden su dirección a `X-Forwarded-For`), `PORT` y `HOST`. Deje un proxy con TLS delante. Para Docker Compose, Kubernetes y Helm, véase la guía de despliegue.
+The variables are those of `wrangler.toml` plus `GITHUB_CLIENT_SECRET` and `ACCOUNTS` (or their `_FILE` variants), `TRUSTED_PROXIES` (how many proxies in front add their address to `X-Forwarded-For`), `PORT` and `HOST`. Put a TLS proxy in front. For Docker Compose, Kubernetes and Helm, see the deployment guide.
 
-## Desarrollo
+## Development
 
-Las pruebas usan `fetch` simulado y se ejecutan con el resto del repositorio:
+The tests use a mocked `fetch` and run with the rest of the repository:
 
 ```sh
 docker run --rm -v "$PWD:/w" -v gw-node-modules:/w/node_modules -w /w node:22-bookworm sh scripts/ci.sh

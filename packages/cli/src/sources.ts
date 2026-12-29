@@ -1,55 +1,55 @@
 import { PLATFORM_LIST, isPlatformId, type LineSupport, type PlatformInfo } from '@git-wrapped/core';
 
-const LINES: Record<LineSupport, string> = { exact: 'exactas', estimated: 'estimadas', files: 'solo archivos', none: 'no' };
-const yn = (b: boolean): string => (b ? 'sí' : 'no');
+const LINES: Record<LineSupport, string> = { exact: 'exact', estimated: 'estimated', files: 'files only', none: 'no' };
+const yn = (b: boolean): string => (b ? 'yes' : 'no');
 
-/** Texto del catálogo de plataformas: nombre, tipo, campos, variable del token, permisos y qué métricas aporta cada una. */
-export function formatCatalog(list: PlatformInfo[] = PLATFORM_LIST, lang: 'es' | 'en' = 'es'): string {
+/** Text of the platform catalogue: name, type, fields, token variable, permissions and which metrics each one gives. */
+export function formatCatalog(list: PlatformInfo[] = PLATFORM_LIST, lang: 'es' | 'en' = 'en'): string {
   const out: string[] = [];
   for (const p of list) {
     const c = p.capabilities;
     out.push(`${p.id}  (${p.name})`);
     out.push(`  ${p.help[lang]}`);
     const fields = p.fields.map((f) => `${f.name}${f.required ? '*' : ''}`).join(', ');
-    out.push(`  campos: ${fields}`);
-    if (p.tokenEnv) out.push(`  token: variable ${p.tokenEnv}${p.userEnv ? ` (y ${p.userEnv} con el usuario)` : ''}`);
-    if (p.defaultHost) out.push(`  servidor por defecto: ${p.defaultHost}`);
-    out.push(`  permisos mínimos: ${p.permissions.join('; ')}`);
-    out.push(`  datos: commits ${yn(c.commits)}, líneas ${LINES[c.lines]}, lenguajes ${c.languages === 'none' ? 'no' : c.languages === 'exact' ? 'exactos' : 'estimados'}, PR ${yn(c.pulls)}, revisiones ${yn(c.reviews)}, incidencias ${yn(c.issues)}, pipelines ${yn(c.pipelines)}`);
-    out.push(`  inicio de sesión: ${p.oauth ? (p.oauth.flow === 'pkce' ? 'sí (PKCE)' : 'sí (con el servicio de autenticación)') : 'no'}`);
+    out.push(`  fields: ${fields}`);
+    if (p.tokenEnv) out.push(`  token: variable ${p.tokenEnv}${p.userEnv ? ` (and ${p.userEnv} with the user)` : ''}`);
+    if (p.defaultHost) out.push(`  default server: ${p.defaultHost}`);
+    out.push(`  minimum permissions: ${p.permissions.join('; ')}`);
+    out.push(`  data: commits ${yn(c.commits)}, lines ${LINES[c.lines]}, languages ${c.languages === 'none' ? 'no' : c.languages === 'exact' ? 'exact' : 'estimated'}, PR ${yn(c.pulls)}, reviews ${yn(c.reviews)}, issues ${yn(c.issues)}, pipelines ${yn(c.pipelines)}`);
+    out.push(`  sign-in: ${p.oauth ? (p.oauth.flow === 'pkce' ? 'yes (PKCE)' : 'yes (with the sign-in service)') : 'no'}`);
     out.push('');
   }
-  out.push('* campo obligatorio. Los tokens se leen siempre de variables de entorno, nunca de la configuración.');
+  out.push('* required field. Tokens are always read from environment variables, never from the configuration.');
   return out.join('\n');
 }
 
-/** Fuente de ejemplo de una plataforma, indentada como elemento de `sources:`. */
+/** Example source of a platform, indented as an item of `sources:`. */
 export function sourceExample(id: string): string | null {
   if (!isPlatformId(id)) return null;
   const lines = PLATFORM_LIST.find((p) => p.id === id)?.example.split('\n') ?? [];
   return lines.map((l, i) => (i === 0 ? `  - ${l}` : `    ${l}`)).join('\n');
 }
 
-/** Archivo de configuración de ejemplo con una fuente de la plataforma elegida. */
+/** Example configuration file with a source of the chosen platform. */
 export function exampleConfig(platform = 'github'): string {
   const src = sourceExample(platform);
-  if (!src) throw new Error(`Plataforma desconocida: «${platform}». Usa una de: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
-  return `# Configuración de git-wrapped. Documentación: https://docs.didactika.org
-title: Mi equipo
-# Módulos que añaden datos, pantallas o reglas propias (rutas de este repositorio).
+  if (!src) throw new Error(`Unknown platform: “${platform}”. Use one of:  ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
+  return `# git-wrapped configuration. Documentation: https://docs.didactika.org
+title: My team
+# Modules that add data, screens or rules of their own (paths of this repository).
 # modules: [./modules/mine]
-languages: [es, en]
+languages: [en, es]
 timezone: Europe/Madrid
 period:
   mode: calendar-year        # calendar-year | rolling-12-months | half-year | quarter | three-years | custom
-  # mode: custom, start: "09-01", months: 12   (desde un día y mes elegidos)
-publish_on: "12-01"          # día en que se genera el Wrapped (MM-DD)
-visibility: public           # public: solo repositorios públicos. all: todo lo que el token pueda leer
-# Con «visibility: all» y sin «encrypt: true» hay que confirmar que el sitio publique datos privados legibles:
+  # mode: custom, start: "09-01", months: 12   (from a chosen day and month)
+publish_on: "12-01"          # day the Wrapped is generated (MM-DD)
+visibility: public           # public: public repositories only. all: everything the token can read
+# With "visibility: all" and without "encrypt: true" you must confirm that the site publishes readable private data:
 # publish_private_data_unencrypted: true
 people_mode: all-contributors
 history: all
-# Plataformas admitidas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}. Consulta: git-wrapped sources list
+# Supported platforms: ${PLATFORM_LIST.map((p) => p.id).join(', ')}. See: git-wrapped sources list
 sources:
 ${src}
 people: []

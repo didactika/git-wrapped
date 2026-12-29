@@ -36,7 +36,7 @@ describe('nothing after the moment of the build', () => {
     const pf = read(out, 'people/ana.json');
     expect(Object.keys(pf.bundles)).toEqual(['2026']);
     expect(pf.bundles['2026'].stats['volume.commits']).toBe(1);
-    expect(log.join('\n')).toMatch(/2 registros con fecha posterior/);
+    expect(log.join('\n')).toMatch(/2 records dated after this build/);
   });
 
   it('the demonstration site of early January shows the year that has just ended', async () => {

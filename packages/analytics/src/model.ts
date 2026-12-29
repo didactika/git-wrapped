@@ -17,7 +17,6 @@ const int = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
 const optionalInt = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? int(v) : null);
 const time = (v: string | null | undefined): Date | null => {
   const t = v ? Date.parse(v) : NaN;
-  // Fuera de este intervalo no lo admiten todos los motores.
   return Number.isFinite(t) && t >= 0 && t < 253402300800000 ? new Date(t) : null;
 };
 const id = (v: unknown) => text(v, MAX_LENGTH.id);
@@ -25,9 +24,9 @@ const name = (v: unknown) => text(v, MAX_LENGTH.name);
 const short = (v: unknown) => text(v, MAX_LENGTH.short);
 
 /**
- * Convierte las personas ya unidas (las mismas que publica el sitio) en el modelo neutro. Es determinista: con los mismos datos salen
- * las mismas filas, en el mismo orden y con las mismas claves. Las personas sin commits, cambios ni revisiones no se publican en el
- * sitio y tampoco aquí.
+ * Turns the people already merged (the same ones the site publishes) into the neutral model. It is deterministic: the same data give
+ * the same rows, in the same order and with the same keys. People without commits, changes or reviews are not published on the
+ * site and neither here.
  */
 export function buildModel(o: ModelInput): Model {
   const rows = Object.fromEntries(TABLE_NAMES.map((t) => [t, []])) as unknown as Record<TableName, Row[]>;
@@ -42,13 +41,13 @@ export function buildModel(o: ModelInput): Model {
   const seen = new Set<string>();
   const first = (key: string): boolean => { if (seen.has(key)) return false; seen.add(key); return true; };
   const ids = new Set<string>();
-  /** Usuario publicado (en minúsculas) → personas que lo tienen: para saber de quién es un cambio revisado. */
+  /** Published user (lower case) → people who hold it: to know whose a reviewed change is. */
   const byLogin = new Map<string, Set<string>>();
   let undated = 0;
 
   for (const { person } of published) {
-    if (!isSafeId(person.id)) throw new Error(`Identificador de persona no válido: «${person.id}».`);
-    if (ids.has(person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${person.id}».`);
+    if (!isSafeId(person.id)) throw new Error(`Invalid person identifier: “${person.id}”.`);
+    if (ids.has(person.id.toLowerCase())) throw new Error(`Repeated person identifier: “${person.id}”.`);
     ids.add(person.id.toLowerCase());
     rows.person.push({ id: person.id, name: name(person.name) });
     for (const a of person.accounts) {
@@ -101,7 +100,7 @@ export function buildModel(o: ModelInput): Model {
     }
   }
 
-  // Las revisiones van después: necesitan saber de quién es cada cambio.
+  // Reviews go after: they need to know whose each change is.
   const repeated = new Map<string, number>();
   const unique = (...parts: (string | number | boolean | null)[]): string => {
     const base = hash(...parts);
@@ -115,7 +114,7 @@ export function buildModel(o: ModelInput): Model {
       if (!at) { undated++; continue; }
       const repository = repo(r.repo); const number = int(r.pr);
       const known = pullAuthor.get(JSON.stringify([repository, number]));
-      // Si el autor no es una persona de la instancia (excluida, o fuera de la lista), su usuario no se guarda.
+      // If the author is not a person of the instance (excluded, or off the list), their user is not stored.
       const candidates = byLogin.get(name(publicLogin(r.author)).toLowerCase());
       const author = known ?? (candidates?.size === 1 ? [...candidates][0]! : null);
       const state = short(r.state);
@@ -137,11 +136,11 @@ export function buildModel(o: ModelInput): Model {
 
   rows.repository = [...repositories].sort().map((n) => ({ name: n }));
   rows.language = [...languages].sort().map((n) => ({ name: n }));
-  if (undated) o.log?.(`aviso: ${undated} registros sin una fecha válida no se exportan`);
+  if (undated) o.log?.(`warning: ${undated} records without a valid date are not exported`);
   return { instance: o.instance, rows };
 }
 
-/** Las estadísticas no admiten fechas que no se pueden leer. */
+/** Statistics do not accept dates that cannot be read. */
 const dated = (e: PersonEvents): PersonEvents => ({
   ...e,
   commits: e.commits.filter((x) => time(x.date)), pulls: e.pulls.filter((x) => time(x.createdAt)), reviews: e.reviews.filter((x) => time(x.date)),

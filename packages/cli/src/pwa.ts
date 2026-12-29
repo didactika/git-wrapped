@@ -72,7 +72,7 @@ export function buildManifest(i: ManifestInput) {
   };
 }
 
-const relUrl = z.string().regex(/^\.\/[\w./#?=&%-]*$/, 'debe ser una ruta relativa que empiece por ./').refine((u) => !u.includes('..'), 'no puede salir del sitio');
+const relUrl = z.string().regex(/^\.\/[\w./#?=&%-]*$/, 'must be a relative path starting with ./').refine((u) => !u.includes('..'), 'cannot leave the site');
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const manifestIcon = z.object({
   src: relUrl, sizes: z.string().regex(/^(?:any|\d+x\d+)$/), type: z.string().regex(/^image\/(?:png|svg\+xml|webp)$/),
@@ -96,10 +96,10 @@ export const ManifestSchema = z.object({
   shortcuts: z.array(z.object({ name: z.string().min(1).max(60), short_name: z.string().min(1).max(30), url: relUrl, icons: z.array(manifestIcon).min(1) }).strict()).max(4),
 }).strict().superRefine((m, ctx) => {
   const has = (size: string, purpose: string) => m.icons.some((i) => i.sizes === size && (i.purpose ?? 'any') === purpose && i.type === 'image/png');
-  if (!has('192x192', 'any')) ctx.addIssue({ code: 'custom', message: 'falta el icono de 192x192' });
-  if (!has('512x512', 'any')) ctx.addIssue({ code: 'custom', message: 'falta el icono de 512x512' });
-  if (!has('512x512', 'maskable')) ctx.addIssue({ code: 'custom', message: 'falta el icono maskable de 512x512' });
-  for (const s of m.shortcuts) if (!s.url.startsWith('./#/')) ctx.addIssue({ code: 'custom', message: `el atajo ${s.url} debe abrir una ruta de la app (./#/...)` });
+  if (!has('192x192', 'any')) ctx.addIssue({ code: 'custom', message: 'the 192x192 icon is missing' });
+  if (!has('512x512', 'any')) ctx.addIssue({ code: 'custom', message: 'the 512x512 icon is missing' });
+  if (!has('512x512', 'maskable')) ctx.addIssue({ code: 'custom', message: 'the maskable 512x512 icon is missing' });
+  for (const s of m.shortcuts) if (!s.url.startsWith('./#/')) ctx.addIssue({ code: 'custom', message: `the shortcut ${s.url} must open a route of the app (./#/...)` });
 });
 export type Manifest = z.infer<typeof ManifestSchema>;
 
@@ -108,7 +108,7 @@ export function validateManifest(m: unknown, dir: string): string[] {
   const r = ManifestSchema.safeParse(m);
   if (!r.success) return r.error.issues.map((i) => `${i.path.join('.') || 'manifest'}: ${i.message}`);
   const files = [...r.data.icons.map((i) => i.src), ...r.data.shortcuts.flatMap((s) => s.icons.map((i) => i.src))];
-  return [...new Set(files)].filter((f) => !existsSync(join(dir, f))).map((f) => `el icono ${f} no existe en el sitio`);
+  return [...new Set(files)].filter((f) => !existsSync(join(dir, f))).map((f) => `the icon ${f} does not exist in the site`);
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -133,7 +133,7 @@ export function injectHead(html: string, name: string, short: string): string {
     .replace(/<link\b[^>]*\srel\s*=\s*["']?manifest["']?[^>]*>\s*/gi, '');
   const block = tags.map((t) => `    ${t}`).join('\n');
   if (/<\/head>/i.test(out)) out = out.replace(/[ \t]*<\/head>/i, () => `${block}\n  </head>`);
-  else throw new Error('El HTML generado no tiene </head>: no se puede enlazar el manifiesto.');
+  else throw new Error('The generated HTML has no </head>: the manifest cannot be linked.');
   return out;
 }
 
@@ -147,7 +147,7 @@ export function preparePwa(out: string, i: ManifestInput): PwaResult {
   const manifest = buildManifest(i);
   const problems = validateManifest(manifest, out);
   // A web folder without the icons (an old or partial one) still publishes: it is just not installable, and the build says so.
-  if (problems.length) return { applied: false, warnings: [`la web no se podrá instalar como app: ${problems.join("; ")}`] };
+  if (problems.length) return { applied: false, warnings: [`the web app will not be installable: ${problems.join("; ")}`] };
   writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n');
   writeFileSync(page, injectHead(readFileSync(page, 'utf8'), manifest.name, manifest.short_name));
   return { applied: true, manifest: manifest as Manifest, warnings: [] };
@@ -190,7 +190,7 @@ export function versionOf(out: string, files: string[]): string {
 /** Replaces the placeholder in the worker's source with the build. Throws if the worker was not compiled with it. */
 export function fillWorker(source: string, build: Build): string {
   const re = new RegExp(`(["'\`])${SW_PLACEHOLDER}\\1`);
-  if (!re.test(source)) throw new Error(`sw.js no contiene el marcador ${SW_PLACEHOLDER}; compile la web con «npm run build».`);
+  if (!re.test(source)) throw new Error(`sw.js does not hold the marker ${SW_PLACEHOLDER}; build the web app with “npm run build”.`);
   return source.replace(re, () => JSON.stringify(JSON.stringify(build)));
 }
 
@@ -199,10 +199,10 @@ export function finishPwa(out: string): { version: string; files: string[] } | n
   const sw = join(out, SW_FILE);
   if (!existsSync(join(out, SHELL_PAGE)) || !existsSync(sw)) return null;
   const files = shellFiles(out);
-  if (!files.includes(SHELL_PAGE)) throw new Error('El sitio no tiene index.html para guardar.');
+  if (!files.includes(SHELL_PAGE)) throw new Error('The site has no index.html to cache.');
   const build = sanitizeBuild({ version: versionOf(out, files), files });
-  if (build.files.length !== files.length) throw new Error('Un archivo del sitio se ha tomado por privado y no se guardaría.');
+  if (build.files.length !== files.length) throw new Error('A file of the site was taken as private and would not be cached.');
   writeFileSync(sw, fillWorker(readFileSync(sw, 'utf8'), build));
-  if (statSync(sw).size > 64 * 1024) throw new Error('sw.js es demasiado grande.');
+  if (statSync(sw).size > 64 * 1024) throw new Error('sw.js is too large.');
   return build;
 }

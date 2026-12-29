@@ -10,7 +10,7 @@ const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-cli-'));
 
 describe('demo', () => {
-  it('genera datos sintéticos de la persona demo y de la organización', async () => {
+  it('generates synthetic data of the demo person and the organisation', async () => {
     const out = tmp();
     await buildDemo({ out, now, log: () => {} });
     const cfg = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
@@ -25,7 +25,7 @@ describe('demo', () => {
   });
 });
 
-describe('build desde git local', () => {
+describe('build from local git', () => {
   function repo(): string {
     const dir = tmp();
     const env = { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana@x.io' };
@@ -37,26 +37,26 @@ describe('build desde git local', () => {
     }
     return dir;
   }
-  it('lee el repositorio, une alias y escribe el sitio', async () => {
+  it('reads the repository, joins aliases and writes the site', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml');
-    writeFileSync(cfg, `title: Prueba\ntimezone: UTC\nperiod:\n  mode: calendar-year\n  year: 2026\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n    name: demo\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
+    writeFileSync(cfg, `title: Test\ntimezone: UTC\nperiod:\n  mode: calendar-year\n  year: 2026\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n    name: demo\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
     await buildFromConfig(cfg, { out, cache: join(cfgDir, 'cache.json'), now, log: () => {}, env: {} });
     const pf = JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile;
     const b = pf.bundles['2026'] as WrappedBundle;
     expect(b.stats['volume.commits']).toBe(6);
     expect(b.stats['rhythm.hours'][22]).toBe(6);
     expect(b.stats['code.languages'][0]?.name).toBe('TypeScript');
-    // segunda ejecución desde la caché
+    // second run from the cache
     const out2 = tmp();
     await buildFromConfig(cfg, { out: out2, cache: join(cfgDir, 'cache.json'), fromCache: true, now, log: () => {}, env: {} });
     expect(existsSync(join(out2, 'data/people/ana.json'))).toBe(true);
   });
-  it('cifra los datos por persona y no publica nombres', async () => {
+  it('encrypts the data per person and does not publish names', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml'); const keys = join(cfgDir, 'keys.json');
     writeFileSync(cfg, `title: Interno\nencrypt: true\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
-    // Sin red: el identificador de la cuenta lo da un proveedor simulado.
+    // Without network: the identifier of the account is given by a fake provider.
     const users = (async () => new Response('{"id":1}')) as typeof fetch;
     await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) }, fetch: users });
     const files = readdirSync(join(out, 'data/people'));
@@ -68,7 +68,7 @@ describe('build desde git local', () => {
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
-  it('escribe el repositorio y el flujo en config.json para el botón «Sincronizar ahora»', async () => {
+  it('writes the repository and the workflow in config.json for the “Sync now” button', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `title: Real\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: all-contributors\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
@@ -76,7 +76,7 @@ describe('build desde git local', () => {
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.repository).toBe('didactika/wrapped'); expect(conf.workflow).toBe('site.yml');
   });
-  it('añade el usuario demo a una instancia con datos reales', async () => {
+  it('adds the demo user to an instance with real data', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `title: Real\ndemo_user: true\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: all-contributors\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
@@ -92,7 +92,7 @@ describe('build desde git local', () => {
   });
 
 
-  it('aplica las insignias y arquetipos propios del archivo de reglas', async () => {
+  it('applies the own badges and archetypes of the rules file', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     writeFileSync(join(cfgDir, 'rules.yml'), `badges:\n  - id: mine\n    icon: flame\n    rarity: 1\n    name: { es: Mía, en: Mine }\n    description: { en: Any commit }\n    when: { metric: commits, gte: 1 }\narchetypes:\n  - id: only\n    emblem: storm\n    color: blue\n    rarity: 0\n    name: { en: Only one }\n    score: [{ metric: commits, weight: 1 }]\n`);
     const cfg = join(cfgDir, 'wrapped.yml');

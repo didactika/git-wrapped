@@ -1,6 +1,6 @@
-// Prepara el sitio de pruebas de la administración a partir de la demostración compilada:
+// Prepares the test site of the administration from the built demo:
 //   node scripts/e2e/fixture.mjs dist-demo dist-admin
-// Es una instancia «real»: con proveedores de acceso, administradores y el repositorio acme/wrapped. Los datos siguen siendo los sintéticos de la demo.
+// It is a “real” instance: with sign-in providers, administrators and the acme/wrapped repository. The data are still the synthetic ones of the demo.
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -20,4 +20,4 @@ for (const name of ['index.html', '_headers']) {
   s = s.replace("connect-src 'self' https://api.github.com", "connect-src 'self' https://api.github.com https://auth.example.org https://gitlab.example.com");
   writeFileSync(p, s);
 }
-console.log(`instancia de pruebas escrita en ${to}`);
+console.log(`test instance written to ${to}`);

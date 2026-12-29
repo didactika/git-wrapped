@@ -1,10 +1,10 @@
 #!/bin/sh
-# Pruebas de integración con servidores reales, solo con Docker: no se instala nada en el equipo.
-#   - Gitea oficial: se crean organizaciones, repositorios, commits, PR, revisiones e incidencias por la API y se recolectan.
-#     También se clona con el token un repositorio privado de ese Gitea (git-remote).
-#   - Gogs oficial: la API lista los repositorios y el motor los lee clonándolos.
-# Uso, desde la raíz del repositorio:   sh scripts/integration.sh
-# En Windows (Git Bash), con la ruta del repositorio: GW_ROOT=D:/ruta MSYS_NO_PATHCONV=1 sh scripts/integration.sh
+# Integration tests with real servers, with Docker only: nothing is installed on the machine.
+#   - Official Gitea: organizations, repositories, commits, PRs, reviews and issues are created through the API and collected.
+#     A private repository of that Gitea is also cloned with the token (git-remote).
+#   - Official Gogs: the API lists the repositories and the engine reads them by cloning them.
+# Usage, from the root of the repository:   sh scripts/integration.sh
+# On Windows (Git Bash), with the path of the repository: GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/integration.sh
 set -eu
 
 ROOT=${GW_ROOT:-$(pwd)}
@@ -18,7 +18,7 @@ GOGS="gw-it-gogs-$$"
 cleanup() { docker rm -f "$GITEA" "$GOGS" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
-# Las pruebas comparten la red del servidor: así lo ven en «localhost», el único nombre en que se admite http.
+# The tests share the network of the server: they see it as “localhost”, the only name over which http is allowed.
 vitest_in() {
   docker run --rm --network "container:$1" \
     -v "$ROOT:/w" -v "$NM_VOLUME:/w/node_modules" -v wrapped-npm:/root/.npm -w /w \
@@ -33,13 +33,13 @@ docker run -d --name "$GITEA" \
   "$GITEA_IMAGE" >/dev/null
 docker run -d --name "$GOGS" "$GOGS_IMAGE" >/dev/null
 
-echo "esperando a Gitea..."
+echo "waiting for Gitea..."
 i=0
 until docker exec "$GITEA" curl -fsS http://localhost:3000/api/healthz >/dev/null 2>&1; do
-  i=$((i + 1)); [ "$i" -gt 90 ] && { docker logs "$GITEA" | tail -20; echo "Gitea no arrancó" >&2; exit 1; }
+  i=$((i + 1)); [ "$i" -gt 90 ] && { docker logs "$GITEA" | tail -20; echo "Gitea did not start" >&2; exit 1; }
   sleep 2
 done
-docker exec -u git "$GITEA" gitea admin user create --admin --username root --password 'Contrasena-de-prueba-1' --email root@example.org --must-change-password=false >/dev/null
+docker exec -u git "$GITEA" gitea admin user create --admin --username root --password 'Test-password-1' --email root@example.org --must-change-password=false >/dev/null
 GITEA_TOKEN=$(docker exec -u git "$GITEA" gitea admin user generate-access-token --username root --token-name it --scopes all --raw)
 GITEA_HOST=localhost:3000
 vitest_in "$GITEA" gitea.it

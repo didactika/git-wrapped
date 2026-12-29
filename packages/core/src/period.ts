@@ -12,10 +12,10 @@ function addMonths(d: Date, n: number): Date {
 }
 const addDays = (d: Date, n: number) => utc(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n);
 
-/** Día en que el año nuevo pasa a ser el actual cuando la configuración no dice otro. */
+/** Day on which the new year becomes the current one when the configuration says no other. */
 export const DEFAULT_ROLLOVER = '02-01';
 
-/** El día de calendario (a medianoche UTC, para operar con él) que es en una zona horaria en un instante dado. */
+/** The calendar day (at midnight UTC, to operate with it) it is in a time zone at a given instant. */
 function dayIn(tz: string, at: Date): Date {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
   const of = (type: string) => Number(parts.find((p) => p.type === type)!.value);
@@ -23,10 +23,10 @@ function dayIn(tz: string, at: Date): Date {
 }
 
 /**
- * Convierte la configuración de periodo en fechas concretas. `today` permite probarlo y `tz` es la zona horaria en la que se cuenta el día.
+ * Turns the period configuration into concrete dates. `today` allows testing it and `tz` is the time zone the day is counted in.
  *
- * Con «calendar-year» y sin «year», el año que acaba de terminar sigue siendo el actual hasta el día `rollover` (MM-DD) del año
- * siguiente; con «01-01» el año nuevo es el actual desde su primer día.
+ * With “calendar-year” and no “year”, the year that has just ended stays current until the day `rollover` (MM-DD) of the
+ * following year; with “01-01” the new year is current from its first day.
  */
 export function resolvePeriod(cfg: PeriodConfig, today: Date = new Date(), tz = 'UTC'): ResolvedPeriod {
   const t = dayIn(tz, today);
@@ -88,7 +88,7 @@ export function resolvePeriod(cfg: PeriodConfig, today: Date = new Date(), tz = 
 
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** El día (YYYY-MM-DD) que es en la zona horaria dada el instante de una fecha ISO. */
+/** The day (YYYY-MM-DD) it is in the given time zone at the instant of an ISO date. */
 export function dayOf(dateIso: string, tz = 'UTC'): string {
   let f = dayFormats.get(tz);
   if (!f) {
@@ -102,17 +102,17 @@ export function dayOf(dateIso: string, tz = 'UTC'): string {
   return `${of('year')}-${of('month')}-${of('day')}`;
 }
 
-/** Verdadero si la fecha ISO cae dentro del periodo (inclusive), contando el día en la zona horaria dada. */
+/** True if the ISO date falls inside the period (inclusive), counting the day in the given time zone. */
 export function inPeriod(dateIso: string, start: string, end: string, tz = 'UTC'): boolean {
   const d = dayOf(dateIso, tz);
   return d >= start && d <= end;
 }
 
-/** El instante (ISO 8601) en que empieza un día en una zona horaria. */
+/** The instant (ISO 8601) a day starts in a time zone. */
 export function startOfDay(day: string, tz = 'UTC'): string {
   const midnight = Date.parse(`${day}T00:00:00Z`);
   const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  /** Cuánto adelanta el reloj de la zona respecto a UTC en un instante. */
+  /** How far the clock of the zone is ahead of UTC at an instant. */
   const offset = (t: number): number => {
     const parts = f.formatToParts(new Date(t));
     const of = (type: string) => Number(parts.find((p) => p.type === type)!.value);

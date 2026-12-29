@@ -1,16 +1,16 @@
-# Worker de inicio de sesión de git-wrapped. Despliegue: véase README.md.
+# git-wrapped sign-in Worker. Deployment: see README.md.
 name = "wrapped-auth"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 [vars]
-# Orígenes del sitio, separados por comas, sin barra final.
+# Origins of the site, separated by commas, without a trailing slash.
 ALLOWED_ORIGINS = "https://wrapped.example.org"
-# Client ID (público) de la GitHub App.
+# Client ID (public) of the GitHub App.
 GITHUB_CLIENT_ID = "Iv23xxxxxxxxxxxxxxxx"
-# Instancias de GitLab permitidas, separadas por comas, como host=client_id (sin el client id no se entregan claves).
+# Allowed GitLab instances, separated by commas, as host=client_id (without the client id no keys are handed out).
 GITLAB_HOSTS = "gitlab.com=your-client-id"
 
-# Secretos (se crean con `wrangler secret put`, nunca aquí):
-#   GITHUB_CLIENT_SECRET   client secret de la GitHub App
-#   ACCOUNTS               contenido de worker-accounts.json (solo instancias cifradas)
+# Secrets (created with `wrangler secret put`, never here):
+#   GITHUB_CLIENT_SECRET   client secret of the GitHub App
+#   ACCOUNTS               contents of worker-accounts.json (encrypted instances only)

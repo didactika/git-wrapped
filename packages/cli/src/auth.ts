@@ -2,21 +2,21 @@ import { AUTH_TYPES, accountKey, azureIdentity, defaultHostOf, normalizeHost, pu
 import { pinnedOnly, type Identify } from './identity';
 
 export interface PublicAuth {
-  /** Proveedores visibles, en el orden en que se ofrecen. */
+  /** Visible providers, in the order they are offered. */
   providers?: ResolvedProvider[];
-  /** Formas anteriores, derivadas de `providers`, para clientes que aún las leen. */
+  /** Earlier forms, derived from `providers`, for clients that still read them. */
   github?: { clientId: string; proxy: string };
   gitlab?: { host: string; clientId: string }[];
   keyProxy?: string;
 }
 
-/** Entrada de `ACCOUNTS`. Sin `file` ni `key`: quien administra y no tiene Wrapped. */
-export interface WorkerAccount { file?: string; key?: string; admin: boolean; /** GitHub, GitLab y Gitea: el identificador que debe dar el proveedor. */ id?: string }
+/** Entry of `ACCOUNTS`. Without `file` or `key`: an administrator without a Wrapped. */
+export interface WorkerAccount { file?: string; key?: string; admin: boolean; /** GitHub, GitLab and Gitea: the identifier the provider must give. */ id?: string }
 
 const trimSlash = trimSlashes;
 
 
-/** Parte pública de la configuración de inicio de sesión (nunca contiene secretos). Solo se publican los proveedores configurados y visibles. */
+/** Public part of the sign-in configuration (never holds secrets). Only configured and visible providers are published. */
 export function publicAuth(cfg: WrappedConfig): PublicAuth {
   const out: PublicAuth = {};
   const providers = resolveProviders(cfg.auth);
@@ -31,29 +31,29 @@ export function publicAuth(cfg: WrappedConfig): PublicAuth {
   return out;
 }
 
-/** Cuentas de una persona que sirven para iniciar sesión: las de las plataformas con proveedor de acceso (GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud y Azure DevOps). */
+/** Accounts of a person that serve to sign in: those of platforms with a sign-in provider (GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud and Azure DevOps). */
 export function loginAccounts(accounts: Account[]): Account[] {
   return accounts.filter((a) => (AUTH_TYPES as readonly string[]).includes(a.platform));
 }
 
 /**
- * Clave de búsqueda del servicio de claves, en minúsculas: `github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`
- * (Forgejo y Codeberg comparten clave con Gitea), `bitbucket:bitbucket.org:<account_id>` y `azure-devops:<tid>:<oid>`.
- * Una cuenta de Azure DevOps sin `tenant` y `subject` no tiene clave: su correo o su nombre de inicio de sesión no la identifican.
+ * Lookup key of the key service, in lower case: `github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`
+ * (Forgejo and Codeberg share the key with Gitea), `bitbucket:bitbucket.org:<account_id>` and `azure-devops:<tid>:<oid>`.
+ * An Azure DevOps account without `tenant` and `subject` has no key: its e-mail or sign-in name does not identify it.
  */
 export function workerKey(a: Account): string | undefined {
   if (a.platform === 'azure-devops') return a.tenant && a.subject ? `azure-devops:${a.tenant}:${a.subject}`.toLowerCase() : undefined;
   return accountKey(a.platform, a.login, a.host);
 }
 
-/** Cómo se escribe una cuenta en `admins`: `usuario` si es de github.com y `servidor/usuario` si es de cualquier otro servidor o plataforma. */
+/** How an account is written in `admins`: `user` if it is of github.com and `server/user` for any other server or platform. */
 const adminName = (a: Account): string => {
   const host = normalizeHost(a.host ?? '') || defaultHostOf(a.platform);
   const login = a.login.toLowerCase();
   return a.platform === 'github' && (!host || host === 'github.com') ? login : `${host}/${login}`;
 };
 
-/** La cuenta que nombra una entrada de `admins` que no está en `people`, si el nombre basta para saberla. */
+/** The account named by an entry of `admins` that is not in `people`, if the name is enough to know it. */
 function adminAccount(entry: string, providers: ResolvedProvider[]): Account | undefined {
   const slash = entry.lastIndexOf('/');
   if (slash < 0) return entry.includes('@') ? undefined : { platform: 'github', login: entry };
@@ -64,33 +64,33 @@ function adminAccount(entry: string, providers: ResolvedProvider[]): Account | u
   return type && login ? { platform: type, host, login } : undefined;
 }
 
-/** Las cuentas que nombra una entrada de `admins`: las configuradas en `people` o, si no hay ninguna, la que el nombre permite saber. */
+/** The accounts named by an entry of `admins`: those configured in `people` or, if none, the one the name lets us know. */
 function accountsOfAdmin(entry: string, known: Account[], providers: ResolvedProvider[]): Account[] {
   const listed = loginAccounts(known).filter((a) => adminName(a) === entry.toLowerCase());
   const guess = listed.length ? undefined : adminAccount(entry, providers);
   return guess ? [guess] : listed;
 }
 
-/** Todas las cuentas de las que hace falta saber el identificador: las de las personas y las de quien administra. */
+/** All the accounts whose identifier is needed: those of the people and of the administrators. */
 export function identifiable(accounts: Account[], admins: string[], opts: { known?: Account[]; providers?: ResolvedProvider[] } = {}): Account[] {
   return [...loginAccounts(accounts), ...admins.flatMap((e) => accountsOfAdmin(e, opts.known ?? [], opts.providers ?? []))];
 }
 
-/** La cuenta solo sirve si se sabe quién es: en GitHub, GitLab y Gitea, con un identificador que no haya cambiado. */
+/** The account only serves if it is known who it is: on GitHub, GitLab and Gitea, with an identifier that has not changed. */
 const usable = (a: Account, identify: Identify): string | undefined => {
   if (!usesNumericId(a.platform)) return '';
   const who = identify(a);
   return who.problem ? undefined : who.id;
 };
 
-/** Lo que un sitio sin cifrar publica de una cuenta para que la web la reconozca; vacío si no hay nada estable que publicar. */
+/** What an unencrypted site publishes of an account for the web to recognise it; empty if there is nothing stable to publish. */
 export async function publicIdentity(a: Account, identify: Identify): Promise<string | undefined> {
   if (a.platform === 'azure-devops') return a.tenant && a.subject ? azureIdentity(a.tenant, a.subject) : undefined;
-  // Con un identificador fijado se publica ese aunque el proveedor dé otro: así quien ocupe el nombre no se reconoce.
+  // With a fixed identifier that one is published even if the provider gives another: whoever takes the name is then not recognised.
   return usesNumericId(a.platform) ? identify(a).id : undefined;
 }
 
-/** Identificadores de cada entrada publicada de `admins`: con ellos, la web no reconoce a quien administra solo por el nombre. */
+/** Identifiers of each published entry of `admins`: with them, the web does not recognise an administrator by name alone. */
 export async function adminIdentities(admins: string[], identify: Identify, opts: { known?: Account[]; providers?: ResolvedProvider[] } = {}): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   for (const entry of admins) {
@@ -101,7 +101,7 @@ export async function adminIdentities(admins: string[], identify: Identify, opts
   return out;
 }
 
-/** Las cuentas, escritas como en `admins`, que no tienen el rol aunque otra de la misma persona sí figure en `admins`. */
+/** Accounts, written as in `admins`, without the role although another of the same person is in `admins`. */
 export function accountsWithoutRole(people: { accounts: Account[] }[], admins: string[]): string[] {
   const listed = new Set(admins.map((x) => x.toLowerCase()));
   return [...new Set(people.flatMap((p) => {
@@ -111,11 +111,11 @@ export function accountsWithoutRole(people: { accounts: Account[] }[], admins: s
 }
 
 /**
- * Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave.
- * El rol de administración es de la cuenta escrita en `admins`, no de la persona: sus demás cuentas abren su Wrapped sin él.
- * Quien está en `admins` y no tiene Wrapped recibe una entrada solo con el rol; `unresolved` son las entradas de `admins`
- * de las que no se puede saber la cuenta. Una cuenta de GitHub, GitLab o Gitea sin identificador, o cuyo identificador ha cambiado,
- * queda fuera: no se entrega ninguna clave por un nombre de usuario.
+ * `ACCOUNTS` map of the service: each sign-in account of a person points to their file and their key.
+ * The administrator role belongs to the account written in `admins`, not to the person: their other accounts open their Wrapped without it.
+ * Whoever is in `admins` and has no Wrapped receives an entry with the role only; `unresolved` are the entries of `admins`
+ * whose account cannot be known. A GitHub, GitLab or Gitea account without an identifier, or whose identifier has changed,
+ * is left out: no key is handed out for a username.
  */
 export function workerAccounts(
   people: { accounts: Account[]; file: string; key: string }[],
@@ -132,7 +132,7 @@ export function workerAccounts(
       const k = workerKey(a);
       const id = usable(a, identify);
       if (!k || id === undefined) continue;
-      // La misma clave escrita dos veces es la misma cuenta: basta con que una de las dos figure en `admins`.
+      // The same key written twice is the same account: it is enough that one of them is in `admins`.
       map[k] = { file: p.file, key: p.key, admin: adminSet.has(adminName(a)) || !!map[k]?.admin, ...withId(id) };
       found.add(adminName(a));
     }

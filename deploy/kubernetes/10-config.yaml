@@ -1,4 +1,4 @@
-# Configuración: wrapped.yml (la misma de config/wrapped.yml) y el servidor del sitio.
+# Configuration: wrapped.yml (the same as config/wrapped.yml) and the server of the site.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -6,15 +6,15 @@ metadata:
   namespace: git-wrapped
 data:
   wrapped.yml: |
-    title: Mi equipo
-    languages: [es, en]
+    title: My team
+    languages: [en, es]
     sources:
       - type: github
-        org: mi-organizacion
+        org: my-organization
     auth:
       providers:
         - { type: github, client_id: Iv1.xxxx, proxy: https://wrapped.example.org }
-    admins: [usuario-github]
+    admins: [github-user]
   nginx.conf: |
     server_tokens off;
     gzip on;

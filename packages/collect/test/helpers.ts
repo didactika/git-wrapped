@@ -3,13 +3,13 @@ import type { CollectContext } from '../src/common';
 export interface Call { url: string; method: string; headers: Record<string, string>; body?: string }
 type Handler = Response | ((c: Call, n: number) => Response | Promise<Response>);
 
-/** Respuesta JSON como la darían las plataformas. */
+/** JSON answer as the platforms would give it. */
 export const json = (body: unknown, init: { status?: number; headers?: Record<string, string> } = {}): Response =>
   new Response(JSON.stringify(body), { status: init.status ?? 200, headers: { 'content-type': 'application/json', ...init.headers } });
 
 /**
- * Servidor simulado: cada ruta es una expresión regular sobre «MÉTODO url» y una respuesta (o una función de las llamadas ya hechas a esa ruta).
- * Guarda todas las peticiones para comprobar qué se pidió y con qué cabeceras.
+ * Fake server: each route is a regular expression over “METHOD url” and an answer (or a function of the calls already made to that route).
+ * It keeps every request to check what was asked and with which headers.
  */
 export function mockServer(routes: [RegExp, Handler][]): { fetch: typeof fetch; calls: Call[]; count: (re: RegExp) => number } {
   const calls: Call[] = [];
@@ -26,12 +26,12 @@ export function mockServer(routes: [RegExp, Handler][]): { fetch: typeof fetch; 
       hits.set(re, n);
       return typeof h === 'function' ? h(call, n) : h.clone();
     }
-    return new Response(`sin ruta simulada: ${call.method} ${url}`, { status: 599 });
+    return new Response(`no fake route: ${call.method} ${url}`, { status: 599 });
   }) as unknown as typeof fetch;
   return { fetch: f, calls, count: (re) => calls.filter((c) => re.test(`${c.method} ${c.url}`)).length };
 }
 
-/** Contexto de recolección sin esperas reales. */
+/** Collection context without real waits. */
 export function ctx(over: Partial<CollectContext> = {}): CollectContext & { logs: string[]; slept: number[] } {
   const logs: string[] = []; const slept: number[] = [];
   return { visibility: 'all', env: {}, onProgress: (m) => logs.push(m), sleep: async (ms) => { slept.push(ms); }, logs, slept, ...over };

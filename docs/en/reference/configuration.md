@@ -10,7 +10,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | Key | Default | Meaning |
 |---|---|---|
 | `title` | `Wrapped` | Name shown in the header. |
-| `languages` | `[es, en]` | Languages offered to visitors. A language is offered only if its file exists. |
+| `languages` | `[en, es]` | Languages offered to visitors. A language is offered only if its file exists. |
 | `timezone` | `UTC` | Time zone used for hours, days and weekdays, for example `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` or `custom`. |
 | `period.year` | by the date | Year for the calendar-based modes. |

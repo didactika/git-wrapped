@@ -58,6 +58,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - The cover banner no longer shows the number of screens (#35).
 - `period.compare_previous` is now honoured and is `true` when the configuration does not set it; with `false` no screen compares with an earlier period. A period still running is compared with the same days of the year before.
 - The command line accepts `--lang es` or `--lang en` for the messages about the configuration, and follows `LANG` without it.
+- The output, the help and the logs of the command line, the synchronisation and the sign-in service are in English only; the messages about the configuration keep both languages, with English as the default.
+- Without `languages` in the configuration the site lists English first (`[en, es]`), so the installable app is described in English.
 
 ### Fixed
 

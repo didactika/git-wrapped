@@ -3,8 +3,8 @@ import type { Stats } from './stats';
 import { CodedError } from './messages';
 
 /**
- * Motor de reglas declarativas para arquetipos, modificadores e insignias.
- * Las reglas son datos (YAML o JSON), no código: administración puede crear las suyas.
+ * Declarative rule engine for archetypes, modifiers and badges.
+ * The rules are data (YAML or JSON), not code: the administration can create its own.
  */
 
 export type BuiltinMetricId =
@@ -13,7 +13,7 @@ export type BuiltinMetricId =
   | 'firstReviewHours' | 'pipelinesFixed' | 'issuesClosed' | 'additions' | 'deletions' | 'biggest'
   | 'maxRepoCommits' | 'monthsWith20' | 'conventionalPct' | 'wip' | 'maxMsgLen' | 'pipelines';
 
-/** Identificador de una métrica: las de serie (`BuiltinMetricId`) o las que declara un módulo. */
+/** Identifier of a metric: the built-in ones (`BuiltinMetricId`) or those a module declares. */
 export type MetricId = string;
 
 export interface MetricDef { id: MetricId; label: string; min: number; max: number; get: (s: Stats) => number | null }
@@ -22,49 +22,49 @@ const c = (n: number | null | undefined) => (n === null || n === undefined ? nul
 
 export const METRICS: Record<BuiltinMetricId, MetricDef> = {
   commits: { id: 'commits', label: 'Commits', min: 0, max: 2000, get: (s) => s['volume.commits'] },
-  streak: { id: 'streak', label: 'Racha más larga (días)', min: 0, max: 45, get: (s) => s['streak.longest'] },
-  nightPct: { id: 'nightPct', label: 'Commits entre 21:00 y 05:00 (%)', min: 0, max: 60, get: (s) => s['rhythm.nightPct'] },
-  dawnPct: { id: 'dawnPct', label: 'Commits entre 05:00 y 08:00 (%)', min: 0, max: 40, get: (s) => s['rhythm.dawnPct'] },
-  weekendPct: { id: 'weekendPct', label: 'Commits en fin de semana (%)', min: 0, max: 40, get: (s) => s['rhythm.weekendPct'] },
+  streak: { id: 'streak', label: 'Longest streak (days)', min: 0, max: 45, get: (s) => s['streak.longest'] },
+  nightPct: { id: 'nightPct', label: 'Commits between 21:00 and 05:00 (%)', min: 0, max: 60, get: (s) => s['rhythm.nightPct'] },
+  dawnPct: { id: 'dawnPct', label: 'Commits between 05:00 and 08:00 (%)', min: 0, max: 40, get: (s) => s['rhythm.dawnPct'] },
+  weekendPct: { id: 'weekendPct', label: 'Commits at weekends (%)', min: 0, max: 40, get: (s) => s['rhythm.weekendPct'] },
   prs: { id: 'prs', label: 'PR y MR fusionados', min: 0, max: 200, get: (s) => c(s['collab.prsMerged']) },
   reviews: { id: 'reviews', label: 'Revisiones hechas', min: 0, max: 400, get: (s) => c(s['collab.reviewsGiven']) },
-  greenPct: { id: 'greenPct', label: 'Pipelines en verde (%)', min: 60, max: 100, get: (s) => c(s['delivery.successPct']) },
+  greenPct: { id: 'greenPct', label: 'Green pipelines (%)', min: 60, max: 100, get: (s) => c(s['delivery.successPct']) },
   langs: { id: 'langs', label: 'Lenguajes distintos', min: 1, max: 9, get: (s) => s['code.langCount'] },
-  repos: { id: 'repos', label: 'Repositorios con contribuciones', min: 1, max: 40, get: (s) => s['volume.repos'] },
-  activeDays: { id: 'activeDays', label: 'Días con actividad', min: 0, max: 300, get: (s) => s['volume.activeDays'] },
-  avgLines: { id: 'avgLines', label: 'Líneas medias por commit', min: 0, max: 300, get: (s) => s['code.avgLines'] },
-  deleteRatio: { id: 'deleteRatio', label: 'Proporción de líneas borradas', min: 0, max: 1.5, get: (s) => s['code.deleteRatio'] },
-  fixPct: { id: 'fixPct', label: 'Commits de tipo fix (%)', min: 0, max: 60, get: (s) => s['text.fixPct'] },
-  reviewRatio: { id: 'reviewRatio', label: 'Revisiones por cada PR propio', min: 0, max: 5, get: (s) => (s['collab.reviewsGiven'] === null ? null : s['collab.reviewsGiven'] / Math.max(1, s['collab.prsOpened'] ?? 0)) },
-  burst: { id: 'burst', label: 'Commits concentrados en 20 días', min: 0.2, max: 1, get: (s) => s['burst.top20Share'] },
-  network: { id: 'network', label: 'Personas con las que colaboras', min: 0, max: 10, get: (s) => (s['collab.network'] ? s['collab.network'].length : null) },
-  firstReviewHours: { id: 'firstReviewHours', label: 'Horas hasta la primera revisión', min: 0, max: 48, get: (s) => c(s['collab.avgFirstReviewHours']) },
+  repos: { id: 'repos', label: 'Repositories with contributions', min: 1, max: 40, get: (s) => s['volume.repos'] },
+  activeDays: { id: 'activeDays', label: 'Days with activity', min: 0, max: 300, get: (s) => s['volume.activeDays'] },
+  avgLines: { id: 'avgLines', label: 'Average lines per commit', min: 0, max: 300, get: (s) => s['code.avgLines'] },
+  deleteRatio: { id: 'deleteRatio', label: 'Share of deleted lines', min: 0, max: 1.5, get: (s) => s['code.deleteRatio'] },
+  fixPct: { id: 'fixPct', label: 'Fix commits (%)', min: 0, max: 60, get: (s) => s['text.fixPct'] },
+  reviewRatio: { id: 'reviewRatio', label: 'Reviews per PR of your own', min: 0, max: 5, get: (s) => (s['collab.reviewsGiven'] === null ? null : s['collab.reviewsGiven'] / Math.max(1, s['collab.prsOpened'] ?? 0)) },
+  burst: { id: 'burst', label: 'Commits concentrated in 20 days', min: 0.2, max: 1, get: (s) => s['burst.top20Share'] },
+  network: { id: 'network', label: 'People you work with', min: 0, max: 10, get: (s) => (s['collab.network'] ? s['collab.network'].length : null) },
+  firstReviewHours: { id: 'firstReviewHours', label: 'Hours to the first review', min: 0, max: 48, get: (s) => c(s['collab.avgFirstReviewHours']) },
   pipelinesFixed: { id: 'pipelinesFixed', label: 'Pipelines devueltos a verde', min: 0, max: 20, get: (s) => c(s['delivery.fixed']) },
   issuesClosed: { id: 'issuesClosed', label: 'Issues cerrados', min: 0, max: 100, get: (s) => c(s['collab.issuesClosed']) },
-  additions: { id: 'additions', label: 'Líneas añadidas', min: 0, max: 100000, get: (s) => s['volume.additions'] },
-  deletions: { id: 'deletions', label: 'Líneas borradas', min: 0, max: 60000, get: (s) => s['volume.deletions'] },
-  biggest: { id: 'biggest', label: 'Líneas del commit más grande', min: 0, max: 3000, get: (s) => (s['code.biggest'] ? s['code.biggest'].additions + s['code.biggest'].deletions : null) },
-  maxRepoCommits: { id: 'maxRepoCommits', label: 'Commits en un solo repositorio', min: 0, max: 600, get: (s) => s.trivia.maxRepoCommits },
-  monthsWith20: { id: 'monthsWith20', label: 'Meses con 20 commits o más', min: 0, max: 12, get: (s) => s.trivia.monthsWith20 },
-  conventionalPct: { id: 'conventionalPct', label: 'Commits con formato convencional (%)', min: 0, max: 100, get: (s) => s['text.conventionalPct'] },
-  wip: { id: 'wip', label: 'Commits «wip»', min: 0, max: 30, get: (s) => s['text.wip'] },
-  maxMsgLen: { id: 'maxMsgLen', label: 'Mensaje de commit más largo (caracteres)', min: 0, max: 800, get: (s) => s['text.maxLen'] },
+  additions: { id: 'additions', label: 'Lines added', min: 0, max: 100000, get: (s) => s['volume.additions'] },
+  deletions: { id: 'deletions', label: 'Lines deleted', min: 0, max: 60000, get: (s) => s['volume.deletions'] },
+  biggest: { id: 'biggest', label: 'Lines of the biggest commit', min: 0, max: 3000, get: (s) => (s['code.biggest'] ? s['code.biggest'].additions + s['code.biggest'].deletions : null) },
+  maxRepoCommits: { id: 'maxRepoCommits', label: 'Commits in a single repository', min: 0, max: 600, get: (s) => s.trivia.maxRepoCommits },
+  monthsWith20: { id: 'monthsWith20', label: 'Months with 20 commits or more', min: 0, max: 12, get: (s) => s.trivia.monthsWith20 },
+  conventionalPct: { id: 'conventionalPct', label: 'Conventional-format commits (%)', min: 0, max: 100, get: (s) => s['text.conventionalPct'] },
+  wip: { id: 'wip', label: '“wip” commits', min: 0, max: 30, get: (s) => s['text.wip'] },
+  maxMsgLen: { id: 'maxMsgLen', label: 'Longest commit message (characters)', min: 0, max: 800, get: (s) => s['text.maxLen'] },
   pipelines: { id: 'pipelines', label: 'Pipelines lanzados', min: 0, max: 200, get: (s) => c(s['delivery.pipelines']) },
 };
 
 const EXT_METRICS = new Map<string, MetricDef>();
 
-/** Métrica de serie o declarada por un módulo; nunca una propiedad heredada del objeto. */
+/** Built-in metric or one declared by a module; never an inherited property of the object. */
 export function getMetric(id: string): MetricDef | undefined {
   return Object.hasOwn(METRICS, id) ? METRICS[id as BuiltinMetricId] : EXT_METRICS.get(id);
 }
 
-/** Todas las métricas conocidas: primero las de serie y después las de los módulos. */
+/** All known metrics: the built-in ones first and those of modules after them. */
 export function allMetrics(): MetricDef[] { return [...Object.values(METRICS), ...EXT_METRICS.values()]; }
 
 /**
- * Declara una métrica que lee un número de los datos de un módulo (`stats.ext[module]`, ruta con puntos).
- * No puede repetir el nombre de una métrica de serie ni de otro módulo.
+ * Declares a metric that reads a number from the data of a module (`stats.ext[module]`, dotted path).
+ * It cannot repeat the name of a built-in metric or of another module.
  */
 export function registerExtMetric(def: { id: string; module: string; path: string; label: string; min: number; max: number }): void {
   if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(def.id)) throw new CodedError('metric.id', { id: def.id });
@@ -74,7 +74,7 @@ export function registerExtMetric(def: { id: string; module: string; path: strin
   EXT_METRICS.set(def.id, { id: def.id, label: def.label, min: def.min, max: def.max, get: (s) => { const v = getPath(s.ext?.[module], path); return typeof v === 'number' && Number.isFinite(v) ? v : null; } });
 }
 
-/** Quita las métricas de los módulos (para las pruebas y para volver a cargar). */
+/** Removes the metrics of modules (for tests and for loading again). */
 export function clearExtMetrics(): void { EXT_METRICS.clear(); }
 
 export type Cond =
@@ -90,7 +90,7 @@ export interface ArchetypeRule { id: string; emblem: string; color: string; scor
 export interface ModifierRule { id: string; when: Cond; name?: Label }
 export interface RulePack { archetypes: ArchetypeRule[]; modifiers: ModifierRule[]; badges: BadgeRule[] }
 
-/** Evalúa una condición. Devuelve null si falta algún dato (la regla se ignora). */
+/** Evaluates a condition. Returns null if some data are missing (the rule is ignored). */
 export function evalCond(cond: Cond, s: Stats): boolean | null {
   if ('all' in cond) {
     let unknown = false;
@@ -115,7 +115,7 @@ export function evalCond(cond: Cond, s: Stats): boolean | null {
 
 const norm = (v: number, m: MetricDef) => Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min)));
 
-/** Afinidad de una persona con un arquetipo, de 0 a 1. Null si no hay ningún dato aplicable. */
+/** Affinity of a person with an archetype, from 0 to 1. Null if no data apply. */
 export function archetypeScore(rule: ArchetypeRule, s: Stats): number | null {
   let total = 0; let weights = 0; let known = 0;
   for (const part of rule.score) {
@@ -134,25 +134,25 @@ export interface ProfileResult {
   archetype: { id: string; score: number; second: string | null; emblem?: string; color?: string } | null;
   modifier: string | null;
   badges: { id: string; icon: string; rarity: Rarity }[];
-  /** Nombres y descripciones de las reglas propias, para que la web los muestre sin traducciones. */
+  /** Names and descriptions of your own rules, for the web to show without translations. */
   custom: Record<string, { name?: Label; description?: Label }>;
-  /** Insignias casi conseguidas (para la pantalla de la colección), de la más cercana a la más lejana. */
+  /** Badges almost earned (for the collection screen), from the closest to the furthest. */
   near: string[];
-  /** Avance (0..1, sin llegar a 1) de cada insignia de `near`, para mostrarlo sin recalcularlo. */
+  /** Progress (0..1, never reaching 1) of each badge in `near`, to show it without computing it again. */
   nearProgress: Record<string, number>;
 }
 
-/** Avance mínimo (sobre el umbral de la condición) para considerar una insignia casi conseguida. */
+/** Minimum progress (over the threshold of the condition) for a badge to count as almost earned. */
 export const NEAR_MIN_RATIO = 0.6;
-/** Máximo de insignias casi conseguidas que se devuelven. */
+/** Maximum number of almost-earned badges returned. */
 export const NEAR_MAX = 3;
 
 export interface CondPart { id: MetricId; value: number; target: number; op: 'gte' | 'gt' | 'lte' | 'lt' | 'eq'; met: boolean }
 export interface CondRatio { ratio: number; parts: CondPart[]; known: boolean }
 
 /**
- * Avance hacia una condición (0..1). Mínimo en `all` (manda la parte más exigente), máximo en `any`.
- * Una condición sin cumplir nunca llega a 1. Las de calendario (trivia) no tienen avance.
+ * Progress towards a condition (0..1). Minimum in `all` (the most demanding part rules), maximum in `any`.
+ * A condition not met never reaches 1. Calendar ones (trivia) have no progress.
  */
 export function condProgress(c: Cond, s: Stats): CondRatio {
   if ('all' in c) { const rs = c.all.map((k) => condProgress(k, s)); return { ratio: Math.min(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.every((r) => r.known) }; }
@@ -184,7 +184,7 @@ export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
     if (r === true) { badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity }); note(b); }
     else if (r === false && !b.secret) {
       note(b);
-      // Casi conseguida: tiene avance medible (no es de calendario) y ya recorrió gran parte del umbral.
+      // Almost earned: it has measurable progress (it is not a calendar one) and has already covered much of the threshold.
       const p = condProgress(b.when, s);
       if (p.known && p.parts.length && p.ratio >= NEAR_MIN_RATIO) close.push({ id: b.id, ratio: p.ratio });
     }
@@ -196,7 +196,7 @@ export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
   return { archetype, modifier, badges, near: top.map((e) => e.id), nearProgress, custom };
 }
 
-/** Rareza automática a partir de cuánta gente de la población gana la insignia. */
+/** Automatic rarity from how many people of the population earn the badge. */
 export function autoRarity(winners: number, population: number): Rarity {
   if (!population) return 1;
   const p = winners / population;
@@ -248,7 +248,7 @@ export const DEFAULT_PACK: RulePack = {
   ],
 };
 
-/** Une las reglas propias con las de serie (o las sustituye con replace_defaults). */
+/** Joins your own rules with the built-in ones (or replaces them with replace_defaults). */
 export function mergeRulePack(base: RulePack, custom: Partial<RulePack> & { replace_defaults?: boolean }): RulePack {
   if (custom.replace_defaults) return { archetypes: custom.archetypes ?? [], modifiers: custom.modifiers ?? [], badges: custom.badges ?? [] };
   const byId = <T extends { id: string }>(a: T[], b: T[] = []) => [...a.filter((x) => !b.some((y) => y.id === x.id)), ...b];

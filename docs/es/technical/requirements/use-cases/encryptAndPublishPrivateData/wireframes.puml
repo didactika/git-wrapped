@@ -3,8 +3,8 @@
   $ WRAPPED_MASTER_KEY=... git-wrapped build --keys-out .wrapped/keys.json
   --
   {+
-    claves personales escritas en .wrapped/keys.json (no se publican)
-    cuentas para el Worker de claves escritas en .wrapped/worker-accounts.json (no se publican)
+    personal keys written to .wrapped/keys.json (not published)
+    accounts for the key Worker written to .wrapped/worker-accounts.json (not published)
   }
 }
 @endsalt

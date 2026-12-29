@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Prueba de extremo a extremo de la identidad visual en un navegador real: acceso, enlace personal, idioma, tema, portada y una vista de cada tipo.
-//   - Acceso: sin errores de consola ni de CSP, sin scroll horizontal en 1440, 1024, 768, 420 y 360 px, ninguna palabra del titular partida
-//     y la tarjeta de acceso a la vista sin desplazarse en el móvil.
-//   - Enlace personal: ventana modal con foco gestionado, validación en línea, pegar desde el portapapeles, Escape y vuelta del foco.
-//   - Idioma y tema: menús con teclado completo; el tema se aplica antes del primer pintado, se recuerda y sigue al sistema.
-//   - Pantallas: portada, trayectoria, historia y administración en claro y en oscuro, sin errores ni scroll horizontal.
-// No entra en la integración continua (necesita un navegador). Se ejecuta en Docker con la imagen de Playwright, sobre el sitio ya construido:
+// End-to-end test of the visual identity in a real browser: sign-in, personal link, language, theme, home and one view of each kind.
+//   - Sign-in: no console or CSP errors, no horizontal scroll at 1440, 1024, 768, 420 and 360 px, no word of the headline split
+//     and the sign-in card visible without scrolling on a phone.
+//   - Personal link: modal dialog with managed focus, inline validation, paste from the clipboard, Escape and focus back.
+//   - Language and theme: menus with full keyboard support; the theme applies before the first paint, is remembered and follows the system.
+//   - Screens: home, journey, story and administration in light and dark, without errors or horizontal scroll.
+// Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
-//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/brand-e2e.mjs [carpeta-del-sitio=dist-demo] [--shots carpeta]
+//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/brand-e2e.mjs [site-folder=dist-demo] [--shots folder]
 import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -34,13 +34,13 @@ const port = 8098; const base = `http://localhost:${port}/`;
 const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), copy, String(port)], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
-const failures = []; const ok = (cond, msg) => { console.log(`${cond ? 'ok   ' : 'FALLA'} ${msg}`); if (!cond) failures.push(msg); };
+const failures = []; const ok = (cond, msg) => { console.log(`${cond ? 'ok   ' : 'FAIL '} ${msg}`); if (!cond) failures.push(msg); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [420, 860], [360, 640]];
 const log = [];
 const watch = (page, tag) => {
-  page.on('console', (m) => { if (tag.startsWith('enlace') && /status of 404/.test(m.text())) return; if (m.type() === 'error' || (m.type() === 'warning' && !/GL Driver|GPU stall|WebGL/.test(m.text()))) log.push(`${tag} ${m.type()}: ${m.text()}`); });
+  page.on('console', (m) => { if (tag.startsWith('link') && /status of 404/.test(m.text())) return; if (m.type() === 'error' || (m.type() === 'warning' && !/GL Driver|GPU stall|WebGL/.test(m.text()))) log.push(`${tag} ${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => log.push(`${tag} pageerror: ${e.message}`));
   page.on('requestfailed', (r) => { if (!/theme-init|favicon/.test(r.url())) log.push(`${tag} request failed: ${r.url()}`); });
 };
@@ -57,16 +57,16 @@ for (const scheme of ['light', 'dark']) {
   for (const [w, h] of SIZES) {
     const { ctx, page } = await fresh({ viewport: { width: w, height: h }, colorScheme: scheme, tag: `login ${scheme} ${w}` });
     await page.goto(base + '#/login'); await sleep(2600);
-    ok((await hscroll(page)) <= 0, `acceso ${scheme} ${w}px: sin scroll horizontal`);
-    ok((await theme(page)) === scheme, `acceso ${scheme} ${w}px: el tema del sistema se aplica`);
+    ok((await hscroll(page)) <= 0, `sign-in ${scheme} ${w}px: no horizontal scroll`);
+    ok((await theme(page)) === scheme, `sign-in ${scheme} ${w}px: the system theme applies`);
     const words = await page.$$eval('.login-intro h1 .word', (els) => els.map((e) => { const r = e.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(e).lineHeight) || r.height; return { text: e.textContent, lines: Math.round(r.height / lh), w: r.width, cw: e.parentElement.getBoundingClientRect().width }; }));
-    ok(words.length >= 3 && words.every((x) => x.lines <= 2 && x.w <= x.cw + 1), `acceso ${scheme} ${w}px: ninguna palabra del titular se parte (${words.map((x) => x.text).join(' ')})`);
+    ok(words.length >= 3 && words.every((x) => x.lines <= 2 && x.w <= x.cw + 1), `sign-in ${scheme} ${w}px: no word of the headline splits (${words.map((x) => x.text).join(' ')})`);
     const wordBreaks = await page.$$eval('.login-intro h1 .word', (els) => els.every((e) => { const s = getComputedStyle(e); return s.whiteSpace === 'nowrap' && s.overflowWrap === 'normal'; }));
-    ok(wordBreaks, `acceso ${scheme} ${w}px: el titular no parte palabras (nowrap, overflow-wrap normal)`);
+    ok(wordBreaks, `sign-in ${scheme} ${w}px: the headline does not break words (nowrap, overflow-wrap normal)`);
     const card = await page.$eval('.login-card', (e) => { const r = e.getBoundingClientRect(); const first = e.querySelector('.login-provider, .login-tile'); const fr = first?.getBoundingClientRect(); return { top: r.top, h: innerHeight, firstBottom: fr ? fr.bottom : 0 }; });
-    ok(card.top < card.h && card.firstBottom <= card.h, `acceso ${scheme} ${w}px: la tarjeta y su primera acción se ven sin desplazarse`);
+    ok(card.top < card.h && card.firstBottom <= card.h, `sign-in ${scheme} ${w}px: the card and its first action show without scrolling`);
     const deckWords = await page.$$eval('.dcard .d-word', (els) => els.map((e) => ({ over: e.scrollWidth > e.parentElement.clientWidth + 1 })));
-    ok(deckWords.every((x) => !x.over), `acceso ${scheme} ${w}px: la palabra del arquetipo cabe en su pantalla`);
+    ok(deckWords.every((x) => !x.over), `sign-in ${scheme} ${w}px: the word of the archetype fits its screen`);
     await snap(page, `login-${w}-${scheme}`);
     await ctx.close();
   }
@@ -74,46 +74,46 @@ for (const scheme of ['light', 'dark']) {
 
 // ---------- the personal link dialog
 {
-  const { ctx, page } = await fresh({ tag: 'enlace' });
+  const { ctx, page } = await fresh({ tag: 'link' });
   await page.goto(base + '#/login'); await sleep(1500);
   const trigger = page.locator('.login-link');
   await trigger.focus(); await page.keyboard.press('Enter'); await sleep(400);
-  ok(await page.locator('dialog.dlg[open]').count() === 1, 'enlace: el botón abre la ventana modal');
-  ok(await page.evaluate(() => document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('dialog')), 'enlace: el foco pasa al campo');
-  ok(await page.evaluate(() => !!document.querySelector('dialog[open]')?.matches(':modal')), 'enlace: es modal de verdad (el resto de la página queda inerte)');
+  ok(await page.locator('dialog.dlg[open]').count() === 1, 'link: the button opens the modal dialog');
+  ok(await page.evaluate(() => document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('dialog')), 'link: focus moves to the field');
+  ok(await page.evaluate(() => !!document.querySelector('dialog[open]')?.matches(':modal')), 'link: it is truly modal (the rest of the page is inert)');
   await snap(page, 'link-empty');
   const input = page.locator('dialog input');
   await input.fill('hola'); await sleep(900);
-  ok(await page.locator('dialog .form-error').count() === 1, 'enlace: «hola» se señala como no válido en línea, sin enviar');
+  ok(await page.locator('dialog .form-error').count() === 1, 'link: “hola” is flagged as invalid inline, without sending');
   await snap(page, 'link-invalid');
   await input.fill('https://x.example/#u=ana'); await sleep(200);
-  ok((await page.locator('dialog .form-error').innerText()).length > 20, 'enlace: un enlace cortado tiene su propio aviso');
+  ok((await page.locator('dialog .form-error').innerText()).length > 20, 'link: a cut link has its own notice');
   await input.fill('https://x.example/#u=ana&k=abc123'); await sleep(200);
-  ok(await page.locator('dialog .form-ok').count() === 1 && await page.locator('dialog .form-error').count() === 0, 'enlace: uno completo se marca como correcto');
+  ok(await page.locator('dialog .form-ok').count() === 1 && await page.locator('dialog .form-error').count() === 0, 'link: a complete one is marked as correct');
   await snap(page, 'link-ok');
   await input.fill('');
   await page.evaluate(() => navigator.clipboard.writeText('https://x.example/#u=nadie&k=clave'));
   await page.locator('dialog .link-paste').click(); await sleep(300);
-  ok((await input.inputValue()) === 'https://x.example/#u=nadie&k=clave', 'enlace: «Pegar» trae el portapapeles al campo');
+  ok((await input.inputValue()) === 'https://x.example/#u=nadie&k=clave', 'link: “Pegar” brings the clipboard into the field');
   await page.keyboard.press('Escape'); await sleep(300);
-  ok(await page.locator('dialog[open]').count() === 0, 'enlace: Escape cierra la ventana');
-  ok(await page.evaluate(() => document.activeElement?.classList.contains('login-link')), 'enlace: el foco vuelve al botón que la abrió');
+  ok(await page.locator('dialog[open]').count() === 0, 'link: Escape closes the dialog');
+  ok(await page.evaluate(() => document.activeElement?.classList.contains('login-link')), 'link: focus returns to the button that opened it');
   await trigger.click(); await sleep(300);
   await page.mouse.click(5, 5); await sleep(300);
-  ok(await page.locator('dialog[open]').count() === 0, 'enlace: pulsar fuera la cierra');
+  ok(await page.locator('dialog[open]').count() === 0, 'link: pressing outside closes it');
   await trigger.click(); await sleep(300);
   await page.locator('dialog input').fill('https://x.example/#u=nadie&k=clave');
   await page.locator('dialog button[type=submit]').click(); await sleep(1500);
-  ok(await page.locator('.alert-danger').count() === 1 && await page.locator('dialog[open]').count() === 0, 'enlace: una clave que no abre deja el aviso en el acceso');
+  ok(await page.locator('.alert-danger').count() === 1 && await page.locator('dialog[open]').count() === 0, 'link: a key that does not open leaves the notice on sign-in');
   await page.locator('.alert-danger >> text=/otro enlace/i').click(); await sleep(300);
-  ok(await page.locator('dialog[open]').count() === 1, 'enlace: el aviso ofrece probar con otro enlace');
-  ok((await hscroll(page)) <= 0, 'enlace: sin scroll horizontal con la ventana abierta');
+  ok(await page.locator('dialog[open]').count() === 1, 'link: the notice offers to try another link');
+  ok((await hscroll(page)) <= 0, 'link: no horizontal scroll with the dialog open');
   await ctx.close();
   for (const [w, h] of [[360, 640], [768, 1024]]) {
-    const m = await fresh({ viewport: { width: w, height: h }, tag: `enlace ${w}` });
+    const m = await fresh({ viewport: { width: w, height: h }, tag: `link ${w}` });
     await m.page.goto(base + '#/login'); await sleep(1500); await m.page.locator('.login-link').click(); await sleep(1000);
     const box = await m.page.locator('dialog .dlg-in').boundingBox();
-    ok(box && box.x >= 0 && box.x + box.width <= w + 1 && box.y >= 0 && box.y + box.height <= h + 1, `enlace ${w}px: la ventana cabe en la pantalla`);
+    ok(box && box.x >= 0 && box.x + box.width <= w + 1 && box.y >= 0 && box.y + box.height <= h + 1, `link ${w}px: the dialog fits the screen`);
     await snap(m.page, `link-${w}`);
     await m.ctx.close();
   }
@@ -121,66 +121,66 @@ for (const scheme of ['light', 'dark']) {
 
 // ---------- language menu
 {
-  const { ctx, page } = await fresh({ tag: 'idioma' });
+  const { ctx, page } = await fresh({ tag: 'language' });
   await page.goto(base + '#/login'); await sleep(1200);
   const btn = page.locator('.login-tools .menu-btn[aria-label^="Idioma"]');
-  ok(await btn.count() === 1, 'idioma: botón con el nombre accesible «Idioma: Español»');
-  ok(/ES/.test(await btn.innerText()), 'idioma: el botón muestra el código ES');
+  ok(await btn.count() === 1, 'language: button with the accessible name “Idioma: Español”');
+  ok(/ES/.test(await btn.innerText()), 'language: the button shows the code ES');
   await btn.click(); await sleep(250);
-  ok(await page.locator('[role=menu] [role=menuitemradio]').count() === 2, 'idioma: el menú ofrece los idiomas de la configuración');
+  ok(await page.locator('[role=menu] [role=menuitemradio]').count() === 2, 'language: the menu offers the languages of the configuration');
   const names = await page.$$eval('[role=menu] .menu-item-label', (e) => e.map((x) => x.textContent));
-  ok(names.includes('Español') && names.includes('English'), `idioma: cada uno con su nombre propio (${names})`);
-  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-checked') === 'true'), 'idioma: el foco cae en el idioma activo');
-  ok(await page.locator('[role=menuitemradio][aria-checked=true]').count() === 1, 'idioma: el activo va marcado');
+  ok(names.includes('Español') && names.includes('English'), `language: each with its own name (${names})`);
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-checked') === 'true'), 'language: focus falls on the active language');
+  ok(await page.locator('[role=menuitemradio][aria-checked=true]').count() === 1, 'language: the active one is checked');
   await snap(page, 'menu-lang');
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('End');
-  ok(await page.evaluate(() => document.activeElement?.textContent?.includes('English')), 'idioma: Fin lleva al último (orden de la configuración)');
+  ok(await page.evaluate(() => document.activeElement?.textContent?.includes('Español')), 'language: End goes to the last one (order of the configuration)');
   await page.keyboard.press('Escape'); await sleep(200);
-  ok(await page.locator('[role=menu]').count() === 0 && await page.evaluate(() => document.activeElement?.classList.contains('menu-btn')), 'idioma: Escape cierra y devuelve el foco al botón');
+  ok(await page.locator('[role=menu]').count() === 0 && await page.evaluate(() => document.activeElement?.classList.contains('menu-btn')), 'language: Escape closes and returns focus to the button');
   await btn.click(); await sleep(150); await page.mouse.click(10, 400); await sleep(150);
-  ok(await page.locator('[role=menu]').count() === 0, 'idioma: pulsar fuera lo cierra');
+  ok(await page.locator('[role=menu]').count() === 0, 'language: pressing outside closes it');
   await btn.focus(); await page.keyboard.press('ArrowDown'); await sleep(200);
-  ok(await page.locator('[role=menu]').count() === 1, 'idioma: la flecha abajo abre el menú desde el botón');
+  ok(await page.locator('[role=menu]').count() === 1, 'language: the down arrow opens the menu from the button');
   await page.keyboard.type('E'); await sleep(100);
-  ok(await page.evaluate(() => document.activeElement?.textContent?.startsWith('English')), 'idioma: escribir una letra salta al idioma que empieza por ella');
+  ok(await page.evaluate(() => document.activeElement?.textContent?.startsWith('English')), 'language: typing a letter jumps to the language that starts with it');
   await page.keyboard.press('Enter'); await sleep(500);
-  ok(await page.evaluate(() => document.documentElement.lang) === 'en' && /year in code/i.test(await page.locator('.login-intro h1').getAttribute('aria-label')), 'idioma: elegir English cambia la página al momento');
-  ok(await page.evaluate(() => localStorage.getItem('git-wrapped:lang')) === 'en', 'idioma: se recuerda la elección');
+  ok(await page.evaluate(() => document.documentElement.lang) === 'en' && /year in code/i.test(await page.locator('.login-intro h1').getAttribute('aria-label')), 'language: choosing English changes the page at once');
+  ok(await page.evaluate(() => localStorage.getItem('git-wrapped:lang')) === 'en', 'language: the choice is remembered');
   await page.reload(); await sleep(1200);
-  ok(await page.evaluate(() => document.documentElement.lang) === 'en', 'idioma: sigue en inglés tras recargar');
+  ok(await page.evaluate(() => document.documentElement.lang) === 'en', 'language: still in English after reloading');
   await ctx.close();
 }
 
 // ---------- theme menu
 {
-  const { ctx, page } = await fresh({ tag: 'tema' });
+  const { ctx, page } = await fresh({ tag: 'theme' });
   // the theme is on the page before anything is painted
   await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { window.__themeAtLoad = document.documentElement.dataset.theme; }); });
   await page.goto(base + '#/login'); await sleep(1200);
-  ok(await page.evaluate(() => window.__themeAtLoad) === 'light', 'tema: el tema ya está puesto cuando se lee la página (sin parpadeo)');
+  ok(await page.evaluate(() => window.__themeAtLoad) === 'light', 'theme: the theme is already set when the page is read (no flash)');
   const btn = page.locator('.login-tools .menu-btn[aria-label^="Tema"]');
   await btn.click(); await sleep(250);
   const labels = await page.$$eval('[role=menu] .menu-item-label', (e) => e.map((x) => x.textContent));
-  ok(labels.join() === 'Claro,Oscuro,Sistema', `tema: claro, oscuro y sistema (${labels})`);
-  ok(await page.locator('[role=menuitemradio][aria-checked=true]').innerText() === 'Sistema', 'tema: por defecto está marcado «Sistema»');
+  ok(labels.join() === 'Claro,Oscuro,Sistema', `theme: light, dark and system (${labels})`);
+  ok(await page.locator('[role=menuitemradio][aria-checked=true]').innerText() === 'Sistema', 'theme: “Sistema” is checked by default');
   await snap(page, 'menu-theme');
   await page.locator('[role=menuitemradio]', { hasText: 'Oscuro' }).click(); await sleep(400);
-  ok((await theme(page)) === 'dark', 'tema: «Oscuro» se aplica al momento');
-  ok(await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === 'dark', 'tema: se recuerda en localStorage');
+  ok((await theme(page)) === 'dark', 'theme: “Oscuro” applies at once');
+  ok(await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === 'dark', 'theme: remembered in localStorage');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  ok(bg === 'rgb(29, 33, 37)', `tema: el fondo es el oscuro de Didactika (${bg})`);
+  ok(bg === 'rgb(29, 33, 37)', `theme: the background is the Didactika dark one (${bg})`);
   await page.reload(); await sleep(1200);
-  ok((await theme(page)) === 'dark' && await page.evaluate(() => window.__themeAtLoad) === 'dark', 'tema: tras recargar sigue oscuro desde el primer instante');
+  ok((await theme(page)) === 'dark' && await page.evaluate(() => window.__themeAtLoad) === 'dark', 'theme: after reloading it is dark from the first instant');
   await btn.click(); await sleep(150);
   await page.locator('[role=menuitemradio]', { hasText: 'Sistema' }).click(); await sleep(300);
-  ok((await theme(page)) === 'light' && await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === null, 'tema: «Sistema» vuelve al del sistema y borra la elección');
+  ok((await theme(page)) === 'light' && await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === null, 'theme: “Sistema” goes back to the system one and clears the choice');
   await page.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 4000 }).catch(() => {});
-  ok((await theme(page)) === 'dark', 'tema: en «Sistema» sigue los cambios del sistema');
+  ok((await theme(page)) === 'dark', 'theme: on “Sistema” it follows the system changes');
   await page.emulateMedia({ colorScheme: 'light' }); await sleep(300);
   await btn.click(); await sleep(150); await page.locator('[role=menuitemradio]', { hasText: 'Claro' }).click(); await sleep(300);
   await page.emulateMedia({ colorScheme: 'dark' }); await sleep(300);
-  ok((await theme(page)) === 'light', 'tema: con «Claro» elegido el sistema ya no manda');
+  ok((await theme(page)) === 'light', 'theme: with “Claro” chosen the system no longer rules');
   await ctx.close();
 }
 
@@ -188,33 +188,33 @@ for (const scheme of ['light', 'dark']) {
 for (const scheme of ['light', 'dark']) {
   const { ctx, page } = await fresh({ colorScheme: scheme, tag: `app ${scheme}` });
   await page.goto(base + '#/demo/person'); await sleep(2600);
-  ok(await page.locator('.topbar .menu-btn').count() === 2, `app ${scheme}: la barra superior tiene los menús de tema e idioma`);
-  ok(await page.locator('.topbar select').count() === 0, `app ${scheme}: ya no queda el desplegable nativo de idioma`);
+  ok(await page.locator('.topbar .menu-btn').count() === 2, `app ${scheme}: the top bar has the theme and language menus`);
+  ok(await page.locator('.topbar select').count() === 0, `app ${scheme}: the native language select is gone`);
   const pages = [['home', '#/home'], ['journey', '#/journey'], ['wrapped', '#/wrapped'], ['admin-overview', '#/demo/admin'], ['admin-data', '#/admin/data'], ['admin-studio', '#/admin/studio'], ['admin-signin', '#/admin/signin'], ['admin-sync', '#/admin/sync']];
   for (const [name, hash] of pages) {
     if (name === 'admin-overview') { await page.goto(base + hash); } else await page.evaluate((h) => { location.hash = h; }, hash);
     await sleep(2200);
-    ok((await hscroll(page)) <= 0, `${name} ${scheme}: sin scroll horizontal`);
+    ok((await hscroll(page)) <= 0, `${name} ${scheme}: no horizontal scroll`);
     await snap(page, `${name}-${scheme}`);
   }
   // switching from the top bar works on a signed-in screen too
   await page.evaluate(() => { location.hash = '#/home'; }); await sleep(1200);
   await page.locator('.topbar .menu-btn[aria-label^="Tema"]').click(); await sleep(200);
   await page.locator('[role=menuitemradio]', { hasText: scheme === 'light' ? 'Oscuro' : 'Claro' }).click(); await sleep(400);
-  ok((await theme(page)) === (scheme === 'light' ? 'dark' : 'light'), `app ${scheme}: el menú de la barra superior cambia el tema`);
+  ok((await theme(page)) === (scheme === 'light' ? 'dark' : 'light'), `app ${scheme}: the menu of the top bar changes the theme`);
   await ctx.close();
 }
 for (const [w, h] of SIZES) {
   const { ctx, page } = await fresh({ viewport: { width: w, height: h }, tag: `home ${w}` });
   await page.goto(base + '#/demo/person'); await sleep(2400);
-  ok((await hscroll(page)) <= 0, `portada ${w}px: sin scroll horizontal`);
+  ok((await hscroll(page)) <= 0, `home ${w}px: no horizontal scroll`);
   const top = await page.$eval('.topbar-in', (e) => ({ over: e.scrollWidth > e.clientWidth + 1 }));
-  ok(!top.over, `portada ${w}px: la barra superior cabe`);
+  ok(!top.over, `home ${w}px: the top bar fits`);
   await snap(page, `home-${w}`);
   await ctx.close();
 }
 
-ok(log.length === 0, `sin errores de consola, de CSP ni peticiones fallidas${log.length ? '\n  ' + [...new Set(log)].join('\n  ') : ''}`);
+ok(log.length === 0, `no console or CSP errors and no failed requests${log.length ? '\n  ' + [...new Set(log)].join('\n  ') : ''}`);
 await browser.close(); server.kill();
-console.log(failures.length ? `\n${failures.length} comprobaciones fallan` : '\nTodo correcto');
+console.log(failures.length ? `\n${failures.length} checks fail` : '\nAll correct');
 process.exit(failures.length ? 1 : 0);

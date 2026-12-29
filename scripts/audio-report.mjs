@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Informe de la banda sonora: dibuja cada pieza (y la historia entera) con un OfflineAudioContext en Chromium, mide el nivel
-// (pico, RMS, corriente continua, recorte, agudos sostenidos) y el espectro de cada una, y comprueba que son distintas entre sí.
-// No entra en la integración continua (necesita un navegador); se ejecuta en Docker con la imagen de Playwright:
+// Report of the soundtrack: draws every piece (and the whole story) with an OfflineAudioContext in Chromium, measures the level
+// (peak, RMS, DC offset, clipping, sustained high tones) and the spectrum of each, and checks that they differ from each other.
+// Not part of continuous integration (it needs a browser); it runs in Docker with the Playwright image:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-report.mjs [--out carpeta] [--seconds 14]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-report.mjs [--out folder] [--seconds 14]
 //
-// Sale con código 1 si alguna pieza supera los límites (pico > -3 dBFS, recorte, corriente continua, nivel fuera de rango).
+// Exits with code 1 if a piece goes over the limits (peak > -3 dBFS, clipping, DC offset, level out of range).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -109,14 +109,14 @@ await browser.close();
 const TARGET = -22; const LIMITS = { peakDb: -3, rmsMin: TARGET - 3, rmsMax: TARGET + 3, dc: 0.001, shrillMax: -38 };
 const problems = [];
 const check = (id, m) => {
-  if (m.peakDb > LIMITS.peakDb) problems.push(`${id}: pico ${m.peakDb.toFixed(1)} dBFS (máximo ${LIMITS.peakDb})`);
-  if (m.clipped > 0) problems.push(`${id}: ${m.clipped} muestras recortadas`);
-  if (Math.abs(m.dc) > LIMITS.dc) problems.push(`${id}: corriente continua ${m.dc.toExponential(1)}`);
-  if (m.rmsDb < LIMITS.rmsMin || m.rmsDb > LIMITS.rmsMax) problems.push(`${id}: RMS ${m.rmsDb.toFixed(1)} dBFS fuera de ${LIMITS.rmsMin}…${LIMITS.rmsMax}`);
-  if (m.shrillDb !== undefined && m.shrillDb > LIMITS.shrillMax) problems.push(`${id}: línea aguda de ${m.shrillDb.toFixed(1)} dB respecto al total (máximo ${LIMITS.shrillMax})`);
+  if (m.peakDb > LIMITS.peakDb) problems.push(`${id}: peak ${m.peakDb.toFixed(1)} dBFS (maximum ${LIMITS.peakDb})`);
+  if (m.clipped > 0) problems.push(`${id}: ${m.clipped} clipped samples`);
+  if (Math.abs(m.dc) > LIMITS.dc) problems.push(`${id}: DC offset ${m.dc.toExponential(1)}`);
+  if (m.rmsDb < LIMITS.rmsMin || m.rmsDb > LIMITS.rmsMax) problems.push(`${id}: RMS ${m.rmsDb.toFixed(1)} dBFS outside ${LIMITS.rmsMin}…${LIMITS.rmsMax}`);
+  if (m.shrillDb !== undefined && m.shrillDb > LIMITS.shrillMax) problems.push(`${id}: high line of ${m.shrillDb.toFixed(1)} dB against the total (maximum ${LIMITS.shrillMax})`);
 };
 for (const [id, m] of Object.entries(cues)) check(id, m);
-check('historia completa', story);
+check('whole story', story);
 
 // Distinctness: every pair of pieces must differ in tempo, mode or rhythm, and in the shape of its spectrum.
 const ids = Object.keys(cues); const vec = (m) => [...m.bands.map((b) => b / 6), Math.log2(m.centroid) * 1.5, Math.log2(Math.max(0.5, m.onsets)) * 1.5, m.bpm / 25];
@@ -124,22 +124,22 @@ let nearest = { d: Infinity, a: '', b: '' };
 const dist = (a, b) => Math.sqrt(vec(cues[a]).reduce((s, v, i) => s + (v - vec(cues[b])[i]) ** 2, 0));
 const near = {};
 for (const a of ids) { let best = { d: Infinity, b: '' }; for (const b of ids) if (a !== b) { const d = dist(a, b); if (d < best.d) best = { d, b }; if (a < b && d < nearest.d) nearest = { d, a, b }; } near[a] = best; }
-if (nearest.d < 0.8) problems.push(`demasiado parecidas: ${nearest.a} y ${nearest.b} (distancia ${nearest.d.toFixed(2)})`);
+if (nearest.d < 0.8) problems.push(`too alike: ${nearest.a} and ${nearest.b} (distance ${nearest.d.toFixed(2)})`);
 
 // ───── report ─────
 const f = (v, d = 1) => (typeof v === 'number' ? v.toFixed(d) : v);
 const BN = ['<60', '60-120', '120-250', '250-500', '0.5-1k', '1-2k', '2-4k', '4-8k', '>8k'];
-let md = `# Informe de la banda sonora\n\nRenderizado offline (OfflineAudioContext, 44,1 kHz, ${seconds} s por pieza, medido a partir de 2,5 s) con el mismo conductor e instrumentos que suenan en vivo.\n\n`;
-md += `## Piezas\n\n| Pantalla | BPM | Compás | Modo | Instrumentos | Pico dBFS | RMS dBFS | Centroide Hz | Eventos/s | Pieza más cercana (dist.) |\n|---|---|---|---|---|---|---|---|---|---|\n`;
+let md = `# Soundtrack report\n\nOffline render (OfflineAudioContext, 44.1 kHz, ${seconds} s per piece, measured from 2.5 s) with the same conductor and instruments that play live.\n\n`;
+md += `## Pieces\n\n| Screen | BPM | Meter | Mode | Instruments | Peak dBFS | RMS dBFS | Centroid Hz | Events/s | Nearest piece (dist.) |\n|---|---|---|---|---|---|---|---|---|---|\n`;
 for (const id of ids) { const m = cues[id]; const inst = meta.cues[id].instruments.join(', '); md += `| ${id} | ${m.bpm} | ${m.meter} | ${m.mode} | ${inst} | ${f(m.peakDb)} | ${f(m.rmsDb)} | ${f(m.centroid, 0)} | ${f(m.onsets)} | ${near[id].b} (${f(near[id].d, 2)}) |\n`; }
-md += `\n## Energía por bandas (dB respecto al total)\n\n| Pantalla | ${BN.join(' | ')} | >5 kHz | Línea aguda |\n|---|${BN.map(() => '---').join('|')}|---|---|\n`;
+md += `\n## Energy by band (dB against the total)\n\n| Screen | ${BN.join(' | ')} | >5 kHz | High line |\n|---|${BN.map(() => '---').join('|')}|---|---|\n`;
 for (const id of ids) { const m = cues[id]; md += `| ${id} | ${m.bands.map((b) => f(b, 0)).join(' | ')} | ${f(m.above5k, 0)} | ${f(m.shrillDb, 0)} dB |\n`; }
-md += `\n## Historia completa (23 pantallas de 6,5 s)\n\nPico ${f(story.peakDb)} dBFS, RMS ${f(story.rmsDb)} dBFS, cresta ${f(story.crestDb)} dB, DC ${story.dc.toExponential(1)}, recortadas ${story.clipped}; por segundo ${f(story.loudMin)} a ${f(story.loudMax)} dBFS.\n\nSalto de nivel en cada cambio de pantalla (dB, 1,5-3 s después menos 2-0,5 s antes): ${story.jumps.join(', ')}\n`;
-md += `\n## Temas de arquetipo (misma pantalla)\n\n| Arquetipo | BPM | Modo | Tónica (MIDI) | Instrumento | RMS dBFS | Centroide Hz |\n|---|---|---|---|---|---|---|\n`;
+md += `\n## Whole story (23 screens of 6.5 s)\n\nPeak ${f(story.peakDb)} dBFS, RMS ${f(story.rmsDb)} dBFS, crest ${f(story.crestDb)} dB, DC ${story.dc.toExponential(1)}, clipped ${story.clipped}; per second ${f(story.loudMin)} to ${f(story.loudMax)} dBFS.\n\nLevel step at each change of screen (dB, 1.5-3 s after minus 2-0.5 s before):  ${story.jumps.join(', ')}\n`;
+md += `\n## Archetype themes (same screen)\n\n| Archetype | BPM | Mode | Root (MIDI) | Instrument | RMS dBFS | Centroid Hz |\n|---|---|---|---|---|---|---|\n`;
 for (const [a, m] of Object.entries(archetypes)) md += `| ${a} | ${m.bpm} | ${m.mode} | ${m.root} | ${m.lead} | ${f(m.rmsDb)} | ${f(m.centroid, 0)} |\n`;
-md += `\n## Veredicto\n\n${problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'Sin problemas: ningún pico por encima de -3 dBFS, sin recorte ni corriente continua, niveles homogéneos y piezas distintas entre sí.'}\n`;
+md += `\n## Verdict\n\n${problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'No problems: no peak above -3 dBFS, no clipping or DC offset, even levels and pieces that differ from each other.'}\n`;
 const sugg = Object.fromEntries(ids.map((id) => [id, Math.max(-15, Math.min(15, Math.round((meta.cues[id].trim + TARGET - cues[id].rmsDb) * 2) / 2))]));
-md += `\n## Ajuste de nivel sugerido (TRIM_DB en cues.ts, dB)\n\n${JSON.stringify(sugg)}\n`;
+md += `\n## Suggested level adjustment (TRIM_DB in cues.ts, dB)\n\n${JSON.stringify(sugg)}\n`;
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'report.md'), md); writeFileSync(join(out, 'report.json'), JSON.stringify({ cues, story, archetypes, meta, problems }, null, 1));
 console.log(md);

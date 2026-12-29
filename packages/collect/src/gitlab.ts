@@ -5,7 +5,7 @@ import { mergeEvents } from './merge';
 
 export interface GitLabOptions extends RequestOptions { host: string; token: string; fetch?: Fetch }
 type Progress = (msg: string) => void;
-/** Llamada cuando un límite de páginas deja datos sin leer. */
+/** Called when a page limit leaves data unread. */
 type OnLimit = () => void;
 
 interface Project { id: number; path_with_namespace: string; path: string; visibility: string; archived: boolean; forked_from_project?: unknown; empty_repo?: boolean }
@@ -19,7 +19,7 @@ interface Pipe { id: number; status: string; sha: string; ref: string; created_a
 export class GitLab {
   private f: Fetch;
   constructor(private o: GitLabOptions) {
-    if (!HOSTNAME.test(o.host)) throw new Error(`El servidor de GitLab «${o.host}» no es un nombre de servidor válido (sin esquema ni ruta).`);
+    if (!HOSTNAME.test(o.host)) throw new Error(`The GitLab server “${o.host}” is not a valid server name (without scheme or path).`);
     this.f = o.fetch ?? fetch;
   }
   get host(): string { return this.o.host; }
@@ -41,7 +41,7 @@ export class GitLab {
     if (page) onLimit?.();
     return out;
   }
-  // Sin `simple=true`: la forma reducida no dice si un proyecto es una bifurcación ni su visibilidad.
+  // Without `simple=true`: the reduced form says neither whether a project is a fork nor its visibility.
   groupProjects(group: string, archived = false, onLimit?: OnLimit): Promise<Project[]> {
     return this.pages<Project>(`/groups/${encodeURIComponent(group)}/projects?include_subgroups=true${archived ? '' : '&archived=false'}`, 500, onLimit);
   }
@@ -51,9 +51,9 @@ export class GitLab {
 export type Attribution = { login: string } | { login: null; ambiguous?: string[] };
 
 /**
- * Atribuye el autor de un commit (nombre y correo) a un usuario, solo con datos inequívocos y en este orden: alias de correo
- * configurado, dirección `noreply` de la propia instancia, correo de un miembro, alias de nombre configurado y, por último,
- * el nombre o usuario de un único miembro. Nunca por la parte local de otro correo.
+ * Assigns the author of a commit (name and e-mail) to a user, only with unambiguous data and in this order: configured e-mail
+ * alias, `noreply` address of the instance itself, e-mail of a member, configured name alias and, last,
+ * the name or user of a single member. Never by the local part of another e-mail.
  */
 export function gitlabResolver(host: string, members: GitLabMember[], aliases?: Map<string, string>): (name: string, email: string) => Attribution {
   const domain = host.split(':')[0]!.toLowerCase();
@@ -83,10 +83,10 @@ export function gitlabResolver(host: string, members: GitLabMember[], aliases?: 
   };
 }
 
-/** Una revisión: quién, cuándo y con qué resultado. */
+/** A review: who, when and with what result. */
 interface Review { who: string; date: string; state: string }
 
-/** Las notas con las que una persona revisa un MR: aprobaciones, peticiones de cambios y comentarios. */
+/** The notes with which a person reviews an MR: approvals, change requests and comments. */
 function reviewsFromNotes(notes: Note[], mr: Mr): Review[] {
   const byDay = new Map<string, Review>();
   const rank = { COMMENTED: 0, CHANGES_REQUESTED: 1, APPROVED: 2 } as Record<string, number>;
@@ -96,7 +96,7 @@ function reviewsFromNotes(notes: Note[], mr: Mr): Review[] {
     const state = !n.system ? 'COMMENTED' : n.body === 'approved this merge request' ? 'APPROVED' : n.body === 'requested changes' ? 'CHANGES_REQUESTED' : null;
     if (!state) continue;
     const date = new Date(n.created_at).toISOString();
-    // Varios comentarios del mismo día sobre el mismo cambio son una revisión.
+    // Several comments on the same change on the same day are one review.
     const key = `${who} ${date.slice(0, 10)}`;
     const prev = byDay.get(key);
     if (!prev) byDay.set(key, { who, date, state });
@@ -114,8 +114,8 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
   const get = (u: string) => { let p = out.people.get(u); if (!p) { p = emptyEvents(); p.langsEstimated = true; out.people.set(u, p); } return p; };
 
   const since = opts.since ? `&since=${encodeURIComponent(opts.since)}` : '';
-  const commits = pr.empty_repo ? [] : await attempt(at('commits'), () => gl.pages<GlCommit>(`/projects/${pr.id}/repository/commits?with_stats=true${since}`, 1000, limitNotice(at('commits'), '100 000 commits')), [] as GlCommit[], [403, 404, 409], () => { out.denied = true; });
-  if (pr.empty_repo) opts.warn?.({ source, repo: pr.path_with_namespace, step: 'commits', reason: 'repositorio vacío' });
+  const commits = pr.empty_repo ? [] : await attempt(at('commits'), () => gl.pages<GlCommit>(`/projects/${pr.id}/repository/commits?with_stats=true${since}`, 1000, limitNotice(at('commits'), '100,000 commits')), [] as GlCommit[], [403, 404, 409], () => { out.denied = true; });
+  if (pr.empty_repo) opts.warn?.({ source, repo: pr.path_with_namespace, step: 'commits', reason: 'empty repository' });
   const shaOwner = new Map<string, string>();
   for (const c of commits) {
     const who = resolve(c.author_name, c.author_email);
@@ -129,15 +129,15 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
     get(who.login).commits.push({ repo: pr.path, sha: c.id, date: c.committed_date, additions: c.stats?.additions ?? 0, deletions: c.stats?.deletions ?? 0, files: 0, message: c.message, merge: c.parent_ids.length > 1 });
   }
 
-  // Por fecha de actualización: un MR antiguo revisado o fusionado en el periodo también cuenta.
+  // By update date: an old MR reviewed or merged in the period counts too.
   const updated = opts.since ? `&updated_after=${encodeURIComponent(opts.since)}` : '';
   const byUpdate = '&order_by=updated_at&sort=desc';
-  const mrsRead = await attempt(at('merge requests'), () => gl.pages<Mr>(`/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`, 500, limitNotice(at('merge requests'), '50 000 merge requests')), [] as Mr[]);
+  const mrsRead = await attempt(at('merge requests'), () => gl.pages<Mr>(`/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`, 500, limitNotice(at('merge requests'), '50,000 merge requests')), [] as Mr[]);
   const mrs = unique(mrsRead, (m) => m.iid);
   for (const m of mrs) {
     const notes = await attempt(
-      { ...at('revisiones'), warn: (n) => opts.warn?.({ ...n, reason: `${n.reason}: se cuentan los revisores asignados, con la fecha de creación del merge request` }) },
-      () => gl.pages<Note>(`/projects/${pr.id}/merge_requests/${m.iid}/notes?sort=asc&order_by=created_at`, 50, limitNotice(at('revisiones'), '5 000 notas en un merge request')),
+      { ...at('reviews'), warn: (n) => opts.warn?.({ ...n, reason: `${n.reason}: the assigned reviewers are counted, with the creation date of the merge request` }) },
+      () => gl.pages<Note>(`/projects/${pr.id}/merge_requests/${m.iid}/notes?sort=asc&order_by=created_at`, 50, limitNotice(at('reviews'), '5,000 notes in a merge request')),
       null,
     );
     const reviews: Review[] = notes
@@ -148,12 +148,12 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
     for (const r of reviews) get(r.who).reviews.push({ repo: pr.path, pr: m.iid, date: r.date, state: r.state, author: m.author.username });
   }
 
-  const issuesRead = await attempt(at('incidencias'), () => gl.pages<Issue>(`/projects/${pr.id}/issues?scope=all${updated}${byUpdate}`, 500, limitNotice(at('incidencias'), '50 000 incidencias')), [] as Issue[]);
+  const issuesRead = await attempt(at('issues'), () => gl.pages<Issue>(`/projects/${pr.id}/issues?scope=all${updated}${byUpdate}`, 500, limitNotice(at('issues'), '50,000 issues')), [] as Issue[]);
   const issues = unique(issuesRead, (i) => i.iid);
   for (const i of issues) get(i.author.username).issues.push({ repo: pr.path, number: i.iid, createdAt: i.created_at, closedAt: i.closed_at });
 
-  // Del más nuevo al más antiguo, para que un límite deje fuera lo más antiguo; después se ordenan.
-  const pipes = (await attempt(at('pipelines'), () => gl.pages<Pipe>(`/projects/${pr.id}/pipelines?order_by=id&sort=desc${updated}`, 200, limitNotice(at('pipelines'), '20 000 pipelines')), [] as Pipe[])).sort((a, b) => a.id - b.id);
+  // Newest to oldest, so that a limit leaves out the oldest; they are sorted afterwards.
+  const pipes = (await attempt(at('pipelines'), () => gl.pages<Pipe>(`/projects/${pr.id}/pipelines?order_by=id&sort=desc${updated}`, 200, limitNotice(at('pipelines'), '20,000 pipelines')), [] as Pipe[])).sort((a, b) => a.id - b.id);
   const lastByRef = new Map<string, string>();
   for (const p of unique(pipes, (x) => x.id)) {
     const owner = shaOwner.get(p.sha);
@@ -166,8 +166,8 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
 }
 
 /**
- * Recolecta grupos de GitLab. Los commits no llevan usuario, solo nombre y correo, así que se
- * atribuyen con los alias configurados y con los miembros de los proyectos (véase `gitlabResolver`).
+ * Collects GitLab groups. Commits carry no user, only name and e-mail, so they are
+ * assigned with the configured aliases and the members of the projects (see `gitlabResolver`).
  */
 export async function collectGitLabGroups(
   gl: GitLab,
@@ -176,19 +176,19 @@ export async function collectGitLabGroups(
 ): Promise<{ people: Map<string, PersonEvents>; unmatched: Map<string, number> }> {
   const say = opts.onProgress ?? (() => {});
   const source = `GitLab ${src.host}`;
-  const at: Step = { source, step: 'repositorios', warn: opts.warn };
+  const at: Step = { source, step: 'repositories', warn: opts.warn };
   const found = new Map<number, Project>();
   for (const group of src.groups) {
-    const list = await attempt({ ...at, repo: group }, () => gl.groupProjects(group, src.repos.archived, limitNotice(at, '50 000 proyectos')));
+    const list = await attempt({ ...at, repo: group }, () => gl.groupProjects(group, src.repos.archived, limitNotice(at, '50,000 projects')));
     for (const p of list) found.set(p.id, p);
   }
   const allowed = [...found.values()].filter((p) => (opts.visibility === 'all' || p.visibility === 'public') && repoAllowed(src.repos, p.path, { archived: p.archived, fork: !!p.forked_from_project }));
   const projects = capRepos(upstreamFirst(allowed, (p) => !!p.forked_from_project, (p) => p.path_with_namespace), opts.maxProjects ?? MAX_REPOS, (p) => p.path_with_namespace, at);
-  say(`${source}/${src.groups.join(', ')}: ${projects.length} proyectos`);
-  // Los miembros de todos los proyectos a la vez: un nombre que comparten dos cuentas es ambiguo en toda la fuente.
+  say(`${source}/${src.groups.join(', ')}: ${projects.length} projects`);
+  // The members of all projects at once: a name shared by two accounts is ambiguous in the whole source.
   const members = (await mapLimit(projects, CONCURRENCY, (p) => {
-    const step: Step = { source, repo: p.path_with_namespace, step: 'miembros', warn: opts.warn };
-    return attempt(step, () => gl.pages<GitLabMember>(`/projects/${p.id}/members/all`, 500, limitNotice(step, '50 000 miembros')), [] as GitLabMember[]);
+    const step: Step = { source, repo: p.path_with_namespace, step: 'members', warn: opts.warn };
+    return attempt(step, () => gl.pages<GitLabMember>(`/projects/${p.id}/members/all`, 500, limitNotice(step, '50,000 members')), [] as GitLabMember[]);
   })).flat();
   const resolve = gitlabResolver(src.host, members, opts.aliases);
   const read = await mapLimit(projects, CONCURRENCY, (p) => readProject(gl, source, p, resolve, opts));
@@ -202,7 +202,7 @@ export async function collectGitLabGroups(
     for (const [k, v] of r.ambiguous) ambiguous.set(k, v);
   }
   for (const [name, logins] of [...ambiguous].sort()) {
-    opts.warn?.({ source, step: 'autores', reason: `el nombre «${name}» es de varias cuentas (${logins.join(', ')}) y sus commits quedan sin asignar: añade el correo en «aliases»` });
+    opts.warn?.({ source, step: 'authors', reason: `the name “${name}” belongs to several accounts (${logins.join(', ')}) and its commits stay unassigned: add the e-mail address in “aliases”` });
   }
   return { people, unmatched };
 }

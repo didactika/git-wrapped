@@ -6,27 +6,27 @@ import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
 import { secretValues } from './credentials';
 
-const HELP = `git-wrapped: tu año en git, como un Wrapped.
+const HELP = `git-wrapped: your year in git, as a Wrapped.
 
-Uso:
-  git-wrapped init [--dir .] [--platform github]    crea config/wrapped.yml de ejemplo para una plataforma
-  git-wrapped sources list [--json]                 plataformas admitidas: campos, variable del token, permisos y datos que aportan
-  git-wrapped collect --config <yml> [--cache f]   recoge los datos y los guarda en una caché
-  git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
+Usage:
+  git-wrapped init [--dir .] [--platform github]    creates an example config/wrapped.yml for a platform
+  git-wrapped sources list [--json]                 supported platforms: fields, token variable, permissions and data they give
+  git-wrapped collect --config <yml> [--cache f]   collects the data and stores them in a cache
+  git-wrapped build --config <yml> --out <dir>     computes, encrypts if asked and writes the site
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
         [--csp-connect https://host,...] [--csp-style-inline]
-        [--modules ./ruta,paquete] [--require-master-key] [--status-file f]
-  git-wrapped demo --out <dir> [--domain d] [--modules ./ruta]   sitio con datos sintéticos
+        [--modules ./path,package] [--require-master-key] [--status-file f]
+  git-wrapped demo --out <dir> [--domain d] [--modules ./path]   site with synthetic data
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
-  git-wrapped i18n new <código> [--dir packages/web/src/locales]
-  git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copia los datos a una base de datos propia (opcional)
+  git-wrapped i18n new <code> [--dir packages/web/src/locales]
+  git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copies the data to a database of your own (optional)
         [--cache f] [--from-cache] [--dry-run]
 
---lang es|en elige el idioma de los avisos y errores sobre la configuración (por defecto, el de LANG y, si no, inglés).
+--lang es|en chooses the language of the warnings and errors about the configuration (by default, that of LANG and otherwise English).
 
-Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
-Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; consulta «sources list») o del archivo
-que señale NOMBRE_FILE, que tiene prioridad.`;
+Platforms: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
+Tokens are read from environment variables (by default GITHUB_TOKEN, GITLAB_TOKEN, etc.; see "sources list") or from the file
+named by NAME_FILE, which takes precedence.`;
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string | true> } {
   const [cmd = 'help', ...rest] = argv;
@@ -41,25 +41,25 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
   return { cmd, pos, flags };
 }
 
-/** Lista separada por comas o saltos de línea. */
+/** List separated by commas or line breaks. */
 const names = (v: string | true | undefined): string[] => (typeof v === 'string' ? v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : []);
 const str = (v: string | true | undefined, d?: string): string | undefined => (typeof v === 'string' ? v : d);
 
-/** Nombres de las variables con credenciales que declara la configuración: sus valores no salen nunca en un mensaje. */
+/** Names of the credential variables the configuration declares: their values never appear in a message. */
 let credentialNames: string[] = [];
 let hidden: string[] = [];
 const secrets = (): string[] => [...secretsFromEnv(process.env, credentialNames), ...hidden];
-/** Lee la configuración solo para saber qué variables contienen credenciales; si no se puede leer, el error lo da quien la use. */
+/** Reads the configuration only to know which variables hold credentials; if it cannot be read, whoever uses it reports the error. */
 function learnCredentials(path: string): void {
   try {
     const cfg = parseConfig(readFileSync(path, 'utf8'));
     credentialNames = credentialEnvNames([...cfg.sources, ...(cfg.analytics ? [cfg.analytics] : [])]);
-    // Los valores que llegan por archivo tampoco pueden salir en un mensaje, ni la contraseña de una dirección.
+    // Values arriving in a file cannot appear in a message either, nor the password of an address.
     hidden = secretValues(cfg, process.env);
   } catch { credentialNames = []; }
 }
 
-/** Idioma de los mensajes de validación: --lang, si no el de LANG y si no el inglés. */
+/** Language of the validation messages: --lang, otherwise that of LANG and otherwise English. */
 let lang = messageLang(process.env.LANG);
 
 async function main(): Promise<void> {
@@ -74,13 +74,13 @@ async function main(): Promise<void> {
       const text = exampleConfig(platform);
       mkdirSync(dir, { recursive: true });
       const f = join(dir, 'wrapped.yml');
-      if (existsSync(f)) { log(`${f} ya existe; no lo sobrescribo.`); return; }
+      if (existsSync(f)) { log(`${f} already exists; it is not overwritten.`); return; }
       writeFileSync(f, text);
-      log(`creado ${f} (plataforma: ${platform})`);
+      log(`created ${f} (platform: ${platform})`);
       return;
     }
     case 'sources': {
-      if (pos[0] !== 'list') { log('Uso: git-wrapped sources list [--json]'); process.exitCode = 1; return; }
+      if (pos[0] !== 'list') { log('Usage: git-wrapped sources list [--json]'); process.exitCode = 1; return; }
       log(flags.json === true ? JSON.stringify(PLATFORM_LIST, null, 2) : formatCatalog());
       return;
     }
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
       const d = await collectDataset(cfg, process.env, log);
       const cache = str(flags.cache, '.wrapped/dataset.json') as string;
       saveDataset(cache, d);
-      log(`caché escrita en ${cache}: ${d.events.size} cuentas`);
+      log(`cache written to ${cache}: ${d.events.size} accounts`);
       return;
     }
     case 'build': {
@@ -117,15 +117,15 @@ async function main(): Promise<void> {
       return;
     }
     case 'i18n': {
-      if (pos[0] !== 'new' || !pos[1]) { log('Uso: git-wrapped i18n new <código>'); process.exitCode = 1; return; }
-      if (!LANG_CODE.test(pos[1])) { log(`«${pos[1]}» no es un código de idioma válido (por ejemplo es, pt-BR).`); process.exitCode = 1; return; }
+      if (pos[0] !== 'new' || !pos[1]) { log('Usage: git-wrapped i18n new <code>'); process.exitCode = 1; return; }
+      if (!LANG_CODE.test(pos[1])) { log(`“${pos[1]}” is not a valid language code (for example es, pt-BR).`); process.exitCode = 1; return; }
       const dir = resolve(str(flags.dir, 'packages/web/src/locales') as string);
       const src = join(dir, 'en.json'); const dst = join(dir, `${pos[1]}.json`);
-      if (!existsSync(src)) { log(`No encuentro ${src}`); process.exitCode = 1; return; }
-      if (existsSync(dst)) { log(`${dst} ya existe.`); return; }
+      if (!existsSync(src)) { log(`${src} is not found`); process.exitCode = 1; return; }
+      if (existsSync(dst)) { log(`${dst} already exists.`); return; }
       mkdirSync(dirname(dst), { recursive: true });
       copyFileSync(src, dst);
-      log(`creado ${dst}. Traduce los valores y añade "${pos[1]}" a "languages" en tu configuración.`);
+      log(`created ${dst}. Translate the values and add "${pos[1]}" to "languages" in your configuration.`);
       return;
     }
     case 'export': {
@@ -139,7 +139,7 @@ async function main(): Promise<void> {
   }
 }
 
-/** Los mensajes de error nunca llevan tokens: se sustituyen los valores secretos del entorno y los formatos habituales. */
+/** Error messages never carry tokens: the secret values of the environment and the usual formats are replaced. */
 main().catch((e: unknown) => {
   const text = e instanceof ConfigError || e instanceof CodedError ? e.text(lang) : e instanceof Error ? e.message : String(e);
   console.error(redact(text, secrets()));

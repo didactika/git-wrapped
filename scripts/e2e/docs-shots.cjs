@@ -1,4 +1,4 @@
-// Capturas de la documentación de administración (PNG; luego se convierten a WebP con sharp).
+// Screenshots of the administration documentation (PNG; converted to WebP with sharp afterwards).
 //   node scripts/serve.mjs dist-admin 8081 & NODE_PATH=/pw/node_modules node scripts/e2e/docs-shots.cjs
 const { chromium } = require('playwright');
 const fs = require('node:fs');

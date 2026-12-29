@@ -1,10 +1,10 @@
-// Prueba de extremo a extremo del área de administración con Playwright (en Docker, ver scripts/e2e/README en el comentario de abajo).
+// End-to-end test of the administration area with Playwright (in Docker, see the usage below).
 //
 //   node scripts/serve.mjs dist-demo 8080 & node scripts/serve.mjs dist-admin 8081 &
 //   NODE_PATH=/pw/node_modules PLAYWRIGHT_BROWSERS_PATH=/pw/browsers node scripts/e2e/admin.cjs
 //
-// Recorre cada página, cada modal y cada asistente a 1440, 1024, 768, 420 y 360 px en claro y oscuro, en la demostración (#/demo/admin)
-// y en una instancia con proveedores y administradores; comprueba consola, CSP, scroll horizontal y tamaños táctiles, y hace capturas.
+// Walks every page, every modal and every wizard at 1440, 1024, 768, 420 and 360 px in light and dark, in the demo (#/demo/admin)
+// and in an instance with providers and administrators; checks console, CSP, horizontal scroll and touch sizes, and takes screenshots.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -103,7 +103,7 @@ async function nameless(page) {
   const tree = await axTree(cdp);
   if (!tree) {
     cdp.detach().catch(() => {});
-    return [`sin árbol de accesibilidad tras 30 s en ${page.url()}: los nombres de sus controles quedan sin comprobar`];
+    return [`no accessibility tree after 30 s at ${page.url()}: the names of its controls stay unchecked`];
   }
   const { nodes } = tree;
   const out = [];
@@ -111,7 +111,7 @@ async function nameless(page) {
     if (n.ignored || !NAMED.has(n.role?.value) || String(n.name?.value || '').trim()) continue;
     const { node } = await cdp.send('DOM.describeNode', { backendNodeId: n.backendDOMNodeId }).catch(() => ({ node: null }));
     const a = node?.attributes || []; const cls = a.indexOf('class');
-    out.push(`control sin nombre accesible: ${n.role.value} ${node ? node.localName : '?'}${cls < 0 ? '' : '.' + a[cls + 1].trim().replace(/\s+/g, '.')}`);
+    out.push(`control without accessible name:  ${n.role.value} ${node ? node.localName : '?'}${cls < 0 ? '' : '.' + a[cls + 1].trim().replace(/\s+/g, '.')}`);
   }
   await cdp.detach();
   return out;
@@ -122,19 +122,19 @@ async function audit(page, where, w) {
   const r = await page.evaluate((narrow) => {
     const out = [];
     const de = document.documentElement;
-    if (de.scrollWidth > de.clientWidth + 1) out.push(`scroll horizontal de la página (${de.scrollWidth} > ${de.clientWidth})`);
+    if (de.scrollWidth > de.clientWidth + 1) out.push(`horizontal scroll of the page (${de.scrollWidth} > ${de.clientWidth})`);
     const name = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}`;
     const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
     const scope = document.querySelector('.modal, .drawer') || document.querySelector('.adm') || document.body;
     // a dialog or a panel never leaves the screen
-    for (const el of document.querySelectorAll('.modal, .drawer')) { const b = el.getBoundingClientRect(); if (b.left < -1 || b.right > de.clientWidth + 1) out.push(`${name(el)} se sale de la pantalla (${Math.round(b.left)}..${Math.round(b.right)} de ${de.clientWidth})`); }
+    for (const el of document.querySelectorAll('.modal, .drawer')) { const b = el.getBoundingClientRect(); if (b.left < -1 || b.right > de.clientWidth + 1) out.push(`${name(el)} leaves the screen (${Math.round(b.left)}..${Math.round(b.right)} of ${de.clientWidth})`); }
     // controls that are not the 44 px of a finger on narrow screens
     if (narrow) {
       const seen = new Set();
       for (const el of scope.querySelectorAll('button, a.btn, a.snav-link, select, input:not([type=hidden]), .chip, .nav-link, [role=tab], [role=menuitem], .more-link, .bnav-link, summary')) {
         if (!vis(el)) continue; if (el.closest('thead') && el.closest('thead').getBoundingClientRect().width < 3) continue; if (el.closest('.sr') || el.classList.contains('sr') || getComputedStyle(el).position === 'absolute' && el.getBoundingClientRect().width < 3) continue;
         const r = el.getBoundingClientRect(); const box = el.matches('input[type=checkbox],input[type=radio]') ? (el.closest('label,td,th') || el).getBoundingClientRect() : r;
-        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('[data-region=tokens] .badge .btn, [data-region=tokens] input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
+        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('[data-region=tokens] .badge .btn, [data-region=tokens] input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`small touch target ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} “${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}”`); } }
       }
     }
     // buttons, chips and switches of one group never touch: at least 6 px between neighbours, sideways and when they wrap
@@ -147,20 +147,20 @@ async function audit(page, where, w) {
         const dx = Math.max(a.left - b.right, b.left - a.right), dy = Math.max(a.top - b.bottom, b.top - a.bottom);
         const sameRow = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
         const sameCol = Math.min(a.right, b.right) - Math.max(a.left, b.left) > Math.min(a.width, b.width) / 2;
-        if ((sameRow && dx < 5.5) || (sameCol && !sameRow && dy < 5.5 && !kids[i].matches('.switch'))) tight.add(`${name(parent)}: «${(kids[i].getAttribute('aria-label') || kids[i].textContent || '').trim().slice(0, 18)}» y «${(kids[j].getAttribute('aria-label') || kids[j].textContent || '').trim().slice(0, 18)}» (${Math.round(sameRow ? dx : dy)} px)`);
+        if ((sameRow && dx < 5.5) || (sameCol && !sameRow && dy < 5.5 && !kids[i].matches('.switch'))) tight.add(`${name(parent)}: “${(kids[i].getAttribute('aria-label') || kids[i].textContent || '').trim().slice(0, 18)}” and “${(kids[j].getAttribute('aria-label') || kids[j].textContent || '').trim().slice(0, 18)}” (${Math.round(sameRow ? dx : dy)} px)`);
       }
     }
-    for (const t of tight) out.push(`botones pegados ${t}`);
+    for (const t of tight) out.push(`buttons touching ${t}`);
     // boxes whose content spills out sideways
     for (const el of scope.querySelectorAll('.card, .kpi, .rule, .pcard, .source, .modal, .drawer, .radio-card, .changes li, .listing li, .runs li, .toolbar')) {
       if (!vis(el)) continue; const s = getComputedStyle(el);
-      if (el.scrollWidth > el.clientWidth + 2 && !/auto|scroll|hidden/.test(s.overflowX)) out.push(`desborda ${name(el)} (${el.scrollWidth} > ${el.clientWidth})`);
+      if (el.scrollWidth > el.clientWidth + 2 && !/auto|scroll|hidden/.test(s.overflowX)) out.push(`overflows ${name(el)} (${el.scrollWidth} > ${el.clientWidth})`);
     }
-    for (const el of scope.querySelectorAll('button, a.btn')) if (vis(el) && !(el.getAttribute('aria-label') || el.textContent || el.title || '').trim()) out.push(`botón sin nombre: ${name(el)}`);
-    for (const el of scope.querySelectorAll('img:not([alt])')) out.push('imagen sin alt');
+    for (const el of scope.querySelectorAll('button, a.btn')) if (vis(el) && !(el.getAttribute('aria-label') || el.textContent || el.title || '').trim()) out.push(`button without a name: ${name(el)}`);
+    for (const el of scope.querySelectorAll('img:not([alt])')) out.push('image without alt');
     // Duplicate ids break labels.
     const ids = new Map(); for (const el of document.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) || 0) + 1);
-    for (const [id, n] of ids) if (n > 1) out.push(`id repetido: ${id}`);
+    for (const [id, n] of ids) if (n > 1) out.push(`repeated id: ${id}`);
     return out;
   }, w < 768);
   if (w === 360) for (const m of await nameless(page)) r.push(m);
@@ -186,7 +186,7 @@ async function walk(browser, mode, base, w, scheme, locale) {
   const api = {};
   const s = await session(browser, { w, scheme, locale, seed: real ? { ...adminSession(), 'gw:draft': SEED_OPS } : { 'gw:draft': SEED_OPS } });
   const { page } = s;
-  // La demostración también pregunta a GitHub por las cuentas nuevas: sin simularlo, la prueba depende del cupo de la API.
+  // The demo also asks GitHub about new accounts: without mocking it, the test depends on the API quota.
   await mockGithub(page, api);
   const start = real ? '#/admin' : '#/demo/admin';
   const open = async (hash, name, fn) => { await go(page, base, hash); if (fn) await fn(); await shot(page, `${tag}-${name}`); await audit(page, `${tag} ${name}`, w); };
@@ -301,7 +301,7 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
       if (await host.count()) { const chip = form.locator('.host-field .chip').first(); if (await chip.count()) await chip.click(); else await host.fill(`${id}.example.com`); }
       if (id === 'azure-devops') { await form.getByLabel('Directory (tenant) ID').fill('123'); await tall(`account-${id}-identity-error`); await form.getByLabel('Directory (tenant) ID').fill(''); }
       await tall(`account-${id}`);
-      if (await page.getByRole('button', { name: 'Add to the changes' }).isDisabled()) bad(tag, `no deja añadir la cuenta de ${id}`);
+      if (await page.getByRole('button', { name: 'Add to the changes' }).isDisabled()) bad(tag, `does not let the account of ${id} be added`);
     }
     await page.keyboard.press('Escape');
     // the assistant with accounts of several platforms
@@ -341,12 +341,12 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
     }
     // errors of a source
     await choose(modal.locator('.select-field').first(), 'Gitea');
-    // the variable is under «advanced»
+    // the variable is under “advanced”
     await modal.locator('summary', { hasText: 'Change the variable name' }).click();
     await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Variable name').fill('not valid'); await tall('source-errors');
     await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Variable name').fill('GITEA_TOKEN');
     await modal.getByLabel('Organizations or users').fill('core,');
-    if (await page.getByRole('button', { name: 'Save source' }).isDisabled()) bad(tag, 'no deja guardar la fuente de Gitea');
+    if (await page.getByRole('button', { name: 'Save source' }).isDisabled()) bad(tag, 'does not let the Gitea source be saved');
     await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
     // edit a source of another platform
     await page.getByRole('button', { name: /Edit .*a-repository/ }).click(); await page.waitForSelector('.modal'); await tall('source-edit-git-remote'); await page.keyboard.press('Escape');
@@ -391,51 +391,51 @@ async function peopleFlows(browser, w) {
 
   // states: a word, an icon and the rule, by keyboard
   const words = await page.locator('.dtable .status-why .badge').allInnerTexts();
-  if (!words.length || words.some((x) => !['Active', 'Inactive', 'Few commits'].includes(x.trim()))) bad('estados', `palabras ${[...new Set(words)]}`);
-  if ((await page.locator('.dtable .status-why .badge .icon').count()) < words.length) bad('estados', 'falta el icono');
+  if (!words.length || words.some((x) => !['Active', 'Inactive', 'Few commits'].includes(x.trim()))) bad('states',  `words ${[...new Set(words)]}`);
+  if ((await page.locator('.dtable .status-why .badge .icon').count()) < words.length) bad('states',  'the icon is missing');
   const why = page.locator('.dtable .status-why').first();
   await why.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
   const pop = page.locator('.popover:popover-open');
-  if (!(await pop.count()) || !/Last commit/.test(await pop.innerText())) bad('estados', 'la regla no se abre con el teclado'); else ok('estado: la regla se abre con el teclado');
+  if (!(await pop.count()) || !/Last commit/.test(await pop.innerText())) bad('states',  'the rule does not open with the keyboard'); else ok('state: the rule opens with the keyboard');
   await shot(page, `flow-${w}-status-rule`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-  if (await pop.count()) bad('estados', 'Escape no cierra la regla');
-  await why.click(); await page.mouse.click(5, 300); if (await pop.count()) bad('estados', 'un clic fuera no cierra la regla');
+  if (await pop.count()) bad('states',  'Escape does not close the rule');
+  await why.click(); await page.mouse.click(5, 300); if (await pop.count()) bad('states',  'a click outside does not close the rule');
 
   // profiles
   const link = (name) => page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: name }).first();
   const gl = link('gitlab.example.com/ana.dev');
-  if ((await gl.getAttribute('href')) !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `GitLab propio: ${await gl.getAttribute('href')}`);
-  if ((await gl.getAttribute('target')) !== '_blank' || (await gl.getAttribute('rel')) !== 'noopener noreferrer') bad('perfiles', 'sin pestaña nueva segura');
-  if (!/profile on GitLab, opens in a new tab/.test(await gl.getAttribute('aria-label'))) bad('perfiles', 'nombre accesible');
-  if (await page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: /^ana$/ }).count() > 1) bad('perfiles', 'la cuenta de git es un enlace');
-  if (!(await page.locator('.dtable .acct-list:not(.acct-under) .account-plain').count())) bad('perfiles', 'la cuenta de git no se ve como texto');
+  if ((await gl.getAttribute('href')) !== 'https://gitlab.example.com/ana.dev') bad('profiles',  `own GitLab: ${await gl.getAttribute('href')}`);
+  if ((await gl.getAttribute('target')) !== '_blank' || (await gl.getAttribute('rel')) !== 'noopener noreferrer') bad('profiles',  'no safe new tab');
+  if (!/profile on GitLab, opens in a new tab/.test(await gl.getAttribute('aria-label'))) bad('profiles',  'accessible name');
+  if (await page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: /^ana$/ }).count() > 1) bad('profiles',  'the git account is a link');
+  if (!(await page.locator('.dtable .acct-list:not(.acct-under) .account-plain').count())) bad('profiles',  'the git account does not show as text');
   const [tab] = await Promise.all([ctx.waitForEvent('page'), gl.click()]); await tab.waitForLoadState();
-  if (tab.url() !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `la pestaña abre ${tab.url()}`); else ok('perfil: se abre en otra pestaña');
+  if (tab.url() !== 'https://gitlab.example.com/ana.dev') bad('profiles',  `the tab opens ${tab.url()}`); else ok('profile: opens in another tab');
   await tab.close();
-  if ((await drawers()) || (await page.locator('.dtable tbody input:checked').count())) bad('perfiles', 'el clic en el enlace abre el panel o marca la fila');
+  if ((await drawers()) || (await page.locator('.dtable tbody input:checked').count())) bad('profiles',  'clicking the link opens the panel or selects the row');
   await gl.hover(); await shot(page, `flow-${w}-profile-hover`);
   await gl.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await shot(page, `flow-${w}-profile-focus`);
 
   // the panel by keyboard
   const person = page.locator('.dtable a.person-cell').first();
   await person.focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.drawer'); await focusInDialog(page);
-  if ((await focused()) !== 'Close') bad('panel', `el foco empieza en «${await focused()}»`);
-  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) { bad('panel', 'el foco sale del panel'); break; } }
+  if ((await focused()) !== 'Close') bad('panel',  `focus starts on “${await focused()}”`);
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) { bad('panel',  'focus leaves the panel'); break; } }
   const before = await page.locator('.drawer h2').innerText();
   const next = page.locator('.drawer .overlay-foot').getByRole('button', { name: 'Next' });
   await next.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
-  if ((await page.locator('.drawer h2').innerText()) === before) bad('panel', 'no pasa a la siguiente persona');
-  if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) bad('panel', 'se pierde el foco al cambiar de persona');
+  if ((await page.locator('.drawer h2').innerText()) === before) bad('panel',  'does not move to the next person');
+  if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) bad('panel',  'focus is lost when the person changes');
   const dwhy = page.locator('.drawer .status-why'); await dwhy.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(100); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  if ((await drawers()) !== 1) bad('panel', 'Escape sobre la regla cierra el panel');
+  if ((await drawers()) !== 1) bad('panel',  'Escape on the rule closes the panel');
   await page.keyboard.press('Escape'); await page.waitForTimeout(250);
-  if (await drawers()) bad('panel', 'Escape no lo cierra');
-  if (!(await page.evaluate(() => document.activeElement?.matches('a.person-cell')))) bad('panel', `el foco no vuelve a la fila (${await focused()})`); else ok('panel: teclado, anterior y siguiente, foco');
+  if (await drawers()) bad('panel',  'Escape does not close it');
+  if (!(await page.evaluate(() => document.activeElement?.matches('a.person-cell')))) bad('panel',  `focus does not return to the row (${await focused()})`); else ok('panel: keyboard, previous and next, focus');
   await person.click(); await page.waitForSelector('.drawer'); await page.mouse.click(10, 200); await page.waitForTimeout(250);
-  if (await drawers()) bad('panel', 'el fondo no lo cierra');
+  if (await drawers()) bad('panel',  'the backdrop does not close it');
   await person.click(); await page.waitForSelector('.drawer'); await page.locator('.drawer .overlay-close').click(); await page.waitForTimeout(250);
-  if (await drawers()) bad('panel', 'la cruz no lo cierra');
+  if (await drawers()) bad('panel',  'the cross does not close it');
 
   // a list field: Enter, Backspace, paste, refused values and text still written
   const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text', t); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, text);
@@ -446,33 +446,33 @@ async function peopleFlows(browser, w) {
   const chips = async () => modal.locator('.field', { has: page.getByLabel('Groups', { exact: true }) }).locator('.badge code').allInnerTexts();
   const save = modal.getByRole('button', { name: 'Save source' });
   await groups.fill('tools'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
-  if (`${await chips()}` !== 'tools' || !(await modal.count())) bad('listas', `Intro: ${await chips()}`);
+  if (`${await chips()}` !== 'tools' || !(await modal.count())) bad('lists',  `Enter: ${await chips()}`);
   await groups.fill('tools'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
-  if (`${await chips()}` !== 'tools') bad('listas', `repetidos o vacíos: ${await chips()}`);
+  if (`${await chips()}` !== 'tools') bad('lists',  `repeated or empty: ${await chips()}`);
   await groups.focus(); await page.keyboard.press('Backspace'); await page.waitForTimeout(100);
-  if ((await chips()).length) bad('listas', 'Retroceso no quita el último');
+  if ((await chips()).length) bad('lists',  'Backspace does not remove the last one');
   await groups.focus(); await paste('a b, c\nd a'); await page.waitForTimeout(150);
-  if (`${await chips()}` !== 'a,b,c,d') bad('listas', `pegar: ${await chips()}`);
+  if (`${await chips()}` !== 'a,b,c,d') bad('lists',  `paste: ${await chips()}`);
   await groups.fill('no!valid'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-  if (!(await modal.locator('.form-error', { hasText: 'no!valid' }).count()) || (await groups.inputValue()) !== 'no!valid') bad('listas', 'un valor no válido no se explica o se pierde');
+  if (!(await modal.locator('.form-error', { hasText: 'no!valid' }).count()) || (await groups.inputValue()) !== 'no!valid') bad('lists',  'an invalid value is not explained or is lost');
   await shot(page, `flow-${w}-list-error`);
   await modal.getByRole('button', { name: 'Remove b' }).click(); await page.waitForTimeout(100);
   await groups.fill('pending-group'); await page.waitForTimeout(150); await save.click(); await page.waitForSelector('.modal', { state: 'detached' });
-  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('listas', `lo escrito sin Intro se pierde: ${await draft()}`); else ok('listas: Intro, retroceso, pegar, errores y guardar');
+  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('lists',  `what was typed without Enter is lost: ${await draft()}`); else ok('lists: Enter, backspace, paste, errors and save');
   // the only value, still written: saving is possible
   await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
   await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
   await modal.getByLabel('Groups', { exact: true }).fill('only-group'); await page.waitForTimeout(150);
-  if (await save.isDisabled()) bad('listas', 'con el texto pendiente no se puede guardar'); else await save.click();
+  if (await save.isDisabled()) bad('lists',  'cannot save with pending text'); else await save.click();
   await page.waitForTimeout(200);
-  if (!(await draft()).includes('"groups":["only-group"]')) bad('listas', 'el valor pendiente no llega a la lista');
+  if (!(await draft()).includes('"groups":["only-group"]')) bad('lists',  'the pending value does not reach the list');
   // closing the panel keeps what was written in the aliases
   await go(page, REAL, '#/admin/people/org-0'); await page.waitForSelector('.drawer');
   await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('listas', `cerrar el panel pierde el alias: ${await draft()}`);
+  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('lists',  `closing the panel loses the alias: ${await draft()}`);
 
-  for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('personas', e);
-  for (const c of await page.evaluate(() => window.__csp || [])) bad('personas', `CSP: ${c}`);
+  for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('people',  e);
+  for (const c of await page.evaluate(() => window.__csp || [])) bad('people',  `CSP: ${c}`);
   // the list fits its box and the filters stay on one row beside the sidebar
   await page.keyboard.press('Escape');
   for (const width of [1440, 1366, 1280, 1152, 1101, 1024, 768]) {
@@ -482,8 +482,8 @@ async function peopleFlows(browser, w) {
       const tops = [...document.querySelectorAll('.adm-toolbar .search-box, .adm-toolbar .filter')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
       return { over: box.scrollWidth - box.clientWidth, rows: new Set(tops).size, at: [...document.querySelectorAll(".adm-toolbar, .adm-toolbar .search-box, .adm-toolbar .filter")].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${r.y},${r.width}x${r.height}`; }).join(" ") };
     });
-    if (fit.over > 1) bad('lista', `a ${width}px la tabla se sale ${fit.over}px`); else ok(`lista: la tabla cabe a ${width}px`);
-    if (fit.rows > 1) bad('lista', `a ${width}px los filtros ocupan ${fit.rows} filas (${fit.at})`); else ok(`lista: filtros en una fila a ${width}px`);
+    if (fit.over > 1) bad('list',  `at ${width}px the table overflows by ${fit.over}px`); else ok(`list: the table fits at ${width}px`);
+    if (fit.rows > 1) bad('list',  `at ${width}px the filters take ${fit.rows} rows (${fit.at})`); else ok(`list: filters on one row at ${width}px`);
     await shot(page, `flow-${width}-list`);
   }
   await ctx.close();
@@ -504,8 +504,8 @@ async function oneLine(page, w) {
     });
   });
   const cut = await page.evaluate(() => [...document.querySelectorAll('.dtable .person-name b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
-  if (cut.length) bad('nombres', `a ${w}px se cortan: ${cut.slice(0, 4).join(', ')}`); else ok(`nombres: enteros a ${w}px`);
-  if (off.length) bad('alineación', `a ${w}px: ${[...new Set(off)].slice(0, 4).join(', ')}`); else ok(`alineación: una sola línea a ${w}px`);
+  if (cut.length) bad('names',  `at ${w}px they are cut: ${cut.slice(0, 4).join(', ')}`); else ok(`names: whole at ${w}px`);
+  if (off.length) bad('alignment',  `at ${w}px: ${[...new Set(off)].slice(0, 4).join(', ')}`); else ok(`alignment: a single line at ${w}px`);
 }
 
 /** The finishing details: alignment, steady columns, merging without losing anything, the organisations of a person, focus rings. */
@@ -537,18 +537,18 @@ async function finishing(browser) {
     const first = await read(); const moved = []; const spilled = new Set();
     const check = async (what) => { await page.waitForTimeout(150); const now = await read(); if (now.heads !== first.heads) moved.push(`${what}: ${now.heads}`); if (now.spill) spilled.add(`${what}: ${now.spill}`); if (now.over > 1) spilled.add(`${what}: caja +${now.over}`); };
     await check('al abrir');
-    await page.locator('.th-sort', { hasText: 'Person' }).click(); await check('ordenar al revés');
-    await page.locator('.th-sort', { hasText: 'Commits' }).click(); await check('ordenar por commits');
-    await page.getByRole('button', { name: 'Next page' }).click(); await check('otra página');
+    await page.locator('.th-sort', { hasText: 'Person' }).click(); await check('reverse sort');
+    await page.locator('.th-sort', { hasText: 'Commits' }).click(); await check('sort by commits');
+    await page.getByRole('button', { name: 'Next page' }).click(); await check('another page');
     const search = page.getByLabel('Search a person').first();
     await search.fill('Maximiliana'); await check('buscar'); await shot(page, `flow-${w}-columns-search`);
-    await search.fill('nobody at all'); await page.waitForTimeout(150); await search.fill(''); await check('tras el vacío');
-    if (moved.length) bad('columnas', `a ${w}px se mueven (${first.heads}) ${moved.join(' | ')}`); else ok(`columnas: quietas a ${w}px`);
-    if (spilled.size) bad('columnas', `a ${w}px se desborda ${[...spilled].join(' | ')}`); else ok(`columnas: nada se desborda a ${w}px`);
+    await search.fill('nobody at all'); await page.waitForTimeout(150); await search.fill(''); await check('after the empty state');
+    if (moved.length) bad('columns',  `at ${w}px they move (${first.heads}) ${moved.join(' | ')}`); else ok(`columns: still at ${w}px`);
+    if (spilled.size) bad('columns',  `at ${w}px overflowing ${[...spilled].join(' | ')}`); else ok(`columns: nothing overflows at ${w}px`);
     await s.ctx.close();
   }
 
-  // merging from the dialog keeps the «id», the tenant, the subject and the whole address
+  // merging from the dialog keeps the “id”, the tenant, the subject and the whole address
   {
     const state = { config: ['title: Acme Wrapped', 'sources:', '  - { type: github, org: acme }', 'people:',
       '  - { id: org-0, name: Ana (demo), accounts: [{ platform: github, login: ana, id: "111" }] }',
@@ -558,7 +558,7 @@ async function finishing(browser) {
     await page.route('**/data/index.json', async (route) => {
       const res = await route.fetch(); const rows = await res.json();
       const set = (id, v) => { Object.assign(rows.find((r) => r.id === id), v); };
-      // what the site publishes: no «id», no tenant, and only the part before the at sign
+      // what the site publishes: no “id”, no tenant, and only the part before the at sign
       set('org-0', { accounts: [{ platform: 'github', login: 'ana', uid: '111' }] });
       set('org-1', { name: 'Eva Azure', accounts: [{ platform: 'azure-devops', login: 'eva' }] });
       await route.fulfill({ response: res, json: rows });
@@ -577,7 +577,7 @@ async function finishing(browser) {
     await page.getByRole('button', { name: 'Open a pull request' }).click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Open a pull request' }).last().click();
     await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => {});
     const lost = ['id: "111"', 'eva@contoso.com', 'tenant: 11111111-2222-3333-4444-555555555555', 'subject: 66666666-7777-8888-9999-000000000000', 'Ana Merged'].filter((x) => !written.includes(x));
-    if (lost.length || /id: org-1/.test(written)) bad('fusión', `se pierde ${lost.join(', ')} :: ${written}`); else ok('fusión: conserva id, tenant, subject y la dirección entera');
+    if (lost.length || /id: org-1/.test(written)) bad('merge',  `lost ${lost.join(', ')} :: ${written}`); else ok('merge: keeps id, tenant, subject and the whole address');
     await s.ctx.close();
   }
 
@@ -586,25 +586,25 @@ async function finishing(browser) {
     const s = await session(browser, { w: 1440, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
     await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
     const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-    const by = async (what, open) => { await open(); await page.waitForTimeout(350); const r = await ring(); if (r !== 'none') bad('foco', `${what}: anillo ${r}`); else ok(`foco: ${what}, sin anillo`); };
+    const by = async (what, open) => { await open(); await page.waitForTimeout(350); const r = await ring(); if (r !== 'none') bad('focus',  `${what}: ring ${r}`); else ok(`focus: ${what}, no ring`); };
     await page.getByLabel('Search a person').first().click(); await page.keyboard.type('a'); await page.keyboard.press('Backspace');
-    await by('panel abierto con el puntero', () => page.locator('.dtable a.person-cell').first().click());
+    await by('panel opened with the pointer', () => page.locator('.dtable a.person-cell').first().click());
     await page.locator('.overlay-close').click();
-    await by('fusión abierta con el puntero', () => page.getByRole('button', { name: 'Merge people' }).click());
-    await page.keyboard.press('Tab'); if ((await ring()) === 'none') bad('foco', 'con el teclado no hay anillo en el diálogo'); else ok('foco: con el teclado, anillo');
+    await by('merge opened with the pointer', () => page.getByRole('button', { name: 'Merge people' }).click());
+    await page.keyboard.press('Tab'); if ((await ring()) === 'none') bad('focus',  'no ring in the dialog with the keyboard'); else ok('focus: with the keyboard, ring');
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     await page.locator('.dtable a.person-cell').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(350);
-    if ((await ring()) === 'none') bad('foco', 'panel abierto con el teclado sin anillo'); else ok('foco: panel por teclado, anillo');
+    if ((await ring()) === 'none') bad('focus',  'panel opened with the keyboard without ring'); else ok('focus: panel by keyboard, ring');
     await page.keyboard.press('Escape');
     await go(page, REAL, '#/admin/studio'); await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Import rules' }).click(); await page.waitForSelector('.modal'); await page.waitForTimeout(350);
     const file = await page.evaluate(() => getComputedStyle(document.querySelector('.modal .file-btn')).outlineStyle);
-    if (file !== 'none') bad('foco', `importar abierto con el puntero: anillo ${file}`); else ok('foco: importar abierto con el puntero, sin anillo');
+    if (file !== 'none') bad('focus',  `import opened with the pointer: ring ${file}`); else ok('focus: import opened with the pointer, no ring');
     await page.keyboard.press('Escape');
     await go(page, REAL, '#/admin'); await page.waitForSelector('.team-person');
     const face = page.locator('.team-person').first(); const name = await face.getAttribute('aria-label');
     await face.click(); await page.waitForSelector('.drawer');
-    if (!(await page.locator('.drawer h2').innerText()).includes(name)) bad('panel', 'la cara del equipo no abre su panel'); else ok('panel: el equipo abre el panel de cada persona');
+    if (!(await page.locator('.drawer h2').innerText()).includes(name)) bad('panel',  'the face of the team does not open its panel'); else ok('panel: the team opens the panel of each person');
     await s.ctx.close();
   }
 
@@ -613,11 +613,11 @@ async function finishing(browser) {
     const s = await session(browser, { w: 1440, scheme: 'dark', seed: adminSession() }); const { page } = s; await mockGithub(page, {});
     await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
     const bg = await page.locator('.dtable .badge-secondary', { hasText: 'Inactive' }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    if (/rgba\(.*, 0\)$|transparent|rgb\(52, 58, 64\)/.test(bg)) bad('oscuro', `la insignia Inactive no tiene fondo: ${bg}`); else ok('oscuro: la insignia Inactive tiene fondo');
+    if (/rgba\(.*, 0\)$|transparent|rgb\(52, 58, 64\)/.test(bg)) bad('dark',  `the Inactive badge has no background: ${bg}`); else ok('dark: the Inactive badge has a background');
     await s.ctx.close();
   }
 
-  // the organisations of «update my data» are added one by one
+  // the organisations of “update my data” are added one by one
   for (const w of [1440, 360]) {
     const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
     const sent = [];
@@ -631,16 +631,16 @@ async function finishing(browser) {
     await field.fill('acme'); await field.press('Enter'); await field.fill('globex,initech'); await field.press('Enter');
     await field.press('Backspace');
     await field.fill('not_valid!'); await field.press('Enter');
-    if (!(await page.locator('#update .form-error').count())) bad('organizaciones', 'un nombre no válido no se explica'); 
+    if (!(await page.locator('#update .form-error').count())) bad('organizations',  'an invalid name is not explained'); 
     await field.fill('pending-org'); await page.waitForTimeout(100);
     const chips = await page.locator('#update [data-region=tokens] .badge code').allInnerTexts();
-    if (chips.join() !== 'acme,globex') bad('organizaciones', `fichas: ${chips}`); else ok(`organizaciones: Intro, pegar y borrar a ${w}px`);
+    if (chips.join() !== 'acme,globex') bad('organizations',  `chips: ${chips}`); else ok(`organizations: Enter, paste and delete at ${w}px`);
     await shot(page, `flow-${w}-update-orgs`);
     await page.locator('#update .update-actions .btn').first().click(); for (let i = 0; i < 40 && !['acme', 'globex', 'pending-org'].every((o) => sent.join(' ').includes(o)); i++) await page.waitForTimeout(500);
     await shot(page, `flow-${w}-update-run`);
     const asked = sent.join(' ');
-    if (!['acme', 'globex', 'pending-org'].every((o) => asked.includes(o))) bad('organizaciones', `no se piden todas: ${asked.slice(0, 600)}`); else ok('organizaciones: también la que quedaba escrita');
-    await page.locator('#update .alert-success').waitFor({ timeout: 15000 }).then(() => ok(`actualizar mis datos termina a ${w}px`), () => bad('organizaciones', 'la actualización no termina'));
+    if (!['acme', 'globex', 'pending-org'].every((o) => asked.includes(o))) bad('organizations',  `not all are requested: ${asked.slice(0, 600)}`); else ok('organizations: also the one left typed');
+    await page.locator('#update .alert-success').waitFor({ timeout: 15000 }).then(() => ok(`update my data finishes at ${w}px`), () => bad('organizations',  'the update does not finish'));
     await s.ctx.close();
   }
 }
@@ -655,31 +655,31 @@ async function details(browser) {
     await go(page, REAL, '#/admin/studio'); await page.waitForSelector('.gallery');
     await page.getByRole('button', { name: 'More actions' }).click(); await page.waitForSelector('.menu-list'); await page.waitForTimeout(350); await snap('menu');
     const list = await page.locator('.menu-list').boundingBox();
-    if (list.x < 0 || list.x + list.width > w) bad('menú', `a ${at} se sale: ${Math.round(list.x)}..${Math.round(list.x + list.width)}`); else ok(`menú: entero a ${at}`);
+    if (list.x < 0 || list.x + list.width > w) bad('menu',  `at ${at} it overflows: ${Math.round(list.x)}..${Math.round(list.x + list.width)}`); else ok(`menu: whole at ${at}`);
     await page.keyboard.press('Escape');
 
     for (const [id, name, kind] of [['palindrome', 'Palindrome hour', 'badge'], ['cartographer', 'Cartographer', 'archetype']]) {
       await go(page, REAL, `#/admin/studio/${kind}:${id}`); await page.waitForSelector('.modal'); await page.waitForTimeout(350); await snap(`builtin-${kind}`);
       const got = [await page.getByLabel('Name (EN)').inputValue(), await page.getByLabel('Name (ES)').inputValue(), await page.locator('.modal .badge-name').innerText()];
       const errors = await page.locator('.modal .form-error').count();
-      if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('regla del producto', `${id} a ${at}: ${JSON.stringify(got)}, ${errors} errores`); else ok(`regla del producto: ${id} con sus nombres a ${at}`);
+      if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('product rule',  `${id} at ${at}: ${JSON.stringify(got)}, ${errors} errors`); else ok(`product rule: ${id} with its names at ${at}`);
       await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
       const draft = await page.evaluate(() => sessionStorage.getItem('gw:draft'));
-      if (draft && draft !== '[]') bad('regla del producto', `guardar sin cambios escribe: ${draft.slice(0, 200)}`); else ok(`regla del producto: guardar sin cambios no escribe (${at})`);
+      if (draft && draft !== '[]') bad('product rule',  `saving without changes writes: ${draft.slice(0, 200)}`); else ok(`product rule: saving without changes writes nothing (${at})`);
     }
 
     await go(page, REAL, '#/admin/studio/archetype:cartographer'); await page.waitForSelector('.modal');
     const emblem = page.locator('.modal .select-field button.select-btn').first(); await emblem.scrollIntoViewIfNeeded(); await emblem.click(); await page.waitForTimeout(300); await snap('emblems');
     const options = await page.getByRole('option').allInnerTexts();
-    if (!options.length || options.some((o) => o.trim()[0] !== o.trim()[0].toUpperCase())) bad('emblemas', `${options}`); else ok(`emblemas: con nombre a ${at}`);
+    if (!options.length || options.some((o) => o.trim()[0] !== o.trim()[0].toUpperCase())) bad('emblems',  `${options}`); else ok(`emblems: with a name at ${at}`);
     await s.ctx.close();
 
     const es = await session(browser, { w, scheme, locale: 'es-ES', seed: adminSession() }); await mockGithub(es.page, {});
     await go(es.page, REAL, '#/admin'); await es.page.waitForSelector('.card-access'); const card = es.page.locator('.card-access'); await card.scrollIntoViewIfNeeded();
     if (w === 360 || w === 1280) await shot(es.page, `details-${w}-${scheme}-providers`);
     const off = await card.evaluate((el) => { const t = el.querySelector('.card-title').getBoundingClientRect(); const b = el.querySelector('.card-actions').getBoundingClientRect(); return [b.top >= t.bottom, b.right > el.getBoundingClientRect().right]; });
-    if (off[0] || off[1]) bad('tarjeta de acceso', `a ${at}: ${off}`); else ok(`tarjeta de acceso: una línea a ${at}`);
-    for (const e of [...s.errors, ...es.errors].filter((e) => !/Refused to connect|auth\.example\.org|status of 404/.test(e))) bad(`detalles ${at}`, e);
+    if (off[0] || off[1]) bad('sign-in card',  `at ${at}: ${off}`); else ok(`sign-in card: one line at ${at}`);
+    for (const e of [...s.errors, ...es.errors].filter((e) => !/Refused to connect|auth\.example\.org|status of 404/.test(e))) bad(`details ${at}`,  e);
     await es.ctx.close();
   }
 }
@@ -696,7 +696,7 @@ async function demoText(browser) {
     await go(page, base, '#/login'); await page.waitForSelector('.login-demo'); await page.waitForTimeout(600);
     if (kind === 'public') await shotFull(page, `demotext-${w}-signin`);
     const text = await page.locator('.login-card').innerText();
-    if (!text.includes(notes[kind]) || (kind !== 'demo' && text.includes('datos ficticios'))) bad('texto de ejemplo', `${kind} a ${w}px: ${text.replace(/\s+/g, ' ').slice(-260)}`); else ok(`texto de ejemplo: ${kind} a ${w}px`);
+    if (!text.includes(notes[kind]) || (kind !== 'demo' && text.includes('datos ficticios'))) bad('example text',  `${kind} at ${w}px: ${text.replace(/\s+/g, ' ').slice(-260)}`); else ok(`example text: ${kind} at ${w}px`);
     await s.ctx.close();
   }
   for (const w of [1440, 1280, 1024, 360]) {
@@ -715,12 +715,12 @@ async function demoText(browser) {
       heads: [...document.querySelectorAll('.dtable thead th')].map((h) => Math.round(h.getBoundingClientRect().left)).join(' '),
     }));
     const first = await read();
-    if (first.over > 1) bad('nombres largos', `a ${w}px hay desplazamiento lateral: ${first.over}`); else ok(`nombres largos: sin desplazamiento a ${w}px`);
-    if (first.untitled || (w === 1440 && first.cut.length)) bad('nombres largos', `a ${w}px se cortan ${first.cut.join(', ')}; sin título ${first.untitled}`); else ok(`nombres largos: ${w === 1440 ? 'enteros' : 'con título'} a ${w}px`);
+    if (first.over > 1) bad('long names',  `at ${w}px there is sideways scroll: ${first.over}`); else ok(`long names: no scroll at ${w}px`);
+    if (first.untitled || (w === 1440 && first.cut.length)) bad('long names',  `at ${w}px cut: ${first.cut.join(', ')}; without title ${first.untitled}`); else ok(`long names: ${w === 1440 ? 'whole' : 'with title'} at ${w}px`);
     if (w >= 1024) {
       await page.locator('.th-sort', { hasText: 'Persona' }).click(); await page.waitForTimeout(150);
       const now = await read();
-      if (now.heads !== first.heads || now.over > 1) bad('nombres largos', `a ${w}px las columnas se mueven: ${first.heads} / ${now.heads}`); else ok(`nombres largos: columnas quietas a ${w}px`);
+      if (now.heads !== first.heads || now.over > 1) bad('long names',  `at ${w}px the columns move: ${first.heads} / ${now.heads}`); else ok(`long names: columns still at ${w}px`);
     }
     await s.ctx.close();
   }
@@ -728,7 +728,7 @@ async function demoText(browser) {
 
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
 async function flows(browser, w = 1440) {
-  console.log(`flujos a ${w}px`);
+  console.log(`flows at ${w}px`);
   // ---- permissions
   {
     const s = await session(browser, { w });
@@ -736,27 +736,27 @@ async function flows(browser, w = 1440) {
     for (const h of ['#/admin', '#/admin/people', '#/admin/data', '#/admin/studio/new', '#/admin/signin', '#/admin/sync', '#/admin/changes']) {
       await s.page.evaluate((x) => { location.hash = x; }, h); await s.page.waitForTimeout(300);
       const hash = await s.page.evaluate(() => location.hash); const adm = await s.page.locator('.adm, [data-page-title]').count();
-      if (!/^#\/home/.test(hash) || adm) bad('permisos', `la persona vio ${h} (acabó en ${hash})`);
+      if (!/^#\/home/.test(hash) || adm) bad('permissions',  `the person saw ${h} (ended at ${hash})`);
     }
-    ok('la persona no abre ninguna página de administración'); await s.ctx.close();
+    ok('the person opens no administration page'); await s.ctx.close();
   }
   // ---- demo: dual role and switcher
   {
     const s = await session(browser, { w }); const { page } = s;
     await go(page, DEMO, '#/demo/admin'); await page.waitForSelector('.adm');
-    if (!/#\/admin$/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'el administrador demo no entra en el panel');
+    if (!/#\/admin$/.test(await page.evaluate(() => location.hash))) bad('dual role',  'the demo administrator does not reach the dashboard');
     const sw = page.locator('.topbar .btn-group button');
-    if ((await sw.count()) !== 2) bad('doble rol', 'falta el conmutador'); else {
+    if ((await sw.count()) !== 2) bad('dual role',  'the switcher is missing'); else {
       await sw.nth(1).click(); await page.waitForSelector('text=Demo', { timeout: 8000 }).catch(() => {});
-      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'no pasa a Mi Wrapped');
+      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('dual role',  'does not switch to Mi Wrapped');
       await page.goto(`${DEMO}/`); await settle(page);
       await page.waitForTimeout(800);
-      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('doble rol', `no recuerda la última elección (${await page.evaluate(() => location.hash)})`);
+      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('dual role',  `does not remember the last choice (${await page.evaluate(() => location.hash)})`);
       await page.locator('.topbar .btn-group button').nth(0).click(); await page.waitForSelector('.adm');
-      ok('el conmutador Administración / Mi Wrapped recuerda la elección');
+      ok('the Administración / Mi Wrapped switcher remembers the choice');
     }
     await page.getByRole('link', { name: 'Watch my Wrapped' }).first().click(); await page.waitForTimeout(500);
-    if (!/#\/wrapped/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'la tarjeta Tu Wrapped no abre el Wrapped');
+    if (!/#\/wrapped/.test(await page.evaluate(() => location.hash))) bad('dual role',  'the Tu Wrapped card does not open the Wrapped');
     await s.ctx.close();
   }
   // ---- real instance, flows
@@ -764,73 +764,73 @@ async function flows(browser, w = 1440) {
     const api = {}; const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, api);
     await go(page, REAL, '#/admin'); await page.waitForSelector('.adm');
     const text = async () => (await page.locator('.adm-main').innerText());
-    if (!(await text()).includes('Hi, Ana')) bad('panel', 'no saluda');
+    if (!(await text()).includes('Hi, Ana')) bad('panel',  'does not greet');
     // dashboard
-    await page.waitForTimeout(800); if (!(await text()).includes('Next:')) bad('panel', 'no muestra la próxima sincronización');
+    await page.waitForTimeout(800); if (!(await text()).includes('Next:')) bad('panel',  'does not show the next synchronisation');
     await page.getByRole('button', { name: '2026' }).click(); await page.waitForTimeout(200);
-    await page.getByRole('switch', { name: 'Show ranking' }).check({ force: true }); if (!(await page.locator('text=Most commits').count())) bad('panel', 'el ranking no aparece'); await page.getByRole('switch', { name: 'Show ranking' }).uncheck({ force: true });
+    await page.getByRole('switch', { name: 'Show ranking' }).check({ force: true }); if (!(await page.locator('text=Most commits').count())) bad('panel',  'the ranking does not appear'); await page.getByRole('switch', { name: 'Show ranking' }).uncheck({ force: true });
     ok('panel');
     // people: filters, selection, merge, exclude, undo
     await click(page, 'link', 'People'); await page.waitForSelector('.dtable');
     const rowsN = async () => page.locator('.dtable tbody tr').count();
     const total = await rowsN();
-    await page.getByLabel('Search a person').fill('lu'); await page.waitForTimeout(200); if ((await rowsN()) !== 1) bad('personas', `la búsqueda deja ${await rowsN()} filas`); await page.getByLabel('Search a person').fill('');
+    await page.getByLabel('Search a person').fill('lu'); await page.waitForTimeout(200); if ((await rowsN()) !== 1) bad('people',  `the search leaves ${await rowsN()} rows`); await page.getByLabel('Search a person').fill('');
     await page.locator('#ppl-filters button.filter-btn', { hasText: 'Status' }).click(); await page.getByRole('checkbox', { name: /^Inactive/ }).check(); await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Clear all filters' }).first().click();
-    if ((await rowsN()) !== total) bad('personas', 'limpiar filtros no devuelve todas las filas');
+    if ((await rowsN()) !== total) bad('people',  'clearing the filters does not bring back all rows');
     await page.getByRole('button', { name: 'Select Ana (demo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (demo)').check({ force: true }); });
     await page.getByLabel('Select Luis (demo)').check({ force: true });
-    if (!(await page.locator('.bulk').count())) bad('personas', 'no aparece la barra de acciones');
+    if (!(await page.locator('.bulk').count())) bad('people',  'the action bar does not appear');
     await page.getByRole('button', { name: 'Merge people' }).last().click(); await page.waitForSelector('.modal');
     await page.getByRole('button', { name: 'Merge', exact: true }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'la fusión no crea un cambio pendiente'); else ok('fusión');
+    if (!(await page.locator('.pending-pill.has-changes').count())) bad('people',  'the merge creates no pending change'); else ok('merge');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
-    if (await page.locator('.pending-pill.has-changes').count()) bad('personas', 'deshacer con Ctrl+Z no funciona'); else ok('deshacer con el teclado');
+    if (await page.locator('.pending-pill.has-changes').count()) bad('people',  'undo with Ctrl+Z does not work'); else ok('undo with the keyboard');
     await page.keyboard.press('Control+y'); await page.waitForTimeout(200);
-    if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'rehacer no funciona');
+    if (!(await page.locator('.pending-pill.has-changes').count())) bad('people',  'redo does not work');
     await page.getByRole('button', { name: 'Undo' }).first().click();
     // exclude from a row menu with a confirmation
     await page.getByRole('button', { name: 'Leave Jun (demo) out' }).click();
     await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Leave out of the Wrapped' }).last().click(); await page.waitForTimeout(300);
-    if (!(await page.locator('text=Will be left out').count())) bad('personas', 'no marca a la persona excluida'); else ok('excluir');
+    if (!(await page.locator('text=Will be left out').count())) bad('people',  'does not mark the excluded person'); else ok('exclude');
     await page.getByRole('button', { name: 'Undo' }).last().click().catch(() => {});
     // drawer: rename and add an account
     await page.goto(`${REAL}/#/admin/people/org-0`); await settle(page); await page.waitForSelector('.drawer');
     await page.getByLabel('Name shown').fill('Ana Pérez'); await page.waitForTimeout(150);
     await page.getByRole('button', { name: 'Add', exact: true }).first().click(); await page.getByLabel('User name', { exact: true }).fill('ana-work'); await page.getByRole('button', { name: 'Add to the changes' }).click();
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-    if (!/#\/admin\/people$/.test(await page.evaluate(() => location.hash))) bad('personas', 'Escape no cierra el panel');
+    if (!/#\/admin\/people$/.test(await page.evaluate(() => location.hash))) bad('people',  'Escape does not close the panel');
     // wizard with validation
     await page.goto(`${REAL}/#/admin/people/new`); await settle(page); await page.waitForSelector('.modal');
-    if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) bad('asistente', 'permite avanzar sin nombre');
+    if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) bad('wizard',  'lets one go on without a name');
     await page.getByLabel('Name shown').fill('Zoe Tester'); await click(page, 'button', 'Next');
-    await page.getByLabel('User name', { exact: true }).fill('bad name!'); if (!(await page.locator('.form-error').count())) bad('asistente', 'no valida el usuario');
-    await page.getByLabel('User name', { exact: true }).fill('ana'); await page.waitForTimeout(100); if (!(await page.locator('text=already belongs to').count())) bad('asistente', 'no detecta una cuenta que ya es de otra persona');
+    await page.getByLabel('User name', { exact: true }).fill('bad name!'); if (!(await page.locator('.form-error').count())) bad('wizard',  'does not validate the username');
+    await page.getByLabel('User name', { exact: true }).fill('ana'); await page.waitForTimeout(100); if (!(await page.locator('text=already belongs to').count())) bad('wizard',  'does not detect an account that already belongs to someone');
     await page.getByLabel('User name', { exact: true }).fill('missing-user'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Not found on GitHub');
     await page.getByLabel('User name', { exact: true }).fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Exists on GitHub');
     await click(page, 'button', 'Next'); await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
-    if (await page.locator('.modal').count()) bad('asistente', 'no cierra tras añadir'); else ok('asistente de persona');
+    if (await page.locator('.modal').count()) bad('wizard',  'does not close after adding'); else ok('person wizard');
     // focus trap and restore
     await page.goto(`${REAL}/#/admin/people`); await settle(page);
     // The focus is in the dialog as soon as it is in the page: a key pressed right after opening it must not reach what is behind.
     await page.evaluate(() => { window.__late = null; new MutationObserver((_, o) => { const d = document.querySelector('.modal'); if (d) { o.disconnect(); window.__late = !d.contains(document.activeElement); } }).observe(document.body, { childList: true, subtree: true }); });
     await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal');
-    if ((await page.evaluate(() => window.__late)) !== false) bad('foco', 'el modal aparece antes de recibir el foco');
+    if ((await page.evaluate(() => window.__late)) !== false) bad('focus',  'the modal appears before getting the focus');
     await focusInDialog(page);
     const inside = async () => page.evaluate(() => !!document.activeElement?.closest('.modal'));
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Tab'); break; } }
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Mayús+Tab'); break; } }
-    await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok('foco atrapado en el modal');
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); if (!(await inside())) { bad('focus',  'focus leaves the modal with Tab'); break; } }
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!(await inside())) { bad('focus',  'focus leaves the modal with Shift+Tab'); break; } }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok('focus trapped in the modal');
     // data
     await click(page, 'link', 'Data selection'); await page.waitForSelector('.split-layout');
     await page.getByRole('radio', { name: /Custom/ }).check({ force: true }); await page.waitForTimeout(150);
-    if (!(await page.locator('text=Starts on').count())) bad('datos', 'no aparecen los campos del periodo propio');
-    await page.getByLabel('Months back').fill('99'); if (!(await page.locator('text=Enter a number between 1 and 60').count())) bad('datos', 'no valida los meses');
+    if (!(await page.locator('text=Starts on').count())) bad('data',  'the fields of the custom period do not appear');
+    await page.getByLabel('Months back').fill('99'); if (!(await page.locator('text=Enter a number between 1 and 60').count())) bad('data',  'does not validate the months');
     await page.getByLabel('Months back').fill('6');
     await page.getByRole('button', { name: 'Edit acme' }).click(); await page.waitForSelector('.modal');
     await page.getByLabel('Exclude (patterns)').fill('legacy_*, *-fork,'); await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
     await page.getByRole('radio', { name: /Everything the token can read/ }).check({ force: true });
-    await page.getByLabel('Publish private data without encryption').check({ force: true }); // without it the core refuses «visibility: all» on a site that is not encrypted
+    await page.getByLabel('Publish private data without encryption').check({ force: true }); // without it the core refuses “visibility: all” on a site that is not encrypted
     ok('datos');
     // settings and screens
     await click(page, 'link', 'Settings and screens'); await page.waitForSelector('.screens, .skeleton');
@@ -840,78 +840,78 @@ async function flows(browser, w = 1440) {
     await page.getByRole('link', { name: 'New badge' }).click(); await page.waitForSelector('.modal');
     await page.getByLabel('Name (EN)').fill('Weekend warrior'); await page.getByLabel('Name (ES)').fill('Guerrero del finde');
     await pick(page, 'Metric', 'Weekend commits'); await page.getByLabel('Value').fill('5'); await page.waitForTimeout(400);
-    if (!(await page.locator('.preview-count').count())) bad('estudio', 'no hay vista previa');
-    await page.getByRole('button', { name: 'Add a measure' }).click(); if ((await page.locator('.cond-row').count()) !== 2) bad('estudio', 'no añade condición');
+    if (!(await page.locator('.preview-count').count())) bad('studio',  'there is no preview');
+    await page.getByRole('button', { name: 'Add a measure' }).click(); if ((await page.locator('.cond-row').count()) !== 2) bad('studio',  'does not add a condition');
     await page.getByRole('button', { name: 'Remove this condition' }).last().click();
     await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.rule', { hasText: 'Weekend warrior' }).count())) bad('estudio', 'la insignia nueva no aparece en la galería');
+    if (!(await page.locator('.rule', { hasText: 'Weekend warrior' }).count())) bad('studio',  'the new badge does not appear in the gallery');
     await page.locator('.rule', { hasText: 'Weekend warrior' }).getByRole('button', { name: /Delete/ }).click(); await page.getByRole('button', { name: 'Delete rule' }).click(); await page.waitForTimeout(200);
-    if (await page.locator('.rule', { hasText: 'Weekend warrior' }).count()) bad('estudio', 'no elimina la insignia');
+    if (await page.locator('.rule', { hasText: 'Weekend warrior' }).count()) bad('studio',  'does not remove the badge');
     // import
     await page.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Import rules' }).click();
     await page.locator('#imp-text').fill('badges:\n  - { id: owl, icon: moon, rarity: 1, name: { en: Owl }, when: { metric: nightPct, gte: 40 } }\n  - { id: Bad Id, icon: moon, when: { metric: nightPct, gte: 1 } }\n');
     await page.waitForTimeout(200); await page.getByRole('button', { name: 'Import 1 rule' }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('estudio', 'no importa'); else ok('estudio: crear, vista previa, eliminar e importar');
+    if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('studio',  'does not import'); else ok('studio: create, preview, remove and import');
     // sign-in
     await click(page, 'link', 'Sign-in'); await page.waitForSelector('.pcard');
     const names = async () => page.locator('.pcard-main b').allInnerTexts();
     const before = await names();
     await page.getByRole('button', { name: 'Move down' }).first().click(); await page.waitForTimeout(200);
-    const after = await names(); if (before[0] !== after[1]) bad('acceso', `no reordena (${before} → ${after})`);
+    const after = await names(); if (before[0] !== after[1]) bad('sign-in',  `does not reorder (${before} → ${after})`);
     await page.getByRole('link', { name: 'Add a provider' }).first().click(); await page.waitForSelector('.modal');
     await page.getByRole('radio', { name: /^GitLab/ }).check({ force: true }); await click(page, 'button', 'Next'); await click(page, 'button', 'Next');
     await page.getByLabel('Server', { exact: true }).fill('git.corp.test'); await page.getByLabel('Client ID').fill('abc123'); await click(page, 'button', 'Check connection'); await page.waitForTimeout(600);
     await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
-    if (!(await page.locator('.pcard', { hasText: 'git.corp.test' }).count())) bad('acceso', 'el proveedor nuevo no aparece'); else ok('acceso: asistente y orden');
+    if (!(await page.locator('.pcard', { hasText: 'git.corp.test' }).count())) bad('sign-in',  'the new provider does not appear'); else ok('sign-in: wizard and order');
     await page.getByLabel('GitHub user or host/user').fill('bob'); await page.getByRole('button', { name: 'Add', exact: true }).last().click();
-    await page.getByRole('button', { name: 'Remove ana' }).click(); await page.waitForSelector('[role=alertdialog]'); if (!(await page.locator('text=It is you').count())) bad('acceso', 'no avisa al quitarte a ti'); await focusInDialog(page); await page.keyboard.press('Escape'); await page.waitForSelector('[role=alertdialog]', { state: 'detached' });
+    await page.getByRole('button', { name: 'Remove ana' }).click(); await page.waitForSelector('[role=alertdialog]'); if (!(await page.locator('text=It is you').count())) bad('sign-in',  'does not warn when removing yourself'); await focusInDialog(page); await page.keyboard.press('Escape'); await page.waitForSelector('[role=alertdialog]', { state: 'detached' });
     // sync
     await click(page, 'link', 'Sync'); await page.waitForSelector('.runs');
-    if ((await page.locator('.runs li').count()) !== 2) bad('sync', 'no lista las ejecuciones');
-    if (!(await page.locator('text=It runs every week').count())) bad('sync', 'no explica la programación');
+    if ((await page.locator('.runs li').count()) !== 2) bad('sync', 'does not list the runs');
+    if (!(await page.locator('text=It runs every week').count())) bad('sync', 'does not explain the schedule');
     await page.getByRole('button', { name: 'Sync now' }).first().click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Sync now' }).last().click();
-    await page.waitForSelector('.progress', { timeout: 8000 }); ok('sync: lanza y muestra el progreso');
+    await page.waitForSelector('.progress', { timeout: 8000 }); ok('sync: starts and shows progress');
     await page.waitForTimeout(4500);
     api.runs[0].status = 'in_progress'; await page.waitForTimeout(5500);
-    api.runs[0].status = 'completed'; api.runs[0].conclusion = 'success'; await page.waitForSelector('text=The site is published', { timeout: 12000 }).catch(() => bad('sync', 'no detecta que terminó'));
+    api.runs[0].status = 'completed'; api.runs[0].conclusion = 'success'; await page.waitForSelector('text=The site is published', { timeout: 12000 }).catch(() => bad('sync', 'does not detect that it finished'));
     // changes + pull request
     await click(page, 'link', /Pending changes|pending changes/); await page.waitForSelector('.diff');
     const diff = await page.locator('.diff').innerText();
-    if (!/period|custom/.test(diff) || !/luis|owl|zoe|git\.corp/.test(diff + (await page.locator('.changes').innerText()))) bad('cambios', 'el diff no muestra los cambios');
-    if (!(await page.locator('.diff-line.is-add').count())) bad('cambios', 'el diff no marca líneas añadidas');
-    if (await page.locator('.source-note', { hasText: 'Compared with config/wrapped.yml' }).count() === 0) bad('cambios', 'no compara con el archivo del repositorio');
+    if (!/period|custom/.test(diff) || !/luis|owl|zoe|git\.corp/.test(diff + (await page.locator('.changes').innerText()))) bad('changes',  'the diff does not show the changes');
+    if (!(await page.locator('.diff-line.is-add').count())) bad('changes',  'the diff does not mark added lines');
+    if (await page.locator('.source-note', { hasText: 'Compared with config/wrapped.yml' }).count() === 0) bad('changes',  'does not compare with the file of the repository');
     await page.getByRole('button', { name: /^wrapped\.yml$|^rules\.yml$/ }).first().click().catch(() => {});
     await page.getByRole('button', { name: 'Open a pull request' }).click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Open a pull request' }).last().click();
-    await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => bad('cambios', 'la pull request no se abre'));
-    if (!api.calls.some((c) => /^PUT .*wrapped\.yml/.test(c)) || api.calls.some((c) => /merge/.test(c))) bad('cambios', `llamadas inesperadas: ${api.calls.filter((c) => /PUT|POST/.test(c)).join(' | ')}`); else ok('cambios: diff, validación y pull request');
+    await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => bad('changes',  'the pull request does not open'));
+    if (!api.calls.some((c) => /^PUT .*wrapped\.yml/.test(c)) || api.calls.some((c) => /merge/.test(c))) bad('changes',  `unexpected calls:  ${api.calls.filter((c) => /PUT|POST/.test(c)).join(' | ')}`); else ok('changes: diff, validation and pull request');
     await page.getByRole('button', { name: 'Empty the changes' }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('text=No pending changes').count())) bad('cambios', 'no vacía los cambios');
-    const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|git\.corp\.test|status of 404/.test(e)); for (const e of errs) bad('flujos', e);
+    if (!(await page.locator('text=No pending changes').count())) bad('changes',  'does not empty the changes');
+    const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|git\.corp\.test|status of 404/.test(e)); for (const e of errs) bad('flows',  e);
     await s.ctx.close();
-  } catch (e) { bad('flujos', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
+  } catch (e) { bad('flows',  String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
   // ---- invalid change and unreadable file
   try {
     const api = { noConfig: true }; const s = await session(browser, { w, seed: { ...adminSession(), 'gw:draft': JSON.stringify([{ k: 'set', file: 'config', key: 'visibility', value: 'maybe' }]) } }); await mockGithub(s.page, api);
     await go(s.page, REAL, '#/admin/changes'); await s.page.waitForSelector('.bad-line');
-    if (!(await s.page.getByRole('button', { name: 'Download' }).isDisabled())) bad('validación', 'permite descargar un archivo inválido');
-    if (!/must be one of/.test(await s.page.locator('.changes, .adm').first().innerText())) bad('validación', 'el mensaje del esquema no está en el idioma de la administración');
-    if (!(await s.page.locator('.source-note', { hasText: 'does not exist yet' }).count())) bad('validación', 'no avisa de que el archivo no existe'); else ok('validación con el esquema del núcleo');
+    if (!(await s.page.getByRole('button', { name: 'Download' }).isDisabled())) bad('validation',  'lets an invalid file be downloaded');
+    if (!/must be one of/.test(await s.page.locator('.changes, .adm').first().innerText())) bad('validation',  'the schema message is not in the language of the administration');
+    if (!(await s.page.locator('.source-note', { hasText: 'does not exist yet' }).count())) bad('validation',  'does not warn that the file does not exist'); else ok('validation with the core schema');
     await s.ctx.close();
-  } catch (e) { bad('validación', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
+  } catch (e) { bad('validation',  String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
 }
 
 (async () => {
   const browser = await chromium.launch();
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
-    if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
-    if (!ONLY || ONLY === 'people') await demoText(browser).catch((e) => bad('texto de ejemplo', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
-    if (!ONLY || ONLY === 'details') await details(browser).catch((e) => bad('detalles', String(e.message).slice(0, 300)));
-    if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('acabado', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
+    if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('people',  String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+    if (!ONLY || ONLY === 'people') await demoText(browser).catch((e) => bad('example text',  String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
+    if (!ONLY || ONLY === 'details') await details(browser).catch((e) => bad('details',  String(e.message).slice(0, 300)));
+    if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('finishing',  String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'platforms') {
-      for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
-      await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('plataformas es', String(e.message).slice(0, 300)));
-      await platforms(browser, 360, 'light', 'es-ES').catch((e) => bad('plataformas es 360', String(e.message).slice(0, 300)));
+      for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`platforms ${w}-${scheme}`,  String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+      await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('platforms es',  String(e.message).slice(0, 300)));
+      await platforms(browser, 360, 'light', 'es-ES').catch((e) => bad('platforms es 360',  String(e.message).slice(0, 300)));
     }
     if (!ONLY || ONLY === 'walk') {
       for (const mode of ['demo', 'real']) for (const scheme of SCHEMES) for (const w of WIDTHS) await walk(browser, mode, mode === 'demo' ? DEMO : REAL, w, scheme, 'en-US');
@@ -919,7 +919,7 @@ async function flows(browser, w = 1440) {
       await walk(browser, 'real', REAL, 360, 'light', 'es-ES');
     }
   } finally { await browser.close(); }
-  console.log(problems.length ? `\n${problems.length} problemas:\n${problems.map((p) => '- ' + p).join('\n')}` : '\nsin problemas');
+  console.log(problems.length ? `\n${problems.length} problems:\n${problems.map((p) => '- ' + p).join('\n')}` : '\nno problems');
   fs.writeFileSync(path.join(OUT, 'problems.txt'), problems.join('\n'));
   process.exit(problems.length ? 1 : 0);
 })();

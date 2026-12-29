@@ -1,12 +1,12 @@
 #!/bin/sh
-# Sincronización programada de git-wrapped: compila el sitio y lo publica cambiando de forma atómica el enlace «current».
-#   SYNC_ONCE=1           compila una vez y termina (Kubernetes CronJob).
-#   SYNC_INTERVAL_SECONDS tiempo entre compilaciones en modo bucle (por defecto, una semana).
-#   ANALYTICS_EXPORT      opcional: motor al que copiar los datos («git-wrapped export») después de publicar.
-#   SYNC_TASK=export      no compila el sitio: solo exporta.
-#   KEYS_OUT              en una instancia cifrada, archivo donde se escriben las claves personales (junto a él, worker-accounts.json).
-# Los secretos (GITHUB_APP_PRIVATE_KEY_FILE, los tokens de las fuentes, WRAPPED_MASTER_KEY) llegan solo por el entorno.
-# Una instancia cifrada sin una clave maestra fija no se publica: los enlaces personales cambiarían en cada compilación.
+# Scheduled git-wrapped synchronisation: builds the site and publishes it by switching the “current” link atomically.
+#   SYNC_ONCE=1           builds once and ends (Kubernetes CronJob).
+#   SYNC_INTERVAL_SECONDS time between builds in loop mode (one week by default).
+#   ANALYTICS_EXPORT      optional: engine to copy the data to (“git-wrapped export”) after publishing.
+#   SYNC_TASK=export      does not build the site: only exports.
+#   KEYS_OUT              on an encrypted instance, file the personal keys are written to (next to it, worker-accounts.json).
+# Secrets (GITHUB_APP_PRIVATE_KEY_FILE, the source tokens, WRAPPED_MASTER_KEY) arrive only through the environment.
+# An encrypted instance without a fixed master key is not published: the personal links would change on every build.
 set -eu
 
 SITE_DIR=${SITE_DIR:-/site}
@@ -16,8 +16,8 @@ RETRY=${SYNC_RETRY_SECONDS:-600}
 KEEP=${KEEP_RELEASES:-2}
 CACHE=${CACHE:-/tmp/wrapped-dataset.json}
 
-# Los secretos montados como archivo se leen sin dejarlos en la línea de órdenes.
-# Cualquier credencial de una fuente montada como archivo (NOMBRE_TOKEN_FILE, NOMBRE_PASSWORD_FILE, NOMBRE_SSH_KEY_FILE, NOMBRE_KNOWN_HOSTS_FILE) se lee igual.
+# Secrets mounted as files are read without leaving them on the command line.
+# Any source credential mounted as a file (NAME_TOKEN_FILE, NAME_PASSWORD_FILE, NAME_SSH_KEY_FILE, NAME_KNOWN_HOSTS_FILE) is read the same way.
 for f in $(env | sed -n 's/^\([A-Z0-9_]*_\(TOKEN\|PASSWORD\|SSH_KEY\|KNOWN_HOSTS\|API_KEY\)\)_FILE=.*/\1/p'); do
   eval "file=\${${f}_FILE}"
   [ -n "$file" ] && [ -s "$file" ] && [ -r "$file" ] && eval "$f=\$(cat \"\$file\")" && export "$f"
@@ -26,21 +26,21 @@ if [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && [ -s "$WRAPPED_MASTER_KEY_FILE" ] &&
   WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE")
   export WRAPPED_MASTER_KEY
 fi
-# Las claves nunca se escriben en el volumen del sitio, que comparte el servidor web.
+# The keys are never written to the site volume, which the web server shares.
 case "${KEYS_OUT:-}" in
-  "$SITE_DIR"/*) echo "KEYS_OUT ($KEYS_OUT) está dentro del volumen del sitio ($SITE_DIR): use un volumen privado" >&2; exit 1 ;;
+  "$SITE_DIR"/*) echo "KEYS_OUT ($KEYS_OUT) is inside the site volume ($SITE_DIR): use a private volume" >&2; exit 1 ;;
 esac
 
-# Las rutas relativas de «modules» (y de sus archivos) parten de la carpeta del archivo de configuración.
+# Relative paths of “modules” (and of their files) start at the folder of the configuration file.
 cd "$(dirname "$CONFIG")"
 CONFIG=$(basename "$CONFIG")
 
-# Cada paso corta con «|| return 1»: en «if publish» el intérprete no aplica «set -e» dentro de la función.
+# Every step stops with “|| return 1”: in “if publish” the shell does not apply “set -e” inside the function.
 publish() {
   ts=$(date -u +%Y%m%d%H%M%S) || return 1
   out="$SITE_DIR/releases/$ts"
   mkdir -p "$SITE_DIR/releases" || return 1
-  # Sin «-p»: si la carpeta ya existe no se compila encima de una publicación anterior.
+  # Without “-p”: if the folder already exists nothing is built over an earlier release.
   mkdir "$out" || return 1
   if ! build_site "$out"; then
     rm -rf "$out"
@@ -51,17 +51,17 @@ publish() {
     rm -rf "$out"
     return 1
   fi
-  echo "sitio publicado: releases/$ts"
+  echo "site published: releases/$ts"
   ls -1dt "$SITE_DIR"/releases/* | tail -n +"$((KEEP + 1))" | xargs -r rm -rf || return 1
   if [ -n "${ANALYTICS_EXPORT:-}" ] && ! export_data --from-cache --cache "$CACHE"; then
-    echo "la exportación a la base de datos falló; el sitio ya está publicado" >&2
+    echo "the database export failed; the site is already published" >&2
     if [ "${SYNC_ONCE:-0}" = "1" ]; then return 1; fi
   fi
 }
 
 build_site() {
   node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" --require-master-key ${KEYS_OUT:+--keys-out "$KEYS_OUT"} --status-file "$SITE_DIR/current/data/credentials.json" || return 1
-  [ -f "$1/index.html" ] || { echo "la compilación no ha escrito index.html; no se publica" >&2; return 1; }
+  [ -f "$1/index.html" ] || { echo "the build did not write index.html; nothing is published" >&2; return 1; }
 }
 
 switch_to() {
@@ -82,5 +82,5 @@ if [ "${SYNC_ONCE:-0}" = "1" ]; then
 fi
 
 while true; do
-  if publish; then sleep "$INTERVAL"; else echo "la sincronización falló; se mantiene el sitio publicado y se reintenta en ${RETRY}s" >&2; sleep "$RETRY"; fi
+  if publish; then sleep "$INTERVAL"; else echo "the synchronisation failed; the published site is kept and it is retried in ${RETRY}s" >&2; sleep "$RETRY"; fi
 done

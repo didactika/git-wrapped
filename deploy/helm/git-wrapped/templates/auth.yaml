@@ -24,7 +24,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: auth
-          image: "{{ required "auth.image.repository es obligatorio cuando auth.enabled es true" .Values.auth.image.repository }}:{{ .Values.auth.image.tag }}"
+          image: "{{ required "auth.image.repository is required when auth.enabled is true" .Values.auth.image.repository }}:{{ .Values.auth.image.tag }}"
           imagePullPolicy: {{ .Values.auth.image.pullPolicy }}
           ports: [{ name: http, containerPort: 8080 }]
           env:

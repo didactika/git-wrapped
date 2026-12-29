@@ -1,7 +1,7 @@
 import { counts, MAX_LENGTH, TABLE_NAMES, TABLES, type ColumnType, type Counts, type Model, type TableName, type Value } from '../schema';
 import { batches, migrate, notOurs, type Writer } from './common';
 
-/** Lo mínimo que se usa de un controlador de SQL: una conexión, con parámetros siempre aparte de la orden. */
+/** The minimum used of an SQL driver: one connection, with parameters always apart from the statement. */
 export interface SqlClient {
   query(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
   end(): Promise<void>;
@@ -11,11 +11,11 @@ export interface Dialect {
   type(t: ColumnType): string;
   placeholder(n: number): string;
   tableOptions: string;
-  /** Los índices van dentro de CREATE TABLE (MySQL) o aparte (PostgreSQL). */
+  /** Indexes go inside CREATE TABLE (MySQL) or apart (PostgreSQL). */
   inlineIndexes: boolean;
   lock(client: SqlClient, instance: string): Promise<void>;
   unlock(client: SqlClient, instance: string): Promise<void>;
-  /** Tablas con el prefijo que existen en la base de datos conectada. */
+  /** Tables with the prefix that exist in the connected database. */
   existing: string;
 }
 
@@ -23,7 +23,7 @@ const table = (t: TableName | 'schema') => `gw_${t}`;
 const columnsOf = (t: TableName) => ['instance_id', ...TABLES[t].columns.map((c) => c.name)];
 const keyOf = (t: TableName) => ['instance_id', ...TABLES[t].key];
 
-/** Las órdenes que crean una tabla. Solo contienen nombres de `schema.ts`. */
+/** The statements that create a table. They hold only names from `schema.ts`. */
 export function ddl(d: Dialect, t: TableName): string[] {
   const spec = TABLES[t];
   const lines = [
@@ -54,7 +54,7 @@ export class SqlWriter implements Writer {
   private async migrate(): Promise<void> {
     const q = this.client.query.bind(this.client);
     const found = (await q(this.dialect.existing)).map((r) => String(r.name));
-    if (!found.includes(table('schema')) && found.some((n) => TABLE_NAMES.some((t) => table(t) === n))) throw notOurs('tablas «gw_…»');
+    if (!found.includes(table('schema')) && found.some((n) => TABLE_NAMES.some((t) => table(t) === n))) throw notOurs('tables “gw_…”');
     await q(`CREATE TABLE IF NOT EXISTS ${table('schema')} (id ${this.dialect.type('int')} PRIMARY KEY, version ${this.dialect.type('int')} NOT NULL)`);
     const [row] = await q(`SELECT version FROM ${table('schema')} WHERE id = 1`);
     if (!row) await q(`INSERT INTO ${table('schema')} (id, version) VALUES (1, 0)`);
@@ -63,7 +63,7 @@ export class SqlWriter implements Writer {
     }], async (v) => { await q(`UPDATE ${table('schema')} SET version = ${this.dialect.placeholder(1)} WHERE id = 1`, [v]); });
   }
 
-  /** Una sola transacción: se sustituyen las filas de la instancia. Quien lee ve el estado anterior o el nuevo, nunca uno a medias. */
+  /** A single transaction: the rows of the instance are replaced. A reader sees the previous state or the new one, never a half one. */
   async write(model: Model): Promise<Counts> {
     const { client, dialect } = this;
     await dialect.lock(client, model.instance);
@@ -80,11 +80,11 @@ export class SqlWriter implements Writer {
         }
         await client.query('COMMIT');
       } catch (e) {
-        await client.query('ROLLBACK').catch(() => { /* la conexión puede haberse perdido: el servidor deshace la transacción */ });
+        await client.query('ROLLBACK').catch(() => { /* the connection may have been lost: the server rolls the transaction back */ });
         throw e;
       }
     } finally {
-      await dialect.unlock(client, model.instance).catch(() => { /* se libera al cerrar la conexión */ });
+      await dialect.unlock(client, model.instance).catch(() => { /* released when the connection closes */ });
     }
     return counts(model);
   }

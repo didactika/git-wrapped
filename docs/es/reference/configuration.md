@@ -10,7 +10,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | Clave | Valor por defecto | Significado |
 |---|---|---|
 | `title` | `Wrapped` | Nombre que aparece en la cabecera. |
-| `languages` | `[es, en]` | Idiomas que se ofrecen. Un idioma solo se ofrece si existe su archivo. |
+| `languages` | `[en, es]` | Idiomas que se ofrecen. Un idioma solo se ofrece si existe su archivo. |
 | `timezone` | `UTC` | Zona horaria para horas, días y días de la semana, por ejemplo `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` o `custom`. |
 | `period.year` | según la fecha | Año para los modos basados en el calendario. |

@@ -12,13 +12,13 @@ interface AzCommit { commitId: string; author: { name: string; email: string; da
 interface AzPull { pullRequestId: number; status: 'active' | 'abandoned' | 'completed' | 'notSet'; createdBy: AzIdentity; creationDate: string; closedDate?: string; reviewers?: (AzIdentity & { vote: number; isContainer?: boolean })[] }
 interface AzBuild { id?: number; status: string; result?: string; queueTime: string; finishTime?: string; startTime?: string; sourceVersion?: string; sourceBranch?: string; requestedFor?: AzIdentity }
 
-/** Cliente de Azure DevOps Services (dev.azure.com/{organización}) y de Azure DevOps Server (https://{host}/{colección}). */
+/** Client of Azure DevOps Services (dev.azure.com/{organization}) and Azure DevOps Server (https://{host}/{collection}). */
 export class AzureDevOps {
   readonly api: ApiClient;
   constructor(o: AzureOptions) {
     this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}/${o.organization.split('/').map(encodeURIComponent).join("/")}`, headers: { Authorization: basicAuth('', o.token), Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
-  /** Lista con testigo de continuación en la cabecera `x-ms-continuationtoken`. */
+  /** List with a continuation token in the `x-ms-continuationtoken` header. */
   async tokenPages<T>(path: string, max = 100, onLimit?: () => void): Promise<T[]> {
     const out: T[] = [];
     let token: string | null = null;
@@ -33,7 +33,7 @@ export class AzureDevOps {
     onLimit?.();
     return out;
   }
-  /** Lista por `$top` y `$skip`. */
+  /** List by `$top` and `$skip`. */
   async skipPages<T>(path: string, max: number, size: number, onLimit?: () => void): Promise<T[]> {
     const out: T[] = [];
     for (let i = 0; i < max; i++) {
@@ -48,44 +48,44 @@ export class AzureDevOps {
   }
 }
 
-/** Entre dos nombres de usuario de Azure, el que sirve de inicio de sesión: el nombre principal, en minúsculas. */
+/** Of two Azure user names, the one used to sign in: the principal name, in lower case. */
 const azLogin = (i?: AzIdentity | null): string | undefined => i?.uniqueName?.trim().toLowerCase() || undefined;
 const isMergeComment = (m: string): boolean => /^(Merged PR \d+|Merge (branch|pull request|remote-tracking))/i.test(m);
 
 export async function collectAzure(src: SourceOf<'azure-devops'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
-  if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso personal (PAT) de Azure DevOps.`);
+  if (!token) throw new Error(`The variable ${src.token_env} with an Azure DevOps personal access token (PAT) is missing.`);
   return collectAzureWith(new AzureDevOps({ host: src.host, organization: src.organization, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.projects, src.repos, ctx);
 }
 
 export async function collectAzureWith(az: AzureDevOps, host: string, wanted: string[], filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
   const say = ctx.onProgress ?? (() => {});
   const sink = new Sink('azure-devops', host, false);
-  const top: Step = { source: `Azure DevOps ${host}`, step: 'proyectos', warn: ctx.warn };
-  let projects = await attempt(top, () => az.tokenPages<AzProject>('/_apis/projects?$top=100', 100, limitNotice(top, '10 000 proyectos')));
+  const top: Step = { source: `Azure DevOps ${host}`, step: 'projects', warn: ctx.warn };
+  let projects = await attempt(top, () => az.tokenPages<AzProject>('/_apis/projects?$top=100', 100, limitNotice(top, '10,000 projects')));
   if (wanted.length) {
     const names = new Set(wanted.map((w) => w.toLowerCase()));
     projects = projects.filter((p) => names.has(p.name.toLowerCase()));
-    for (const w of wanted) if (!projects.some((p) => p.name.toLowerCase() === w.toLowerCase())) say(`aviso: el proyecto «${w}» no existe o el token no lo ve`);
+    for (const w of wanted) if (!projects.some((p) => p.name.toLowerCase() === w.toLowerCase())) say(`warning: the project “${w}” does not exist or the token cannot see it`);
   }
   projects = projects.filter((p) => ctx.visibility === 'all' || p.visibility === 'public');
   for (const project of projects) {
     const pj = `/${encodeURIComponent(project.name)}`;
     const source = `Azure DevOps ${project.name}`;
-    const list: Step = { source, step: 'repositorios', warn: ctx.warn };
-    const allowed = (await attempt(list, () => az.tokenPages<AzRepo>(`${pj}/_apis/git/repositories`, 100, limitNotice(list, '10 000 repositorios'))))
+    const list: Step = { source, step: 'repositories', warn: ctx.warn };
+    const allowed = (await attempt(list, () => az.tokenPages<AzRepo>(`${pj}/_apis/git/repositories`, 100, limitNotice(list, '10,000 repositories'))))
       .filter((r) => repoAllowed(filter, r.name, { archived: !!r.isDisabled, fork: !!r.isFork }));
     const repos = capRepos(upstreamFirst(allowed, (r) => !!r.isFork, (r) => r.name), ctx.maxRepos ?? MAX_REPOS, (r) => r.name, list);
-    say(`${source}: ${repos.length} repositorios`);
+    say(`${source}: ${repos.length} repositories`);
     const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
       const part = sink.part();
       const rp = `${pj}/_apis/git/repositories/${encodeURIComponent(repo.id)}`;
       const from = ctx.since ? `&searchCriteria.fromDate=${encodeURIComponent(ctx.since)}` : '';
       const at = (step: string): Step => ({ source, repo: `${project.name}/${repo.name}`, step, warn: ctx.warn });
-      // Azure DevOps contesta 401 cuando al token le falta el ámbito de un recurso.
+      // Azure DevOps answers 401 when the token lacks the scope of a resource.
       const optionalStatuses = [401, ...UNAVAILABLE];
       let denied = false;
-      const commits = await attempt(at('commits'), () => az.skipPages<AzCommit>(`${rp}/commits?searchCriteria.$top={top}&searchCriteria.$skip={skip}${from}`, 1000, 100, limitNotice(at('commits'), '100 000 commits')),
+      const commits = await attempt(at('commits'), () => az.skipPages<AzCommit>(`${rp}/commits?searchCriteria.$top={top}&searchCriteria.$skip={skip}${from}`, 1000, 100, limitNotice(at('commits'), '100,000 commits')),
         [] as AzCommit[], [401, 403, 404, 409], () => { denied = true; });
       const owner = new Map<string, string>();
       let n = 0;
@@ -101,8 +101,8 @@ export async function collectAzureWith(az: AzureDevOps, host: string, wanted: st
         part.get(login).commits.push({ repo: repo.name, sha: c.commitId, date, additions: 0, deletions: 0, files: (cc.Add ?? 0) + (cc.Edit ?? 0) + (cc.Delete ?? 0), message: c.comment, merge: isMergeComment(c.comment) });
         n++;
       }
-      // La API solo ordena por creación: se leen todos y se descartan los que se cerraron antes de `since`.
-      const pullsRead = await attempt(at('pull requests'), () => az.skipPages<AzPull>(`${rp}/pullrequests?searchCriteria.status=all&$top={top}&$skip={skip}`, 200, 100, limitNotice(at('pull requests'), '20 000 pull requests')), [] as AzPull[], optionalStatuses);
+      // The API only sorts by creation: all are read and those closed before `since` are discarded.
+      const pullsRead = await attempt(at('pull requests'), () => az.skipPages<AzPull>(`${rp}/pullrequests?searchCriteria.status=all&$top={top}&$skip={skip}`, 200, 100, limitNotice(at('pull requests'), '20,000 pull requests')), [] as AzPull[], optionalStatuses);
       const pulls = unique(pullsRead, (p) => p.pullRequestId);
       for (const p of pulls) {
         const author = azLogin(p.createdBy);
@@ -117,8 +117,8 @@ export async function collectAzureWith(az: AzureDevOps, host: string, wanted: st
         for (const r of revs) { part.name(azLogin(r) as string, r.displayName); part.get(azLogin(r) as string).reviews.push({ repo: repo.name, pr: p.pullRequestId, date: p.closedDate ?? p.creationDate, state: r.vote >= 5 ? 'APPROVED' : r.vote <= -5 ? 'CHANGES_REQUESTED' : 'COMMENTED', author }); }
       }
       const min = ctx.since ? `&minTime=${encodeURIComponent(ctx.since)}` : '';
-      // De la más nueva a la más antigua, para que un límite deje fuera lo más antiguo; después se ordenan.
-      const builds = (await attempt(at('pipelines'), () => az.tokenPages<AzBuild>(`${pj}/_apis/build/builds?repositoryId=${encodeURIComponent(repo.id)}&repositoryType=TfsGit&queryOrder=queueTimeDescending&$top=100${min}`, 200, limitNotice(at('pipelines'), '20 000 pipelines')), [] as AzBuild[], optionalStatuses))
+      // Newest to oldest, so that a limit leaves out the oldest; they are sorted afterwards.
+      const builds = (await attempt(at('pipelines'), () => az.tokenPages<AzBuild>(`${pj}/_apis/build/builds?repositoryId=${encodeURIComponent(repo.id)}&repositoryType=TfsGit&queryOrder=queueTimeDescending&$top=100${min}`, 200, limitNotice(at('pipelines'), '20,000 pipelines')), [] as AzBuild[], optionalStatuses))
         .filter((b) => b.status === 'completed' && !before(b.queueTime, ctx.since))
         .sort((a, b) => Date.parse(a.queueTime) - Date.parse(b.queueTime));
       const lastByRef = new Map<string, string>();

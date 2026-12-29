@@ -1,4 +1,4 @@
-# Volumen donde la sincronización escribe el sitio y desde el que lo sirve nginx.
+# Volume the synchronisation writes the site to and nginx serves it from.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -10,7 +10,7 @@ spec:
     requests:
       storage: 1Gi
 ---
-# Claves personales y worker-accounts.json de una instancia cifrada. Volumen privado: solo lo monta la sincronización.
+# Personal keys and worker-accounts.json of an encrypted instance. Private volume: only the synchronisation mounts it.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

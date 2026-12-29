@@ -1,5 +1,5 @@
 #!/bin/sh
-# Atajo: ejecuta un guion de Playwright dentro del contenedor (volumen wrapped-pw con los navegadores). Uso: sh scripts/e2e/dk.sh <guion> [VAR=valor ...]
+# Shortcut: runs a Playwright script inside the container (volume wrapped-pw with the browsers). Usage: sh scripts/e2e/dk.sh <script> [VAR=value ...]
 script="$1"; shift
 envs=""
 for kv in "$@"; do envs="$envs -e $kv"; done

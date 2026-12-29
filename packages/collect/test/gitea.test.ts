@@ -11,7 +11,7 @@ const commit = (sha: string, login: string | null, date: string, files: string[]
 });
 
 describe('Gitea / Forgejo / Codeberg', () => {
-  it('normaliza commits, PR, revisiones e incidencias y respeta el filtro de repositorios', async () => {
+  it('normalises commits, PRs, reviews and issues and respects the repository filter', async () => {
     const srv = mockServer([
       [/GET https:\/\/git\.example\.com\/api\/v1\/orgs\/acme\/repos/, json([repo('app'), repo('secret', { private: true }), repo('old', { archived: true }), repo('fk', { fork: true }), repo('vacio', { empty: true })], { headers: { link: '' } })],
       [/GET .*\/repos\/acme\/app\/commits\?/, json([commit('a1', 'ana', '2026-03-01T10:00:00Z'), commit('a2', 'ana', '2026-03-02T10:00:00Z', [], 2), commit('b1', null, '2026-03-03T10:00:00Z')])],
@@ -41,7 +41,7 @@ describe('Gitea / Forgejo / Codeberg', () => {
     expect([...res.unmatched.keys()]).toEqual(['Ana <ana@x.io>']);
   });
 
-  it('pagina con la cabecera Link y se detiene al pasar de la fecha pedida', async () => {
+  it('paginates with the Link header and stops when past the date asked', async () => {
     const page = (n: number) => json(Array.from({ length: 2 }, (_, i) => commit(`s${n}${i}`, 'ana', n === 1 ? '2026-03-02T00:00:00Z' : '2025-01-01T00:00:00Z')), { headers: { link: `<https://git.example.com/api/v1/repos/acme/app/commits?page=${n + 1}>; rel="next"` } });
     const srv = mockServer([
       [/orgs\/acme\/repos/, json([repo('app')])],
@@ -53,7 +53,7 @@ describe('Gitea / Forgejo / Codeberg', () => {
     expect(res.events.get('gitea:git.example.com:ana')!.commits).toHaveLength(2);
   });
 
-  it('sin organización lee los repositorios del usuario, y un repositorio sin permiso no detiene al resto', async () => {
+  it('without an organisation it reads the repositories of the user, and a repository without permission does not stop the rest', async () => {
     const srv = mockServer([
       [/orgs\/acme\/repos/, json({ message: 'not found' }, { status: 404 })],
       [/users\/acme\/repos/, json([repo('a'), repo('b')])],
@@ -65,13 +65,13 @@ describe('Gitea / Forgejo / Codeberg', () => {
     expect(res.events.get('gitea:git.example.com:ana')!.commits).toHaveLength(1);
   });
 
-  it('un repositorio sin eventos no deja cuentas vacías y una lista vacía no falla', async () => {
+  it('a repository without events leaves no empty accounts and an empty list does not fail', async () => {
     const srv = mockServer([[/orgs\/acme\/repos/, json([])]]);
     const res = await collectGitea(src(), ctx({ env: { FORGEJO_TOKEN: 'tok-forgejo-12345' }, fetch: srv.fetch }));
     expect(res.events.size).toBe(0);
   });
 
-  it('respeta Retry-After ante un límite de uso y reintenta', async () => {
+  it('respects Retry-After on a rate limit and retries', async () => {
     const srv = mockServer([
       [/orgs\/acme\/repos/, (_c, n) => (n === 1 ? json({ message: 'slow down' }, { status: 429, headers: { 'retry-after': '7' } }) : json([]))],
     ]);
@@ -80,13 +80,13 @@ describe('Gitea / Forgejo / Codeberg', () => {
     expect(c.slept).toEqual([7000]);
   });
 
-  it('un 401 da un error claro sin mostrar el token', async () => {
+  it('a 401 gives a clear error without showing the token', async () => {
     const srv = mockServer([[/orgs\/acme\/repos/, json({ message: 'Unauthorized tok-forgejo-12345' }, { status: 401 })]]);
     const err = await collectGitea(src(), ctx({ env: { FORGEJO_TOKEN: 'tok-forgejo-12345' }, fetch: srv.fetch })).catch((e: Error) => e);
     expect(String((err as Error).message)).toMatch(/HTTP 401/);
   });
 
-  it('exige la variable del token y usa https salvo en localhost con insecure', async () => {
+  it('demands the token variable and uses https except on localhost with insecure', async () => {
     await expect(collectGitea(src(), ctx({ env: {} }))).rejects.toThrow(/FORGEJO_TOKEN/);
     expect(() => ConfigSchema.parse({ sources: [{ type: 'gitea', host: 'git.example.com', owners: ['a'], insecure: true }] })).toThrow(/insecure/);
     const srv = mockServer([[/^GET http:\/\/localhost:3000\/api\/v1\/orgs\/a\/repos/, json([])]]);
@@ -95,7 +95,7 @@ describe('Gitea / Forgejo / Codeberg', () => {
     expect(srv.calls[0]!.url.startsWith('http://localhost:3000/')).toBe(true);
   });
 
-  it('Codeberg usa codeberg.org por defecto', () => {
+  it('Codeberg uses codeberg.org by default', () => {
     const s = ConfigSchema.parse({ sources: [{ type: 'codeberg', owners: ['a'] }] }).sources[0] as SourceOf<'codeberg'>;
     expect(s.host).toBe('codeberg.org');
     expect(s.token_env).toBe('CODEBERG_TOKEN');

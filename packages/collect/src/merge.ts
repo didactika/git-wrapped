@@ -1,8 +1,8 @@
 import { accountKey, emptyEvents, isBotAccount, parseAccountKey, publicLogin, safeId, type Person, type PersonEvents } from '@git-wrapped/core';
 
 /**
- * Clave de cuenta: `github:login`, `gitlab:host:login`, `gitea:host:login`, `email:correo`… Siempre en minúsculas.
- * La definición vive en `@git-wrapped/core` (comparten clave las plataformas de una misma familia); aquí se reexporta.
+ * Account key: `github:login`, `gitlab:host:login`, `gitea:host:login`, `email:address`… Always in lower case.
+ * The definition lives in `@git-wrapped/core` (platforms of one family share the key); it is re-exported here.
  */
 export { accountKey };
 
@@ -10,7 +10,7 @@ export function mergeEvents(a: PersonEvents, b: PersonEvents): PersonEvents {
   const seen = new Set<string>();
   const out = emptyEvents();
   out.langsEstimated = !!(a.langsEstimated || b.langsEstimated);
-  // Un commit se cuenta una vez por persona; gana el primero, así que los repositorios originales van delante de sus bifurcaciones.
+  // A commit counts once per person; the first wins, so original repositories go before their forks.
   out.commits = [...a.commits, ...b.commits].filter((c) => !seen.has(c.sha) && !!seen.add(c.sha));
   out.pulls = [...a.pulls, ...b.pulls];
   out.reviews = [...a.reviews, ...b.reviews];
@@ -23,9 +23,9 @@ export function mergeEvents(a: PersonEvents, b: PersonEvents): PersonEvents {
 export interface Assembled { person: Person; events: PersonEvents; sources: string[] }
 
 /**
- * Une las cuentas de cada persona. Con people_mode "all-contributors", las cuentas que no están
- * en la lista se convierten en personas automáticas con su usuario como identificador. Las cuentas son de cualquier plataforma
- * del catálogo y se reconocen por usuario (y servidor), nunca por correo, salvo en un git sin plataforma, donde el correo es lo único que hay.
+ * Joins the accounts of each person. With people_mode "all-contributors", the accounts not in
+ * the list become automatic people with their user as identifier. Accounts are of any platform
+ * of the catalogue and are recognised by user (and server), never by e-mail, except in a git without a platform, where the e-mail is all there is.
  */
 export function assemblePeople(
   dataset: Map<string, PersonEvents>,
@@ -36,7 +36,7 @@ export function assemblePeople(
   const out: Assembled[] = [];
   const taken = new Set<string>(people.map((p) => p.id.toLowerCase()));
   const excluded = new Set(opts.exclude.map((x) => x.toLowerCase()));
-  // En cualquier plataforma. De una cuenta que es un correo también vale la parte que se publica, que es la que ofrece la administración.
+  // On any platform. For an account that is an e-mail address the published part counts too, which is the one the administration offers.
   const isExcluded = (login: string): boolean => excluded.has(login.toLowerCase()) || excluded.has(publicLogin(login).toLowerCase());
   for (const p of people) {
     let ev = emptyEvents();
@@ -53,13 +53,13 @@ export function assemblePeople(
     for (const [k, ev] of dataset) {
       if (used.has(k)) continue;
       const acc = parseAccountKey(k);
-      // Un account_id de Bitbucket no dice nada: la automatización se reconoce por su nombre.
+      // A Bitbucket account_id says nothing: automation is recognised by its name.
       const botName = acc.platform === 'bitbucket' ? opts.names?.get(k) : undefined;
       if (isExcluded(acc.login)) continue;
       if (isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) { opts.onBot?.(botName ?? k); continue; }
-      if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
+      if (!ev.commits.length && !ev.pulls.length) continue; // only reviews: usually an application
       const platform = acc.platform === 'email' ? 'git' : acc.platform;
-      // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.
+      // An account that is only an e-mail address does not publish it: the local part is shown.
       const shown = publicLogin(acc.login) || 'user';
       out.push({ person: { id: uniqueId(shown, taken), name: publicLogin(opts.names?.get(k) ?? shown), accounts: [{ platform, ...(acc.host ? { host: acc.host } : {}), login: shown }] }, events: ev, sources: [platform] });
     }
@@ -67,10 +67,10 @@ export function assemblePeople(
   return out;
 }
 
-/** Plataforma de una clave (`email` se cuenta como `git`). */
+/** Platform of a key (`email` counts as `git`). */
 const sourceOfKey = (k: string): string => { const p = parseAccountKey(k).platform; return p === 'email' ? 'git' : p; };
 
-/** Identificador seguro (nombre de archivo y URL) y único entre las personas ya asignadas. */
+/** Safe identifier (file name and URL), unique among the people already assigned. */
 function uniqueId(login: string, taken: Set<string>): string {
   const base = safeId(login);
   let id = base;

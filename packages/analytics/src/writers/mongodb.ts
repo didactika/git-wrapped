@@ -4,7 +4,7 @@ import { counts, TABLES, type ColumnType, type Counts, type Model, type Row, typ
 import { hash } from '../text';
 import { batches, migrate, notOurs, type Writer } from './common';
 
-/** `commit_language` no es una colección: los lenguajes van dentro de su commit y, sumados, dentro de su repositorio. */
+/** `commit_language` is not a collection: the languages go inside their commit and, added up, inside their repository. */
 export const COLLECTIONS = ['instance', 'person', 'account', 'repository', 'language', 'commit', 'pull_request', 'review', 'issue', 'pipeline', 'period_stats'] as const satisfies readonly TableName[];
 type Collection = (typeof COLLECTIONS)[number];
 export type MongoDocument = { _id: string; instance: string; [field: string]: unknown };
@@ -12,7 +12,7 @@ export type MongoDocument = { _id: string; instance: string; [field: string]: un
 const collectionName = (t: Collection | 'schema') => `gw_${t}`;
 const BSON: Record<ColumnType, string> = { id: 'string', name: 'string', short: 'string', hash: 'string', text: 'string', int: 'number', num: 'number', bool: 'bool', time: 'date' };
 
-/** El validador de cada colección, generado del mismo esquema que las tablas de SQL. */
+/** The validator of each collection, generated from the same schema as the SQL tables. */
 export function validator(t: Collection): Record<string, unknown> {
   const properties: Record<string, unknown> = { _id: { bsonType: 'string' }, instance: { bsonType: 'string' } };
   for (const c of TABLES[t].columns) properties[c.name] = { bsonType: c.optional ? [BSON[c.type], 'null'] : BSON[c.type] };
@@ -51,13 +51,13 @@ export class MongoWriter implements Writer {
   private async migrate(): Promise<void> {
     const existing = new Set((await this.db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
     const schema = this.db.collection<{ _id: string; version: number }>(collectionName('schema'));
-    if (!existing.has(collectionName('schema')) && COLLECTIONS.some((t) => existing.has(collectionName(t)))) throw notOurs('colecciones «gw_…»');
+    if (!existing.has(collectionName('schema')) && COLLECTIONS.some((t) => existing.has(collectionName(t)))) throw notOurs('collections “gw_…”');
     const current = (await schema.findOne({ _id: 'schema' }))?.version ?? 0;
     if (!current) await schema.updateOne({ _id: 'schema' }, { $set: { version: 0 } }, { upsert: true });
     await migrate(current, [async () => {
       for (const t of COLLECTIONS) {
         const name = collectionName(t);
-        // La colección y su validador se crean a la vez, así que la que ya existe lo tiene. Basta el papel «readWrite».
+        // The collection and its validator are created together, so one that exists has it. The “readWrite” role is enough.
         if (!existing.has(name)) await this.db.createCollection(name, { validator: validator(t) });
         const c = this.db.collection(name);
         await c.createIndex({ instance: 1 });
@@ -68,15 +68,15 @@ export class MongoWriter implements Writer {
   }
 
   /**
-   * Cada documento tiene una clave estable: se sustituye lo que cambia y después se borra lo que ya no está. No usa transacciones,
-   * que exigen un conjunto de réplicas: si se interrumpe, la siguiente ejecución completa el estado.
+   * Every document has a stable key: what changes is replaced and then what is gone is deleted. It uses no transactions,
+   * which require a replica set: if interrupted, the next run completes the state.
    */
   async write(model: Model): Promise<Counts> {
     await this.migrate();
     const desired = COLLECTIONS.map((t) => ({ t, docs: documents(model, t) }));
     for (const { t, docs } of desired) {
       const c = this.db.collection<MongoDocument>(collectionName(t));
-      // Primero salen los que ya no están: podrían ocupar la clave de un índice único que un documento nuevo necesita.
+      // Those that are gone leave first: they could hold the key of a unique index that a new document needs.
       const keep = new Set(docs.map((d) => d._id));
       const stale: string[] = [];
       for await (const d of c.find({ instance: model.instance }, { projection: { _id: 1 } })) if (!keep.has(d._id)) stale.push(d._id);
