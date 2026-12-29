@@ -86,8 +86,37 @@ export function resolvePeriod(cfg: PeriodConfig, today: Date = new Date(), tz = 
   return { start: iso(start), end: iso(end), prevStart: iso(prevStart), prevEnd: iso(prevEnd), months, label };
 }
 
-/** Verdadero si la fecha ISO cae dentro del periodo (inclusive). */
-export function inPeriod(dateIso: string, start: string, end: string): boolean {
-  const d = dateIso.slice(0, 10);
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** El día (YYYY-MM-DD) que es en la zona horaria dada el instante de una fecha ISO. */
+export function dayOf(dateIso: string, tz = 'UTC'): string {
+  let f = dayFormats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    dayFormats.set(tz, f);
+  }
+  const at = new Date(dateIso);
+  if (Number.isNaN(at.getTime())) return dateIso.slice(0, 10);
+  const parts = f.formatToParts(at);
+  const of = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${of('year')}-${of('month')}-${of('day')}`;
+}
+
+/** Verdadero si la fecha ISO cae dentro del periodo (inclusive), contando el día en la zona horaria dada. */
+export function inPeriod(dateIso: string, start: string, end: string, tz = 'UTC'): boolean {
+  const d = dayOf(dateIso, tz);
   return d >= start && d <= end;
+}
+
+/** El instante (ISO 8601) en que empieza un día en una zona horaria. */
+export function startOfDay(day: string, tz = 'UTC'): string {
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  /** Cuánto adelanta el reloj de la zona respecto a UTC en un instante. */
+  const offset = (t: number): number => {
+    const parts = f.formatToParts(new Date(t));
+    const of = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+    return Date.UTC(of('year'), of('month') - 1, of('day'), of('hour'), of('minute'), of('second')) - t;
+  };
+  return new Date(midnight - offset(midnight - offset(midnight))).toISOString().replace('.000Z', 'Z');
 }

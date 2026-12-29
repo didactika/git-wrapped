@@ -8,17 +8,21 @@ import { dirname, join, resolve } from 'node:path';
 import {
   buildBundle, offeredBundles, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
-  localTime,
+  localTime, dayOf, inPeriod, startOfDay,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appCredentials, installationToken } from './apptoken';
 import {
-  GitHub, GitLab, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mergeEvents, type Assembled,
+  CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice,
 } from '@git-wrapped/collect/node';
 
 type Log = (m: string) => void;
-export interface Dataset { events: Map<string, PersonEvents>; names: Map<string, string>; unmatched: string[] }
+export interface Dataset {
+  events: Map<string, PersonEvents>; names: Map<string, string>; unmatched: string[];
+  /** Lo que no se ha podido leer. No se publica: se resume en el registro. */
+  notices?: Notice[];
+}
 
 /** Datos de los módulos: persona → periodo → módulo. */
 export type ModuleDataByPeriod = Map<string, Map<string, Record<string, unknown>>>;
@@ -26,53 +30,119 @@ export type ModuleDataByPeriod = Map<string, Map<string, Record<string, unknown>
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 
 /** Usuario de cada nombre, alias y correo de `people` para una plataforma y servidor: los commits de algunas plataformas no llevan usuario. */
-export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string): Map<string, string> {
+export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string, warn?: (n: Notice) => void): Map<string, string> {
   const aliases = new Map<string, string>();
+  const repeated = new Set<string>();
+  /** Un nombre o correo que reclaman dos personas no es de ninguna. */
+  const put = (key: string, login: string) => {
+    const prev = aliases.get(key);
+    if (prev !== undefined && prev !== login) repeated.add(key);
+    aliases.set(key, login);
+  };
   const want = accountKey(platform, '', host);
   for (const p of cfg.people) {
     const acc = p.accounts.find((a) => accountKey(a.platform, '', a.host) === want);
     if (!acc) continue;
-    aliases.set(p.name.toLowerCase(), acc.login);
-    for (const al of p.aliases ?? []) aliases.set(al.toLowerCase().replace(/^email:/, ''), acc.login);
+    put(p.name.toLowerCase(), acc.login);
+    for (const al of p.aliases ?? []) put(al.toLowerCase().replace(/^email:/, ''), acc.login);
+  }
+  for (const key of repeated) {
+    aliases.delete(key);
+    warn?.({ source: `${platform}${host ? ` ${host}` : ''}`, step: 'autores', reason: `el alias «${maskEmails(key)}» está en varias personas de «people» y no se usa` });
   }
   return aliases;
 }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): Promise<Dataset> {
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number } = {}): Promise<Dataset> {
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
-  const since = cfg.history === 'period' ? `${period.start}T00:00:00Z` : undefined;
+  // El periodo empieza a las 00:00 de la zona horaria configurada, no de UTC.
+  const since = cfg.history === 'period' ? startOfDay(period.start, cfg.timezone) : undefined;
+  const notices: Notice[] = [];
+  const warn = (n: Notice) => { notices.push(n); };
   const events = new Map<string, PersonEvents>();
   const names = new Map<string, string>();
   const unmatched: string[] = [];
   const add = (k: string, v: PersonEvents) => { const prev = events.get(k); events.set(k, prev ? mergeEvents(prev, v) : v); };
   for (const src of cfg.sources) {
+    const source = src.type === 'github' ? `GitHub ${src.org}` : 'host' in src && src.host ? `${src.type} ${src.host}` : src.type;
+    const wait = { sleep: opts.sleep, now: opts.now, maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) };
     if (src.type === 'github') {
       let token = env[src.token_env];
       // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
       const app = token || src.host ? null : appCredentials(env);
       if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
-      const gh = new GitHub({ token, fetch: opts.fetch, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
-      const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log });
+      const gh = new GitHub({ token, fetch: opts.fetch, ...wait, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
+      const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log, warn });
       for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
-      for (const login of [...got.keys()].slice(0, 400)) {
-        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login, src.host), u.name); } catch { /* sin nombre público */ }
-      }
+      const logins = [...got.keys()].sort();
+      const step = { source: `GitHub ${src.org}`, step: 'nombres visibles' };
+      if (logins.length > 5000) warn({ ...step, reason: `solo se piden 5 000 nombres: ${logins.length - 5000} cuentas se muestran con su usuario` });
+      // El nombre es un adorno: sin él se muestra el usuario, así que un fallo se avisa y no detiene nada.
+      await mapLimit(logins.slice(0, 5000), CONCURRENCY, async (login) => {
+        try {
+          const u = await gh.rest<{ name: string | null }>(`/users/${login}`);
+          if (u.name) names.set(accountKey('github', login, src.host), u.name);
+        } catch (e) {
+          if (!(e instanceof HttpError && e.status === 404)) warn({ ...step, repo: login, reason: (e as Error).message.slice(0, 120) });
+        }
+      });
     } else if (src.type === 'gitlab') {
       const token = env[src.token_env];
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
-      const aliases = aliasesFor(cfg, 'gitlab', src.host);
-      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
+      const aliases = aliasesFor(cfg, 'gitlab', src.host, warn);
+      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch, ...wait }), src, { visibility: cfg.visibility, since, aliases, onProgress: log, warn });
       for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
       for (const [k, n] of um) unmatched.push(`${k} (${n})`);
     } else {
-      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined), fetch: opts.fetch, sleep: opts.sleep });
+      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined, warn), fetch: opts.fetch, ...wait, warn });
       for (const [k, v] of got.events) add(k, v);
       for (const [k, v] of got.names) names.set(k, v);
       for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
     }
   }
-  return { events, names, unmatched };
+  return { events, names, unmatched, notices };
+}
+
+/** La CLI puede esperar a que se reponga un límite de uso (el de GitHub tarda hasta una hora). */
+export const MAX_LIMIT_WAIT_SECONDS = 65 * 60;
+
+/** Avisa de que se espera a un límite de uso, una sola vez aunque varias lecturas a la vez esperen a la misma hora. */
+export function waitNotice(source: string, timezone: string, log: Log): (until: Date) => void {
+  const clock = new Intl.DateTimeFormat('es-ES', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  let announced = 0;
+  return (until) => {
+    if (until.getTime() - announced < 60_000) return;
+    announced = until.getTime();
+    log(`aviso: ${source}: límite de uso de la API; se espera hasta las ${clock.format(until)} (${timezone})`);
+  };
+}
+
+/** El resumen de lo que no se ha podido leer, agrupado por fuente, dato y motivo. */
+export function noticeSummary(notices: readonly Notice[]): string[] {
+  const groups = new Map<string, Set<string>>();
+  for (const n of notices) {
+    const k = `${n.source} · ${n.step}: ${n.reason}`;
+    const repos = groups.get(k) ?? new Set<string>();
+    if (n.repo) repos.add(n.repo);
+    groups.set(k, repos);
+  }
+  return [...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, repos]) => {
+    const list = [...repos].sort();
+    return list.length ? `${k} (${list.length}: ${list.slice(0, 10).join(', ')}${list.length > 10 ? '…' : ''})` : k;
+  });
+}
+
+/** Lo que quien administra debe saber de una recolección: autores sin cuenta y datos que faltan. */
+export function reportDataset(d: Dataset, log: Log): void {
+  if (d.unmatched.length) log(`aviso: ${d.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(d.unmatched.slice(0, 3).join(', '))}`);
+  const lines = noticeSummary(d.notices ?? []);
+  if (lines.length) log(`aviso: no se ha podido leer todo (${lines.length}):\n${lines.map((l) => `  - ${maskEmails(l)}`).join('\n')}`);
+}
+
+/** Las cuentas que no reciben Wrapped por parecer automatizaciones. */
+export function reportBots(bots: readonly string[], log: Log): void {
+  if (bots.length) log(`cuentas tratadas como bots, sin Wrapped (si alguna es una persona, añádela en «people»): ${maskEmails([...bots].sort().join(', '))}`);
 }
 
 /** Lee las reglas propias (YAML) y las une con las de serie. */
@@ -95,7 +165,7 @@ export function unknownMetrics(pack: RulePack): string[] {
 export function periodsFor(events: PersonEvents, cfg: WrappedConfig, now: Date): ResolvedPeriod[] {
   const main = resolvePeriod(cfg.period, now, cfg.timezone);
   if (cfg.period.mode !== 'calendar-year' || cfg.history !== 'all') return [main];
-  const dates = [...events.commits.map((c) => c.date), ...events.pulls.map((p) => p.createdAt), ...events.reviews.map((r) => r.date), ...events.issues.map((i) => i.createdAt)];
+  const dates = [...events.commits.map((c) => c.date), ...events.pulls.map((p) => p.createdAt), ...events.pulls.flatMap((p) => (p.mergedAt ? [p.mergedAt] : [])), ...events.reviews.map((r) => r.date), ...events.issues.map((i) => i.createdAt)];
   const years = new Set(dates.map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
   const others = [...years].sort().slice(-12).map((year) => resolvePeriod({ mode: 'calendar-year', year }, now, cfg.timezone));
   return [main, ...others.filter((p) => p.label !== main.label)];
@@ -120,11 +190,11 @@ export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfi
 
 export function saveDataset(path: string, d: Dataset): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify({ events: [...d.events], names: [...d.names], unmatched: d.unmatched }));
+  writeFileSync(path, JSON.stringify({ events: [...d.events], names: [...d.names], unmatched: d.unmatched, notices: d.notices ?? [] }));
 }
 export function loadDataset(path: string): Dataset {
-  const j = JSON.parse(readFileSync(path, 'utf8')) as { events: [string, PersonEvents][]; names: [string, string][]; unmatched: string[] };
-  return { events: new Map(j.events), names: new Map(j.names), unmatched: j.unmatched ?? [] };
+  const j = JSON.parse(readFileSync(path, 'utf8')) as { events: [string, PersonEvents][]; names: [string, string][]; unmatched: string[]; notices?: Notice[] };
+  return { events: new Map(j.events), names: new Map(j.names), unmatched: j.unmatched ?? [], notices: j.notices ?? [] };
 }
 
 export interface SummaryRow {
@@ -152,22 +222,26 @@ export function accountLabels(names: ReadonlyMap<string, string>): Map<string, s
   return labels;
 }
 
-export function summarize(a: Assembled, now: Date): SummaryRow {
+/** Resumen de una persona para la administración. Los días y los meses son los de la zona horaria; con `window`, solo lo que cae en él. */
+export function summarize(a: Assembled, now: Date, tz = 'UTC', window?: { start: string; end: string }): SummaryRow {
+  const within = (d: string) => !window || inPeriod(d, window.start, window.end, tz);
   const repos: SummaryRow['repos'] = {};
   let first: string | null = null; let last: string | null = null;
+  let total = 0;
   for (const c of a.events.commits) {
+    if (!within(c.date)) continue;
+    total++;
     if (c.merge) continue;
     const r = (repos[c.repo] ??= { commits: 0, additions: 0, deletions: 0, months: {} });
     r.commits++; r.additions += c.additions; r.deletions += c.deletions;
-    const m = c.date.slice(0, 7); r.months[m] = (r.months[m] ?? 0) + 1;
-    const d = c.date.slice(0, 10);
+    const d = dayOf(c.date, tz);
+    const m = d.slice(0, 7); r.months[m] = (r.months[m] ?? 0) + 1;
     if (!first || d < first) first = d;
     if (!last || d > last) last = d;
   }
-  const total = a.events.commits.length;
   const idleDays = last ? (now.getTime() - Date.parse(last)) / 86400000 : 9999;
   const status = total <= 30 ? 'puntual' : idleDays > 120 ? 'pasada' : 'activa';
-  return { id: a.person.id, name: a.person.name, login: shownLogin(a.person), status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
+  return { id: a.person.id, name: a.person.name, login: shownLogin(a.person), status, first, last, prs: a.events.pulls.filter((p) => within(p.createdAt)).length, reviews: a.events.reviews.filter((r) => within(r.date)).length, repos };
 }
 
 const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -236,7 +310,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     seenIds.add(a.person.id.toLowerCase());
     const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels, o.moduleData);
     if (!pf) continue;
-    summary.push(summarize(a, now));
+    summary.push(summarize(a, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined));
     const cur = pf.bundles[pf.current] as WrappedBundle;
     index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login) })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
@@ -342,9 +416,11 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívalo en «modules».`);
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
-  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
+  reportDataset(dataset, log);
   const people: Person[] = cfg.people;
-  const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
+  const bots: string[] = [];
+  const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names, onBot: (a) => bots.push(a) });
+  reportBots(bots, log);
   const moduleData = attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
   // Para que quien administra sepa qué account_id poner en «login»: las cuentas de Bitbucket que ninguna persona configurada tiene.
   const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));

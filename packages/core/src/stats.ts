@@ -1,4 +1,4 @@
-import { inPeriod } from './period';
+import { dayOf, inPeriod } from './period';
 import { publicLogin } from './security';
 import type { PersonEvents, PipelineEvent, ResolvedPeriod } from './types';
 
@@ -77,6 +77,8 @@ export interface Stats {
   'text.wip': number;
   'collab.prsOpened': number | null;
   'collab.prsMerged': number | null;
+  /** De los PR abiertos en el periodo, cuántos están fusionados. Ausente en paquetes generados con versiones anteriores. */
+  'collab.prsOpenedMerged'?: number | null;
   'collab.reviewsGiven': number | null;
   'collab.reviewsReceived': number | null;
   'collab.avgFirstReviewHours': number | null;
@@ -105,12 +107,12 @@ export interface DeliveryRepo { name: string; runs: number; failed: number }
 export interface DeliveryRecovery { count: number; avgHours: number; medianHours: number; fastestHours: number; slowestHours: number }
 
 /** Detalle de la entrega continua a partir de los pipelines del periodo (cada uno con repositorio, fecha y estado). */
-export function deliveryDetail(pipes: readonly PipelineEvent[]): Pick<Stats, 'delivery.monthly' | 'delivery.repos' | 'delivery.recovery' | 'delivery.avgDurationSec'> {
+export function deliveryDetail(pipes: readonly PipelineEvent[], tz = 'UTC'): Pick<Stats, 'delivery.monthly' | 'delivery.repos' | 'delivery.recovery' | 'delivery.avgDurationSec'> {
   if (!pipes.length) return { 'delivery.monthly': null, 'delivery.repos': null, 'delivery.recovery': null, 'delivery.avgDurationSec': null };
   const months = new Map<string, DeliveryMonth>();
   const repos = new Map<string, DeliveryRepo>();
   for (const p of pipes) {
-    const k = p.date.slice(0, 7);
+    const k = monthKey(dayOf(p.date, tz));
     const m = months.get(k) ?? { month: k, ok: 0, failed: 0 }; months.set(k, m);
     const r = repos.get(p.repo) ?? { name: p.repo, runs: 0, failed: 0 }; repos.set(p.repo, r);
     r.runs++;
@@ -175,7 +177,7 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
   const cs = events.commits.filter((c) => inPeriod(localTime(c.date, tz).date, from, to));
   const langs = new Set<string>();
   for (const c of cs) for (const k of Object.keys(c.langs ?? {})) langs.add(k);
-  const pulls = events.pulls.filter((p) => inPeriod(p.createdAt, from, to) && p.firstReviewAt);
+  const pulls = events.pulls.filter((p) => inPeriod(p.createdAt, from, to, tz) && p.firstReviewAt);
   const avg = pulls.length ? pulls.reduce((t, p) => t + hoursBetween(p.createdAt, p.firstReviewAt as string), 0) / pulls.length : null;
   return { commits: cs.length, avgFirstReviewHours: avg === null ? null : Math.round(avg * 10) / 10, langCount: langs.size };
 }
@@ -274,8 +276,11 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
 
   // Colaboración
   const hasCollab = events.pulls.length > 0 || events.reviews.length > 0;
-  const pulls = events.pulls.filter((p) => inPeriod(p.createdAt, period.start, period.end));
-  const reviews = events.reviews.filter((r) => inPeriod(r.date, period.start, period.end));
+  const within = (d: string): boolean => inPeriod(d, period.start, period.end, tz);
+  // Cada cosa se cuenta por su propia fecha: abiertos por la de creación, fusionados por la de fusión y revisiones por la de revisión.
+  const pulls = events.pulls.filter((p) => within(p.createdAt));
+  const merged = events.pulls.filter((p) => p.state === 'merged' && within(p.mergedAt ?? p.createdAt));
+  const reviews = events.reviews.filter((r) => within(r.date));
   const given = reviews.filter((r) => !me.has(publicLogin(r.author).toLowerCase()));
   const received = pulls.reduce((t, p) => t + p.reviewers.filter((x) => !me.has(publicLogin(x).toLowerCase())).length, 0);
   const netMap = new Map<string, number>();
@@ -283,11 +288,11 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   for (const p of pulls) for (const rv of p.reviewers) if (!me.has(publicLogin(rv).toLowerCase())) netMap.set(publicLogin(rv), (netMap.get(publicLogin(rv)) ?? 0) + 1);
   const withFirst = pulls.filter((p) => p.firstReviewAt);
   const avgFirst = withFirst.length ? Math.round((withFirst.reduce((t, p) => t + hoursBetween(p.createdAt, p.firstReviewAt as string), 0) / withFirst.length) * 10) / 10 : null;
-  const issues = events.issues.filter((i) => inPeriod(i.createdAt, period.start, period.end));
-  const closedIssues = events.issues.filter((i) => i.closedAt && inPeriod(i.closedAt, period.start, period.end));
+  const issues = events.issues.filter((i) => within(i.createdAt));
+  const closedIssues = events.issues.filter((i) => i.closedAt && within(i.closedAt));
 
   // Entrega
-  const pipes = events.pipelines.filter((p) => inPeriod(p.date, period.start, period.end));
+  const pipes = events.pipelines.filter((p) => within(p.date));
   const ok = pipes.filter((p) => p.status === 'success').length;
 
   // Crecimiento: primera mitad frente a la segunda del periodo
@@ -342,7 +347,8 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'text.maxLen': maxLen,
     'text.wip': wip,
     'collab.prsOpened': hasCollab ? pulls.length : null,
-    'collab.prsMerged': hasCollab ? pulls.filter((p) => p.state === 'merged').length : null,
+    'collab.prsMerged': hasCollab ? merged.length : null,
+    'collab.prsOpenedMerged': hasCollab ? pulls.filter((p) => p.state === 'merged').length : null,
     'collab.reviewsGiven': hasCollab ? given.length : null,
     'collab.reviewsReceived': hasCollab ? received : null,
     'collab.avgFirstReviewHours': avgFirst,
@@ -352,7 +358,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'delivery.pipelines': pipes.length ? pipes.length : null,
     'delivery.successPct': pipes.length ? pct(ok, pipes.length) : null,
     'delivery.fixed': pipes.length ? pipes.filter((p) => p.fixed).length : null,
-    ...deliveryDetail(pipes),
+    ...deliveryDetail(pipes, tz),
     growth,
     'burst.top20Share': n ? Math.round((top20 / n) * 100) / 100 : 0,
     trivia: { ...trivia, sameSecond, oneLineFix, maxRepoCommits: repoList[0]?.commits ?? 0, monthsWith20 },

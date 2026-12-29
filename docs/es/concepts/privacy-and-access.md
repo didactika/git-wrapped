@@ -29,6 +29,8 @@ Solo aparecen los proveedores de acceso que están configurados; también pueden
 
 La compilación pública lee solo repositorios públicos (`visibility: public`). Tras iniciar sesión, cada persona ve su propio Wrapped. El sitio no muestra una lista de personas ni una clasificación. Los archivos de datos de una instancia pública son archivos estáticos del sitio; si no deben poder leerse libremente, use una instancia cifrada. Para quitar a alguien, añada su usuario a `exclude`.
 
+Una instancia sin cifrado que lee repositorios privados (`visibility: all`) publica sus nombres y mensajes de commit en archivos legibles. La compilación rechaza esa combinación salvo que la configuración la confirme con `publish_private_data_unencrypted: true`.
+
 ## Actualizar mis datos
 
 En la portada de la persona, **Actualizar mis datos** recalcula el Wrapped en el navegador con el token del inicio de sesión de GitHub. No se envía nada a ningún otro servidor ni se guarda nada; el resultado permanece en la pestaña hasta que se cierra. El primer acceso solo solicita `read:user`. **Incluir mis repositorios privados** vuelve a iniciar sesión con el permiso `repo` para leer también los repositorios privados. La actualización está disponible para cuentas de GitHub.

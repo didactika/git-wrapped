@@ -20,7 +20,7 @@ Analysis: [README](../../../analysis/use-cases/changeYear/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | resolvePeriod | core | `packages/core/src/period.ts:31` |
-| periodsFor | service | `packages/cli/src/pipeline.ts:95` |
+| periodsFor | service | `packages/cli/src/pipeline.ts:165` |
 | offeredBundles | core | `packages/core/src/bundle.ts:86` |
 | buildLive | service | `packages/web/src/live.ts:9` |
 

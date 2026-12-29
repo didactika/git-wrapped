@@ -23,6 +23,40 @@ Fuentes -> Recoger -> Unir cuentas por persona -> Estadísticas, arquetipo e ins
 
 Una sincronización que usted ejecute repite estos pasos de forma programada y publica el resultado. Véase [Despliegue autoalojado](page:guides/developers/self-hosted-deployment).
 
+## Qué se cuenta y cuándo
+
+Cada cifra se cuenta por su propia fecha, en el día que esa fecha es en la zona horaria de la configuración.
+
+| Cifra | Fecha que cuenta |
+|---|---|
+| Commits, líneas, días, horas y rachas | Fecha del commit. |
+| Pull requests abiertos, revisiones recibidas y tiempo hasta la primera revisión | Fecha en que se abrió el pull request. |
+| Pull requests fusionados | Fecha de la fusión, aunque el pull request se abriera antes del periodo. |
+| Revisiones hechas | Fecha de la revisión, aunque el pull request sea anterior. |
+| Incidencias abiertas y cerradas | Fecha de creación y fecha de cierre. |
+| Pipelines | Fecha en que se creó el pipeline. |
+
+Los pull requests y las incidencias se seleccionan por su última actualización, de modo que se incluye la actividad reciente sobre los antiguos. Un commit que está en un repositorio y en su bifurcación cuenta una sola vez, en el repositorio original.
+
+## Cuando algo no se puede leer
+
+Nunca se publica un Wrapped al que le falte parte de los datos sin avisar.
+
+- **Los fallos pasajeros** (límites de uso, errores del servidor y de la red) se reintentan, esperando lo que pida la plataforma, hasta dos minutos en cada intento.
+- **Un límite de uso agotado** no termina una compilación desde la línea de órdenes, la acción o los contenedores: se espera hasta la hora en que la plataforma repone el límite, hasta 65 minutos en cada espera, y esa hora queda escrita en el registro. Una petición se da por perdida tras cinco esperas de este tipo. La actualización desde el navegador espera como máximo dos minutos. El token de una GitHub App vale una hora, de modo que una espera que la supere termina la compilación.
+- **Una función desactivada o no permitida en un repositorio**, como las incidencias o los pipelines, o un repositorio vacío, se omite. La compilación continúa y su registro termina con un resumen de lo que no se ha leído y en qué repositorios.
+- **Cualquier otro fallo** detiene la compilación con un mensaje que indica el repositorio y lo que se estaba leyendo. No se publica nada y el sitio anterior se mantiene. La compilación también se detiene cuando la credencial no permite leer los commits de ningún repositorio de una fuente.
+
+Se leen hasta cuatro repositorios a la vez. Estos límites se aplican a cada fuente; cuando se alcanza uno, el registro indica qué ha quedado fuera.
+
+| Elemento | Límite |
+|---|---|
+| Repositorios de una fuente | 5 000 |
+| Commits de un repositorio | 100 000 |
+| Pull requests o merge requests de un repositorio | Al menos 20 000 |
+| Incidencias de un repositorio | Al menos 20 000 |
+| Pipelines de un repositorio | 20 000 |
+
 ## El sitio
 
 Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el periodo, si es una demostración, si está cifrado, los proveedores de acceso y, en una instancia sin cifrado, la lista de administradores. Nunca contiene un secreto.

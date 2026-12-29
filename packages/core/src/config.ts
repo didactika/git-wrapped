@@ -161,7 +161,7 @@ export const ConfigSchema = z.object({
   period: z.object({
     mode: z.enum(['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom']).default('calendar-year'),
     year: z.number().int().optional(),
-    start: z.string().regex(/^\d{2}-\d{2}$/).optional(),
+    start: z.string().refine(isMonthDay, 'debe ser un día del año con la forma MM-DD, por ejemplo 09-01 (el 29 de febrero no vale)').optional(),
     months: z.number().int().min(1).max(60).optional(),
     compare_previous: z.boolean().default(false),
     /** MM-DD desde el que, con «calendar-year» y sin «year», el año nuevo es el actual. Hasta entonces lo es el que acaba de terminar. */
@@ -170,6 +170,8 @@ export const ConfigSchema = z.object({
   publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
   /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
   visibility: z.enum(['public', 'all']).default('public'),
+  /** Confirmación de que un sitio sin cifrar puede publicar lo leído de repositorios privados (nombres y mensajes de commit). */
+  publish_private_data_unencrypted: z.boolean().default(false),
   people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
   /** all: todo el historial (varios años). period: solo el periodo elegido. */
   history: z.enum(['all', 'period']).default('all'),
@@ -189,6 +191,10 @@ export const ConfigSchema = z.object({
   demo_user: z.boolean().default(false),
   /** Exportación opcional a una base de datos (véase `git-wrapped export`). El sitio no la usa. */
   analytics: AnalyticsSchema.optional(),
+}).superRefine((c, ctx) => {
+  if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
+    ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»' });
+  }
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;

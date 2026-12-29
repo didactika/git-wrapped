@@ -39,13 +39,13 @@ sourceOfTruth: code
 | ModuleData | entidad | `packages/module-api/src/types.ts:105` |
 | Source | entidad | `packages/core/src/config.ts:53` |
 | PersonalKey | entidad | `packages/cli/src/auth.ts:12` |
-| Configuration | entidad | `packages/core/src/config.ts:194` |
+| Configuration | entidad | `packages/core/src/config.ts:200` |
 | SignInProvider | entidad | `packages/web/src/types.ts:4` |
 | Session | entidad | `packages/web/src/auth/session.ts:7` |
 | Reminder | entidad | `packages/core/src/reminders.ts:27` |
 | PersonFile | formato de archivo | `packages/web/src/types.ts:34` |
 | PublicConfig | formato de archivo | `packages/web/src/types.ts:16` |
-| SummaryRow | formato de archivo | `packages/cli/src/pipeline.ts:130` |
+| SummaryRow | formato de archivo | `packages/cli/src/pipeline.ts:200` |
 
 ## Casos de uso
 
@@ -61,7 +61,7 @@ sourceOfTruth: code
 | UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:84` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:220` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:294` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:97` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Instalar como app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |

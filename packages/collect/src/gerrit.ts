@@ -1,8 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, Sink, basicAuth, before, langsFromFiles, optional, type CollectContext, type CollectResult } from './common';
-import type { Fetch } from './http';
+import { ApiClient, MAX_REPOS, Sink, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { HttpError, type Fetch, waiting, type RequestOptions } from './http';
 
-export interface GerritOptions { host: string; contextPath?: string; user: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface GerritOptions extends RequestOptions { host: string; contextPath?: string; user: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 interface GAccount { _account_id?: number; name?: string; email?: string; username?: string }
 interface GVote { value?: number; date?: string }
@@ -20,38 +20,44 @@ export class Gerrit {
   readonly anon: ApiClient;
   constructor(o: GerritOptions) {
     const root = `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}`;
-    this.api = new ApiClient({ base: `${root}/a`, headers: { Authorization: basicAuth(o.user, o.token), Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
-    this.anon = new ApiClient({ base: root, headers: { Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${root}/a`, headers: { Authorization: basicAuth(o.user, o.token), Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
+    this.anon = new ApiClient({ base: root, headers: { Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   async get<T>(path: string, client: ApiClient = this.api): Promise<T> {
     const res = await client.fetch(path);
     const text = await res.text();
     try { return JSON.parse(text.replace(/^\)\]\}'\s*/, '')) as T; } catch { throw new Error('Respuesta no válida de Gerrit (no es JSON).'); }
   }
-  async projects(): Promise<(GProject & { name: string })[]> {
+  async projects(onLimit?: () => void): Promise<(GProject & { name: string })[]> {
     const out: (GProject & { name: string })[] = [];
     for (let start = 0, i = 0; i < 100; i++) {
       const map = await this.get<Record<string, GProject>>(`/projects/?type=CODE&n=500&S=${start}`);
       const names = Object.keys(map);
       for (const n of names) out.push({ name: n, ...(map[n] as GProject) });
-      if (names.length < 500) break;
+      if (names.length < 500) return out;
       start += names.length;
     }
+    onLimit?.();
     return out;
   }
   async isPublic(project: string): Promise<boolean> {
-    try { await this.get(`/projects/${encodeURIComponent(project)}`, this.anon); return true; } catch { return false; }
+    // Solo «no autorizado» o «no existe» significan que no es público; cualquier otro fallo detiene la recolección.
+    try { await this.get(`/projects/${encodeURIComponent(project)}`, this.anon); return true; } catch (e) {
+      if (e instanceof HttpError && !e.limited && [401, 403, 404].includes(e.status)) return false;
+      throw e;
+    }
   }
-  async changes(project: string, since?: string): Promise<GChange[]> {
+  async changes(project: string, since?: string, onLimit?: () => void): Promise<GChange[]> {
     const out: GChange[] = [];
     const q = `project:${project}${since ? ` after:${since.slice(0, 10)}` : ''}`;
     const opts = ['DETAILED_ACCOUNTS', 'DETAILED_LABELS', 'CURRENT_REVISION', 'CURRENT_COMMIT', 'CURRENT_FILES'].map((o) => `o=${o}`).join('&');
-    for (let start = 0, i = 0; i < 200; i++) {
+    for (let start = 0, i = 0; i < 500; i++) {
       const page = await this.get<GChange[]>(`/changes/?q=${encodeURIComponent(q)}&n=100&S=${start}&${opts}`);
       out.push(...page);
-      if (!page.length || !page[page.length - 1]?._more_changes) break;
+      if (!page.length || !page[page.length - 1]?._more_changes) return out;
       start += page.length;
     }
+    onLimit?.();
     return out;
   }
 }
@@ -72,7 +78,7 @@ export async function collectGerrit(src: SourceOf<'gerrit'>, ctx: CollectContext
   const user = ctx.env[src.user_env]; const token = ctx.env[src.token_env];
   if (!user) throw new Error(`Falta la variable ${src.user_env} con el nombre de usuario de Gerrit.`);
   if (!token) throw new Error(`Falta la variable ${src.token_env} con la contraseña HTTP de Gerrit.`);
-  return collectGerritWith(new Gerrit({ host: src.host, contextPath: src.context_path, user, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.repos, ctx);
+  return collectGerritWith(new Gerrit({ host: src.host, contextPath: src.context_path, user, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.repos, ctx);
 }
 
 /**
@@ -82,8 +88,10 @@ export async function collectGerrit(src: SourceOf<'gerrit'>, ctx: CollectContext
 export async function collectGerritWith(g: Gerrit, host: string, filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
   const say = ctx.onProgress ?? (() => {});
   const sink = new Sink('gerrit', host, false);
-  const all = await g.projects();
-  let repos = all.filter((p) => repoAllowed(filter, p.name, { archived: p.state === 'READ_ONLY' || p.state === 'HIDDEN' })).slice(0, ctx.maxRepos ?? 1000);
+  const source = `Gerrit ${host}`;
+  const top: Step = { source, step: 'proyectos', warn: ctx.warn };
+  const all = await attempt(top, () => g.projects(limitNotice(top, '50 000 proyectos')));
+  let repos = capRepos(all.filter((p) => repoAllowed(filter, p.name, { archived: p.state === 'READ_ONLY' || p.state === 'HIDDEN' })), ctx.maxRepos ?? MAX_REPOS, (p) => p.name, top);
   if (ctx.visibility === 'public') {
     const keep: typeof repos = [];
     for (const p of repos) if (await g.isPublic(p.name)) keep.push(p);
@@ -91,10 +99,13 @@ export async function collectGerritWith(g: Gerrit, host: string, filter: RepoFil
   }
   say(`Gerrit ${host}: ${repos.length} proyectos`);
   for (const repo of repos) {
-    const changes = await optional(g.changes(repo.name, ctx.since), [] as GChange[]);
+    const at: Step = { source, repo: repo.name, step: 'cambios', warn: ctx.warn };
+    // `after:` de Gerrit filtra por la última actualización, así que incluye lo antiguo revisado o integrado después.
+    const changesRead = await attempt(at, () => g.changes(repo.name, ctx.since, limitNotice(at, '50 000 cambios')), [] as GChange[]);
+    const changes = unique(changesRead, (c) => c._number);
     let n = 0; let c = 0;
     for (const ch of changes) {
-      if (before(when(ch.created), ctx.since)) continue;
+      if (before(when(ch.updated ?? ch.created), ctx.since)) continue;
       const owner = gerritLogin(ch.owner);
       if (!owner) continue;
       sink.name(owner, ch.owner.name);
