@@ -20,9 +20,10 @@ Analysis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | fetchAccess | service | `packages/web/src/auth/access.ts:7` |
-| handle | endpoint | `auth/worker/src/index.ts:440` |
-| key | endpoint | `auth/worker/src/index.ts:404` |
-| providerLogin | endpoint | `auth/worker/src/index.ts:346` |
+| sealAccess | service | `packages/web/src/auth/keystore.ts:74` |
+| handle | endpoint | `auth/worker/src/index.ts:479` |
+| key | endpoint | `auth/worker/src/index.ts:441` |
+| providerLogin | endpoint | `auth/worker/src/index.ts:380` |
 | RateLimiter | endpoint | `auth/worker/src/ratelimit.ts:2` |
 | server (container) | server | `auth/worker/src/server.ts:53` |
 
@@ -43,3 +44,4 @@ Analysis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 | --- | --- |
 | `ACCOUNTS` (secret of the service) | Read |
 | Access in the session | Write |
+| Personal key (IndexedDB, non-extractable) | Write |

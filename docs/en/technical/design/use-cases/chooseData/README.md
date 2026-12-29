@@ -23,7 +23,7 @@ Analysis: [README](../../../analysis/use-cases/chooseData/README.md)
 | SourceEditor | view | `packages/web/src/views/admin/SourceEditor.tsx:15` |
 | sourceErrors, cleanSource | service | `packages/web/src/admin/sources.ts:42` |
 | PLATFORMS | catalogue | `packages/core/src/platforms.ts:245` |
-| ConfigSchema | schema | `packages/core/src/config.ts:154` |
+| ConfigSchema | schema | `packages/core/src/config.ts:161` |
 
 ## Sequence
 

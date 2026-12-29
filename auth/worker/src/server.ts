@@ -42,7 +42,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
-const ROUTES = ['/github/token', '/oauth/token', '/key', '/health'];
+const ROUTES = ['/github/token', '/github/revoke', '/oauth/token', '/key', '/health'];
 
 /** Línea de registro de un fallo inesperado, sin nada que haya escrito el cliente fuera de las rutas conocidas. */
 function errorLine(req: IncomingMessage, e: unknown): string {

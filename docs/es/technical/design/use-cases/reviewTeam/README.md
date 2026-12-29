@@ -21,8 +21,8 @@ Análisis: [README](../../../analysis/use-cases/reviewTeam/README.md)
 | --- | --- | --- |
 | Overview | vista | `packages/web/src/views/admin/People.tsx:20` |
 | AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:34` |
-| loadSummary | servicio | `packages/web/src/data.ts:18` |
-| summarize (build) | compilación | `packages/cli/src/pipeline.ts:235` |
+| loadSummary | servicio | `packages/web/src/data.ts:19` |
+| summarize (build) | compilación | `packages/cli/src/pipeline.ts:231` |
 
 ## Secuencia
 

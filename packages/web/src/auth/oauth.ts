@@ -1,5 +1,6 @@
 import type { AuthConfig } from '../types';
 import { findProvider, isGiteaFamily, type Provider } from './providers';
+import { azureIdentity } from '@git-wrapped/core';
 import { challengeS256, randomString } from './pkce';
 import { SESSION_MS, savePending, takePending, type Pending, type Session, type Store, defaultStore } from './session';
 
@@ -23,8 +24,8 @@ export const AZURE_SCOPE = `${AZURE_RESOURCE}/user_impersonation openid profile 
 /** The page URL without hash or query: the address OAuth sends the visitor back to. */
 export const redirectUriOf = (loc: { origin: string; pathname: string }): string => `${loc.origin}${loc.pathname}`;
 
-export function githubAuthorizeUrl(o: { clientId: string; redirectUri: string; scope: string; state: string }): string {
-  const q = new URLSearchParams({ client_id: o.clientId, redirect_uri: o.redirectUri, scope: o.scope, state: o.state });
+export function githubAuthorizeUrl(o: { clientId: string; redirectUri: string; scope: string; state: string; challenge: string }): string {
+  const q = new URLSearchParams({ client_id: o.clientId, redirect_uri: o.redirectUri, scope: o.scope, state: o.state, code_challenge: o.challenge, code_challenge_method: 'S256' });
   return `https://github.com/login/oauth/authorize?${q}`;
 }
 export function gitlabAuthorizeUrl(o: { host: string; clientId: string; redirectUri: string; scope: string; state: string; challenge: string }): string {
@@ -63,8 +64,9 @@ export async function prepareSignIn(auth: AuthConfig, target: Target, o: { scope
     if (!gh) throw new Error('github-not-configured');
     const cid = gh.clientId;
     const scope = o.scope ?? GITHUB_SCOPE;
-    savePending({ state, provider: 'github', scope, next: o.next, redirectUri: o.redirectUri }, store);
-    return githubAuthorizeUrl({ clientId: cid, redirectUri: o.redirectUri, scope, state });
+    const verifier = randomString(48);
+    savePending({ state, provider: 'github', verifier, scope, next: o.next, redirectUri: o.redirectUri }, store);
+    return githubAuthorizeUrl({ clientId: cid, redirectUri: o.redirectUri, scope, state, challenge: await challengeS256(verifier) });
   }
   if (target.provider === 'bitbucket') {
     const bb = findProvider(auth, 'bitbucket');
@@ -99,6 +101,9 @@ export async function prepareSignIn(auth: AuthConfig, target: Target, o: { scope
 export type SignInFailure = 'denied' | 'state' | 'exchange' | 'profile' | 'network' | 'config';
 export type SignInResult = { ok: true; session: Session; next: string } | { ok: false; reason: SignInFailure };
 
+/** The numeric id of the profile a provider returns, as the site publishes it. */
+const uidOf = (id: unknown): { uid?: string } => (typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? { uid: String(id) } : {});
+
 /** Finishes the sign-in: checks the state, exchanges the code and reads the profile. The token is never logged. */
 export async function completeSignIn(cb: Callback, auth: AuthConfig | undefined, o: { fetch?: typeof fetch; now?: number; store?: Store | null } = {}): Promise<SignInResult> {
   const f = o.fetch ?? fetch;
@@ -122,16 +127,16 @@ export async function completeSignIn(cb: Callback, auth: AuthConfig | undefined,
 async function finishGithub(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
   const proxy = findProvider(auth, 'github')?.proxy;
   if (!proxy) return { ok: false, reason: 'config' };
-  const res = await f(`${proxy.replace(/\/+$/, '')}/github/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ code, redirect_uri: p.redirectUri }) });
+  const res = await f(`${proxy.replace(/\/+$/, '')}/github/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ code, redirect_uri: p.redirectUri, ...(p.verifier ? { code_verifier: p.verifier } : {}) }) });
   if (!res.ok) return { ok: false, reason: 'exchange' };
   const tok = (await res.json()) as { access_token?: string; scope?: string };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   const me = await f('https://api.github.com/user', { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/vnd.github+json' } });
   if (!me.ok) return { ok: false, reason: 'profile' };
-  const u = (await me.json()) as { login?: string; name?: string | null };
+  const u = (await me.json()) as { login?: string; name?: string | null; id?: number };
   if (!u.login) return { ok: false, reason: 'profile' };
   const scope = (tok.scope ?? p.scope).replace(/,/g, ' ');
-  return { ok: true, next: p.next, session: { provider: 'github', login: u.login, name: u.name || u.login, token: tok.access_token, expiresAt: now + SESSION_MS, scope } };
+  return { ok: true, next: p.next, session: { provider: 'github', login: u.login, name: u.name || u.login, ...uidOf(u.id), token: tok.access_token, expiresAt: now + SESSION_MS, scope } };
 }
 
 async function finishGitlab(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
@@ -144,10 +149,10 @@ async function finishGitlab(code: string, p: Pending, auth: AuthConfig | undefin
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   const me = await f(`https://${p.host}/api/v4/user`, { headers: { Authorization: `Bearer ${tok.access_token}` } });
   if (!me.ok) return { ok: false, reason: 'profile' };
-  const u = (await me.json()) as { username?: string; name?: string | null };
+  const u = (await me.json()) as { username?: string; name?: string | null; id?: number };
   if (!u.username) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: 'gitlab', host: p.host, login: u.username, name: u.name || u.username, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+  return { ok: true, next: p.next, session: { provider: 'gitlab', host: p.host, login: u.username, name: u.name || u.username, ...uidOf(u.id), token: tok.access_token, expiresAt: now + life, scope: p.scope } };
 }
 
 /** Gitea, Forgejo and Codeberg: PKCE straight from the browser, or through the sign-in service when the server does not allow CORS. */
@@ -163,10 +168,10 @@ async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefine
       body: new URLSearchParams({ client_id: cfg.clientId, code, grant_type: 'authorization_code', redirect_uri: p.redirectUri, code_verifier: p.verifier }),
     });
   if (!res.ok) return { ok: false, reason: 'exchange' };
-  const tok = (await res.json()) as { access_token?: string; expires_in?: number; user?: { login?: string; name?: string }; key_proof?: string };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number; user?: { login?: string; name?: string; id?: number }; key_proof?: string };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   // Through the sign-in service the profile already comes back; otherwise the server must allow this site (CORS) for its API.
-  let u: { login?: string; full_name?: string | null } = tok.user ? { login: tok.user.login, full_name: tok.user.name } : {};
+  let u: { login?: string; full_name?: string | null; id?: number } = tok.user ? { login: tok.user.login, full_name: tok.user.name, id: tok.user.id } : {};
   if (!u.login) {
     const me = await f(`https://${p.host}/api/v1/user`, { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
     if (!me.ok) return { ok: false, reason: 'profile' };
@@ -174,7 +179,7 @@ async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefine
   }
   if (!u.login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
+  return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, ...uidOf(u.id), token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
 }
 
 /** Bitbucket Cloud has no PKCE: the sign-in service holds the consumer secret and exchanges the code. */
@@ -223,7 +228,8 @@ async function finishAzure(code: string, p: Pending, auth: AuthConfig | undefine
   const login = String(c.preferred_username ?? c.upn ?? c.email ?? '').trim();
   if (!login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: 'azure-devops', host: AZURE_HOST, login, name: typeof c.name === 'string' && c.name ? c.name : login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+  const uid = typeof c.tid === 'string' && typeof c.oid === 'string' ? await azureIdentity(c.tid, c.oid) : undefined;
+  return { ok: true, next: p.next, session: { ...(uid ? { uid } : {}), provider: 'azure-devops', host: AZURE_HOST, login, name: typeof c.name === 'string' && c.name ? c.name : login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
 }
 
 /** The target that signs in with a visible provider. */

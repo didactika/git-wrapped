@@ -23,7 +23,8 @@ describe('PKCE and random values', () => {
 
 describe('authorize URLs and callbacks', () => {
   it('builds the GitHub address with the exact redirect and the state', () => {
-    const u = new URL(githubAuthorizeUrl({ clientId: 'c', redirectUri: 'https://x.test/app/', scope: 'read:user', state: 's1' }));
+    const u = new URL(githubAuthorizeUrl({ clientId: 'c', redirectUri: 'https://x.test/app/', scope: 'read:user', state: 's1', challenge: 'ch' }));
+    expect(u.searchParams.get('code_challenge')).toBe('ch'); expect(u.searchParams.get('code_challenge_method')).toBe('S256');
     expect(u.origin + u.pathname).toBe('https://github.com/login/oauth/authorize');
     expect(u.searchParams.get('redirect_uri')).toBe('https://x.test/app/'); expect(u.searchParams.get('scope')).toBe('read:user'); expect(u.searchParams.get('state')).toBe('s1');
   });
@@ -55,7 +56,8 @@ describe('sign-in flow', () => {
     expect(r.ok && r.session).toMatchObject({ provider: 'github', login: 'ana', name: 'ana', token: 'tok', scope: 'read:user' });
     expect(r.ok && r.next).toBe('#/admin/sync');
     expect(calls[0]?.url).toBe('https://auth.example.com/github/token');
-    expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({ code: 'c', redirect_uri: 'https://x.test/' });
+    expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({ code: 'c', redirect_uri: 'https://x.test/', code_verifier: expect.stringMatching(/^[A-Za-z0-9_-]{64}$/) });
+    expect(url.searchParams.get('code_challenge')).toBe(await challengeS256(JSON.parse(calls[0]?.init?.body as string).code_verifier));
     expect(calls[1]?.url).toBe('https://api.github.com/user'); expect((calls[1]?.init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
   });
   it('uses PKCE without a secret for GitLab', async () => {

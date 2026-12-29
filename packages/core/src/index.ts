@@ -12,3 +12,4 @@ export * from './synthetic';
 export * from './ext';
 export * from './reminders';
 export * from './analyticscfg';
+export * from './identity';

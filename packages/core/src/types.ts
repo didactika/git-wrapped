@@ -8,6 +8,8 @@ export interface Account {
   /** Instancia, por ejemplo gitlab.fbr.group. Vacío para github.com. */
   host?: string;
   login: string;
+  /** GitHub, GitLab y la familia de Gitea: identificador numérico de la cuenta. Fijado aquí, no cambia entre compilaciones. */
+  id?: string;
   /** Solo Azure DevOps: inquilino (`tid`) y objeto (`oid`) de Microsoft Entra ID, con los que se inicia sesión. No se publican. */
   tenant?: string;
   subject?: string;

@@ -8,7 +8,7 @@ Las personas inician sesión con GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbu
 
 ## Qué hace el inicio de sesión
 
-- Indica al sitio quién es la persona visitante, por su nombre de usuario en la plataforma y el servidor utilizados. El sitio hace coincidir ese nombre de usuario con las cuentas de cada persona (véase [Personas y cuentas](page:reference/configuration#personas-y-cuentas)).
+- Indica al sitio quién es la persona visitante, por su cuenta en la plataforma y el servidor utilizados. El sitio hace coincidir esa cuenta, por su identificador numérico cuando la plataforma lo tiene, con las cuentas de cada persona (véase [Personas y cuentas](page:reference/configuration#personas-y-cuentas)).
 - En una instancia pública, abre el Wrapped propio de la persona y le permite añadir los datos que la compilación pública no contiene (véase [Actualizar sus datos](page:guides/update-your-data)).
 - En una instancia cifrada, entrega la clave personal de la persona, de modo que no necesita un enlace personal.
 - Otorga el rol de administración a los inicios de sesión enumerados en `admins`.
@@ -25,7 +25,7 @@ Solo se ofrecen los proveedores de `auth.providers` que son visibles, en el orde
 
 La preparación de cada aplicación figura en la página de su [plataforma](page:reference/platforms).
 
-El token de acceso se conserva en el almacenamiento de sesión de la pestaña. No se envía a ningún servidor que no sea el proveedor del inicio de sesión y el servicio de inicio de sesión descrito más abajo, y desaparece al cerrar la pestaña o al cerrar sesión.
+El token de acceso de GitHub se conserva en el almacenamiento de sesión de la pestaña; el de cualquier otro proveedor se descarta en cuanto se confirma la identidad. Un token no se envía a ningún servidor que no sea el proveedor del inicio de sesión y el servicio de inicio de sesión descrito más abajo, y cerrar la sesión lo revoca cuando el proveedor lo permite.
 
 ## Proveedores
 
@@ -83,4 +83,4 @@ Una instancia sin proveedores sigue abriendo los enlaces personales de una insta
 
 ## Administración
 
-`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. Un nombre sin servidor corresponde solo a una cuenta de github.com: el mismo nombre de usuario en GitLab, Gitea, Codeberg, un GitHub Enterprise Server o cualquier otra plataforma necesita su entrada `servidor/usuario`. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`. Una instancia cifrada publica una lista vacía: el rol procede únicamente del servicio de inicio de sesión, mediante `worker-accounts.json`, por lo que se necesita `key_proxy` para usar el área de administración (véase [Instancia cifrada](page:guides/developers/encrypted-instance)).
+`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. Un nombre sin servidor corresponde solo a una cuenta de github.com: el mismo nombre de usuario en GitLab, Gitea, Codeberg, un GitHub Enterprise Server o cualquier otra plataforma necesita su entrada `servidor/usuario`. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`. El sitio publica además los identificadores de esas cuentas (`adminIds`) y reconoce a quien administra por el identificador y no por el nombre. Un nombre de inicio de sesión que es un correo, como en Azure DevOps, solo se reconoce así, por lo que la cuenta necesita `tenant` y `subject` en `people`. Una instancia cifrada publica una lista vacía: el rol procede únicamente del servicio de inicio de sesión, mediante `worker-accounts.json`, por lo que se necesita `key_proxy` para usar el área de administración (véase [Instancia cifrada](page:guides/developers/encrypted-instance)).

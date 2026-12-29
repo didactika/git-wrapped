@@ -21,6 +21,8 @@ export interface PublicConfig {
   auth?: AuthConfig;
   /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. Empty on an encrypted instance. */
   admins?: string[];
+  /** For each entry of `admins` whose account id is known, the ids that may administer: the name alone is then not enough. */
+  adminIds?: Record<string, string[]>;
   /** Roles the demo offers (Enter as...). Both when absent. */
   demoRoles?: ('person' | 'admin')[];
   /** Path of the configuration file in the repository, used to propose changes. */
@@ -29,7 +31,8 @@ export interface PublicConfig {
   repository?: string | null;
   workflow?: string;
 }
-export interface IndexAccount { platform: string; host?: string; login: string }
+/** `uid`: the numeric id of the account (GitHub, GitLab, Gitea family) or a digest of its Microsoft Entra ids (Azure DevOps). */
+export interface IndexAccount { platform: string; host?: string; login: string; uid?: string }
 export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 export interface SummaryRow {

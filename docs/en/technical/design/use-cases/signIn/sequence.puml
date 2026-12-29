@@ -21,12 +21,12 @@ alt state differs or refused
   oauth --> app : denied / state
   app --> v : message on the sign-in screen
 else state accepted
-  oauth -> svc : POST /github/token { code, redirect_uri }
+  oauth -> svc : POST /github/token { code, redirect_uri, code_verifier }
   svc -> gh : exchange with client secret
   gh --> svc : access_token
   svc --> oauth : { access_token, scope }
   oauth -> gh : GET /user
-  gh --> oauth : { login, name }
+  gh --> oauth : { login, name, id }
   oauth --> app : session
   app -> app : resolveRoles
   app --> v : cover or administration

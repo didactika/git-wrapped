@@ -22,7 +22,7 @@ Análisis: [README](../../../analysis/use-cases/manageSignInProviders/README.md)
 | SignInPage | vista | `packages/web/src/views/admin/SignInPage.tsx:38` |
 | draftsFrom, validateDrafts, authPatch, move | servicio | `packages/web/src/auth/draft.ts:21` |
 | visibleProviders | servicio | `packages/web/src/auth/providers.ts:27` |
-| AuthSchema | esquema | `packages/core/src/config.ts:105` |
+| AuthSchema | esquema | `packages/core/src/config.ts:112` |
 | PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
 
 ## Secuencia
