@@ -21,12 +21,12 @@ Análisis: [README](../../../analysis/use-cases/viewMyWrapped/README.md)
 | --- | --- | --- |
 | PersonHome | vista | `packages/web/src/views/PersonHome.tsx:16` |
 | WrappedBanner | vista | `packages/web/src/views/home/WrappedBanner.tsx:8` |
-| SummaryCards | vista | `packages/web/src/views/home/SummaryCards.tsx:19` |
-| WrappedView | vista | `packages/web/src/views/WrappedView.tsx:19` |
+| SummaryCards | vista | `packages/web/src/views/home/SummaryCards.tsx:22` |
+| WrappedView | vista | `packages/web/src/views/WrappedView.tsx:14` |
 | loadPerson | servicio | `packages/web/src/data.ts:25` |
-| mountStory | reproductor | `packages/web/src/story/engine.ts:14` |
-| openDetail | reproductor | `packages/web/src/story/detail.ts:49` |
-| soundtrack | servicio | `packages/web/src/audio/soundtrack.ts:8` |
+| mountStory | reproductor | `packages/web/src/story/engine.ts:20` |
+| openDetail | reproductor | `packages/web/src/story/detail.ts:34` |
+| soundtrack | servicio | `packages/web/src/audio/soundtrack.ts:115` |
 
 ## Secuencia
 

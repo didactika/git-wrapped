@@ -61,7 +61,7 @@ La capa **pública** contiene las contribuciones a repositorios públicos y se c
 | UC-003 | [Ver mi trayectoria](./use-cases/viewJourney/README.md) | [sequence](./use-cases/viewJourney/sequence.svg) |
 | UC-004 | [Actualizar mis datos](./use-cases/updateMyData/README.md) | [sequence](./use-cases/updateMyData/sequence.svg) |
 | UC-005 | [Revisar al equipo](./use-cases/reviewTeam/README.md) | [sequence](./use-cases/reviewTeam/sequence.svg) |
-| UC-006 | [Elegir los datos y diseñar insignias](./use-cases/chooseData/README.md) | [sequence](./use-cases/chooseData/sequence.svg) |
+| UC-006 | [Elegir los datos](./use-cases/chooseData/README.md) | [sequence](./use-cases/chooseData/sequence.svg) |
 | UC-007 | [Administrar los proveedores de acceso](./use-cases/manageSignInProviders/README.md) | [sequence](./use-cases/manageSignInProviders/sequence.svg) |
 | UC-008 | [Aplicar los cambios de configuración](./use-cases/applyConfiguration/README.md) | [sequence](./use-cases/applyConfiguration/sequence.svg) |
 | UC-009 | [Sincronizar el sitio](./use-cases/syncSite/README.md) | [sequence](./use-cases/syncSite/sequence.svg) |
@@ -71,6 +71,9 @@ La capa **pública** contiene las contribuciones a repositorios públicos y se c
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
 | UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
 | UC-015 | [Exportar los datos a una base de datos](./use-cases/exportData/README.md) | [sequence](./use-cases/exportData/sequence.svg) |
+| UC-016 | [Diseñar insignias y arquetipos](./use-cases/designBadges/README.md) | [sequence](./use-cases/designBadges/sequence.svg) |
+| UC-017 | [Ampliar el sitio con un módulo](./use-cases/extendWithModules/README.md) | [sequence](./use-cases/extendWithModules/sequence.svg) |
+| UC-018 | [Pasar al año nuevo](./use-cases/changeYear/README.md) | [sequence](./use-cases/changeYear/sequence.svg) |
 
 ## Configuración del proyecto
 

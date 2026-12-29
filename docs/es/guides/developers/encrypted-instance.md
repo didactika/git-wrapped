@@ -40,9 +40,17 @@ Hay dos formas, y pueden usarse juntas.
 
 Compile de nuevo y actualice el secreto siempre que cambie la clave maestra o se añadan personas.
 
+## En GitHub Actions
+
+`keys.json` y `worker-accounts.json` contienen la clave de cada persona: quien los obtenga puede abrir todos los archivos. Un archivo subido como artefacto de un flujo de trabajo lo puede descargar **toda persona con acceso de lectura al repositorio**; en un repositorio público, cualquier persona que haya iniciado sesión en GitHub. Permanece disponible hasta que termina su plazo de conservación.
+
+La forma más segura es no subir estos archivos y entregar las claves mediante el [servicio de inicio de sesión](page:reference/sign-in-service): en el mismo trabajo, después de compilar, cargue `worker-accounts.json` en el secreto `ACCOUNTS` del servicio y deje que la máquina de ejecución descarte ambos archivos. Con el Worker de Cloudflare, por ejemplo, `wrangler secret put ACCOUNTS` lee el archivo por la entrada estándar.
+
+Si necesita descargar los enlaces personales, use un repositorio privado con el acceso de lectura limitado a las personas que puedan ver todos los Wrapped, indique `retention-days: 1` en el paso de subida, cifre el archivo antes de subirlo y elimine el artefacto en cuanto lo tenga.
+
 ## Con la sincronización autoalojada
 
-Establezca `KEYS_OUT` para la sincronización (una carpeta en un volumen que no sea el del sitio). Cada compilación escribe allí `keys.json` y `worker-accounts.json`. Copie `worker-accounts.json` en el secreto que lee el servicio de inicio de sesión (`accounts` en Kubernetes) y reinicie el servicio. Use un `WRAPPED_MASTER_KEY` fijo (secreto `master-key`) para que las claves no cambien en cada compilación. Véase [Despliegue autoalojado](page:guides/developers/self-hosted-deployment).
+La sincronización no publica un sitio cifrado sin una clave maestra fija, y escribe ambos archivos en un volumen privado. Los pasos para Docker Compose, Kubernetes y Helm están en [Despliegue autoalojado](page:guides/developers/self-hosted-deployment#instancias-cifradas).
 
 ## Personas administradoras
 

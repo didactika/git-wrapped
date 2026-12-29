@@ -19,11 +19,13 @@ Design: [README](../../../design/use-cases/viewJourney/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| Journey | view | `packages/web/src/views/Journey.tsx:16` |
-| Trends | view | `packages/web/src/views/Journey.tsx:39` |
-| Compare | view | `packages/web/src/views/Journey.tsx:131` |
-| summarize | service | `packages/web/src/stats/aggregate.ts:18` |
-| change | service | `packages/web/src/stats/aggregate.ts:42` |
+| Journey | view | `packages/web/src/views/Journey.tsx:12` |
+| Explorer | view | `packages/web/src/journey/Explorer.tsx:21` |
+| Timeline | view | `packages/web/src/views/home/Timeline.tsx:10` |
+| CompareYears | view | `packages/web/src/journey/Compare.tsx:17` |
+| CatChart | chart | `packages/web/src/journey/CatChart.tsx:33` |
+| summarize | service | `packages/web/src/stats/aggregate.ts:37` |
+| compare | service | `packages/web/src/stats/aggregate.ts:95` |
 
 ## Tests
 

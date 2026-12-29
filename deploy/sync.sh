@@ -4,7 +4,9 @@
 #   SYNC_INTERVAL_SECONDS tiempo entre compilaciones en modo bucle (por defecto, una semana).
 #   ANALYTICS_EXPORT      opcional: motor al que copiar los datos («git-wrapped export») después de publicar.
 #   SYNC_TASK=export      no compila el sitio: solo exporta.
+#   KEYS_OUT              en una instancia cifrada, archivo donde se escriben las claves personales (junto a él, worker-accounts.json).
 # Los secretos (GITHUB_APP_PRIVATE_KEY_FILE, los tokens de las fuentes, WRAPPED_MASTER_KEY) llegan solo por el entorno.
+# Una instancia cifrada sin una clave maestra fija no se publica: los enlaces personales cambiarían en cada compilación.
 set -eu
 
 SITE_DIR=${SITE_DIR:-/site}
@@ -20,7 +22,14 @@ for f in $(env | sed -n 's/^\([A-Z0-9_]*_\(TOKEN\|PASSWORD\|SSH_KEY\|KNOWN_HOSTS
   eval "file=\${${f}_FILE}"
   [ -n "$file" ] && [ -r "$file" ] && eval "$f=\$(cat \"\$file\")" && export "$f"
 done
-[ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE") && export WRAPPED_MASTER_KEY
+if [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && [ -r "$WRAPPED_MASTER_KEY_FILE" ]; then
+  WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE")
+  export WRAPPED_MASTER_KEY
+fi
+# Las claves nunca se escriben en el volumen del sitio, que comparte el servidor web.
+case "${KEYS_OUT:-}" in
+  "$SITE_DIR"/*) echo "KEYS_OUT ($KEYS_OUT) está dentro del volumen del sitio ($SITE_DIR): use un volumen privado" >&2; exit 1 ;;
+esac
 
 # Las rutas relativas de «modules» (y de sus archivos) parten de la carpeta del archivo de configuración.
 cd "$(dirname "$CONFIG")"
@@ -51,11 +60,7 @@ publish() {
 }
 
 build_site() {
-  if [ -n "${KEYS_OUT:-}" ]; then
-    node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" --keys-out "$KEYS_OUT" || return 1
-  else
-    node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" || return 1
-  fi
+  node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" --require-master-key ${KEYS_OUT:+--keys-out "$KEYS_OUT"} || return 1
   [ -f "$1/index.html" ] || { echo "la compilación no ha escrito index.html; no se publica" >&2; return 1; }
 }
 

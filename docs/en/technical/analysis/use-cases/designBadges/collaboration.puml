@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class "StudioScreen" as StudioScreen <<boundary>>
+class "StudioController" as StudioController <<control>>
+class "RulePack" as RulePack <<entity>>
+class "Statistics" as Statistics <<entity>>
+
+actor --> StudioScreen : 1: edits a rule
+StudioScreen --> StudioController : 2: validate, preview, save
+StudioController --> RulePack : 3: reads and changes
+StudioController --> Statistics : 4: evaluates
+@enduml

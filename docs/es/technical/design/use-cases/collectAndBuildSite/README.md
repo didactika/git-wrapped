@@ -20,14 +20,14 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | cli (`build`, `collect`, `demo`) | orden | `packages/cli/src/cli.ts:49` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:52` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
 | collectGitHubOrg, collectGitLabGroups, collectApiSource | recolector | `packages/collect/src/github.ts:240` |
 | assemblePeople | recolector | `packages/collect/src/merge.ts:30` |
 | loadModules, runProviders, writeModuleAssets | canalización | `packages/cli/src/modules.ts:174` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:268` |
-| buildBundle | núcleo | `packages/core/src/bundle.ts:76` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:294` |
+| buildBundle | núcleo | `packages/core/src/bundle.ts:92` |
 | hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:171` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:30` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:39` |
 | Action | Action | `action.yml:30` |
 
 ## Secuencia

@@ -17,7 +17,7 @@ sources:
 |---|---|---|
 | `workspace` | Sí | Identificador del espacio de trabajo. |
 | `token_env` | No | Nombre de la variable de entorno que contiene el token de solo lectura. Por defecto: `BITBUCKET_TOKEN`. |
-| `user_env` | No | Nombre de la variable de entorno con el nombre de usuario, cuando la credencial es usuario y contraseña. Por defecto: `BITBUCKET_USER`. |
+| `user_env` | No | Nombre de la variable de entorno con el nombre de usuario, cuando la credencial es usuario y contraseña. No tiene valor por defecto: sin él, se usa solo el token. |
 | `line_stats` | No | Lee las líneas de cada commit (una petición más por commit). Sin ello, las líneas quedan en cero. Por defecto: `true`. |
 | `repos` | No | Qué repositorios se leen: include, exclude (patrones con *), archived y forks. |
 

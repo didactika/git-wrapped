@@ -19,8 +19,8 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| masterKey | canalización | `packages/cli/src/pipeline.ts:237` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:271` |
+| masterKey | canalización | `packages/cli/src/pipeline.ts:263` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:294` |
 | deriveKey | núcleo | `packages/core/src/crypto.ts:53` |
 | encryptJSON | núcleo | `packages/core/src/crypto.ts:60` |
 | decryptJSON | núcleo | `packages/core/src/crypto.ts:70` |
@@ -30,9 +30,9 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| cifra los datos por persona y no publica nombres | Flujo principal | `packages/cli/test/pipeline.test.ts:61` |
-| en modo cifrado, ni la clave maestra ni las personales aparecen en la salida | Paso 6 | `packages/cli/test/harden.test.ts:914` |
-| una clave maestra corta o mal formada se rechaza sin mostrarla | A1 | `packages/cli/test/harden.test.ts:896` |
+| cifra los datos por persona y no publica nombres | Flujo principal | `packages/cli/test/pipeline.test.ts:55` |
+| en modo cifrado, ni la clave maestra ni las personales aparecen en la salida | Paso 6 | `packages/cli/test/harden.test.ts:194` |
+| una clave maestra corta o mal formada se rechaza sin mostrarla | A1 | `packages/cli/test/harden.test.ts:176` |
 | rechaza una etiqueta alterada, un IV alterado y un texto cifrado alterado | RN-009 | `packages/core/test/security.test.ts:13` |
 | no reutiliza el IV: dos cifrados idénticos con la misma clave difieren y llevan IV distinto | RN-009 | `packages/core/test/security.test.ts:35` |
 | la clave de una persona no abre el archivo de otra | RN-009 | `packages/core/test/security.test.ts:63` |
@@ -40,6 +40,6 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 | sin --keys-out no se escribe ningún archivo de cuentas | A3 | `packages/cli/test/auth.test.ts:108` |
 | el archivo de claves contiene solo las personas, nunca la clave maestra | Paso 5 | `packages/cli/test/auth.test.ts:210` |
 | los archivos de claves solo los puede leer su propietario | Paso 5 | `packages/cli/test/auth.test.ts:216` |
-| config.json no publica a quien administra | Paso 4 | `packages/cli/test/auth.test.ts:226` |
-| avisa si hay administradores y no hay servicio de claves | Paso 4 | `packages/cli/test/auth.test.ts:232` |
-| recibe en el servicio de claves una entrada solo con el rol | Paso 5 | `packages/cli/test/auth.test.ts:242` |
+| config.json no publica a quien administra | Paso 4 | `packages/cli/test/auth.test.ts:235` |
+| avisa si hay administradores y no hay servicio de claves | Paso 4 | `packages/cli/test/auth.test.ts:241` |
+| recibe en el servicio de claves una entrada solo con el rol | Paso 5 | `packages/cli/test/auth.test.ts:251` |

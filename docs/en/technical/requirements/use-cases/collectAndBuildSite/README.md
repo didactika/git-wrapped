@@ -80,10 +80,10 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. |
 | RN-007 | Commit messages are never published as text and email addresses are never published. |
 | RN-008 | With `visibility: public` only public repositories are read. |
-| RN-029 | A commit without a user is assigned only on unambiguous evidence: a configured alias or email, a private address of the instance, the email of a member or a name that belongs to one account only. Never on the local part of an email. |
-| RN-030 | No Wrapped is published half way without notice: a feature that is disabled or not permitted in a repository is left out and summarised, and any other failure to read stops the build. |
-| RN-031 | With `visibility: all` and no encryption, the configuration must confirm the publication of private data with `publish_private_data_unencrypted`. |
-| RN-032 | Each item is counted by its own date in the configured time zone: a pull request opened by its creation, a merged one by its merge and a review by its date. A commit repeated in a fork counts once, in the original. |
+| RN-032 | A commit without a user is assigned only on unambiguous evidence: a configured alias or email, a private address of the instance, the email of a member or a name that belongs to one account only. Never on the local part of an email. |
+| RN-033 | No Wrapped is published half way without notice: a feature that is disabled or not permitted in a repository is left out and summarised, and any other failure to read stops the build. |
+| RN-034 | With `visibility: all` and no encryption, the configuration must confirm the publication of private data with `publish_private_data_unencrypted`. |
+| RN-035 | Each item is counted by its own date in the configured time zone: a pull request opened by its creation, a merged one by its merge and a review by its date. A commit repeated in a fork counts once, in the original. |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
 | RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. |
 

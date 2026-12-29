@@ -14,7 +14,7 @@ Uso:
   git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
         [--csp-connect https://host,...] [--csp-style-inline]
-        [--modules ./ruta,paquete]
+        [--modules ./ruta,paquete] [--require-master-key]
   git-wrapped demo --out <dir> [--domain d] [--modules ./ruta]   sitio con datos sintéticos
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
@@ -85,6 +85,7 @@ async function main(): Promise<void> {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
         fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, modules: names(flags.modules),
+        requireMasterKey: flags['require-master-key'] === true,
         csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
       return;

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -216,6 +216,15 @@ describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en e
   it.skipIf(process.platform === 'win32')('los archivos de claves solo los puede leer su propietario', async () => {
     const { keysDir, keysOut } = await build(AUTH, env);
     for (const f of [keysOut, join(keysDir, 'worker-accounts.json')]) expect(statSync(f).mode & 0o777).toBe(0o600);
+  });
+  it('con requireMasterKey, una instancia cifrada sin clave maestra no se compila ni escribe claves', async () => {
+    const dir = tmp(); const cfg = join(dir, 'wrapped.yml'); writeFileSync(cfg, 'encrypt: true\nsources:\n  - { type: git, path: ./no-se-lee }\n');
+    const out = tmp(); const keysOut = join(tmp(), 'keys.json');
+    for (const env of [{}, { WRAPPED_MASTER_KEY: '' }]) {
+      await expect(buildFromConfig(cfg, { out, keysOut, now, env, log: () => {}, requireMasterKey: true })).rejects.toThrow(/falta WRAPPED_MASTER_KEY/);
+    }
+    expect(existsSync(keysOut)).toBe(false);
+    expect(readdirSync(out)).toEqual([]);
   });
   it('sin WRAPPED_MASTER_KEY avisa de cómo crearla y no escribe ninguna clave en el registro', async () => {
     const { keysOut, logs } = await build(AUTH, {});

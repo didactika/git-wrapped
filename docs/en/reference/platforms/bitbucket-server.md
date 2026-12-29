@@ -20,6 +20,7 @@ sources:
 | `context_path` | No | Path of the application when it is not at the root, for example /bitbucket. |
 | `projects` | Yes | Project keys (PRJ) or personal projects (~user). |
 | `token_env` | No | Name of the environment variable that holds the read-only token. Default: `BITBUCKET_SERVER_TOKEN`. |
+| `insecure` | No | Allows http on a local server (localhost, 127.0.0.1) for tests. Never on a network. Default: `false`. |
 | `repos` | No | Which repositories to read: include, exclude (patterns with *), archived and forks. |
 
 ## Minimum permissions

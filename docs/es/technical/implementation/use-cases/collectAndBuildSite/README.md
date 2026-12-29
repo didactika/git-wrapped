@@ -20,7 +20,7 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:399` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:401` |
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
 | writeSite | canalización | `packages/cli/src/pipeline.ts:294` |
 | bundlesFor | canalización | `packages/cli/src/pipeline.ts:278` |
@@ -33,17 +33,17 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | collectGitHubOrg | recolector | `packages/collect/src/github.ts:240` |
 | attempt, mapLimit | recolector | `packages/collect/src/common.ts:31` |
 | noticeSummary | canalización | `packages/cli/src/pipeline.ts:122` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:437` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:441` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| lee el repositorio, une alias y escribe el sitio | Flujo principal | `packages/cli/test/pipeline.test.ts:46` |
+| lee el repositorio, une alias y escribe el sitio | Flujo principal | `packages/cli/test/pipeline.test.ts:40` |
 | atribuye commits por miembros y alias y registra los que no encajan | A3 | `packages/collect/test/collect.test.ts:55` |
 | añade datos, pantallas, reglas y su propio código y estilos al sitio | Paso 3 | `packages/cli/test/modules.test.ts:50` |
-| da a cada periodo sus datos y a ningún otro | Paso 3, RN-027 | `packages/cli/test/modules.test.ts:101` |
-| aplica las insignias y arquetipos propios del archivo de reglas | Paso 1, paso 4 | `packages/cli/test/pipeline.test.ts:137` |
+| da a cada periodo sus datos y a ningún otro | Paso 3, RN-027 | `packages/cli/test/modules.test.ts:102` |
+| aplica las insignias y arquetipos propios del archivo de reglas | Paso 1, paso 4 | `packages/cli/test/pipeline.test.ts:93` |
 | firma un JWT RS256 válido de 9 minutos con el identificador de la App | Paso 2 | `packages/cli/test/apptoken.test.ts:12` |
 | sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:47` |
 | el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |
@@ -52,8 +52,8 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo | A1 | `packages/cli/test/harden.test.ts:123` |
 | un 500 que persiste al leer los PR detiene la recolección y dice qué repositorio y qué paso | A9 | `packages/collect/test/completeness.test.ts:48` |
 | sin permiso o desactivado en un repositorio: aviso y sigue | A8 | `packages/collect/test/completeness.test.ts:68` |
-| pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Paso 2, RN-032 | `packages/collect/test/completeness.test.ts:77` |
-| nunca por la parte local de un correo ajeno | A3, RN-029 | `packages/collect/test/completeness.test.ts:174` |
-| un fallo detiene la compilación y no escribe el sitio | A9, RN-030 | `packages/cli/test/collection.test.ts:16` |
-| espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Paso 2, RN-030 | `packages/collect/test/limits.test.ts:37` |
-| lo que sale en dos páginas se cuenta una vez | Paso 2, RN-030 | `packages/collect/test/limits.test.ts:100` |
+| pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Paso 2, RN-035 | `packages/collect/test/completeness.test.ts:77` |
+| nunca por la parte local de un correo ajeno | A3, RN-032 | `packages/collect/test/completeness.test.ts:174` |
+| un fallo detiene la compilación y no escribe el sitio | A9, RN-033 | `packages/cli/test/collection.test.ts:16` |
+| espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:37` |
+| lo que sale en dos páginas se cuenta una vez | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:100` |

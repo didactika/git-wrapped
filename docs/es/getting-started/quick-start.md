@@ -78,11 +78,14 @@ Esto lee `git log` directamente, de modo que funciona con cualquier alojamiento.
 
 ## Pruébelo sin datos
 
+El paquete no está publicado en npm, así que construya primero la imagen (como en la forma 2):
+
 ```sh
-git-wrapped demo --out dist
+docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" git-wrapped demo --out dist
 ```
 
-crea un sitio con una persona ficticia y una organización ficticia, con los dos roles de demostración en su pantalla de acceso.
+Con ello se crea un sitio con una persona ficticia y una organización ficticia, con los dos roles de demostración en su pantalla de acceso.
 
 ## Siguiente
 

@@ -80,10 +80,10 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | RN-027 | Los datos que aporta un módulo llegan únicamente al Wrapped del periodo para el que los devolvió su proveedor. |
 | RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. |
 | RN-008 | Con `visibility: public` solo se leen repositorios públicos. |
-| RN-029 | Un commit sin usuario se asigna solo con datos inequívocos: un alias o un correo configurado, una dirección privada de la instancia, el correo de un miembro o un nombre que sea de una sola cuenta. Nunca por la parte local de un correo. |
-| RN-030 | Ningún Wrapped se publica a medias sin aviso: una función desactivada o no permitida en un repositorio se omite y se resume, y cualquier otro fallo de lectura detiene la compilación. |
-| RN-031 | Con `visibility: all` y sin cifrado, la configuración debe confirmar la publicación de datos privados con `publish_private_data_unencrypted`. |
-| RN-032 | Cada dato se cuenta por su propia fecha en la zona horaria configurada: un pull request abierto por su creación, uno fusionado por su fusión y una revisión por su fecha. Un commit repetido en una bifurcación cuenta una vez, en el original. |
+| RN-032 | Un commit sin usuario se asigna solo con datos inequívocos: un alias o un correo configurado, una dirección privada de la instancia, el correo de un miembro o un nombre que sea de una sola cuenta. Nunca por la parte local de un correo. |
+| RN-033 | Ningún Wrapped se publica a medias sin aviso: una función desactivada o no permitida en un repositorio se omite y se resume, y cualquier otro fallo de lectura detiene la compilación. |
+| RN-034 | Con `visibility: all` y sin cifrado, la configuración debe confirmar la publicación de datos privados con `publish_private_data_unencrypted`. |
+| RN-035 | Cada dato se cuenta por su propia fecha en la zona horaria configurada: un pull request abierto por su creación, uno fusionado por su fusión y una revisión por su fecha. Un commit repetido en una bifurcación cuenta una vez, en el original. |
 | RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
 | RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. |
 

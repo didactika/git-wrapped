@@ -1,0 +1,14 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "changeYear" as changeYear {
+  state " " as AnioTerminado
+  state " " as AnioNuevo
+
+  [*] --> AnioTerminado : 1 de enero
+  AnioTerminado --> AnioNuevo : El día del cambio
+  AnioNuevo --> [*] : 31 de diciembre
+}
+@enduml

@@ -19,7 +19,7 @@ Design: [README](../../../design/use-cases/sendReminders/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| reminders (command) | command | `packages/cli/src/cli.ts:87` |
+| reminders (command) | command | `packages/cli/src/cli.ts:97` |
 | daysUntil | core | `packages/core/src/reminders.ts:6` |
 | dueReminder | core | `packages/core/src/reminders.ts:23` |
 

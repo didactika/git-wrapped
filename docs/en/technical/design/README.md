@@ -61,7 +61,7 @@ The **public** layer holds contributions to public repositories and is computed 
 | UC-003 | [View my journey](./use-cases/viewJourney/README.md) | [sequence](./use-cases/viewJourney/sequence.svg) |
 | UC-004 | [Update my data](./use-cases/updateMyData/README.md) | [sequence](./use-cases/updateMyData/sequence.svg) |
 | UC-005 | [Review the team](./use-cases/reviewTeam/README.md) | [sequence](./use-cases/reviewTeam/sequence.svg) |
-| UC-006 | [Choose the data and design badges](./use-cases/chooseData/README.md) | [sequence](./use-cases/chooseData/sequence.svg) |
+| UC-006 | [Choose the data](./use-cases/chooseData/README.md) | [sequence](./use-cases/chooseData/sequence.svg) |
 | UC-007 | [Manage sign-in providers](./use-cases/manageSignInProviders/README.md) | [sequence](./use-cases/manageSignInProviders/sequence.svg) |
 | UC-008 | [Apply the configuration changes](./use-cases/applyConfiguration/README.md) | [sequence](./use-cases/applyConfiguration/sequence.svg) |
 | UC-009 | [Sync the site](./use-cases/syncSite/README.md) | [sequence](./use-cases/syncSite/sequence.svg) |
@@ -71,6 +71,9 @@ The **public** layer holds contributions to public repositories and is computed 
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
 | UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
 | UC-015 | [Export the data to a database](./use-cases/exportData/README.md) | [sequence](./use-cases/exportData/sequence.svg) |
+| UC-016 | [Design badges and archetypes](./use-cases/designBadges/README.md) | [sequence](./use-cases/designBadges/sequence.svg) |
+| UC-017 | [Extend the site with a module](./use-cases/extendWithModules/README.md) | [sequence](./use-cases/extendWithModules/sequence.svg) |
+| UC-018 | [Move to the new year](./use-cases/changeYear/README.md) | [sequence](./use-cases/changeYear/sequence.svg) |
 
 ## Project configuration
 

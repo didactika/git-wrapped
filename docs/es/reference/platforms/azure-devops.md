@@ -20,6 +20,7 @@ sources:
 | `organization` | Sí | Organización (o colección en Azure DevOps Server). |
 | `projects` | No | Proyectos que se leen. Sin ninguno, todos los de la organización. |
 | `token_env` | No | Nombre de la variable de entorno que contiene el token de solo lectura. Por defecto: `AZURE_DEVOPS_TOKEN`. |
+| `insecure` | No | Permite http en un servidor local (localhost, 127.0.0.1) para pruebas. Nunca en una red. Por defecto: `false`. |
 | `repos` | No | Qué repositorios se leen: include, exclude (patrones con *), archived y forks. |
 
 ## Permisos mínimos
