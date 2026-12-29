@@ -23,7 +23,7 @@ Analysis: [README](../../../analysis/use-cases/updateMyData/README.md)
 | buildLive | service | `packages/web/src/live.ts:9` |
 | collectViewer | collector | `packages/collect/src/github.ts:294` |
 | buildBundle | core | `packages/core/src/bundle.ts:92` |
-| hasScope, isAppToken | service | `packages/web/src/auth/session.ts:76` |
+| hasScope, isAppToken | service | `packages/web/src/auth/session.ts:84` |
 
 ## Sequence
 

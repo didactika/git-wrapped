@@ -14,7 +14,7 @@ The master secret is 43 characters or more in base64url (at least 256 bits). Kee
 WRAPPED_MASTER_KEY=<43 characters in base64url>
 ```
 
-Create it once, for example with `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Without it a new random secret, which is not stored anywhere, is generated on every build and all earlier keys stop working. A shorter value stops the build.
+Create it once, for example with `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Without it a new random secret, which is not stored anywhere, is generated on every build and all earlier keys stop working. A shorter value stops the build. The git-wrapped Action and the self-hosted synchronisation do not build an encrypted instance without it.
 
 ## 2. Build with a keys file
 
@@ -27,9 +27,29 @@ WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config confi
 | File | Holds | Used for |
 |---|---|---|
 | `keys.json` | For each person, their file, key and personal link (`#u=<file>&k=<key>`) | Distributing personal links |
-| `worker-accounts.json` | A map from `github:<login>` or `gitlab:<host>:<login>` (lower case) to `{ file, key, admin }`; an administrator without a Wrapped has only `{ admin: true }` | The secret `ACCOUNTS` of the sign-in service |
+| `worker-accounts.json` | A map from the account (`github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`, `bitbucket:bitbucket.org:<account_id>` or `azure-devops:<tenant>:<subject>`, lower case) to `{ file, key, admin, id }`; an administrator without a Wrapped has `{ admin: true, id }` | The secret `ACCOUNTS` of the sign-in service |
 
 Both files can be read only by their owner. Neither holds the master secret. Never publish them and keep them out of the repository.
+
+### Numeric identifiers
+
+A user name on GitHub, GitLab, Gitea, Forgejo or Codeberg can be changed and then registered by somebody else. For those accounts the file also holds the numeric identifier, `id`, and the sign-in service delivers a key only when the person who signs in has that identifier.
+
+The build asks the provider for it, at most one request per account, with the token of the source on the same server when there is one; with a GitHub App, one token serves the whole build. Usage limits and temporary failures are waited out and retried, as in the collection. Write it in the account to keep it the same across builds:
+
+```yaml
+people:
+  - id: ana
+    name: Ana Pérez
+    accounts:
+      - { platform: github, login: ana-dev, id: 1234567 }
+```
+
+- When the provider reports another identifier for a user name than the one written, the account is left out of `worker-accounts.json`, the new identifier is not adopted and the build log names the account.
+- When the provider does not find the user name, the account is left out as well: no key is delivered for a user name alone. The build log names the account.
+- When the provider still fails after the retries and the account has no `id`, the build of an encrypted instance with `--keys-out` and `auth.key_proxy` stops, asks that server nothing more and writes no accounts file: a file that is missing people would leave them without access. Run the build again, check the token of the platform or write `id` in the account.
+- Without `auth.key_proxy` no service uses the accounts file, so the build continues: it leaves the account out and the log names it.
+- Without `id`, each build takes the identifier of whoever holds the user name at that moment. The build log says how many accounts are in that case.
 
 ## 3. Deliver the keys
 
@@ -38,9 +58,17 @@ There are two ways, and they can be used together.
 - **Personal links.** Send each person their link privately. They paste it in the window of **Sign in with a personal link** or open it. Anyone who holds the link can open that person's file. To revoke every link, build with a new master secret.
 - **Sign-in with the key service.** Run the [sign-in service](page:reference/sign-in-service) with `ACCOUNTS` set to the content of `worker-accounts.json`, add its address as `key_proxy` and sign-in providers to the configuration (see [Sign-in configuration](page:reference/sign-in-configuration)). After signing in, the service checks the account with the provider and returns that person's file and key, and nobody else's.
 
-Build again and update the secret whenever the master key changes or people are added.
+Build again and update the secret whenever the master key changes, people are added or an account changes its user name.
 
 ## In GitHub Actions
+
+Give the master secret to the step of the Action as an environment variable; without it the Action stops and builds nothing.
+
+```yaml
+      - uses: didactika/git-wrapped@main
+        env:
+          WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
+```
 
 `keys.json` and `worker-accounts.json` hold the key of every person: whoever obtains them can open every file. A file uploaded as a workflow artifact can be downloaded by **everyone with read access to the repository**; in a public repository, that is any person signed in to GitHub. It stays available until its retention period ends.
 
@@ -56,7 +84,7 @@ The synchronisation does not publish an encrypted site without a fixed master ke
 
 An encrypted site publishes no names, so the role comes only from the sign-in service: set `key_proxy`, add the logins to `admins` and copy `worker-accounts.json` into `ACCOUNTS`. Without `key_proxy` nobody can enter the administration area, and the build log says so.
 
-An administrator does not need to have a Wrapped. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. The build log names every entry of `admins` whose account cannot be determined.
+An administrator does not need to have a Wrapped. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. To fix the identifier of an administrator, list the account in `people` with `id`. The build log names every entry of `admins` whose account cannot be determined.
 
 ## What the administration area shows
 

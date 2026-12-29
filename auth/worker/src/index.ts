@@ -5,6 +5,7 @@
  * y como servidor Node en un contenedor (`server.ts`). No guarda nada y no registra tokens. Dos tareas:
  *   POST /github/token  intercambia el código de OAuth de la GitHub App (necesita su secreto de cliente).
  *   POST /oauth/token   canjea el código de Gitea, Forgejo, Codeberg (PKCE) o Bitbucket Cloud (con secreto).
+ *   POST /github/revoke revoca un token de la GitHub App al cerrar la sesión.
  *   POST /key           entrega la clave personal de una instancia cifrada a quien demuestre quién es.
  */
 import { RateLimiter } from './ratelimit';
@@ -29,7 +30,7 @@ export interface Env {
   /** Client ID de la aplicación de Microsoft Entra para Azure DevOps y los inquilinos permitidos (`tid`, GUID), separados por comas. Sin inquilinos no se entregan claves. */
   AZURE_CLIENT_ID?: string;
   AZURE_TENANTS?: string;
-  /** JSON `{ "github:<login>": {file,key,admin}, "gitlab:<host>:<login>": {...} }` (secreto). */
+  /** JSON `{ "github:<login>": {file,key,admin,id}, "gitlab:<host>:<login>": {...} }` (secreto). */
   ACCOUNTS?: string;
   /** Peticiones POST por minuto y dirección IP. 0 desactiva el límite. Por defecto 30. */
   RATE_LIMIT_PER_MINUTE?: string;
@@ -37,8 +38,11 @@ export interface Env {
 
 type Fetch = typeof fetch;
 
-/** Sin `file` ni `key`: quien administra y no tiene Wrapped; solo recibe el rol. */
-interface AccountEntry { file?: string; key?: string; admin?: boolean }
+/** Sin `file` ni `key`: quien administra y no tiene Wrapped; solo recibe el rol. `id`: el identificador numérico que debe dar el proveedor. */
+interface AccountEntry { file?: string; key?: string; admin?: boolean; id?: string }
+
+/** Identificador numérico tal como lo da el proveedor. */
+const numericId = (v: unknown): string | undefined => (typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? String(v) : undefined);
 
 export interface HandleOptions {
   /** Dirección del cliente, para el límite de ritmo. */
@@ -142,9 +146,10 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
 /**
  * Comprueba que el token de GitHub se emitió a la aplicación configurada (la GitHub App del inicio de sesión) y no a otra
  * aplicación OAuth de la misma persona. Usa `POST /applications/{client_id}/token`, autenticado con el client id y su secreto:
- * GitHub responde 404 si el token no es válido o pertenece a otra aplicación. Devuelve el login del dueño si lo informa.
+ * GitHub responde 404 si el token no es válido o pertenece a otra aplicación. La respuesta debe nombrar además la aplicación configurada:
+ * sin ella no se acepta. Devuelve el login y el identificador del dueño si los informa.
  */
-async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ login?: string } | { status: number; error: string }> {
+async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ login?: string; id?: string } | { status: number; error: string }> {
   const id = env.GITHUB_CLIENT_ID; const secret = env.GITHUB_CLIENT_SECRET;
   if (!id || !secret) return { status: 501, error: 'github_not_configured' };
   let res: Response;
@@ -162,11 +167,35 @@ async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ l
   if (res.status === 404 || res.status === 422) return { status: 401, error: 'invalid_token' };
   // 401 o 403: GitHub rechaza las credenciales de la propia aplicación (o el límite de uso): es un fallo del despliegue, no de la persona.
   if (!res.ok) return { status: 502, error: 'provider_error' };
-  let data: { app?: { client_id?: unknown }; user?: { login?: unknown } } = {};
+  let data: { app?: { client_id?: unknown }; user?: { login?: unknown; id?: unknown } } = {};
   try { data = (await res.json()) as typeof data; } catch { return { status: 502, error: 'provider_error' }; }
-  const appId = data.app?.client_id;
-  if (typeof appId === 'string' && appId.toLowerCase() !== id.toLowerCase()) return { status: 401, error: 'invalid_token' };
-  return { login: str(data.user?.login) };
+  const appId = data?.app?.client_id;
+  if (typeof appId !== 'string' || appId.toLowerCase() !== id.toLowerCase()) return { status: 401, error: 'invalid_token' };
+  return { login: str(data.user?.login), id: numericId(data.user?.id) };
+}
+
+/**
+ * Revoca un token de la GitHub App. GitHub solo deja revocar, con las credenciales de la aplicación, los tokens emitidos a ella.
+ */
+async function githubRevoke(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
+  const id = env.GITHUB_CLIENT_ID; const secret = env.GITHUB_CLIENT_SECRET;
+  if (!id || !secret) return json({ error: 'github_not_configured' }, 501, cors);
+  const token = str((await readBody(req))?.token);
+  if (!token || token.length > 2048 || /\s/.test(token)) return json({ error: 'invalid_request' }, 400, cors);
+  let res: Response;
+  try {
+    res = await f(`https://api.github.com/applications/${encodeURIComponent(id)}/token`, {
+      method: 'DELETE',
+      headers: { Authorization: `Basic ${btoa(`${id}:${secret}`)}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': UA },
+      body: JSON.stringify({ access_token: token }),
+      signal: signal(),
+    });
+  } catch {
+    return json({ error: 'provider_unreachable' }, 502, cors);
+  }
+  if (res.status === 404 || res.status === 422) return json({ error: 'invalid_token' }, 401, cors);
+  if (res.status !== 204) return json({ error: 'provider_error' }, 502, cors);
+  return json({ revoked: true }, 200, cors);
 }
 
 /** Anfitriones permitidos, como `host` o `host=client_id`. */
@@ -187,13 +216,18 @@ const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
 /*
  * Gitea y Bitbucket no dicen a qué aplicación se emitió un token. Como el canje lo hace este servicio con la aplicación configurada,
  * firma ahí el token (HMAC) y /key exige esa firma: un token de otra aplicación, o personal, no obtiene ninguna clave. No guarda nada;
- * la clave de firma sale del secreto ACCOUNTS.
+ * la clave de firma se deriva del secreto ACCOUNTS para este único uso.
  */
 const b64url = (b: ArrayBuffer): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hmacKey = async (secret: string): Promise<CryptoKey> => crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+/** Clave propia de las firmas, derivada de ACCOUNTS: el secreto no se usa directamente como clave. */
+async function proofKey(env: Env): Promise<CryptoKey> {
+  const derived = await crypto.subtle.sign('HMAC', await hmacKey(env.ACCOUNTS ?? ''), new TextEncoder().encode('git-wrapped/key-proof/v2'));
+  return crypto.subtle.importKey('raw', derived, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
 async function mac(env: Env, app: string, token: string, exp: number): Promise<string> {
   const digest = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
-  return b64url(await crypto.subtle.sign('HMAC', await hmacKey(env.ACCOUNTS ?? ''), new TextEncoder().encode(`key-proof|${app}|${digest}|${exp}`)));
+  return b64url(await crypto.subtle.sign('HMAC', await proofKey(env), new TextEncoder().encode(`key-proof|${app}|${digest}|${exp}`)));
 }
 /** La aplicación que se exige para una plataforma, o `undefined` si no está fijada en la configuración del servicio. */
 function pinnedApp(env: Env, provider: string, host: string): string | undefined {
@@ -277,14 +311,14 @@ async function oauthToken(req: Request, env: Env, f: Fetch, cors: Record<string,
     const err = typeof data.error === 'string' && /^[a-z_]{1,64}$/.test(data.error) ? data.error : 'exchange_failed';
     return json({ error: err }, res.status >= 500 ? 502 : 400, cors);
   }
-  let user: { login: string; name?: string } | undefined;
+  let user: { login: string; name?: string; id?: number } | undefined;
   if (provider === 'gitea') {
     // Quien canjea el código también lee el perfil: así el servidor de Gitea no necesita permitir CORS para este sitio.
     try {
       const me = await f(`https://${normHost(str(body?.host) ?? '')}/api/v1/user`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
-      const u = me.ok ? ((await me.json()) as { login?: unknown; full_name?: unknown }) : {};
+      const u = me.ok ? ((await me.json()) as { login?: unknown; full_name?: unknown; id?: unknown }) : {};
       const login = str(u.login);
-      if (login) user = { login, ...(str(u.full_name) ? { name: str(u.full_name) as string } : {}) };
+      if (login) user = { login, ...(str(u.full_name) ? { name: str(u.full_name) as string } : {}), ...(numericId(u.id) ? { id: u.id as number } : {}) };
     } catch { /* el navegador lo intentará por su cuenta */ }
   }
   const app = env.ACCOUNTS ? pinnedApp(env, provider, normHost(str(body?.host) ?? '')) : undefined;
@@ -345,7 +379,7 @@ async function verifyGitlabToken(token: string, host: string, clientId: string, 
 /** Pregunta al proveedor quién es el dueño del token. Devuelve la clave de búsqueda de la cuenta o un estado de error. */
 async function providerLogin(
   provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
-): Promise<{ key: string } | { status: number; error: string }> {
+): Promise<{ key: string; id?: string } | { status: number; error: string }> {
   let url: string;
   let accountKey: (login: string) => string;
   let field: 'login' | 'username' | 'account_id' = 'username';
@@ -353,7 +387,7 @@ async function providerLogin(
     // Antes de fiarse del token se comprueba que lo emitió esta aplicación: un token válido de otra aplicación no sirve.
     const checked = await verifyGithubToken(token, env, f);
     if ('error' in checked) return checked;
-    if (checked.login) return { key: `github:${checked.login.toLowerCase()}` };
+    if (checked.login && checked.id) return { key: `github:${checked.login.toLowerCase()}`, id: checked.id };
     url = 'https://api.github.com/user';
     accountKey = (l) => `github:${l}`;
     field = 'login';
@@ -395,12 +429,15 @@ async function providerLogin(
   }
   if (res.status === 401 || res.status === 403) return { status: 401, error: 'invalid_token' };
   if (!res.ok) return { status: 502, error: 'provider_error' };
-  let user: { login?: unknown; username?: unknown; account_id?: unknown } = {};
+  let user: { login?: unknown; username?: unknown; account_id?: unknown; id?: unknown } = {};
   try { user = (await res.json()) as typeof user; } catch { return { status: 502, error: 'provider_error' }; }
   const login = str(user[field]);
   if (!login) return { status: 502, error: 'provider_error' };
-  return { key: accountKey(login.toLowerCase()) };
+  return { key: accountKey(login.toLowerCase()), id: numericId(user.id) };
 }
+
+/** GitHub, GitLab y la familia de Gitea: el nombre de usuario se puede reutilizar, así que además se exige el identificador numérico. */
+const usesNumericId = (provider: string): boolean => provider === 'github' || provider === 'gitlab' || GITEA_FAMILY.has(provider);
 async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
   const m = /^Bearer\s+(\S{1,2048})$/i.exec(req.headers.get('Authorization') ?? '');
   if (!m) return json({ error: 'missing_token' }, 401, cors);
@@ -422,7 +459,9 @@ async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string
   }
   const who = await providerLogin(provider, str(body?.host), m[1] as string, env, f);
   if ('error' in who) return json({ error: who.error }, who.status, cors);
-  const entry = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
+  const found = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
+  // Sin identificador, o con otro, la cuenta que hay ahora con ese nombre no es la del sitio.
+  const entry = found && (!usesNumericId(provider) || (typeof found.id === 'string' && found.id === who.id)) ? found : undefined;
   if (entry && entry.admin === true && entry.file === undefined && entry.key === undefined) return json({ admin: true }, 200, cors);
   if (!entry || typeof entry.file !== 'string' || typeof entry.key !== 'string') return json({ error: 'not_found' }, 404, cors);
   return json({ file: entry.file, key: entry.key, admin: entry.admin === true }, 200, cors);
@@ -454,11 +493,12 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   // Todo lo demás exige un origen permitido: los navegadores siempre envían Origin en las peticiones POST entre sitios.
   if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
 
-  if (path !== '/github/token' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
+  if (path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
   const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
   if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
-  return path === '/key' ? key(req, env, f, cors) : path === '/oauth/token' ? oauthToken(req, env, f, cors) : githubToken(req, env, f, cors);
+  const route = path === '/key' ? key : path === '/oauth/token' ? oauthToken : path === '/github/revoke' ? githubRevoke : githubToken;
+  return route(req, env, f, cors);
 }
 
 export default {

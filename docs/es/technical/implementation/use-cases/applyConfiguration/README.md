@@ -20,8 +20,8 @@ Diseño: [README](../../../design/use-cases/applyConfiguration/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | Changes | vista | `packages/web/src/views/admin/Changes.tsx:50` |
-| openConfigPr | servicio | `packages/web/src/configpr.ts:18` |
-| mergeConfig | servicio | `packages/web/src/configpr.ts:4` |
+| openConfigPr | servicio | `packages/web/src/configpr.ts:15` |
+| mergeConfig | servicio | `packages/web/src/configpr.ts:5` |
 
 ## Pruebas
 

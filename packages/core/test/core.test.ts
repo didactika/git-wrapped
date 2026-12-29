@@ -138,12 +138,12 @@ describe('insignias casi conseguidas', () => {
 describe('cifrado', () => {
   it('cifra y descifra', async () => {
     const key = randomKey();
-    const blob = await encryptJSON({ a: 1, b: 'ñ' }, key);
-    expect(await decryptJSON(blob, key)).toEqual({ a: 1, b: 'ñ' });
+    const blob = await encryptJSON({ a: 1, b: 'ñ' }, key, 'f1');
+    expect(await decryptJSON(blob, key, 'f1')).toEqual({ a: 1, b: 'ñ' });
   });
   it('falla con otra clave', async () => {
-    const blob = await encryptJSON({ a: 1 }, randomKey());
-    await expect(decryptJSON(blob, randomKey())).rejects.toThrow();
+    const blob = await encryptJSON({ a: 1 }, randomKey(), 'f1');
+    await expect(decryptJSON(blob, randomKey(), 'f1')).rejects.toThrow();
   });
   it('deriva claves distintas por persona', async () => {
     const m = randomKey();

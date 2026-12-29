@@ -255,3 +255,18 @@ describe('las cuentas no pierden los datos que el sitio no publica', () => {
     expect(out).not.toContain('an2');
   });
 });
+
+describe('el identificador numérico de una cuenta al editar la persona', () => {
+  const yaml = 'people:\n  - { id: ana, name: Ana, accounts: [ { platform: github, host: github.com, login: Ana, id: 101 }, { platform: gitlab, host: gitlab.example.com, login: ana, id: 202 } ] }\n';
+  const write = (accounts: object[]) => applyOps(yaml, [{ k: 'upsert', file: 'config', key: 'people', id: 'ana', value: { id: 'ana', name: 'Ana', accounts } }], 'config');
+  const ids = (text: string) => [...text.matchAll(/\bid: (\d+)/g)].map((m) => m[1]);
+
+  it('se conserva en la misma cuenta, aunque se escriba sin el servidor por defecto o con otras mayúsculas', () => {
+    expect(ids(write([{ platform: 'github', login: 'ana' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana' }]))).toEqual(['101', '202']);
+  });
+  it('no pasa a una cuenta con otra plataforma, otro servidor u otro nombre', () => {
+    for (const account of [{ platform: 'gitlab', login: 'ana' }, { platform: 'github', host: 'ghe.example.com', login: 'ana' }, { platform: 'github', login: 'ana2' }, { platform: 'gitlab', host: 'otro.example.org', login: 'ana' }]) {
+      expect(ids(write([account])), JSON.stringify(account)).toEqual([]);
+    }
+  });
+});

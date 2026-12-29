@@ -20,9 +20,10 @@ Análisis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | fetchAccess | servicio | `packages/web/src/auth/access.ts:7` |
-| handle | punto de acceso | `auth/worker/src/index.ts:440` |
-| key | punto de acceso | `auth/worker/src/index.ts:404` |
-| providerLogin | punto de acceso | `auth/worker/src/index.ts:346` |
+| sealAccess | servicio | `packages/web/src/auth/keystore.ts:74` |
+| handle | punto de acceso | `auth/worker/src/index.ts:479` |
+| key | punto de acceso | `auth/worker/src/index.ts:441` |
+| providerLogin | punto de acceso | `auth/worker/src/index.ts:380` |
 | RateLimiter | punto de acceso | `auth/worker/src/ratelimit.ts:2` |
 | server (container) | servidor | `auth/worker/src/server.ts:53` |
 
@@ -43,3 +44,4 @@ Análisis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 | --- | --- |
 | `ACCOUNTS` (secreto del servicio) | Leer |
 | Acceso en la sesión | Escribir |
+| Clave personal (IndexedDB, no extraíble) | Escribir |

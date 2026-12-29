@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
 
@@ -9,7 +9,8 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([typ
 /** Keeps the keyboard inside `box`, moves focus in when it opens and gives it back to what opened it. */
 function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => void, initial?: { current: HTMLElement | null }) {
   const latest = useRef(onClose); latest.current = onClose;
-  useEffect(() => {
+  // Before the dialog is painted: with an effect run afterwards, a key pressed right away (Tab, Escape) still reached the page behind.
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = box.current;
     document.documentElement.classList.add('has-overlay');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ConfigSchema, DECRYPT_ERROR, assertKey, decryptJSON, deriveKey, encryptJSON, isSafeId, maskEmails, matchGlob, parseConfig, randomKey, redact, safeId, secretsFromEnv,
+  ConfigSchema, DECRYPT_ERROR, assertKey, decryptJSON, deriveKey, encryptJSON, importKey, isSafeId, maskEmails, matchGlob, parseConfig, randomKey, redact, safeId, secretsFromEnv,
 } from '@git-wrapped/core';
 
 const flip = (blob: string, at: number): string => {
@@ -12,40 +12,41 @@ const flip = (blob: string, at: number): string => {
 describe('cifrado: manipulación y claves', () => {
   it('rechaza una etiqueta alterada, un IV alterado y un texto cifrado alterado', async () => {
     const key = randomKey();
-    const blob = await encryptJSON({ secreto: 'x'.repeat(200) }, key);
-    expect(await decryptJSON(blob, key)).toEqual({ secreto: 'x'.repeat(200) });
-    for (const at of [0, 5, 40, -3]) await expect(decryptJSON(flip(blob, at), key)).rejects.toThrow(DECRYPT_ERROR);
+    const blob = await encryptJSON({ secreto: 'x'.repeat(200) }, key, 'f1');
+    expect(await decryptJSON(blob, key, 'f1')).toEqual({ secreto: 'x'.repeat(200) });
+    for (const at of [0, 5, 40, -3]) await expect(decryptJSON(flip(blob, at), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
   });
   it('rechaza datos truncados, ampliados o que no son base64url, siempre con el mismo mensaje', async () => {
     const key = randomKey();
-    const blob = await encryptJSON({ a: 1 }, key);
+    const blob = await encryptJSON({ a: 1 }, key, 'f1');
     for (const bad of ['', 'abc', blob.slice(0, 20), blob.slice(0, -4), blob + 'AAAA', '!!!!', blob.replace(/./, '*')]) {
-      await expect(decryptJSON(bad, key)).rejects.toThrow(DECRYPT_ERROR);
+      await expect(decryptJSON(bad, key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
     }
   });
   it('con la clave errónea, el error no distingue la causa ni incluye las claves', async () => {
     const good = randomKey(); const bad = randomKey();
-    const blob = await encryptJSON({ a: 1 }, good);
-    const err = await decryptJSON(blob, bad).catch((e: Error) => e);
+    const blob = await encryptJSON({ a: 1 }, good, 'f1');
+    const err = await decryptJSON(blob, bad, 'f1').catch((e: Error) => e);
     expect((err as Error).message).toBe(DECRYPT_ERROR);
     expect((err as Error).message).not.toContain(bad);
-    const err2 = await decryptJSON(blob, 'no-es-una-clave').catch((e: Error) => e);
+    const err2 = await decryptJSON(blob, 'no-es-una-clave', 'f1').catch((e: Error) => e);
     expect((err2 as Error).message).toBe(DECRYPT_ERROR);
   });
   it('no reutiliza el IV: dos cifrados idénticos con la misma clave difieren y llevan IV distinto', async () => {
     const key = randomKey();
-    const blobs = await Promise.all(Array.from({ length: 200 }, () => encryptJSON({ a: 1 }, key)));
+    const blobs = await Promise.all(Array.from({ length: 200 }, () => encryptJSON({ a: 1 }, key, 'f1')));
     expect(new Set(blobs).size).toBe(200);
-    expect(new Set(blobs.map((b) => b.slice(0, 16))).size).toBe(200); // 12 bytes de IV = 16 caracteres
+    expect(new Set(blobs.map((b) => b.slice(0, 16))).size).toBe(200); // versión y 11 de los 12 bytes del IV = 16 caracteres
   });
-  it('el tamaño es IV (12) + texto + etiqueta (16)', async () => {
-    const blob = await encryptJSON('hola', randomKey());
+  it('el tamaño es versión (1) + IV (12) + texto + etiqueta (16), y la versión es la 2', async () => {
+    const blob = await encryptJSON('hola', randomKey(), 'f1');
     const bytes = Buffer.from(blob.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-    expect(bytes.length).toBe(12 + JSON.stringify('hola').length + 16);
+    expect(bytes.length).toBe(1 + 12 + JSON.stringify('hola').length + 16);
+    expect(bytes[0]).toBe(2);
   });
   it('exige claves de 256 bits', async () => {
     const short = Buffer.alloc(16, 1).toString('base64url');
-    await expect(encryptJSON({}, short)).rejects.toThrow(/256 bits/);
+    await expect(encryptJSON({}, short, 'f1')).rejects.toThrow(/256 bits/);
     await expect(deriveKey(short, 'ana')).rejects.toThrow(/256 bits/);
     expect(() => assertKey('***')).toThrow(/base64url/);
     expect(() => assertKey(randomKey())).not.toThrow();
@@ -62,8 +63,28 @@ describe('cifrado: manipulación y claves', () => {
   });
   it('la clave de una persona no abre el archivo de otra', async () => {
     const m = randomKey();
-    const blob = await encryptJSON({ de: 'ana' }, await deriveKey(m, 'ana'));
-    await expect(decryptJSON(blob, await deriveKey(m, 'luis'))).rejects.toThrow(DECRYPT_ERROR);
+    const blob = await encryptJSON({ de: 'ana' }, await deriveKey(m, 'ana'), 'f1');
+    await expect(decryptJSON(blob, await deriveKey(m, 'luis'), 'f1')).rejects.toThrow(DECRYPT_ERROR);
+  });
+  it('un archivo colocado con el nombre de otro no se descifra, ni siquiera con su clave', async () => {
+    const key = randomKey();
+    const blob = await encryptJSON({ de: 'ana' }, key, 'fichero-de-ana');
+    expect(await decryptJSON(blob, key, 'fichero-de-ana')).toEqual({ de: 'ana' });
+    await expect(decryptJSON(blob, key, 'fichero-de-luis')).rejects.toThrow(DECRYPT_ERROR);
+    await expect(encryptJSON({}, key, '')).rejects.toThrow();
+  });
+  it('un archivo sin la versión 2 no se lee', async () => {
+    const key = randomKey();
+    const bytes = Buffer.from(await encryptJSON({ a: 1 }, key, 'f1'), 'base64url');
+    for (const old of [bytes.subarray(1), Buffer.concat([Buffer.from([1]), bytes.subarray(1)])]) await expect(decryptJSON(old.toString('base64url'), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
+  });
+  it('descifra con una CryptoKey que no se puede volver a leer', async () => {
+    const key = randomKey();
+    const blob = await encryptJSON({ a: 1 }, key, 'f1');
+    const sealed = await importKey(key);
+    expect(sealed.extractable).toBe(false);
+    await expect(crypto.subtle.exportKey('raw', sealed)).rejects.toThrow();
+    expect(await decryptJSON(blob, sealed, 'f1')).toEqual({ a: 1 });
   });
 });
 

@@ -56,12 +56,14 @@ describe('build desde git local', () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml'); const keys = join(cfgDir, 'keys.json');
     writeFileSync(cfg, `title: Interno\nencrypt: true\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
-    await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
+    // Sin red: el identificador de la cuenta lo da un proveedor simulado.
+    const users = (async () => new Response('{"id":1}')) as typeof fetch;
+    await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) }, fetch: users });
     const files = readdirSync(join(out, 'data/people'));
     expect(files).toHaveLength(1); expect(files[0]).toMatch(/\.enc$/);
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
     const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
-    const pf = await decryptJSON<PersonFile>(readFileSync(join(out, 'data/people', files[0] as string), 'utf8'), (k.people.ana as { key: string }).key);
+    const pf = await decryptJSON<PersonFile>(readFileSync(join(out, 'data/people', files[0] as string), 'utf8'), (k.people.ana as { key: string }).key, (k.people.ana as { file: string }).file);
     expect(pf.name).toBe('Ana Dev');
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;

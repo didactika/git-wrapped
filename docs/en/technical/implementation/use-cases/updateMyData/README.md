@@ -22,11 +22,11 @@ Design: [README](../../../design/use-cases/updateMyData/README.md)
 | UpdateCard | view | `packages/web/src/views/home/UpdateCard.tsx:12` |
 | buildLive | service | `packages/web/src/live.ts:9` |
 | collectViewer | collector | `packages/collect/src/github.ts:294` |
-| GITHUB_PRIVATE_SCOPE | constant | `packages/web/src/auth/oauth.ts:14` |
+| GITHUB_PRIVATE_SCOPE | constant | `packages/web/src/auth/oauth.ts:15` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:163` |
+| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:165` |
 | atribuye commits, PR y revisiones por usuario y filtra repositorios privados | Step 1 | `packages/collect/test/collect.test.ts:14` |

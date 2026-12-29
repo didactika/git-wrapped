@@ -14,7 +14,7 @@ El secreto maestro tiene 43 caracteres o más en base64url (al menos 256 bits). 
 WRAPPED_MASTER_KEY=<43 caracteres en base64url>
 ```
 
-Créelo una sola vez, por ejemplo con `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Sin él se genera en cada compilación un secreto aleatorio nuevo, que no se guarda en ningún sitio, y todas las claves anteriores dejan de funcionar. Un valor más corto detiene la compilación.
+Créelo una sola vez, por ejemplo con `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Sin él se genera en cada compilación un secreto aleatorio nuevo, que no se guarda en ningún sitio, y todas las claves anteriores dejan de funcionar. Un valor más corto detiene la compilación. La Action de git-wrapped y la sincronización autoalojada no compilan una instancia cifrada sin él.
 
 ## 2. Compile con un archivo de claves
 
@@ -27,9 +27,29 @@ WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config confi
 | Archivo | Contiene | Se usa para |
 |---|---|---|
 | `keys.json` | Para cada persona, su archivo, su clave y su enlace personal (`#u=<archivo>&k=<clave>`) | Distribuir enlaces personales |
-| `worker-accounts.json` | Un mapa de `github:<login>` o `gitlab:<host>:<login>` (en minúsculas) a `{ file, key, admin }`; una persona administradora sin Wrapped tiene solo `{ admin: true }` | El secreto `ACCOUNTS` del servicio de inicio de sesión |
+| `worker-accounts.json` | Un mapa de la cuenta (`github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`, `bitbucket:bitbucket.org:<account_id>` o `azure-devops:<tenant>:<subject>`, en minúsculas) a `{ file, key, admin, id }`; una persona administradora sin Wrapped tiene `{ admin: true, id }` | El secreto `ACCOUNTS` del servicio de inicio de sesión |
 
 Solo el propietario de cada archivo puede leerlo. Ninguno contiene el secreto maestro. No los publique nunca y manténgalos fuera del repositorio.
+
+### Identificadores numéricos
+
+Un nombre de usuario de GitHub, GitLab, Gitea, Forgejo o Codeberg puede cambiarse y después registrarlo otra persona. En esas cuentas el archivo contiene además el identificador numérico, `id`, y el servicio de inicio de sesión solo entrega la clave cuando quien inicia sesión tiene ese identificador.
+
+La compilación se lo pide al proveedor, con una petición por cuenta como máximo y con el token de la fuente del mismo servidor cuando la hay; con una GitHub App, un solo token sirve para toda la compilación. Los límites de uso y los fallos pasajeros se esperan y se reintentan, como en la recolección. Escríbalo en la cuenta para que sea el mismo en todas las compilaciones:
+
+```yaml
+people:
+  - id: ana
+    name: Ana Pérez
+    accounts:
+      - { platform: github, login: ana-dev, id: 1234567 }
+```
+
+- Cuando el proveedor da para un nombre de usuario otro identificador distinto del escrito, la cuenta queda fuera de `worker-accounts.json`, no se adopta el nuevo identificador y el registro de la compilación nombra la cuenta.
+- Cuando el proveedor no encuentra el nombre de usuario, la cuenta también queda fuera: no se entrega ninguna clave solo por un nombre de usuario. El registro de la compilación nombra la cuenta.
+- Cuando el proveedor sigue fallando después de los reintentos y la cuenta no tiene `id`, la compilación de una instancia cifrada con `--keys-out` y `auth.key_proxy` se detiene, no pregunta nada más a ese servidor y no escribe el archivo de cuentas: un archivo al que le falten personas las dejaría sin acceso. Vuelva a compilar, compruebe el token de la plataforma o escriba `id` en la cuenta.
+- Sin `auth.key_proxy` ningún servicio usa el archivo de cuentas, así que la compilación continúa: deja fuera la cuenta y el registro la nombra.
+- Sin `id`, cada compilación toma el identificador de quien tiene en ese momento el nombre de usuario. El registro de la compilación indica cuántas cuentas están en ese caso.
 
 ## 3. Entregue las claves
 
@@ -38,9 +58,17 @@ Hay dos formas, y pueden usarse juntas.
 - **Enlaces personales.** Envíe a cada persona su enlace de forma privada. La persona lo pega en la ventana de **Entrar con enlace personal** o lo abre. Quien tenga el enlace puede abrir el archivo de esa persona. Para revocar todos los enlaces, compile con un secreto maestro nuevo.
 - **Inicio de sesión con el servicio de claves.** Ejecute el [servicio de inicio de sesión](page:reference/sign-in-service) con `ACCOUNTS` establecido al contenido de `worker-accounts.json`, añada su dirección como `key_proxy` y los proveedores de acceso a la configuración (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). Tras iniciar sesión, el servicio comprueba la cuenta con el proveedor y devuelve el archivo y la clave de esa persona, y de nadie más.
 
-Compile de nuevo y actualice el secreto siempre que cambie la clave maestra o se añadan personas.
+Compile de nuevo y actualice el secreto siempre que cambie la clave maestra, se añadan personas o una cuenta cambie de nombre de usuario.
 
 ## En GitHub Actions
+
+Entregue el secreto maestro al paso de la Action como variable de entorno; sin él, la Action se detiene y no compila nada.
+
+```yaml
+      - uses: didactika/git-wrapped@main
+        env:
+          WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
+```
 
 `keys.json` y `worker-accounts.json` contienen la clave de cada persona: quien los obtenga puede abrir todos los archivos. Un archivo subido como artefacto de un flujo de trabajo lo puede descargar **toda persona con acceso de lectura al repositorio**; en un repositorio público, cualquier persona que haya iniciado sesión en GitHub. Permanece disponible hasta que termina su plazo de conservación.
 
@@ -56,7 +84,7 @@ La sincronización no publica un sitio cifrado sin una clave maestra fija, y esc
 
 Un sitio cifrado no publica ningún nombre, por lo que el rol procede únicamente del servicio de inicio de sesión: defina `key_proxy`, añada los inicios de sesión a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, y el registro de la compilación lo indica.
 
-No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
+No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de una persona administradora, incluya la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
 
 ## Qué muestra el área de administración
 

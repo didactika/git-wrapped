@@ -19,24 +19,24 @@ Diseño: [README](../../../design/use-cases/signIn/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| App (routing and callback) | vista | `packages/web/src/App.tsx:38` |
+| App (routing and callback) | vista | `packages/web/src/App.tsx:43` |
 | Login | vista | `packages/web/src/views/Login.tsx:21` |
-| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:59` |
-| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:103` |
-| parseCallback | servicio | `packages/web/src/auth/oauth.ts:49` |
-| resolveRoles, isAdmin | servicio | `packages/web/src/auth/roles.ts:21` |
-| session store | servicio | `packages/web/src/auth/session.ts:50` |
-| githubToken | punto de acceso | `auth/worker/src/index.ts:111` |
+| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:60` |
+| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:108` |
+| parseCallback | servicio | `packages/web/src/auth/oauth.ts:50` |
+| resolveRoles, isAdmin | servicio | `packages/web/src/auth/roles.ts:31` |
+| session store | servicio | `packages/web/src/auth/session.ts:64` |
+| githubToken | punto de acceso | `auth/worker/src/index.ts:115` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| guarda el state en sessionStorage y rechaza uno distinto | A4 | `packages/web/test/auth.test.ts:43` |
-| intercambia el código mediante el proxy y lee el perfil (GitHub) | Flujo principal, GitHub | `packages/web/test/auth.test.ts:50` |
-| usa PKCE sin secreto con GitLab | Flujo principal, GitLab | `packages/web/test/auth.test.ts:61` |
-| explica un rechazo y un intercambio fallido | A3, A5 | `packages/web/test/auth.test.ts:72` |
-| vive en el almacén dado, caduca y se borra | A7, RN-012 | `packages/web/test/auth.test.ts:86` |
-| da persona y administración juntas cuando ambas aplican, y la demostración exactamente una | A2, RN-013 | `packages/web/test/auth.test.ts:105` |
+| guarda el state en sessionStorage y rechaza uno distinto | A4 | `packages/web/test/auth.test.ts:44` |
+| intercambia el código mediante el proxy y lee el perfil (GitHub) | Flujo principal, GitHub | `packages/web/test/auth.test.ts:51` |
+| usa PKCE sin secreto con GitLab | Flujo principal, GitLab | `packages/web/test/auth.test.ts:63` |
+| explica un rechazo y un intercambio fallido | A3, A5 | `packages/web/test/auth.test.ts:74` |
+| vive en el almacén dado, caduca y se borra | A7, RN-012 | `packages/web/test/auth.test.ts:88` |
+| da persona y administración juntas cuando ambas aplican, y la demostración exactamente una | A2, RN-013 | `packages/web/test/auth.test.ts:107` |
 | lee las rutas de la aplicación | A1, A2, A7 | `packages/web/test/route.test.ts:5` |
 | intercambia el código y devuelve solo el token y el alcance | Servicio, flujo principal | `auth/worker/test/index.test.ts:72` |

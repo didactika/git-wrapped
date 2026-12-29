@@ -202,7 +202,7 @@ describe('sitio completo', () => {
     const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(repo)}\npeople:\n  - id: ana\n    name: Ana\n    accounts: [{ platform: github, login: ana }]\n    aliases: ["email:ana@x.io"]\n`);
     const master = 'M'.repeat(43);
-    await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: master }, webDir: web() });
+    await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: master }, webDir: web(), fetch: users });
     const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string }> };
     const all: string[] = [];
     const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else all.push(readFileSync(p, 'latin1')); } };
@@ -211,6 +211,9 @@ describe('sitio completo', () => {
     for (const text of all) { expect(text).not.toContain(master); expect(text).not.toContain((k.people.ana as { key: string }).key); expect(text).not.toContain('ana@x.io'); }
   });
 });
+
+// El identificador de las cuentas se pide al proveedor: aquí responde uno simulado, para que la prueba no dependa de la red.
+const users = (async () => new Response('{"id":1}')) as typeof fetch;
 
 describe('privacidad del sitio público', () => {
   it('ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local', async () => {

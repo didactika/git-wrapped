@@ -19,14 +19,16 @@ Analysis: [README](../../../analysis/use-cases/signIn/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| App | view | `packages/web/src/App.tsx:38` |
+| App | view | `packages/web/src/App.tsx:43` |
 | Login | view | `packages/web/src/views/Login.tsx:21` |
-| prepareSignIn | service | `packages/web/src/auth/oauth.ts:59` |
-| completeSignIn | service | `packages/web/src/auth/oauth.ts:103` |
-| resolveRoles | service | `packages/web/src/auth/roles.ts:21` |
-| saveSession, loadSession | service | `packages/web/src/auth/session.ts:50` |
+| prepareSignIn | service | `packages/web/src/auth/oauth.ts:60` |
+| completeSignIn | service | `packages/web/src/auth/oauth.ts:108` |
+| resolveRoles | service | `packages/web/src/auth/roles.ts:31` |
+| saveSession, loadSession | service | `packages/web/src/auth/session.ts:64` |
 | visibleProviders | service | `packages/web/src/auth/providers.ts:27` |
-| githubToken (`POST /github/token`) | endpoint | `auth/worker/src/index.ts:111` |
+| releaseToken, revokeToken | service | `packages/web/src/auth/tokens.ts:13` |
+| githubRevoke (`POST /github/revoke`) | endpoint | `auth/worker/src/index.ts:180` |
+| githubToken (`POST /github/token`) | endpoint | `auth/worker/src/index.ts:115` |
 
 ## Sequence
 
@@ -42,12 +44,14 @@ Analysis: [README](../../../analysis/use-cases/signIn/README.md)
 | --- | --- | --- | --- |
 | prepareSignIn | Providers, target, scope, return address | Address of the provider | Provider not configured |
 | completeSignIn | code, state | Session, or a failure: denied, state, exchange, profile, network, config | The failures listed |
-| `POST /github/token` | `code`, `redirect_uri`, optional `code_verifier` | `access_token`, `scope` | 400, 403, 429, 501, 502 |
+| `POST /github/token` | `code`, `redirect_uri`, `code_verifier` | `access_token`, `scope` | 400, 403, 429, 501, 502 |
+| `POST /github/revoke` | `token` | `{ revoked }` | 400, 401, 403, 429, 501, 502 |
 
 ## Data touched
 
 | Data | Operation |
 | --- | --- |
 | Session (session storage of the tab) | Create, read, clear |
+| Personal key (IndexedDB, non-extractable) | Create, read, clear |
 | Sign-in in progress (state, verifier) | Create, read once, clear |
 | `data/config.json` | Read |

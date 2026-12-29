@@ -24,6 +24,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Engine, collectors for GitHub, GitLab and local git, story player, reusable GitHub Action, Dockerfile, custom rules and demo (#1, #2, #3, #4, #5, #6).
 - User and technical documentation in English and Spanish (#29).
 - Optional network policies, private keys volume for encrypted self-hosted instances, contributing guide and issue forms (#51).
+- Optional `id` of an account, and `POST /github/revoke` in the sign-in service.
 
 ### Changed
 
@@ -35,11 +36,17 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
+- **Breaking:** GitHub, GitLab, Gitea, Forgejo and Codeberg accounts receive a key only when their numeric identifier matches. Build the site again and load the new `worker-accounts.json` into the sign-in service, updating the service and the site together.
+- **Breaking:** an encrypted build with `--keys-out` and `auth.key_proxy` stops when a provider keeps failing to give the identifier of an account without `id`.
+- **Breaking:** encrypted files have a new format bound to the file name; build the site again.
+- **Breaking:** an Azure DevOps account is recognised at sign-in only with `tenant` and `subject`, also on a site without encryption.
+- **Breaking:** the git-wrapped Action stops an encrypted instance that has no `WRAPPED_MASTER_KEY`, instead of using a random key.
 - The interface in Spanish addresses people as "tú" (#47).
 - The cover banner no longer shows the number of screens (#35).
 
 ### Fixed
 
+- A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.
 - A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
@@ -49,6 +56,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Security
 
+- Accounts are matched by stable identifier and never by the part before `@`; the token and the key kept in the browser are reduced, the token is revoked on sign-out and a GitHub token that names no application is rejected.
 - The installation token that git-wrapped creates asks only for read access to contents, pull requests, issues and metadata, never for every permission of the App (#55).
 - The master key is not written to the keys file and an encrypted site names nobody (#45).
 - Content Security Policy, cryptography checks, safe identifiers and paths, secret guards, hardened workflows and images, and a security baseline (#8, #19).

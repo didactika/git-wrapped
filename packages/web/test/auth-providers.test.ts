@@ -131,7 +131,10 @@ describe('roles y filas con plataformas nuevas', () => {
     expect(findRow(rows, s('gitea', 'bo', 'git.example.com'))?.id).toBe('bo');
     expect(findRow(rows, s('gitea', 'bo', 'otro.example.com'))).toBeNull();
     expect(findRow(rows, s('bitbucket', 'anap', 'bitbucket.org'))?.id).toBe('ana');
-    expect(findRow(rows, s('azure-devops', 'Ana@Contoso.com', 'dev.azure.com'))?.id).toBe('ana');
+    // An e-mail address is only matched by its published id, never by its local part (see identity.test.ts).
+    expect(findRow(rows, s('azure-devops', 'Ana@Contoso.com', 'dev.azure.com'))).toBeNull();
+    const withId = rows.map((r) => ({ ...r, accounts: r.accounts?.map((a) => (a.platform === 'azure-devops' ? { ...a, login: 'ana', uid: 'h1' } : a)) }));
+    expect(findRow(withId, { ...s('azure-devops', 'Ana@Contoso.com', 'dev.azure.com'), uid: 'h1' })?.id).toBe('ana');
     expect(findRow(rows, s('github', 'ana'))).toBeNull();
   });
   it('los administradores de otras plataformas se escriben «servidor/usuario»', () => {
@@ -139,7 +142,8 @@ describe('roles y filas con plataformas nuevas', () => {
     expect(isAdmin(['bitbucket.org/anap'], s('bitbucket', 'anap', 'bitbucket.org'))).toBe(true);
     expect(isAdmin(['ana'], s('codeberg', 'ana', 'codeberg.org'))).toBe(false);
     expect(isAdmin(['git.example.com/ana'], s('gitea', 'ana', 'otro.example.com'))).toBe(false);
-    expect(isAdmin(['dev.azure.com/ana'], s('azure-devops', 'ana@contoso.com', 'dev.azure.com'))).toBe(true);
+    expect(isAdmin(['dev.azure.com/ana'], s('azure-devops', 'ana@contoso.com', 'dev.azure.com'))).toBe(false);
+    expect(isAdmin(['dev.azure.com/ana'], { ...s('azure-devops', 'ana@contoso.com', 'dev.azure.com'), uid: 'h1' }, { 'dev.azure.com/ana': ['h1'] })).toBe(true);
     expect(resolveRoles({ admins: ['codeberg.org/ana'] }, s('codeberg', 'ana', 'codeberg.org'))).toEqual(['person', 'admin']);
   });
 });
@@ -179,7 +183,8 @@ describe('identidades que no se pueden editar', () => {
     const admins = ['dev.azure.com/ana'];
     expect(resolveRoles({ admins, encrypted: true }, s)).toEqual(['person']);
     expect(resolveRoles({ admins, encrypted: true }, { ...s, access: { file: 'f', key: 'k', admin: true } })).toEqual(['person', 'admin']);
-    expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person', 'admin']);
+    expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person']);
+    expect(resolveRoles({ admins, adminIds: { 'dev.azure.com/ana': ['h1'] }, encrypted: false }, { ...s, uid: 'h1' })).toEqual(['person', 'admin']);
   });
 });
 
@@ -199,6 +204,6 @@ describe('admins en el sitio', () => {
     }
     expect(isAdmin(['ana'], s('github', 'Ana'))).toBe(true);
     expect(isAdmin(['bitbucket.org/557058:dee'], s('bitbucket', '557058:Dee', 'bitbucket.org'))).toBe(true);
-    expect(isAdmin(['dev.azure.com/eve'], s('azure-devops', 'eve@example.com', 'dev.azure.com'))).toBe(true);
+    expect(isAdmin(['dev.azure.com/eve'], { ...s('azure-devops', 'eve@example.com', 'dev.azure.com'), uid: 'h2' }, { 'dev.azure.com/eve': ['h2'] })).toBe(true);
   });
 });

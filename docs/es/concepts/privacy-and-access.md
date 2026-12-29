@@ -15,7 +15,7 @@ El sitio se abre en una pantalla de inicio de sesión. El Wrapped de nadie se mu
 | **Entrar con enlace personal** | Su propio Wrapped, desde el enlace que le enviaron (instancias cifradas). |
 | **Explora como…** (solo en la demostración) | Un rol de demostración: una persona ficticia o la administración de una organización sintética. Usted elige un rol, no una persona. |
 
-Solo aparecen los proveedores de acceso que están configurados; también pueden ser Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. El token permanece en la pestaña del navegador (`sessionStorage`), caduca a las pocas horas y se elimina al cerrar la sesión. Nunca se escribe en la barra de direcciones ni en el almacenamiento local.
+Solo aparecen los proveedores de acceso que están configurados; también pueden ser Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. Un token de GitHub permanece en la pestaña del navegador (`sessionStorage`) mientras dura la sesión; el de cualquier otro proveedor se descarta en cuanto se le reconoce. La sesión caduca a las pocas horas, y cerrarla la elimina, junto con cualquier clave guardada, y revoca el token cuando el proveedor lo permite. Nada se escribe en la barra de direcciones ni en el almacenamiento local.
 
 ## Tres capas de datos
 

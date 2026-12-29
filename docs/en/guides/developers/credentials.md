@@ -91,7 +91,7 @@ When the variable named by `token_env` (`GITHUB_TOKEN` by default) is set, it ta
 
 - **Private key**: generate a second key on the App page, update the secret, run the synchronisation, then delete the first key.
 - **Client secret**: generate a second secret, update `GITHUB_CLIENT_SECRET` in the sign-in service, then delete the first.
-- Installation tokens and user tokens expire by themselves and need no rotation.
+- Installation tokens and user tokens expire by themselves and need no rotation. Signing out of the site also revokes the user token through the sign-in service.
 
 ## Public demo or public repositories
 
