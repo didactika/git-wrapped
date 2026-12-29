@@ -80,7 +80,7 @@ function waffle(x: Ctx): { cells: string; legend: string } {
     while (i < upto && i < 100) { cells += `<i data-lg="${k}" style="--c:${colors[k]};--i:${i}"${attrs[k] ? attrs[k] + ' aria-hidden="true"' : ''}></i>`; i++; }
   });
   while (i < 100) { cells += `<i style="--c:rgba(255,255,255,.2);--i:${i}"></i>`; i++; }
-  return { cells, legend: parts.map((p, k) => { const a = attrs[k] as string; return a ? `<button type="button" class="lg" data-lg="${k}" style="--c:${colors[k]}"${a}><span class="ln">${esc(p.name)} · ${x.d(p.pct)} %</span></button>` : `<span data-lg="${k}" style="--c:${colors[k]}"><span class="ln">${esc(p.name)} · ${x.d(p.pct)} %</span></span>`; }).join('') };
+  return { cells, legend: parts.map((p, k) => { const a = attrs[k] as string; return a ? `<button type="button" class="lg" data-lg="${k}" style="--c:${colors[k]}"${a}><span class="ln">${esc(p.name)} · ${x.d(p.pct)}&#160;%</span></button>` : `<span data-lg="${k}" style="--c:${colors[k]}"><span class="ln">${esc(p.name)} · ${x.d(p.pct)}&#160;%</span></span>`; }).join('') };
 }
 
 function netHtml(x: Ctx): string {
