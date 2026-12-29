@@ -24,7 +24,7 @@ Design: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.m
 | deriveKey | core | `packages/core/src/crypto.ts:56` |
 | encryptJSON | core | `packages/core/src/crypto.ts:69` |
 | decryptJSON | core | `packages/core/src/crypto.ts:79` |
-| workerAccounts, workerKey | build | `packages/cli/src/auth.ts:110` |
+| workerAccounts, workerKey | build | `packages/cli/src/auth.ts:120` |
 
 ## Tests
 
