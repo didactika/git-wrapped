@@ -35,7 +35,7 @@ Both files can be read only by their owner. Neither holds the master secret. Nev
 
 A user name on GitHub, GitLab, Gitea, Forgejo or Codeberg can be changed and then registered by somebody else. For those accounts the file also holds the numeric identifier, `id`, and the sign-in service delivers a key only when the person who signs in has that identifier.
 
-The build asks the provider for it, one request per account, with the token of the source on the same server when there is one. Write it in the account to keep it the same across builds:
+The build asks the provider for it, at most one request per account, with the token of the source on the same server when there is one; with a GitHub App, one token serves the whole build. Usage limits and temporary failures are waited out and retried, as in the collection. Write it in the account to keep it the same across builds:
 
 ```yaml
 people:
@@ -46,7 +46,8 @@ people:
 ```
 
 - When the provider reports another identifier for a user name than the one written, the account is left out of `worker-accounts.json`, the new identifier is not adopted and the build log names the account.
-- When the identifier cannot be determined, the account is left out as well: no key is delivered for a user name alone. The build log names the account.
+- When the provider does not find the user name, the account is left out as well: no key is delivered for a user name alone. The build log names the account.
+- When the provider still fails after the retries and the account has no `id`, the build of an encrypted instance with `--keys-out` stops and no accounts file is written: a file that is missing people would leave them without access. Run the build again, check the token of the platform or write `id` in the account.
 - Without `id`, each build takes the identifier of whoever holds the user name at that moment. The build log says how many accounts are in that case.
 
 ## 3. Deliver the keys

@@ -1,20 +1,32 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parseConfig, type Account } from '@git-wrapped/core';
+import { appTokens } from '../src/apptoken';
 import { identifiable, publicAuth, publicIdentity, workerAccounts } from '../src/auth';
 import { identify } from '../src/identity';
 import { buildFromConfig } from '../src/pipeline';
 
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const spy = (fn: (url: string) => Response) => vi.fn(async (url: string, _init?: RequestInit) => fn(url));
-const run = async (accounts: Account[], f: ReturnType<typeof spy>, yaml = 'title: X\n', env: Record<string, string> = {}) => {
+const quick = { sleep: async () => {} };
+type Extra = Partial<Pick<Parameters<typeof identify>[2], 'strict' | 'seen' | 'wait'>>;
+const run = async (accounts: Account[], f: ReturnType<typeof spy>, yaml = 'title: X\n', env: Record<string, string> = {}, extra: Extra = {}) => {
   const logs: string[] = [];
-  const who = await identify(accounts, parseConfig(yaml), { env, log: (m) => logs.push(m), fetch: f as unknown as typeof fetch });
-  return { who, logs: logs.join('\n') };
+  const log = (m: string) => { logs.push(m); };
+  const tokens = appTokens(env, { fetch: f as unknown as typeof fetch, log });
+  const who = await identify(accounts, parseConfig(yaml), { env, log, tokens, fetch: f as unknown as typeof fetch, wait: () => quick, ...extra });
+  return { who, logs: logs.join('\n'), tokens };
 };
+const appEnv = { GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString() };
+/** La API de GitHub para una App: instalación, token y usuarios. */
+const appApi = (users: (url: string) => Response) => spy((url) => (url.endsWith('/installation') ? reply({ id: 7, permissions: { contents: 'read', pull_requests: 'read', issues: 'read', metadata: 'read' } })
+  : url.endsWith('/access_tokens') ? reply({ token: 'ghs_de_la_app_0123456789', expires_at: new Date(Date.now() + 3_600_000).toISOString() }, 201)
+    : users(url)));
+const asked = (f: ReturnType<typeof spy>, end: string) => f.mock.calls.filter(([u]) => u.endsWith(end)).length;
 const ana: Account = { platform: 'github', login: 'Ana' };
 const person = (account: Account) => [{ file: 'f', key: 'k', accounts: [account] }];
 
@@ -30,7 +42,60 @@ describe('identificador numérico de las cuentas', () => {
       'https://api.github.com/users/Ana', 'https://gitlab.example.com/api/v4/users?username=ana',
       'https://codeberg.org/api/v1/users/ana', 'https://ghe.example.com/api/v3/users/ana',
     ]);
-    for (const [, init] of f.mock.calls) expect(init?.redirect).toBe('error');
+    for (const [, init] of f.mock.calls) expect(init?.redirect).toBe('manual');
+  });
+  it('no sigue una redirección a otro servidor', async () => {
+    const f = spy(() => new Response(null, { status: 302, headers: { location: 'https://evil.example/users/Ana' } }));
+    const { who, logs } = await run([ana], f);
+    expect(who(ana)).toEqual({ problem: 'unresolved' });
+    expect(f.mock.calls.map(([u]) => u)).toEqual(['https://api.github.com/users/Ana']);
+    expect(logs).toMatch(/otro servidor bloqueada/);
+  });
+  it('con GitHub App, todas las cuentas de una fuente usan un solo token, que queda apuntado', async () => {
+    const f = appApi((url) => reply({ id: url.length }));
+    const accounts: Account[] = ['ana', 'bo', 'cris', 'dani', 'eva', 'fran'].map((login) => ({ platform: 'github', login }));
+    const { tokens } = await run(accounts, f, 'sources:\n  - { type: github, org: acme }\n', appEnv);
+    expect(asked(f, '/access_tokens')).toBe(1);
+    expect(asked(f, '/installation')).toBe(1);
+    const users = f.mock.calls.filter(([u]) => u.includes('/users/'));
+    expect(users).toHaveLength(6);
+    for (const [, init] of users) expect(JSON.stringify(init?.headers)).toContain('Bearer ghs_de_la_app_0123456789');
+    expect([...tokens.minted]).toEqual(['ghs_de_la_app_0123456789']);
+  });
+  it('un límite de uso o un fallo pasajero se reintenta', async () => {
+    for (const status of [429, 503]) {
+      let calls = 0;
+      const f = spy(() => (++calls === 1 ? reply({ message: 'rate limit' }, status) : reply({ id: 4 })));
+      const { who, logs } = await run([ana], f, 'title: X\n', {}, { strict: true });
+      expect(who(ana)).toEqual({ id: '4' });
+      expect(calls).toBe(2);
+      expect(logs).not.toMatch(/no se ha podido/);
+    }
+  });
+  it('si el proveedor sigue fallando, una instancia cifrada se detiene en vez de publicar sin esa cuenta', async () => {
+    for (const status of [500, 429, 401]) {
+      await expect(run([ana], spy(() => reply({}, status)), 'title: X\n', {}, { strict: true })).rejects.toThrow(new RegExp(`1 cuentas sin «id» fijado[^]*«Ana»[^]*HTTP ${status}`));
+    }
+    await expect(run([ana], spy(() => reply({ login: 'Ana' })), 'title: X\n', {}, { strict: true })).rejects.toThrow(/no trae un identificador/);
+    // Sin claves que publicar se avisa y se sigue.
+    const open = await run([ana], spy(() => reply({}, 500)));
+    expect(open.who(ana)).toEqual({ problem: 'unresolved' });
+    expect(open.logs).toMatch(/no se ha podido saber el identificador/);
+  });
+  it('una cuenta que no existe se queda fuera con un aviso, también en una instancia cifrada', async () => {
+    const { who, logs } = await run([ana], spy(() => reply({}, 404)), 'title: X\n', {}, { strict: true });
+    expect(who(ana)).toEqual({ problem: 'unresolved' });
+    expect(logs).toMatch(/«Ana».*el proveedor no la encuentra/);
+    const gitlab: Account = { platform: 'gitlab', login: 'ana' };
+    expect((await run([gitlab], spy(() => reply([])), 'title: X\n', {}, { strict: true })).logs).toMatch(/no la encuentra/);
+  });
+  it('no vuelve a pedir lo que la recolección ya ha leído, y el fijado sigue mandando', async () => {
+    const f = spy(() => reply({ id: 1 }));
+    const pinned: Account = { platform: 'github', login: 'bo', id: '2' };
+    const { who } = await run([ana, pinned], f, 'title: X\n', {}, { seen: new Map([['github:ana', '8'], ['github:bo', '9']]) });
+    expect(f).not.toHaveBeenCalled();
+    expect(who(ana)).toEqual({ id: '8' });
+    expect(who(pinned)).toEqual({ id: '2', problem: 'changed' });
   });
   it('el token de una fuente solo se envía a su propio servidor', async () => {
     const f = spy((url) => reply(url.includes('/api/v4/') ? [{ username: 'ana', id: 2 }] : { id: 1 }));
@@ -57,7 +122,7 @@ describe('identificador numérico de las cuentas', () => {
     expect(logs).toBe('');
   });
   it('sin identificador no hay clave, y se avisa', async () => {
-    for (const answer of [() => reply({}, 404), () => reply({ login: 'Ana' }), () => reply({ id: '1' }), () => { throw new Error('red'); }]) {
+    for (const answer of [() => reply({}, 404), () => reply({ login: 'Ana' }), () => reply({ id: '1' }), (): Response => { throw new Error('red'); }]) {
       const { who, logs } = await run([ana], spy(answer));
       expect(who(ana)).toEqual({ problem: 'unresolved' });
       expect(workerAccounts(person(ana), [], { identify: who }).accounts).toEqual({});
@@ -110,5 +175,29 @@ describe('compilación con un nombre reutilizado', () => {
     expect(Object.keys(accounts)).toEqual(['gitlab:gitlab.com:ana']);
     expect(accounts['gitlab:gitlab.com:ana']?.id).toBe('2');
     expect(logs.join('\n')).toMatch(/otro identificador/);
+  });
+});
+
+describe('compilación cifrada y sus consultas de identidad', () => {
+  const setup = (yaml: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'gw-id-all-')); const cfg = join(dir, 'wrapped.yml');
+    writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${yaml}`);
+    return { cfg, out: mkdtempSync(join(tmpdir(), 'gw-id-all-out-')), keysOut: join(dir, 'keys.json'), accounts: join(dir, 'worker-accounts.json') };
+  };
+  const build = (s: ReturnType<typeof setup>, f: ReturnType<typeof spy>, env: Record<string, string>) =>
+    buildFromConfig(s.cfg, { out: s.out, keysOut: s.keysOut, now: new Date('2026-12-28T10:00:00Z'), env, fetch: f as unknown as typeof fetch, log: () => {} });
+
+  it('recolectar e identificar comparten el token de la GitHub App', async () => {
+    const s = setup('admins: [ana, bo, cris]\nsources:\n  - { type: github, org: acme }\n');
+    const f = appApi((url) => reply(url.includes('/users/') ? { id: url.length } : []));
+    await build(s, f, appEnv);
+    expect(asked(f, '/access_tokens')).toBe(1);
+    expect(f.mock.calls.filter(([u]) => u.includes('/users/'))).toHaveLength(3);
+  });
+  it('con el proveedor caído no escribe el archivo de cuentas', async () => {
+    const s = setup('admins: [ana]\nsources:\n  - { type: github, org: acme }\n');
+    const f = spy((url) => (url.includes('/users/') ? new Response('{}', { status: 502, headers: { 'retry-after': '0' } }) : reply([])));
+    await expect(build(s, f, { GITHUB_TOKEN: 'ghp_de_prueba' })).rejects.toThrow(/sin «id» fijado/);
+    expect(() => readFileSync(s.accounts)).toThrow(/ENOENT/);
   });
 });

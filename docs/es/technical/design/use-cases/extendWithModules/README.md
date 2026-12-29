@@ -24,7 +24,7 @@ Análisis: [README](../../../analysis/use-cases/extendWithModules/README.md)
 | loadModules | servicio | `packages/cli/src/modules.ts:174` |
 | forbiddenApis | servicio | `packages/cli/src/modules.ts:93` |
 | runProviders | servicio | `packages/cli/src/modules.ts:225` |
-| attachModuleData | servicio | `packages/cli/src/pipeline.ts:179` |
+| attachModuleData | servicio | `packages/cli/src/pipeline.ts:183` |
 
 ## Secuencia
 

@@ -20,20 +20,21 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:421` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:57` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:297` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:281` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:150` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:418` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:59` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:307` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:291` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:154` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:166` |
-| installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:170` |
+| installationAccess | credenciales | `packages/cli/src/apptoken.ts:41` |
+| renewableToken | credenciales | `packages/collect/src/token.ts:15` |
 | collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:172` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
-| collectGitHubOrg | recolector | `packages/collect/src/github.ts:240` |
+| collectGitHubOrg | recolector | `packages/collect/src/github.ts:265` |
 | attempt, mapLimit | recolector | `packages/collect/src/common.ts:31` |
-| noticeSummary | canalización | `packages/cli/src/pipeline.ts:123` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:461` |
+| noticeSummary | canalización | `packages/cli/src/pipeline.ts:127` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:480` |
 
 ## Pruebas
 
@@ -44,8 +45,8 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | añade datos, pantallas, reglas y su propio código y estilos al sitio | Paso 3 | `packages/cli/test/modules.test.ts:50` |
 | da a cada periodo sus datos y a ningún otro | Paso 3, RN-027 | `packages/cli/test/modules.test.ts:102` |
 | aplica las insignias y arquetipos propios del archivo de reglas | Paso 1, paso 4 | `packages/cli/test/pipeline.test.ts:93` |
-| firma un JWT RS256 válido de 9 minutos con el identificador de la App | Paso 2 | `packages/cli/test/apptoken.test.ts:12` |
-| sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:47` |
+| firma un JWT RS256 válido de 9 minutos con el identificador de la App | Paso 2 | `packages/cli/test/apptoken.test.ts:14` |
+| sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:56` |
 | el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |
 | un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:184` |
 | el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:170` |
@@ -57,3 +58,6 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | un fallo detiene la compilación y no escribe el sitio | A9, RN-033 | `packages/cli/test/collection.test.ts:16` |
 | espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:37` |
 | lo que sale en dos páginas se cuenta una vez | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:100` |
+| se pide uno nuevo cuando quedan menos de cinco minutos | Paso 2 | `packages/collect/test/token.test.ts:31` |
+| con varias lecturas a la vez hay una sola renovación | Paso 2 | `packages/collect/test/token.test.ts:53` |
+| de una App con escritura y más permisos pide solo lectura de lo que usa | Paso 2 | `packages/cli/test/apptoken.test.ts:115` |

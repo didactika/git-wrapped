@@ -55,6 +55,16 @@ describe('servidor Node', () => {
     expect(spy.mock.calls).toEqual([['error interno: GET /key TypeError']]);
     spy.mockRestore();
   });
+  it('un fallo en la revocación se registra con su ruta', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const base = await start({});
+    const status = await new Promise<number>((resolve, reject) => {
+      httpRequest(`${base}/github/revoke`, { method: 'GET', headers: { Host: 'a b' } }, (r) => { r.resume(); resolve(r.statusCode as number); }).on('error', reject).end();
+    });
+    expect(status).toBe(500);
+    expect(spy.mock.calls).toEqual([['error interno: GET /github/revoke TypeError']]);
+    spy.mockRestore();
+  });
   it('envFromProcess lee secretos de archivos y los archivos mandan sobre el entorno', () => {
     const files: Record<string, string> = { '/run/secrets/gh': 'sec-from-file\n', '/run/secrets/acc': '{"a":1}\n' };
     const env = envFromProcess({ ALLOWED_ORIGINS: SITE, GITHUB_CLIENT_SECRET: 'env', GITHUB_CLIENT_SECRET_FILE: '/run/secrets/gh', ACCOUNTS_FILE: '/run/secrets/acc', GITHUB_CLIENT_ID: 'Iv1' }, (p) => files[p] as string);

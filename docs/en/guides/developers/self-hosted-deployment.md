@@ -79,6 +79,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `auth.existingSecret` | Secret with the keys `github-client-secret`, `accounts` and, for Bitbucket Cloud, `bitbucket-client-secret`. |
 | `sync.tokenFiles` | Token variables of other sources and the key of the Secret that holds each one, for example `GITEA_TOKEN: gitea-token`. |
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | The synchronisation and its cron schedule (UTC). |
+| `sync.activeDeadlineSeconds` | Maximum time of each synchronisation, in seconds (21600: six hours). It includes the waits for usage limits. |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | The GitHub App that reads the organization. |
 | `sync.existingSecret` | Secret with the keys `github-app-private-key`, `gitlab-token` and, for encrypted instances, `master-key`. |
 | `sync.keys.enabled`, `sync.keys.size`, `sync.keys.existingClaim` | Private volume for the personal keys of an encrypted instance (see [Encrypted instances](#encrypted-instances)). |

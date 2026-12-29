@@ -35,7 +35,7 @@ Solo el propietario de cada archivo puede leerlo. Ninguno contiene el secreto ma
 
 Un nombre de usuario de GitHub, GitLab, Gitea, Forgejo o Codeberg puede cambiarse y después registrarlo otra persona. En esas cuentas el archivo contiene además el identificador numérico, `id`, y el servicio de inicio de sesión solo entrega la clave cuando quien inicia sesión tiene ese identificador.
 
-La compilación se lo pide al proveedor, con una petición por cuenta y con el token de la fuente del mismo servidor cuando la hay. Escríbalo en la cuenta para que sea el mismo en todas las compilaciones:
+La compilación se lo pide al proveedor, con una petición por cuenta como máximo y con el token de la fuente del mismo servidor cuando la hay; con una GitHub App, un solo token sirve para toda la compilación. Los límites de uso y los fallos pasajeros se esperan y se reintentan, como en la recolección. Escríbalo en la cuenta para que sea el mismo en todas las compilaciones:
 
 ```yaml
 people:
@@ -46,7 +46,8 @@ people:
 ```
 
 - Cuando el proveedor da para un nombre de usuario otro identificador distinto del escrito, la cuenta queda fuera de `worker-accounts.json`, no se adopta el nuevo identificador y el registro de la compilación nombra la cuenta.
-- Cuando no se puede determinar el identificador, la cuenta también queda fuera: no se entrega ninguna clave solo por un nombre de usuario. El registro de la compilación nombra la cuenta.
+- Cuando el proveedor no encuentra el nombre de usuario, la cuenta también queda fuera: no se entrega ninguna clave solo por un nombre de usuario. El registro de la compilación nombra la cuenta.
+- Cuando el proveedor sigue fallando después de los reintentos y la cuenta no tiene `id`, la compilación de una instancia cifrada con `--keys-out` se detiene y no se escribe el archivo de cuentas: un archivo al que le falten personas las dejaría sin acceso. Vuelva a compilar, compruebe el token de la plataforma o escriba `id` en la cuenta.
 - Sin `id`, cada compilación toma el identificador de quien tiene en ese momento el nombre de usuario. El registro de la compilación indica cuántas cuentas están en ese caso.
 
 ## 3. Entregue las claves
