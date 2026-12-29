@@ -12,9 +12,9 @@ import {
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
-import { appCredentials, installationToken } from './apptoken';
+import { appCredentials, installationAccess } from './apptoken';
 import {
-  CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice,
+  CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice, type TokenProvider,
 } from '@git-wrapped/collect/node';
 
 type Log = (m: string) => void;
@@ -53,7 +53,7 @@ export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string, 
   return aliases;
 }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number } = {}): Promise<Dataset> {
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string> } = {}): Promise<Dataset> {
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
   // El periodo empieza a las 00:00 de la zona horaria configurada, no de UTC.
   const since = cfg.history === 'period' ? startOfDay(period.start, cfg.timezone) : undefined;
@@ -67,10 +67,19 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
     const source = src.type === 'github' ? `GitHub ${src.org}` : 'host' in src && src.host ? `${src.type} ${src.host}` : src.type;
     const wait = { sleep: opts.sleep, now: opts.now, maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) };
     if (src.type === 'github') {
-      let token = env[src.token_env];
+      let token: string | TokenProvider | undefined = env[src.token_env];
       // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
       const app = token || src.host ? null : appCredentials(env);
-      if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
+      if (app) {
+        // La clave privada se queda en «apptoken»: el cliente solo recibe cómo pedir otro token.
+        let issued = 0;
+        token = async () => {
+          const got = await installationAccess(app, src.org, { fetch: opts.fetch, sleep: opts.sleep, now: opts.now?.() });
+          opts.minted?.add(got.token);
+          log(`token de instalación de la GitHub App ${issued++ ? 'renovado' : 'obtenido'}`);
+          return got;
+        };
+      }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
       const gh = new GitHub({ token, fetch: opts.fetch, ...wait, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
       const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log, warn });
@@ -247,6 +256,8 @@ export function summarize(a: Assembled, now: Date, tz = 'UTC', window?: { start:
 const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 export interface WriteOptions {
+  /** Credenciales creadas durante la compilación, que no están en el entorno y tampoco pueden aparecer en el sitio. */
+  secrets?: string[];
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
   keysOut?: string; demoId?: string; pack?: RulePack; log: Log;
   /** Módulos compilados: se escriben en el sitio y aportan sus pantallas. */
@@ -376,7 +387,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       }
     }
   }
-  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key)]);
+  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key), ...(o.secrets ?? [])]);
   log(`sitio escrito en ${out}: ${index.length} personas`);
   return { people: index.length, files };
 }
@@ -414,7 +425,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const pack = loadPack(cfg, baseDir, modulePack(mods));
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
   if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívalo en «modules».`);
-  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
+  const minted = new Set<string>();
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { minted });
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   reportDataset(dataset, log);
   const people: Person[] = cfg.people;
@@ -428,7 +440,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names) });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), secrets: [...minted] });
 }
 
 export function demoAssembled(now: Date): Assembled {

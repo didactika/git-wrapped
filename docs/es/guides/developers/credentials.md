@@ -58,6 +58,21 @@ Guarde el Client ID como variable del repositorio (`WRAPPED_APP_CLIENT_ID`) y la
 
 El token se limita a lectura de contenidos, pull requests e incidencias, caduca en una hora como máximo y se revoca al terminar el trabajo. `app-owner` selecciona otra organización (por defecto, la propietaria del repositorio).
 
+### Recolecciones largas
+
+Una recolección puede durar más de una hora, sobre todo cuando espera a un límite de uso, y un token de instalación vale una hora. Cuando git-wrapped dispone de las credenciales de la App, como con las variables de más abajo, crea un token nuevo cinco minutos antes de que caduque el vigente, después de una espera larga y una vez si GitHub lo rechaza.
+
+El token que la Action crea con `app-client-id` llega a git-wrapped ya hecho y no se puede renovar: una recolección que dure más termina con un error que lo indica. Para esos casos, entregue a la Action las credenciales de la App como variables de entorno en lugar de las entradas `app-client-id` y `app-private-key`:
+
+```yaml
+- uses: didactika/git-wrapped@main
+  env:
+    GITHUB_APP_ID: ${{ vars.WRAPPED_APP_CLIENT_ID }}
+    GITHUB_APP_PRIVATE_KEY: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
+```
+
+De esta forma la clave privada está disponible para todo el paso de la Action y el token tiene todos los permisos de la App, que debe ser de solo lectura. La organización se toma de `sources`, de modo que `app-owner` no se usa. Un trabajo de GitHub Actions dura seis horas como máximo.
+
 ### Leer la organización fuera de Actions
 
 Las compilaciones con Docker, Docker Compose y Kubernetes leen la misma App desde variables de entorno:

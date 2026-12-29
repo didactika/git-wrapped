@@ -34,6 +34,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#52).
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).

@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { appCredentials, appJwt, installationToken } from '../src/apptoken';
+import { appCredentials, appJwt, installationAccess, installationToken } from '../src/apptoken';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
 const reply = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status });
@@ -33,6 +33,13 @@ describe('token de instalación de la GitHub App', () => {
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe('https://api.github.com/app/installations/9/access_tokens');
     const bad = vi.fn(async () => reply({ message: 'x' }, 401));
     await expect(installationToken({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: bad as unknown as typeof fetch })).rejects.toThrow(/401.*instalada en «acme»/);
+  });
+  it('dice cuándo caduca el token y reintenta un fallo pasajero', async () => {
+    let n = 0;
+    const f = vi.fn(async () => (n++ ? reply({ token: 'ghs_t', expires_at: '2026-05-01T11:00:00Z' }, 201) : reply({}, 502)));
+    const got = await installationAccess({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: f as unknown as typeof fetch, sleep: async () => {} });
+    expect(got).toEqual({ token: 'ghs_t', expiresAt: Date.parse('2026-05-01T11:00:00Z') });
+    expect(f).toHaveBeenCalledTimes(2);
   });
   it('lee las credenciales del entorno o de un archivo', () => {
     expect(appCredentials({})).toBeNull();
@@ -68,5 +75,26 @@ describe('integración con la compilación', () => {
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({ url: String(url), auth: new Headers(init?.headers).get('Authorization') }); return reply([]); }) as typeof fetch;
     try { await collectDataset(cfg, { GITHUB_TOKEN: 'explicit', GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, () => {}); } finally { globalThis.fetch = real; }
     expect(calls.some((c) => c.url.includes('/installation'))).toBe(false);
+  });
+});
+
+describe('compilación larga', () => {
+  it('renueva el token sin escribirlo en el registro y lo apunta para buscarlo en el sitio', async () => {
+    const { collectDataset } = await import('../src/pipeline');
+    const { parseConfig } = await import('@git-wrapped/core');
+    const lines: string[] = []; const minted = new Set<string>();
+    let issued = 0; let rejected = false;
+    const fake = (async (url: string) => {
+      const u = String(url);
+      if (u.endsWith('/installation')) return reply({ id: 7 });
+      if (u.endsWith('/access_tokens')) return reply({ token: `ghs_secreto_numero_${++issued}_abcdefgh`, expires_at: new Date(Date.now() + 3_600_000).toISOString() }, 201);
+      if (!rejected) { rejected = true; return reply({ message: 'Bad credentials' }, 401); }
+      return reply([]);
+    }) as typeof fetch;
+    await collectDataset(parseConfig('sources:\n  - type: github\n    org: acme\n'), { GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, (l) => lines.push(l), new Date(), { fetch: fake, minted });
+    expect(issued).toBe(2);
+    expect(minted.size).toBe(2);
+    expect(lines.join('\n')).toContain('renovado');
+    expect(lines.join('\n')).not.toContain('ghs_');
   });
 });

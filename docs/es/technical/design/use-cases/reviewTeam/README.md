@@ -22,7 +22,7 @@ Análisis: [README](../../../analysis/use-cases/reviewTeam/README.md)
 | Overview | vista | `packages/web/src/views/admin/People.tsx:19` |
 | AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:34` |
 | loadSummary | servicio | `packages/web/src/data.ts:18` |
-| summarize (build) | compilación | `packages/cli/src/pipeline.ts:226` |
+| summarize (build) | compilación | `packages/cli/src/pipeline.ts:235` |
 
 ## Secuencia
 

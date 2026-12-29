@@ -15,7 +15,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
-      activeDeadlineSeconds: 7200
+      activeDeadlineSeconds: {{ .Values.sync.activeDeadlineSeconds }}
       template:
         metadata:
           labels: {{- include "gw.labels" . | nindent 12 }}
