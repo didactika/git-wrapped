@@ -25,7 +25,7 @@ sourceOfTruth: code
 | --- | --- |
 | Actor | Administrador |
 | Paquete | Administración |
-| Objetivo | Decidir qué botones de acceso muestra la pantalla de inicio de sesión, renombrarlos y ordenarlos, añadir un GitLab, comprobar direcciones y obtener el YAML de la sección `auth`. |
+| Objetivo | Decidir qué botones de acceso muestra la pantalla de inicio de sesión, renombrarlos y ordenarlos, añadir un proveedor de GitHub o GitLab, comprobar direcciones y obtener el YAML de la sección `auth`. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Requisito | RF-007, RF-008 |
@@ -66,7 +66,7 @@ Quién puede iniciar sesión depende de proveedores que solo define la configura
 
 | ID | Regla |
 | --- | --- |
-| RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Un proveedor de GitHub necesita la dirección del servicio de inicio de sesión; uno de GitLab no puede tenerla. |
+| RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Los proveedores de GitHub y Bitbucket Cloud necesitan la dirección del servicio de inicio de sesión; los de GitLab y Azure DevOps no pueden tenerla; los de Gitea, Forgejo y Codeberg pueden tenerla. |
 
 ## Especificación
 

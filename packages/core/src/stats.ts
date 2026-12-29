@@ -1,4 +1,5 @@
 import { inPeriod } from './period';
+import { publicLogin } from './security';
 import type { PersonEvents, ResolvedPeriod, ImpactData } from './types';
 
 export interface LocalTime {
@@ -129,12 +130,17 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
   return { commits: cs.length, avgFirstReviewHours: avg === null ? null : Math.round(avg * 10) / 10, langCount: langs.size };
 }
 
-export interface ComputeOptions { tz?: string; me?: string[] }
+export interface ComputeOptions {
+  tz?: string; me?: string[];
+  /** Nombre que se muestra en lugar de un usuario (en minúsculas) cuando este es un identificador opaco, como el account_id de Bitbucket. */
+  labels?: ReadonlyMap<string, string>;
+}
 
 /** Calcula todas las estadísticas de una persona para un periodo. Devuelve null en lo que no tenga datos. */
 export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts: ComputeOptions = {}): Stats {
   const tz = opts.tz ?? 'UTC';
-  const me = new Set((opts.me ?? []).map((s) => s.toLowerCase()));
+  // Se compara y se publica sin dominio: algunas plataformas identifican las cuentas por el correo, que nunca se publica.
+  const me = new Set((opts.me ?? []).map((s) => publicLogin(s).toLowerCase()));
   const commits = events.commits
     .map((c) => ({ c, t: localTime(c.date, tz) }))
     .filter((x) => inPeriod(x.t.date, period.start, period.end) && !x.c.merge);
@@ -215,11 +221,11 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   const hasCollab = events.pulls.length > 0 || events.reviews.length > 0;
   const pulls = events.pulls.filter((p) => inPeriod(p.createdAt, period.start, period.end));
   const reviews = events.reviews.filter((r) => inPeriod(r.date, period.start, period.end));
-  const given = reviews.filter((r) => !me.has(r.author.toLowerCase()));
-  const received = pulls.reduce((t, p) => t + p.reviewers.filter((x) => !me.has(x.toLowerCase())).length, 0);
+  const given = reviews.filter((r) => !me.has(publicLogin(r.author).toLowerCase()));
+  const received = pulls.reduce((t, p) => t + p.reviewers.filter((x) => !me.has(publicLogin(x).toLowerCase())).length, 0);
   const netMap = new Map<string, number>();
-  for (const r of given) netMap.set(r.author, (netMap.get(r.author) ?? 0) + 1);
-  for (const p of pulls) for (const rv of p.reviewers) if (!me.has(rv.toLowerCase())) netMap.set(rv, (netMap.get(rv) ?? 0) + 1);
+  for (const r of given) netMap.set(publicLogin(r.author), (netMap.get(publicLogin(r.author)) ?? 0) + 1);
+  for (const p of pulls) for (const rv of p.reviewers) if (!me.has(publicLogin(rv).toLowerCase())) netMap.set(publicLogin(rv), (netMap.get(publicLogin(rv)) ?? 0) + 1);
   const withFirst = pulls.filter((p) => p.firstReviewAt);
   const avgFirst = withFirst.length ? Math.round((withFirst.reduce((t, p) => t + hoursBetween(p.createdAt, p.firstReviewAt as string), 0) / withFirst.length) * 10) / 10 : null;
   const issues = events.issues.filter((i) => inPeriod(i.createdAt, period.start, period.end));
@@ -284,7 +290,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'collab.reviewsGiven': hasCollab ? given.length : null,
     'collab.reviewsReceived': hasCollab ? received : null,
     'collab.avgFirstReviewHours': avgFirst,
-    'collab.network': hasCollab ? [...netMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([login, count]) => ({ login, count })) : null,
+    'collab.network': hasCollab ? [...netMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([login, count]) => ({ login: opts.labels?.get(login.toLowerCase()) ?? login, count })) : null,
     'collab.issuesOpened': events.issues.length ? issues.length : null,
     'collab.issuesClosed': events.issues.length ? closedIssues.length : null,
     'delivery.pipelines': pipes.length ? pipes.length : null,

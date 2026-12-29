@@ -34,7 +34,7 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v 
 
 /**
  * Orígenes de red que necesita el inicio de sesión del navegador, leídos de la sección `auth` de la configuración si existe:
- * el servicio de intercambio de GitHub (`proxy`), el servicio de claves (`key_proxy`) y cada servidor de GitLab (`host`).
+ * el servicio de intercambio (`proxy`), el servicio de claves (`key_proxy`) y el servidor de cada proveedor (GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud y Azure DevOps).
  */
 export function connectOrigins(cfg: unknown): string[] {
   const auth = asRecord(asRecord(cfg)?.auth);
@@ -48,7 +48,12 @@ export function connectOrigins(cfg: unknown): string[] {
     const r = asRecord(p);
     if (!r || r.visible === false) continue;
     add(r.proxy);
+    // El navegador habla con el servidor de la plataforma (canje del código y perfil) y, en Bitbucket y Azure DevOps, con sus servicios fijos.
     if (r.type === 'gitlab') add(r.host ?? 'gitlab.com');
+    else if (r.type === 'gitea' || r.type === 'forgejo') add(r.host);
+    else if (r.type === 'codeberg') add(r.host ?? 'codeberg.org');
+    else if (r.type === 'bitbucket') add('https://api.bitbucket.org');
+    else if (r.type === 'azure-devops') add('https://login.microsoftonline.com');
   }
   return [...out];
 }

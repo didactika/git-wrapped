@@ -11,7 +11,7 @@ sourceOfTruth: code
 
 | ID | Requirement | Priority | Use cases |
 | --- | --- | --- | --- |
-| RF-001 | A visitor signs in with GitHub, GitLab, a personal link or, on a demo, a role. | High | UC-001 |
+| RF-001 | A visitor signs in with GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud, Azure DevOps, a personal link or, on a demo, a role. | High | UC-001 |
 | RF-002 | A person sees the cover of each year and plays the story of the Wrapped, with details of each screen and sound. | High | UC-002 |
 | RF-003 | A person sees their years on a timeline, the trends between them and two years side by side. | Medium | UC-003 |
 | RF-004 | A person recomputes their Wrapped in the browser with their GitHub account, with private repositories and organizations if they wish. | Medium | UC-004 |
@@ -20,7 +20,7 @@ sourceOfTruth: code
 | RF-007 | An administrator decides which sign-in providers the instance offers, in which order and with which text. | High | UC-007 |
 | RF-008 | The changes produced by the administration area can be applied by copying them, downloading them or as a pull request that is not merged. | High | UC-006, UC-007, UC-008 |
 | RF-009 | An administrator starts the publication workflow of the repository from the site. | Medium | UC-009 |
-| RF-010 | The build reads GitHub, GitLab and local repositories, joins accounts into people, computes each Wrapped and writes a static site. | High | UC-010 |
+| RF-010 | The build reads GitHub, GitLab, Bitbucket, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit and any git repository, joins accounts into people, computes each Wrapped and writes a static site. | High | UC-010 |
 | RF-011 | The build can publish each person's data encrypted with their own key and produce the keys files. | High | UC-011 |
 | RF-012 | A scheduled workflow can ask how many days are left until `publish_on` and which reminder is due. | Low | UC-013 |
 | RF-013 | The sign-in service delivers the personal file and key of an encrypted instance to the account that owns them. | High | UC-012 |

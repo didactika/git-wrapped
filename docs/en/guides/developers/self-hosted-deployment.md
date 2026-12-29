@@ -26,7 +26,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 The `deploy/compose` folder starts the three parts. The site container also forwards `/github/token` and `/key` to the sign-in service, so the site and the service share one address and `proxy` is the address of the site itself.
 
-1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS`.
+1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS` (each entry as `host=client_id`). Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. For other sources, pass the token variables to the synchronisation service.
 2. Create the files listed in `secrets/README.md` (client secret, accounts, App private key, GitLab token). Leave a file empty when it does not apply; `worker_accounts.json` contains `{}` on a public instance.
 3. Put your `wrapped.yml` in the folder named by `CONFIG_DIR`.
 4. Start it:
@@ -75,7 +75,8 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `config` | Content of `config/wrapped.yml`. |
 | `auth.enabled`, `auth.image.*`, `auth.githubClientId`, `auth.gitlabHosts`, `auth.allowedOrigins` | The sign-in service. |
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Rate limit per address and number of trusted proxies in front of the service. |
-| `auth.existingSecret` | Secret with the keys `github-client-secret` and `accounts`. |
+| `auth.existingSecret` | Secret with the keys `github-client-secret`, `accounts` and, for Bitbucket Cloud, `bitbucket-client-secret`. |
+| `sync.tokenFiles` | Token variables of other sources and the key of the Secret that holds each one, for example `GITEA_TOKEN: gitea-token`. |
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | The synchronisation and its cron schedule (UTC). |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | The GitHub App that reads the organization. |
 | `sync.existingSecret` | Secret with the keys `github-app-private-key`, `gitlab-token` and, for encrypted instances, `master-key`. |

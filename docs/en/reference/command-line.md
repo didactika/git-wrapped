@@ -10,7 +10,8 @@ git-wrapped <command> [options]
 
 | Command | What it does |
 |---|---|
-| `init [--dir .]` | Creates an example `config/wrapped.yml`. It never overwrites an existing file. |
+| `init [--dir .] [--platform github]` | Creates an example `config/wrapped.yml` with a source of the chosen [platform](page:reference/platforms). It never overwrites an existing file. |
+| `sources list [--json]` | Prints the platforms: fields, token variable, minimum permissions and figures each one provides. |
 | `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
 | `demo --out <dir> [--team] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
@@ -34,7 +35,7 @@ git-wrapped <command> [options]
 
 | Variable | Used for |
 |---|---|
-| `GITHUB_TOKEN`, `GITLAB_TOKEN` | Read-only tokens. The names can be changed with `token_env` in each source. |
+| `GITHUB_TOKEN`, `GITLAB_TOKEN` and the like | Read-only tokens. Each [platform](page:reference/platforms) has its own name, which can be changed with `token_env` in each source. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` or `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Read GitHub with a GitHub App instead of a token. See [Credentials](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Master secret of an encrypted instance (at least 256 bits, base64url). |
 | `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** tab starts. |

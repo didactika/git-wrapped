@@ -19,20 +19,20 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| masterKey | canalización | `packages/cli/src/pipeline.ts:131` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:156` |
+| masterKey | canalización | `packages/cli/src/pipeline.ts:217` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:242` |
 | deriveKey | núcleo | `packages/core/src/crypto.ts:53` |
 | encryptJSON | núcleo | `packages/core/src/crypto.ts:60` |
 | decryptJSON | núcleo | `packages/core/src/crypto.ts:70` |
-| workerAccounts, workerKey | compilación | `packages/cli/src/auth.ts:44` |
+| workerAccounts, workerKey | compilación | `packages/cli/src/auth.ts:55` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
 | cifra los datos por persona y no publica nombres | Flujo principal | `packages/cli/test/pipeline.test.ts:61` |
-| en modo cifrado, ni la clave maestra ni las personales aparecen en la salida | Paso 6 | `packages/cli/test/harden.test.ts:179` |
-| una clave maestra corta o mal formada se rechaza sin mostrarla | A1 | `packages/cli/test/harden.test.ts:161` |
+| en modo cifrado, ni la clave maestra ni las personales aparecen en la salida | Paso 6 | `packages/cli/test/harden.test.ts:914` |
+| una clave maestra corta o mal formada se rechaza sin mostrarla | A1 | `packages/cli/test/harden.test.ts:896` |
 | rechaza una etiqueta alterada, un IV alterado y un texto cifrado alterado | RN-009 | `packages/core/test/security.test.ts:13` |
 | no reutiliza el IV: dos cifrados idénticos con la misma clave difieren y llevan IV distinto | RN-009 | `packages/core/test/security.test.ts:35` |
 | la clave de una persona no abre el archivo de otra | RN-009 | `packages/core/test/security.test.ts:63` |

@@ -56,6 +56,24 @@ function upsertInto(set: Extract<Op, { k: 'set' }>, u: Extract<Op, { k: 'upsert'
 export function removeOp(ops: readonly Op[], index: number): Op[] { return ops.filter((_, i) => i !== index); }
 
 const touches = (d: Document, key: string) => { const n = d.get(key, true); return isSeq(n) ? (n as YAMLSeq) : null; };
+/** Account fields that the published data never carries, so an edit made from it must not lose them. */
+const PRIVATE_ACCOUNT_FIELDS = ['tenant', 'subject'] as const;
+type AccountNode = Record<string, unknown>;
+const accountId = (a: AccountNode): string => `${a.platform}:${a.host ?? ''}:${a.login}`.toLowerCase();
+
+/** The accounts of a person being written, with the private fields that any person of the file already has for the same account. */
+function keepPrivate(people: unknown, value: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(value.accounts) || !Array.isArray(people)) return value;
+  const known = new Map<string, AccountNode>();
+  for (const p of people as { accounts?: AccountNode[] }[]) for (const a of p?.accounts ?? []) known.set(accountId(a), a);
+  const accounts = (value.accounts as AccountNode[]).map((a) => {
+    const was = known.get(accountId(a));
+    const kept = PRIVATE_ACCOUNT_FIELDS.filter((f) => was?.[f] !== undefined && a[f] === undefined).map((f) => [f, was?.[f]]);
+    return kept.length ? { ...a, ...Object.fromEntries(kept) } : a;
+  });
+  return { ...value, accounts };
+}
+
 const same = (a: unknown, id: string) => a !== null && typeof a === 'object' && 'get' in (a as object) ? String((a as { get: (k: string) => unknown }).get('id')) === id : false;
 
 const plain = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => p.localeCompare(q))) : x)) ?? '';
@@ -95,9 +113,10 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
       const seq = touches(doc, o.key);
       if (!seq) { doc.set(o.key, doc.createNode([o.value])); const n = touches(doc, o.key); if (n) flowOut(n); continue; }
       const at = seq.items.findIndex((i) => same(i, o.id)); const item = at >= 0 ? seq.items[at] : undefined;
-      if (item && o.replace) seq.items[at] = doc.createNode(o.value) as Node;
-      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(o.value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, doc.createNode(v)); } }
-      else seq.add(doc.createNode(o.value) as Node);
+      const value = o.key === 'people' ? keepPrivate((doc.toJS() as AccountNode).people, o.value) : o.value;
+      if (item && o.replace) seq.items[at] = doc.createNode(value) as Node;
+      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, doc.createNode(v)); } }
+      else seq.add(doc.createNode(value) as Node);
       flowOut(seq);
     } else if (o.k === 'drop') {
       const seq = touches(doc, o.key);

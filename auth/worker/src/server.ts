@@ -9,7 +9,7 @@ import { handle, type Env } from './index';
 import { RateLimiter } from './ratelimit';
 
 const MAX_BODY = 8 * 1024;
-const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
+const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
 
 /** Construye el entorno del servicio. `NOMBRE_FILE` (ruta de un archivo) tiene prioridad sobre `NOMBRE`. */
 export function envFromProcess(p: Record<string, string | undefined>, read: (path: string) => string = (f) => readFileSync(f, 'utf8')): Env {

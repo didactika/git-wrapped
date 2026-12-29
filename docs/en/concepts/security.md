@@ -13,10 +13,10 @@ git-wrapped builds a static site from the history of your repositories. The foll
 
 | Asset | Protection |
 |---|---|
-| Access tokens (GitHub, GitLab) | Read from environment variables. Never written to the generated site, to the cache or to the log. |
+| Access tokens of the sources | Read from environment variables. Never written to the generated site, to the cache or to the log. |
 | Personal data of contributors | Public instances publish only what is public. Private instances publish encrypted files. Email addresses are never published. |
 | Personal links and master key | Written only to the file given with `--keys-out`, which must lie outside the site folder. |
-| Visitors of the site | The site is static, runs no third-party code and sends nothing to servers other than its own, the GitHub API, the GitLab instances configured for sign-in and the sign-in service of the instance. |
+| Visitors of the site | The site is static, runs no third-party code and sends nothing to servers other than its own, the GitHub API, the servers of the sign-in providers configured and the sign-in service of the instance. |
 | The build environment | The build reads configuration files with size limits and refuses paths that leave the working folder. |
 
 The configuration file is trusted input: whoever can change it decides which servers receive the tokens. Review changes to it as you would review code.
@@ -25,7 +25,7 @@ The configuration file is trusted input: whoever can change it decides which ser
 
 | Data | From | To | Notes |
 |---|---|---|---|
-| Commits, pull requests, reviews, issues | GitHub or GitLab API, or a local git repository | The build environment | Read with a read-only token. Redirects to another server are refused, so a token is never sent outside the server that was configured. |
+| Commits, pull requests, reviews, issues | API of the platform, or a git repository | The build environment | Read with a read-only token. Redirects to another server are refused, so a token is never sent outside the server that was configured. |
 | Per-person results | The build | The `data` folder of the site | Plain JSON on public instances, encrypted files on private ones. |
 | Commit messages | The build | Not published as text | Only the most frequent words and the title of each person's biggest commit appear. |
 | Sign-in token | GitHub or GitLab, through the sign-in | The visitor's browser, then `api.github.com`, the GitLab host or the sign-in service | Kept in the session storage of the tab until it is closed or the visitor signs out. Never in the address bar, never in local storage, never in any other server. |

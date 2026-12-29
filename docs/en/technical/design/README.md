@@ -15,7 +15,7 @@ git-wrapped is a **static site computed by a build**. The build (`packages/cli`,
 | --- | --- | --- |
 | Presentation | `packages/web` | Views, story player, charts, sign-in, administration, sound. |
 | Domain | `packages/core` | Types, configuration schema, periods, statistics, rules, bundles, encryption, reminders, security helpers. |
-| Collection | `packages/collect` | GitHub, GitLab and local git collectors and the joining of identities. |
+| Collection | `packages/collect` | The catalogue of platforms is in `packages/core`; one collector per platform (GitHub, GitLab, Bitbucket, Gitea and its forks, Gogs, Azure DevOps, SourceHut, Gerrit, git) and the joining of identities. |
 | Publication | `packages/cli` | Commands, pipeline, hardening, GitHub App token, keys files. |
 | Access | `auth/worker` | Token exchange and key delivery, as a Cloudflare Worker or a container. |
 | Operation | `deploy`, `Dockerfile`, `action.yml` | Compose, Kubernetes, Helm, the synchronisation script and the Action. |
@@ -54,7 +54,7 @@ The **public** layer holds contributions to public repositories and is computed 
 
 | ID | Use case | Sequence |
 | --- | --- | --- |
-| UC-001 | [Sign in](./use-cases/signIn/README.md) | [sequence](./use-cases/signIn/sequence.svg), [sequence-gitlab](./use-cases/signIn/sequence-gitlab.svg) |
+| UC-001 | [Sign in](./use-cases/signIn/README.md) | [sequence](./use-cases/signIn/sequence.svg), [sequence-gitlab](./use-cases/signIn/sequence-gitlab.svg), [sequence-platforms](./use-cases/signIn/sequence-platforms.svg) |
 | UC-002 | [View my Wrapped](./use-cases/viewMyWrapped/README.md) | [sequence](./use-cases/viewMyWrapped/sequence.svg) |
 | UC-003 | [View my journey](./use-cases/viewJourney/README.md) | [sequence](./use-cases/viewJourney/sequence.svg) |
 | UC-004 | [Update my data](./use-cases/updateMyData/README.md) | [sequence](./use-cases/updateMyData/sequence.svg) |
