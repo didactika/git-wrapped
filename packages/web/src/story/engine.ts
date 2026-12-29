@@ -1,6 +1,7 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
-import { ACT_COUNT, SLIDE_DEFS, type Ctx, type SlideDef } from './slides';
-import { confettiFx, crystalFx, globeFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
+import { slideDef, type Ctx, type SlideDef } from './slides';
+import { confettiFx, crystalFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
+import { moduleSlide } from '../modules';
 import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
@@ -18,9 +19,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nf = new Intl.NumberFormat(o.locale); const df = new Intl.NumberFormat(o.locale, { maximumFractionDigits: 1 });
   const ctx: Ctx = { b, s: b.stats, t: o.t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name };
-  const defs = b.slides.map((id) => SLIDE_DEFS.find((d) => d.id === id)).filter((d): d is SlideDef => !!d);
+  const defs = b.slides.map((id) => slideDef(id)).filter((d): d is SlideDef => !!d);
   const t = o.t;
   const groups = actGroups(defs.map((d) => d.act));
+  const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
   const mq = matchMedia(WIDE_QUERY);
   let mode: Mode = mq.matches ? 'wide' : 'narrow';
 
@@ -37,7 +39,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
       }).join('')}
     </div></div>
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
-    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g) => `<div class="rg" role="group" aria-label="${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}"><span class="rl">${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}</span><div class="rt">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div></div>`).join('')}</div></nav>
+    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g, n) => `<div class="rg" role="group" aria-label="${esc(actName(n))}"><span class="rl">${esc(actName(n))}</span><div class="rt">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div></div>`).join('')}</div></nav>
   </div>
   <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
   <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
@@ -106,7 +108,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     gauge.addEventListener('pointerup', up); gauge.addEventListener('pointercancel', up);
   }
 
-  const fxMap: Record<string, (x: FxCtx) => Stop> = { globe: globeFx, print: printFx, crystal: crystalFx, confetti: confettiFx };
+  const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, crystal: crystalFx, confetti: confettiFx };
   const runCounts = (el: HTMLElement) => {
     const items = $$('[data-count]', el); cancelAnimationFrame(counter);
     if (reduce || !items.length) return;
@@ -121,7 +123,9 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const startFx = () => {
     if (stopFx) { stopFx(); stopFx = null; }
     const d = defs[idx] as SlideDef; const fx = d.fx ? fxMap[d.fx] : undefined;
-    if (fx) stopFx = fx({ el: slides[idx] as HTMLElement, b, reduce, locale: o.locale, open: (key) => { open(key, null); } });
+    const at = { el: slides[idx] as HTMLElement, b, reduce, locale: o.locale, open: (key: string) => { open(key, null); } };
+    if (fx) stopFx = fx(at);
+    else if (d.moduleFx) { try { stopFx = d.moduleFx({ ...at, data: b.stats.ext?.[moduleSlide(d.id)?.module ?? ''] }); } catch (e) { console.error(`Screen "${d.id}":`, e); } }
   };
   function go(i: number, first = false, announce = false): void {
     const old = idx; idx = (i + defs.length) % defs.length;
@@ -142,7 +146,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
     stage.style.setProperty('--fg', fg);
     prog.style.color = fg; actl.style.color = fg;
-    actl.textContent = `${t('ui.act')} ${d.act + 1} · ${t('act.' + d.act)}`;
+    actl.textContent = actName(groups.findIndex((g) => idx >= g.start && idx < g.start + g.count));
     runCounts(slides[idx] as HTMLElement);
     startFx();
   }
@@ -240,6 +244,5 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   });
 
   applyMode(); setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
-  void ACT_COUNT;
   return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
 }

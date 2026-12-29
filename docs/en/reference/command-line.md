@@ -13,7 +13,7 @@ git-wrapped <command> [options]
 | `init [--dir .]` | Creates an example `config/wrapped.yml`. It never overwrites an existing file. |
 | `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
-| `demo --out <dir> [--team] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
+| `demo --out <dir> [--modules list] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |
 | `i18n new <code> [--dir packages/web/src/locales]` | Copies the English texts to a new language file. |
 

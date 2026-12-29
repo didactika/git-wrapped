@@ -42,7 +42,7 @@ describe('textos usados por el área de administración', () => {
     expect(missing).toEqual([]);
   });
   const families: Record<string, string[]> = {
-    'adm.nav': ['dashboard', 'people', 'data', 'edition', 'studio', 'signin', 'sync', 'changes'],
+    'adm.nav': ['dashboard', 'people', 'data', 'settings', 'studio', 'signin', 'sync', 'changes'],
     'adm.group': ['overview', 'team', 'wrapped', 'access', 'operations'],
     'adm.note': ['noProviders', 'noKeyProxy', 'staleSync', 'noRepo', 'noSummary', 'noPeople', 'unreadableConfig'],
     'adm.acct.err': ['empty', 'format', 'host'],

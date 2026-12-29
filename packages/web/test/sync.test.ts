@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { cleanLogin, dispatchBody, dispatchWorkflow, validLogin, validRepository } from '../src/sync';
-import { localTime } from '../src/story/util';
 
 type Call = { url: string; init?: RequestInit };
 /** fetch de mentira: responde en orden con los estados y cuerpos indicados. */
@@ -62,12 +61,3 @@ describe('sincronizar ahora', () => {
   });
 });
 
-describe('marcas de tiempo de impacto', () => {
-  it('traduce día de la semana y fecha al idioma', () => {
-    expect(localTime('es', 'Tue 10:00')).toMatch(/^mar\.? 10:00$/);
-    expect(localTime('en', 'Tue 10:00')).toBe('Tue 10:00');
-    expect(localTime('es', '01-02 08:00')).toMatch(/^2 ene\.? 08:00$/);
-    expect(localTime('en', '02-29 23:58')).toBe('Feb 29 23:58');
-  });
-  it('deja tal cual lo que no reconoce', () => { expect(localTime('es', 'cuando sea')).toBe('cuando sea'); });
-});

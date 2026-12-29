@@ -24,7 +24,6 @@ A Wrapped has up to 23 screens in six acts. A screen exists only when there is d
 | Your code | Languages | At least two languages |
 | | Repositories | At least one repository |
 | | Delivery | The sources report pipelines |
-| Your impact | People reached, Reach around the world, Your most used plugin, Your code never sleeps | The person has impact data (Team edition, see [Editions](page:concepts/editions)) |
 | Your people | Collaboration network | At least two collaborators |
 | | Reviews | There are reviews given or received |
 | You and the team | Your growth | The period has two halves to compare |
@@ -54,8 +53,9 @@ Most screens can be explored. A day of the calendar, a month, an hour of the clo
 
 The story has a soundtrack made on the spot by the browser, with no audio files. It is always on and there is no switch for it: it starts with your first click, key press or touch, because browsers do not allow sound before one, and from then on it follows the screen you are on. Each screen has its own character, and the key and tempo follow your archetype. The music pauses while the tab is hidden and resumes when you come back. Taps and arrows add short sounds.
 
-## Archetypes and modifiers
+[Modules](page:guides/developers/modules) can add screens of their own, in an existing act or in a new one.
 
+## 
 Each person gets one archetype, the one whose traits fit the figures of their period best: consistency, collaboration, night rhythm and scale of changes. A modifier is added when its condition holds.
 
 | Archetypes | Modifiers |
@@ -66,7 +66,7 @@ You can add your own archetypes and change the score of the built-in ones (see [
 
 ## Badges
 
-A badge is earned by meeting a rule: 30 days in a row, a commit at 12:21, more than 10,000 lines deleted. Each has a rarity: common, rare, epic or legendary. The rarity can be fixed in the rule or computed from how many people in the instance earn it. A badge you have not earned shows how far you are from it when it can be measured. Some badges are secret until earned and some are for the Team edition only. The built-in badges are listed in [Rules](page:reference/rules#built-in-badges).
+A badge is earned by meeting a rule: 30 days in a row, a commit at 12:21, more than 10,000 lines deleted. Each has a rarity: common, rare, epic or legendary. The rarity can be fixed in the rule or computed from how many people in the instance earn it. A badge you have not earned shows how far you are from it when it can be measured. Some badges are secret until earned. The built-in badges are listed in [Rules](page:reference/rules#built-in-badges).
 
 ## Years
 

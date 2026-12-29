@@ -6,6 +6,9 @@ inputs:
   config:
     description: Path to the configuration file.
     default: config/wrapped.yml
+  modules:
+    description: Extra modules to build into the site, one per line or separated by commas. Paths are relative to the repository that runs the action. Added to the «modules» of the configuration.
+    default: ''
   out:
     description: Output directory for the static site.
     default: dist
@@ -55,6 +58,7 @@ runs:
       env:
         GW_CONFIG: ${{ inputs.config }}
         GW_OUT: ${{ inputs.out }}
+        GW_MODULES: ${{ inputs.modules }}
         GW_KEYS: ${{ inputs.keys-out }}
         GW_CACHE: ${{ inputs.from-cache }}
         GW_APP_TOKEN: ${{ steps.app.outputs.token }}
@@ -62,5 +66,6 @@ runs:
         [ -n "$GW_APP_TOKEN" ] && export GITHUB_TOKEN="$GW_APP_TOKEN"
         args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
         [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
+        [ -n "$GW_MODULES" ] && args+=(--modules "$GW_MODULES")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)
         node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" "${args[@]}"

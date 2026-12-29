@@ -15,6 +15,7 @@ git-wrapped is a **static site computed by a build**. The build (`packages/cli`,
 | --- | --- | --- |
 | Presentation | `packages/web` | Views, story player, charts, sign-in, administration, sound. |
 | Domain | `packages/core` | Types, configuration schema, periods, statistics, rules, bundles, encryption, reminders, security helpers. |
+| Extension | `packages/module-api` | `defineModule`, types, validation and HTML, detail and music helpers of the modules. |
 | Collection | `packages/collect` | GitHub, GitLab and local git collectors and the joining of identities. |
 | Publication | `packages/cli` | Commands, pipeline, hardening, GitHub App token, keys files. |
 | Access | `auth/worker` | Token exchange and key delivery, as a Cloudflare Worker or a container. |

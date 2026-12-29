@@ -57,7 +57,7 @@ describe('formatos de la imagen compartida', () => {
 
 describe('enlaces para compartir', () => {
   it('el enlace es el del sitio, sin hash ni consulta', () => {
-    expect(siteUrl({ origin: 'https://wrapped.example.org', pathname: '/team/' })).toBe('https://wrapped.example.org/team/');
+    expect(siteUrl({ origin: 'https://wrapped.example.org', pathname: '/sub/' })).toBe('https://wrapped.example.org/sub/');
   });
   it('cada red recibe el texto y el enlace codificados y nada más', () => {
     const url = 'https://wrapped.example.org/'; const text = 'Mi año & más: "código"';

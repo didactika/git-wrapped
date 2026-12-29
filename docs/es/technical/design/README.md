@@ -15,6 +15,7 @@ git-wrapped es un **sitio estático calculado por una compilación**. La compila
 | --- | --- | --- |
 | Presentación | `packages/web` | Vistas, reproductor de la historia, gráficos, inicio de sesión, administración, sonido. |
 | Dominio | `packages/core` | Tipos, esquema de configuración, periodos, estadísticas, reglas, paquetes, cifrado, recordatorios, utilidades de seguridad. |
+| Extensión | `packages/module-api` | `defineModule`, tipos, validación y utilidades de HTML, detalles y música de los módulos. |
 | Recogida | `packages/collect` | Recolectores de GitHub, GitLab y git local y la unión de identidades. |
 | Publicación | `packages/cli` | Órdenes, canalización, endurecimiento, token de GitHub App, archivos de claves. |
 | Acceso | `auth/worker` | Intercambio de token y entrega de claves, como Worker de Cloudflare o contenedor. |

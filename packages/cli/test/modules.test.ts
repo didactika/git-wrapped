@@ -1,0 +1,148 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { clearExtMetrics, type WrappedBundle } from '@git-wrapped/core';
+import { buildDemo, buildFromConfig, type PersonFile } from '../src/pipeline';
+import { forbiddenApis, loadModules } from '../src/modules';
+
+const fixture = fileURLToPath(new URL('../../module-api/test/fixtures/coffee', import.meta.url));
+const made: string[] = [];
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gw-mod-')); made.push(d); return d; };
+afterEach(() => { clearExtMetrics(); for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+const now = new Date('2026-12-20T12:00:00Z');
+
+/** A configuration repository with a git history, the example module and its data. */
+function repository(extra = '', cups: unknown = { ana: { cups: 700, favourite: 'Latte', shops: ['Corner'] }, nobody: { cups: 1 } }): { cwd: string; cfg: string } {
+  const cwd = tmp(); const src = tmp();
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana@x.io' };
+  execFileSync('git', ['init', '-q', '-b', 'main', src]);
+  for (let i = 0; i < 4; i++) {
+    writeFileSync(join(src, `f${i}.ts`), `export const a${i} = ${i};\n`);
+    execFileSync('git', ['-C', src, 'add', '-A'], { env });
+    execFileSync('git', ['-C', src, 'commit', '-q', '-m', `feat: ${i}`], { env: { ...env, GIT_AUTHOR_DATE: `2026-03-0${i + 1}T10:00:00Z`, GIT_COMMITTER_DATE: `2026-03-0${i + 1}T10:00:00Z` } });
+  }
+  cpSync(fixture, join(cwd, 'modules/coffee'), { recursive: true });
+  mkdirSync(join(cwd, 'data')); writeFileSync(join(cwd, 'data/coffee.json'), JSON.stringify(cups));
+  mkdirSync(join(cwd, 'config'));
+  const cfg = join(cwd, 'config/wrapped.yml');
+  writeFileSync(cfg, `title: M\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(src)}\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n${extra}`);
+  return { cwd, cfg };
+}
+
+/** A web folder with a page, as the built one. */
+function web(): string {
+  const d = tmp();
+  writeFileSync(join(d, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+  return d;
+}
+
+const build = async (cwd: string, cfg: string, extra: { modules?: string[] } = {}) => {
+  const out = tmp(); const logs: string[] = [];
+  await buildFromConfig(cfg, { out, cwd, now, log: (m) => logs.push(m), env: {}, webDir: web(), ...extra });
+  return { out, log: logs.join('\n'), ana: () => (JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile).bundles['2026'] as WrappedBundle };
+};
+
+describe('modules', () => {
+  it('adds data, screens, rules and its own script and styles to the site', async () => {
+    const { cwd, cfg } = repository('modules: [./modules/coffee]\n');
+    const { out, log, ana } = await build(cwd, cfg);
+    const b = ana();
+    expect(b.stats.ext.coffee).toMatchObject({ cups: 700 });
+    expect(b.slides).toEqual(expect.arrayContaining(['coffee', 'mugs']));
+    expect(b.profile.badges.map((x) => x.id)).toContain('barista');
+    expect(log).toContain('módulo «coffee»: datos para 1 personas');
+    expect(log).toContain('1 identificadores');
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(html).toContain('<script src="./modules.js"></script>');
+    expect(html).toContain('href="./modules.css"');
+    expect(html).toMatch(/Content-Security-Policy/i);
+    expect(html).not.toContain("'unsafe-eval'");
+    expect(readFileSync(join(out, 'modules.css'), 'utf8')).toContain('.shops');
+    expect(forbiddenApis(readFileSync(join(out, 'modules.js'), 'utf8'))).toEqual([]);
+  });
+
+  it('accepts modules from the command line and options from the configuration', async () => {
+    const { cwd, cfg } = repository('modules:\n  - path: ./modules/coffee\n    options: { file: data/other.json }\n');
+    writeFileSync(join(cwd, 'data/other.json'), JSON.stringify({ ana: { cups: 3, favourite: 'Tea', shops: [] } }));
+    const first = await build(cwd, cfg);
+    expect(first.ana().stats.ext.coffee).toMatchObject({ cups: 3 });
+    const plain = repository();
+    const second = await build(plain.cwd, plain.cfg, { modules: ['./modules/coffee'] });
+    expect(second.ana().slides).toContain('coffee');
+  });
+
+  it('builds without a module when none is configured', async () => {
+    const { cwd, cfg } = repository();
+    const { out, ana } = await build(cwd, cfg);
+    expect(ana().slides).not.toContain('coffee');
+    expect(existsSync(join(out, 'modules.js'))).toBe(false);
+  });
+
+  it('a missing optional file is a warning, not an error', async () => {
+    const { cwd, cfg } = repository('modules: [./modules/coffee]\n');
+    rmSync(join(cwd, 'data/coffee.json'));
+    const { log, ana } = await build(cwd, cfg);
+    expect(log).toContain('no encuentra data/coffee.json');
+    expect(ana().slides).not.toContain('coffee');
+  });
+
+  it('the demonstration site includes the data of the demonstration person', async () => {
+    const cwd = tmp(); cpSync(fixture, join(cwd, 'modules/coffee'), { recursive: true });
+    const out = tmp();
+    await buildDemo({ out, cwd, now, modules: ['./modules/coffee'], webDir: web(), log: () => {} });
+    const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
+    expect((demo.bundles['2026'] as WrappedBundle).slides).toContain('coffee');
+  });
+
+  it('old keys give a clear notice and the build goes on', async () => {
+    const { cwd, cfg } = repository('edition: team\nimpact: data/impact.json\n');
+    const { log, ana } = await build(cwd, cfg);
+    expect(log).toMatch(/«edition» está obsoleta.*módulo/s);
+    expect(log).toMatch(/«impact» está obsoleta.*módulo/s);
+    expect(ana().slides).toContain('commits');
+  });
+
+  it('a rule that uses a metric nobody provides is reported', async () => {
+    const { cwd, cfg } = repository('rules: rules.yml\n');
+    writeFileSync(join(cwd, 'config/rules.yml'), 'badges:\n  - { id: far, icon: star, rarity: 1, when: { metric: reach, gte: 1 } }\n');
+    const { log } = await build(cwd, cfg);
+    expect(log).toMatch(/métrica «reach».*módulo/);
+  });
+
+  const bad = async (source: string): Promise<string> => {
+    const cwd = tmp(); mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), source);
+    try { await loadModules([{ path: './m', options: {} }], { cwd }); return 'loaded'; } catch (e) { return (e as Error).message; }
+  };
+  const define = (body: string) => `import { defineModule } from '@git-wrapped/module-api';\ndefineModule({ id: 'mine', ${body} });\n`;
+
+  it('rejects paths outside the repository and modules that do not exist', async () => {
+    const cwd = tmp();
+    await expect(loadModules([{ path: '../elsewhere', options: {} }], { cwd })).rejects.toThrow(/fuera/);
+    await expect(loadModules([{ path: './nothing', options: {} }], { cwd })).rejects.toThrow(/No existe el módulo/);
+    await expect(loadModules([{ path: 'no-such-package', options: {} }], { cwd })).rejects.toThrow(/No encuentro el paquete/);
+  });
+
+  it('rejects invalid definitions with the reason', async () => {
+    expect(await bad(define('surprise: 1'))).toMatch(/surprise/);
+    expect(await bad(define('styles: "a{background:url(x.png)}"'))).toMatch(/url\(\)/);
+    expect(await bad(define('slides: [{ id: "commits", act: 1, colors: ["ink","white","mint","blue"], html: () => "" }], texts: { en: { "slide.commits": "x" } }'))).toMatch(/ya existe/);
+    expect(await bad('export const nothing = 1;')).toMatch(/no registraron nada/);
+  });
+
+  it('rejects storage, network and dynamic code', async () => {
+    expect(await bad(define('name: typeof localStorage === "undefined" ? "a" : localStorage.getItem("k")!'))).toMatch(/localStorage/);
+    expect(await bad(`fetch('https://x.test');\n${define('name: "a"')}`)).toMatch(/fetch/);
+  });
+
+  it('runs the provider with no access to the process', async () => {
+    const cwd = tmp(); mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), define('data: { provide: () => ({ data: { a: { env: typeof (globalThis as any).process, req: typeof (globalThis as any).require } } }) }'));
+    const c = await loadModules([{ path: './m', options: {} }], { cwd });
+    expect(c!.provide(0, {})).toEqual({ data: { a: { env: 'undefined', req: 'undefined' } } });
+  });
+});

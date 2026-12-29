@@ -11,7 +11,7 @@ const SEED = JSON.stringify([
   { k: 'upsert', file: 'config', key: 'people', id: 'zoe', value: { id: 'zoe', name: 'Zoe Tester', accounts: [{ platform: 'github', login: 'zoe-test' }] } },
   { k: 'upsert', file: 'rules', key: 'badges', id: 'night-shift', value: { id: 'night-shift', icon: 'moon', rarity: 'auto', name: { en: 'Night shift', es: 'Turno de noche' }, when: { metric: 'nightPct', gte: 40 } }, replace: true },
 ]);
-const config = ['title: Acme Wrapped', 'edition: community', 'languages: [es, en]', 'timezone: Europe/Madrid', 'period:', '  mode: calendar-year', 'publish_on: "12-01"', 'visibility: public', 'people_mode: all-contributors', 'history: all', 'sources:', '  - type: github', '    org: acme', '    token_env: GITHUB_TOKEN', '    repos: { include: ["*"], exclude: [legacy_*], archived: false, forks: false }', 'people: []', 'exclude: [bot-1]', 'admins:', '  - ana', 'auth:', '  providers:', '    - { type: github, client_id: Iv1.test, proxy: "https://auth.example.org" }', '    - { type: gitlab, host: gitlab.example.com, client_id: gl-test, label: Acme GitLab }', ''].join('\n');
+const config = ['title: Acme Wrapped', 'languages: [es, en]', 'timezone: Europe/Madrid', 'period:', '  mode: calendar-year', 'publish_on: "12-01"', 'visibility: public', 'people_mode: all-contributors', 'history: all', 'sources:', '  - type: github', '    org: acme', '    token_env: GITHUB_TOKEN', '    repos: { include: ["*"], exclude: [legacy_*], archived: false, forks: false }', 'people: []', 'exclude: [bot-1]', 'admins:', '  - ana', 'auth:', '  providers:', '    - { type: github, client_id: Iv1.test, proxy: "https://auth.example.org" }', '    - { type: gitlab, host: gitlab.example.com, client_id: gl-test, label: Acme GitLab }', ''].join('\n');
 const workflow = 'name: wrapped\non:\n  schedule: [{ cron: "0 5 * * 1" }]\n  workflow_dispatch:\n';
 const b64 = (s) => Buffer.from(s).toString('base64');
 const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
@@ -46,7 +46,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
         await page.locator('.modal input').first().fill('Zoe Tester'); await page.locator('.modal .btn-primary').last().click();
         await page.locator('.modal input[type=text]').last().fill('zoe-test'); await page.locator('.modal .btn-outline', { hasText: /^(Add|Añadir)$/ }).first().click(); await page.waitForTimeout(700); await shot('admin-add-person');
         await go('#/admin/data'); await shot('admin-data');
-        await go('#/admin/edition'); await page.waitForSelector('.screen-list'); await shot('admin-edition');
+        await go('#/admin/settings'); await page.waitForSelector('.screen-list'); await shot('admin-settings');
         await go('#/admin/studio'); await shot('admin-studio');
         await go('#/admin/studio/new');
         const names = page.locator('.modal .float-field input[type=text]'); await names.nth(0).fill('Guerrero del fin de semana'); await names.nth(1).fill('Weekend warrior');

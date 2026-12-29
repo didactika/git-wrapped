@@ -8,4 +8,5 @@ export * from './security';
 export * from './i18n';
 export * from './config';
 export * from './synthetic';
+export * from './ext';
 export * from './reminders';

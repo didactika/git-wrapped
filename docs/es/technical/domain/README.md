@@ -19,7 +19,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | --- | --- | --- | --- |
 | 1 | Núcleo: el proyecto no puede existir sin ellas | Person, Wrapped | git-wrapped existe para dar a cada persona el resumen del año de su propio trabajo. |
 | 2 | Estructurales: dependen directamente del núcleo | Account, Period, ActivityEvent, Archetype, Badge | Un Wrapped se compone de la actividad de las cuentas de una persona durante un periodo, y muestra un arquetipo e insignias. |
-| 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
+| 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ModuleData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
 | 4 | Soporte: catálogos, auditoría, configuración | Configuration, SignInProvider, Session, Reminder | Configuran una instancia y su acceso sin cambiar lo que es un Wrapped. |
 
 ## Diagramas
@@ -38,13 +38,13 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | Period | 2 | El intervalo que cubre un Wrapped: año natural, últimos 12 meses, semestre, trimestre, tres años o personalizado. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: solo sirven para comparar. |
 | ActivityEvent | 2 | Un commit, pull request, revisión, incidencia o pipeline de una cuenta. | `repo`, `date`, `additions`, `deletions`, `state` | Los mensajes, los hashes y los detalles de cada evento no forman parte de ningún archivo publicado. |
 | Archetype | 2 | El perfil que mejor encaja con una persona, con un modificador opcional. | `id`, `score`, `modifier` |  |
-| Badge | 2 | Un reconocimiento que se obtiene al cumplir una regla, con una rareza. | `id`, `rarity`, `secret`, `team` |  |
+| Badge | 2 | Un reconocimiento que se obtiene al cumplir una regla, con una rareza. | `id`, `rarity`, `secret` |  |
 | Statistics | 3 | Las cifras calculadas para una persona y un periodo: volumen, ritmo, código, colaboración, entrega y curiosidades. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Solo se enumeran las claves que lee una pantalla o una regla. |
 | RulePack | 3 | Los arquetipos, modificadores e insignias vigentes: los incluidos más el archivo de reglas de la instancia. | `archetypes`, `modifiers`, `badges` |  |
-| ImpactData | 3 | Cifras que no proceden de git (audiencia, alcance, plugin más usado) aportadas por un proveedor, para la edición Team. | `accounts`, `sites`, `topPlugin` |  |
+| ModuleData | 3 | Datos por persona que no proceden de git, que un módulo del repositorio lee de sus propios archivos. | `id`, `inputs` |  |
 | Source | 3 | De dónde se lee la actividad: una organización de GitHub, grupos de GitLab o un repositorio local. | `type`, `org`, `host`, `groups`, `path` | Los nombres de token son configuración, no parte del modelo. |
 | PersonalKey | 3 | La clave que abre el archivo cifrado de una persona y el nombre de ese archivo. | `file`, `key`, `admin` |  |
-| Configuration | 4 | El `config/wrapped.yml` de una instancia, validado al leerlo. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Cada opción se enumera en la referencia de configuración. |
+| Configuration | 4 | El `config/wrapped.yml` de una instancia, validado al leerlo. | `title`, `modules`, `period`, `visibility`, `encrypt`, `admins` | Cada opción se enumera en la referencia de configuración. |
 | SignInProvider | 4 | Una forma de iniciar sesión: GitHub o una instancia de GitLab, con su identificador de cliente público. | `type`, `host`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | El inicio de sesión de una persona visitante en una pestaña del navegador, con sus roles. | `provider`, `login`, `expiresAt`, `access` | El token no forma parte de ningún dato publicado. |
 | Reminder | 4 | Un aviso antes del día en que se genera el Wrapped. | `publish_on`, offsets |  |

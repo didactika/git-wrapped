@@ -23,6 +23,7 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | collectDataset | pipeline | `packages/cli/src/pipeline.ts:22` |
 | collectGitHubOrg, collectGitLabGroups, collectLocalGit | collector | `packages/collect/src/github.ts:126` |
 | assemblePeople | collector | `packages/collect/src/merge.ts:26` |
+| loadModules, runProviders, writeModuleAssets | pipeline | `packages/cli/src/modules.ts:174` |
 | writeSite | pipeline | `packages/cli/src/pipeline.ts:156` |
 | buildBundle | core | `packages/core/src/bundle.ts:74` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:163` |
@@ -37,14 +38,14 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
-| git-wrapped build | `--config`, `--out`, `--cache`, `--from-cache`, `--keys-out`, `--web`, `--csp-connect`, `--csp-style-inline` | The site folder; exit 0 | Message and non-zero exit |
-| Action `didactika/git-wrapped` | `config`, `out`, `keys-out`, `from-cache`, `app-client-id`, `app-private-key`, `app-owner`, `node-version` | The folder `out` | Step fails |
+| git-wrapped build | `--config`, `--out`, `--cache`, `--from-cache`, `--keys-out`, `--web`, `--csp-connect`, `--csp-style-inline`, `--modules` | The site folder; exit 0 | Message and non-zero exit |
+| Action `didactika/git-wrapped` | `config`, `out`, `keys-out`, `from-cache`, `app-client-id`, `app-private-key`, `app-owner`, `node-version`, `modules` | The folder `out` | Step fails |
 
 ## Data touched
 
 | Data | Operation |
 | --- | --- |
 | Sources (GitHub, GitLab, git) | Read |
-| `config/wrapped.yml`, rules file, impact file | Read |
-| Output folder: `data/*`, web application, `_headers` | Create |
+| `config/wrapped.yml`, rules file, modules and their input files | Read |
+| Output folder: `data/*`, web application, `modules.js`, `modules.css`, `_headers` | Create |
 | Cache of the collected data (outside the site) | Create or read |

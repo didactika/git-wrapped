@@ -20,4 +20,4 @@ Give every person who contributes to a git repository a year in review of their 
 
 ## Scope
 
-In scope: the build, the site, the sign-in service, the deployment files and the command line. Out of scope: producing the impact data of the Team edition, which a provider writes, and the hosting of the site.
+In scope: the build, the site, the sign-in service, the deployment files and the command line. Out of scope: producing the input files of the modules, and the hosting of the site.

@@ -20,7 +20,7 @@ export function pageOf(path: string): AdminPage {
   if (/^(auth|admins)$/.test(k)) return 'signin';
   if (/^(people|exclude)$/.test(k)) return 'people';
   if (/^(rules|badges|archetypes|modifiers)$/.test(k)) return 'studio';
-  return 'edition';
+  return 'settings';
 }
 
 export function describeOp(t: TFn, o: Op): { icon: IconName; text: string; page: AdminPage } {

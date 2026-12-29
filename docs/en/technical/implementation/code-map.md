@@ -31,7 +31,7 @@ sourceOfTruth: code
 | Archetype | entity | `packages/core/src/rules.ts:60` |
 | Badge | entity | `packages/core/src/rules.ts:59` |
 | RulePack | entity | `packages/core/src/rules.ts:62` |
-| ImpactData | entity | `packages/core/src/types.ts:76` |
+| ModuleData | entity | `packages/module-api/src/types.ts:99` |
 | Source | entity | `packages/core/src/config.ts:21` |
 | PersonalKey | entity | `packages/cli/src/auth.ts:12` |
 | Configuration | entity | `packages/core/src/config.ts:109` |

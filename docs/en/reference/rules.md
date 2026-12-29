@@ -48,11 +48,12 @@ when:
 | `when` | The condition. |
 | `name`, `description` | Text, or a map by language (`{ en: …, es: … }`). If the language is missing, English is used, then the identifier. |
 | `secret` | `true` hides the badge until it is earned. |
-| `team` | `true` makes it a badge of the Team edition. |
 
 ## Metrics
 
-`commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `reach`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.
+`commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.
+
+[Modules](page:guides/developers/modules) can add metrics of their own.
 
 ## Archetype score
 
@@ -81,8 +82,6 @@ Archetype emblems: `scalpel`, `compass`, `cathedral`, `garden`, `lighthouse`, `r
 | Fire streak | 30 days in a row with activity. | Epic |  |
 | A thousand and one nights | 1,001 commits in the period. | Epic |  |
 | All twelve months | At least 20 commits in each month. | Epic |  |
-| Cosmopolitan | Your code reached 10,000 accounts. | Epic | Team edition |
-| Great hall | Your code reached 100,000 accounts. | Legendary | Team edition |
 | New Year's Eve | A commit between 20:00 on 31 December and 06:00 on 1 January. | Epic | Secret until earned |
 | Santa of code | A commit on 25 December. | Rare | Secret until earned |
 | Echo | Two commits in the same second. | Epic | Secret until earned |

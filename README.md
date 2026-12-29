@@ -4,7 +4,7 @@ A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub
 
 - A sign-in screen, then a role-based home: each person sees an animated 9:16 story of their year (commits, rhythm, languages, collaboration, archetype, badges, shareable images) with details inside the story, a journey through all their years and a statistics explorer.
 - An administration area: overview of everyone who contributed, data selection, a badge and archetype studio, sign-in providers and a sync button, with the configuration they produce ready to copy or to send as a pull request.
-- A demo with fictional data and two roles, Spanish and English (more languages are one file away), community and team editions.
+- A demo with fictional data and two roles, Spanish and English (more languages are one file away). Modules add data, screens and rules of your own.
 - Your own archetypes and badges as YAML rules.
 - Public build, personal data computed in the browser with a read-only token, or encrypted personal links with a sign-in service that delivers the keys.
 - Installable as an app on phones and computers, with the static shell available offline and nothing personal ever stored by the service worker.

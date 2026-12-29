@@ -24,7 +24,7 @@ const ok = (what) => console.log(`  ✓ ${what}`);
 /** What GitHub would answer, so that the flows run with no network. */
 function mockGithub(page, state = {}) {
   const config = [
-    'title: Acme Wrapped', 'edition: community', 'languages: [es, en]', 'timezone: Europe/Madrid', 'period:', '  mode: calendar-year', 'publish_on: "12-01"', 'visibility: public',
+    'title: Acme Wrapped', 'languages: [es, en]', 'timezone: Europe/Madrid', 'period:', '  mode: calendar-year', 'publish_on: "12-01"', 'visibility: public',
     'people_mode: all-contributors', 'history: all', 'sources:', '  - type: github', '    org: acme', '    token_env: GITHUB_TOKEN', '    repos: { include: ["*"], exclude: [legacy_*], archived: false, forks: false }',
     'people: []', 'exclude: [bot-1]', 'admins:', '  - ana # the owner', 'auth:', '  providers:', '    - { type: github, client_id: Iv1.test, proxy: "https://auth.example.org" }', '    - { type: gitlab, host: gitlab.example.com, client_id: gl-test, label: Acme GitLab, visible: false }', '',
   ].join('\n');
@@ -159,7 +159,7 @@ async function walk(browser, mode, base, w, scheme, locale) {
   await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal'); await shot(page, `${tag}-09-source-modal`); await audit(page, `${tag} source-modal`, w); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'See the list' }).first().click().catch(() => {}); await page.waitForTimeout(150); await shot(page, `${tag}-10-repos-modal`); await audit(page, `${tag} repos-modal`, w); await page.keyboard.press('Escape');
   }
-  await open('#/admin/edition', '11-edition');
+  await open('#/admin/settings', '11-settings');
   await open('#/admin/studio', '12-studio');
   await open('#/admin/studio/new', '13-badge-editor', async () => { await page.waitForSelector('.modal'); await page.waitForTimeout(500); });
   await page.keyboard.press('Escape');
@@ -292,9 +292,8 @@ async function flows(browser, w = 1440) {
     await page.getByLabel('Exclude (patterns)').fill('legacy_*, *-fork,'); await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
     await page.getByRole('radio', { name: /Everything the token can read/ }).check({ force: true });
     ok('datos');
-    // edition
-    await click(page, 'link', 'Edition and screens'); await page.waitForSelector('.screens, .skeleton');
-    await page.getByRole('radio', { name: /Team/ }).check({ force: true }); await page.getByLabel('Impact file').fill('config/impact.json'); await page.waitForTimeout(150);
+    // settings and screens
+    await click(page, 'link', 'Settings and screens'); await page.waitForSelector('.screens, .skeleton');
     await page.getByLabel('Site name').fill('Acme Wrapped 2026');
     // studio
     await click(page, 'link', 'Badges and archetypes'); await page.waitForSelector('.gallery');

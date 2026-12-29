@@ -13,10 +13,10 @@ describe('rutas relativas al alcance', () => {
     expect(relativePath('https://evil.example.com/assets/a.js', SCOPE)).toBeNull();
     expect(relativePath('http://wrapped.example.org/assets/a.js', SCOPE)).toBeNull();
     expect(relativePath('https://wrapped.example.org:8443/a.js', SCOPE)).toBeNull();
-    expect(relativePath('https://wrapped.example.org/team/a.js', 'https://wrapped.example.org/other/')).toBeNull();
+    expect(relativePath('https://wrapped.example.org/sub/a.js', 'https://wrapped.example.org/other/')).toBeNull();
     expect(relativePath('not a url', SCOPE)).toBeNull();
-    expect(relativePath('https://wrapped.example.org/team/data/config.json', 'https://wrapped.example.org/team/')).toBe('data/config.json');
-    expect(relativePath('https://wrapped.example.org/teamx/a.js', 'https://wrapped.example.org/team/')).toBeNull();
+    expect(relativePath('https://wrapped.example.org/sub/data/config.json', 'https://wrapped.example.org/sub/')).toBe('data/config.json');
+    expect(relativePath('https://wrapped.example.org/subx/a.js', 'https://wrapped.example.org/sub/')).toBeNull();
   });
 });
 
@@ -65,13 +65,13 @@ describe('estrategia por petición', () => {
     expect(s('https://wrapped.example.org/otra-cosa.png')).toBe('bypass');
     expect(s('https://wrapped.example.org/sw.js')).toBe('bypass');
   });
-  it('funciona bajo una ruta (la demostración Team vive en /team/)', () => {
-    const scope = 'https://wrapped.example.org/team/';
-    expect(s('https://wrapped.example.org/team/assets/index-AbC123.js', {}, scope)).toBe('shell');
-    expect(s('https://wrapped.example.org/team/data/config.json', {}, scope)).toBe('config');
-    expect(s('https://wrapped.example.org/team/data/people/demo.json', {}, scope)).toBe('bypass');
+  it('funciona bajo una ruta (un sitio en /sub/)', () => {
+    const scope = 'https://wrapped.example.org/sub/';
+    expect(s('https://wrapped.example.org/sub/assets/index-AbC123.js', {}, scope)).toBe('shell');
+    expect(s('https://wrapped.example.org/sub/data/config.json', {}, scope)).toBe('config');
+    expect(s('https://wrapped.example.org/sub/data/people/demo.json', {}, scope)).toBe('bypass');
     expect(s('https://wrapped.example.org/assets/index-AbC123.js', {}, scope)).toBe('bypass');
-    expect(s('https://wrapped.example.org/team/', { mode: 'navigate' }, scope)).toBe('navigate');
+    expect(s('https://wrapped.example.org/sub/', { mode: 'navigate' }, scope)).toBe('navigate');
   });
 });
 
@@ -92,18 +92,18 @@ describe('respuestas que se pueden guardar', () => {
 
 describe('versiones de la caché', () => {
   it('cada versión tiene su caché y las de otras versiones se limpian, sin tocar las de otro sitio del mismo origen', () => {
-    const root = 'https://wrapped.example.org/'; const team = 'https://wrapped.example.org/team/';
-    const a = cacheName('abc', root); const t = cacheName('abc', team);
+    const root = 'https://wrapped.example.org/'; const sub = 'https://wrapped.example.org/sub/';
+    const a = cacheName('abc', root); const t = cacheName('abc', sub);
     expect(a).toMatch(/^gw-[0-9a-z]+-abc$/);
     expect(a).not.toBe(t);
     expect(cacheName('abc', root)).toBe(a);
     expect(isStaleCache(cacheName('old', root), 'abc', root)).toBe(true);
     expect(isStaleCache(a, 'abc', root)).toBe(false);
-    expect(isStaleCache(cacheName('old', team), 'abc', root)).toBe(false);
-    expect(isStaleCache(cacheName('abc', team), 'abc', root)).toBe(false);
+    expect(isStaleCache(cacheName('old', sub), 'abc', root)).toBe(false);
+    expect(isStaleCache(cacheName('abc', sub), 'abc', root)).toBe(false);
     expect(isStaleCache('otra-aplicacion', 'abc', root)).toBe(false);
     expect(scopeId(root)).toBe(scopeId('https://otro.example.org/'));
-    expect(scopeId(team)).not.toBe(scopeId(root));
+    expect(scopeId(sub)).not.toBe(scopeId(root));
   });
   it('la descripción de la versión se lee con cuidado: lo privado, lo absoluto y lo que sale del sitio se descartan', () => {
     const b = sanitizeBuild({ version: 'a1b2c3', files: ['index.html', 'data/people/x.json', 'a.enc', '/etc/passwd', '../x.js', 'assets/a.js', 7] });
@@ -126,8 +126,8 @@ describe('adónde llega lo que se pide', () => {
     expect(landedWhereAsked(a, '')).toBe(true);
     expect(landedWhereAsked(a, 'https://sso.example.org/login?next=x')).toBe(false);
     expect(landedWhereAsked(a, 'https://wrapped.example.org/login')).toBe(false);
-    expect(landedWhereAsked('https://wrapped.example.org/team/index.html', 'https://wrapped.example.org/team/')).toBe(true);
-    expect(landedWhereAsked('https://wrapped.example.org/team/index.html', 'https://wrapped.example.org/login')).toBe(false);
+    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/sub/')).toBe(true);
+    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/login')).toBe(false);
     expect(landedWhereAsked('nope', 'also nope')).toBe(false);
   });
 });

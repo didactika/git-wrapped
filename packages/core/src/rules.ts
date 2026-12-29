@@ -1,3 +1,4 @@
+import { getPath } from './ext';
 import type { Stats } from './stats';
 
 /**
@@ -5,17 +6,20 @@ import type { Stats } from './stats';
  * Las reglas son datos (YAML o JSON), no código: administración puede crear las suyas.
  */
 
-export type MetricId =
+export type BuiltinMetricId =
   | 'commits' | 'streak' | 'nightPct' | 'dawnPct' | 'weekendPct' | 'prs' | 'reviews' | 'greenPct' | 'langs'
   | 'repos' | 'activeDays' | 'avgLines' | 'deleteRatio' | 'fixPct' | 'reviewRatio' | 'burst' | 'network'
   | 'firstReviewHours' | 'pipelinesFixed' | 'issuesClosed' | 'additions' | 'deletions' | 'biggest'
-  | 'maxRepoCommits' | 'monthsWith20' | 'reach' | 'conventionalPct' | 'wip' | 'maxMsgLen' | 'pipelines';
+  | 'maxRepoCommits' | 'monthsWith20' | 'conventionalPct' | 'wip' | 'maxMsgLen' | 'pipelines';
+
+/** Identificador de una métrica: las de serie (`BuiltinMetricId`) o las que declara un módulo. */
+export type MetricId = string;
 
 export interface MetricDef { id: MetricId; label: string; min: number; max: number; get: (s: Stats) => number | null }
 
 const c = (n: number | null | undefined) => (n === null || n === undefined ? null : n);
 
-export const METRICS: Record<MetricId, MetricDef> = {
+export const METRICS: Record<BuiltinMetricId, MetricDef> = {
   commits: { id: 'commits', label: 'Commits', min: 0, max: 2000, get: (s) => s['volume.commits'] },
   streak: { id: 'streak', label: 'Racha más larga (días)', min: 0, max: 45, get: (s) => s['streak.longest'] },
   nightPct: { id: 'nightPct', label: 'Commits entre 21:00 y 05:00 (%)', min: 0, max: 60, get: (s) => s['rhythm.nightPct'] },
@@ -41,12 +45,36 @@ export const METRICS: Record<MetricId, MetricDef> = {
   biggest: { id: 'biggest', label: 'Líneas del commit más grande', min: 0, max: 3000, get: (s) => (s['code.biggest'] ? s['code.biggest'].additions + s['code.biggest'].deletions : null) },
   maxRepoCommits: { id: 'maxRepoCommits', label: 'Commits en un solo repositorio', min: 0, max: 600, get: (s) => s.trivia.maxRepoCommits },
   monthsWith20: { id: 'monthsWith20', label: 'Meses con 20 commits o más', min: 0, max: 12, get: (s) => s.trivia.monthsWith20 },
-  reach: { id: 'reach', label: 'Cuentas alcanzadas (impacto)', min: 0, max: 100000, get: (s) => (s.impact ? s.impact.accounts : null) },
   conventionalPct: { id: 'conventionalPct', label: 'Commits con formato convencional (%)', min: 0, max: 100, get: (s) => s['text.conventionalPct'] },
   wip: { id: 'wip', label: 'Commits «wip»', min: 0, max: 30, get: (s) => s['text.wip'] },
   maxMsgLen: { id: 'maxMsgLen', label: 'Mensaje de commit más largo (caracteres)', min: 0, max: 800, get: (s) => s['text.maxLen'] },
   pipelines: { id: 'pipelines', label: 'Pipelines lanzados', min: 0, max: 200, get: (s) => c(s['delivery.pipelines']) },
 };
+
+const EXT_METRICS = new Map<string, MetricDef>();
+
+/** Métrica de serie o declarada por un módulo; nunca una propiedad heredada del objeto. */
+export function getMetric(id: string): MetricDef | undefined {
+  return Object.hasOwn(METRICS, id) ? METRICS[id as BuiltinMetricId] : EXT_METRICS.get(id);
+}
+
+/** Todas las métricas conocidas: primero las de serie y después las de los módulos. */
+export function allMetrics(): MetricDef[] { return [...Object.values(METRICS), ...EXT_METRICS.values()]; }
+
+/**
+ * Declara una métrica que lee un número de los datos de un módulo (`stats.ext[module]`, ruta con puntos).
+ * No puede repetir el nombre de una métrica de serie ni de otro módulo.
+ */
+export function registerExtMetric(def: { id: string; module: string; path: string; label: string; min: number; max: number }): void {
+  if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(def.id)) throw new Error(`Identificador de métrica no válido: «${def.id}».`);
+  if (getMetric(def.id)) throw new Error(`La métrica «${def.id}» ya existe.`);
+  if (!(def.max > def.min)) throw new Error(`La métrica «${def.id}» necesita un máximo mayor que el mínimo.`);
+  const { module, path } = def;
+  EXT_METRICS.set(def.id, { id: def.id, label: def.label, min: def.min, max: def.max, get: (s) => { const v = getPath(s.ext?.[module], path); return typeof v === 'number' && Number.isFinite(v) ? v : null; } });
+}
+
+/** Quita las métricas de los módulos (para las pruebas y para volver a cargar). */
+export function clearExtMetrics(): void { EXT_METRICS.clear(); }
 
 export type Cond =
   | { metric: MetricId; gte?: number; gt?: number; lte?: number; lt?: number; eq?: number }
@@ -56,7 +84,7 @@ export type Cond =
 
 export type Rarity = 0 | 1 | 2 | 3;
 export type Label = string | Record<string, string>;
-export interface BadgeRule { id: string; icon: string; when: Cond; rarity: Rarity | 'auto'; secret?: boolean; team?: boolean; name?: Label; description?: Label }
+export interface BadgeRule { id: string; icon: string; when: Cond; rarity: Rarity | 'auto'; secret?: boolean; name?: Label; description?: Label }
 export interface ArchetypeRule { id: string; emblem: string; color: string; score: { metric: MetricId; weight: number; invert?: boolean }[]; rarity: Rarity; name?: Label; description?: Label }
 export interface ModifierRule { id: string; when: Cond; name?: Label }
 export interface RulePack { archetypes: ArchetypeRule[]; modifiers: ModifierRule[]; badges: BadgeRule[] }
@@ -74,7 +102,7 @@ export function evalCond(cond: Cond, s: Stats): boolean | null {
     return unknown ? null : false;
   }
   if ('trivia' in cond) return !!s.trivia[cond.trivia];
-  const v = METRICS[cond.metric]?.get(s);
+  const v = getMetric(cond.metric)?.get(s);
   if (v === null || v === undefined) return null;
   if (cond.gte !== undefined && !(v >= cond.gte)) return false;
   if (cond.gt !== undefined && !(v > cond.gt)) return false;
@@ -90,9 +118,9 @@ const norm = (v: number, m: MetricDef) => Math.max(0, Math.min(1, (v - m.min) / 
 export function archetypeScore(rule: ArchetypeRule, s: Stats): number | null {
   let total = 0; let weights = 0; let known = 0;
   for (const part of rule.score) {
-    const m = METRICS[part.metric];
+    const m = getMetric(part.metric);
     const v = m?.get(s);
-    if (v === null || v === undefined) continue;
+    if (v === null || v === undefined || !m) continue;
     known++;
     const n = norm(v, m);
     total += part.weight * (part.invert ? 1 - n : n);
@@ -129,7 +157,7 @@ export function condProgress(c: Cond, s: Stats): CondRatio {
   if ('all' in c) { const rs = c.all.map((k) => condProgress(k, s)); return { ratio: Math.min(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.every((r) => r.known) }; }
   if ('any' in c) { const rs = c.any.map((k) => condProgress(k, s)); return { ratio: Math.max(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: rs.some((r) => r.known) }; }
   if ('trivia' in c) return { ratio: s.trivia[c.trivia] ? 1 : 0, parts: [], known: false };
-  const v = METRICS[c.metric]?.get(s);
+  const v = getMetric(c.metric)?.get(s);
   if (v === null || v === undefined) return { ratio: 0, parts: [], known: false };
   const op = (['gte', 'gt', 'lte', 'lt', 'eq'] as const).find((k) => c[k] !== undefined) ?? 'gte';
   const target = c[op] as number; const met = evalCond(c, s) === true;
@@ -137,7 +165,7 @@ export function condProgress(c: Cond, s: Stats): CondRatio {
   return { ratio: met ? 1 : Math.min(0.99, ratio), parts: [{ id: c.metric, value: v, target, op, met }], known: true };
 }
 
-export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean } = {}): ProfileResult {
+export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
   const scored = pack.archetypes
     .map((a) => ({ a, v: archetypeScore(a, s) }))
     .filter((x): x is { a: ArchetypeRule; v: number } => x.v !== null && s['volume.commits'] > 0)
@@ -151,7 +179,6 @@ export function evaluateProfile(s: Stats, pack: RulePack, opts: { team?: boolean
   const badges: ProfileResult['badges'] = [];
   const close: { id: string; ratio: number }[] = [];
   for (const b of pack.badges) {
-    if (b.team && !opts.team) continue;
     const r = evalCond(b.when, s);
     if (r === true) { badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity }); note(b); }
     else if (r === false && !b.secret) {
@@ -213,8 +240,6 @@ export const DEFAULT_PACK: RulePack = {
     { id: 'fire-streak', icon: 'flame', rarity: 2, when: { metric: 'streak', gte: 30 } },
     { id: 'thousand-nights', icon: 'star', rarity: 2, when: { metric: 'commits', gte: 1001 } },
     { id: 'twelve-months', icon: 'cal', rarity: 2, when: { metric: 'monthsWith20', gte: 12 } },
-    { id: 'cosmopolitan', icon: 'globe', rarity: 2, team: true, when: { metric: 'reach', gte: 10000 } },
-    { id: 'great-hall', icon: 'crown', rarity: 3, team: true, when: { metric: 'reach', gte: 100000 } },
     { id: 'new-years-eve', icon: 'spark', rarity: 2, secret: true, when: { trivia: 'newYearsEve' } },
     { id: 'santa', icon: 'gift', rarity: 1, secret: true, when: { trivia: 'christmas' } },
     { id: 'echo', icon: 'drops', rarity: 2, secret: true, when: { trivia: 'sameSecond' } },

@@ -72,29 +72,14 @@ export interface PipelineEvent {
   fixed?: boolean;
 }
 
-/** Datos de impacto aportados por un proveedor opcional (por ejemplo Moodle). */
-export interface ImpactData {
-  accounts: number;
-  teachers?: number;
-  students?: number;
-  sites?: number;
-  countries?: number;
-  courses?: number;
-  actions?: number;
-  topPlugin?: { name: string; accounts: number; monthly: number[] };
-  hoursCovered?: number;
-  firstUse?: string;
-  lastUse?: string;
-  peakHour?: string;
-}
-
 export interface PersonEvents {
   commits: CommitEvent[];
   pulls: PullEvent[];
   reviews: ReviewEvent[];
   issues: IssueEvent[];
   pipelines: PipelineEvent[];
-  impact?: ImpactData | null;
+  /** Datos adicionales aportados por los módulos, por identificador de módulo. Son JSON plano. */
+  ext?: Record<string, unknown>;
   /** Indica que las líneas por lenguaje son una estimación. */
   langsEstimated?: boolean;
 }
@@ -105,7 +90,7 @@ export const emptyEvents = (): PersonEvents => ({
   reviews: [],
   issues: [],
   pipelines: [],
-  impact: null,
+  ext: {},
 });
 
 export type PeriodMode =

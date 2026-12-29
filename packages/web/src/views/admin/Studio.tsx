@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import { DEFAULT_PACK, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
-import { BADGE_ICONS, BUILTIN_ARCHETYPES, BUILTIN_BADGES, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, METRIC_IDS, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, ruleDropOps, ruleOps, toRule, validateRule, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
+import { DEFAULT_PACK, getMetric, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
+import { BADGE_ICONS, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, builtinArchetypes, builtinBadges, metricIds, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, ruleDropOps, ruleOps, toRule, validateRule, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { IC } from '../../story/util';
@@ -32,16 +32,16 @@ export function Studio({ sub }: { sub: string | null }) {
   const customBadges = useMemo(() => new Map(a.rulesFile.badges.map((r) => [String(r.id), r])), [a.rulesFile]);
   const customArch = useMemo(() => new Map(a.rulesFile.archetypes.map((r) => [String(r.id), r])), [a.rulesFile]);
   const badgeEntries: Entry[] = useMemo(() => {
-    const built = new Set(BUILTIN_BADGES.map((b) => b.id));
+    const built = new Set(builtinBadges().map((b) => b.id));
     return [
-      ...BUILTIN_BADGES.map((b): Entry => { const c = customBadges.get(b.id); return { draft: c ? badgeFromRule(c) : b, origin: c ? 'override' : 'builtin', pending: touched.has(`badges:${b.id}`) }; }),
+      ...builtinBadges().map((b): Entry => { const c = customBadges.get(b.id); return { draft: c ? badgeFromRule(c) : b, origin: c ? 'override' : 'builtin', pending: touched.has(`badges:${b.id}`) }; }),
       ...[...customBadges.values()].filter((r) => !built.has(String(r.id))).map((r): Entry => ({ draft: badgeFromRule(r), origin: 'custom', pending: touched.has(`badges:${r.id}`) })),
     ];
   }, [customBadges, touched]);
   const archEntries: Entry[] = useMemo(() => {
-    const built = new Set(BUILTIN_ARCHETYPES.map((b) => b.id));
+    const built = new Set(builtinArchetypes().map((b) => b.id));
     return [
-      ...BUILTIN_ARCHETYPES.map((b): Entry => { const c = customArch.get(b.id); return { draft: c ? archetypeFromRule(c) : b, origin: c ? 'override' : 'builtin', pending: touched.has(`archetypes:${b.id}`) }; }),
+      ...builtinArchetypes().map((b): Entry => { const c = customArch.get(b.id); return { draft: c ? archetypeFromRule(c) : b, origin: c ? 'override' : 'builtin', pending: touched.has(`archetypes:${b.id}`) }; }),
       ...[...customArch.values()].filter((r) => !built.has(String(r.id))).map((r): Entry => ({ draft: archetypeFromRule(r), origin: 'custom', pending: touched.has(`archetypes:${r.id}`) })),
     ];
   }, [customArch, touched]);
@@ -98,12 +98,12 @@ export function Studio({ sub }: { sub: string | null }) {
                 <li key={`${d.kind}:${d.id}`} class={cx('rule', e.pending && 'is-pending')}>
                   <a class="rule-main" href={hrefs.admin('studio', `${d.kind}:${d.id}`)} aria-label={t('adm.studio.editRule', { name: nameOf(d, e.origin === 'builtin') })}>
                     <span class={`hex rarity-${rar}`} aria-hidden="true">{d.kind === 'badge' ? <BadgeIcon shapes={shapesOf(d.icon)} /> : <span class="emblem-dot" style={{ background: colorVar(d.color) }} />}</span>
-                    <span class="rule-text"><b>{nameOf(d, e.origin === 'builtin')}</b><small class="muted">{d.kind === 'badge' ? describe(t, d.when) : d.score.map((s) => t(`adm.metric.${s.metric}`)).join(' · ')}</small></span>
+                    <span class="rule-text"><b>{nameOf(d, e.origin === 'builtin')}</b><small class="muted">{d.kind === 'badge' ? describe(t, d.when) : d.score.map((s) => metricName(t, s.metric)).join(' · ')}</small></span>
                   </a>
                   <div class="rule-foot">
                     <span class="cell-badges">
                       <Badge tone={e.origin === 'custom' ? 'primary' : e.origin === 'override' ? 'warning' : 'secondary'}>{t(`adm.studio.o.${e.origin}`)}</Badge>
-                      {d.kind === 'badge' && d.secret && <Badge>{t('adm.studio.secret')}</Badge>}{d.kind === 'badge' && d.team && <Badge tone="info">Team</Badge>}
+                      {d.kind === 'badge' && d.secret && <Badge>{t('adm.studio.secret')}</Badge>}
                       {e.pending && <Badge tone="warning">{t('adm.people.changed')}</Badge>}
                     </span>
                     <span class="muted small rule-count" title={t('adm.studio.winsTitle')}>{n === null ? '' : t('adm.studio.wins', { n: nf.format(n), total: nf.format(people?.length ?? 0) })}</span>
@@ -124,9 +124,12 @@ export function Studio({ sub }: { sub: string | null }) {
   );
 }
 
+/** Name of a metric: its text if there is one, otherwise the label it was declared with. */
+const metricName = (t: (k: string) => string, id: string): string => { const k = `adm.metric.${id}`; const v = t(k); return v === k ? getMetric(id)?.label ?? id : v; };
+
 function describe(t: (k: string, v?: Record<string, string | number>) => string, c: CondDraft): string {
   if (c.raw) return t('adm.cond.complex');
-  const part = (l: Leaf) => (l.type === 'trivia' ? t(`adm.trivia.${l.trivia}`) : `${t(`adm.metric.${l.metric}`)} ${CMP_SIGN[l.op]} ${l.value}`);
+  const part = (l: Leaf) => (l.type === 'trivia' ? t(`adm.trivia.${l.trivia}`) : `${metricName(t, l.metric)} ${CMP_SIGN[l.op]} ${l.value}`);
   return c.items.map(part).join(c.mode === 'all' ? ' + ' : ` ${t('adm.cond.or')} `);
 }
 
@@ -143,7 +146,7 @@ function RuleEditor({ initial, isNew, people, taken, langs, onClose, onSave, oth
   const badge = draft.kind === 'badge' ? draft : null; const arch = draft.kind === 'archetype' ? draft : null;
   const prev = useMemo(() => (badge && people ? previewBadge(badge, people) : null), [badge && JSON.stringify(badge), people]);
   const prevA = useMemo(() => (arch && people ? previewArchetype(arch, others, people) : null), [arch && JSON.stringify(arch), people]);
-  const metricOptions = METRIC_IDS.map((m) => ({ value: m, label: t(`adm.metric.${m}`) }));
+  const metricOptions = metricIds().map((m) => ({ value: m, label: metricName(t, m) }));
   const setLeaf = (i: number, l: Leaf) => badge && set({ when: { ...badge.when, items: badge.when.items.map((x, k) => (k === i ? l : x)) } } as never);
   const rar = badge ? (badge.rarity === 'auto' ? prev?.rarity ?? 1 : badge.rarity) : arch?.rarity ?? 0;
   const ok = Object.keys(problems).length === 0;
@@ -171,7 +174,7 @@ function RuleEditor({ initial, isNew, people, taken, langs, onClose, onSave, oth
                 <Segmented label={t('admin.studio.rarity')} value={String(badge.rarity)} onChange={(v) => set({ rarity: v === 'auto' ? 'auto' : (Number(v) as 0 | 1 | 2 | 3) })} options={[{ value: 'auto', label: t('adm.rule.rarityAuto') }, ...[0, 1, 2, 3].map((n) => ({ value: String(n), label: t(`rarity.${n}`) }))]} />
                 {badge.rarity === 'auto' && <span class="form-hint">{t('adm.rule.rarityAutoHint')}</span>}
               </div>
-              <div class="switches"><Switch label={t('adm.rule.secret')} checked={badge.secret} onChange={(v) => set({ secret: v })} /><Switch label={t('adm.rule.team')} checked={badge.team} onChange={(v) => set({ team: v })} /></div>
+              <div class="switches"><Switch label={t('adm.rule.secret')} checked={badge.secret} onChange={(v) => set({ secret: v })} /></div>
               <fieldset class="field"><legend class="form-label">{t('adm.rule.when')}</legend>
                 {badge.when.raw ? (
                   <><Alert tone="info">{t('adm.cond.rawText')}</Alert><pre class="code" tabIndex={0}>{stringify(badge.when.raw)}</pre></>

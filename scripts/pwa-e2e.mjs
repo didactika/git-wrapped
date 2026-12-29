@@ -2,7 +2,7 @@
 // Prueba de extremo a extremo de la web como app, en un Chromium real y con la política de seguridad real del sitio:
 //   manifiesto válido y enlazado, service worker que controla la página, esqueleto sin conexión, nada personal en Cache Storage
 //   (también tras cerrar sesión), aviso y aplicación de una versión nueva, invitación a instalar (Chromium, iOS, Firefox, ya instalada),
-//   la demostración Team bajo /team/, color de la barra, atrás con rutas hash y ausencia de errores de consola o de violaciones de la política.
+//   un segundo sitio bajo /sub/, color de la barra, atrás con rutas hash y ausencia de errores de consola o de violaciones de la política.
 // No entra en la integración continua (necesita un navegador). Se ejecuta en Docker con la imagen de Playwright, sobre el sitio ya construido:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -v "<carpeta de capturas>:/shots" -w /w \
@@ -22,10 +22,10 @@ if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
 
-/* ---- servidor: el sitio en «/» y una copia en «/team/», con las cabeceras de _headers como las pondría Netlify ---- */
+/* ---- servidor: el sitio en «/» y una copia en «/sub/», con las cabeceras de _headers como las pondría Netlify ---- */
 const work = mkdtempSync(join(tmpdir(), 'gw-pwa-e2e-'));
-const dirs = { root: join(work, 'root'), team: join(work, 'team') };
-cpSync(site, dirs.root, { recursive: true }); cpSync(site, dirs.team, { recursive: true });
+const dirs = { root: join(work, 'root'), sub: join(work, 'sub') };
+cpSync(site, dirs.root, { recursive: true }); cpSync(site, dirs.sub, { recursive: true });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.enc': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const headerBlocks = (() => {
   const f = join(site, '_headers'); if (!existsSync(f)) return [];
@@ -46,8 +46,8 @@ function start() {
       const url = new URL(req.url ?? '/', 'http://x');
       hits.push(`${req.method} ${url.pathname}`);
       let p = decodeURIComponent(url.pathname); let dir = dirs.root;
-      if (p === '/team') { res.writeHead(301, { location: '/team/' }).end(); return; }
-      if (p.startsWith('/team/')) { dir = dirs.team; p = p.slice('/team'.length); }
+      if (p === '/sub') { res.writeHead(301, { location: '/sub/' }).end(); return; }
+      if (p.startsWith('/sub/')) { dir = dirs.sub; p = p.slice('/sub'.length); }
       p = normalize(p).replace(/^(\.\.[/\\])+/, '');
       const rel = p.endsWith('/') ? `${p.slice(1)}index.html` : p.slice(1);
       try {
@@ -101,7 +101,7 @@ async function shot(page, name, o = {}) {
 }
 
 /* =========================================================================================================== */
-console.log(`sitio ${site} servido en ${base} y ${base}team/`);
+console.log(`sitio ${site} servido en ${base} y ${base}sub/`);
 
 /* ---- 1. manifiesto, service worker, sin conexión ---- */
 {
@@ -381,31 +381,31 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-/* ---- 7. la demostración Team bajo /team/ ---- */
+/* ---- 7. un segundo sitio bajo /sub/ ---- */
 {
-  const { ctx, page } = await open({}, 'team');
-  await page.goto(`${base}team/`); await page.waitForSelector('#app *');
+  const { ctx, page } = await open({}, 'sub');
+  await page.goto(`${base}sub/`); await page.waitForSelector('#app *');
   const scope = await ready(page);
-  ok(scope === `${base}team/`, `bajo /team/ el worker tiene el alcance ${scope}`);
+  ok(scope === `${base}sub/`, `bajo /sub/ el worker tiene el alcance ${scope}`);
   const cdp = await ctx.newCDPSession(page);
   const m = await cdp.send('Page.getAppManifest');
   const data = JSON.parse(m.data);
-  ok(m.url === `${base}team/manifest.webmanifest` && m.errors.length === 0, `manifiesto bajo /team/ (${m.url})`);
-  ok(new URL(data.start_url, m.url).href === `${base}team/` && new URL(data.scope, m.url).href === `${base}team/`, 'start_url y scope se resuelven a /team/');
-  ok(new URL(data.shortcuts[0].url, m.url).href === `${base}team/#/home`, 'los atajos quedan bajo /team/');
-  await page.reload(); await demo(page, `${base}team/`);
+  ok(m.url === `${base}sub/manifest.webmanifest` && m.errors.length === 0, `manifiesto bajo /sub/ (${m.url})`);
+  ok(new URL(data.start_url, m.url).href === `${base}sub/` && new URL(data.scope, m.url).href === `${base}sub/`, 'start_url y scope se resuelven a /sub/');
+  ok(new URL(data.shortcuts[0].url, m.url).href === `${base}sub/#/home`, 'los atajos quedan bajo /sub/');
+  await page.reload(); await demo(page, `${base}sub/`);
   // Los dos sitios del mismo origen no se pisan las cachés.
   const other = await ctx.newPage();
   await other.goto(base); await ready(other); await other.reload(); await sleep(500);
   const both = await cacheNames(other);
-  ok(both.length === 2 && both[0] !== both[1], `raíz y /team/ conviven en el mismo origen, cada uno con su caché (${both.join(', ')})`);
+  ok(both.length === 2 && both[0] !== both[1], `raíz y /sub/ conviven en el mismo origen, cada uno con su caché (${both.join(', ')})`);
   await other.close();
-  ok((await cacheNames(page)).length === 2, 'instalar el de la raíz no borra la caché de /team/');
+  ok((await cacheNames(page)).length === 2, 'instalar el de la raíz no borra la caché de /sub/');
   quiet = true; await stop();
-  await page.goto(`${base}team/`); await page.waitForSelector('#app *', { timeout: 15000 });
-  ok((await page.title()) === 'git-wrapped demo', 'bajo /team/ la demostración abre sin conexión');
+  await page.goto(`${base}sub/`); await page.waitForSelector('#app *', { timeout: 15000 });
+  ok((await page.title()) === 'git-wrapped demo', 'bajo /sub/ la demostración abre sin conexión');
   await start(); quiet = false;
-  await csp(page, 'team');
+  await csp(page, 'sub');
   await ctx.close();
 }
 

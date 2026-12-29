@@ -23,6 +23,7 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:22` |
 | collectGitHubOrg, collectGitLabGroups, collectLocalGit | recolector | `packages/collect/src/github.ts:126` |
 | assemblePeople | recolector | `packages/collect/src/merge.ts:26` |
+| loadModules, runProviders, writeModuleAssets | canalización | `packages/cli/src/modules.ts:174` |
 | writeSite | canalización | `packages/cli/src/pipeline.ts:156` |
 | buildBundle | núcleo | `packages/core/src/bundle.ts:74` |
 | hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:163` |
@@ -37,14 +38,14 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| git-wrapped build | `--config`, `--out`, `--cache`, `--from-cache`, `--keys-out`, `--web`, `--csp-connect`, `--csp-style-inline` | La carpeta del sitio; salida 0 | Mensaje y salida distinta de cero |
-| Action `didactika/git-wrapped` | `config`, `out`, `keys-out`, `from-cache`, `app-client-id`, `app-private-key`, `app-owner`, `node-version` | La carpeta `out` | El paso falla |
+| git-wrapped build | `--config`, `--out`, `--cache`, `--from-cache`, `--keys-out`, `--web`, `--csp-connect`, `--csp-style-inline`, `--modules` | La carpeta del sitio; salida 0 | Mensaje y salida distinta de cero |
+| Action `didactika/git-wrapped` | `config`, `out`, `keys-out`, `from-cache`, `app-client-id`, `app-private-key`, `app-owner`, `node-version`, `modules` | La carpeta `out` | El paso falla |
 
 ## Datos que toca
 
 | Dato | Operación |
 | --- | --- |
 | Fuentes (GitHub, GitLab, git) | Leer |
-| `config/wrapped.yml`, archivo de reglas, archivo de impacto | Leer |
-| Carpeta de salida: `data/*`, aplicación web, `_headers` | Crear |
+| `config/wrapped.yml`, archivo de reglas, módulos y sus archivos de entrada | Leer |
+| Carpeta de salida: `data/*`, aplicación web, `modules.js`, `modules.css`, `_headers` | Crear |
 | Caché de los datos recogidos (fuera del sitio) | Crear o leer |

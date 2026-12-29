@@ -20,10 +20,10 @@ export function stageBox(availW: number, availH: number, ratio = STAGE_RATIO, ma
   return { w: Math.floor(w), h: Math.floor(w / ratio) };
 }
 
-export interface ActGroup { act: number; start: number; count: number }
+export interface ActGroup { act: number | string; start: number; count: number }
 
 /** Agrupa pantallas consecutivas del mismo acto (`acts[i]` es el acto de la pantalla i). */
-export function actGroups(acts: readonly number[]): ActGroup[] {
+export function actGroups(acts: readonly (number | string)[]): ActGroup[] {
   const out: ActGroup[] = [];
   acts.forEach((a, i) => {
     const last = out[out.length - 1];

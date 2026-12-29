@@ -7,7 +7,7 @@ import { hardenHtml, type CspOptions } from './harden';
 
 /* ---------------------------------------------------------------------------------------------
  * Web app manifest and service worker of each generated site. Every address is relative, so the
- * same build works at the root of a domain or under a path (the Team demo lives under /team/).
+ * same build works at the root of a domain or under a path (a second site may live under /sub/).
  * ------------------------------------------------------------------------------------------- */
 
 z.config({ jitless: true });

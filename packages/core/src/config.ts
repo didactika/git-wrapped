@@ -4,6 +4,12 @@ import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
 
 
+/** Un módulo: «ruta-o-paquete» o `{ path, options }`. */
+const moduleSpec = z.union([
+  z.string().trim().min(1).max(300),
+  z.object({ path: z.string().trim().min(1).max(300), options: z.record(z.string(), z.unknown()).default({}) }).strict(),
+]);
+
 const serverHost = z.string().regex(HOSTNAME, 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com');
 const accountName = z.string().max(200).regex(ACCOUNT_NAME, 'solo puede tener letras, cifras, punto, guion y guion bajo');
 const envName = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');
@@ -113,7 +119,6 @@ export const ConfigSchema = z.object({
   /** Usuarios (login de GitHub o GitLab) con rol de administración. */
   admins: z.array(z.string().min(1)).default([]),
   title: z.string().max(200).default('Wrapped'),
-  edition: z.enum(['community', 'team']).default('community'),
   languages: z.array(z.string().regex(LANG_CODE, 'código de idioma no válido')).default(['es', 'en']),
   timezone: z.string().default('UTC'),
   period: z.object({
@@ -136,8 +141,8 @@ export const ConfigSchema = z.object({
   exclude: z.array(z.string()).default([]),
   /** Archivo YAML con insignias, arquetipos y modificadores propios. */
   rules: z.string().optional(),
-  /** Archivo JSON con datos de impacto por persona (lo produce un proveedor externo, por ejemplo Moodle). */
-  impact: z.string().optional(),
+  /** Módulos que amplían el motor: ruta de una carpeta o archivo del repositorio, o nombre de un paquete. Con opciones propias del módulo si hace falta. */
+  modules: z.array(moduleSpec).max(16).default([]),
   encrypt: z.boolean().default(false),
   /** Todo el sitio es sintético (banner de demostración). */
   demo: z.boolean().default(false),
@@ -147,44 +152,42 @@ export const ConfigSchema = z.object({
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;
 
-const count = z.number().nonnegative();
-export const ImpactDataSchema = z.object({
-  accounts: count,
-  teachers: count.optional(),
-  students: count.optional(),
-  sites: count.optional(),
-  countries: count.optional(),
-  courses: count.optional(),
-  actions: count.optional(),
-  topPlugin: z.object({ name: z.string(), accounts: count, monthly: z.array(count) }).optional(),
-  hoursCovered: count.optional(),
-  firstUse: z.string().optional(),
-  lastUse: z.string().optional(),
-  peakHour: z.string().optional(),
-});
+/** Resultado de leer la configuración: los valores y los avisos sobre claves que el motor ya no usa. */
+export interface ParsedConfig { config: WrappedConfig; notes: string[] }
 
-/** Archivo de impacto: `{ "<id de persona>": ImpactData }`. */
-export const ImpactFileSchema = z.record(z.string(), ImpactDataSchema);
-
-export function parseImpact(jsonText: string): z.infer<typeof ImpactFileSchema> {
-  let raw: unknown;
-  try { raw = JSON.parse(jsonText); } catch (e) { throw new Error(`El archivo de impacto no es JSON válido: ${(e as Error).message}`); }
-  const r = ImpactFileSchema.safeParse(raw);
-  if (!r.success) {
-    const i = r.error.issues[0];
-    throw new Error(`El archivo de impacto no es válido en «${i?.path.join('.') ?? ''}»: ${i?.message ?? ''}`);
+/** Avisos sobre claves de versiones anteriores. Nunca son errores: la configuración antigua sigue leyéndose. */
+export function legacyNotes(raw: unknown): string[] {
+  const notes: string[] = [];
+  if (!raw || typeof raw !== 'object') return notes;
+  const r = raw as Record<string, unknown>;
+  if ('edition' in r) {
+    notes.push(r.edition === 'team'
+      ? 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Las pantallas de equipo se aportan con un módulo; añádalo en «modules», por ejemplo «modules: [./ruta/del/módulo]».'
+      : 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Elimínela de la configuración.');
   }
-  return r.data;
+  if ('impact' in r) {
+    notes.push('La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Active el módulo que los produce en «modules» y mueva allí la ruta del archivo (en «options») si hace falta.');
+  }
+  return notes;
 }
 
-export function parseConfig(yamlText: string): WrappedConfig {
+export function parseConfigDetailed(yamlText: string): ParsedConfig {
   const raw = parse(yamlText) ?? {};
   const r = ConfigSchema.safeParse(raw);
-  if (r.success) return r.data;
+  if (r.success) return { config: r.data, notes: legacyNotes(raw) };
   const lines = r.error.issues.map((i) => `  - ${i.path.length ? i.path.join(".") : "(raíz)"}: ${i.message}`);
   throw new Error(['La configuración no es válida:', ...lines].join('\n'));
 }
 
+export function parseConfig(yamlText: string): WrappedConfig {
+  return parseConfigDetailed(yamlText).config;
+}
+
+/** Módulo de la configuración con su forma completa. */
+export interface ModuleRef { path: string; options: Record<string, unknown> }
+export function moduleRefs(cfg: Pick<WrappedConfig, 'modules'>): ModuleRef[] {
+  return cfg.modules.map((m) => (typeof m === 'string' ? { path: m, options: {} } : { path: m.path, options: m.options }));
+}
 /** Coincidencia sencilla con comodines * para nombres de repositorio. */
 export function matchGlob(pattern: string, name: string): boolean {
   const re = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*') + '$', 'i');

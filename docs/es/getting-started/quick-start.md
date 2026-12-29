@@ -82,7 +82,7 @@ Esto lee `git log` directamente, de modo que funciona con cualquier alojamiento.
 git-wrapped demo --out dist
 ```
 
-crea un sitio con una persona ficticia y una organización ficticia, con los dos roles de demostración en su pantalla de acceso. Añada `--team` para incluir las pantallas de impacto de la edición Team.
+crea un sitio con una persona ficticia y una organización ficticia, con los dos roles de demostración en su pantalla de acceso.
 
 ## Siguiente
 

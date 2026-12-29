@@ -13,7 +13,7 @@ export function mergeEvents(a: PersonEvents, b: PersonEvents): PersonEvents {
   out.reviews = [...a.reviews, ...b.reviews];
   out.issues = [...a.issues, ...b.issues];
   out.pipelines = [...a.pipelines, ...b.pipelines];
-  out.impact = a.impact ?? b.impact ?? null;
+  out.ext = { ...(b.ext ?? {}), ...(a.ext ?? {}) };
   return out;
 }
 

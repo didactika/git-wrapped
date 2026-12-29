@@ -82,7 +82,7 @@ This reads `git log` directly, so it works with any host. Line counts per langua
 git-wrapped demo --out dist
 ```
 
-builds a site with a fictional person and a fictional organization, with the two demo roles on its sign-in screen. Add `--team` to include the impact screens of the Team edition.
+builds a site with a fictional person and a fictional organization, with the two demo roles on its sign-in screen.
 
 ## Next
 

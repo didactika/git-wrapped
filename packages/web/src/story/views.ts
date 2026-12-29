@@ -1,3 +1,4 @@
+import { moduleBadges, moduleView } from '../modules';
 import { DEFAULT_PACK, condProgress, type BadgeRule, type CondPart, type MetricId, type Stats } from '@git-wrapped/core';
 
 // El avance hacia una condición vive en el núcleo (lo usa también la evaluación del perfil); se reexporta para la web.
@@ -250,81 +251,6 @@ export function wordView(x: Ctx, word: string): DetailView | null {
   };
 }
 
-// ───────────────────────────── impacto ─────────────────────────────
-
-const per = (a: number, b: number): number => (b > 0 ? round1(a / b) : 0);
-
-/** La gente alcanzada, por dentro: lo que la pantalla no cuenta (cursos, acciones, horas, reparto entre profesorado y alumnado). */
-export function impactView(x: Ctx): DetailView | null {
-  const im = x.s.impact;
-  if (!im) return null;
-  const items: Metric[] = [
-    ...(im.courses ? [{ label: x.t('d.impact.courses'), value: im.courses }] : []),
-    ...(im.actions ? [{ label: x.t('d.impact.actions'), value: im.actions }] : []),
-    ...(im.hoursCovered ? [{ label: x.t('d.impact.hours'), value: im.hoursCovered }] : []),
-    ...(im.courses && im.accounts ? [{ label: x.t('d.impact.perCourse'), value: per(im.accounts, im.courses), decimals: 1 }] : []),
-  ];
-  const blocks: DetailView['blocks'] = [
-    ...(items.length ? [metrics(...items.slice(0, 4))] : []),
-    ...(im.teachers && im.accounts ? [ring(im.teachers / im.accounts, `${x.d(pctOf(im.teachers, im.accounts))} %`, x.t('d.impact.teachersShare'))] : []),
-    ...(im.topPlugin ? [list([{ label: im.topPlugin.name, to: 'plugin' }], x.t('slide.plugin'))] : []),
-  ];
-  if (!blocks.length) return null;
-  return { key: 'impact', kicker: x.t('act.3'), title: x.t('d.impact.title'), icon: 'globe', blocks };
-}
-
-/** El alcance geográfico, por dentro: cuánto pesa cada sitio y cada país. */
-export function reachView(x: Ctx): DetailView | null {
-  const im = x.s.impact;
-  if (!im || !im.sites) return null;
-  const items: Metric[] = [
-    { label: x.t('d.reach.perSite'), value: per(im.accounts, im.sites), decimals: 1 },
-    ...(im.countries ? [{ label: x.t('d.reach.sitesPerCountry'), value: per(im.sites, im.countries), decimals: 1 }] : []),
-    ...(im.courses ? [{ label: x.t('d.reach.coursesPerSite'), value: per(im.courses, im.sites), decimals: 1 }] : []),
-    ...(im.actions ? [{ label: x.t('d.reach.actionsPerAccount'), value: per(im.actions, im.accounts), decimals: 1 }] : []),
-  ];
-  return {
-    key: 'reach', kicker: x.t('s.globe.k'), title: x.t('d.reach.title'), icon: 'globe',
-    blocks: [
-      metrics(...items.slice(0, 4)),
-      ...(im.topPlugin ? [list([{ label: im.topPlugin.name, to: 'plugin' }], x.t('slide.plugin'))] : []),
-    ],
-  };
-}
-
-export function pluginView(x: Ctx): DetailView | null {
-  const p = x.s.impact?.topPlugin;
-  if (!p) return null;
-  const m = p.monthly; const months = periodMonths(x.b); const named = m.length === months.length;
-  const pts: Point[] = m.map((v, i) => { const lab = named ? monthName(x.locale, months[i] as string) : String(i + 1); return { label: lab.slice(0, 3), value: v, text: `${named ? monthLong(x.locale, months[i] as string) : lab} · ${x.n(v)}`, to: keyOf('pm', String(i)) }; });
-  const first = m[0] ?? 0; const last = m[m.length - 1] ?? 0;
-  const best = m.length ? m.indexOf(Math.max(...m)) : -1;
-  const items: Metric[] = [
-    ...(m.length > 1 && first > 0 ? [{ label: x.t('d.plugin.growth'), value: Math.round(((last - first) / first) * 100), prefix: last >= first ? '+' : '', suffix: ' %' }] : []),
-    ...(best >= 0 ? [{ label: x.t('d.plugin.best'), value: m[best] as number, note: named ? monthLong(x.locale, months[best] as string) : `#${best + 1}` }] : []),
-    ...(m.length ? [{ label: x.t('d.plugin.avg'), value: Math.round(m.reduce((t, v) => t + v, 0) / m.length), note: x.t('d.plugin.perMonth') }] : []),
-  ];
-  if (!items.length && m.length < 2) return null;
-  return {
-    key: 'plugin', kicker: x.t('s.plugin.k'), title: p.name, icon: 'bolt',
-    blocks: [
-      ...(items.length ? [metrics(...items)] : []),
-      ...(m.length > 1 ? [series(pts, x.t('s.plugin.alt'), 'line')] : []),
-    ],
-  };
-}
-
-export function pluginMonthView(x: Ctx, arg: string): DetailView | null {
-  const p = x.s.impact?.topPlugin; const i = Number(arg);
-  if (!p || !Number.isInteger(i) || i < 0 || i >= p.monthly.length) return null;
-  const m = p.monthly; const months = periodMonths(x.b); const named = m.length === months.length; const v = m[i] as number; const prev = i > 0 ? (m[i - 1] as number) : null;
-  const title = named ? monthLong(x.locale, months[i] as string) : `#${i + 1}`;
-  const items: Metric[] = [{ label: x.t('d.impact.accounts'), value: v }, { label: x.t('d.pm.ofMax'), value: pctOf(v, Math.max(...m, 1)), decimals: 1, suffix: ' %' }];
-  if (prev && prev > 0) items.push({ label: x.t('d.month.vsPrev'), value: Math.round(((v - prev) / prev) * 100), prefix: v >= prev ? '+' : '', suffix: ' %' });
-  const near: Row[] = [i - 1, i + 1].filter((k) => k >= 0 && k < m.length).map((k) => ({ label: named ? monthLong(x.locale, months[k] as string) : `#${k + 1}`, value: x.n(m[k] as number) }));
-  return { key: keyOf('pm', arg), kicker: p.name, title, icon: 'bolt', blocks: [metrics(...items), list(near, x.t('d.pm.near'))] };
-}
-
 // ───────────────────────────── personas ─────────────────────────────
 
 export function personView(x: Ctx, login: string): DetailView | null {
@@ -448,7 +374,7 @@ function partRows(x: Ctx, parts: CondPart[]): Part[] {
   return parts.map((p) => ({ label: x.t(METRIC_KEY(p.id)) === METRIC_KEY(p.id) ? p.id : x.t(METRIC_KEY(p.id)), value: x.d(p.value), target: `${sign[p.op]} ${x.n(p.target)}`, met: p.met }));
 }
 
-const ruleOf = (id: string): BadgeRule | undefined => DEFAULT_PACK.badges.find((b) => b.id === id);
+const ruleOf = (id: string): BadgeRule | undefined => DEFAULT_PACK.badges.find((b) => b.id === id) ?? moduleBadges().find((b) => b.id === id);
 
 export function badgeView(x: Ctx, id: string): DetailView | null {
   const earned = x.b.profile.badges.find((e) => e.id === id); const rule = ruleOf(id);
@@ -459,7 +385,7 @@ export function badgeView(x: Ctx, id: string): DetailView | null {
   const pr = rule ? condProgress(rule.when, x.s) : null;
   const blocks: DetailView['blocks'] = [];
   if (desc && desc !== id) blocks.push(text(desc));
-  blocks.push(chips([{ label: x.t('rarity.' + rarity), on: false }, ...(rule?.secret ? [{ label: x.t('d.badge.secret') }] : []), ...(rule?.team ? [{ label: x.t('d.badge.team') }] : [])]));
+  blocks.push(chips([{ label: x.t('rarity.' + rarity), on: false }, ...(rule?.secret ? [{ label: x.t('d.badge.secret') }] : [])]));
   if (pr && pr.parts.length) blocks.push(progress(earned ? 1 : pr.ratio, earned ? x.t('d.badge.done') : x.t('d.badge.pct', { n: Math.round(pr.ratio * 100) }), partRows(x, pr.parts), x.t('d.badge.progress')));
   else if (pr && !earned && !pr.known) blocks.push(text(x.t('d.badge.calendar')));
   // Otras insignias al alcance: las que calcula el núcleo (`profile.near`), sin repetir la que se está viendo.
@@ -486,18 +412,14 @@ export function viewFor(x: Ctx, key: string): DetailView | null {
     case 'commit': return commitView(x);
     case 'lines': return linesView(x);
     case 'commits': return commitsView(x);
-    case 'reach': return reachView(x);
     case 'streak': return streakView(x);
     case 'word': return wordView(x, arg);
-    case 'impact': return impactView(x);
-    case 'plugin': return pluginView(x);
-    case 'pm': return pluginMonthView(x, arg);
     case 'person': return personView(x, arg);
     case 'reviews': return reviewsView(x);
     case 'pipes': return pipesView(x);
     case 'growth': return growthView(x, arg);
     case 'trait': return traitView(x, arg);
     case 'badge': return badgeView(x, arg);
-    default: return null;
+    default: return moduleView(x, kind, arg, (k) => viewFor(x, k));
   }
 }

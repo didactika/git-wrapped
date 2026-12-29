@@ -1,6 +1,6 @@
 ---
 title: "Configuración"
-summary: "Cada opción de config/wrapped.yml: claves generales, fuentes, personas y cuentas, datos de impacto y recordatorios."
+summary: "Cada opción de config/wrapped.yml: claves generales, fuentes, personas y cuentas, módulos y recordatorios."
 order: 10
 ---
 
@@ -10,7 +10,6 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | Clave | Valor por defecto | Significado |
 |---|---|---|
 | `title` | `Wrapped` | Nombre que aparece en la cabecera. |
-| `edition` | `community` | `community` o `team`. La edición del equipo añade pantallas de impacto cuando un proveedor aporta esos datos. |
 | `languages` | `[es, en]` | Idiomas que se ofrecen. Un idioma solo se ofrece si existe su archivo. |
 | `timezone` | `UTC` | Zona horaria para horas, días y días de la semana, por ejemplo `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` o `custom`. |
@@ -23,7 +22,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `people` | `[]` | Personas con varias cuentas o alias (véase más abajo). |
 | `exclude` | `[]` | Usuarios que no deben tener Wrapped. |
 | `rules` | ninguno | Ruta a un YAML con insignias y arquetipos propios (véase [Reglas](page:reference/rules)). |
-| `impact` | ninguno | Ruta, relativa al archivo de configuración, a un JSON con datos de impacto por persona (véase [Datos de impacto](#datos-de-impacto)). |
+| `modules` | `[]` | Módulos que añaden datos, pantallas y reglas: una ruta del repositorio, o `{ path, options }` (véase [Módulos](page:guides/developers/modules)). |
 | `encrypt` | `false` | Cifra los datos de cada persona con su propia clave (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
 | `demo` | `false` | Marca todo el sitio como demostración con datos ficticios: un aviso indica que no se guarda nada. Lo usa `git-wrapped demo`. |
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
@@ -64,28 +63,16 @@ people:
 
 En GitLab los commits llevan nombre y correo, pero no usuario. Se asocian con los miembros del proyecto y con `aliases` (nombres o correos). Los autores que no se pueden asociar aparecen en el registro de la compilación.
 
-## Datos de impacto
-
-La edición del equipo puede mostrar hasta dónde llega el trabajo de cada persona (cuentas, sitios, países, el complemento más usado, primer y último uso). Esas cifras no proceden de git: un proveedor las escribe en un archivo JSON y `impact` apunta a él:
+## Módulos
 
 ```yaml
-impact: ../data/impact.json
+modules:
+  - ./modules/talks
+  - path: ./modules/otro
+    options: { file: ../data/otro.json }
 ```
 
-El archivo asocia el `id` de cada persona (el de `people`) con sus cifras:
-
-```json
-{
-  "ana": {
-    "accounts": 1200, "teachers": 80, "students": 1100,
-    "sites": 4, "countries": 2, "courses": 30, "actions": 50000,
-    "topPlugin": { "name": "local_demo", "accounts": 400, "monthly": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
-    "firstUse": "01-02 08:00", "lastUse": "12-20 18:00", "peakHour": "Tue 10:00"
-  }
-}
-```
-
-Solo `accounts` es obligatorio para cada persona. Las pantallas de impacto aparecen para las personas con entrada: la de alcance siempre, y las del globo, el complemento y el pulso cuando existen `sites`, `topPlugin` y `firstUse`. Las personas sin entrada no las reciben. Si el archivo no existe, la compilación continúa sin pantallas de impacto y escribe un aviso en el registro. Un archivo no válido detiene la compilación con un mensaje que indica el campo.
+El formato de un módulo se describe en [Módulos](page:guides/developers/modules).
 
 ## Inicio de sesión y administración
 

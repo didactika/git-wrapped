@@ -26,9 +26,9 @@ export async function readRepoFile(repository: string | null | undefined, path: 
 }
 
 /** The configuration file of the demonstration: an example of what a real instance keeps, so that every flow can be tried. */
-export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'edition' | 'languages' | 'timezone' | 'publishOn'>): string {
+export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'languages' | 'timezone' | 'publishOn'>): string {
   return stringify({
-    title: cfg.title, edition: cfg.edition, languages: cfg.languages, timezone: cfg.timezone,
+    title: cfg.title, languages: cfg.languages, timezone: cfg.timezone,
     period: { mode: 'calendar-year' }, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : { publish_on: '12-01' }),
     visibility: 'public', people_mode: 'all-contributors', history: 'all',
     sources: [{ type: 'github', org: 'acme', token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } }],
@@ -38,7 +38,7 @@ export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'edition' | 'la
 
 /** What the published configuration already says, when the file itself cannot be read. */
 export function publicObject(cfg: PublicConfig): Record<string, unknown> {
-  return { title: cfg.title, edition: cfg.edition, languages: cfg.languages, timezone: cfg.timezone, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : {}), ...(cfg.admins?.length ? { admins: cfg.admins } : {}) };
+  return { title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : {}), ...(cfg.admins?.length ? { admins: cfg.admins } : {}) };
 }
 
 export function parseObject(text: string | null | undefined): Record<string, unknown> {

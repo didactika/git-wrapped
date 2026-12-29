@@ -9,7 +9,7 @@ order: 30
 | Role | What it opens | How an account gets it |
 |---|---|---|
 | Person | Your cover, your story, your journey and **Update my data**. | Any account that is a member of the instance. |
-| Administration | The administration area: dashboard, people, data selection, edition and screens, badges and archetypes, sign-in, sync and pending changes. | The login is in `admins` of the configuration, or the key service says so. |
+| Administration | The administration area: dashboard, people, data selection, settings and screens, badges and archetypes, sign-in, sync and pending changes. | The login is in `admins` of the configuration, or the key service says so. |
 
 An account can have both. Then a switch at the top, **Administration** and **My Wrapped**, moves between the two without signing in again, and the browser remembers the last one you chose: an administrator who also has a Wrapped lands on the dashboard unless the last choice was **My Wrapped**. The dashboard shows a card with the Wrapped of that administrator. On an encrypted instance, an administrator whose account is not a member of the data goes straight to the administration area.
 

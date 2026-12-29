@@ -165,35 +165,9 @@ h4{margin:0}
 .on .pipes i.bad{animation:pop .4s both,fixed 1s ease both;animation-delay:calc(.4s + var(--i)*40ms),3.2s}
 @keyframes fixed{to{background:var(--mint)}}
 /* 14 personas */
-.crowd{display:grid;grid-template-columns:repeat(12,1fr);gap:2cqw;margin-top:5cqw}
-.crowd i{aspect-ratio:1;border-radius:50%;background:var(--ink);opacity:.85}
-.crowd i.t{background:var(--white);opacity:1}
-.on .crowd i{animation:pop .5s both,wave 3s ease-in-out infinite;animation-delay:calc(.5s + var(--d)*18ms),calc(1.8s + var(--d)*45ms)}
-@keyframes wave{50%{transform:scale(1.3)}}
 /* 15 globo */
-.globe,.print{display:block;width:84cqw;aspect-ratio:1;margin:3cqw auto 0;max-width:100%}
-/* 16 plugin */
-.pname{font-family:var(--mono);font-weight:500;font-size:6.4cqw;color:var(--hi);margin-top:4cqw;overflow-wrap:anywhere}
-.spark{width:100%;margin-top:5cqw;overflow:visible}
-.spark .ln{fill:none;stroke:var(--hi);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
-.spark .ar{fill:var(--hi);opacity:.2}
-.spark .dt{fill:var(--hi)}
-.spark text{font-family:var(--mono);font-size:5px;fill:currentColor;opacity:.7;text-anchor:middle}
-.on .spark .ln{animation:draw 2s ease-out .5s both}
-.on .spark .ar{animation:fi2 1s 2s both}
-.on .spark .dt{animation:pop .5s 2.4s both;transform-box:fill-box;transform-origin:center}
+.print{display:block;width:84cqw;aspect-ratio:1;margin:3cqw auto 0;max-width:100%}
 @keyframes fi2{from{opacity:0}}
-/* 17 ecg */
-.ecg{width:100%;margin-top:7cqw;overflow:visible}
-.ecg path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
-.ecg .base{stroke:rgba(255,255,255,.22)}
-.ecg .run{stroke:var(--hi);stroke-width:2.4;stroke-dasharray:.14 .86;filter:drop-shadow(0 0 3px var(--hi))}
-.on .ecg .run{animation:runner 2.6s linear infinite}
-@keyframes runner{from{stroke-dashoffset:.14}to{stroke-dashoffset:-.86}}
-.tm{display:grid;gap:3cqw;margin-top:auto}
-.tm div{display:flex;justify-content:space-between;align-items:baseline;gap:3cqw;border-top:1px solid rgba(255,255,255,.2);padding-top:2.4cqw}
-.tm span{font-size:3.2cqw;opacity:.8}
-.tm b{font-family:var(--display);font-weight:800;font-size:6.4cqw;letter-spacing:-.03em}
 /* 18 voces y 21 agradecimientos */
 .qm{font-family:var(--display);font-weight:800;font-size:38cqw;line-height:.6;height:15cqw;color:var(--hi)}
 .quote{font-family:var(--display);font-weight:700;font-size:8.8cqw;line-height:1.08;letter-spacing:-.035em;margin-top:5cqw}
@@ -266,9 +240,6 @@ h4{margin:0}
 .on .bd{animation:flip .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(.45s + var(--i)*.16s)}
 @keyframes flip{from{opacity:0;transform:perspective(60cqw) rotateY(-100deg) scale(.6)}}
 /* 26 equipo */
-.team{display:grid;gap:4cqw;margin-top:6cqw}
-.team b{display:block;font-family:var(--display);font-weight:800;font-size:12cqw;letter-spacing:-.05em;line-height:.95;color:var(--hi)}
-.team span{font-size:3.4cqw;opacity:.88}
 .av{display:flex;flex-wrap:wrap;gap:2cqw;margin-top:auto;margin-bottom:5cqw}
 .av i{width:11cqw;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 4cqw var(--display);font-style:normal;color:var(--ink);background:var(--c)}
 .on .av i{animation:pop .5s both;animation-delay:calc(1.2s + var(--i)*.1s)}
@@ -301,8 +272,8 @@ h4{margin:0}
 .mlab span{flex:1;text-align:center}
 .sl-commits .pillrow{margin-top:3cqw}
 .vb i:hover{filter:brightness(1.12)}
-.mo .c:hover,.streak button:hover,.pipes i:hover,.waffle i[data-d]:hover,.crowd i:hover,.av i:hover{transform:scale(1.5);position:relative;z-index:2}
-.waffle i,.mo i,.mo .c,.streak i,.streak button,.pipes i,.crowd i,.av i,.cloud b,.cloud button,.bd,.goals li,.coin,.sc,.quotes blockquote{transition:transform .2s,opacity .2s,filter .2s,background .2s}
+.mo .c:hover,.streak button:hover,.pipes i:hover,.waffle i[data-d]:hover,.av i:hover{transform:scale(1.5);position:relative;z-index:2}
+.waffle i,.mo i,.mo .c,.streak i,.streak button,.pipes i,.av i,.cloud b,.cloud button,.bd,.goals li,.coin,.sc,.quotes blockquote{transition:transform .2s,opacity .2s,filter .2s,background .2s}
 .cloud button:hover{transform:scale(1.12) rotate(-3deg);text-decoration-color:currentColor}
 .av i.bump{animation:bumpk .5s ease}
 @keyframes bumpk{40%{transform:scale(1.35)}}
@@ -330,9 +301,6 @@ h4{margin:0}
 .quotes blockquote.sel{transform:scale(1.05) rotate(-1deg);background:var(--hi);color:var(--ink)}
 .sc{cursor:pointer}
 .sc.top{z-index:5;transform:rotate(0) scale(1.1)!important}
-.ecg.fast .run{animation-duration:.9s!important}
-.spark .hit{fill:transparent;cursor:pointer}
-.spark .hit:hover{fill:var(--hi);opacity:.5}
 .venn .c{cursor:pointer}
 .venn .c:hover{filter:brightness(1.1)}
 .net .nd{cursor:pointer}
@@ -405,12 +373,6 @@ button.bd>span:last-child::after{content:" \203A";opacity:.65}
 button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .bd .hx{transition:scale .2s cubic-bezier(.3,1.6,.5,1)}
 /* palabras, plugin, red, burbujas, terminal */
-.pname{display:block;max-width:100%;border:0;padding:0;background:none;text-align:left}
-button.pname{cursor:pointer;text-decoration:underline dotted;text-underline-offset:.25em}
-button.pname::after{content:" \203A"}
-.spark .pt{fill:var(--hi);opacity:.85;pointer-events:none}
-.spark .hit:focus{outline:none}
-.spark .hit:focus-visible{fill:var(--hi);opacity:.55}
 .net .nd circle{stroke:var(--hi);stroke-width:.5}
 .net .nd:focus{outline:none}
 .net .nd:focus-visible circle{stroke:var(--ink);stroke-width:1.2}

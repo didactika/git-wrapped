@@ -110,7 +110,7 @@ describe('index.html generado', () => {
 });
 
 describe('rutas y tamaños', () => {
-  it('las rutas de reglas e impacto no salen del directorio de la configuración ni del de trabajo', () => {
+  it('las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo', () => {
     const base = tmp();
     expect(resolveInside(base, 'rules.yml')).toBe(join(base, 'rules.yml'));
     expect(() => resolveInside(base, '../../../../etc/passwd', [base])).toThrow(/fuera/);

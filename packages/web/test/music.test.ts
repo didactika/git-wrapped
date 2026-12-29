@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SLIDES } from '@git-wrapped/core';
 import { CUES, MOTIFS, SLIDE_ORDER, cueFor, languageVoice, shiftRoot, themeOf, type Cue } from '../src/audio/cues';
+import coffee from '../../module-api/test/fixtures/coffee';
+import { registerModules } from '../src/modules';
 import { STAGGERS, planFor } from '../src/audio/choreo';
 import { Conductor, LOOKAHEAD, SWITCH_LEAD, SWITCH_WAIT, effective, type Ev } from '../src/audio/score';
 import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../src/audio/theory';
@@ -40,7 +42,7 @@ describe('music theory', () => {
 describe('the cues', () => {
   it('every screen of the story has its own cue, and only those', () => {
     const ids = SLIDES.map((s) => s.id);
-    expect(ids).toHaveLength(23);
+    expect(ids).toHaveLength(19);
     expect(Object.keys(CUES).sort()).toEqual([...ids].sort());
     expect([...SLIDE_ORDER].sort()).toEqual([...ids].sort());
     for (const id of ids) expect(CUES[id]?.id, id).toBe(id);
@@ -56,10 +58,17 @@ describe('the cues', () => {
     const voices = new Set<string>(); for (const c of all) for (const l of [c.kick, c.snare, c.perc, c.bass, c.arp]) for (const v of [l?.voice ?? []].flat()) voices.add(v); for (const c of all) { if (c.pad) voices.add(c.pad.voice); if (c.lead) voices.add(c.lead.voice); if (c.tex) voices.add(c.tex.kind); }
     expect(voices.size).toBeGreaterThanOrEqual(25);
   });
+  it('plays the piece of a screen that a module adds, shaped by the data of the module, and a default one if it has none', () => {
+    registerModules([coffee]);
+    const quiet = cueFor('coffee', { ext: { coffee: { cups: 1 } } }); const loud = cueFor('coffee', { ext: { coffee: { cups: 900 } } });
+    expect(quiet.id).toBe('coffee'); expect(loud.energy).toBeGreaterThan(quiet.energy);
+    expect(cueFor('mugs').id).toBe('mugs'); expect(() => cueFor('nothing')).toThrow(/No cue/);
+    expect(planFor('coffee', { odoCols: 0, counts: 0, big: false, items: 2 }).map((x) => x.name)).toEqual(['chime', 'chime', 'reveal']);
+    registerModules([]);
+  });
   it('match their intent', () => {
     expect(CUES.open!.from).toBeLessThan(CUES.open!.bpm); expect(CUES.commits!.from).toBeLessThan(CUES.commits!.bpm); // they accelerate
     expect(CUES.chrono!.bpm).toBeLessThan(CUES.clock!.bpm); expect(CUES.chrono!.tex?.kind).toBe('wind'); expect(CUES.chrono!.kit.impact).toBe('gong');
-    expect(CUES.globe!.chord).toBe('open'); expect(CUES.globe!.space.hall).toBeGreaterThan(0.8); expect(CUES.globe!.space.delay).toBeGreaterThan(0.4);
     expect(CUES.reviews!.perc?.voice).toBe('type'); expect(CUES.reviews!.kit.tick).toBe('type');
     const pipes = CUES.pipes!; expect(pipes.mode).toBe('phrygian'); expect(pipes.sections?.[0]?.set.mode).toBe('major'); expect(pipes.sections?.[0]?.hit).toBe('resolve');
     expect(CUES.share!.sections?.some((s) => s.hit === 'finale')).toBe(true);
@@ -121,7 +130,7 @@ describe('the conductor', () => {
   });
   it('plays different music on every screen', () => {
     const fp = (id: string) => { const c = new Conductor(); c.setCue(cueFor(id), 0); const evs = run(c, 0, 12); const count = (k: string, v?: string) => evs.filter((e) => e.k === k && (!v || ('v' in e && e.v === v))).length; return [evs.length, count('drum', 'kick'), count('drum', 'hat'), count('note'), count('pad')].join(); };
-    expect(new Set(SLIDE_ORDER.map(fp)).size).toBeGreaterThanOrEqual(22);
+    expect(new Set(SLIDE_ORDER.map(fp)).size).toBeGreaterThanOrEqual(18);
   });
   it('brings in layers one bar at a time in the streak and holds back a quiet year', () => {
     const c = new Conductor(); c.setCue(cueFor('streak'), 0); const evs = run(c, 0, 20); const bar = 60 / 118 * 4;
@@ -141,7 +150,7 @@ describe('the conductor', () => {
     it('land on the beat grid of the piece that is playing, never off it', () => {
       const r = rng(3);
       for (let n = 0; n < 60; n++) {
-        const a = CUES[SLIDE_ORDER[n % 23] as string] as Cue; const b = CUES[SLIDE_ORDER[(n * 7 + 3) % 23] as string] as Cue;
+        const a = CUES[SLIDE_ORDER[n % SLIDE_ORDER.length] as string] as Cue; const b = CUES[SLIDE_ORDER[(n * 7 + 3) % SLIDE_ORDER.length] as string] as Cue;
         const c = new Conductor(); c.setCue(a, 0); const t0 = 0.1; const when = 0.5 + r() * 20; run(c, 0, when);
         const T = c.setCue(b, when); const tl = new Timeline(t0, a.bpm, a.from ?? a.bpm, a.ramp ? a.ramp * METERS[a.meter].steps : 0);
         const k = tl.firstAtOrAfter(T - 1e-6); const { steps, beat } = METERS[a.meter];

@@ -19,7 +19,7 @@ The vertical position of an entity expresses its importance to the project objec
 | --- | --- | --- | --- |
 | 1 | Core: the project cannot exist without them | Person, Wrapped | git-wrapped exists to give each person the year in review of their own work. |
 | 2 | Structural: depend directly on the core | Account, Period, ActivityEvent, Archetype, Badge | A Wrapped is made of the activity of the accounts of a person over a period, and shows an archetype and badges. |
-| 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
+| 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ModuleData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
 | 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder | They configure an instance and its access without changing what a Wrapped is. |
 
 ## Diagrams
@@ -38,13 +38,13 @@ The vertical position of an entity expresses its importance to the project objec
 | Period | 2 | The span a Wrapped covers: calendar year, last 12 months, half year, quarter, three years or custom. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: used only to compare. |
 | ActivityEvent | 2 | A commit, pull request, review, issue or pipeline of an account. | `repo`, `date`, `additions`, `deletions`, `state` | Messages, hashes and per-event details are not part of any published file. |
 | Archetype | 2 | The profile that fits a person best, with an optional modifier. | `id`, `score`, `modifier` |  |
-| Badge | 2 | A recognition earned by meeting a rule, with a rarity. | `id`, `rarity`, `secret`, `team` |  |
+| Badge | 2 | A recognition earned by meeting a rule, with a rarity. | `id`, `rarity`, `secret` |  |
 | Statistics | 3 | The figures computed for one person and one period: volume, rhythm, code, collaboration, delivery and trivia. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Only the keys that a screen or a rule reads are listed. |
 | RulePack | 3 | The archetypes, modifiers and badges in force: the built-in ones plus the rules file of the instance. | `archetypes`, `modifiers`, `badges` |  |
-| ImpactData | 3 | Figures that do not come from git (audience, reach, most used plugin) supplied by a provider, for the Team edition. | `accounts`, `sites`, `topPlugin` |  |
+| ModuleData | 3 | Data per person that do not come from git, read by a module of the repository from its own files. | `id`, `inputs` |  |
 | Source | 3 | Where activity is read from: a GitHub organization, GitLab groups or a local repository. | `type`, `org`, `host`, `groups`, `path` | Token names are configuration, not part of the model. |
 | PersonalKey | 3 | The key that opens the encrypted file of one person, and the name of that file. | `file`, `key`, `admin` |  |
-| Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
+| Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `modules`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
 | SignInProvider | 4 | A way to sign in: GitHub or a GitLab instance, with its public client identifier. | `type`, `host`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | The sign-in of a visitor in a browser tab, with its roles. | `provider`, `login`, `expiresAt`, `access` | The token is never part of any published data. |
 | Reminder | 4 | A warning before the day the Wrapped is generated. | `publish_on`, offsets |  |

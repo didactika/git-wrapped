@@ -13,6 +13,7 @@ order: 70
 | `sw.js` | El service worker. Enumera los archivos estáticos que se conservan en el dispositivo y lleva una versión derivada de su contenido. |
 | `offline.html`, `offline.css`, `offline.js` | La página que muestra el navegador cuando se pide una página sin conexión y no hay nada guardado |
 | `_headers` | Las cabeceras HTTP que una etiqueta `<meta>` no puede expresar, para los alojamientos que aplican el archivo |
+| `modules.js`, `modules.css` | Solo con `modules`: los módulos compilados |
 | `CNAME` | Solo cuando se establece `domain` (dominio propio en GitHub Pages) |
 | `.nojekyll` | Indica a GitHub Pages que no procese la carpeta |
 
@@ -20,7 +21,7 @@ order: 70
 
 | Archivo | Cuándo | Qué contiene |
 |---|---|---|
-| `data/config.json` | Siempre | Título, edición, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
+| `data/config.json` | Siempre | Título, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
 | `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
 | `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado. El nombre no revela a quién pertenece. |
 | `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas, commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |

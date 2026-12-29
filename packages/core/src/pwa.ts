@@ -80,7 +80,7 @@ export function isStorable(res: ResponseFacts): boolean {
   return true;
 }
 
-/** Short, stable identifier of a scope (FNV-1a of its path). Several sites can share one origin (the Team demo lives under /team/), and each keeps its own caches. */
+/** Short, stable identifier of a scope (FNV-1a of its path). Several sites can share one origin (a second site may live under /sub/), and each keeps its own caches. */
 export function scopeId(scope: string): string {
   let path = '/';
   try { path = new URL(scope).pathname; } catch { /* keep the root */ }

@@ -20,4 +20,4 @@ Dar a cada persona que contribuye a un repositorio git un resumen del año de su
 
 ## Alcance
 
-Dentro del alcance: la compilación, el sitio, el servicio de inicio de sesión, los archivos de despliegue y la línea de órdenes. Fuera del alcance: producir los datos de impacto de la edición Team, que escribe un proveedor, y el alojamiento del sitio.
+Dentro del alcance: la compilación, el sitio, el servicio de inicio de sesión, los archivos de despliegue y la línea de órdenes. Fuera del alcance: producir los archivos de entrada de los módulos, y el alojamiento del sitio.
