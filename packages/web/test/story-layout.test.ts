@@ -13,10 +13,10 @@ describe('modo del reproductor', () => {
     expect(stageBox(0, 500)).toEqual({ w: 0, h: 0 });
     const b = stageBox(1024, 560); expect(b.w / b.h).toBeCloseTo(STAGE_RATIO, 1);
   });
-  it('índices con vuelta', () => {
+  it('indexes wrap around', () => {
     expect(wrapIndex(-1, 5)).toBe(4); expect(wrapIndex(5, 5)).toBe(0); expect(wrapIndex(2, 0)).toBe(0);
   });
-  it('la proporción del escenario sigue a la caja entre 4:3 y 16:9', () => {
+  it('the stage ratio follows the box between 4:3 and 16:9', () => {
     expect(stageRatio(1000, 1000)).toBeCloseTo(4 / 3); expect(stageRatio(900, 600)).toBe(1.5); expect(stageRatio(2000, 600)).toBeCloseTo(16 / 9); expect(stageRatio(800, 0)).toBeCloseTo(16 / 9);
   });
 });

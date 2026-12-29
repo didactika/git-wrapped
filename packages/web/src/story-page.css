@@ -1,5 +1,5 @@
-/* La página de la historia: escenario, mandos, índice de pantallas y panel lateral.
-   En vertical (móvil) el escenario es una pantalla; desde 900 px es un lienzo apaisado de 16:9 (el modo lo fija `data-mode`). */
+/* The story page: stage, controls, screen strip and side panel.
+   On a phone the stage is one upright screen; from 641 px it is a landscape canvas, between 4:3 and 16:9 (`data-mode` says which). */
 .stage-page{position:relative;isolation:isolate;min-height:calc(100dvh - var(--topbar-h));padding-bottom:1rem}
 .ambient{position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 70% at 50% 45%,color-mix(in srgb,var(--amb,var(--blue)) 55%,transparent),transparent 75%),color-mix(in srgb,var(--amb,var(--blue)) 12%,var(--bs-body-bg));transition:background .9s}
 .stage-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-block:.75rem}.stage-title{font-size:1rem;flex:1;min-width:8rem}
@@ -75,7 +75,7 @@
   .sdeck{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:.5rem}
   .phone{display:grid;justify-items:center;padding:0;border-radius:0;background:none;box-shadow:none}
   .stage{width:var(--stage-w,100%);height:var(--stage-ph,auto);aspect-ratio:4/3;border-radius:1rem;box-shadow:0 1.75rem 3.5rem -1.25rem rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--bs-body-color) 12%,transparent)}
-  /* bajo el escenario, una sola línea fina: los mandos y la tira de pantallas, tan ancha como él; la indicación va sobre el escenario */
+  /* under the stage, one thin line: the controls and the screen strip, as wide as the stage; the hint sits over the stage */
   .sfoot{position:relative;display:flex;align-items:center;gap:.75rem;width:var(--stage-w,100%);margin-inline:auto}
   .sbar{display:contents}
   .ctrl{flex:none;gap:.25rem}
@@ -96,8 +96,8 @@
   .nv:active{transform:scale(.9)}
   .ctrl [data-a="prev"],.ctrl [data-a="next"]{display:none}
 }
-/* tira de pantallas: un tramo por pantalla con su color, agrupados por acto; todos caben, sin desplazamiento. El nombre sale
-   en una etiqueta que flota sobre la tira (no ocupa sitio): en los extremos se apoya hacia dentro. */
+/* screen strip: one segment per screen in its colour, grouped by act; all of them fit, nothing scrolls. The name shows in a
+   label that floats above the strip (it takes no room) and leans inwards at both ends. */
 .rail-in{display:flex;gap:.5rem;width:100%}
 .rg{flex:var(--n) 1 0;display:flex;gap:2px;min-width:0}
 .th{flex:1;min-width:0;height:1.5rem;display:flex;align-items:center;padding:0;border:0;background:none}

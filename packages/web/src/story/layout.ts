@@ -8,7 +8,7 @@ export const WIDE_MIN = 900;
 export const WIDE_QUERY = `(min-width: ${WIDE_MIN}px)`;
 /** Proporción del escenario apaisado. */
 export const STAGE_RATIO = 16 / 9;
-/** El escenario no crece más allá de este ancho: en pantallas enormes se queda centrado sobre el fondo ambiental. */
+/** The stage never grows wider than this: on huge screens it stays centred over the ambient background. */
 export const STAGE_MAX_W = 2400;
 
 /** Desde aquí (tableta) la pantalla usa la composición apaisada; las hojas siguen subiendo desde abajo hasta `WIDE_MIN`. */
@@ -20,10 +20,10 @@ export const TABLET_RATIO = 4 / 3;
 export type Mode = 'wide' | 'narrow';
 export const modeFor = (viewportWidth: number): Mode => (viewportWidth >= WIDE_MIN ? 'wide' : 'narrow');
 
-/** Proporción que aprovecha la caja: la de la caja misma, sin salirse de entre 4:3 y 16:9. */
+/** The ratio that uses the box: the box's own, kept between 4:3 and 16:9. */
 export const stageRatio = (availW: number, availH: number): number => Math.max(TABLET_RATIO, Math.min(STAGE_RATIO, availW / Math.max(1, availH)));
 
-/** Mayor escenario 16:9 que cabe en la caja disponible. */
+/** Largest stage of the given ratio (16:9 by default) that fits in the available box. */
 export function stageBox(availW: number, availH: number, ratio = STAGE_RATIO, maxW = STAGE_MAX_W): { w: number; h: number } {
   const w = Math.max(0, Math.min(availW, availH * ratio, maxW));
   return { w: Math.floor(w), h: Math.floor(w / ratio) };

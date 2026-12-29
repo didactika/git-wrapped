@@ -213,7 +213,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const layoutStage = () => {
     const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
     if (mode === 'wide') {
-      // El escenario apaisado se dimensiona aquí, en píxeles: con porcentajes la altura de la fila dependía de sí misma y se descuadraba al abrir y cerrar el panel.
+      // The landscape stage is sized here, in pixels: with percentages the row height depended on itself and broke when the panel opened and closed.
       const rg = parseFloat(getComputedStyle(player).rowGap) || 8;
       const below = $('.sfoot', root).offsetHeight + rg + 12;
       const availH = Math.max(240, window.innerHeight - fullTop - below);
@@ -242,7 +242,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   on(window, 'resize', () => { layoutStage(); }); on(document, 'fullscreenchange', () => { layoutStage(); });
   on(mq, 'change', applyMode); on(mqTablet, 'change', applyMode);
 
-  // Mandos: delegados en el reproductor (anterior, siguiente, pausa, compartir, y cualquier tramo de la tira).
+  // Controls, delegated on the player: previous, next, pause, share and any segment of the strip.
   on(root, 'click', (e: MouseEvent) => {
     const el = e.target as HTMLElement;
     const a = el.closest('[data-a]')?.getAttribute('data-a');

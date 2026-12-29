@@ -69,7 +69,7 @@ export function openShell(o: ShellOptions): Shell {
   const back = h('button', 'dt-back'); back.type = 'button'; const backLabel = h('span', 'dt-backl'); back.append(svgIcon(ICON.back), backLabel); back.setAttribute('aria-label', o.labels.back); back.hidden = true;
   const x = h('button', 'dt-x'); x.type = 'button'; x.append(svgIcon(ICON.close)); x.setAttribute('aria-label', o.labels.close);
   bar.append(back); grab.append(handle, bar);
-  // La cabecera (icono, título y cerrar) queda fija sobre el cuerpo: solo este se desplaza, así su barra nunca pasa bajo la x.
+  // The head (icon, title and close) stays fixed above the body: only the body scrolls, so its scroll bar never runs under the close button.
   const row = h('div', 'dt-hrow'); const head = h('div', 'dt-hslot'); row.append(head, x);
   const scroll = h('div', 'dt-scroll');
   const live = h('p', 'dt-sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
