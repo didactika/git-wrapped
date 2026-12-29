@@ -20,7 +20,7 @@ order: 70
 
 | File | When | What it holds |
 |---|---|---|
-| `data/config.json` | Always | Title, edition, languages, time zone, period, publication day, whether it is encrypted or a demo, when it was generated, how many people it has, the sign-in providers, the administrators, and the repository and workflow that the Sync tab starts. No secret. |
+| `data/config.json` | Always | Title, edition, languages, time zone, period, publication day, whether it is encrypted or a demo, when it was generated, how many people it has, the sign-in providers, the administrators (an empty list on an encrypted instance), and the repository and workflow that the Sync tab starts. No secret. |
 | `data/people/<id>.json` | Public instances | The Wrapped of one person for every period: a `PersonFile` with `v`, `id`, `name`, `login`, `current` (the key of the current period) and `bundles`. |
 | `data/people/<file>.enc` | Encrypted instances | The same content, encrypted. The name does not reveal who it belongs to. |
 | `data/index.json` | Public instances | For each person: id, name, accounts, commits and years. The site uses it only to find the file of the signed-in account. |
@@ -32,7 +32,7 @@ An encrypted instance publishes neither `index.json` nor `summary.json`.
 
 | File | Holds |
 |---|---|
-| `keys.json` (`--keys-out`) | The master secret and the personal links |
+| `keys.json` (`--keys-out`) | The file, key and personal link of each person |
 | `worker-accounts.json` (next to it) | The accounts and keys of the sign-in service |
 | The cache (`--cache`) | The collected data |
 

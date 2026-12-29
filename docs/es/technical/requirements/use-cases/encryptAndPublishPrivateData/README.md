@@ -38,11 +38,11 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 ## Precondiciones
 
 - `encrypt: true` en la configuración.
-- `WRAPPED_MASTER_KEY` de al menos 256 bits en base64url, o ninguna (se crea una aleatoria).
+- `WRAPPED_MASTER_KEY` de al menos 256 bits en base64url, o ninguna (se crea una aleatoria, que no se guarda).
 
 ## Postcondiciones
 
-- Éxito: El sitio contiene solo archivos `.enc` con nombres que no revelan a quién pertenecen; `keys.json` y `worker-accounts.json` existen fuera del sitio y ninguna clave aparece en la salida.
+- Éxito: El sitio contiene solo archivos `.enc` con nombres que no revelan a quién pertenecen y no nombra a ninguna persona administradora; `keys.json` y `worker-accounts.json` existen fuera del sitio y ninguna clave aparece en la salida.
 - Fallo: La compilación se detiene nombrando el problema sin mostrar ninguna clave.
 
 ## Flujo principal
@@ -52,8 +52,8 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 | 1 | — | Lee el secreto maestro del entorno (o de un archivo) y comprueba que tiene al menos 256 bits; sin él, crea uno aleatorio. |
 | 2 | — | Para cada persona deriva una clave de 256 bits con HKDF-SHA-256 a partir del secreto maestro y del identificador, y nombra el archivo con un hash del identificador y del secreto maestro. |
 | 3 | — | Cifra el archivo de Wrapped con AES-GCM y un vector aleatorio nuevo de 96 bits, y lo escribe como `data/people/<archivo>.enc`. |
-| 4 | — | No escribe `index.json` ni `summary.json`. |
-| 5 | — | Con `--keys-out`, escribe `keys.json` (secreto maestro, archivo, clave y enlace personal de cada persona) y, junto a él, `worker-accounts.json` (clave de cuenta a archivo, clave y marca de administración), ambos fuera del sitio. |
+| 4 | — | No escribe `index.json` ni `summary.json`, y escribe una lista vacía de administradores en `config.json`; avisa cuando hay `admins` sin `auth.key_proxy`. |
+| 5 | — | Con `--keys-out`, escribe `keys.json` (archivo, clave y enlace personal de cada persona) y, junto a él, `worker-accounts.json` (clave de cuenta a archivo, clave e indicador de administración, o solo el indicador para una persona administradora sin Wrapped), ambos fuera del sitio y legibles solo por su propietario. El secreto maestro no se escribe en ninguno. |
 | 6 | — | Busca en la salida el secreto maestro y las claves personales, además de los demás secretos. |
 
 ## Flujos alternativos

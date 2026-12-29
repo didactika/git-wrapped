@@ -25,7 +25,7 @@ Una sincronización que usted ejecute repite estos pasos de forma programada y p
 
 ## El sitio
 
-Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el periodo, si es una demostración, si está cifrado, los proveedores de acceso y la lista de administradores. Nunca contiene un secreto.
+Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el periodo, si es una demostración, si está cifrado, los proveedores de acceso y, en una instancia sin cifrado, la lista de administradores. Nunca contiene un secreto.
 
 | Visitante | Qué hace el sitio |
 |---|---|
