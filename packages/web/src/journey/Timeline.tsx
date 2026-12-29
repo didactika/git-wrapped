@@ -6,7 +6,7 @@ import { ord, bucketize, lastYearValues, movingAverage, pickGranularity, rangeSt
 import { useEscape, useFrame, useMedia, useSize } from './hooks';
 import { JIcon } from './icons';
 import type { Pin } from './model';
-import { ChartCard, IconBtn, Legend, Readout, Seg, cx, isolateHidden, toggleHidden, type ReadRow } from './parts';
+import { ChartCard, IconBtn, Legend, Readout, Seg, changeText, cx, isolateHidden, toggleHidden, type ReadRow } from './parts';
 import { areaPath, linePath, type Pt } from './path';
 import { bisectLeft, clamp, compact, linear, niceTicks } from './scale';
 import { fmtDate, fmtRange, timeTicks } from './time';
@@ -81,9 +81,9 @@ export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin, asOf }:
   const rowsAt = (i: number): ReadRow[] => {
     const b = buckets[i] as Bucket; const rows: ReadRow[] = [];
     if (!b.included) return rows;
-    if (show('commits')) { const p0 = buckets[i - 1]; rows.push({ name: items[0]!.name, value: nf.format(b.value), color: items[0]!.color, strong: true, ...(p0 && p0.included ? deltaSub(p0.value, b.value, nf, t('jx.vsPrevBucket')) : {}) }); }
+    if (show('commits')) { const p0 = buckets[i - 1]; rows.push({ name: items[0]!.name, value: nf.format(b.value), color: items[0]!.color, strong: true, ...(p0 && p0.included ? deltaSub(p0.value, b.value, nf, t('jx.same'), t('jx.vsPrevBucket')) : {}) }); }
     if (show('avg') && avg[i] !== null && avg[i] !== undefined) rows.push({ name: avgName, value: nf.format(Math.round((avg[i] as number) * 10) / 10), color: items[1]!.color });
-    if (show('prev') && prev[i] !== null && prev[i] !== undefined) rows.push({ name: items[2]!.name, value: nf.format(prev[i] as number), color: items[2]!.color, dash: true, ...(asOf && b.b > ord(asOf) + 1 ? {} : deltaSub(prev[i] as number, b.value, nf, t('jx.vsPrev'))) });
+    if (show('prev') && prev[i] !== null && prev[i] !== undefined) rows.push({ name: items[2]!.name, value: nf.format(prev[i] as number), color: items[2]!.color, dash: true, ...(asOf && b.b > ord(asOf) + 1 ? {} : deltaSub(prev[i] as number, b.value, nf, t('jx.same'), t('jx.vsPrev'))) });
     return rows;
   };
 
@@ -256,9 +256,9 @@ export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin, asOf }:
   );
 }
 
-function deltaSub(from: number, to: number, nf: Intl.NumberFormat, text: string): { sub: string; tone?: 'up' | 'down' } {
-  const d = to - from; const pct = from === 0 ? null : Math.round((d / from) * 100);
-  return { sub: `${d > 0 ? '+' : d < 0 ? '−' : ''}${pct === null ? nf.format(Math.abs(d)) : `${Math.abs(pct)} %`} ${text}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined };
+function deltaSub(from: number, to: number, nf: Intl.NumberFormat, same: string, text: string): { sub: string; tone?: 'up' | 'down' } {
+  const change = changeText(from, to, nf, same);
+  return { sub: `${change.text} ${text}`, ...(change.dir === 'flat' ? {} : { tone: change.dir }) };
 }
 
 /** The strip under the chart: the whole time in miniature, with the window as a frame to drag (move) and its two edges (resize). The handles are 44 px wide on touch screens. */

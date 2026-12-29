@@ -45,9 +45,10 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
   const maxRow = (r: { a: number; b: number }) => Math.max(1, r.a, r.b);
   const sep = (n: number) => `${nf.format(Math.round(n))}`;
 
+  const change = (r: (typeof rows)[number]): string => (Math.round(r.ch.abs) === 0 ? t('jx.same') : `${r.ch.abs > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(r.ch.abs)))}${r.ch.pct ? ` (${r.ch.pct > 0 ? '+' : '−'}${Math.abs(r.ch.pct)} %)` : ''}`);
   const table = {
     head: [t('journey.compare.figure'), ya.year, yb.year, t('journey.compare.change')],
-    rows: rows.map((r) => [t(`journey.cmp.${r.id}`), `${sep(r.a)}${PCT.has(r.id) ? ' %' : ''}`, `${sep(r.b)}${PCT.has(r.id) ? ' %' : ''}`, r.ch.abs === 0 ? '–' : `${r.ch.abs > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(r.ch.abs)))}${r.ch.pct === null ? '' : ` (${r.ch.pct > 0 ? '+' : '−'}${Math.abs(r.ch.pct)} %)`}`]),
+    rows: rows.map((r) => [t(`journey.cmp.${r.id}`), `${sep(r.a)}${PCT.has(r.id) ? ' %' : ''}`, `${sep(r.b)}${PCT.has(r.id) ? ' %' : ''}`, change(r)]),
   };
   const head = rows[0] as { a: number; b: number };
   return (
@@ -67,7 +68,7 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
       <div class="jx-grid">
         <ChartCard title={t('jx.cmp.months')} sub={t('jx.cmp.monthsSub')} class="jx-span2" table={seriesTable(t('jx.col.month'), months.map((m) => m.long), mSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('jx.cmp.months')} cats={months} series={mSeries} mode="lines" curve="monotone" h={240} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')}
-            rowSub={(c, s) => (s === mSeries[1] && ma[c] !== null && mb[c] !== null ? (() => { const d = (mb[c] as number) - (ma[c] as number); return { sub: `${d > 0 ? '+' : d < 0 ? '−' : ''}${nf.format(Math.abs(d))}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined } as const; })() : null)} />
+            rowSub={(c, s) => (s === mSeries[1] && ma[c] !== null && mb[c] !== null ? (() => { const d = (mb[c] as number) - (ma[c] as number); return { sub: d === 0 ? t('jx.same') : `${d > 0 ? '+' : '−'}${nf.format(Math.abs(d))}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined } as const; })() : null)} />
           <h3 class="jx-sub">{t('jx.cmp.diff')}</h3>
           <CatChart label={t('jx.cmp.diff')} cats={months} series={diff} mode="bars" diverge h={150} fmt={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nf.format(Math.abs(Math.round(n)))}`} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} legend={false} />
         </ChartCard>
@@ -80,7 +81,7 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
                   <th scope="row">{t(`journey.cmp.${r.id}`)}</th>
                   <td class="text-end">{sep(r.a)}{PCT.has(r.id) ? ' %' : ''}</td><td class="text-end">{sep(r.b)}{PCT.has(r.id) ? ' %' : ''}</td>
                   <td class="jx-cmp-bars" aria-hidden="true"><span class="jx-meter"><i style={{ width: `${(r.a / maxRow(r)) * 100}%`, '--c': ca }} /></span><span class="jx-meter"><i style={{ width: `${(r.b / maxRow(r)) * 100}%`, '--c': cb }} /></span></td>
-                  <td class="text-end">{r.ch.abs === 0 ? '–' : <Delta from={r.a} to={r.b} nf={nf} invert={LOWER_IS_BETTER.has(r.id)} />}</td>
+                  <td class="text-end"><Delta from={r.a} to={r.b} nf={nf} invert={LOWER_IS_BETTER.has(r.id)} /></td>
                 </tr>
               ))}</tbody>
             </table>

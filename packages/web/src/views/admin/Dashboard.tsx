@@ -18,14 +18,14 @@ const RANK = 'gw:admin-rank';
 const rankOn = (): boolean => { try { return localStorage.getItem(RANK) === '1'; } catch { return false; } };
 
 function Kpi({ label, value, hint, delta, spark, deltaLabel }: { label: string; value: number | string; hint?: string; delta?: number | null; spark?: number[]; deltaLabel?: string }) {
-  const { locale } = useApp();
+  const { t, locale } = useApp();
   const [v, ref] = useCountUp(typeof value === 'number' ? value : 0);
   return (
     <div class="kpi">
       <span class="eyebrow">{label}</span>
       <b class="kpi-value" ref={ref as never}>{typeof value === 'number' ? numberFmt(locale).format(v) : value}</b>
       <span class="kpi-foot">
-        {delta !== undefined && delta !== null && <span class={cx('kpi-delta', delta >= 0 ? 'is-up' : 'is-down')} title={deltaLabel}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} %</span>}
+        {delta !== undefined && delta !== null && <span class={cx('kpi-delta', delta > 0 && 'is-up', delta < 0 && 'is-down')} title={deltaLabel}>{delta === 0 ? t('jx.same') : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} %`}</span>}
         {hint && <span class="muted">{hint}</span>}
       </span>
       {spark && <span class="kpi-spark"><Sparkline values={spark} width={88} height={30} /></span>}

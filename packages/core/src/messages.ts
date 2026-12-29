@@ -55,6 +55,7 @@ export const MESSAGES = {
   'identity.noId': { es: 'la respuesta no trae un identificador', en: 'the answer carries no identifier' },
   'identity.unpinned': { es: 'aviso: {count} cuentas sin «id» fijado: cada compilación toma el de quien tiene en ese momento el nombre de usuario. Fíjalo en «people» para que un nombre reutilizado no cambie de persona.', en: 'warning: accounts without a fixed “id”: {count}. Each build takes the one of whoever holds the username at that moment. Set it in “people” so that a reused name does not change who it is.' },
   'identity.failed': { es: 'No se ha podido preguntar el identificador de {count} cuentas sin «id» fijado, y publicar el archivo de cuentas sin ellas las dejaría sin clave. No se compila: vuelve a intentarlo, comprueba el token de la plataforma o fija «id» en esas cuentas.\n{list}', en: 'Accounts without a fixed “id” whose identifier could not be read: {count}. Publishing the accounts file without them would leave them without a key. Nothing is built: try again, check the token of the platform or set “id” on those accounts.\n{list}' },
+  'identity.skipped': { es: 'aviso: no se ha podido saber el identificador de {count} cuentas. Sin «auth.key_proxy» ningún servicio usa el archivo de cuentas: se sigue sin ellas.\n{list}', en: 'warning: the identifier of some accounts could not be read ({count}). Without “auth.key_proxy” no service uses the accounts file: the build goes on without them.\n{list}' },
 
 
   // Sitio y periodo.

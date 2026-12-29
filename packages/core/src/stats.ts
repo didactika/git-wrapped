@@ -96,7 +96,8 @@ export interface Stats {
   'delivery.recovery'?: DeliveryRecovery | null;
   /** Duración media de un pipeline, en segundos. */
   'delivery.avgDurationSec'?: number | null;
-  'growth': { first: HalfStats; second: HalfStats } | null;
+  /** Primera mitad frente a la segunda del periodo; con el periodo en curso, de los días transcurridos hasta `until`. */
+  'growth': { first: HalfStats; second: HalfStats; until?: string } | null;
   'burst.top20Share': number;
   'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
   /** Datos de los módulos por identificador de módulo (JSON plano). */
@@ -184,6 +185,8 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
 
 export interface ComputeOptions {
   tz?: string; me?: string[];
+  /** Día de la compilación (AAAA-MM-DD, en `tz`): un periodo que aún no ha terminado se parte por los días transcurridos. */
+  asOf?: string;
   /** Nombre que se muestra en lugar de un usuario (en minúsculas) cuando este es un identificador opaco, como el account_id de Bitbucket. */
   labels?: ReadonlyMap<string, string>;
 }
@@ -295,13 +298,15 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   const pipes = events.pipelines.filter((p) => within(p.date));
   const ok = pipes.filter((p) => p.status === 'success').length;
 
-  // Crecimiento: primera mitad frente a la segunda del periodo
+  // Crecimiento: primera mitad frente a la segunda. Con el periodo en curso, una segunda mitad a medias no se enfrenta a una primera entera.
   let growth: Stats['growth'] = null;
   if (n >= 20) {
-    const startD = Date.parse(period.start); const endD = Date.parse(period.end);
+    const until = opts.asOf && opts.asOf < period.end ? opts.asOf : undefined;
+    const last = until ?? period.end;
+    const startD = Date.parse(period.start); const endD = Date.parse(last);
     const mid = new Date((startD + endD) / 2).toISOString().slice(0, 10);
     const midNext = new Date(Date.parse(mid) + 86400000).toISOString().slice(0, 10);
-    growth = { first: halfStats(events, period.start, mid, tz), second: halfStats(events, midNext, period.end, tz) };
+    growth = { first: halfStats(events, period.start, mid, tz), second: halfStats(events, midNext, last, tz), ...(until ? { until } : {}) };
   }
 
   const mondayToFri = weekdays.slice(0, 5).reduce((t, v) => t + v, 0);

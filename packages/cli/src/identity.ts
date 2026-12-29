@@ -75,6 +75,8 @@ export interface IdentifyOptions {
   strict?: boolean;
   /** Idioma de los avisos; en español si no se dice. */
   lang?: MessageLang;
+  /** Ningún servicio lee el archivo de cuentas: los fallos del proveedor se cuentan en un solo aviso y no se insiste. */
+  unused?: boolean;
 }
 
 /**
@@ -98,11 +100,11 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     if (!w) waits.set(source, (w = o.wait?.(source) ?? {}));
     return w;
   };
-  // Servidores que han fallado tras los reintentos: en modo estricto no se gasta más tiempo en ellos, porque la compilación se va a detener.
+  // Servidores que han fallado tras los reintentos: no se gasta más tiempo en ellos si la compilación se va a detener o nadie usa el dato.
   const down = new Map<string, string>();
   const ask = async (a: Account): Promise<Answer> => {
     const source = sourceOf(a);
-    const before = o.strict ? down.get(source) : undefined;
+    const before = o.strict || o.unused ? down.get(source) : undefined;
     if (before) return { failed: before };
     const answer = await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a), lang);
     if ('failed' in answer) down.set(source, answer.failed);
@@ -126,12 +128,14 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     else if (found) { known.set(k, { id: found }); unpinned += 1; }
     else {
       known.set(k, { problem: 'unresolved' });
-      if (o.strict && 'failed' in answer) failed.push(`${who}: ${answer.failed}`);
+      if ((o.strict || o.unused) && 'failed' in answer) failed.push(`${who}: ${answer.failed}`);
       else o.log('failed' in answer ? renderMessage('identity.unresolved', { who, detail: answer.failed }, lang) : renderMessage('identity.notFound', { who }, lang));
     }
   }
-  if (failed.length) {
-    throw new CodedError('identity.failed', { count: failed.length, list: failed.slice(0, 5).map((l) => `  - ${l}`).join('\n') });
+  const list = failed.slice(0, 5).map((l) => `  - ${l}`).join('\n');
+  if (failed.length && !o.strict) o.log(renderMessage('identity.skipped', { count: failed.length, list }, lang));
+  else if (failed.length) {
+    throw new CodedError('identity.failed', { count: failed.length, list });
   }
   if (unpinned) o.log(renderMessage('identity.unpinned', { count: unpinned }, lang));
   return (a) => (usesNumericId(a.platform) ? known.get(accountKey(a.platform, a.login, a.host)) ?? { problem: 'unresolved' } : {});

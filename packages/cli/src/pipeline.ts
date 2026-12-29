@@ -329,12 +329,14 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const known = cfg.people.flatMap((x) => x.accounts);
   const needsIdentity = cfg.encrypt ? !!o.keysOut : !demoMode && providers.length > 0;
   const tokens = o.tokens ?? appTokens(o.env, { fetch: o.fetch, log });
+  // Sin servicio de claves nadie lee el archivo de cuentas: no merece esperar a un límite de uso, que puede tardar una hora.
+  const unused = cfg.encrypt && !cfg.auth.key_proxy;
   const who = needsIdentity
     ? await identify(identifiable(o.assembled.filter((a) => a.person.id !== 'demo').flatMap((a) => a.person.accounts), cfg.admins, { known, providers }), cfg, {
       env: o.env, log, fetch: o.fetch, tokens, seen: o.ids, lang: o.lang,
-      // Con servicio de claves, un archivo de cuentas al que le falta gente la dejaría sin acceso; sin él nadie lo usa.
-      strict: cfg.encrypt && !!cfg.auth.key_proxy,
-      wait: (source) => ({ maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) }),
+      // Con servicio de claves, un archivo de cuentas al que le falta gente la dejaría sin acceso.
+      strict: cfg.encrypt && !unused, unused,
+      wait: (source) => (unused ? { maxWaitSeconds: 5 } : { maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) }),
     })
     : undefined;
   for (const a of assembled) {
