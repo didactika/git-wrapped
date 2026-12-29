@@ -8,6 +8,7 @@ import { assemblePeople } from '@git-wrapped/collect/node';
 import { accountLabels, aliasesFor, collectDataset, writeSite } from '../src/pipeline';
 import { exampleConfig, formatCatalog, sourceExample } from '../src/sources';
 import { json, mockServer } from '../../collect/test/helpers';
+import { personText } from './site-fixture';
 
 describe('git-wrapped init and sources list', () => {
   it('every platform has a valid example configuration', () => {
@@ -85,7 +86,7 @@ describe('what is published of the identities', () => {
       d.pulls = [{ repo: 'r', number: 2, createdAt: '2026-03-01T00:00:00Z', mergedAt: null, closedAt: null, state: 'open', additions: 0, deletions: 0, reviewers: ['557058:otra'], firstReviewAt: null }];
       const assembled = [{ person: { id: 'ana', name: 'Ana', accounts: [{ platform: 'bitbucket', login: '557058:ana' }, { platform: 'azure-devops', login: 'ana@x.io', tenant: 'aaaaaaaa-0000-0000-0000-000000000001', subject: 'bbbbbbbb-0000-0000-0000-000000000002' }] }, events: d, sources: ['bitbucket'] }];
       await writeSite({ cfg, assembled, out, webDir: join(out, 'no-web'), now: new Date('2026-12-01T00:00:00Z'), env: {}, log: () => {}, labels: accountLabels(new Map([['bitbucket:bitbucket.org:557058:otra', 'Otra Persona']])) });
-      const all = ['data/index.json', 'data/summary.json', 'data/people/ana.json', 'data/config.json'].map((f) => readFileSync(join(out, f), 'utf8')).join('\n');
+      const all = [...['data/index.json', 'data/summary.json', 'data/config.json'].map((f) => readFileSync(join(out, f), 'utf8')), personText(out, 'ana')].join('\n');
       expect(all).not.toMatch(/aaaaaaaa-0000|bbbbbbbb-0000|ana@x\.io/);
       expect(all).toContain('"login":"557058:ana"');
       expect(all).toContain('Otra Persona');

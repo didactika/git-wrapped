@@ -1,39 +1,7 @@
-import { dayOf, type WrappedBundle } from '@git-wrapped/core';
+import { dayOf, summarizeBundle, type YearSummary } from '@git-wrapped/core';
 import type { PersonFile } from '../types';
 
-export interface YearSummary {
-  key: string; year: string; start: string; end: string;
-  /** A year after the current Wrapped: it is still under way, so it is never compared on its own with a whole year. */
-  running?: boolean;
-  /** The day the data was read, when the period had not ended by then. */
-  until?: string;
-  commits: number; additions: number; deletions: number; activeDays: number; streak: number; repos: number; langCount: number;
-  langs: { name: string; pct: number; lines: number }[];
-  /** Commits of each day of the period, by date (YYYY-MM-DD). */
-  days: Record<string, number>; busiest: { date: string; commits: number } | null;
-  archetype: string | null; modifier: string | null; badges: number; slides: number;
-  reviewsGiven: number | null; reviewsReceived: number | null; prsMerged: number | null;
-  nightPct: number; weekendPct: number; peakHour: number;
-  hours: number[]; weekdays: number[]; monthly: { month: string; commits: number }[];
-  repoList: { name: string; commits: number; additions: number }[];
-  network: { login: string; count: number }[] | null;
-}
-
-const arr = (n: number, v: number[] | undefined) => Array.from({ length: n }, (_, i) => v?.[i] ?? 0);
-
-export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
-  const s = b.stats;
-  return {
-    key, year: b.period.end.slice(0, 4), start: b.period.start, end: b.period.end,
-    commits: s['volume.commits'], additions: s['volume.additions'], deletions: s['volume.deletions'], activeDays: s['volume.activeDays'], streak: s['streak.longest'],
-    repos: s['volume.repos'], langCount: s['code.langCount'], langs: (s['code.languages'] ?? []).map((l) => ({ name: l.name, pct: l.pct, lines: l.lines ?? 0 })), days: s['calendar.days'] ?? {}, busiest: s['calendar.busiest'] ?? null,
-    archetype: b.profile.archetype?.id ?? null, modifier: b.profile.modifier, badges: b.profile.badges.length, slides: b.slides.length,
-    reviewsGiven: s['collab.reviewsGiven'], reviewsReceived: s['collab.reviewsReceived'], prsMerged: s['collab.prsMerged'],
-    nightPct: s['rhythm.nightPct'], weekendPct: s['rhythm.weekendPct'], peakHour: s['rhythm.peakHour'],
-    hours: arr(24, s['rhythm.hours']), weekdays: arr(7, s['rhythm.weekdays']), monthly: s['volume.monthly'] ?? [],
-    repoList: (s['code.repos'] ?? []).map((r) => ({ name: r.name, commits: r.commits, additions: r.additions })), network: s['collab.network'] ?? null,
-  };
-}
+export { summarizeBundle, type YearSummary } from '@git-wrapped/core';
 
 /**
  * One summary per Wrapped of the person, oldest first. `asOf` (YYYY-MM-DD) is the day the data was read: a period that has not

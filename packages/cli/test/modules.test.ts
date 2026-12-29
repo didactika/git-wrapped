@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { clearExtMetrics, type WrappedBundle } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, type PersonFile } from '../src/pipeline';
 import { forbiddenApis, loadModules } from '../src/modules';
+import { personText, readPerson } from './site-fixture';
 
 const fixture = fileURLToPath(new URL('../../module-api/test/fixtures/coffee', import.meta.url));
 const made: string[] = [];
@@ -43,7 +44,7 @@ function web(): string {
 const build = async (cwd: string, cfg: string, extra: { modules?: string[] } = {}) => {
   const out = tmp(); const logs: string[] = [];
   await buildFromConfig(cfg, { out, cwd, now, log: (m) => logs.push(m), env: {}, webDir: web(), ...extra });
-  return { out, log: logs.join('\n'), ana: () => (JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile).bundles['2026'] as WrappedBundle };
+  return { out, log: logs.join('\n'), ana: () => (readPerson(out, 'ana')).bundles['2026'] as WrappedBundle };
 };
 
 describe('modules', () => {
@@ -95,7 +96,7 @@ describe('modules', () => {
     const cwd = tmp(); cpSync(fixture, join(cwd, 'modules/coffee'), { recursive: true });
     const out = tmp();
     await buildDemo({ out, cwd, now, modules: ['./modules/coffee'], webDir: web(), log: () => {} });
-    const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
+    const demo = readPerson(out, 'demo');
     expect((demo.bundles['2026'] as WrappedBundle).slides).toContain('coffee');
   });
 
@@ -118,7 +119,7 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
     writeFileSync(cfg, readFileSync(cfg, 'utf8').replace(', year: 2026', ''));
     const out = tmp(); const logs: string[] = [];
     await buildFromConfig(cfg, { out, cwd, now: new Date('2027-01-01T12:00:00Z'), log: (m) => logs.push(m), env: {}, webDir: web() });
-    const ana = JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile;
+    const ana = readPerson(out, 'ana');
     expect(ana.current).toBe('2026');
     expect(Object.keys(ana.bundles)).toEqual(['2025', '2026', '2027']);
     for (const [label, b] of Object.entries(ana.bundles)) {
@@ -188,7 +189,7 @@ defineModule({ id: '${dir}', data: { provide: ({ activity }) => { ${body} } } })
 defineModule({ id: 'mine', ${data} });
 `);
       const { out } = await build(cwd, cfg);
-      return ['config.json', 'people/ana.json'].map((f) => readFileSync(join(out, 'data', f), 'utf8'));
+      return [readFileSync(join(out, 'data/config.json'), 'utf8'), personText(out, 'ana')];
     };
     const ignoring = await published('data: { provide: () => ({ data: {} }) }');
     expect(ignoring).toEqual(await published('name: \'mine\''));

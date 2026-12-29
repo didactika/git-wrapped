@@ -42,5 +42,5 @@ Análisis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/REA
 
 | Dato | Operación |
 | --- | --- |
-| `data/people/<archivo>.enc` | Crear |
+| `data/people/<archivo>.enc` (uno por persona, uno por año publicado y, para una persona administradora, uno por año oculto como vista previa) | Crear |
 | `keys.json`, `worker-accounts.json` (fuera del sitio) | Crear |

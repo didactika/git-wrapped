@@ -1,13 +1,13 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import type { WrappedBundle } from '@git-wrapped/core';
+import type { LightPerson, YearRef } from '@git-wrapped/core';
 import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
 import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from '../../admin/source';
 import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../../admin/rules';
 import { useApp } from '../../ctx';
-import { load, loadAdminStats, loadSite, type PersonStats } from '../../data';
-import type { IndexRow, PersonFile, SummaryRow } from '../../types';
+import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../data';
+import type { IndexRow, SummaryRow } from '../../types';
 
 export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null }
 export type { PersonStats };
@@ -156,7 +156,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
       const rows = data.index.slice(0, 60); const out: PersonStats[] = []; let next = 0;
       const worker = async () => {
         for (let i = next++; i < rows.length; i = next++) {
-          try { const pf = await load<PersonFile>(`data/people/${encodeURIComponent((rows[i] as IndexRow).id)}.json`); const b = pf.bundles[pf.current] as WrappedBundle; out.push({ id: pf.id, name: pf.name, stats: b.stats, slides: b.slides, commits: b.stats['volume.commits'] }); } catch { /* the person is left out of the preview */ }
+          try { const pf = await load<LightPerson>(`data/people/${encodeURIComponent((rows[i] as IndexRow).id)}.json`); const b = await loadYear(pf.years.find((y) => y.key === pf.current) as YearRef); out.push({ id: pf.id, name: pf.name, stats: b.stats, slides: b.slides, commits: b.stats['volume.commits'] }); } catch { /* the person is left out of the preview */ }
         }
       };
       await Promise.all([worker(), worker(), worker(), worker()]);

@@ -1,4 +1,4 @@
-import type { WrappedBundle } from '@git-wrapped/core';
+import type { LightPerson, WrappedBundle, YearsRule } from '@git-wrapped/core';
 
 /** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
 export interface AuthProvider { type: 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops'; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
@@ -15,6 +15,8 @@ export interface AuthConfig {
 
 export interface PublicConfig {
   v: 1; title: string; languages: string[]; timezone: string; period: string; publishOn: string | null;
+  /** Which years are published, when the instance chooses them. */
+  years?: YearsRule;
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
   /** `false` when the site compares nothing with the previous period; absent when it does. */
@@ -40,7 +42,7 @@ export interface PublicConfig {
 /** `uid`: the numeric id of the account (GitHub, GitLab, Gitea family) or a digest of its Microsoft Entra ids (Azure DevOps). */
 export interface IndexAccount { platform: string; host?: string; login: string; uid?: string }
 export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
-export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle>; /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */ admin?: true; /** Only in an encrypted file: an administrator who has no Wrapped. */ noWrapped?: true }
+export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle>; /** The light file of the site it was read from (none after an update in the browser). */ light?: LightPerson; /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */ admin?: true; /** Only in an encrypted file: an administrator who has no Wrapped. */ noWrapped?: true }
 export interface SummaryRow {
   id: string; name: string; login?: string; status: 'activa' | 'pasada' | 'puntual'; first: string | null; last: string | null; prs: number; reviews: number;
   repos: Record<string, { commits: number; additions: number; deletions: number; months: Record<string, number> }>;

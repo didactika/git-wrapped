@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decryptJSON, type WrappedBundle } from '@git-wrapped/core';
+import { decryptJSON, type LightPerson, type WrappedBundle } from '@git-wrapped/core';
+import { readPerson } from './site-fixture';
 import { buildDemo, buildFromConfig, type PersonFile } from '../src/pipeline';
 import { shareableText } from '../src/admin-area';
 
@@ -16,7 +17,7 @@ describe('demo', () => {
     await buildDemo({ out, now, log: () => {} });
     const cfg = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(cfg.demo).toBe(true); expect(cfg.demoId).toBe('demo'); expect(cfg.encrypted).toBe(false);
-    const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
+    const demo = readPerson(out, 'demo');
     expect(Object.keys(demo.bundles)).toEqual(expect.arrayContaining(['2026', '2025']));
     const b = demo.bundles['2026'] as WrappedBundle;
     expect(b.slides).toContain('commits'); expect(b.slides).not.toContain('people');
@@ -43,7 +44,7 @@ describe('build from local git', () => {
     const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `title: Test\ntimezone: UTC\nperiod:\n  mode: calendar-year\n  year: 2026\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n    name: demo\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
     await buildFromConfig(cfg, { out, cache: join(cfgDir, 'cache.json'), now, log: () => {}, env: {} });
-    const pf = JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile;
+    const pf = readPerson(out, 'ana');
     const b = pf.bundles['2026'] as WrappedBundle;
     expect(b.stats['volume.commits']).toBe(6);
     expect(b.stats['rhythm.hours'][22]).toBe(6);
@@ -61,11 +62,16 @@ describe('build from local git', () => {
     const users = (async () => new Response('{"id":1}')) as typeof fetch;
     await buildFromConfig(cfg, { out, keysOut: keys, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) }, fetch: users });
     const files = readdirSync(join(out, 'data/people'));
-    expect(files).toHaveLength(1); expect(files[0]).toMatch(/\.enc$/);
+    // The light file of the person and one for their only year, both with opaque names.
+    expect(files).toHaveLength(2); for (const f of files) expect(f).toMatch(/^[0-9a-f]{16}\.enc$/);
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
     const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
-    const pf = await decryptJSON<PersonFile>(readFileSync(join(out, 'data/people', files[0] as string), 'utf8'), (k.people.ana as { key: string }).key, (k.people.ana as { file: string }).file);
+    const { key, file } = k.people.ana as { key: string; file: string };
+    const pf = await decryptJSON<LightPerson>(readFileSync(join(out, 'data/people', `${file}.enc`), 'utf8'), key, file);
     expect(pf.name).toBe('Ana Dev');
+    const year = pf.years[0]!.file;
+    expect(files.sort()).toEqual([`${file}.enc`, year].sort());
+    expect((await decryptJSON<WrappedBundle>(readFileSync(join(out, 'data/people', year), 'utf8'), key, year.slice(0, -4))).stats['volume.commits']).toBe(6);
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
@@ -113,7 +119,10 @@ describe('build from local git', () => {
       const worker = JSON.parse(readFileSync(b.accounts, 'utf8')) as Record<string, { file: string; key: string; admin: boolean }>;
       const boss = worker['github:boss']!;
       expect(boss.admin).toBe(true);
-      expect(await open(b.out, `people/${boss.file}.enc`, boss, boss.file)).toMatchObject({ noWrapped: true, bundles: {} });
+      expect(await open(b.out, `people/${boss.file}.enc`, boss, boss.file)).toMatchObject({ noWrapped: true, years: [], current: null });
+      // It is as long as a usual light file: the listing does not single it out.
+      const light = Object.values((JSON.parse(readFileSync(b.keysFile, 'utf8')) as { people: Record<string, { file: string }> }).people).map((p) => readFileSync(join(b.out, 'data/people', `${p.file}.enc`), 'utf8').length);
+      expect(light).toContain(readFileSync(join(b.out, 'data/people', `${boss.file}.enc`), 'utf8').length);
       expect(await open(b.out, `admin/${boss.file}.enc`, boss, `admin/${boss.file}`)).toHaveProperty('dataKey');
       expect((JSON.parse(readFileSync(b.keysFile, 'utf8')) as { admins: Record<string, unknown> }).admins).toHaveProperty(['github:boss']);
     });
@@ -164,7 +173,7 @@ describe('build from local git', () => {
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.demoId).toBe('demo'); expect(conf.demo).toBe(false);
     expect(conf.repository).toBeNull(); expect(conf.workflow).toBe('wrapped.yml');
-    const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
+    const demo = readPerson(out, 'demo');
     expect((demo.bundles['2026'] as WrappedBundle).demo).toBe(true);
     const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; demo?: boolean }[];
     expect(index[0]).toMatchObject({ id: 'demo', demo: true });
@@ -178,8 +187,8 @@ describe('build from local git', () => {
     const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `title: R\nrules: rules.yml\nperiod: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
-    const id = readdirSync(join(out, 'data/people'))[0] as string;
-    const pf = JSON.parse(readFileSync(join(out, 'data/people', id), 'utf8')) as PersonFile;
+    const id = readdirSync(join(out, 'data/people')).find((f) => f.endsWith('.json')) as string;
+    const pf = readPerson(out, id.slice(0, -5));
     const p = (pf.bundles['2026'] as WrappedBundle).profile;
     expect(p.badges.map((b) => b.id)).toContain('mine');
     expect(p.custom.mine?.name).toEqual({ es: 'Mía', en: 'Mine' });

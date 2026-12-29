@@ -16,6 +16,8 @@ Elija una de las tres formas. Todas producen el mismo sitio estático.
    timezone: Europe/Madrid
    period: { mode: calendar-year }
    publish_on: "12-01"
+   # Los años anteriores siguen ocultos hasta indicarlos en "open"; desde "automatic_from", cada uno se abre en su día de generación.
+   years: { open: [], automatic_from: 2027 }
    visibility: public
    sources:
      - type: github

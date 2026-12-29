@@ -22,7 +22,7 @@ flowchart LR
 
 1. **Collect.** The build reads the [platforms](page:reference/platforms) of the configuration (organizations, groups, projects or repositories) with a read-only credential. Commits, pull requests, reviews, issues and pipelines are gathered for each account.
 2. **Join.** Accounts are joined into people with the `people` list of the configuration. A person is recognised by their user name on each platform, not by their email.
-3. **Compute.** For each person and each period the build computes the statistics, picks the archetype and evaluates the badges. With `history: all` and a calendar-year period it builds a Wrapped for each of the last twelve years that have activity.
+3. **Compute.** For each person and each period the build computes the statistics, picks the archetype and evaluates the badges. With `history: all` and a calendar-year period it builds a Wrapped for each year that has activity. The `years` key of the configuration chooses which of them are published (see [Configuration](page:reference/configuration)).
 4. **Write.** It writes the site: the web application, `data/config.json` and one file per person. With `encrypt: true` each file is encrypted with its own key.
 5. **Check.** Before finishing it looks for secrets in the output and fails if it finds one, applies the content security policy and writes the headers file.
 

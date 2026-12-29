@@ -62,6 +62,8 @@ export const MESSAGES = {
   'lang.code': { es: 'código de idioma no válido', en: 'invalid language code' },
   'period.start': { es: 'debe ser un día del año con la forma MM-DD, por ejemplo 09-01 (el 29 de febrero no vale)', en: 'must be a day of the year as MM-DD, for example 09-01 (29 February is not accepted)' },
   'period.rollover': { es: 'debe ser un día del año con la forma MM-DD, por ejemplo 02-01 (el 29 de febrero no vale)', en: 'must be a day of the year as MM-DD, for example 02-01 (29 February is not accepted)' },
+  'years.mode': { es: 'solo se puede elegir los años con «period.mode: calendar-year»', en: 'the years can only be chosen with “period.mode: calendar-year”' },
+  'years.both': { es: 'un año no puede estar a la vez en «open» y en «closed»', en: 'a year cannot be both in “open” and in “closed”' },
   'visibility.publicData': { es: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»', en: 'with “visibility: all” and without “encrypt: true” the site publishes the names of private repositories and their commit messages in readable files. Turn on “encrypt: true” or, if that is what you want, add “publish_private_data_unencrypted: true”' },
 
   // Sign-in.

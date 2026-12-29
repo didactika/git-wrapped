@@ -26,17 +26,18 @@ function scaled(value, f) {
   return value;
 }
 
-function fiveYears(file, only) {
-  const source = file.bundles['2025'];
-  const bundles = {};
-  for (const [year, f] of Object.entries(YEARS)) {
-    if (only && !only.includes(year)) continue;
-    const b = JSON.parse(JSON.stringify(source).replaceAll('2025-', `${year}-`));
-    for (const key of Object.keys(b.stats)) if (/^(volume|calendar|rhythm|streak)/.test(key)) b.stats[key] = scaled(b.stats[key], f);
-    b.period = { ...b.period, label: year, start: `${year}-01-01`, end: `${year}-12-31` };
-    bundles[year] = b;
-  }
-  return { ...file, current: Object.keys(bundles).pop(), bundles };
+/** The light file of the person with the five years listed. */
+function fiveYears(light, only) {
+  const years = Object.keys(YEARS).filter((y) => !only || only.includes(y)).map((y) => ({ key: y, year: Number(y), start: `${y}-01-01`, end: `${y}-12-31`, file: `demo/${y}.json` }));
+  return { ...light, current: years[years.length - 1].key, years };
+}
+
+/** The Wrapped of one of them, made from that of 2025. */
+function oneYear(source, year) {
+  const b = JSON.parse(JSON.stringify(source).replaceAll('2025-', `${year}-`));
+  for (const key of Object.keys(b.stats)) if (/^(volume|calendar|rhythm|streak)/.test(key)) b.stats[key] = scaled(b.stats[key], YEARS[year]);
+  b.period = { ...b.period, label: year, start: `${year}-01-01`, end: `${year}-12-31` };
+  return b;
 }
 
 /** Watches every drawn shape on each frame and keeps what left the box of its chart. */
@@ -82,6 +83,10 @@ async function open(browser, width, scheme, only) {
   await page.route('**/data/people/demo.json', async (route) => {
     const res = await route.fetch();
     await route.fulfill({ response: res, json: fiveYears(await res.json(), only) });
+  });
+  await page.route('**/data/people/demo/*.json', async (route) => {
+    const source = await page.request.get(`${BASE}/data/people/demo/2025.json`);
+    await route.fulfill({ response: source, json: oneYear(await source.json(), /(\d{4})\.json/.exec(route.request().url())[1]) });
   });
   await page.goto(`${BASE}/#/demo/person/journey`);
   await page.waitForSelector('main#main .jx-panel', { timeout: 30000 });

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { emptyEvents, localTime, parseConfig } from '@git-wrapped/core';
 import { buildDemo, demoAssembled, writeSite } from '../src/pipeline';
+import { readPerson } from './site-fixture';
 
 const dirs: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'wrapped-')); dirs.push(d); return d; };
@@ -21,7 +22,7 @@ describe('nothing after the moment of the build', () => {
     expect(demo.events.commits.every((c) => localTime(c.date, 'Europe/Madrid').date <= '2026-12-29')).toBe(true);
     const out = tmp();
     await writeSite({ cfg: parseConfig('timezone: Europe/Madrid\ndemo_user: true'), assembled: [demo], out, now, env: {}, demoId: 'demo', log: () => {}, webDir: web() });
-    const pf = read(out, 'people/demo.json');
+    const pf = readPerson(out, 'demo') as any;
     expect(Object.keys(pf.bundles).sort().at(-1)).toBe('2026');
     expect(Object.keys(pf.bundles['2026'].stats['calendar.days']).sort().at(-1)! <= '2026-12-29').toBe(true);
     expect(read(out, 'summary.json')[0].last <= '2026-12-29').toBe(true);
@@ -33,7 +34,7 @@ describe('nothing after the moment of the build', () => {
     ev.commits.push(commit('a', '2026-03-01T10:00:00Z'), commit('b', '2030-01-05T10:00:00Z'), commit('c', '2026-12-30T10:00:00Z'));
     const out = tmp(); const log: string[] = [];
     await writeSite({ cfg: parseConfig('{}'), assembled: [{ person: { id: 'ana', name: 'Ana', accounts: [] }, events: ev, sources: [] }], out, now, env: {}, log: (m) => log.push(m), webDir: web() });
-    const pf = read(out, 'people/ana.json');
+    const pf = readPerson(out, 'ana') as any;
     expect(Object.keys(pf.bundles)).toEqual(['2026']);
     expect(pf.bundles['2026'].stats['volume.commits']).toBe(1);
     expect(log.join('\n')).toMatch(/2 records dated after this build/);
@@ -45,7 +46,7 @@ describe('nothing after the moment of the build', () => {
     await buildDemo({ out, webDir: web(), now: new Date('2027-01-10T10:00:00Z'), log: (m) => log.push(m) });
     // Nothing invented is left to be discarded: the generator already stops at the build.
     expect(log.join('\n')).not.toMatch(/fecha posterior/);
-    const pf = read(out, 'people/demo.json');
+    const pf = readPerson(out, 'demo') as any;
     expect(pf.current).toBe('2026');
     expect(pf.bundles['2026'].stats['volume.commits']).toBeGreaterThan(500);
   });

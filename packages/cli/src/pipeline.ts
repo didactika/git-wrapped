@@ -1,5 +1,5 @@
 import { repoInfo } from './repoinfo';
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
 import { finishPwa, hardenOffline, preparePwa } from './pwa';
 import { createHash } from 'node:crypto';
@@ -9,6 +9,7 @@ import {
   buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
+  eventsOfYears, nextYear, summarizeBundle, totalsOf, yearAvailable, type LightPerson, type YearRef,
 } from '@git-wrapped/core';
 import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
@@ -34,6 +35,23 @@ export interface Dataset {
 
 /** Data of the modules: person → period → module. */
 export type ModuleDataByPeriod = Map<string, Map<string, Record<string, unknown>>>;
+
+/** Whether a year is published; null when the configuration does not choose years, and every one is. */
+type Shown = ((year: number) => boolean) | null;
+
+const shownYears = (cfg: WrappedConfig, now: Date): Shown => {
+  const y = cfg.years;
+  if (!y) return null;
+  const rule = { open: y.open, automaticFrom: y.automatic_from, closed: y.closed };
+  return (year) => yearAvailable(rule, year, { now, timezone: cfg.timezone, publishOn: cfg.publish_on, rollover: cfg.period.rollover });
+};
+
+const yearOf = (p: ResolvedPeriod): number => Number(p.start.slice(0, 4));
+
+/** The events of the published years. The demonstration person shows all of theirs. */
+function visibleEvents(a: Assembled, cfg: WrappedConfig, shown: Shown): PersonEvents {
+  return !shown || a.person.id === 'demo' ? a.events : eventsOfYears(a.events, (d) => shown(Number(localTime(d, cfg.timezone).date.slice(0, 4))));
+}
 
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 
@@ -194,8 +212,14 @@ export function periodsFor(events: PersonEvents, cfg: WrappedConfig, now: Date):
   if (cfg.period.mode !== 'calendar-year' || cfg.history !== 'all') return [main];
   const dates = [...events.commits.map((c) => c.date), ...events.pulls.map((p) => p.createdAt), ...events.pulls.flatMap((p) => (p.mergedAt ? [p.mergedAt] : [])), ...events.reviews.map((r) => r.date), ...events.issues.map((i) => i.createdAt)];
   const years = new Set(dates.filter((d) => !(Date.parse(d) > now.getTime())).map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
-  const others = [...years].sort().slice(-12).map((year) => resolvePeriod({ mode: 'calendar-year', year }, now, cfg.timezone));
+  const others = [...years].sort().map((year) => resolvePeriod({ mode: 'calendar-year', year }, now, cfg.timezone));
   return [main, ...others.filter((p) => p.label !== main.label)];
+}
+
+/** The periods that are published, of the events of the published years. */
+function publishedPeriods(events: PersonEvents, cfg: WrappedConfig, now: Date, shown: Shown): ResolvedPeriod[] {
+  const all = periodsFor(events, cfg, now);
+  return shown ? all.filter((p) => shown(yearOf(p))) : all;
 }
 
 /** The totals of each person in a period, for the modules: what was done until `now`, and only of the people who did something. */
@@ -214,17 +238,20 @@ function activityOf(assembled: Assembled[], period: ResolvedPeriod, tz: string, 
 
 /**
  * Runs the data providers of the modules once per period and stores each person's result in `ext`, by period:
- * the data of one period never reach the Wrapped of another.
+ * the data of one period never reach the Wrapped of another. With `years`, the providers are asked only about the published ones,
+ * unless `everyYear` (the previews of the administrators).
  */
-export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log): ModuleDataByPeriod {
+export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log, everyYear = false): ModuleDataByPeriod {
   const out: ModuleDataByPeriod = new Map();
   if (!mods) return out;
   // Modules receive the same that can be published: never an e-mail address or the Bitbucket account_id.
   const people = assembled.map((a) => ({ id: a.person.id, name: a.person.name, logins: a.person.accounts.filter((x) => x.platform !== 'bitbucket').map((x) => publicLogin(x.login)) }));
   const periods = new Map<string, ResolvedPeriod>();
-  for (const a of assembled) for (const p of periodsFor(a.events, cfg, now)) periods.set(p.label, p);
+  const shown = everyYear ? null : shownYears(cfg, now);
+  const visible = assembled.map((a) => ({ ...a, events: visibleEvents(a, cfg, shown) }));
+  for (const a of visible) for (const p of publishedPeriods(a.events, cfg, now, a.person.id === 'demo' ? null : shown)) periods.set(p.label, p);
   const list = [...periods.values()].sort((a, b) => a.end.localeCompare(b.end));
-  const activity = new Map(mods.modules.some((m) => m.def.data?.provide) ? list.map((p) => [p.label, activityOf(assembled, p, cfg.timezone, now)] as const) : []);
+  const activity = new Map(mods.modules.some((m) => m.def.data?.provide) ? list.map((p) => [p.label, activityOf(visible, p, cfg.timezone, now)] as const) : []);
   const data = runProviders(mods, { ...dirs, people, periods: list.map((p) => ({ start: p.start, end: p.end, label: p.label })), activity, log });
   for (const [label, byPerson] of data) for (const [id, d] of byPerson) out.set(id, (out.get(id) ?? new Map()).set(label, d));
   return out;
@@ -264,9 +291,12 @@ export function accountLabels(names: ReadonlyMap<string, string>): Map<string, s
   return labels;
 }
 
-/** Summary of a person for the administration. Days and months are those of the time zone; with `window`, only what falls in it. */
-export function summarize(a: Assembled, now: Date, tz = 'UTC', window?: { start: string; end: string }): SummaryRow {
-  const within = (d: string) => !window || inPeriod(d, window.start, window.end, tz);
+/**
+ * Summary of a person for the administration. Days and months are those of the time zone; with `window`, only what falls in it,
+ * and with `shown`, only what is dated in a published year.
+ */
+export function summarize(a: Assembled, now: Date, tz = 'UTC', window?: { start: string; end: string }, shown?: Shown): SummaryRow {
+  const within = (d: string) => (!window || inPeriod(d, window.start, window.end, tz)) && (!shown || shown(Number(localTime(d, tz).date.slice(0, 4))));
   const repos: SummaryRow['repos'] = {};
   let first: string | null = null; let last: string | null = null;
   let total = 0;
@@ -305,6 +335,8 @@ export interface WriteOptions {
   modules?: CompiledModules | null;
   /** Data of the modules, by person and period (see `attachModuleData`). */
   moduleData?: ModuleDataByPeriod;
+  /** The same about every year, hidden ones included, for the previews of the administrators. */
+  previewData?: ModuleDataByPeriod;
   /** See `accountLabels`. */
   labels?: ReadonlyMap<string, string>;
   /** Content security policy of the site: extra origins and options. Those of `auth` in the configuration are added by themselves. */
@@ -331,20 +363,33 @@ function writePrivate(path: string, value: unknown): void {
   chmodSync(path, 0o600);
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null, labels?: ReadonlyMap<string, string>, moduleData?: ModuleDataByPeriod): PersonFile | null {
-  demo = demo || a.person.id === 'demo';
+/**
+ * The Wrapped of a person: those of the published years and, apart, those of the hidden ones. null when the person has nothing
+ * at all; with something in hidden years only, there is a person without a published year.
+ */
+function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: PersonFile; hidden: WrappedBundle[] } | null {
+  const { cfg, now, modules: mods } = o;
+  const demo = cfg.demo || a.person.id === 'demo';
   if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length) return null;
   const login = shownLogin(a.person);
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides, labels };
-  const periods = periodsFor(a.events, cfg, now);
-  const all = periods.map((period) => {
+  const common = { person: { id: a.person.id, name: a.person.name, login }, tz: cfg.timezone, me, sources: a.sources, now, demo, pack: o.pack, extraSlides: mods?.extraSlides, labels: o.labels };
+  const main = resolvePeriod(cfg.period, now, cfg.timezone);
+  const build = (events: PersonEvents, periods: ResolvedPeriod[], data?: ModuleDataByPeriod) => offeredBundles(periods.map((period) => {
     // The demonstration person brings its synthetic data; the others, those of the period and no other.
-    const ext = a.person.id === 'demo' && mods ? demoData(mods, 'demo', Number(period.end.slice(0, 4))) : moduleData?.get(a.person.id)?.get(period.label);
-    return buildBundle({ ...common, period, events: { ...a.events, ext: ext ?? a.events.ext } });
-  });
-  const offered = offeredBundles(all, periods[0]!);
-  return offered ? { v: 1, id: a.person.id, name: a.person.name, login, ...offered } : null;
+    const ext = a.person.id === 'demo' && mods ? demoData(mods, 'demo', Number(period.end.slice(0, 4))) : data?.get(a.person.id)?.get(period.label);
+    return buildBundle({ ...common, period, events: { ...events, ext: ext ?? events.ext } });
+  }), main);
+  const person = { v: 1 as const, id: a.person.id, name: a.person.name, login };
+  if (!shown || a.person.id === 'demo') {
+    const all = build(a.events, periodsFor(a.events, cfg, now), o.moduleData);
+    return all ? { file: { ...person, ...all }, hidden: [] } : null;
+  }
+  const every = build(a.events, periodsFor(a.events, cfg, now), o.previewData ?? o.moduleData);
+  if (!every) return null;
+  const events = visibleEvents(a, cfg, shown);
+  const open = build(events, publishedPeriods(events, cfg, now, shown), o.moduleData);
+  return { file: { ...person, ...(open ?? { bundles: {}, current: '' }) }, hidden: Object.values(every.bundles).filter((b) => !shown(yearOf(b.period))) };
 }
 
 /** Whether everything the build reads is public. A repository read from a path or an address may be private whatever «visibility» says. */
@@ -358,7 +403,15 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   if (future) log(`warning: ${future} records dated after this build are not counted`);
   const files: string[] = [];
   const data = join(out, 'data');
+  // Nothing of an earlier build stays behind: a year hidden since then would still be published.
+  for (const old of ['people', 'admin', 'index.json', 'summary.json']) rmSync(join(data, old), { recursive: true, force: true });
   mkdirSync(join(data, 'people'), { recursive: true });
+  const shown = shownYears(cfg, now);
+  const rule = cfg.years ? { open: cfg.years.open, automaticFrom: cfg.years.automatic_from, closed: cfg.years.closed } : undefined;
+  const next = rule ? nextYear(rule, { now, timezone: cfg.timezone, publishOn: cfg.publish_on, rollover: cfg.period.rollover }) : null;
+  if (!rule && !cfg.demo && cfg.period.mode === 'calendar-year' && cfg.history === 'all') {
+    log(`warning: there is no “years” key: every year is published. To choose them, add “years: { open: [], automatic_from: ${now.getUTCFullYear() + 1} }” and enable the earlier ones when you want`);
+  }
   const demoMode = cfg.demo;
   const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, log) : '';
   if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`The keys file (${o.keysOut}) is inside the site (${out}) and would be published. Write it outside the output folder.`);
@@ -386,35 +439,68 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       wait: (source) => (unused ? { maxWaitSeconds: 5 } : { maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) }),
     })
     : undefined;
+  /** The size of each light file, to give the one of an administrator without a Wrapped a size like the others. */
+  const sizes: number[] = [];
+  let previews = 0;
   for (const a of assembled) {
     if (!isSafeId(a.person.id)) throw new Error(`Invalid person identifier: “${a.person.id}”.`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Repeated person identifier: “${a.person.id}”.`);
     seenIds.add(a.person.id.toLowerCase());
-    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels, o.moduleData);
-    if (!pf) continue;
-    summary.push(summarize(a, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined));
-    const cur = pf.bundles[pf.current] as WrappedBundle;
+    const built = bundlesFor(a, o, shown);
+    if (!built) continue;
+    const pf = built.file;
+    const visible = { ...a, events: visibleEvents(a, cfg, shown) };
+    summary.push(summarize(visible, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined, a.person.id === 'demo' ? null : shown));
+    const cur = pf.bundles[pf.current] as WrappedBundle | undefined;
     const accounts = await Promise.all(a.person.accounts.map(async (x) => {
       const uid = who && a.person.id !== 'demo' ? await publicIdentity(x, who) : undefined;
       return { platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login), ...(uid ? { uid } : {}) };
     }));
-    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts, commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts, commits: cur?.stats['volume.commits'] ?? 0, years: Object.values(pf.bundles).map((b) => yearOf(b.period)), demo: a.person.id === o.demoId || undefined });
+    const bundles = Object.values(pf.bundles);
+    const ref = (b: WrappedBundle, file: string): YearRef => ({ key: b.period.label, year: yearOf(b.period), start: b.period.start, end: b.period.end, file, summary: summarizeBundle(b.period.label, b) });
+    const light = (years: YearRef[]): LightPerson => ({ v: 2, id: pf.id, name: pf.name, login: pf.login, current: pf.current || null, years, next, totals: totalsOf(years) });
     if (cfg.encrypt) {
-      if (adminStats.length < 60) adminStats.push({ id: pf.id, name: pf.name, stats: cur.stats, slides: cur.slides, commits: cur.stats['volume.commits'] });
+      if (cur && adminStats.length < 60) adminStats.push({ id: pf.id, name: pf.name, stats: cur.stats, slides: cur.slides, commits: cur.stats['volume.commits'] });
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
+      // One opaque name per person and year: the listing does not say which files are of the same person, nor of which year.
+      const seal = async (b: WrappedBundle, what: 'year' | 'preview'): Promise<YearRef> => {
+        const name = slug(`${what}:${a.person.id}:${b.period.label}${master}`);
+        writeFileSync(join(data, 'people', `${name}.enc`), await encryptJSON(b, key, name));
+        files.push(`data/people/${name}.enc`);
+        return ref(b, `${name}.enc`);
+      };
+      const years: YearRef[] = [];
+      for (const b of bundles) years.push(await seal(b, 'year'));
+      // An administrator checks their own hidden years before enabling them. Only their key opens these.
+      const preview: YearRef[] = [];
+      if (built.hidden.length && administers(a.person.accounts, cfg.admins)) for (const b of built.hidden) preview.push(await seal(b, 'preview'));
+      previews += preview.length;
       // The role travels only inside the encrypted file: nothing readable on the site says who has it.
       const linkAdmin = cfg.admin_by_link && administers(a.person.accounts, cfg.admins);
       if (linkAdmin) linkAdmins.push({ id: a.person.id, file, key });
-      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(linkAdmin ? { ...pf, admin: true } : pf, key, file));
+      const own: LightPerson = { ...light(years), ...(preview.length ? { preview } : {}), ...(linkAdmin ? { admin: true as const } : {}) };
+      sizes.push(Buffer.byteLength(JSON.stringify(own)));
+      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(own, key, file));
       files.push(`data/people/${file}.enc`);
       keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
       workerPeople.push({ accounts: a.person.accounts, file, key });
     } else {
-      writeFileSync(join(data, 'people', `${a.person.id}.json`), JSON.stringify(pf));
+      const years: YearRef[] = [];
+      for (const b of bundles) {
+        const name = `${a.person.id}/${yearOf(b.period)}.json`;
+        mkdirSync(join(data, 'people', a.person.id), { recursive: true });
+        writeFileSync(join(data, 'people', name), JSON.stringify(b));
+        files.push(`data/people/${name}`);
+        years.push(ref(b, name));
+      }
+      writeFileSync(join(data, 'people', `${a.person.id}.json`), JSON.stringify(light(years)));
       files.push(`data/people/${a.person.id}.json`);
     }
   }
+  if (shown && !cfg.encrypt && cfg.admins.length) log('“years”: an instance that is not encrypted has no preview of the hidden years');
+  if (previews) log(`previews of hidden years written for the administrators: ${previews}`);
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
   const pub = {
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
@@ -426,6 +512,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
     // The web recomputes in the browser with the same rule; the day only needs telling when it is not the usual one.
     ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),
+    // The update in the browser leaves the hidden years out by the same rule.
+    ...(rule ? { years: rule } : {}),
   };
   if (!publicAuth(cfg).providers?.length && !demoMode && !cfg.demo_user) {
     log(cfg.encrypt
@@ -459,8 +547,11 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       const own = { file: slug(`admin:${name}${master}`), key: await deriveKey(master, `admin:${name}`) };
       adminOnly[name] = own;
       Object.assign(a, own);
-      // Their file opens like any other and says there is no Wrapped in it.
-      writeFileSync(join(data, 'people', `${own.file}.enc`), await encryptJSON({ v: 1, id: '', name: '', current: '', bundles: {}, noWrapped: true, pad: ' '.repeat(16384) }, own.key, own.file));
+      // Their file opens like any other and says there is no Wrapped in it. It is padded to the size of a usual one.
+      const empty = { v: 2, id: '', name: '', current: null, years: [], next: null, totals: totalsOf([]), noWrapped: true, pad: '' };
+      const usual = [...sizes].sort((x, y) => x - y)[Math.floor(sizes.length / 2)] ?? 0;
+      empty.pad = 'x'.repeat(Math.max(0, usual - Buffer.byteLength(JSON.stringify(empty))));
+      writeFileSync(join(data, 'people', `${own.file}.enc`), await encryptJSON(empty, own.key, own.file));
       files.push(`data/people/${own.file}.enc`);
     }
     const admins = [...Object.values(worker.accounts).flatMap((a) => (a.admin && a.file && a.key ? [{ file: a.file, key: a.key }] : [])), ...linkAdmins.map(({ file, key }) => ({ file, key }))];
@@ -586,6 +677,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names, onBot: (a) => bots.push(a) });
   reportBots(bots, log);
   const moduleData = attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
+  // Asked a second time, about every year, only where an administrator can preview a hidden one.
+  const previewData = cfg.years && cfg.encrypt && cfg.admins.length ? attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, () => {}, true) : undefined;
   // So that the administrator knows which account_id to put in “login”: the Bitbucket accounts no configured person has.
   const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
   for (const [k, n] of dataset.names) {
@@ -593,7 +686,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
   const rulesText = cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null;
-  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
+  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
 }
 
 /** The demonstration person. It is invented up to 31 December and cut at the time of the build: nothing happens after "now". */
