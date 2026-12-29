@@ -684,6 +684,48 @@ async function details(browser) {
   }
 }
 
+/** Invented names of an ordinary length: they must be read whole on a desktop. */
+const FULL_NAMES = ['Maximiliana Echevarrieta', 'Leopoldo Villamarín Soto', 'Bernardina Quintanilla R', 'Evaristo Montemayor Luna'];
+
+/** The sign-in of an instance with an example person, and full names in the people list, in Spanish. */
+async function demoText(browser) {
+  const notes = { public: 'La persona de ejemplo es ficticia; la administración muestra la actividad pública real del equipo.', mixed: 'La persona de ejemplo es ficticia; la administración muestra la actividad real del equipo.', demo: 'Datos ficticios. Eliges un rol, no una persona.' };
+  for (const w of [1440, 1280, 360]) for (const [kind, base, patch] of [['public', REAL, { demoId: 'demo', publicData: true }], ['mixed', REAL, { demoId: 'demo' }], ['demo', DEMO, null]]) {
+    const s = await session(browser, { w, locale: 'es-ES' }); const { page } = s;
+    if (patch) await page.route('**/data/config.json', async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), ...patch } }); });
+    await go(page, base, '#/login'); await page.waitForSelector('.login-demo'); await page.waitForTimeout(600);
+    if (kind === 'public') await shotFull(page, `demotext-${w}-signin`);
+    const text = await page.locator('.login-card').innerText();
+    if (!text.includes(notes[kind]) || (kind !== 'demo' && text.includes('datos ficticios'))) bad('texto de ejemplo', `${kind} a ${w}px: ${text.replace(/\s+/g, ' ').slice(-260)}`); else ok(`texto de ejemplo: ${kind} a ${w}px`);
+    await s.ctx.close();
+  }
+  for (const w of [1440, 1280, 1024, 360]) {
+    const s = await session(browser, { w, locale: 'es-ES', seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    await page.route('**/data/index.json', async (route) => {
+      const res = await route.fetch(); const rows = await res.json();
+      FULL_NAMES.forEach((name, i) => { rows[i] = { ...rows[i], name }; });
+      await route.fulfill({ response: res, json: rows });
+    });
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable'); await page.waitForTimeout(400);
+    await shot(page, `demotext-${w}-people`);
+    const read = () => page.evaluate(() => ({
+      cut: [...document.querySelectorAll('.dtable .person-name b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent),
+      untitled: [...document.querySelectorAll('.dtable .person-name b')].filter((b) => !b.title).length,
+      over: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.querySelector('.dtable .tablewrap').scrollWidth - document.querySelector('.dtable .tablewrap').clientWidth),
+      heads: [...document.querySelectorAll('.dtable thead th')].map((h) => Math.round(h.getBoundingClientRect().left)).join(' '),
+    }));
+    const first = await read();
+    if (first.over > 1) bad('nombres largos', `a ${w}px hay desplazamiento lateral: ${first.over}`); else ok(`nombres largos: sin desplazamiento a ${w}px`);
+    if (first.untitled || (w === 1440 && first.cut.length)) bad('nombres largos', `a ${w}px se cortan ${first.cut.join(', ')}; sin título ${first.untitled}`); else ok(`nombres largos: ${w === 1440 ? 'enteros' : 'con título'} a ${w}px`);
+    if (w >= 1024) {
+      await page.locator('.th-sort', { hasText: 'Persona' }).click(); await page.waitForTimeout(150);
+      const now = await read();
+      if (now.heads !== first.heads || now.over > 1) bad('nombres largos', `a ${w}px las columnas se mueven: ${first.heads} / ${now.heads}`); else ok(`nombres largos: columnas quietas a ${w}px`);
+    }
+    await s.ctx.close();
+  }
+}
+
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
 async function flows(browser, w = 1440) {
   console.log(`flujos a ${w}px`);
@@ -863,6 +905,7 @@ async function flows(browser, w = 1440) {
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
     if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+    if (!ONLY || ONLY === 'people') await demoText(browser).catch((e) => bad('texto de ejemplo', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'details') await details(browser).catch((e) => bad('detalles', String(e.message).slice(0, 300)));
     if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('acabado', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'platforms') {

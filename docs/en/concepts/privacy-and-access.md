@@ -13,7 +13,7 @@ The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in
 |---|---|
 | **Continue with GitHub** or **Continue with GitLab** | Your own Wrapped, and the administration area if your account is an administrator. |
 | **Sign in with a personal link** | Your own Wrapped, from the link you were sent (encrypted instances). |
-| **Explore as…** (demo only) | A demo role: a fictional person or the administration of a synthetic organization. You choose a role, not a person. |
+| **Explore as…** (demo roles) | A demo role: a fictional person or the administration. On a demo site the organization is synthetic; with `demo_user: true` the administration shows the real activity of the team. You choose a role, not a person. |
 
 Only the sign-in providers that are configured appear; they can also be Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps. The sign-in reads your public profile (`read:user` on GitHub, `read_user` on GitLab) to recognize you. A GitHub token stays in the browser tab (`sessionStorage`) while the session lasts; the token of any other provider is dropped as soon as you are recognised. The session expires after a few hours, and signing out deletes it, together with any stored key, and revokes the token where the provider allows it. Nothing is written to the address bar or to local storage.
 
