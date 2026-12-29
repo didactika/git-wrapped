@@ -49,6 +49,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.
 - A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
 - The messages that check the configuration follow the language of the reader instead of being written in Spanish.
+- While a period is running, the growth screen halves the days elapsed, not the whole period, and an unfinished month is no longer compared with a whole one in the story.
+- A change shows its sign once, reads “no change” when there is none, and the statistics name the two years they compare.
 - Nothing dated after the moment of the build is counted, so neither the demonstration nor a commit with a wrong date shows activity that has not happened or a year that has not started.
 - A badge no longer leaves its arrow alone on a line, long repository names break at their separators and the figure cards of the dashboard never draw over their text.
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
