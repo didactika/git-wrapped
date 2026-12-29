@@ -32,6 +32,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
+- **Breaking:** the administration role belongs to the account written in `admins`, not to the person: the other accounts of that person open their own Wrapped without the role. Write in `admins` every account that must administer, build the site again and load the new `worker-accounts.json` into the sign-in service.
 - **Breaking:** GitHub, GitLab, Gitea, Forgejo and Codeberg accounts receive a key only when their numeric identifier matches. Build the site again and load the new `worker-accounts.json` into the sign-in service, updating the service and the site together.
 - **Breaking:** an encrypted build with `--keys-out` and `auth.key_proxy` stops when a provider keeps failing to give the identifier of an account without `id`.
 - **Breaking:** encrypted files have a new format bound to the file name; build the site again.
@@ -44,6 +45,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- The switch between Administration and My Wrapped keeps its name on narrow screens, where only its icons show. The filters drawn with the same control show their text there again, and the “Rows per page” selector keeps its name.
 - With reduced motion, the cards of the home page appear at once instead of one after another.
 - An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.

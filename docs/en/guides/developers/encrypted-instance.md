@@ -84,7 +84,7 @@ The synchronisation does not publish an encrypted site without a fixed master ke
 
 An encrypted site publishes no names, so the role comes only from the sign-in service: set `key_proxy`, add the logins to `admins` and copy `worker-accounts.json` into `ACCOUNTS`. Without `key_proxy` nobody can enter the administration area, and the build log says so.
 
-An administrator does not need to have a Wrapped. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. To fix the identifier of an administrator, list the account in `people` with `id`. The build log names every entry of `admins` whose account cannot be determined.
+The role belongs to each listed account: the other accounts of the same person receive their key without it. An administrator does not need to have a Wrapped. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. To fix the identifier of an administrator, list the account in `people` with `id`. The build log names every entry of `admins` whose account cannot be determined.
 
 ## What the administration area shows
 

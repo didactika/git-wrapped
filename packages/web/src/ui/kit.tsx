@@ -61,8 +61,8 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   return (
     <div class="btn-group" role="group" aria-label={label}>
       {options.map((o) => (
-        <button type="button" key={o.value} class="btn btn-outline" aria-pressed={o.value === value} title={undefined} onClick={() => onChange(o.value)}>
-          {o.icon && <Icon name={o.icon} />}<span class="seg-label">{o.label}</span>
+        <button type="button" key={o.value} class="btn btn-outline" aria-pressed={o.value === value} title={o.icon ? o.label : undefined} onClick={() => onChange(o.value)}>
+          {o.icon && <Icon name={o.icon} />}<span class={o.icon ? 'seg-label' : undefined}>{o.label}</span>
         </button>
       ))}
     </div>
