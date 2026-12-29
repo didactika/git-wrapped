@@ -5,13 +5,13 @@ import { applyOps, type Op } from '../src/admin/ops';
 import { editedSource, knownSource, mergeAuth, publishedAuth, slots, splitAuth } from '../src/admin/unknown';
 import { authPatch } from '../src/auth/draft';
 
-const UNKNOWN_SOURCE = `  - type: gitea # our own server
+const UNKNOWN_SOURCE = `  - type: tangled # our own server
     url: https://git.acme.test
     owners: [core, web]
     token_env: GITEA_TOKEN
     repos: { include: ["*"], exclude: [old_*] }
 `;
-const UNKNOWN_PROVIDER = `    - type: gitea # keep me
+const UNKNOWN_PROVIDER = `    - type: tangled # keep me
       host: git.acme.test
       client_id: gitea-id
       scopes: [read]
@@ -55,7 +55,7 @@ describe('sources and providers of an unknown type', () => {
     const auth = mergeAuth(authPatch(drafts).auth as Record<string, unknown>, before.auth, kept);
     const out = applyOps(FILE, [set('auth', auth)], 'config');
     const after = (parse(out) as Cfg).auth.providers;
-    expect(after.map((p) => p.type)).toEqual(['github', 'gitea', 'gitlab']);
+    expect(after.map((p) => p.type)).toEqual(['github', 'tangled', 'gitlab']);
     expect(after[1]).toEqual(before.auth.providers[1]);
     expect(after[2]).toMatchObject({ client_id: 'gl-new', order: 3 });
     expect(out).toContain(UNKNOWN_PROVIDER);
@@ -66,8 +66,8 @@ describe('sources and providers of an unknown type', () => {
     expect(mergeAuth({ providers: [] }, before.auth, kept).providers).toEqual([before.auth.providers[1]]);
   });
   it('survive when only the published configuration is known', () => {
-    const section = publishedAuth({ providers: [{ type: 'gitea', clientId: 'x', host: 'git.acme.test' }] } as never);
-    expect(splitAuth(section).kept[0]?.entry).toMatchObject({ type: 'gitea', client_id: 'x', host: 'git.acme.test' });
+    const section = publishedAuth({ providers: [{ type: 'tangled', clientId: 'x', host: 'git.acme.test' }] } as never);
+    expect(splitAuth(section).kept[0]?.entry).toMatchObject({ type: 'tangled', client_id: 'x', host: 'git.acme.test' });
   });
 });
 
@@ -94,5 +94,14 @@ describe('the administrator that is you', () => {
     const gitlab = { provider: 'gitlab', login: 'ana', host: 'gitlab.com' } as const;
     expect([isSelf('ana', github), isSelf('gitlab.com/ana', github)]).toEqual([true, false]);
     expect([isSelf('ana', gitlab), isSelf('gitlab.com/ana', gitlab), isSelf('codeberg.org/ana', gitlab)]).toEqual([false, true, false]);
+  });
+});
+
+describe('every platform of the catalogue is known', () => {
+  it('a Gitea source and a Gitea provider are edited by the forms, not kept aside', () => {
+    expect(knownSource({ type: 'gitea', host: 'git.acme.test', owners: ['core'] })).toBe(true);
+    const { known, kept } = splitAuth({ providers: [{ type: 'gitea', host: 'git.acme.test', client_id: 'x' }] });
+    expect(kept).toEqual([]);
+    expect(draftsFromRaw(known)).toEqual([expect.objectContaining({ type: 'gitea', host: 'git.acme.test', clientId: 'x' })]);
   });
 });

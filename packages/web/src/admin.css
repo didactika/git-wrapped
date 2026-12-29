@@ -152,7 +152,7 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .dtable tr.is-leaving td{opacity:.62}
 .dtable-empty{min-height:18rem}
 .person-cell{display:flex;align-items:center;gap:.65rem;text-decoration:none;color:inherit;min-width:0}.person-cell:hover b{color:var(--bs-link-color);text-decoration:underline}
-.person-name{display:grid;min-width:0;line-height:1.25}.person-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18rem}.person-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-name{display:grid;min-width:7.5rem;line-height:1.25}.person-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18rem}.person-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avatar.sm{width:2rem;height:2rem;font-size:.75rem;display:grid}.avatar.lg{width:3.25rem;height:3.25rem;font-size:1.0625rem;display:grid}
 .acct-list{display:flex;flex-wrap:wrap;gap:var(--gap-icons)}.acct{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .55rem;border-radius:var(--r-pill);background:var(--bs-secondary-bg);font-size:.8125rem;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell-spark{display:inline-flex;align-items:center;gap:.5rem;justify-content:flex-end;color:var(--bs-primary)}.cell-spark b{color:var(--bs-body-color);min-width:3rem;text-align:right}
@@ -203,7 +203,7 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .pcard-grip{color:var(--bs-secondary-color);display:grid}.pcard-pos{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;background:var(--bs-secondary-bg);font-size:.75rem;font-weight:700}
 .pcard-main{display:grid;gap:.2rem;min-width:0;flex:1 1 12rem}.pcard-main .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcard-tools{display:inline-flex;align-items:center;gap:var(--gap-icons);flex-wrap:wrap}
-.login-preview{display:grid;gap:.6rem;justify-items:stretch;padding:1.1rem;border-radius:var(--r-card);background:var(--bs-tertiary-bg);border:1px dashed var(--bs-border-color)}.login-preview .btn{width:100%}.login-preview-title{font-weight:650;text-align:center}
+.login-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;justify-items:stretch;padding:1.1rem;border-radius:var(--r-card);background:var(--bs-tertiary-bg);border:1px dashed var(--bs-border-color)}.login-preview .btn{width:100%;white-space:normal;overflow-wrap:anywhere}.login-preview-title{font-weight:650;text-align:center}
 .howto{display:grid;gap:.9rem;counter-reset:how}.howto li{display:grid;gap:.25rem;padding-left:2.4rem;position:relative}.howto li::before{counter-increment:how;content:counter(how);position:absolute;left:0;top:0;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;background:var(--bs-primary);color:var(--bs-on-solid);font-weight:700;font-size:.8125rem}
 .provider-foot{display:flex;flex-wrap:wrap;gap:var(--gap-actions);align-items:center}
 
@@ -354,3 +354,12 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 /* sources and providers of a type this version cannot edit: their fields, read-only */
 .kept-data{display:grid;gap:.15rem;margin:0;font-size:.8125rem;min-width:0}.kept-data div{display:flex;flex-wrap:wrap;gap:0 .5rem;min-width:0}.kept-data dt{color:var(--bs-secondary-color);font-weight:500}.kept-data dd{margin:0;overflow-wrap:anywhere;min-width:0}
 .source.is-readonly,.pcard.is-readonly{border-style:dashed}
+/* platforms: known servers under a host field, account lines that wrap instead of being cut, icons of a select */
+.host-field{display:grid;gap:.4rem;min-width:0}.host-field .chips{display:flex;flex-wrap:wrap;gap:var(--gap-chips)}.host-field .chip{max-width:100%;overflow-wrap:anywhere}
+.acct-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;overflow-wrap:anywhere}.acct>span{overflow:hidden;text-overflow:ellipsis}
+.opt-icon{display:flex;align-items:center;gap:.6rem;min-width:0}.opt-icon>span{min-width:0;overflow-wrap:anywhere}.select-value .icon{margin-right:.5rem;vertical-align:-.2em}
+.source-switch{display:grid;gap:.15rem}
+@media (max-width:767px){.radio-line label,.dropdown-menu label.dropdown-item{min-height:2.75rem}}
+/* A long value never makes a dialog wider than the screen: the grid tracks may shrink and the value wraps. */
+.overlay,.overlay-body,.wiz-body{grid-template-columns:minmax(0,1fr)}.facts dd{min-width:0;overflow-wrap:anywhere}
+@media (max-width:767px){.source-main b{white-space:normal;overflow-wrap:anywhere}}

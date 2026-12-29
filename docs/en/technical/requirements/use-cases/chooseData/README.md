@@ -48,7 +48,7 @@ The data an instance reads and the badges it awards are configuration. The admin
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Opens **Data selection** and fills the period, the sources and the filters. | Validates each field as it is typed and the whole result with the same schema the build uses, and shows "Valid configuration" or "Configuration error". |
+| 1 | Opens **Data selection** and fills the period and the filters, and adds or edits sources of any platform of the catalogue, each one with the fields of its platform. | Validates each field as it is typed and the whole result with the same schema the build uses, and shows "Valid configuration" or "Configuration error". |
 | 2 | Opens **Badges and archetypes** and writes a name, a metric, a condition, a value and an icon. | Evaluates the rule on the people of the published data and shows the badge, how many people would earn it and its rarity. |
 | 3 | Applies the result. | Includes [applyConfiguration](../applyConfiguration/README.md). |
 

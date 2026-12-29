@@ -1,24 +1,21 @@
 import { useMemo, useState } from 'preact/hooks';
-import { stringify } from 'yaml';
-import { repoAllowed, resolvePeriod, ACCOUNT_NAME, type PeriodConfig } from '@git-wrapped/core';
-import { validateConfig } from '../../admin/ops';
-import { editedSource, knownSource, mainData } from '../../admin/unknown';
+import { repoAllowed, resolvePeriod, type PeriodConfig } from '@git-wrapped/core';
+import { platformName } from '../../admin/platforms';
+import { hasFilter, newSource, sourceTitle, type SourceEntry } from '../../admin/sources';
+import { knownSource, mainData } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, Switch } from '../../ui/kit';
-import { Icon } from '../../ui/icons';
+import { Icon, platformIcon } from '../../ui/icons';
 import { SearchBox, SelectField, TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
 import { dateText, monthsLong, numberFmt } from './format';
-import { PageHead, RadioCards, TokenInput, cx } from './parts';
+import { PageHead, RadioCards, cx } from './parts';
+import { SourceEditor } from './SourceEditor';
 import { useAdmin } from './state';
 
-type Repos = { include?: string[]; exclude?: string[]; archived?: boolean; forks?: boolean };
-type Source = { type: 'github' | 'gitlab' | 'git'; org?: string; host?: string; groups?: string[]; path?: string; name?: string; token_env?: string; repos?: Repos };
 const MODES = ['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom'] as const;
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
-
-const sourceTitle = (s: Source) => (s.type === 'github' ? s.org ?? '' : s.type === 'gitlab' ? `${s.host ?? 'gitlab.com'} · ${(s.groups ?? []).join(', ')}` : s.path ?? '');
 
 function MonthDay({ label, dayLabel, value, onChange, months }: { label: string; dayLabel: string; value: string; onChange: (v: string) => void; months: string[] }) {
   const [m = '01', d = '01'] = value.split('-');
@@ -35,8 +32,8 @@ export function DataPage() {
   const months = useMemo(() => monthsLong(locale), [locale]);
   const period = (a.config.period ?? {}) as Partial<PeriodConfig> & { compare_previous?: boolean };
   const mode = (period.mode ?? 'calendar-year') as (typeof MODES)[number];
-  const sources = ((a.config.sources as Source[] | undefined) ?? []);
-  const [edit, setEdit] = useState<{ index: number; src: Source } | null>(null);
+  const sources = ((a.config.sources as SourceEntry[] | undefined) ?? []);
+  const [edit, setEdit] = useState<{ index: number; src: SourceEntry } | null>(null);
   const [del, setDel] = useState<number | null>(null);
   const [repoList, setRepoList] = useState(false);
   const setPeriod = (p: Record<string, unknown>) => {
@@ -53,7 +50,7 @@ export function DataPage() {
   // The preview: what the filters of the sources let through, out of the repositories the last synchronisation published.
   const preview = useMemo(() => {
     const repos = [...new Set((a.data.summary ?? []).flatMap((r) => Object.keys(r.repos)))].sort();
-    const filters = sources.filter((s) => knownSource(s) ? s.type !== 'git' : !!s.repos).map((s) => ({ include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false }));
+    const filters = sources.filter((s) => knownSource(s) ? hasFilter(s.type) : !!s.repos).map((s) => ({ include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false }));
     const passes = (name: string) => !filters.length || filters.some((f) => repoAllowed(f, name, {}));
     const list = repos.map((name) => ({ name, ok: passes(name) }));
     const keep = new Set(list.filter((x) => x.ok).map((x) => x.name));
@@ -61,7 +58,7 @@ export function DataPage() {
     return { list, ok: keep.size, total: repos.length, people, totalPeople: (a.data.summary ?? []).length };
   }, [a.data.summary, JSON.stringify(sources)]);
 
-  const saveSource = (i: number, src: Source) => { const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
+  const saveSource = (i: number, src: SourceEntry) => { const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
   const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|sources|history|people_mode)/.test(i.path));
 
   return (
@@ -87,10 +84,10 @@ export function DataPage() {
             <MonthDay dayLabel={t('data.day')} label={t('admin.publish')} value={(a.config.publish_on as string | undefined) ?? '12-01'} months={months} onChange={(v) => a.setKey('publish_on', v, 'publish_on')} />
           </Card>
 
-          <Card title={t('data.sources.title')} actions={<Button size="sm" variant="outline" icon="plus" onClick={() => setEdit({ index: sources.length, src: { type: 'github', org: '', token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } } })}>{t('adm.data.addSource')}</Button>}>
-            <p class="muted">{t('data.sources.text')}</p>
+          <Card title={t('data.sources.title')} actions={<Button size="sm" variant="outline" icon="plus" onClick={() => setEdit({ index: sources.length, src: newSource('github') })}>{t('adm.data.addSource')}</Button>}>
+            <p class="muted">{t('adm.data.sourcesText')}</p>
             {sources.length === 0 ? (
-              <EmptyState icon="code" title={t('adm.data.noSources')} actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ index: 0, src: { type: 'github', org: '', token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } } })}>{t('adm.data.addSource')}</Button>}>{t('adm.data.noSourcesText')}</EmptyState>
+              <EmptyState icon="code" title={t('adm.data.noSources')} actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ index: 0, src: newSource('github') })}>{t('adm.data.addSource')}</Button>}>{t('adm.data.noSourcesAny')}</EmptyState>
             ) : (
               <ul class="source-list">
                 {sources.map((s, i) => (!knownSource(s) ? (
@@ -104,14 +101,14 @@ export function DataPage() {
                   </li>
                 ) : (
                   <li key={i} class="source">
-                    <span class="source-icon" aria-hidden="true"><Icon name={s.type === 'gitlab' ? 'gitlab' : s.type === 'github' ? 'github' : 'code'} size={20} /></span>
+                    <span class="source-icon" aria-hidden="true"><Icon name={platformIcon(s.type)} size={20} /></span>
                     <div class="source-main">
                       <b title={sourceTitle(s)}>{sourceTitle(s)}</b>
-                      <span class="muted small">{s.type === 'git' ? t('adm.data.localRepo') : t('adm.data.filterSummary', { inc: (s.repos?.include?.length ? s.repos.include : ['*']).join(', '), exc: s.repos?.exclude?.length ?? 0 })}</span>
-                      <span class="cell-badges">{s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}{s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}{s.token_env && <Badge tone="info"><code>{s.token_env}</code></Badge>}</span>
+                      <span class="muted small">{platformName(s.type)} · {!hasFilter(s.type) ? t('adm.data.oneRepo') : t('adm.data.filterSummary', { inc: (s.repos?.include?.length ? s.repos.include : ['*']).join(', '), exc: s.repos?.exclude?.length ?? 0 })}</span>
+                      <span class="cell-badges">{s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}{s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}{typeof s.token_env === 'string' && <Badge tone="info"><code>{s.token_env}</code></Badge>}</span>
                     </div>
                     <div class="source-tools">
-                      {s.type !== 'git' && <Button round variant="link" icon="edit" label={t('adm.data.editSource', { name: sourceTitle(s) })} onClick={() => setEdit({ index: i, src: JSON.parse(JSON.stringify(s)) })} />}
+                      <Button round variant="link" icon="edit" label={t('adm.data.editSource', { name: sourceTitle(s) })} onClick={() => setEdit({ index: i, src: JSON.parse(JSON.stringify(s)) })} />
                       <Button round variant="link" icon="trash" label={t('adm.data.removeSource', { name: sourceTitle(s) })} onClick={() => setDel(i)} />
                     </div>
                   </li>
@@ -153,7 +150,7 @@ export function DataPage() {
       {edit && <SourceEditor value={edit.src} isNew={edit.index >= sources.length} onClose={() => setEdit(null)} onSave={(s) => saveSource(edit.index, s)} />}
       {del !== null && (
         <Confirm danger title={t('adm.data.removeTitle')} confirm={t('adm.data.removeConfirm')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => { a.setKey('sources', sources.filter((_, k) => k !== del)); setDel(null); a.notify(t('adm.data.sourceRemoved'), a.undo); }}>
-          <p>{t('adm.data.removeText', { name: sourceTitle(sources[del] as Source) })}</p>
+          <p>{t('adm.data.removeText', { name: sourceTitle(sources[del] as SourceEntry) })}</p>
         </Confirm>
       )}
       {repoList && <RepoList list={preview.list} onClose={() => setRepoList(false)} />}
@@ -175,37 +172,6 @@ function RepoList({ list, onClose }: { list: { name: string; ok: boolean }[]; on
           {shown.map((r) => <li key={r.name}><Icon name="code" size={16} /><span class="grow" title={r.name}>{r.name}</span><Badge tone={r.ok ? 'success' : 'secondary'}>{r.ok ? t('adm.data.repos.inBadge') : t('adm.data.repos.outBadge')}</Badge></li>)}
           {!shown.length && <li class="muted">{t('dash.none.title')}</li>}
         </ul>
-      </div>
-    </Modal>
-  );
-}
-
-/** Adds or changes a source of data: a GitHub organization or the groups of a GitLab, with the filters of its repositories. */
-function SourceEditor({ value, isNew, onClose, onSave }: { value: Source; isNew: boolean; onClose: () => void; onSave: (s: Source) => void }) {
-  const { t } = useApp();
-  const [s, setS] = useState<Source>(value);
-  const set = (p: Partial<Source>) => setS({ ...s, ...p });
-  const repos: Repos = { include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false };
-  const clean: Source = editedSource(s, s.type === 'github' ? { type: 'github' as const, org: (s.org ?? '').trim(), token_env: s.token_env || 'GITHUB_TOKEN' } : { type: 'gitlab' as const, host: (s.host ?? 'gitlab.com').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''), groups: s.groups ?? [], token_env: s.token_env || 'GITLAB_TOKEN' }, repos);
-  const problems = useMemo(() => validateConfig(stringify({ sources: [clean] })).filter((i) => i.path.startsWith('sources')), [JSON.stringify(clean)]);
-  const nameErr = s.type === 'github' && (s.org ?? '').trim() && !ACCOUNT_NAME.test((s.org ?? '').trim()) ? t('adm.data.err.org') : null;
-  const empty = s.type === 'github' ? !(s.org ?? '').trim() : !(s.groups ?? []).length;
-  return (
-    <Modal size="lg" title={isNew ? t('adm.data.newSource') : t('adm.data.editSourceTitle')} icon="code" closeLabel={t('ui.close')} onClose={onClose}
-      footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="check" disabled={empty || problems.length > 0} onClick={() => onSave(clean)}>{t('adm.data.saveSource')}</Button></>}>
-      <div class="adm-stack">
-        {isNew && <RadioCards label={t('adm.data.sourceType')} value={s.type as 'github' | 'gitlab'} onChange={(v) => setS({ type: v, token_env: v === 'github' ? 'GITHUB_TOKEN' : 'GITLAB_TOKEN', repos, ...(v === 'gitlab' ? { host: 'gitlab.com', groups: [] } : { org: '' }) })}
-          options={[{ value: 'github', label: 'GitHub', hint: t('adm.data.type.github'), icon: 'github' }, { value: 'gitlab', label: 'GitLab', hint: t('adm.data.type.gitlab'), icon: 'gitlab' }]} />}
-        <div class="form-grid">
-          {s.type === 'github' && <TextField label={t('admin.org')} value={s.org ?? ''} onInput={(v) => set({ org: v })} mono ok={!!(s.org ?? '').trim() && !nameErr} error={nameErr} hint={t('adm.data.orgHint')} />}
-          {s.type === 'gitlab' && <TextField label={t('data.gitlabHost')} value={s.host ?? ''} onInput={(v) => set({ host: v })} mono placeholder="gitlab.example.com" />}
-          <TextField label={t('adm.data.tokenEnv')} value={s.token_env ?? ''} onInput={(v) => set({ token_env: v })} mono hint={t('adm.data.tokenEnvHint')} />
-        </div>
-        {s.type === 'gitlab' && <TokenInput label={t('data.gitlabGroups')} values={s.groups ?? []} onChange={(v) => set({ groups: v })} placeholder="group-a" hint={t('data.listHint')} removeLabel={(v) => t('adm.remove', { name: v })} validate={(v) => ACCOUNT_NAME.test(v)} />}
-        <TokenInput label={t('admin.include')} values={repos.include as string[]} onChange={(v) => set({ repos: { ...repos, include: v } })} placeholder="*" hint={t('adm.data.patternHint')} removeLabel={(v) => t('adm.remove', { name: v })} />
-        <TokenInput label={t('admin.exclude')} values={repos.exclude as string[]} onChange={(v) => set({ repos: { ...repos, exclude: v } })} placeholder="legacy_*, *-fork" removeLabel={(v) => t('adm.remove', { name: v })} />
-        <div class="switches"><Switch label={t('admin.archived')} checked={!!repos.archived} onChange={(v) => set({ repos: { ...repos, archived: v } })} /><Switch label={t('admin.forks')} checked={!!repos.forks} onChange={(v) => set({ repos: { ...repos, forks: v } })} /></div>
-        {!empty && problems.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{problems.map((p) => p.message).join('; ')}</Alert>}
       </div>
     </Modal>
   );

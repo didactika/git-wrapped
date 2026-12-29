@@ -100,7 +100,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
 
 const NAMES: Record<string, string> = { gitea: 'Gitea', forgejo: 'Forgejo', codeberg: 'Codeberg', bitbucket: 'Bitbucket', 'azure-devops': 'Azure DevOps' };
 /** The button text when the administrator wrote none. */
-function providerLabel(p: Provider, t: TFn): string {
+export function providerLabel(p: Pick<Provider, 'type' | 'host'>, t: TFn): string {
   if (p.type === 'github') return t('login.github');
   if (p.type === 'gitlab') return t('login.gitlab', { host: p.host as string });
   return p.host ? t('login.genericHost', { name: NAMES[p.type] ?? p.type, host: p.host }) : t('login.generic', { name: NAMES[p.type] ?? p.type });

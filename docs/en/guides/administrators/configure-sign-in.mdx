@@ -1,6 +1,6 @@
 ---
 title: "Configure sign-in"
-summary: "Switch providers on and off, put them in order, add GitHub or GitLab with a guided assistant, check connections, see the login screen and choose the administrators."
+summary: "Switch providers on and off, put them in order, add a provider with a guided assistant, check connections, see the login screen and choose the administrators."
 order: 40
 ---
 
@@ -23,9 +23,9 @@ The **preview** shows the buttons as visitors will see them: only the providers 
 
 **Add a provider** opens an assistant:
 
-1. **Which one**: GitHub, GitLab.com or your own GitLab. Only one GitHub provider is allowed.
-2. **Create the app**: the steps at the provider, with the redirect address to copy and the permissions to give (read-only for GitHub, the `read_user` scope for GitLab).
-3. **Data**: the client ID and the sign-in service address (GitHub) or the host (GitLab), the optional button text and **Check connection**.
+1. **Which one**: GitHub, GitLab, Bitbucket Cloud, Gitea, Forgejo, Codeberg or Azure DevOps. Only one GitHub provider is allowed.
+2. **Create the app**: the steps at the provider, with the redirect address to copy and the permissions to give.
+3. **Data**: the client ID and, according to the platform, the server, the sign-in service address or the directory (tenant), with the optional button text and **Check connection**.
 4. **Review**: the button as it will look.
 
 <Screenshot src="asset:en/admin-provider-wizard.webp" alt="The assistant to add a provider, in the step that shows the redirect address to register" caption="The assistant, in the step of the application." url="#/admin/signin/new" />
@@ -34,8 +34,6 @@ The check can fail for a host that is new: the site connects only to the hosts i
 
 ## Administrators
 
-Providers of Gitea, Forgejo, Codeberg, Bitbucket Cloud and Azure DevOps are written in the configuration file (see [Sign-in configuration](page:reference/sign-in-configuration)); the assistant adds GitHub and GitLab.
-
-The card lists the logins with the administration role (`login` for GitHub, `host/login` for GitLab). Add one, or remove one after a confirmation; removing your own login warns that you lose access once the change is applied. The **key service** card shows the address that delivers personal keys on an encrypted instance.
+The card lists the logins with the administration role (`login` for GitHub, `host/login` for any other platform). Add one, or remove one after a confirmation; removing your own login warns that you lose access once the change is applied. The **key service** card shows the address that delivers personal keys on an encrypted instance.
 
 Changes go to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)).

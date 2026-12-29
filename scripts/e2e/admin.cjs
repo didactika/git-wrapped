@@ -44,7 +44,7 @@ function mockGithub(page, state = {}) {
     if (p === '/repos/acme/wrapped/git/ref/heads/main') return json({ object: { sha: 'abc123' } });
     if (p === '/repos/acme/wrapped/git/refs' && m === 'POST') return json({}, 201);
     if (p === '/repos/acme/wrapped/pulls' && m === 'POST') return json({ html_url: 'https://github.com/acme/wrapped/pull/7' }, 201);
-    if (p === '/repos/acme/wrapped/contents/config/wrapped.yml') return m === 'PUT' ? json({}) : state.noConfig ? json({}, 404) : json({ content: b64(config), sha: 'cfg1', encoding: 'base64' });
+    if (p === '/repos/acme/wrapped/contents/config/wrapped.yml') return m === 'PUT' ? json({}) : state.noConfig ? json({}, 404) : json({ content: b64(state.config || config), sha: 'cfg1', encoding: 'base64' });
     if (p === '/repos/acme/wrapped/contents/config/rules.yml') return m === 'PUT' ? json({}) : json({}, 404);
     if (p === '/repos/acme/wrapped/contents/.github/workflows/wrapped.yml') return json({ content: b64(workflow), sha: 'wf1', encoding: 'base64' });
     if (p === '/repos/acme/wrapped/actions/workflows/wrapped.yml/runs') return state.runsStatus ? json({}, state.runsStatus) : json({ workflow_runs: state.runs });
@@ -93,6 +93,8 @@ async function audit(page, where, w) {
     const name = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}`;
     const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
     const scope = document.querySelector('.modal, .drawer') || document.querySelector('.adm') || document.body;
+    // a dialog or a panel never leaves the screen
+    for (const el of document.querySelectorAll('.modal, .drawer')) { const b = el.getBoundingClientRect(); if (b.left < -1 || b.right > de.clientWidth + 1) out.push(`${name(el)} se sale de la pantalla (${Math.round(b.left)}..${Math.round(b.right)} de ${de.clientWidth})`); }
     // controls that are not the 44 px of a finger on narrow screens
     if (narrow) {
       const seen = new Set();
@@ -162,7 +164,7 @@ async function walk(browser, mode, base, w, scheme, locale) {
   // the wizard, step by step
   const fillName = async () => { await page.getByLabel('Name shown').fill('Zoe Tester'); };
   await fillName(); await click(page, 'button', 'Next');
-  await page.getByLabel('User name or profile address').fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
+  await page.getByLabel('User name', { exact: true }).fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
   await shot(page, `${tag}-05-add-person-2`); await audit(page, `${tag} add-person-2`, w);
   await click(page, 'button', 'Next'); await shot(page, `${tag}-06-add-person-3`); await audit(page, `${tag} add-person-3`, w);
   await click(page, 'button', 'Next'); await shot(page, `${tag}-07-add-person-4`); await audit(page, `${tag} add-person-4`, w);
@@ -203,6 +205,131 @@ async function walk(browser, mode, base, w, scheme, locale) {
   for (const e of errs) bad(tag, e);
   await s.ctx.close();
   ok(`${tag}`);
+}
+
+/** Every platform: its account form, its source form and its sign-in form, plus the lists with accounts of several servers and long names. */
+const ACCOUNT_CASES = [
+  ['GitHub', 'github', 'octocat', 'bad name!'], ['GitLab', 'gitlab', 'ana', 'a b'], ['Bitbucket Cloud', 'bitbucket', '557058:1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', 'nickname'],
+  ['Bitbucket Server / Data Center', 'bitbucket-server', 'ana', 'a b'], ['Gitea', 'gitea', 'ana', 'a b'], ['Forgejo', 'forgejo', 'ana', 'a b'], ['Codeberg', 'codeberg', 'ana', 'a b'],
+  ['Azure DevOps', 'azure-devops', 'ana@example.com', 'ana'], ['SourceHut', 'sourcehut', '~ana', 'a b'], ['Gerrit', 'gerrit', 'ana', 'a b'], ['Git (e-mail address)', 'git', 'ana@example.com', 'ana'],
+];
+const SOURCE_NAMES = ['GitHub', 'GitLab', 'Bitbucket Cloud', 'Bitbucket Server / Data Center', 'Gitea', 'Forgejo', 'Codeberg', 'Gogs', 'Azure DevOps', 'SourceHut', 'Gerrit', 'Git (local)', 'Git (remote URL)'];
+const SIGNIN_NAMES = ['GitHub', 'GitLab', 'Bitbucket Cloud', 'Gitea', 'Forgejo', 'Codeberg', 'Azure DevOps'];
+const LONG = 'Maximiliana-Alexandra Fernández de la Santísima Trinidad y Villaseñor';
+const MANY = [
+  { platform: 'gitea', host: 'git.internal.engineering.example-company.test', login: 'maximiliana.alexandra.fernandez' },
+  { platform: 'gitea', host: 'git.two.test', login: 'maxi' }, { platform: 'forgejo', host: 'forge.example.org', login: 'maxi' },
+  { platform: 'bitbucket', login: '557058:c0b72ad0-1cb5-4018-9cdc-0cde8492c443' }, { platform: 'azure-devops', login: 'maximiliana' },
+  { platform: 'git', login: 'maxi' }, { platform: 'sourcehut', login: '~maxi' }, { platform: 'gerrit', host: 'gerrit.example.com', login: 'maxi' },
+];
+const PLATFORM_CONFIG = [
+  'title: Acme Wrapped', 'sources:', '  - { type: github, org: acme }', '  - { type: gitlab, host: gitlab.example.com, groups: [tools] }',
+  '  - { type: gitea, host: git.internal.engineering.example-company.test, owners: [platform-engineering, developer-experience] }', '  - { type: gitea, host: git.two.test, owners: [core] }',
+  '  - { type: codeberg, owners: [acme] }', '  - { type: gogs, host: gogs.example.com, owners: [team] }', '  - { type: azure-devops, organization: contoso }',
+  '  - { type: git-remote, url: "git@git.example.com:team/a-repository-with-a-very-long-name.git" }', '  - { type: svn-next, address: somewhere }',
+  'people: []', 'admins: [ana]', 'auth:', '  providers:', '    - { type: gitea, host: git.two.test, client_id: abc }', '',
+].join('\n');
+
+async function platforms(browser, w, scheme, locale = 'en-US') {
+  const en = locale.startsWith('en');
+  const tag = `${w}-${scheme}${en ? '' : '-es'}`; const dir = path.join(OUT, tag); fs.mkdirSync(dir, { recursive: true });
+  const s = await session(browser, { w, h: w < 500 ? 800 : 900, scheme, locale, seed: adminSession() });
+  const { page } = s;
+  await mockGithub(page, { config: PLATFORM_CONFIG });
+  await page.route('**/data/index.json', async (route) => {
+    const res = await route.fetch(); const rows = await res.json();
+    rows[0] = { ...rows[0], name: LONG, accounts: [...rows[0].accounts, ...MANY] };
+    await route.fulfill({ response: res, json: rows });
+  });
+  const snap = async (name) => { await page.screenshot({ path: path.join(dir, `${name}.png`) }); await audit(page, `${tag} ${name}`, w); };
+  /** A dialog taller than the screen is seen whole: the window grows while it is captured. */
+  const tall = async (name) => { const size = page.viewportSize(); await page.setViewportSize({ width: w, height: 1900 }); await page.waitForTimeout(150); await page.screenshot({ path: path.join(dir, `${name}.png`) }); await audit(page, `${tag} ${name}`, w); await page.setViewportSize(size); };
+  const choose = async (field, option) => { await field.locator('button.select-btn').click(); await page.getByRole('option', { name: option, exact: true }).click(); };
+
+  await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable'); await snap('people');
+  await go(page, REAL, `#/admin/people/org-0`); await page.waitForSelector('.drawer'); await page.waitForTimeout(300); await tall('drawer-accounts');
+  if (en) {
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+    const form = page.locator('.acct-form'); const select = form.locator('.select-field');
+    await select.locator('button.select-btn').click(); await tall('account-platforms'); await page.keyboard.press('Escape');
+    for (const [name, id, good, wrong] of ACCOUNT_CASES) {
+      await choose(select, name);
+      const host = form.locator('.host-field input');
+      const login = form.locator('input.form-control').nth((await host.count()) ? 1 : 0);
+      await login.fill(wrong);
+      await form.scrollIntoViewIfNeeded(); await tall(`account-${id}-error`);
+      await login.fill(good);
+      if (await host.count()) { const chip = form.locator('.host-field .chip').first(); if (await chip.count()) await chip.click(); else await host.fill(`${id}.example.com`); }
+      if (id === 'azure-devops') { await form.getByLabel('Directory (tenant) ID').fill('123'); await tall(`account-${id}-identity-error`); await form.getByLabel('Directory (tenant) ID').fill(''); }
+      await tall(`account-${id}`);
+      if (await page.getByRole('button', { name: 'Add to the changes' }).isDisabled()) bad(tag, `no deja añadir la cuenta de ${id}`);
+    }
+    await page.keyboard.press('Escape');
+    // the assistant with accounts of several platforms
+    await go(page, REAL, '#/admin/people/new'); await page.waitForSelector('.modal');
+    await page.getByLabel('Name shown').fill(LONG); await click(page, 'button', 'Next');
+    const wiz = page.locator('.modal');
+    for (const [name, server, login] of [['Gitea', 'git.one.test', 'zoe'], ['Gitea', 'git.two.test', 'zoe'], ['Git (e-mail address)', null, 'zoe.tester.with.a.long.address@engineering.example.com']]) {
+      await choose(wiz.locator('.select-field').first(), name);
+      if (server) await wiz.locator('.host-field input').fill(server);
+      await wiz.locator('.acct-form input.form-control').nth(server ? 1 : 0).fill(login);
+      await wiz.getByRole('button', { name: 'Add', exact: true }).click();
+    }
+    await tall('wizard-accounts');
+    await click(page, 'button', 'Next'); await click(page, 'button', 'Next'); await tall('wizard-review');
+    await click(page, 'button', 'Add to the changes');
+  }
+  // merge
+  await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+  await page.getByRole('button', { name: en ? 'Merge people' : 'Fusionar personas' }).first().click(); await page.waitForSelector('.modal');
+  const selects = page.locator('.modal .select-field');
+  await selects.nth(1).locator('button.select-btn').click(); await tall('merge-options'); await page.locator('.modal [role=option]').nth(1).click(); await tall('merge');
+  await page.keyboard.press('Escape');
+  // the filter of accounts
+  if (en) {
+    if (w < 900) await page.locator('.filters-toggle').click().catch(() => {});
+    await page.locator('#ppl-filters').getByRole('button', { name: /^Accounts/ }).first().click(); await tall('people-filter'); await page.keyboard.press('Escape');
+  }
+  // sources
+  await go(page, REAL, '#/admin/data'); await page.waitForSelector('.source-list'); await page.locator('.source-list').scrollIntoViewIfNeeded(); await tall('sources');
+  if (en) {
+    await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
+    const modal = page.locator('.modal');
+    for (const name of SOURCE_NAMES) {
+      await choose(modal.locator('.select-field').first(), name);
+      await tall(`source-${name.replace(/[^A-Za-z]+/g, '-').replace(/-$/, '').toLowerCase()}`);
+    }
+    // errors of a source
+    await choose(modal.locator('.select-field').first(), 'Gitea');
+    await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Token variable').fill('not valid'); await tall('source-errors');
+    await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Token variable').fill('GITEA_TOKEN');
+    await modal.getByLabel('Organizations or users').fill('core,');
+    if (await page.getByRole('button', { name: 'Save source' }).isDisabled()) bad(tag, 'no deja guardar la fuente de Gitea');
+    await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
+    // edit a source of another platform
+    await page.getByRole('button', { name: /Edit .*a-repository/ }).click(); await page.waitForSelector('.modal'); await tall('source-edit-git-remote'); await page.keyboard.press('Escape');
+  }
+  // sign-in
+  await go(page, REAL, '#/admin/signin'); await page.waitForSelector('.pcard'); await tall('signin');
+  if (en) {
+    for (const name of SIGNIN_NAMES) {
+      const id = name.replace(/[^A-Za-z]+/g, '-').replace(/-$/, '').toLowerCase();
+      await go(page, REAL, '#/admin/signin/new'); await page.waitForSelector('.modal');
+      const radio = page.getByRole('radio', { name: new RegExp(`^${name}`) });
+      await radio.check({ force: true }); if (name === 'GitHub') await tall('signin-wizard-1');
+      await click(page, 'button', 'Next'); await tall(`signin-${id}-2`);
+      await click(page, 'button', 'Next');
+      const modal = page.locator('.modal');
+      if (await modal.locator('.host-field input').count()) await modal.locator('.host-field input').fill(`${id}.example.com`);
+      if (await modal.getByLabel('Sign-in service address').count() && !['Gitea', 'Forgejo', 'Codeberg'].includes(name)) await modal.getByLabel('Sign-in service address').fill('https://auth.example.org');
+      await modal.getByLabel('Client ID').fill('abc123'); await tall(`signin-${id}-3`);
+      await click(page, 'button', 'Next'); await tall(`signin-${id}-4`);
+      await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' });
+    }
+  }
+  for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|status of 404/.test(x))) bad(tag, e);
+  await s.ctx.close();
+  ok(`plataformas ${tag}`);
 }
 
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
@@ -276,17 +403,17 @@ async function flows(browser, w = 1440) {
     // drawer: rename and add an account
     await page.goto(`${REAL}/#/admin/people/org-0`); await settle(page); await page.waitForSelector('.drawer');
     await page.getByLabel('Name shown').fill('Ana Pérez'); await page.waitForTimeout(150);
-    await page.getByRole('button', { name: 'Add', exact: true }).first().click(); await page.getByLabel('User name or profile address').fill('ana-work'); await page.getByRole('button', { name: 'Add to the changes' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click(); await page.getByLabel('User name', { exact: true }).fill('ana-work'); await page.getByRole('button', { name: 'Add to the changes' }).click();
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     if (!/#\/admin\/people$/.test(await page.evaluate(() => location.hash))) bad('personas', 'Escape no cierra el panel');
     // wizard with validation
     await page.goto(`${REAL}/#/admin/people/new`); await settle(page); await page.waitForSelector('.modal');
     if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) bad('asistente', 'permite avanzar sin nombre');
     await page.getByLabel('Name shown').fill('Zoe Tester'); await click(page, 'button', 'Next');
-    await page.getByLabel('User name or profile address').fill('bad name!'); if (!(await page.locator('.form-error').count())) bad('asistente', 'no valida el usuario');
-    await page.getByLabel('User name or profile address').fill('ana'); await page.waitForTimeout(100); if (!(await page.locator('text=already belongs to').count())) bad('asistente', 'no detecta una cuenta que ya es de otra persona');
-    await page.getByLabel('User name or profile address').fill('missing-user'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Not found on GitHub');
-    await page.getByLabel('User name or profile address').fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Exists on GitHub');
+    await page.getByLabel('User name', { exact: true }).fill('bad name!'); if (!(await page.locator('.form-error').count())) bad('asistente', 'no valida el usuario');
+    await page.getByLabel('User name', { exact: true }).fill('ana'); await page.waitForTimeout(100); if (!(await page.locator('text=already belongs to').count())) bad('asistente', 'no detecta una cuenta que ya es de otra persona');
+    await page.getByLabel('User name', { exact: true }).fill('missing-user'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Not found on GitHub');
+    await page.getByLabel('User name', { exact: true }).fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Exists on GitHub');
     await click(page, 'button', 'Next'); await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
     if (await page.locator('.modal').count()) bad('asistente', 'no cierra tras añadir'); else ok('asistente de persona');
     // focus trap and restore
@@ -333,8 +460,8 @@ async function flows(browser, w = 1440) {
     await page.getByRole('button', { name: 'Move down' }).first().click(); await page.waitForTimeout(200);
     const after = await names(); if (before[0] !== after[1]) bad('acceso', `no reordena (${before} → ${after})`);
     await page.getByRole('link', { name: 'Add a provider' }).first().click(); await page.waitForSelector('.modal');
-    await page.getByRole('radio', { name: /Your own GitLab/ }).check({ force: true }); await click(page, 'button', 'Next'); await click(page, 'button', 'Next');
-    await page.getByLabel('GitLab host').fill('git.corp.test'); await page.getByLabel('Client ID').fill('abc123'); await click(page, 'button', 'Check connection'); await page.waitForTimeout(600);
+    await page.getByRole('radio', { name: /^GitLab/ }).check({ force: true }); await click(page, 'button', 'Next'); await click(page, 'button', 'Next');
+    await page.getByLabel('Server', { exact: true }).fill('git.corp.test'); await page.getByLabel('Client ID').fill('abc123'); await click(page, 'button', 'Check connection'); await page.waitForTimeout(600);
     await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
     if (!(await page.locator('.pcard', { hasText: 'git.corp.test' }).count())) bad('acceso', 'el proveedor nuevo no aparece'); else ok('acceso: asistente y orden');
     await page.getByLabel('GitHub user or host/user').fill('bob'); await page.getByRole('button', { name: 'Add', exact: true }).last().click();
@@ -377,6 +504,11 @@ async function flows(browser, w = 1440) {
   const browser = await chromium.launch();
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
+    if (!ONLY || ONLY === 'platforms') {
+      for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+      await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('plataformas es', String(e.message).slice(0, 300)));
+      await platforms(browser, 360, 'light', 'es-ES').catch((e) => bad('plataformas es 360', String(e.message).slice(0, 300)));
+    }
     if (!ONLY || ONLY === 'walk') {
       for (const mode of ['demo', 'real']) for (const scheme of SCHEMES) for (const w of WIDTHS) await walk(browser, mode, mode === 'demo' ? DEMO : REAL, w, scheme, 'en-US');
       await walk(browser, 'real', REAL, 1440, 'light', 'es-ES');

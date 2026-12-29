@@ -51,8 +51,8 @@ sourceOfTruth: code
 | UC-003 View my journey | `packages/web/src/views/Journey.tsx:16` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Update my data | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
 | UC-005 Review the team | `packages/web/src/views/admin/People.tsx:19` | [reviewTeam](./use-cases/reviewTeam/README.md) |
-| UC-006 Choose the data and design badges | `packages/web/src/views/admin/DataPage.tsx:32` | [chooseData](./use-cases/chooseData/README.md) |
-| UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInPage.tsx:19` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
+| UC-006 Choose the data and design badges | `packages/web/src/views/admin/DataPage.tsx:30` | [chooseData](./use-cases/chooseData/README.md) |
+| UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInPage.tsx:38` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:75` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |

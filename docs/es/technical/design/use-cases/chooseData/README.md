@@ -19,11 +19,14 @@ Análisis: [README](../../../analysis/use-cases/chooseData/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
-| Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | esquema | `packages/core/src/config.ts:142` |
-| evalCond, autoRarity | núcleo | `packages/core/src/rules.ts:65` |
-| METRICS | núcleo | `packages/core/src/rules.ts:18` |
+| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:30` |
+| Studio | vista | `packages/web/src/views/admin/Studio.tsx:23` |
+| SourceEditor | vista | `packages/web/src/views/admin/SourceEditor.tsx:15` |
+| sourceErrors, cleanSource | servicio | `packages/web/src/admin/sources.ts:42` |
+| PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
+| ConfigSchema | esquema | `packages/core/src/config.ts:145` |
+| evalCond, autoRarity | núcleo | `packages/core/src/rules.ts:93` |
+| METRICS | núcleo | `packages/core/src/rules.ts:22` |
 
 ## Secuencia
 

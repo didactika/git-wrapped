@@ -25,7 +25,7 @@ sourceOfTruth: code
 | --- | --- |
 | Actor | Administrator |
 | Package | Administration |
-| Goal | Decide which sign-in buttons the login screen shows, rename and order them, add a GitHub or GitLab provider, check addresses and get the YAML of the `auth` section. |
+| Goal | Decide which sign-in buttons the login screen shows, rename and order them, add a provider of any platform of the catalogue that offers sign-in, check addresses and get the YAML of the `auth` section. |
 | Type | Primary, essential |
 | Level | User goal |
 | Requirement | RF-007, RF-008 |
@@ -50,7 +50,7 @@ Who can sign in depends on providers that only the configuration of the instance
 | --- | --- | --- |
 | 1 | Opens **Sign-in**. | Reads the providers of the published configuration and shows the redirect address to register at each provider. |
 | 2 | Switches a provider on or off, moves it, renames its button or removes it. | Updates the preview of the login buttons and the YAML. |
-| 3 | Adds a GitLab or GitHub and fills its client identifier and address. | Validates each field (required, host, https address, length, duplicates). |
+| 3 | Adds a provider, chooses its platform and fills the fields that platform needs: client identifier and, when it applies, server, sign-in service address or directory. | Validates each field (required, host, https address, length, duplicates). |
 | 4 | Selects **Check connection**. | Asks the address without signing in and says whether it is reachable. |
 | 5 | Applies the result. | Includes [applyConfiguration](../applyConfiguration/README.md). |
 

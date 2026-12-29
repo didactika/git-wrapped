@@ -5,7 +5,7 @@ import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
-import { Icon } from '../../ui/icons';
+import { Icon, platformIcon } from '../../ui/icons';
 import { archetypeName, bundleYear } from '../../ui/labels';
 import { useCountUp } from '../../ui/hooks';
 import { compactFmt, dateText, firstName, monthText, monthsShort, numberFmt, relative } from './format';
@@ -76,7 +76,7 @@ export function Dashboard() {
         <section class="notes" aria-label={t('adm.dash.notes')}>
           {notes.map((n) => (
             <Alert key={n.id} tone={n.tone === 'info' ? 'info' : n.tone === 'danger' ? 'danger' : 'warning'} title={t(`adm.note.${n.id}.title`)}
-              actions={n.id === 'demo' ? undefined : <LinkButton size="sm" variant="outline" href={hrefs.admin(n.page)}>{t(`adm.note.${n.id}.action`)}</LinkButton>}>{t(`adm.note.${n.id}.text`, n.vars)}</Alert>
+              actions={n.id === 'demo' ? undefined : <LinkButton size="sm" variant="outline" href={hrefs.admin(n.page)}>{t(`adm.note.${n.id}.action`)}</LinkButton>}>{t(n.id === 'noProviders' ? 'adm.note.noProviders.textAny' : `adm.note.${n.id}.text`, n.vars)}</Alert>
           ))}
         </section>
       )}
@@ -123,7 +123,7 @@ export function Dashboard() {
             <Card title={t('adm.dash.access')} class="span-4" actions={<a class="btn btn-link btn-sm" href={hrefs.admin('signin')}>{t('adm.dash.manage')}</a>}>
               {providers.length ? (
                 <ul class="plist">
-                  {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={p.type} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
+                  {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={platformIcon(p.type)} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
                 </ul>
               ) : <p class="muted">{isDemo(cfg) ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
               <p class="muted small">{t('adm.dash.admins', { n: cfg.admins?.length ?? 0 })}</p>

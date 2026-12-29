@@ -19,16 +19,20 @@ Design: [README](../../../design/use-cases/chooseData/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:32` |
-| Studio | view | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | schema | `packages/core/src/config.ts:142` |
-| autoRarity | core | `packages/core/src/rules.ts:172` |
+| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:30` |
+| Studio | view | `packages/web/src/views/admin/Studio.tsx:23` |
+| SourceEditor | view | `packages/web/src/views/admin/SourceEditor.tsx:15` |
+| sourceErrors | service | `packages/web/src/admin/sources.ts:42` |
+| PLATFORMS | catalogue | `packages/core/src/platforms.ts:245` |
+| ConfigSchema | schema | `packages/core/src/config.ts:145` |
+| autoRarity | core | `packages/core/src/rules.ts:199` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
 | lee YAML y aplica valores por defecto | Step 1 | `packages/core/test/core.test.ts:171` |
+| what the source form of each platform writes is accepted by the core | Step 1 | `packages/web/test/adminplatforms.test.ts:86` |
 | rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:177` |
 | las condiciones desconocidas se ignoran | RN-004 | `packages/core/test/core.test.ts:76` |
 | rareza automática | Step 2 | `packages/core/test/core.test.ts:81` |

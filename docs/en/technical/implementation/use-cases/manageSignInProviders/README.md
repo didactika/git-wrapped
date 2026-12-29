@@ -19,17 +19,19 @@ Design: [README](../../../design/use-cases/manageSignInProviders/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| SignInPage | view | `packages/web/src/views/admin/SignInPage.tsx:19` |
+| SignInPage | view | `packages/web/src/views/admin/SignInPage.tsx:38` |
 | validateDrafts | service | `packages/web/src/auth/draft.ts:21` |
 | authPatch | service | `packages/web/src/auth/draft.ts:46` |
-| visibleProviders | service | `packages/web/src/auth/providers.ts:26` |
-| AuthSchema | schema | `packages/core/src/config.ts:93` |
+| visibleProviders | service | `packages/web/src/auth/providers.ts:27` |
+| AuthSchema | schema | `packages/core/src/config.ts:96` |
+| PLATFORMS | catalogue | `packages/core/src/platforms.ts:245` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
 | validates fields and duplicates | A1 | `packages/web/test/admin.test.ts:9` |
+| what the provider form of each platform writes is accepted by the core | Step 3 | `packages/web/test/adminplatforms.test.ts:119` |
 | writes the auth section in snake case, with order and no secrets | Step 5 | `packages/web/test/admin.test.ts:17` |
 | reads the configuration back into drafts and moves items | Steps 1 and 2 | `packages/web/test/admin.test.ts:22` |
 | reads the older keys and the providers list, in order, hiding what is switched off or incomplete | RN-014 | `packages/web/test/auth.test.ts:122` |

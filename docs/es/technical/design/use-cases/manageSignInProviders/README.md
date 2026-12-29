@@ -19,10 +19,11 @@ Análisis: [README](../../../analysis/use-cases/manageSignInProviders/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| SignInPage | vista | `packages/web/src/views/admin/SignInPage.tsx:19` |
+| SignInPage | vista | `packages/web/src/views/admin/SignInPage.tsx:38` |
 | draftsFrom, validateDrafts, authPatch, move | servicio | `packages/web/src/auth/draft.ts:21` |
-| visibleProviders | servicio | `packages/web/src/auth/providers.ts:26` |
-| AuthSchema | esquema | `packages/core/src/config.ts:93` |
+| visibleProviders | servicio | `packages/web/src/auth/providers.ts:27` |
+| AuthSchema | esquema | `packages/core/src/config.ts:96` |
+| PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
 
 ## Secuencia
 
