@@ -54,7 +54,7 @@ const source = z.discriminatedUnion('type', [
   SOURCE_SCHEMAS.github, SOURCE_SCHEMAS.gitlab, SOURCE_SCHEMAS.bitbucket, SOURCE_SCHEMAS['bitbucket-server'], SOURCE_SCHEMAS.gitea,
   SOURCE_SCHEMAS.forgejo, SOURCE_SCHEMAS.codeberg, SOURCE_SCHEMAS.gogs, SOURCE_SCHEMAS['azure-devops'], SOURCE_SCHEMAS.sourcehut,
   SOURCE_SCHEMAS.gerrit, SOURCE_SCHEMAS.git, SOURCE_SCHEMAS['git-remote'],
-], { error: () => `tipo de fuente no válido; use uno de: ${Object.keys(SOURCE_SCHEMAS).join(', ')}` });
+], { error: () => `tipo de fuente no válido; usa uno de: ${Object.keys(SOURCE_SCHEMAS).join(', ')}` });
 
 const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
 
@@ -210,7 +210,7 @@ export function legacyNotes(raw: unknown): string[] {
       : 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Elimínela de la configuración.');
   }
   if ('impact' in r) {
-    notes.push('La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Active el módulo que los produce en «modules» y mueva allí la ruta del archivo (en «options») si hace falta.');
+    notes.push('La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Activa el módulo que los produce en «modules» y mueve allí la ruta del archivo (en «options») si hace falta.');
   }
   return notes;
 }

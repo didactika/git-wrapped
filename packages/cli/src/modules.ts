@@ -60,7 +60,7 @@ export function resolveModuleEntry(ref: string, cwd: string): string {
   const pathLike = ref.startsWith('.') || isAbsolute(ref);
   if (!pathLike) {
     try { return createRequire(join(cwd, 'noop.js')).resolve(ref); } catch {
-      throw new Error(`No encuentro el paquete de módulo «${ref}». Instálelo en el repositorio o use la ruta de una carpeta, por ejemplo «./modules/${ref}».`);
+      throw new Error(`No encuentro el paquete de módulo «${ref}». Instálalo en el repositorio o usa la ruta de una carpeta, por ejemplo «./modules/${ref}».`);
     }
   }
   const full = resolveInside(cwd, ref, [cwd], 'El módulo');

@@ -25,7 +25,7 @@ export function normalizeOrigin(raw: string): string {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`;
   const m = /^(https?:\/\/)([^/?#\s]+)/i.exec(withScheme);
   const origin = m ? `${m[1]}${m[2]}`.toLowerCase() : '';
-  if (!ORIGIN.test(origin)) throw new Error(`Origen de CSP no válido: «${raw}». Use https://servidor[:puerto].`);
+  if (!ORIGIN.test(origin)) throw new Error(`Origen de CSP no válido: «${raw}». Usa https://servidor[:puerto].`);
   return origin;
 }
 

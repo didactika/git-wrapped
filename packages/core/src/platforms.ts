@@ -128,7 +128,7 @@ const giteaLike = <T extends 'gitea' | 'forgejo' | 'codeberg'>(type: T, env: str
   z.object({
     type: z.literal(type),
     host: serverHost.default(type === 'codeberg' ? 'codeberg.org' : '').refine((h) => h !== '', 'es obligatorio: nombre del servidor, por ejemplo git.example.com'),
-    owners: z.array(accountName).min(1, 'indique al menos una organización o usuario'),
+    owners: z.array(accountName).min(1, 'indica al menos una organización o usuario'),
     token_env: envName.default(env),
     repos: repoFilter,
     insecure,
@@ -142,14 +142,14 @@ export const SOURCE_SCHEMAS = {
     line_stats: z.boolean().default(true),
   }),
   'bitbucket-server': z.object({
-    type: z.literal('bitbucket-server'), host: serverHost, context_path: contextPath.optional(), projects: z.array(ownerName).min(1, 'indique al menos un proyecto'),
+    type: z.literal('bitbucket-server'), host: serverHost, context_path: contextPath.optional(), projects: z.array(ownerName).min(1, 'indica al menos un proyecto'),
     token_env: envName.default('BITBUCKET_SERVER_TOKEN'), repos: repoFilter, insecure,
   }).superRefine(withInsecure),
   gitea: giteaLike('gitea', 'GITEA_TOKEN'),
   forgejo: giteaLike('forgejo', 'FORGEJO_TOKEN'),
   codeberg: giteaLike('codeberg', 'CODEBERG_TOKEN'),
   gogs: z.object({
-    type: z.literal('gogs'), host: serverHost, owners: z.array(accountName).min(1, 'indique al menos una organización o usuario'),
+    type: z.literal('gogs'), host: serverHost, owners: z.array(accountName).min(1, 'indica al menos una organización o usuario'),
     token_env: envName.default('GOGS_TOKEN'), repos: repoFilter, depth: z.number().int().min(1).max(1_000_000).optional(), insecure,
   }).superRefine(withInsecure),
   'azure-devops': z.object({
@@ -157,7 +157,7 @@ export const SOURCE_SCHEMAS = {
     token_env: envName.default('AZURE_DEVOPS_TOKEN'), repos: repoFilter, insecure,
   }).superRefine(withInsecure),
   sourcehut: z.object({
-    type: z.literal('sourcehut'), host: serverHost.default('sr.ht'), users: z.array(ownerName).min(1, 'indique al menos un usuario, por ejemplo ~ana'),
+    type: z.literal('sourcehut'), host: serverHost.default('sr.ht'), users: z.array(ownerName).min(1, 'indica al menos un usuario, por ejemplo ~ana'),
     token_env: envName.default('SOURCEHUT_TOKEN'), repos: repoFilter,
   }),
   gerrit: z.object({

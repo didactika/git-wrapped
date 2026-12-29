@@ -33,7 +33,7 @@ export async function installationToken(c: AppCredentials, owner: string, o: { a
   const headers = { Authorization: `Bearer ${jwt}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'git-wrapped' };
   const call = async <T>(url: string, init?: RequestInit): Promise<T> => {
     const res = await f(url, { ...init, headers, signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`GitHub respondió ${res.status} al pedir el token de la App (${new URL(url).pathname}). Compruebe que la App está instalada en «${owner}».`);
+    if (!res.ok) throw new Error(`GitHub respondió ${res.status} al pedir el token de la App (${new URL(url).pathname}). Comprueba que la App está instalada en «${owner}».`);
     return (await res.json()) as T;
   };
   let id = c.installationId;

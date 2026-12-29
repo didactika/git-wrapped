@@ -386,7 +386,9 @@ export function traitView(x: Ctx, id: string): DetailView | null {
 const METRIC_KEY = (id: MetricId) => `d.metric.${id}`;
 function partRows(x: Ctx, parts: CondPart[]): Part[] {
   const sign: Record<string, string> = { gte: '≥', gt: '>', lte: '≤', lt: '<', eq: '=' };
-  return parts.map((p) => ({ label: x.t(METRIC_KEY(p.id)) === METRIC_KEY(p.id) ? p.id : x.t(METRIC_KEY(p.id)), value: x.d(p.value), target: `${sign[p.op]} ${x.n(p.target)}`, met: p.met }));
+  // Not every metric has a shorter name for the story; the administration names them all.
+  const name = (id: MetricId) => [METRIC_KEY(id), `adm.metric.${id}`].map((k) => ({ k, v: x.t(k) })).find((e) => e.v !== e.k)?.v ?? id;
+  return parts.map((p) => ({ label: name(p.id), value: x.d(p.value), target: `${sign[p.op]} ${x.n(p.target)}`, met: p.met }));
 }
 
 const ruleOf = (id: string): BadgeRule | undefined => DEFAULT_PACK.badges.find((b) => b.id === id) ?? moduleBadges().find((b) => b.id === id);

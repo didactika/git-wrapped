@@ -33,7 +33,7 @@ export function sourceExample(id: string): string | null {
 /** Archivo de configuración de ejemplo con una fuente de la plataforma elegida. */
 export function exampleConfig(platform = 'github'): string {
   const src = sourceExample(platform);
-  if (!src) throw new Error(`Plataforma desconocida: «${platform}». Use una de: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
+  if (!src) throw new Error(`Plataforma desconocida: «${platform}». Usa una de: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
   return `# Configuración de git-wrapped. Documentación: https://docs.didactika.org
 title: Mi equipo
 # Módulos que añaden datos, pantallas o reglas propias (rutas de este repositorio).
@@ -47,7 +47,7 @@ publish_on: "12-01"          # día en que se genera el Wrapped (MM-DD)
 visibility: public           # public: solo repositorios públicos. all: todo lo que el token pueda leer
 people_mode: all-contributors
 history: all
-# Plataformas admitidas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}. Véase: git-wrapped sources list
+# Plataformas admitidas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}. Consulta: git-wrapped sources list
 sources:
 ${src}
 people: []
