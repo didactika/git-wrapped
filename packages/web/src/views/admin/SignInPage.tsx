@@ -6,9 +6,9 @@ import { redirectUriOf } from '../../auth/oauth';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
-import { SIGNIN_PLATFORM_LIST, adminProfile, knownHosts, localized } from '../../admin/platforms';
+import { SIGNIN_PLATFORM_LIST, knownHosts, localized } from '../../admin/platforms';
 import { visibleProviders } from '../../auth/providers';
-import { ProfileLink } from './accounts';
+import { AdminName } from './accounts';
 import { HOSTED } from '../../auth/providers';
 import { providerLabel } from '../Login';
 import { HostField } from './AccountForm';
@@ -155,12 +155,6 @@ export function SignInPage({ sub }: { sub: string | null }) {
       )}
     </div>
   );
-}
-
-/** The name of an administrator, linked to the profile when the entry says which account it is. */
-function AdminName({ entry }: { entry: string }) {
-  const { cfg } = useApp(); const profile = adminProfile(entry, visibleProviders(cfg.auth));
-  return profile ? <ProfileLink url={profile.url} name={entry} platform={profile.platform} class="account-name"><b>{entry}</b></ProfileLink> : <b>{entry}</b>;
 }
 
 function AdminsCard() {

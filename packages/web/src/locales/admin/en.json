@@ -63,6 +63,7 @@
   "adm.dash.demoAccess": "You are in a demonstration: you sign in with the test roles.",
   "adm.dash.admins": "{n} administrators",
   "adm.dash.admins_one": "{n} administrator",
+  "adm.dash.morePeople": "{n} more",
   "adm.dash.heat": "Activity by month",
   "adm.dash.heatAria": "Commits by year and month",
   "adm.dash.repos": "Most active repositories",

@@ -63,6 +63,7 @@
   "adm.dash.demoAccess": "Estás en una demostración: se entra con los roles de prueba.",
   "adm.dash.admins": "{n} administradores",
   "adm.dash.admins_one": "{n} administrador",
+  "adm.dash.morePeople": "{n} más",
   "adm.dash.heat": "Actividad por mes",
   "adm.dash.heatAria": "Commits por año y mes",
   "adm.dash.repos": "Repositorios más activos",

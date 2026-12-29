@@ -67,7 +67,7 @@ export function People({ sub }: { sub: string | null }) {
     { key: 'accounts', label: t('adm.people.accounts'), sortable: true, from: 'md', render: (p) => <span class="acct-list">{p.accounts.length ? chips(p) : <span class="muted">–</span>}</span> },
     { key: 'repos', label: t('dash.th.projects'), sortable: true, align: 'end', from: 'lg', render: (p) => nf.format(p.repos.length) },
     { key: 'commits', label: t('adm.people.commits12'), sortable: true, align: 'end', render: (p) => <span class="cell-spark"><Sparkline values={p.spark} width={64} height={22} /><b>{nf.format(p.commits)}</b></span> },
-    { key: 'last', label: t('dash.th.last'), sortable: true, from: 'lg', render: (p) => dateText(locale, p.last) },
+    { key: 'last', label: t('dash.th.last'), sortable: true, from: 'lg', render: (p) => <span class="cell-date">{dateText(locale, p.last)}</span> },
     { key: 'act', label: t('adm.people.actions'), render: (p) => {
       const merge = t('adm.people.rowMerge', { name: p.name }); const leaving = t(isOut(p) ? 'adm.people.rowKeep' : 'adm.people.rowExclude', { name: p.name });
       return (

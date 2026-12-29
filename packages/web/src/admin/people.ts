@@ -180,11 +180,13 @@ export const excludeOps = (p: Pick<PersonRow, 'accounts' | 'login'>): Op[] => {
 export const includeOps = (logins: readonly string[]): Op[] => logins.map((v) => ({ k: 'del' as const, file: 'config' as const, key: 'exclude', value: v }));
 
 /** Joins two people into one: the first keeps its identifier, takes the accounts of the other and the other disappears. */
-export function mergeOps(keep: PersonRow, other: PersonRow, configured: ReadonlySet<string>, name = keep.name): Op[] {
+export function mergeOps(keep: PersonRow, other: PersonRow, configured: ReadonlySet<string>, name = keep.name, written: readonly { id?: string; accounts?: IndexAccount[] }[] = []): Op[] {
+  // The published data has no «id», tenant or subject, and only the part before «@» of an address: what the file already says wins.
+  const accountsOf = (p: PersonRow): IndexAccount[] => written.find((w) => w.id === p.id)?.accounts ?? p.accounts.map(entry);
   const seen = new Set<string>(); const accounts: IndexAccount[] = [];
-  for (const a of [...keep.accounts, ...other.accounts]) { const k = accountKey(a); if (!seen.has(k)) { seen.add(k); accounts.push(a); } }
+  for (const a of [...accountsOf(keep), ...accountsOf(other)]) { const k = accountKey(a); if (!seen.has(k)) { seen.add(k); accounts.push(a); } }
   return [
-    { k: 'upsert', file: 'config', key: 'people', id: keep.id, value: { id: keep.id, name, accounts: accounts.map(entry) } },
+    { k: 'upsert', file: 'config', key: 'people', id: keep.id, value: { id: keep.id, name, accounts } },
     ...(configured.has(other.id) ? [{ k: 'drop' as const, file: 'config' as const, key: 'people', id: other.id }] : []),
   ];
 }

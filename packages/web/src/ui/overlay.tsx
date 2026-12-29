@@ -3,6 +3,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
 
+/** Whether the last thing done on the page was with the keyboard: only then does what a dialog focuses show its ring. */
+let keyed = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) keyed = true; }, true);
+  document.addEventListener('pointerdown', () => { keyed = false; }, true);
+}
+
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -29,6 +36,12 @@ function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => voi
     };
     el?.addEventListener('focusin', reveal);
     const first = initial?.current ?? el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>('.overlay-body')?.querySelector<HTMLElement>(FOCUSABLE) ?? el;
+    // A field keeps its ring: it says where the typing goes.
+    if (first && !keyed && !first.matches('input:not([type=checkbox]):not([type=radio]),textarea')) {
+      first.dataset.quiet = '';
+      const loud = () => { delete first.dataset.quiet; first.removeEventListener('blur', loud); document.removeEventListener('keydown', loud, true); };
+      first.addEventListener('blur', loud); document.addEventListener('keydown', loud, true);
+    }
     first?.focus({ preventScroll: true });
     return () => { document.removeEventListener('keydown', esc); el?.removeEventListener('focusin', reveal); document.documentElement.classList.remove('has-overlay'); if (before && document.contains(before)) before.focus({ preventScroll: true }); };
   }, []);

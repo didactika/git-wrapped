@@ -79,7 +79,8 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .hbar-hint{grid-column:1/-1;font-size:.75rem;margin-top:-.15rem}
 .split-bar{display:flex;height:.9rem;border-radius:var(--r-pill);overflow:hidden;gap:2px;background:var(--bs-secondary-bg)}
 .split-bar span{min-width:.5rem}.split-success{background:var(--bs-success)}.split-secondary{background:var(--bs-secondary-color)}.split-info{background:var(--bs-info)}
-.split-legend{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin-top:.75rem}.split-legend li{display:flex;align-items:center;gap:.4rem}
+.split-legend{display:grid;gap:.75rem;margin-top:.75rem}.split-head{display:flex;align-items:center;gap:.5rem}
+.team-people{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;margin-top:.35rem}.team-person .avatar{display:grid}
 .adm .badge-danger,.drawer .badge-danger,.modal .badge-danger{color:var(--err-ink)}
 .filter-option{display:flex;align-items:center;gap:.5rem}
 
@@ -95,12 +96,6 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .radio-text{display:grid;gap:.1rem;min-width:0;flex:1}.radio-text small{color:var(--bs-secondary-color);font-size:.8125rem;line-height:1.35}
 .radio-dot{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid var(--ctl-border);margin-top:.2rem;transition:border-color .15s,background-color .15s}
 .radio-card.is-on .radio-dot{border-color:var(--ctl-on);background:radial-gradient(circle,var(--ctl-on) 0 38%,var(--bs-card-bg) 44%)}
-/* a field that holds a list: a form control with a badge for each value */
-[data-region="tokens"].form-control{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;height:auto;padding:.3rem .5rem;cursor:text}
-[data-region="tokens"]:focus-within{border-color:var(--bs-primary);outline:2px solid color-mix(in srgb,var(--bs-primary) 30%,transparent)}
-[data-region="tokens"] .badge{max-width:100%;padding:.1rem .25rem .1rem .6rem}[data-region="tokens"] .badge code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem;font-weight:400}
-[data-region="tokens"] .badge .btn{flex:none;width:1.75rem;min-height:1.75rem;height:1.75rem;color:var(--bs-secondary-color)}[data-region="tokens"] .badge .btn:hover{background:color-mix(in srgb,var(--bs-danger) 15%,transparent);color:var(--err-ink)}[data-region="tokens"] .badge .btn .icon{margin:0}
-[data-region="tokens"] input{flex:1;min-width:6rem;border:0;outline:0;background:none;padding:.25rem}
 .field{display:grid;gap:.3rem;min-width:0;border:0;padding:0;margin:0}.form-label{font-size:.8125rem;font-weight:600;color:var(--bs-secondary-color)}
 .filter{position:relative;flex:0 1 11rem;min-width:7rem}
 .filter-btn{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r-pill);padding-left:.9rem;cursor:pointer}
@@ -176,10 +171,15 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 /* the table has to fit: accounts stack inside their column and the little chart needs room */
 .dtable .acct-list{max-width:13rem}.dtable .account{max-width:13rem}
 .dtable .table th,.dtable .table td{padding-inline:.6rem}
+/* with the columns held, what is longer than its column is cut inside it (the name carries its whole text in a title) */
+.dtable .person-cell{max-width:100%}.dtable .person-name{min-width:0;grid-template-columns:minmax(0,1fr)}.dtable .person-cell .avatar{flex:none}
+/* what varies from row to row asks for the same room on every page, so the first widths serve them all */
+.dtable .cell-badges{min-width:8.75rem}.dtable .cell-date{display:inline-block;min-width:6.75rem}.dtable td .acct-list{width:12rem;max-width:100%}.dtable td .account{max-width:100%}
+@media (min-width:768px) and (max-width:1439px){.dtable td .acct-list{width:10rem}}
 @media (min-width:768px) and (max-width:1199px){.dtable .cell-spark svg{display:none}.dtable .acct-list{max-width:10.5rem}.dtable .account{max-width:10.5rem}.dtable .person-name b,.dtable .person-name small{max-width:10rem}.dtable .table th{white-space:normal}}
 /* row actions: round icon buttons; the one that takes something away is tinted */
 .row-icons{display:inline-flex;gap:var(--gap-icons);align-items:center}.row-icons .btn.is-danger{color:var(--err-ink)}.row-icons .btn.is-danger:hover{background:color-mix(in srgb,var(--bs-danger) 14%,transparent)}
-.cell-spark{display:inline-flex;align-items:last baseline;gap:.6rem;justify-content:flex-end;color:var(--bs-primary)}.cell-spark svg{flex:none}.cell-spark b{color:var(--bs-body-color);min-width:3.25rem;text-align:right;line-height:1}
+.cell-spark{display:flex;align-items:center;gap:.6rem;justify-content:flex-end;color:var(--bs-primary)}.cell-spark svg{flex:none}.cell-spark b{color:var(--bs-body-color);min-width:3.25rem;text-align:right}
 .bulk{position:sticky;top:calc(var(--topbar-h) + .5rem);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-chips) var(--gap-actions);padding:.55rem .9rem;border-radius:var(--r-pill);background:var(--bs-body-color);color:var(--bs-body-bg);box-shadow:var(--shadow-dropdown);animation:rise .18s ease both}
 .bulk .btn-outline{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 40%,transparent)}.bulk .btn-link{color:inherit;text-decoration:underline}.bulk .btn:disabled{opacity:.45}
 /* the detail panel */

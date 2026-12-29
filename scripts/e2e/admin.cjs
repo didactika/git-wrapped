@@ -451,6 +451,155 @@ async function peopleFlows(browser, w) {
   await ctx.close();
 }
 
+/** Number, sparkline and text of a row sit on one centre line. */
+async function oneLine(page, w) {
+  const off = await page.evaluate(() => {
+    const mid = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+    const box = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+    const shown = (el) => el && el.getClientRects().length > 0;
+    return [...document.querySelectorAll('.dtable tbody tr')].slice(0, 6).flatMap((tr) => {
+      const n = tr.querySelector('.cell-spark b'); const at = mid(n); const out = [];
+      const svg = tr.querySelector('.cell-spark svg'); if (shown(svg)) out.push(['sparkline', box(svg) - at]);
+      const date = tr.querySelector('.cell-date'); if (shown(date) && getComputedStyle(tr).display === 'table-row') out.push(['date', mid(date) - at]);
+      out.push(['cell', box(n.closest('td')) - at]);
+      return out.filter(([, d]) => Math.abs(d) > 1).map(([k, d]) => `${k} ${d.toFixed(1)}px`);
+    });
+  });
+  if (off.length) bad('alineación', `a ${w}px: ${[...new Set(off)].slice(0, 4).join(', ')}`); else ok(`alineación: una sola línea a ${w}px`);
+}
+
+/** The finishing details: alignment, steady columns, merging without losing anything, the organisations of a person, focus rings. */
+async function finishing(browser) {
+  // one centre line, at every width
+  for (const w of WIDTHS) {
+    const s = await session(browser, { w, seed: adminSession() }); await mockGithub(s.page, {});
+    await go(s.page, REAL, '#/admin/people'); await s.page.waitForSelector('.dtable'); await oneLine(s.page, w); await s.ctx.close();
+  }
+
+  // the columns do not move with a sort, a filter, a search or a page
+  for (const w of [1440, 1280, 1024]) {
+    const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    const long = (i) => (i % 7 === 0 ? `Maximiliana-Alexandra Fernández de la Santísima Trinidad ${i}` : `Zed ${i}`);
+    for (const file of ['index', 'summary']) {
+      await page.route(`**/data/${file}.json`, async (route) => {
+        const res = await route.fetch(); const rows = await res.json();
+        const more = Array.from({ length: 24 }, (_, i) => { const r = rows[i % rows.length]; return { ...r, id: `more-${i}`, name: long(i), login: `zed${i}`, ...(file === 'index' ? { accounts: i % 7 === 0 ? [{ platform: 'gitlab', host: 'git.internal.engineering.example-company.test', login: 'maximiliana.alexandra.fernandez' }] : r.accounts } : {}) }; });
+        await route.fulfill({ response: res, json: [...rows, ...more] });
+      });
+    }
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable'); await page.waitForTimeout(300);
+    const read = () => page.evaluate(() => {
+      const heads = [...document.querySelectorAll('.dtable thead th')].filter((h) => h.getClientRects().length).map((h) => Math.round(h.getBoundingClientRect().left));
+      const spill = [...document.querySelectorAll('.dtable tbody td')].filter((td) => td.getClientRects().length && [...td.querySelectorAll('*')].some((c) => c.getClientRects().length && !c.closest('[popover]') && c.getBoundingClientRect().right > td.getBoundingClientRect().right + 1.5)).map((td) => td.getAttribute('data-label'));
+      const box = document.querySelector('.dtable .tablewrap');
+      return { heads: heads.join(' '), spill: [...new Set(spill)].join(' '), over: box.scrollWidth - box.clientWidth };
+    });
+    const first = await read(); const moved = []; const spilled = new Set();
+    const check = async (what) => { await page.waitForTimeout(150); const now = await read(); if (now.heads !== first.heads) moved.push(`${what}: ${now.heads}`); if (now.spill) spilled.add(`${what}: ${now.spill}`); if (now.over > 1) spilled.add(`${what}: caja +${now.over}`); };
+    await check('al abrir');
+    await page.locator('.th-sort', { hasText: 'Person' }).click(); await check('ordenar al revés');
+    await page.locator('.th-sort', { hasText: 'Commits' }).click(); await check('ordenar por commits');
+    await page.getByRole('button', { name: 'Next page' }).click(); await check('otra página');
+    const search = page.getByLabel('Search a person').first();
+    await search.fill('Maximiliana'); await check('buscar'); await shot(page, `flow-${w}-columns-search`);
+    await search.fill('nobody at all'); await page.waitForTimeout(150); await search.fill(''); await check('tras el vacío');
+    if (moved.length) bad('columnas', `a ${w}px se mueven (${first.heads}) ${moved.join(' | ')}`); else ok(`columnas: quietas a ${w}px`);
+    if (spilled.size) bad('columnas', `a ${w}px se desborda ${[...spilled].join(' | ')}`); else ok(`columnas: nada se desborda a ${w}px`);
+    await s.ctx.close();
+  }
+
+  // merging from the dialog keeps the «id», the tenant, the subject and the whole address
+  {
+    const state = { config: ['title: Acme Wrapped', 'sources:', '  - { type: github, org: acme }', 'people:',
+      '  - { id: org-0, name: Ana (demo), accounts: [{ platform: github, login: ana, id: "111" }] }',
+      '  - { id: org-1, name: Eva Azure, accounts: [{ platform: azure-devops, login: eva@contoso.com, tenant: 11111111-2222-3333-4444-555555555555, subject: 66666666-7777-8888-9999-000000000000 }] }',
+      'admins: [ana]', ''].join('\n') };
+    const s = await session(browser, { w: 1440, seed: adminSession() }); const { page } = s; await mockGithub(page, state);
+    await page.route('**/data/index.json', async (route) => {
+      const res = await route.fetch(); const rows = await res.json();
+      const set = (id, v) => { Object.assign(rows.find((r) => r.id === id), v); };
+      // what the site publishes: no «id», no tenant, and only the part before the at sign
+      set('org-0', { accounts: [{ platform: 'github', login: 'ana', uid: '111' }] });
+      set('org-1', { name: 'Eva Azure', accounts: [{ platform: 'azure-devops', login: 'eva' }] });
+      await route.fulfill({ response: res, json: rows });
+    });
+    let written = '';
+    page.on('request', (r) => { if (r.method() === 'PUT' && /wrapped\.yml/.test(r.url())) written = Buffer.from(JSON.parse(r.postData()).content, 'base64').toString(); });
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    await page.getByRole('button', { name: 'Merge Ana (demo) with another person' }).click(); await page.waitForSelector('.modal');
+    await page.locator('.modal .select-field').nth(1).locator('button.select-btn').click(); await page.getByRole('option', { name: /Eva Azure/ }).click();
+    await page.locator('.modal .btn-primary').last().click(); await page.waitForSelector('.modal', { state: 'detached' });
+    // a second change of the same person must not undo what the first one kept
+    await page.locator('.dtable a.person-cell', { hasText: 'Ana (demo)' }).click(); await page.waitForSelector('.drawer');
+    await page.getByLabel('Name shown').fill('Ana Merged'); await page.getByLabel('Name shown').press('Tab'); await page.waitForTimeout(700); await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin/changes');
+    await page.waitForSelector('.diff'); await shot(page, 'flow-merge-changes');
+    await page.getByRole('button', { name: 'Open a pull request' }).click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Open a pull request' }).last().click();
+    await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => {});
+    const lost = ['id: "111"', 'eva@contoso.com', 'tenant: 11111111-2222-3333-4444-555555555555', 'subject: 66666666-7777-8888-9999-000000000000', 'Ana Merged'].filter((x) => !written.includes(x));
+    if (lost.length || /id: org-1/.test(written)) bad('fusión', `se pierde ${lost.join(', ')} :: ${written}`); else ok('fusión: conserva id, tenant, subject y la dirección entera');
+    await s.ctx.close();
+  }
+
+  // focus rings: none after the pointer, there with the keyboard
+  {
+    const s = await session(browser, { w: 1440, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    const by = async (what, open) => { await open(); await page.waitForTimeout(350); const r = await ring(); if (r !== 'none') bad('foco', `${what}: anillo ${r}`); else ok(`foco: ${what}, sin anillo`); };
+    await page.getByLabel('Search a person').first().click(); await page.keyboard.type('a'); await page.keyboard.press('Backspace');
+    await by('panel abierto con el puntero', () => page.locator('.dtable a.person-cell').first().click());
+    await page.locator('.overlay-close').click();
+    await by('fusión abierta con el puntero', () => page.getByRole('button', { name: 'Merge people' }).click());
+    await page.keyboard.press('Tab'); if ((await ring()) === 'none') bad('foco', 'con el teclado no hay anillo en el diálogo'); else ok('foco: con el teclado, anillo');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    await page.locator('.dtable a.person-cell').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(350);
+    if ((await ring()) === 'none') bad('foco', 'panel abierto con el teclado sin anillo'); else ok('foco: panel por teclado, anillo');
+    await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin'); await page.waitForSelector('.team-person');
+    const face = page.locator('.team-person').first(); const name = await face.getAttribute('aria-label');
+    await face.click(); await page.waitForSelector('.drawer');
+    if (!(await page.locator('.drawer h2').innerText()).includes(name)) bad('panel', 'la cara del equipo no abre su panel'); else ok('panel: el equipo abre el panel de cada persona');
+    await s.ctx.close();
+  }
+
+  // the quiet badge can be told apart from its card in the dark
+  {
+    const s = await session(browser, { w: 1440, scheme: 'dark', seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const bg = await page.locator('.dtable .badge-secondary', { hasText: 'Inactive' }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    if (/rgba\(.*, 0\)$|transparent|rgb\(52, 58, 64\)/.test(bg)) bad('oscuro', `la insignia Inactive no tiene fondo: ${bg}`); else ok('oscuro: la insignia Inactive tiene fondo');
+    await s.ctx.close();
+  }
+
+  // the organisations of «update my data» are added one by one
+  for (const w of [1440, 360]) {
+    const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    const sent = [];
+    // GitHub answers enough for the whole update: who is signed in, and organisations with no repositories.
+    const answer = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
+    await page.route('https://api.github.com/graphql', (route) => answer(route, { data: { viewer: { login: 'ana', id: 'U_ana', name: 'Ana (demo)' } } }));
+    await page.route('https://api.github.com/orgs/**', (route) => answer(route, []));
+    page.on('request', (r) => { if (r.url().startsWith('https://api.github.com/')) sent.push(`${r.url()} ${r.postData() || ''}`); });
+    await go(page, REAL, '#/home'); await page.locator('#update summary').click();
+    const field = page.getByLabel('Organizations', { exact: true });
+    await field.fill('acme'); await field.press('Enter'); await field.fill('globex,initech'); await field.press('Enter');
+    await field.press('Backspace');
+    await field.fill('not_valid!'); await field.press('Enter');
+    if (!(await page.locator('#update .form-error').count())) bad('organizaciones', 'un nombre no válido no se explica'); 
+    await field.fill('pending-org'); await page.waitForTimeout(100);
+    const chips = await page.locator('#update [data-region=tokens] .badge code').allInnerTexts();
+    if (chips.join() !== 'acme,globex') bad('organizaciones', `fichas: ${chips}`); else ok(`organizaciones: Intro, pegar y borrar a ${w}px`);
+    await shot(page, `flow-${w}-update-orgs`);
+    await page.locator('#update .update-actions .btn').first().click(); for (let i = 0; i < 40 && !['acme', 'globex', 'pending-org'].every((o) => sent.join(' ').includes(o)); i++) await page.waitForTimeout(500);
+    await shot(page, `flow-${w}-update-run`);
+    const asked = sent.join(' ');
+    if (!['acme', 'globex', 'pending-org'].every((o) => asked.includes(o))) bad('organizaciones', `no se piden todas: ${asked.slice(0, 600)}`); else ok('organizaciones: también la que quedaba escrita');
+    await page.locator('#update .alert-success').waitFor({ timeout: 15000 }).then(() => ok(`actualizar mis datos termina a ${w}px`), () => bad('organizaciones', 'la actualización no termina'));
+    await s.ctx.close();
+  }
+}
+
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
 async function flows(browser, w = 1440) {
   console.log(`flujos a ${w}px`);
@@ -629,6 +778,7 @@ async function flows(browser, w = 1440) {
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
     if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+    if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('acabado', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'platforms') {
       for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
       await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('plataformas es', String(e.message).slice(0, 300)));

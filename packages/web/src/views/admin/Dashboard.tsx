@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { PLATFORMS, type WrappedBundle } from '@git-wrapped/core';
-import { STATUSES, STATUS_LOOK } from '../../admin/status';
+import { STATUSES, STATUS_LOOK, type Status } from '../../admin/status';
 import { change, healthNotes, heat, isDemo, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
@@ -9,14 +9,17 @@ import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '..
 import { Icon, platformIcon } from '../../ui/icons';
 import { archetypeName, bundleYear } from '../../ui/labels';
 import { useCountUp } from '../../ui/hooks';
-import { compactFmt, dateText, firstName, monthText, monthsShort, numberFmt, relative } from './format';
+import { compactFmt, dateText, firstName, initialsOf, monthText, monthsShort, numberFmt, relative } from './format';
 import { useSchedule } from './hooks';
+import { AdminName } from './accounts';
 import { AreaChart, HBars, Heatmap, PageHead, SplitBar, Sparkline, cx } from './parts';
 import { useAdmin } from './state';
 import { StatusBadge } from './status';
 import { cadenceOf } from '../../admin/runs';
 
 const RANK = 'gw:admin-rank';
+/** How many faces a state shows on the dashboard; the rest are in the list of people. */
+const FACES = 16;
 const rankOn = (): boolean => { try { return localStorage.getItem(RANK) === '1'; } catch { return false; } };
 
 function Kpi({ label, value, hint, delta, spark, deltaLabel }: { label: string; value: number | string; hint?: string; delta?: number | null; spark?: number[]; deltaLabel?: string }) {
@@ -60,6 +63,18 @@ export function Dashboard() {
   const providers = visibleProviders(cfg.auth);
   const notes = healthNotes({ demo: isDemo(cfg), encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
   const rangeName = (r: Range) => (r.id === 'last12' ? t('adm.dash.last12') : r.id === 'all' ? t('adm.dash.all') : r.id);
+  // Who is in each state, by name: a way into each panel, never an order of merit.
+  const byName = useMemo(() => [...rows].sort((a, b) => a.name.localeCompare(b.name, locale)), [rows, locale]);
+  const faces = (status: Status) => {
+    const list = byName.filter((p) => p.status === status);
+    return list.length > 0 && (
+      <ul class="team-people">
+        {list.slice(0, FACES).map((p) => <li key={p.id}><a class="btn btn-link btn-icon team-person" href={hrefs.admin('people', p.id)} title={p.name} aria-label={p.name}><span class="avatar sm" aria-hidden="true">{initialsOf(p.name)}</span></a></li>)}
+        {list.length > FACES && <li><a class="btn btn-link btn-sm" href={hrefs.admin('people')}>{t('adm.dash.morePeople', { n: list.length - FACES })}</a></li>}
+      </ul>
+    );
+  };
+  const admins = cfg.admins ?? [];
   const bundle = person.status === 'ready' ? (person.file.bundles[person.file.current] as WrappedBundle | undefined) : undefined;
   const synced = new Date(cfg.generatedAt);
   const cad = schedule.state === 'ready' && schedule.crons[0] ? cadenceOf(schedule.crons[0]) : null;
@@ -128,7 +143,12 @@ export function Dashboard() {
                   {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={platformIcon(p.type)} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
                 </ul>
               ) : <p class="muted">{isDemo(cfg) ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
-              <p class="muted small">{t('adm.dash.admins', { n: cfg.admins?.length ?? 0 })}</p>
+              {admins.length ? (
+                <>
+                  <h3 class="sub">{t('adm.admins.title')}</h3>
+                  <ul class="plist">{admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{initialsOf(x)}</span><span class="plist-name"><AdminName entry={x} /></span></li>)}</ul>
+                </>
+              ) : <p class="muted small">{t('adm.dash.admins', { n: 0 })}</p>}
             </Card>
 
             <Card title={t('adm.dash.heat')} class="span-12 heat-card">
@@ -138,7 +158,7 @@ export function Dashboard() {
               <HBars label={t('adm.dash.repos')} rows={view.repos.map((r) => ({ key: r.name, name: r.name, value: r.commits, text: nf.format(r.commits), hint: t('adm.dash.repoPeople', { n: r.people }) }))} />
             </Card>
             <Card title={t('adm.dash.team')} class="span-6" actions={<Switch label={t('adm.dash.rank')} checked={rank} onChange={(v) => { setRank(v); try { localStorage.setItem(RANK, v ? '1' : '0'); } catch { /* not remembered */ } }} />}>
-              <SplitBar label={t('adm.dash.teamAria')} parts={STATUSES.map((s) => ({ key: s, value: view.status[s], name: <StatusBadge status={s} />, tone: STATUS_LOOK[s].tone }))} />
+              <SplitBar label={t('adm.dash.teamAria')} parts={STATUSES.map((s) => ({ key: s, value: view.status[s], name: <StatusBadge status={s} />, tone: STATUS_LOOK[s].tone, who: faces(s) }))} />
               {rank ? (
                 <>
                   <h3 class="sub">{t('adm.dash.ranking')}</h3>

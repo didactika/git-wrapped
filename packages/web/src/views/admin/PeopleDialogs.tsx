@@ -125,7 +125,7 @@ export function MergeDialog({ rows, configured, initial, onClose }: { rows: Pers
   const opts = rows.map((r) => ({ value: r.id, label: r.name, hint: r.login ? `@${r.login}` : r.id }));
   const same = keepId === otherId;
   const name = nameFrom === 'keep' ? keep?.name : other?.name;
-  const merged = keep && other && !same ? mergeOps(keep, other, configured, name) : [];
+  const merged = keep && other && !same ? mergeOps(keep, other, configured, name, a.config.people as { id?: string; accounts?: { platform: string; host?: string; login: string }[] }[] | undefined) : [];
   const accounts = merged[0] && merged[0].k === 'upsert' ? ((merged[0].value.accounts as { platform: string; host?: string; login: string }[]) ?? []) : [];
   const partial = [keep, other].flatMap((p) => (p && !same && !configured.has(p.id) ? p.accounts.filter(partialAccount) : []));
   return (

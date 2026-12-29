@@ -1,7 +1,8 @@
 /* The accounts of a person as they are shown in the lists: each one a link to its profile when the platform has one. */
 import type { ComponentChildren } from 'preact';
 import { accountLabel, accountTitle } from '../../admin/people';
-import { accountPlatformName, profileUrl } from '../../admin/platforms';
+import { accountPlatformName, adminProfile, profileUrl } from '../../admin/platforms';
+import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { Icon, platformIcon } from '../../ui/icons';
 import type { IndexAccount } from '../../types';
@@ -43,4 +44,10 @@ export function AccountLine({ account, extra }: { account: IndexAccount; extra?:
       </span>
     </>
   );
+}
+
+/** The name of an administrator, linked to the profile when the entry says which account it is. */
+export function AdminName({ entry }: { entry: string }) {
+  const { cfg } = useApp(); const profile = adminProfile(entry, visibleProviders(cfg.auth));
+  return profile ? <ProfileLink url={profile.url} name={entry} platform={profile.platform} class="account-name"><b>{entry}</b></ProfileLink> : <b>{entry}</b>;
 }
