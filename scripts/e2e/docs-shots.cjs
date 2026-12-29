@@ -23,6 +23,10 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
     for (const draft of [false, true]) {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, locale, colorScheme: 'light', reducedMotion: 'reduce' });
       const page = await ctx.newPage();
+      // the state of the credentials of a GitHub Actions instance, without the service worker so that the routes see every request
+      await page.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
+      await page.route('**/data/config.json', async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), deployment: 'github-actions' } }); });
+      await page.route('**/data/credentials.json', (route) => route.fulfill({ json: { at: ago(1), sources: [{ source: 0, type: 'github', label: 'acme', credentials: [{ field: 'token_env', name: 'GITHUB_TOKEN', state: 'present' }] }] } }));
       await page.addInitScript((o) => { sessionStorage.setItem('gw:session', JSON.stringify({ provider: 'github', login: 'ana', name: 'Ana (demo)', token: 'ghs_fake', expiresAt: Date.now() + 8 * 3600e3, scope: '' })); if (o.draft) sessionStorage.setItem('gw:draft', o.seed); }, { draft, seed: SEED });
       await page.route('https://api.github.com/**', (route) => {
         const p = new URL(route.request().url()).pathname; const json = (b, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
@@ -46,6 +50,8 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
         await page.locator('.modal input').first().fill('Zoe Tester'); await page.locator('.modal .btn-primary').last().click();
         await page.locator('.modal input[type=text]').last().fill('zoe-test'); await page.locator('.modal .btn-outline', { hasText: /^(Add|Añadir)$/ }).first().click(); await page.waitForTimeout(700); await shot('admin-add-person');
         await go('#/admin/data'); await shot('admin-data');
+        const credentials = page.locator('.card', { has: page.locator('li.source details') }).first();
+        await credentials.locator('summary').first().click(); await credentials.screenshot({ path: `${OUT}/${lang}/admin-credentials.png` });
         await go('#/admin/settings'); await page.waitForSelector('.screen-list'); await shot('admin-settings');
         await go('#/admin/studio'); await shot('admin-studio');
         await go('#/admin/studio/new');
