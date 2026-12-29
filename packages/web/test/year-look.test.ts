@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { yearLook, yearOrder, type Palette, type YearLook } from '../src/look/year';
+import { slideGround, slideLayout, yearLook, yearOrder, type Palette, type YearLook } from '../src/look/year';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const YEARS = range(2015, 2050);
@@ -54,5 +54,34 @@ describe('the order of the screens of a year', () => {
   });
   it('changes from one year to the next', () => {
     for (const y of range(2015, 2049)) expect(order(y + 1)).not.toEqual(order(y));
+  });
+});
+
+describe('the compositions and grounds of a year', () => {
+  const ids = ['open', 'commits', 'calendar', 'archetype', 'languages', 'repos', 'share'];
+  const relit = ['calendar', 'growth', 'archetype', 'pipes', 'biggest', 'chrono', 'print'];
+  it('every screen with compositions takes all three and never that of the year before', () => {
+    for (const id of ids) {
+      expect(slideLayout(id, 2026)).toBe(0);
+      expect(new Set(YEARS.map((y) => slideLayout(id, y))).size).toBe(3);
+      for (const y of range(2015, 2049)) expect(slideLayout(id, y + 1), `${id} ${y}`).not.toBe(slideLayout(id, y));
+    }
+  });
+  it('two years in a row share no dark screen, and each year has a few', () => {
+    for (const y of YEARS) {
+      const dark = relit.filter((id) => !slideGround(id, y));
+      expect(dark.length).toBeGreaterThanOrEqual(2);
+      expect(dark.length).toBeLessThanOrEqual(3);
+      expect(dark.filter((id) => !slideGround(id, y + 1))).toEqual([]);
+    }
+  });
+  it('the grounds keep their contrast in every year', () => {
+    for (const y of YEARS) for (const id of relit) {
+      const g = slideGround(id, y);
+      if (!g) continue;
+      const c = yearLook(y).palette; const at = (i: number) => c[g[i] as keyof Palette];
+      expect(contrast(at(1), at(0)), `${y} ${id} text`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(at(2), at(0)), `${y} ${id} accent`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
