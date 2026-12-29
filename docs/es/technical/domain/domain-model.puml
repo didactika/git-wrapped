@@ -24,6 +24,8 @@ package "Level 2 - Structural" <<level2>> {
     platform
     host
     login
+    tenant
+    subject
   }
   class Period {
     start

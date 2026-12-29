@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
 import type { LoginNotice } from '../App';
 import { demoRoles, visibleProviders, type Provider } from '../auth/providers';
+import { targetOf } from '../auth/oauth';
 import type { Target } from '../auth/oauth';
 import type { PublicConfig } from '../types';
 import { BrandMark } from '../ui/Brand';
@@ -20,7 +21,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const roles = demoRoles(cfg);
   const [pending, setPending] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
-  const start = (p: Provider) => { setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
+  const start = (p: Provider) => { setPending(p.id); void signIn(targetOf(p)).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
   const words = t('login.headline').split(' ');
@@ -60,7 +61,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
                 {providers.map((p, i) => (
                   <button type="button" key={p.id} class={`btn btn-lg login-provider ${i === 0 ? 'is-first' : ''}`} data-type={p.type} aria-busy={pending === p.id || undefined} disabled={pending !== null} onClick={() => start(p)}>
                     <span class="lp-icon">{pending === p.id ? <span class="spinner" aria-hidden="true" /> : <Icon name={p.type} size={20} />}</span>
-                    <span class="lp-label">{p.label || (p.type === 'github' ? t('login.github') : t('login.gitlab', { host: p.host as string }))}</span>
+                    <span class="lp-label">{p.label || providerLabel(p, t)}</span>
                     <Icon name="arrow" size={18} class="lp-go" />
                   </button>
                 ))}
@@ -95,4 +96,12 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
       {linkOpen && <LinkDialog t={t} onClose={() => setLinkOpen(false)} onLink={(h) => { setLinkOpen(false); onLink(h); }} />}
     </div>
   );
+}
+
+const NAMES: Record<string, string> = { gitea: 'Gitea', forgejo: 'Forgejo', codeberg: 'Codeberg', bitbucket: 'Bitbucket', 'azure-devops': 'Azure DevOps' };
+/** The button text when the administrator wrote none. */
+function providerLabel(p: Provider, t: TFn): string {
+  if (p.type === 'github') return t('login.github');
+  if (p.type === 'gitlab') return t('login.gitlab', { host: p.host as string });
+  return p.host ? t('login.genericHost', { name: NAMES[p.type] ?? p.type, host: p.host }) : t('login.generic', { name: NAMES[p.type] ?? p.type });
 }

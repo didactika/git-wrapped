@@ -1,7 +1,13 @@
 import type { AuthConfig, AuthProvider } from '../types';
 
+export type ProviderType = AuthProvider['type'];
+/** Platforms whose sign-in lives on a server the visitor's organization runs (the host is part of the address). */
+export const HOSTED: readonly ProviderType[] = ['gitlab', 'gitea', 'forgejo', 'codeberg'];
+const GITEA: readonly ProviderType[] = ['gitea', 'forgejo', 'codeberg'];
+export const isGiteaFamily = (t: string): boolean => (GITEA as readonly string[]).includes(t);
+
 /** A sign-in the visitor can use, already validated and ordered. */
-export interface Provider { id: string; type: 'github' | 'gitlab'; label?: string; host?: string; clientId: string; proxy?: string; order: number }
+export interface Provider { id: string; type: ProviderType; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order: number }
 
 const host = (h: string) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
@@ -21,14 +27,23 @@ export function visibleProviders(auth: AuthConfig | undefined): Provider[] {
   const out: Provider[] = [];
   for (const p of allProviders(auth)) {
     if (p.visible === false || !p.clientId) continue;
-    if (p.type === 'github' && p.proxy) out.push({ id: 'github', type: 'github', label: customLabel('github', p.label), clientId: p.clientId, proxy: p.proxy.replace(/\/+$/, ''), order: p.order });
-    else if (p.type === 'gitlab' && p.host) out.push({ id: `gitlab:${host(p.host)}`, type: 'gitlab', label: customLabel('gitlab', p.label, p.host), host: host(p.host), clientId: p.clientId, order: p.order });
+    const proxy = p.proxy ? p.proxy.replace(/\/+$/, '') : undefined;
+    if (p.type === 'github' && proxy) out.push({ id: 'github', type: 'github', label: customLabel('github', p.label), clientId: p.clientId, proxy, order: p.order });
+    else if (p.type === 'bitbucket' && proxy) out.push({ id: 'bitbucket', type: 'bitbucket', label: customLabel('bitbucket', p.label), clientId: p.clientId, proxy, order: p.order });
+    else if (p.type === 'azure-devops') out.push({ id: `azure-devops:${p.tenant ?? 'organizations'}`, type: 'azure-devops', label: customLabel('azure-devops', p.label), tenant: p.tenant ?? 'organizations', clientId: p.clientId, order: p.order });
+    else if ((p.type === 'gitlab' || isGiteaFamily(p.type)) && (p.host || p.type === 'codeberg')) {
+      const h = host(p.host ?? 'codeberg.org');
+      out.push({ id: `${p.type === 'gitlab' ? 'gitlab' : 'gitea'}:${h}`, type: p.type, label: customLabel(p.type, p.label, h), host: h, clientId: p.clientId, ...(proxy && isGiteaFamily(p.type) ? { proxy } : {}), order: p.order });
+    }
   }
   return out;
 }
 
-export const findProvider = (auth: AuthConfig | undefined, type: 'github' | 'gitlab', h?: string): Provider | undefined =>
-  visibleProviders(auth).find((p) => p.type === type && (type === 'github' || p.host === (h ? host(h) : '')));
+/** The platform behind a type: Forgejo and Codeberg are served by the same login as Gitea. */
+export const familyOf = (type: string): string => (isGiteaFamily(type) ? 'gitea' : type);
+
+export const findProvider = (auth: AuthConfig | undefined, type: ProviderType, h?: string, tenant?: string): Provider | undefined =>
+  visibleProviders(auth).find((p) => p.type === type && (!(HOSTED as readonly string[]).includes(type) || p.host === (h ? host(h) : '')) && (type !== 'azure-devops' || p.tenant === (tenant ?? p.tenant)));
 
 /** The roles the demo offers; both unless the configuration says otherwise. */
 export function demoRoles(cfg: { demo: boolean; demoId: string | null; demoRoles?: ('person' | 'admin')[] }): ('person' | 'admin')[] {
@@ -37,10 +52,11 @@ export function demoRoles(cfg: { demo: boolean; demoId: string | null; demoRoles
   return r.length ? [...new Set(r)] : [];
 }
 
-/** The build fills a missing label with «GitHub» or the host; only a label somebody wrote counts as custom. */
-export function customLabel(type: 'github' | 'gitlab', label: string | undefined, h?: string): string | undefined {
+/** The build fills a missing label with the platform name or the host; only a label somebody wrote counts as custom. */
+export function customLabel(type: ProviderType, label: string | undefined, h?: string): string | undefined {
   if (!label) return undefined;
-  if (type === 'github' && label === 'GitHub') return undefined;
-  if (type === 'gitlab' && h && host(label) === host(h)) return undefined;
+  const names: Record<string, string> = { github: 'GitHub', bitbucket: 'Bitbucket Cloud', 'azure-devops': 'Azure DevOps', codeberg: 'Codeberg' };
+  if (names[type] === label) return undefined;
+  if (HOSTED.includes(type) && h && host(label) === host(h)) return undefined;
   return label;
 }

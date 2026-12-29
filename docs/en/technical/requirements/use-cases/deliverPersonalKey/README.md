@@ -38,7 +38,7 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 ## Preconditions
 
 - The instance is encrypted and `auth.key_proxy` is set.
-- The session comes from GitHub or GitLab and the service holds `ACCOUNTS`.
+- The session comes from a sign-in provider and the service holds `ACCOUNTS`.
 
 ## Postconditions
 
@@ -49,10 +49,10 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | — | After the sign-in, asks the service `POST /key` with the token of the provider in the `Authorization` header and the provider (and host for GitLab) in the body. |
+| 1 | — | After the sign-in, asks the service `POST /key` with the token of the provider in the `Authorization` header the provider (and its host, when it has one) and, for Gitea, Forgejo, Codeberg and Bitbucket Cloud, the signature received at the exchange in the body. |
 | 2 | — | The service checks the origin, the rate limit and the size of the body, and reads `ACCOUNTS`. |
-| 3 | — | Asks the provider who owns the token: GitHub, accepting only tokens issued to its own App; GitLab, only for the hosts it allows. |
-| 4 | — | Looks the account up (`github:<login>` or `gitlab:<host>:<login>`, in lower case) and answers `{ file, key, admin }`. |
+| 3 | — | Asks the provider who owns the token: GitHub, accepting only tokens issued to its own App; GitLab, only for the hosts it allows and only tokens issued to the application configured for the host; Azure DevOps, only tokens issued to its application in an allowed directory; Gitea, Forgejo, Codeberg and Bitbucket Cloud, only tokens with the signature of an exchange made by the service. |
+| 4 | — | Looks the account up (`github:<login>` or `<platform>:<host>:<login>`, in lower case; Forgejo and Codeberg count as Gitea; Bitbucket Cloud uses the `account_id` as login and Azure DevOps uses `azure-devops:<tid>:<oid>`) and answers `{ file, key, admin }`. |
 | 5 | — | Checks that the file name is safe, keeps the access in the session, downloads `data/people/<file>.enc` and decrypts it with the key. |
 
 ## Alternative flows
@@ -71,7 +71,7 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 | ID | Rule |
 | --- | --- |
 | RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector; any failure shows the same message. |
-| RN-015 | The key service delivers a file and a key only to the account that the provider says owns the token, only to allowed origins, with a rate limit per address; for GitHub it accepts only tokens issued to its own App. |
+| RN-015 | The key service delivers a file and a key only to the account that the provider says owns the token, only to allowed origins, with a rate limit per address, and only for tokens issued to the configured application. A person is never identified by a value that they can edit freely, such as a nickname or an e-mail address. |
 
 ## Specification
 

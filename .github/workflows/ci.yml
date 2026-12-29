@@ -25,7 +25,7 @@ jobs:
       - name: Docker Compose file
         working-directory: deploy/compose
         run: |
-          touch secrets/github_client_secret secrets/worker_accounts.json secrets/github_app_private_key.pem secrets/gitlab_token
+          touch secrets/github_client_secret secrets/bitbucket_client_secret secrets/worker_accounts.json secrets/github_app_private_key.pem secrets/gitlab_token
           SITE_URL=https://wrapped.example.org docker compose config -q
       - name: Helm chart and Kubernetes manifests
         run: |

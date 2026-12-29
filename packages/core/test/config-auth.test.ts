@@ -45,7 +45,7 @@ admins: [hector-ae21, e2rd0]
     fails('auth:\n  key_proxy: ftp://x.org\n', /auth\.key_proxy/);
     fails('auth:\n  gitlab: [{ host: a.b }]\n', /auth\.gitlab\.0\.client_id/);
     fails('admins: [""]\n', /admins\.0/);
-    fails('auth:\n  providers: [{ type: bitbucket, client_id: a }]\n', /auth\.providers\.0\.type: debe ser «github» o «gitlab»/);
+    fails('auth:\n  providers: [{ type: svn, client_id: a }]\n', /auth\.providers\.0\.type: debe ser uno de: github, gitlab/);
     fails('auth:\n  providers: [{ type: github, client_id: a }]\n', /auth\.providers\.0\.proxy: es obligatorio con GitHub/);
     fails(`auth:\n  providers: [{ type: github, client_id: a, proxy: ${PROXY}, host: x.y }]\n`, /auth\.providers\.0\.host/);
     fails(`auth:\n  providers: [{ type: gitlab, client_id: a, proxy: ${PROXY} }]\n`, /auth\.providers\.0\.proxy: GitLab usa PKCE/);

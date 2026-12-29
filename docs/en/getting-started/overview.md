@@ -4,7 +4,7 @@ summary: "What git-wrapped is, who uses each part of it, the editions, and the w
 order: 10
 ---
 
-git-wrapped turns the history of your repositories into a year in review. A build reads GitHub, GitLab or local git repositories, computes the figures of each person and writes a static site. People sign in to that site and see only their own Wrapped.
+git-wrapped turns the history of your repositories into a year in review. A build reads GitHub, GitLab, Bitbucket, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit or any git repository (see [Platforms](page:reference/platforms)), computes the figures of each person and writes a static site. People sign in to that site and see only their own Wrapped.
 
 ## Who uses what
 

@@ -18,7 +18,7 @@ package "Acceso" {
 package "Alojamiento estático" {
   component "Sitio estático" as site
 }
-interface "APIs de GitHub y GitLab" as api
+interface "APIs de las plataformas de git" as api
 interface "Inicio de sesión de GitHub" as oauth
 
 web -down-> site : HTTPS

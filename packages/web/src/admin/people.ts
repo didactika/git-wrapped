@@ -21,7 +21,7 @@ export function buildRows(index: readonly IndexRow[] | null, summary: readonly S
   const ids = new Set<string>();
   for (const p of index ?? []) {
     const s = sum.get(p.id); ids.add(p.id);
-    rows.push(row(p.id, p.name, p.login ?? p.accounts?.[0]?.login ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
+    rows.push(row(p.id, p.name, p.login ?? (p.accounts?.[0]?.platform === 'bitbucket' ? '' : p.accounts?.[0]?.login) ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
   }
   for (const s of summary ?? []) if (!ids.has(s.id)) rows.push(row(s.id, s.name, s.login ?? '', s.login ? [{ platform: 'github', login: s.login }] : [], s, 0, r, sparkMonths));
   return rows;
@@ -95,7 +95,7 @@ export function parseAccount(input: string, platform: 'github' | 'gitlab', host 
   return { ok: true, account: { platform: 'gitlab', login: s, ...(h === 'gitlab.com' ? {} : { host: h }) } };
 }
 
-export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : ''}:${a.login}`.toLowerCase();
+export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : (a.host ?? '')}:${a.login}`.toLowerCase();
 export const accountLabel = (a: IndexAccount): string => (a.platform === 'gitlab' && a.host && a.host !== 'gitlab.com' ? `${a.host}/${a.login}` : a.login);
 
 /** Which person already holds this account, if any. */

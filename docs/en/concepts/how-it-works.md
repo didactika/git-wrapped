@@ -20,7 +20,7 @@ flowchart LR
   G --> H
 ```
 
-1. **Collect.** The build reads GitHub organizations, GitLab groups or local repositories with a read-only credential. Commits, pull requests, reviews, issues and pipelines are gathered for each account.
+1. **Collect.** The build reads the [platforms](page:reference/platforms) of the configuration (organizations, groups, projects or repositories) with a read-only credential. Commits, pull requests, reviews, issues and pipelines are gathered for each account.
 2. **Join.** Accounts are joined into people with the `people` list of the configuration. A person is recognised by their user name on each platform, not by their email.
 3. **Compute.** For each person and each period the build computes the statistics, picks the archetype and evaluates the badges. With `history: all` and a calendar-year period it builds a Wrapped for each of the last twelve years that have activity.
 4. **Write.** It writes the site: the web application, `data/config.json` and one file per person. With `encrypt: true` each file is encrypted with its own key.

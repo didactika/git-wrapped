@@ -15,7 +15,7 @@ git-wrapped es un **sitio estático calculado por una compilación**. La compila
 | --- | --- | --- |
 | Presentación | `packages/web` | Vistas, reproductor de la historia, gráficos, inicio de sesión, administración, sonido. |
 | Dominio | `packages/core` | Tipos, esquema de configuración, periodos, estadísticas, reglas, paquetes, cifrado, recordatorios, utilidades de seguridad. |
-| Recogida | `packages/collect` | Recolectores de GitHub, GitLab y git local y la unión de identidades. |
+| Recogida | `packages/collect` | El catálogo de plataformas está en `packages/core`; un recolector por plataforma (GitHub, GitLab, Bitbucket, Gitea y sus derivados, Gogs, Azure DevOps, SourceHut, Gerrit, git) y la unión de identidades. |
 | Publicación | `packages/cli` | Órdenes, canalización, endurecimiento, token de GitHub App, archivos de claves. |
 | Acceso | `auth/worker` | Intercambio de token y entrega de claves, como Worker de Cloudflare o contenedor. |
 | Operación | `deploy`, `Dockerfile`, `action.yml` | Compose, Kubernetes, Helm, el script de sincronización y la Action. |
@@ -54,7 +54,7 @@ La capa **pública** contiene las contribuciones a repositorios públicos y se c
 
 | ID | Caso de uso | Secuencia |
 | --- | --- | --- |
-| UC-001 | [Iniciar sesión](./use-cases/signIn/README.md) | [sequence](./use-cases/signIn/sequence.svg), [sequence-gitlab](./use-cases/signIn/sequence-gitlab.svg) |
+| UC-001 | [Iniciar sesión](./use-cases/signIn/README.md) | [sequence](./use-cases/signIn/sequence.svg), [sequence-gitlab](./use-cases/signIn/sequence-gitlab.svg), [sequence-platforms](./use-cases/signIn/sequence-platforms.svg) |
 | UC-002 | [Ver mi Wrapped](./use-cases/viewMyWrapped/README.md) | [sequence](./use-cases/viewMyWrapped/sequence.svg) |
 | UC-003 | [Ver mi trayectoria](./use-cases/viewJourney/README.md) | [sequence](./use-cases/viewJourney/sequence.svg) |
 | UC-004 | [Actualizar mis datos](./use-cases/updateMyData/README.md) | [sequence](./use-cases/updateMyData/sequence.svg) |

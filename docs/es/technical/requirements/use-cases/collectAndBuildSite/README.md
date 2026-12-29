@@ -49,7 +49,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | Paso | Actor | Sistema |
 | --- | --- | --- |
 | 1 | Inicia la compilación. | Lee la configuración (1 MiB como máximo), la valida con el esquema y carga el archivo de reglas y el de impacto desde dentro de la carpeta de trabajo. |
-| 2 | — | Recoge los eventos de cada fuente: organizaciones de GitHub con un token o con el token de instalación de una GitHub App, grupos de GitLab con un token, o un repositorio local, aplicando visibilidad, archivados, forks, inclusión y exclusión. |
+| 2 | — | Recoge los eventos de cada fuente: organizaciones de GitHub con un token o con el token de instalación de una GitHub App; cada una de las demás plataformas del catálogo con su token (grupos de GitLab, espacios y proyectos de Bitbucket, organizaciones de Gitea y sus derivados, proyectos de Azure DevOps, usuarios de SourceHut, proyectos de Gerrit); un repositorio local, o uno remoto clonado en una carpeta temporal sin hooks y borrado después; aplicando visibilidad, archivados, forks, inclusión y exclusión. |
 | 3 | — | Une las cuentas en personas, descarta las excluidas, añade la persona ficticia si `demo_user` está activo y asocia los datos de impacto. |
 | 4 | — | Para cada persona y periodo calcula las estadísticas, el arquetipo y las insignias, y escribe los archivos de la persona (véase [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) cuando el cifrado está activo). |
 | 5 | — | Escribe `data/config.json`, `data/index.json` y `data/summary.json`, copia la aplicación web, aplica la política de seguridad de contenido y escribe `_headers`. |
@@ -62,6 +62,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | A1 | 1 | La configuración o el archivo de reglas o de impacto no es válido, es demasiado grande o está fuera de las carpetas permitidas. | Se detiene con el nombre del campo o del archivo. | Fin |
 | A2 | 2 | La variable del token está vacía y no hay credenciales de GitHub App. | Se detiene indicando qué variable falta. | Fin |
 | A3 | 2 | Los autores de GitLab no se pueden asociar a un miembro. | Los lista en el registro con los correos enmascarados y continúa. | Paso 3 |
+| A8 | 2 | Un repositorio está vacío o no puede leerse, o una plataforma no aporta una cifra. | Omite el repositorio o la cifra y continúa. | Paso 3 |
 | A4 | 4 | Una persona no tiene commits, pull requests ni revisiones. | No recibe archivo. | Paso 5 |
 | A5 | 3 | Dos personas tienen el mismo identificador o un identificador no es seguro. | Se detiene nombrando el identificador. | Fin |
 | A6 | 6 | Se encuentra el valor de un secreto en la salida, o el archivo de claves o la caché están dentro del sitio. | Se detiene sin repetir el valor; no se publica nada. | Fin |
@@ -71,7 +72,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 
 | ID | Regla |
 | --- | --- |
-| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. |
+| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo; un repositorio git sin plataforma, que no tiene otro dato, identifica a sus autores por el correo. No se publica ninguna dirección de correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. |
 | RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
 | RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. |
 | RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. |
