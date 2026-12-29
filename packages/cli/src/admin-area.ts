@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decryptJSON, encryptJSON, randomKey, type CredentialReport } from '@git-wrapped/core';
 
@@ -9,10 +9,11 @@ import { decryptJSON, encryptJSON, randomKey, type CredentialReport } from '@git
  */
 export interface AdminKey { file: string; key: string }
 
-/** The size is rounded up so that a report that grows or shrinks does not stand out. */
+/** The size, in UTF-8 bytes as it is encrypted, is rounded up so that a report that grows or shrinks does not stand out. */
 const BLOCK = 4096;
+const bytes = (value: object): number => Buffer.byteLength(JSON.stringify(value));
 const sized = (value: object, length?: number): object => {
-  const bare = JSON.stringify({ ...value, pad: '' }).length;
+  const bare = bytes({ ...value, pad: '' });
   return { ...value, pad: 'x'.repeat((length ?? Math.ceil(bare / BLOCK) * BLOCK) - bare) };
 };
 
@@ -35,7 +36,7 @@ export async function writeAdminArea(data: string, o: {
   mkdirSync(dir, { recursive: true });
   const dataKey = randomKey();
   const entry = sized({ ...o.report, dataKey });
-  const length = JSON.stringify(entry).length;
+  const length = bytes(entry);
   for (const { file, key } of o.admins) await writeEncrypted(join(dir, `${file}.enc`), entry, key, `admin/${file}`);
   const real = new Set(o.admins.map((a) => a.file));
   for (const file of o.others) if (!real.has(file)) await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
@@ -46,18 +47,29 @@ export async function writeAdminArea(data: string, o: {
 
 /**
  * After a failed build: the copies of the published site get the new state of the credentials, with the keys left by the build
- * that wrote it. Only a file its key opens is rewritten; none is created.
+ * that wrote it. Every personal file is rewritten, the fillers with new random content and the same size as the report, so that
+ * comparing two moments of the site does not say which ones are of administrators. None is created, and nothing is touched when
+ * no key opens any of them.
  */
 export async function rewriteAdminReports(data: string, keysFile: string, report: CredentialReport): Promise<void> {
   if (!existsSync(join(data, 'admin')) || !existsSync(keysFile)) return;
   const { people = {}, admins = {} } = JSON.parse(readFileSync(keysFile, 'utf8')) as { people?: Record<string, AdminKey>; admins?: Record<string, AdminKey> };
+  const dir = join(data, 'admin');
+  const files = new Set(readdirSync(dir).filter((f) => f.endsWith('.enc') && f !== 'site.enc' && f !== 'stats.enc').map((f) => f.slice(0, -4)));
+  const real: { file: string; key: string; entry: object }[] = [];
   for (const { file, key } of [...Object.values(people), ...Object.values(admins)]) {
-    const path = join(data, 'admin', `${file}.enc`);
-    if (!existsSync(path)) continue;
+    if (!files.has(file)) continue;
     let dataKey: string | undefined;
-    try { dataKey = (await decryptJSON<{ dataKey?: string }>(readFileSync(path, 'utf8'), key, `admin/${file}`)).dataKey; } catch { continue; }
-    await writeEncrypted(path, sized({ ...report, dataKey }), key, `admin/${file}`);
+    try { dataKey = (await decryptJSON<{ dataKey?: string }>(readFileSync(join(dir, `${file}.enc`), 'utf8'), key, `admin/${file}`)).dataKey; } catch { continue; }
+    real.push({ file, key, entry: sized({ ...report, dataKey }) });
   }
+  if (!real.length) return;
+  const length = Math.max(...real.map((r) => bytes(r.entry)));
+  for (const { file, key, entry } of real) {
+    await writeEncrypted(join(dir, `${file}.enc`), entry, key, `admin/${file}`);
+    files.delete(file);
+  }
+  for (const file of files) await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
 }
 
 /**

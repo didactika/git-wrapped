@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CredentialFileError, credentialValue, decryptJSON, deploymentOf, parseConfig, redact, secretsFromEnv, type CredentialReport } from '@git-wrapped/core';
 import { noteExpiry, readSecretFile, secretValues, sourceStatuses } from '../src/credentials';
 import { buildFromConfig } from '../src/pipeline';
+import { rewriteAdminReports } from '../src/admin-area';
 
 const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-cred-'));
@@ -170,6 +171,36 @@ describe('encrypted instance', () => {
     await expect(read(keys.bea!, keys.ana!.file)).rejects.toThrow();
     await expect(read(keys.bea!)).rejects.toThrow();
     expect(everyFile(published).join('\n')).not.toContain('ACME_TOKEN');
+  });
+
+  it('every file of the administration has the same size, also with a report that is not ASCII and after a failed build', async () => {
+    // Messages with typographic quotes and accents take more bytes than characters.
+    const { cfg, out, published, keysOut, keys } = await built();
+    const names = [keys.ana!.file, keys.bea!.file].map((f) => `${f}.enc`);
+    const dir = join(published, 'data/admin');
+    const sizes = () => names.map((f) => statSync(join(dir, f)).size);
+    const texts = () => names.map((f) => readFileSync(join(dir, f), 'utf8'));
+    const report = { generatedAt: now.toISOString(), sources: [{ id: 'gitea', note: '“Ñandú” — acción é'.repeat(400), credentials: [] }] } as unknown as CredentialReport;
+    const before = texts();
+    await rewriteAdminReports(join(published, 'data'), keysOut, report);
+    expect(new Set(sizes()).size).toBe(1);
+    // It needs more than one block, and the filler grows with it.
+    expect(sizes()[0]).toBeGreaterThan(before[0]!.length);
+    texts().forEach((t, i) => expect(t).not.toBe(before[i]));
+    const again = texts();
+    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile: join(published, 'data/credentials.json'), env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    expect(new Set(sizes()).size).toBe(1);
+    texts().forEach((t, i) => expect(t).not.toBe(again[i]));
+  });
+
+  it('a failed build with keys that open nothing leaves the administration as it was', async () => {
+    const { published, keys } = await built();
+    const dir = join(published, 'data/admin');
+    const stale = join(published, 'stale.json');
+    writeFileSync(stale, JSON.stringify({ people: { ana: { file: keys.ana!.file, key: 'x'.repeat(43) } } }));
+    const before = everyFile(dir);
+    await rewriteAdminReports(join(published, 'data'), stale, { sources: [] } as unknown as CredentialReport);
+    expect(everyFile(dir)).toEqual(before);
   });
 
   it('the role belongs to the account written in admins: only the entry of the Wrapped that account opens can be read', async () => {

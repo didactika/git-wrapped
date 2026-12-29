@@ -1,7 +1,48 @@
 import { describe, expect, it } from 'vitest';
+import { mergeConfig } from '../src/configpr';
 import { addOp, applyOps, canRedo, canUndo, commit, diffStats, discard, emptyHistory, isOp, lineDiff, loadDraft, redo, removeOp, result, saveDraft, undo, validateConfig, type Op } from '../src/admin/ops';
 
 const FILE = '# my site\ntitle: Team\nperiod:\n  mode: calendar-year\npeople: []\nexclude: [bot-1]\nadmins:\n  - ana # owner\n';
+
+describe('a configuration written by hand', () => {
+  const HAND = [
+    '# Configuration of an instance.',
+    'title: Team Wrapped',
+    'encrypt: true',
+    'languages: [es, en]',
+    '',
+    '# Administration.',
+    'admins: [ana-dev, gitlab.example.com/ana]',
+    'sources:',
+    '  - type: github',
+    '    org: acme',
+    '    repos: { include: ["*"], exclude: [], archived: false, forks: false }',
+    '  - type: gitlab',
+    '    host: gitlab.example.com',
+    '    groups: [first-group, second-group]',
+    '    # Complete copies of a long history: reading them takes hours.',
+    '    repos: { include: ["*"], exclude: ["monolith", "monolith-base", "monolith-lms"], archived: false, forks: false }',
+    'auth:',
+    '  providers: [{ type: github, client_id: Iv1.0123456789abcdef, proxy: "https://wrapped-auth.example.workers.dev", key_proxy: "https://wrapped-auth.example.workers.dev" }]',
+    'people:',
+    '  - id: ana',
+    '    name: Ana Dev',
+    '    accounts:',
+    '      - { platform: github, login: ana-dev }',
+    '    aliases: ["Ana Dev", "ana-dev", "ana.dev", "Ana Development Account", "ana.dev.old", "another alias of the same person", "one more"]',
+    '',
+  ].join('\n');
+
+  it('changes only the line of the key that changes', () => {
+    const out = applyOps(HAND, [{ k: 'set', file: 'config', key: 'title', value: 'Other title' }], 'config');
+    expect(out).toBe(HAND.replace('title: Team Wrapped', 'title: Other title'));
+    expect(diffStats(lineDiff(HAND, out))).toEqual({ added: 1, removed: 1 });
+  });
+
+  it('the pull request of a single page does not fold the other lines either', () => {
+    expect(mergeConfig(HAND, { title: 'Other title' })).toBe(HAND.replace('title: Team Wrapped', 'title: Other title'));
+  });
+});
 
 describe('draft operations', () => {
   it('keeps comments and the rest of the file when it sets, adds and removes', () => {
