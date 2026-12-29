@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { comparison } from '../src/admin/stats';
+import { choose } from '../src/journey/Compare';
 import { compare, sameSpan, summarize, type YearSummary } from '../src/stats/aggregate';
 
 const days = (year: number, entries: [string, number][]) => Object.fromEntries(entries.map(([d, n]) => [`${year}-${d}`, n]));
@@ -41,5 +42,17 @@ describe('the change of the administration', () => {
   it('measures an ended stretch whole', () => {
     expect(comparison(range('2026-01', '2026-12'), months, '2027-02')).toMatchObject({ previous: { from: '2025-01', to: '2025-12' }, partial: false });
     expect(comparison({ id: 'all', from: null, to: null }, months, '2027-02')).toBeNull();
+  });
+});
+
+describe('the two sides of a comparison never show the same year', () => {
+  it('takes a year that the other side does not show', () => {
+    expect(choose(['2025', '2026'], 0, '2023')).toEqual(['2023', '2026']);
+    expect(choose(['2025', '2026'], 1, '2023')).toEqual(['2025', '2023']);
+    expect(choose(['2025', '2026'], 1, '2026')).toEqual(['2025', '2026']);
+  });
+  it('swaps the two when the year of the other side is chosen', () => {
+    expect(choose(['2025', '2026'], 0, '2026')).toEqual(['2026', '2025']);
+    expect(choose(['2025', '2026'], 1, '2025')).toEqual(['2026', '2025']);
   });
 });
