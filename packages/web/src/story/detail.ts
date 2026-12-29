@@ -86,7 +86,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     let raf = 0; let timer = 0;
     const run = () => {
       const t0 = performance.now(); const dur = 900;
-      const step = (now: number) => { const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
+      const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)); /* el primer fotograma puede ser anterior a t0 */ const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
       raf = requestAnimationFrame(step);
     };
     timer = window.setTimeout(run, 160 + i * 90);

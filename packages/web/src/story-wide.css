@@ -113,3 +113,5 @@
 .stage[data-mode="wide"].paneled :is(.pillrow span,.mlab,.leg .lg,.leg>span){font-size:max(10px,2.6cqw)}
 /* el panel ya está abierto: el botón que lo abre no hace falta (conserva su sitio para no mover la pantalla) */
 .stage[data-mode="wide"].paneled .dtl{visibility:hidden}
+/* con el panel abierto un nombre largo de la leyenda pasa a dos líneas antes que cortarse */
+.stage[data-mode="wide"].paneled .leg .ln{white-space:normal;overflow:visible}

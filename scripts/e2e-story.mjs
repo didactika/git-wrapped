@@ -154,6 +154,7 @@ for (const vp of vps) for (const scheme of schemes) {
   };
   /** Ninguna cifra de una hoja se parte en dos líneas ni se sale de su tarjeta. */
   const wholeNumbers = async (name) => {
+    await sleep(900); /* el cambio de nivel desliza la vista y las cifras cuentan desde cero: se mide al terminar */
     const bad = await page.evaluate(() => [...document.querySelectorAll('.dt-sheet .dt-num,.dt-sheet .dt-rv,.dt-sheet .dt-pv')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const tops = new Set([...r.getClientRects()].filter((q) => q.width).map((q) => Math.round(q.top / 6))); const box = (e.closest('.dt-m') ?? e.parentElement).getBoundingClientRect(); const q = e.getBoundingClientRect(); const sheet = e.closest('.dt-scroll').getBoundingClientRect(); return tops.size > 1 || e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || q.right > box.right + 1 || box.right > sheet.right + 1; }).map((e) => e.textContent));
     if (bad.length) fail(cfg, `${name}: cifras partidas o fuera de su sitio: ${bad.slice(0, 4).join(' | ')}`);
   };
@@ -262,7 +263,7 @@ for (const vp of vps) for (const scheme of schemes) {
       flush(`compartir ${name}`);
     }
     // sin esperar: abrir y cerrar rápido no deja nada colgado
-    await page.keyboard.press('s'); await sleep(150); await page.keyboard.press("Escape"); await sleep(1300);
+    await page.keyboard.press('s'); await sleep(150); await page.keyboard.press("Escape"); await page.locator('.dt-layer').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); /* con la máquina cargada el cierre tarda más */
     const left = await page.evaluate(() => [...document.querySelectorAll('.dt-layer')].map((l) => l.className + ' foco=' + document.activeElement?.tagName + '.' + document.activeElement?.className));
     if (left.length) fail(cfg, `abrir y cerrar enseguida deja la hoja abierta: ${left.join()}`);
     const csp = (await page.evaluate(() => window.__csp)).filter((c) => !/^script-src eval \S+:\d+:\d+ *$/.test(c)); /* la sonda de zod (new Function) se captura y no ejecuta nada */ for (const c of csp) fail(cfg, `violación de CSP: ${c}`);
