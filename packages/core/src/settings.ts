@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { ConfigSchema } from './config';
 import { issueOf, type ConfigIssue } from './messages';
 import { applyOps, keepWriting, writeYaml, type Op } from './ops';
+import { redact } from './security';
 
 export const EDITABLE_KEYS = [
   'title', 'languages', 'timezone', 'period', 'publish_on', 'years', 'story', 'history', 'people_mode', 'people', 'exclude', 'admins', 'source_filters',
@@ -45,6 +46,36 @@ export const SettingsSchema = z.object({
 export type Settings = Record<string, unknown>;
 
 const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/*
+ * E-mail addresses of the configuration stay in it: the first settings are written without them, and the ones of `exclude` and of
+ * the aliases of a person are added to whatever is saved.
+ */
+const EMAIL = /[^\s"'@,:]@[^\s"'@,]+\.[a-z]{2}/i;
+const hasEmail = (v: unknown): boolean => typeof v === 'string' && EMAIL.test(v);
+const withoutEmails = (list: unknown[]): unknown[] => list.filter((v) => !hasEmail(v));
+/** A saved list with the addresses of the file; the list of the file itself when that is all that differs. */
+function withEmails(saved: unknown, base: unknown): unknown {
+  if (!Array.isArray(base) || !base.some(hasEmail)) return saved;
+  const list = Array.isArray(saved) ? saved : [];
+  if (JSON.stringify(list) === JSON.stringify(withoutEmails(base))) return base;
+  return [...list, ...base.filter((v) => hasEmail(v) && !list.includes(v))];
+}
+function restoreEmails(key: string, saved: unknown, base: unknown): unknown {
+  if (key === 'exclude') return withEmails(saved, base);
+  if (key !== 'people' || !Array.isArray(saved) || !Array.isArray(base)) return saved;
+  const file = new Map(base.filter(isMap).map((p) => [p.id, p]));
+  return saved.map((p: unknown) => {
+    const was = isMap(p) ? file.get(p.id) : undefined;
+    if (!isMap(p) || !was) return p;
+    const aliases = withEmails(p.aliases, was.aliases);
+    if (aliases === p.aliases) return p;
+    // As the file writes the person when nothing else differs.
+    const { aliases: _a, ...rest } = p;
+    const { aliases: _b, ...other } = was;
+    return JSON.stringify(rest) === JSON.stringify(other) && aliases === was.aliases ? was : { ...p, aliases };
+  });
+}
 
 function readYaml(text: string): { ok: true; value: Record<string, unknown> } | { ok: false; issues: ConfigIssue[] } {
   if (text.length > MAX_SETTINGS_BYTES) return { ok: false, issues: [{ path: '', code: 'config.unreadable', params: {} }] };
@@ -87,8 +118,9 @@ export function mergeSettings(base: Record<string, unknown>, settings: Settings)
   const overridden: string[] = [];
   for (const key of EDITABLE_KEYS) {
     if (key === 'source_filters' || !(key in settings)) continue;
-    if (JSON.stringify(settings[key]) !== JSON.stringify(base[key])) overridden.push(key);
-    raw[key] = settings[key];
+    const value = restoreEmails(key, settings[key], base[key]);
+    if (JSON.stringify(value) !== JSON.stringify(base[key])) overridden.push(key);
+    raw[key] = value;
   }
   const filters = isMap(settings.source_filters) ? settings.source_filters : {};
   if (Array.isArray(base.sources) && Object.keys(filters).length) {
@@ -140,11 +172,26 @@ export function checkFiles(files: SettingsFiles): Applied {
   return issues.length ? { ok: false, error: 'invalid_settings', issues } : { ok: true, files };
 }
 
-/** The first settings of an instance: the editable keys of its configuration, written as they are there. */
+/**
+ * The first settings of an instance: the editable keys of its configuration, written as they are there, without its e-mail addresses
+ * (they keep applying from the configuration). It refuses to write anything that still looks like an address or a credential,
+ * naming where it is and never what it is.
+ */
 export function exportSettings(config: string): string {
   const doc = parseDocument(config);
-  for (const key of Object.keys((doc.toJS() as Record<string, unknown> | null) ?? {})) if (!(EDITABLE_KEYS as readonly string[]).includes(key)) doc.delete(key);
-  return keepWriting(config, writeYaml(doc, config));
+  const values = (doc.toJS() as Record<string, unknown> | null) ?? {};
+  for (const key of Object.keys(values)) if (!(EDITABLE_KEYS as readonly string[]).includes(key)) doc.delete(key);
+  const dropFrom = (path: (string | number)[], list: unknown) => {
+    if (!Array.isArray(list)) return;
+    for (let i = list.length - 1; i >= 0; i--) if (hasEmail(list[i])) doc.deleteIn([...path, i]);
+    if (list.length && !withoutEmails(list).length) doc.deleteIn(path);
+  };
+  dropFrom(['exclude'], values.exclude);
+  if (Array.isArray(values.people)) values.people.forEach((p: unknown, i) => { if (isMap(p)) dropFrom(['people', i, 'aliases'], p.aliases); });
+  const out = keepWriting(config, writeYaml(doc, config));
+  const bad = out.split('\n').findIndex((line) => hasEmail(line) || redact(line) !== line);
+  if (bad >= 0) throw new Error(`Line ${bad + 1} of the settings would carry an e-mail address or a credential: take it out of the configuration (or of its comments) and export again.`);
+  return out;
 }
 
 /** The configuration with what was saved written into it, to go back to keeping everything in the repository. */

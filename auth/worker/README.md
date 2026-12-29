@@ -101,13 +101,13 @@ The GitHub secret (asked on the keyboard, it does not stay in the history of the
 docker run --rm -it -v "${PWD}:/w" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
-On encrypted instances only: the accounts with their keys. `git-wrapped build` writes the `worker-accounts.json` file next to the `--keys-out` one (for example `.wrapped/worker-accounts.json`). Mount it in the container and pass it on standard input:
+On encrypted instances only: the accounts with their keys. `git-wrapped build` writes `worker-secrets.json` next to the `--keys-out` file (for example `.wrapped/worker-secrets.json`): the accounts split into secrets of at most 4,500 bytes, `ACCOUNTS_1` … `ACCOUNTS_<n>`, and their number in `ACCOUNTS_PARTS` (a Cloudflare secret holds 5 KB). Mount its folder in the container and upload them all at once:
 
 ```powershell
-docker run --rm -v "${PWD}:/w" -v "<keys-out folder>:/keys:ro" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm sh -c "npx wrangler secret put ACCOUNTS < /keys/worker-accounts.json"
+docker run --rm -v "${PWD}:/w" -v "<keys-out folder>:/keys:ro" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler secret bulk /keys/worker-secrets.json
 ```
 
-Repeat this last command every time the site is generated again with a different master key or with new people. With a fixed `WRAPPED_MASTER_KEY`, the keys do not change. Never publish `worker-accounts.json` or `keys.json`.
+Repeat this last command every time the site is generated again with a different master key or with new people. With a fixed `WRAPPED_MASTER_KEY`, the keys do not change. Never publish `worker-secrets.json`, `worker-accounts.json` or `keys.json`.
 
 ## 7. Configure the instance
 
@@ -168,7 +168,7 @@ docker run -d --name wrapped-auth -p 8080:8080 --read-only --cap-drop ALL --secu
   -v /path/to/secrets/gh:/run/secrets/gh:ro -v /path/to/secrets/accounts.json:/run/secrets/accounts:ro git-wrapped-auth
 ```
 
-The variables are those of `wrangler.toml` plus `GITHUB_CLIENT_SECRET` and `ACCOUNTS` (or their `_FILE` variants), `TRUSTED_PROXIES` (how many proxies in front add their address to `X-Forwarded-For`), `PORT` and `HOST`. Put a TLS proxy in front. For Docker Compose, Kubernetes and Helm, see the deployment guide.
+The variables are those of `wrangler.toml` plus `GITHUB_CLIENT_SECRET` and `ACCOUNTS`, the content of `worker-accounts.json`, or `ACCOUNTS_PARTS` with its parts (or their `_FILE` variants), `TRUSTED_PROXIES` (how many proxies in front add their address to `X-Forwarded-For`), `PORT` and `HOST`. Put a TLS proxy in front. For Docker Compose, Kubernetes and Helm, see the deployment guide.
 
 ## Development
 

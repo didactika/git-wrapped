@@ -28,6 +28,7 @@ WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config confi
 |---|---|---|
 | `keys.json` | For each person, their file, key and personal link (`#u=<file>&k=<key>`) | Distributing personal links |
 | `worker-accounts.json` | A map from the account (`github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`, `bitbucket:bitbucket.org:<account_id>` or `azure-devops:<tenant>:<subject>`, lower case) to `{ file, key, admin, id }`; an administrator without a Wrapped has `{ admin: true, id }` | The secret `ACCOUNTS` of the sign-in service |
+| `worker-secrets.json` | The same map split into parts of at most 4,500 bytes: `ACCOUNTS_1` … `ACCOUNTS_<n>` and their number, `ACCOUNTS_PARTS` | The secrets of a Cloudflare Worker |
 
 Both files can be read only by their owner. Neither holds the master secret. Never publish them and keep them out of the repository.
 
@@ -70,9 +71,9 @@ Give the master secret to the step of the Action as an environment variable; wit
           WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
 ```
 
-`keys.json` and `worker-accounts.json` hold the key of every person: whoever obtains them can open every file. A file uploaded as a workflow artifact can be downloaded by **everyone with read access to the repository**; in a public repository, that is any person signed in to GitHub. It stays available until its retention period ends.
+`keys.json`, `worker-accounts.json` and `worker-secrets.json` hold the key of every person: whoever obtains them can open every file. A file uploaded as a workflow artifact can be downloaded by **everyone with read access to the repository**; in a public repository, that is any person signed in to GitHub. It stays available until its retention period ends.
 
-The safer way is not to upload these files and to deliver the keys through the [sign-in service](page:reference/sign-in-service): in the same job, after the build, load `worker-accounts.json` into the secret `ACCOUNTS` of the service and let the runner discard both files. With the Cloudflare Worker, for example, `wrangler secret put ACCOUNTS` reads the file from standard input.
+The safer way is not to upload these files and to deliver the keys through the [sign-in service](page:reference/sign-in-service): in the same job, after the build, load the accounts into the service and let the runner discard the files. With the Cloudflare Worker, `wrangler secret bulk worker-secrets.json` stores every part in one version; a container reads `worker-accounts.json` as `ACCOUNTS`.
 
 If you have to download the personal links, use a private repository with read access limited to the people who may see every Wrapped, set `retention-days: 1` on the upload step, encrypt the file before uploading it and delete the artifact once you have it.
 
@@ -82,7 +83,7 @@ The synchronisation does not publish an encrypted site without a fixed master ke
 
 ## Administrators
 
-An encrypted site publishes no names, so the role comes from the sign-in service: set `key_proxy`, add the logins to `admins` and copy `worker-accounts.json` into `ACCOUNTS`. Without `key_proxy` nobody can enter the administration area, unless `admin_by_link` is on (see [Administer with a personal link](page:guides/administrators/configure-sign-in)), and the build log says so.
+An encrypted site publishes no names, so the role comes from the sign-in service: set `key_proxy`, add the logins to `admins` and load the accounts into the service. Without `key_proxy` nobody can enter the administration area, unless `admin_by_link` is on (see [Administer with a personal link](page:guides/administrators/configure-sign-in)), and the build log says so.
 
 The role belongs to each listed account: the other accounts of the same person receive their key without it. An administrator does not need to have a Wrapped: `worker-accounts.json` gives that account a file and a key of its own, which open the administration only. Load the new `worker-accounts.json` into the service after upgrading; with an older one, such an account is told so when signing in. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. To fix the identifier of an administrator, list the account in `people` with `id`. The build log names every entry of `admins` whose account cannot be determined.
 

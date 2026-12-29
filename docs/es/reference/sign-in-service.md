@@ -28,6 +28,7 @@ El servicio de inicio de sesión es un único código con dos formas de ejecutar
 | `BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET` o `BITBUCKET_CLIENT_SECRET_FILE` | Consumidor OAuth de Bitbucket Cloud. |
 | `AZURE_CLIENT_ID`, `AZURE_TENANTS` | Aplicación de Microsoft Entra ID e identificadores (GUID) de los directorios permitidos, separados por comas. Ambas son obligatorias para entregar claves. |
 | `ACCOUNTS` o `ACCOUNTS_FILE` | Contenido de `worker-accounts.json` (instancias cifradas). |
+| `ACCOUNTS_PARTS` y `ACCOUNTS_1` … `ACCOUNTS_<n>` | El mismo mapa en partes, para un equipo que no cabe en un secreto (un secreto de Cloudflare admite 5 KB); es el contenido de `worker-secrets.json`. `ACCOUNTS_PARTS` es su número. Cuando está definido se ignora `ACCOUNTS`, así como las partes que superen ese número; si falta una de las partes o no es válida, `/key` responde 501 a todas las personas. |
 | `RATE_LIMIT_PER_MINUTE` | Peticiones POST por dirección y minuto (30 por defecto, `0` lo desactiva). |
 | `TRUSTED_PROXIES` | Cuántos proxies delante del servicio añaden su dirección a `X-Forwarded-For` (0 por defecto). |
 | `PORT`, `HOST` | Puerto de escucha (8080) y dirección (`0.0.0.0`). |

@@ -2,11 +2,13 @@
 # .github/workflows/publish.yml. Each save is a commit under config/; this asks the repository of the instance to publish again.
 #
 # It neither checks out nor runs anything of the repository, and the App that writes the settings has no “Workflows” permission,
-# so it cannot change this file.
+# so it cannot change this file. No personal token: a second GitHub App, with “Actions: read and write” and nothing else,
+# installed only on the repository of the instance, gives a token for this job.
 #
 # In the settings repository:
-#   variables  BUILD_REPOSITORY (owner/name of the instance), BUILD_WORKFLOW (file of its publication, for example wrapped.yml)
-#   secret     BUILD_DISPATCH_TOKEN: a fine-grained token of that repository only, with “Actions: read and write”
+#   variables  BUILD_REPOSITORY (owner/name of the instance), BUILD_WORKFLOW (file of its publication, for example wrapped.yml),
+#              PUBLISH_APP_ID (identifier of that second App)
+#   secret     PUBLISH_APP_KEY (its private key)
 name: Publish
 
 on:
@@ -25,11 +27,26 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask the instance to publish
+      - name: Wait for further saves, then name the instance
+        id: instance
         env:
-          GH_TOKEN: ${{ secrets.BUILD_DISPATCH_TOKEN }}
           REPOSITORY: ${{ vars.BUILD_REPOSITORY }}
-          WORKFLOW: ${{ vars.BUILD_WORKFLOW }}
         run: |
           sleep 30
-          gh workflow run "$WORKFLOW" --repo "$REPOSITORY"
+          echo "owner=${REPOSITORY%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+      - name: Token of the publishing App
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PUBLISH_APP_ID }}
+          private-key: ${{ secrets.PUBLISH_APP_KEY }}
+          owner: ${{ steps.instance.outputs.owner }}
+          repositories: ${{ steps.instance.outputs.name }}
+          permission-actions: write
+      - name: Ask the instance to publish
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPOSITORY: ${{ vars.BUILD_REPOSITORY }}
+          WORKFLOW: ${{ vars.BUILD_WORKFLOW }}
+        run: gh workflow run "$WORKFLOW" --repo "$REPOSITORY"

@@ -55,6 +55,30 @@ describe('settings', () => {
     const r = applySettingsOps(current, [{ k: 'set', file: 'config', key: 'languages', value: ['es', 'en'] }]);
     expect(r).toMatchObject({ ok: true, files: { settings: 'languages: [es, en]\npeople:\n  - { id: ana, name: "Ana [ x ]", accounts: [{ platform: github, login: ana }] }\n' } });
   });
+  it('the first settings carry no address or credential; the addresses of the file keep applying', () => {
+    const file = `title: Team
+exclude: [bot, "old@example.org"]
+people:
+  - id: ana
+    accounts: [{ platform: github, login: ana }]
+    aliases: ["email:ana@example.org", Anita]
+  - id: bo
+    accounts: [{ platform: github, login: bo }]
+    aliases: ["email:bo@example.org"]
+`;
+    const saved = exportSettings(file);
+    expect(saved).not.toContain('@');
+    expect(saved).toContain('aliases: [Anita]');
+    const base = parse(file) as Record<string, unknown>;
+    const same = mergeSettings(base, parse(saved) as Record<string, unknown>);
+    expect(same.overridden).toEqual([]);
+    expect(same.raw.people).toEqual(base.people);
+    const changed = mergeSettings(base, { exclude: ['other'], people: [{ id: 'ana', name: 'Ana', accounts: [] }] });
+    expect(changed.raw.exclude).toEqual(['other', 'old@example.org']);
+    expect(changed.raw.people).toEqual([{ id: 'ana', name: 'Ana', accounts: [], aliases: ['email:ana@example.org'] }]);
+    expect(() => exportSettings('title: ana@example.org\n')).toThrow(/Line 1 /);
+    expect(() => exportSettings(`title: ghp_${'a'.repeat(36)}\n`)).toThrow(/Line 1 /);
+  });
   it('exports the editable keys as they are written and imports them back', () => {
     const saved = exportSettings(CONFIG);
     expect(saved).toBe('# My team\ntitle: Team\nlanguages: [es, en]\nadmins: [ana]\npeople:\n  - id: ana\n    accounts: [{ platform: github, login: ana, id: "1" }]\n');

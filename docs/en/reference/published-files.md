@@ -40,6 +40,7 @@ An encrypted instance publishes neither `index.json` nor `summary.json`.
 |---|---|
 | `keys.json` (`--keys-out`) | The file, key and personal link of each person |
 | `worker-accounts.json` (next to it) | The accounts and keys of the sign-in service |
+| `worker-secrets.json` (next to it) | The same accounts, split into the secrets of a Cloudflare Worker |
 | The cache (`--cache`) | The collected data |
 
 The build stops if one of them lies inside the output folder, and searches the finished site for the values of secrets before it ends.
