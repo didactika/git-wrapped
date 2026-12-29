@@ -11,12 +11,21 @@ import { RateLimiter } from './ratelimit';
 const MAX_BODY = 8 * 1024;
 const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
 
-/** Construye el entorno del servicio. `NOMBRE_FILE` (ruta de un archivo) tiene prioridad sobre `NOMBRE`. */
+/**
+ * Construye el entorno del servicio. `NOMBRE_FILE` (ruta de un archivo) tiene prioridad sobre `NOMBRE`; uno que no existe o está vacío
+ * no cuenta, y uno que no se puede leer detiene el arranque nombrando la variable.
+ */
 export function envFromProcess(p: Record<string, string | undefined>, read: (path: string) => string = (f) => readFileSync(f, 'utf8')): Env {
   const env: Record<string, string | undefined> = {};
   for (const n of NAMES) {
     const file = p[`${n}_FILE`];
-    env[n] = file ? read(file).replace(/\r?\n$/, '') : p[n];
+    let text = '';
+    if (file) {
+      try { text = read(file).replace(/[\r\n]+$/, ''); } catch (e) {
+        if ((e as { code?: string }).code !== 'ENOENT') throw new Error(`No se puede leer el archivo que señala ${n}_FILE: comprueba sus permisos.`);
+      }
+    }
+    env[n] = text || p[n];
   }
   return { ALLOWED_ORIGINS: '', ...env } as Env;
 }

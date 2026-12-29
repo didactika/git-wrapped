@@ -4,7 +4,7 @@ name: collectAndBuildSite
 title: Collect the data and build the site
 actor: Scheduler
 package: Publication
-requirement: RF-010
+requirement: RF-010, RF-019
 entryPoints: "git-wrapped collect, git-wrapped build, git-wrapped demo, action.yml, deploy/sync.sh"
 includes: 
 extends: 
@@ -41,7 +41,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 
 ## Postconditions
 
-- Success: The output folder holds the site, the data and the headers, and no secret.
+- Success: The output folder holds the site, the data and the headers, and no secret. When a source asks for a credential, the site holds the state of each one, encrypted for the administrators on an encrypted instance.
 - Failure: The build stops with a message that names the problem, without the value of any secret, and nothing is published; the previous site stays.
 
 ## Main flow

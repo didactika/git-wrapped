@@ -56,7 +56,12 @@ services:
     build: { context: ../.., target: sync }
     mem_limit: 1g
     cpus: 1
+    # Cualquier credencial de una fuente se escribe en .env (NOMBRE=valor) o se guarda en secrets/sources/ y se señala en .env
+    # (NOMBRE_FILE=/run/credentials/archivo): no hace falta tocar este archivo. Lo de «environment» manda sobre .env.
+    env_file: &sync-env-file
+      - { path: .env, required: false }
     environment: &sync-environment
+      GW_DEPLOYMENT: compose
       CONFIG: /config/wrapped.yml
       SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-604800}
       SYNC_RETRY_SECONDS: ${SYNC_RETRY_SECONDS:-600}
@@ -64,7 +69,8 @@ services:
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID:-}
       GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
-      GITLAB_TOKEN_FILE: /run/secrets/gitlab_token
+      # Un GITLAB_TOKEN_FILE de .env (un archivo de secrets/sources/) sustituye al del secreto.
+      GITLAB_TOKEN_FILE: ${GITLAB_TOKEN_FILE:-/run/secrets/gitlab_token}
       # Instancias cifradas: la clave maestra (archivo vacío en una instancia pública) y las claves que escribe cada compilación.
       WRAPPED_MASTER_KEY_FILE: /run/secrets/master_key
       KEYS_OUT: /keys/keys.json
@@ -73,6 +79,7 @@ services:
       - ${CONFIG_DIR:-../../config}:/config:ro
       # Volumen privado: no lo monta ni el servidor web ni el servicio de autenticación.
       - keys:/keys
+      - ./secrets/sources:/run/credentials:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, master_key]
 
@@ -103,6 +110,7 @@ services:
     build: { context: ../.., target: sync }
     mem_limit: 1g
     cpus: 1
+    env_file: *sync-env-file
     environment:
       <<: *sync-environment
       SYNC_TASK: export
@@ -112,6 +120,7 @@ services:
     volumes:
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
+      - ./secrets/sources:/run/credentials:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, neo4j_password]
     networks: [default, analytics]

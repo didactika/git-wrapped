@@ -15,3 +15,4 @@ export * from './analyticscfg';
 export * from './messages';
 export * from './until';
 export * from './identity';
+export * from './credentials';

@@ -46,6 +46,7 @@ spec:
               image: "{{ required "sync.image.repository es obligatorio cuando sync.enabled es true" .Values.sync.image.repository }}:{{ .Values.sync.image.tag }}"
               imagePullPolicy: {{ .Values.sync.image.pullPolicy }}
               env:
+                - { name: GW_DEPLOYMENT, value: kubernetes }
                 - { name: SYNC_ONCE, value: "1" }
                 - { name: CONFIG, value: /config/wrapped.yml }
                 - { name: GITHUB_APP_ID, value: {{ .Values.sync.githubApp.id | quote }} }
@@ -67,6 +68,9 @@ spec:
                 {{- if .Values.sync.keys.enabled }}
                 - { name: KEYS_OUT, value: /keys/keys.json }
                 {{- end }}
+              # Cada clave de este Secret es una variable: cualquier credencial de una fuente, sin tocar la plantilla.
+              envFrom:
+                - secretRef: { name: {{ .Values.sync.credentialsSecret | default (printf "%s-credentials" (include "gw.fullname" .)) }}, optional: true }
               resources: {{- toYaml .Values.sync.resources | nindent 16 }}
               securityContext: {{- include "gw.containerSecurity" . | nindent 16 }}
               volumeMounts:

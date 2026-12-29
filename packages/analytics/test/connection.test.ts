@@ -1,6 +1,6 @@
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AnalyticsSchema, type AnalyticsEngine } from '@git-wrapped/core';
 import { fromEnv, parseConnection, safeMessage } from '../src/index';
@@ -52,8 +52,11 @@ describe('conexión', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'gw-')), 's');
     writeFileSync(file, 'from-file\n');
     expect(fromEnv({ X_FILE: file }, 'X')).toBe('from-file');
-    expect(fromEnv({ X: 'direct', X_FILE: file }, 'X')).toBe('direct');
-    expect(() => fromEnv({ X_FILE: `${file}.no` }, 'X')).toThrow(/X_FILE/);
+    // El archivo tiene prioridad; uno que no existe no cuenta.
+    expect(fromEnv({ X: 'direct', X_FILE: file }, 'X')).toBe('from-file');
+    expect(fromEnv({ X: 'direct', X_FILE: `${file}.no` }, 'X')).toBe('direct');
+    expect(fromEnv({ X_FILE: `${file}.no` }, 'X')).toBeUndefined();
+    expect(() => fromEnv({ X_FILE: dirname(file) }, 'X')).toThrow(/X_FILE/);
     expect(() => parseConnection('mysql', section(), {})).toThrow(/ANALYTICS_URL/);
   });
 });

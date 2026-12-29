@@ -38,6 +38,7 @@ spec:
               # docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
               image: registry.example.org/git-wrapped-sync:1
               env:
+                - { name: GW_DEPLOYMENT, value: kubernetes }
                 - { name: SYNC_ONCE, value: "1" }
                 - { name: CONFIG, value: /config/wrapped.yml }
                 - { name: GITHUB_APP_ID, value: "" }
@@ -47,11 +48,14 @@ spec:
                 # Instancias cifradas: clave maestra del Secret «wrapped-sync» y claves personales en el volumen privado.
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
                 - { name: KEYS_OUT, value: /keys/keys.json }
-                # Otras fuentes: añada NOMBRE_TOKEN_FILE (por ejemplo GITEA_TOKEN_FILE) con la clave del Secret «wrapped-sync».
+                # Otras fuentes: añada su variable (por ejemplo GITEA_TOKEN) como clave del Secret «wrapped-credentials».
                 # Exportación opcional a una base de datos que ya exista (sección «analytics» de wrapped.yml y claves en el Secret):
                 # - { name: ANALYTICS_EXPORT, value: postgresql }
                 # - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
                 # - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
+              # Cada clave de este Secret es una variable: cualquier credencial de una fuente, sin tocar este archivo.
+              envFrom:
+                - secretRef: { name: wrapped-credentials, optional: true }
               resources:
                 requests: { cpu: 100m, memory: 256Mi }
                 limits: { memory: 1Gi }

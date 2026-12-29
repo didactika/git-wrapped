@@ -21,6 +21,8 @@ sourceOfTruth: code
 | --- | --- | --- | --- |
 | `GITHUB_TOKEN`, `GITLAB_TOKEN` | build | One per source | Read-only tokens; the names can be changed with `token_env`. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` / `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | build | Instead of a token | GitHub App that reads the organization. |
+| `<NAME>_FILE` | build | With any credential variable | File that holds the value; it takes precedence over `<NAME>`. |
+| `GW_DEPLOYMENT` | build | Set by Compose, the manifests and the chart | Kind of deployment that the administration area describes. Detected when absent. |
 | `WRAPPED_MASTER_KEY` | build | Encrypted instances | Master secret of at least 256 bits in base64url. |
 | `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW_REF`, `GW_WORKFLOW` | build | No | Repository and workflow that the Sync tab starts. |
 | `SITE_DIR`, `CONFIG`, `CACHE`, `KEYS_OUT`, `SYNC_ONCE`, `SYNC_INTERVAL_SECONDS`, `SYNC_RETRY_SECONDS`, `KEEP_RELEASES`, `GITLAB_TOKEN_FILE`, `WRAPPED_MASTER_KEY_FILE` | synchronisation | No | Folders, schedule and secrets mounted as files. |
