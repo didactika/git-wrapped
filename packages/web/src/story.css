@@ -3,7 +3,8 @@ h4{margin:0}
 .sky{display:block;width:100%;height:clamp(220px,34vw,460px);margin-top:36px;touch-action:pan-y}
 .story-list .ah{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 2px 2px}
 .story-list .ah:first-child{padding-top:0}
-.stage::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.16;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* No blend modes over the stage: with them every frame of the glows underneath recomposes the whole screen. */
+.stage::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 -.5' result='w'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 .5' result='k'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='k'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .actl{position:absolute;z-index:5;top:7cqw;left:4cqw;font-family:var(--mono);font-size:max(9px,2.5cqw);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 
 .slide{position:absolute;inset:0;z-index:1;padding:15cqw 8cqw 8cqw;display:flex;flex-direction:column;background:var(--bgc);color:var(--fgc);visibility:hidden;overflow:hidden}
@@ -11,7 +12,7 @@ h4{margin:0}
 .slide.on{visibility:visible;z-index:3;animation:wipe .85s cubic-bezier(.7,0,.2,1) both}
 .slide.on.first{animation:none}
 @keyframes wipe{from{clip-path:circle(0% at var(--wx,50%) var(--wy,88%))}to{clip-path:circle(150% at var(--wx,50%) var(--wy,88%))}}
-.stage::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.55),transparent 42%)}
+.stage::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.06),transparent 42%)}
 .toast{position:absolute;z-index:7;left:50%;bottom:6cqw;pointer-events:none;transform:translate(-50%,2cqw);background:rgba(16,18,28,.94);color:var(--white);font:500 3cqw/1.25 var(--mono);padding:1.7cqw 2.8cqw;border-radius:2.2cqw;max-width:80cqw;text-align:center;opacity:0;transition:opacity .15s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 [data-drag]{touch-action:none;cursor:grab}
@@ -46,7 +47,8 @@ h4{margin:0}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
 /* Horizontal bars always fill from the left. The bar slides into its clipping track, so its rounded end keeps its shape. */
 @keyframes bar-fill{from{translate:-100% 0}}
-@keyframes growh{from{height:0}}
+@keyframes bar-y{from{scale:1 0}}
+@keyframes dial-grow{from{transform:rotate(calc(var(--i)*15deg)) translateY(-13cqw) scaleY(0)}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes rot{to{transform:rotate(360deg)}}
 @keyframes slidein{from{opacity:0;transform:translateX(-14cqw)}}
@@ -80,7 +82,7 @@ h4{margin:0}
 .vs small{font-family:var(--mono);font-size:max(9px,2.8cqw);text-transform:uppercase;letter-spacing:.1em;opacity:.75;display:block;margin-bottom:1.5cqw}
 .vb{height:56cqw;display:flex;align-items:flex-end;margin-top:3cqw}
 .vb i{display:block;width:100%;height:var(--h);border-radius:3cqw 3cqw 0 0;background:var(--c)}
-.on .vb i{animation:growh 1.6s cubic-bezier(.2,.9,.1,1) both;animation-delay:calc(.5s + var(--i)*.2s)}
+.on .vb i{transform-origin:50% 100%;animation:bar-y 1.6s cubic-bezier(.2,.9,.1,1) both;animation-delay:calc(.5s + var(--i)*.2s)}
 /* 4 calendario */
 .months{display:grid;grid-template-columns:repeat(3,1fr);gap:4cqw 3cqw;margin-top:5cqw}
 .mo{min-width:0}
@@ -115,7 +117,7 @@ h4{margin:0}
 .on .dial::before{animation:rot 6s linear infinite}
 .dial .b{position:absolute;left:50%;bottom:50%;width:3cqw;margin-left:-1.5cqw;height:var(--h);border-radius:2cqw;background:var(--ink);opacity:.92;transform-origin:50% 100%;transform:rotate(calc(var(--i)*15deg)) translateY(-13cqw)}
 .dial .b.pk{background:var(--hi);opacity:1}
-.on .dial .b{animation:growh .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + var(--i)*30ms)}
+.on .dial .b{animation:dial-grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + var(--i)*30ms)}
 .dial .h{position:absolute;font-family:var(--mono);font-size:max(9px,2.6cqw);font-weight:500;transform:translate(-50%,-50%)}
 .dial .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-family:var(--display);font-weight:800;font-size:6.6cqw;letter-spacing:-.04em;line-height:1}
 .dial .mid small{font-family:var(--mono);font-size:max(9px,2.2cqw);font-weight:400;letter-spacing:.1em;text-transform:uppercase;display:block;opacity:.7}
@@ -275,7 +277,7 @@ h4{margin:0}
 .mbars i,.mbars button{flex:1;border:0;padding:0;height:var(--h);background:var(--ink);border-radius:1.2cqw 1.2cqw 0 0;transition:transform .2s}
 .mbars i.pk,.mbars button.pk{background:var(--white)}
 .mbars button:hover,.mbars button.bump{transform:scaleY(1.06);filter:brightness(1.2)}
-.on .mbars i,.on .mbars button{animation:growh 1.2s cubic-bezier(.2,.9,.1,1) both;animation-delay:calc(.6s + var(--i)*.06s)}
+.on .mbars i,.on .mbars button{transform-origin:50% 100%;animation:bar-y 1.2s cubic-bezier(.2,.9,.1,1) both;animation-delay:calc(.6s + var(--i)*.06s)}
 .mlab{display:flex;gap:1.6cqw;margin-top:1.4cqw;font:max(9px,2.4cqw) var(--mono);opacity:.7}
 .mlab span{flex:1;text-align:center}
 .sl-commits .pillrow{margin-top:3cqw}
