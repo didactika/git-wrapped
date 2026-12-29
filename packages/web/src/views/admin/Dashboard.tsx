@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { WrappedBundle } from '@git-wrapped/core';
+import { PLATFORMS, type WrappedBundle } from '@git-wrapped/core';
 import { change, healthNotes, heat, isDemo, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
@@ -123,7 +123,7 @@ export function Dashboard() {
             <Card title={t('adm.dash.access')} class="span-4" actions={<a class="btn btn-link btn-sm" href={hrefs.admin('signin')}>{t('adm.dash.manage')}</a>}>
               {providers.length ? (
                 <ul class="plist">
-                  {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={p.type} size={18} /></span><span class="plist-name">{p.label ?? (p.type === 'github' ? 'GitHub' : p.host)}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
+                  {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={p.type} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
                 </ul>
               ) : <p class="muted">{isDemo(cfg) ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
               <p class="muted small">{t('adm.dash.admins', { n: cfg.admins?.length ?? 0 })}</p>

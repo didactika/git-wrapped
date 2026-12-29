@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { draftsFromRaw } from '../src/admin/auth';
+import { draftsFromRaw, isSelf } from '../src/admin/auth';
 import { applyOps, type Op } from '../src/admin/ops';
-import { knownSource, mergeAuth, publishedAuth, slots, splitAuth } from '../src/admin/unknown';
+import { editedSource, knownSource, mergeAuth, publishedAuth, slots, splitAuth } from '../src/admin/unknown';
 import { authPatch } from '../src/auth/draft';
 
 const UNKNOWN_SOURCE = `  - type: gitea # our own server
@@ -68,5 +68,31 @@ describe('sources and providers of an unknown type', () => {
   it('survive when only the published configuration is known', () => {
     const section = publishedAuth({ providers: [{ type: 'gitea', clientId: 'x', host: 'git.acme.test' }] } as never);
     expect(splitAuth(section).kept[0]?.entry).toMatchObject({ type: 'gitea', client_id: 'x', host: 'git.acme.test' });
+  });
+});
+
+describe('what the forms do not show is carried over', () => {
+  it('keeps the fields of a source the form does not edit', () => {
+    const before = { type: 'github', org: 'acme', host: 'github.acme.test', repos: { include: ['*'], later: 1 } };
+    expect(editedSource(before, { type: 'github', org: 'two' }, { include: ['a*'] })).toEqual({ type: 'github', org: 'two', host: 'github.acme.test', repos: { include: ['a*'], later: 1 } });
+  });
+  it('keeps tenant and subject of an account when the person is edited from the published data', () => {
+    const file = `people:
+  - id: eva
+    name: Eva
+    accounts:
+      - { platform: azure-devops, login: eva@acme.test, tenant: 11111111-1111-1111-1111-111111111111, subject: 22222222-2222-2222-2222-222222222222 }
+`;
+    const out = applyOps(file, [{ k: 'upsert', file: 'config', key: 'people', id: 'eva', value: { id: 'eva', name: 'Eva B', accounts: [{ platform: 'azure-devops', login: 'eva@acme.test' }] } }], 'config');
+    expect((parse(out) as { people: unknown[] }).people[0]).toEqual({ ...(parse(file) as { people: object[] }).people[0], name: 'Eva B' });
+  });
+});
+
+describe('the administrator that is you', () => {
+  it('looks at the platform of the session', () => {
+    const github = { provider: 'github', login: 'Ana' } as const;
+    const gitlab = { provider: 'gitlab', login: 'ana', host: 'gitlab.com' } as const;
+    expect([isSelf('ana', github), isSelf('gitlab.com/ana', github)]).toEqual([true, false]);
+    expect([isSelf('ana', gitlab), isSelf('gitlab.com/ana', gitlab), isSelf('codeberg.org/ana', gitlab)]).toEqual([false, true, false]);
   });
 });

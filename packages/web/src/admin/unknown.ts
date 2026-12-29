@@ -14,6 +14,9 @@ const typeOf = (e: unknown): string => String((e as Entry | null)?.type ?? '');
 export const knownSource = (s: unknown): boolean => SOURCE_TYPES.has(typeOf(s));
 const knownProvider = (p: unknown): boolean => PROVIDER_TYPES.has(typeOf(p));
 
+/** A source as the form saves it: what it edits, over everything else the entry already had (a GitHub Enterprise host, a repos option of a later version). */
+export const editedSource = <T extends object>(before: object, edited: T, repos: object): T & { repos: object } => ({ ...before, ...edited, repos: { ...(before as { repos?: object }).repos, ...repos } });
+
 export interface Kept { index: number; entry: Entry }
 
 /** What a read-only card says about an entry: every field it has, as text. */

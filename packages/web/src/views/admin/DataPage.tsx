@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import { repoAllowed, resolvePeriod, ACCOUNT_NAME, type PeriodConfig } from '@git-wrapped/core';
 import { validateConfig } from '../../admin/ops';
-import { knownSource, mainData } from '../../admin/unknown';
+import { editedSource, knownSource, mainData } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, Switch } from '../../ui/kit';
@@ -53,7 +53,7 @@ export function DataPage() {
   // The preview: what the filters of the sources let through, out of the repositories the last synchronisation published.
   const preview = useMemo(() => {
     const repos = [...new Set((a.data.summary ?? []).flatMap((r) => Object.keys(r.repos)))].sort();
-    const filters = sources.filter((s) => s.type !== 'git').map((s) => ({ include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false }));
+    const filters = sources.filter((s) => knownSource(s) ? s.type !== 'git' : !!s.repos).map((s) => ({ include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false }));
     const passes = (name: string) => !filters.length || filters.some((f) => repoAllowed(f, name, {}));
     const list = repos.map((name) => ({ name, ok: passes(name) }));
     const keep = new Set(list.filter((x) => x.ok).map((x) => x.name));
@@ -186,7 +186,7 @@ function SourceEditor({ value, isNew, onClose, onSave }: { value: Source; isNew:
   const [s, setS] = useState<Source>(value);
   const set = (p: Partial<Source>) => setS({ ...s, ...p });
   const repos: Repos = { include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false };
-  const clean: Source = s.type === 'github' ? { type: 'github', org: (s.org ?? '').trim(), token_env: s.token_env || 'GITHUB_TOKEN', repos } : { type: 'gitlab', host: (s.host ?? 'gitlab.com').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''), groups: s.groups ?? [], token_env: s.token_env || 'GITLAB_TOKEN', repos };
+  const clean: Source = editedSource(s, s.type === 'github' ? { type: 'github' as const, org: (s.org ?? '').trim(), token_env: s.token_env || 'GITHUB_TOKEN' } : { type: 'gitlab' as const, host: (s.host ?? 'gitlab.com').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''), groups: s.groups ?? [], token_env: s.token_env || 'GITLAB_TOKEN' }, repos);
   const problems = useMemo(() => validateConfig(stringify({ sources: [clean] })).filter((i) => i.path.startsWith('sources')), [JSON.stringify(clean)]);
   const nameErr = s.type === 'github' && (s.org ?? '').trim() && !ACCOUNT_NAME.test((s.org ?? '').trim()) ? t('adm.data.err.org') : null;
   const empty = s.type === 'github' ? !(s.org ?? '').trim() : !(s.groups ?? []).length;

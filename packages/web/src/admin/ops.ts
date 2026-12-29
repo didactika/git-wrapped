@@ -115,7 +115,7 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
       const at = seq.items.findIndex((i) => same(i, o.id)); const item = at >= 0 ? seq.items[at] : undefined;
       const value = o.key === 'people' ? keepPrivate((doc.toJS() as AccountNode).people, o.value) : o.value;
       if (item && o.replace) seq.items[at] = doc.createNode(value) as Node;
-      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, doc.createNode(v)); } }
+      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, reuse(doc, (item as unknown as { get: (k: string, keep: boolean) => unknown }).get(f, true), v)); } }
       else seq.add(doc.createNode(value) as Node);
       flowOut(seq);
     } else if (o.k === 'drop') {
