@@ -30,7 +30,7 @@ const clearAll = (s: Session | null, auth: AuthConfig | undefined): void => { if
 const replaceSession = (next: Session, auth: AuthConfig | undefined): void => { const old = loadSession(); if (old?.token && old.token !== next.token) void revokeToken(old, auth); saveSession(next); };
 
 type Boot = { cfg: PublicConfig } | { error: true };
-export type LoginNotice = { kind: SignInFailure | 'badLink' | 'keys' | 'expired' } | null;
+export type LoginNotice = { kind: SignInFailure | 'badLink' | 'linkOff' | 'keys' | 'expired' } | null;
 
 function useHash(): string {
   const [h, setH] = useState(location.hash);
@@ -72,6 +72,9 @@ export function App() {
       setLocaleState(l); document.documentElement.lang = l; document.title = c.title;
       setBoot({ cfg: c });
       if (ended.current) void revokeToken(ended.current, c.auth);
+      // A session entered with a link does not outlive the links.
+      const stored = loadSession();
+      if (c.personalLinks === false && stored?.provider === 'link') { clearAll(stored, c.auth); setSession(null); }
       await vault.prune();
       const cb = parseCallback(location.search);
       if (cb) {
@@ -102,6 +105,11 @@ export function App() {
       const s = demoSession(route.role); saveSession(s); setSession(s); setPerson({ status: 'loading' });
       go(route.to ?? (route.role === 'admin' ? hrefs.admin() : hrefs.home), true);
     } else if (route.name === 'link') {
+      // Turned off: nothing is read with what the address brings, and it does not stay in the address bar.
+      if (cfg.personalLinks === false) {
+        if (loadSession()) go(hrefs.home, true); else { setNotice({ kind: 'linkOff' }); go(hrefs.login, true); }
+        return;
+      }
       (async () => {
         try {
           const blob = await load<string>(`data/people/${encodeURIComponent(route.file)}.enc`, true);

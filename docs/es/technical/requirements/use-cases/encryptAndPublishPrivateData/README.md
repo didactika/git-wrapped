@@ -73,6 +73,7 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 | RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
 | RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits y queda ligado a su nombre; cualquier fallo muestra el mismo mensaje. |
 | RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
+| RN-039 | Con `personal_links: false` no se escribe ningún enlace personal, y las claves y los nombres de archivo se derivan aparte de los de un sitio con enlaces, de modo que un enlace anterior no abre nada de la publicación nueva. Se rechaza en una instancia cifrada sin un proveedor de acceso visible y un servicio de claves, y junto con `admin_by_link`. |
 
 ## Especificación
 

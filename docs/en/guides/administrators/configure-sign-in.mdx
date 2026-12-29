@@ -53,3 +53,17 @@ While the option is on:
 - A personal link cannot be withdrawn on its own. To stop a link that has been exposed from opening new publications, change the master key, which changes every link.
 - A personal link signs in to no platform, so changes to the configuration are copied into the repository by hand, and synchronisation is started from the repository.
 - The build log names the people whose link administers. Nothing readable on the published site says who they are.
+
+## Turn off personal links
+
+On an encrypted instance, `personal_links: false` leaves the sign-in provider and the sign-in service as the only way in. The build refuses it without a visible provider and `auth.key_proxy`, and together with `admin_by_link`.
+
+1. Configure a sign-in provider and the sign-in service, and check that people can sign in.
+2. Add `personal_links: false`, publish the site with `--keys-out` and load the new `worker-accounts.json` into the sign-in service. Until the service has it, signing in opens nothing.
+
+With the option off:
+
+- Links handed out before open nothing on the new publication: the keys and the file names are different ones.
+- The sign-in screen offers no personal link, and `keys.json` holds none.
+- Turning the option on again makes the earlier links work again. To withdraw them for good, change the master key.
+- Copies of an earlier publication that are still kept somewhere else still open with the earlier links.

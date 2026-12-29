@@ -75,6 +75,46 @@ describe('build from local git', () => {
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
+  describe('personal_links', () => {
+    const SIGN_IN = 'auth:\n  providers: [{ type: gitlab, host: gitlab.example.com, client_id: abc }]\n  key_proxy: https://keys.example.com\n';
+    async function built(links: boolean, out = tmp(), cfgDir = tmp()) {
+      const dir = repo();
+      const cfg = join(cfgDir, 'wrapped.yml'); const keysFile = join(cfgDir, 'keys.json');
+      writeFileSync(cfg, `title: Interno\nencrypt: true\n${links ? '' : 'personal_links: false\n'}${SIGN_IN}admins: [boss]\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n`);
+      const fake = (async () => new Response('{"id":1}')) as typeof fetch;
+      const lines: string[] = [];
+      await buildFromConfig(cfg, { out, keysOut: keysFile, now, log: (m) => lines.push(m), env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) }, fetch: fake });
+      const keys = JSON.parse(readFileSync(keysFile, 'utf8')) as { people: Record<string, { key: string; file: string; link?: string }>; admins: Record<string, { key: string; file: string }> };
+      const accounts = JSON.parse(readFileSync(join(cfgDir, 'worker-accounts.json'), 'utf8')) as Record<string, { key?: string; file?: string }>;
+      return { out, cfgDir, keys, accounts, keysText: readFileSync(keysFile, 'utf8'), lines: lines.join('\n'), config: JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')) as { personalLinks?: false } };
+    }
+    it('leaves nothing for an earlier link to open, and hands the new keys to the key service', async () => {
+      const before = await built(true);
+      const ana = before.keys.people.ana!;
+      expect(ana.link).toBe(`#u=${ana.file}&k=${ana.key}`);
+      const oldFiles = readdirSync(join(before.out, 'data/people'));
+      const after = await built(false, before.out, before.cfgDir);
+      const own = after.keys.people.ana!;
+      expect(own.file).not.toBe(ana.file);
+      expect(own.key).not.toBe(ana.key);
+      // Not one file of the earlier publication is left, and the earlier keys open none of the new ones.
+      const files = readdirSync(join(after.out, 'data/people'));
+      expect(files.filter((f) => oldFiles.includes(f))).toEqual([]);
+      for (const f of files) for (const k of [ana, before.keys.admins['github:boss']!]) {
+        await expect(decryptJSON(readFileSync(join(after.out, 'data/people', f), 'utf8'), k.key, f.slice(0, -4))).rejects.toThrow();
+      }
+      expect(after.accounts['github:ana-dev']).toMatchObject({ file: own.file, key: own.key });
+      expect(await decryptJSON<{ name: string }>(readFileSync(join(after.out, 'data/people', `${own.file}.enc`), 'utf8'), own.key, own.file)).toMatchObject({ name: 'Ana Dev' });
+    });
+    it('writes no link anywhere and tells the web app', async () => {
+      const b = await built(false);
+      expect(b.keysText).not.toMatch(/"link"|#u=/);
+      expect(b.lines).not.toContain('#u=');
+      expect(b.config.personalLinks).toBe(false);
+      expect(b.lines).toContain('the key service needs the worker-accounts.json');
+      expect((await built(true)).config).not.toHaveProperty('personalLinks');
+    });
+  });
   describe('admin_by_link', () => {
     async function built(encrypt: boolean, option: boolean | undefined, knownIds = true, admins = 'ana-dev') {
       const dir = repo(); const out = tmp(); const cfgDir = tmp();

@@ -26,9 +26,10 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const start = (p: Provider) => { setPending(p.id); void signIn(targetOf(p)).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
-  // Without providers, an encrypted site is entered with the personal link; a public one cannot be entered at all.
-  const linkOnly = none && cfg.encrypted;
-  const closed = none && !cfg.encrypted;
+  const links = cfg.personalLinks !== false;
+  // Without providers, an encrypted site is entered with the personal link; otherwise it cannot be entered at all.
+  const linkOnly = none && cfg.encrypted && links;
+  const closed = none && !linkOnly;
   const words = t('login.headline').split(' ');
   return (
     <div class="login">
@@ -58,7 +59,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
             </div>
             {busy && <div class="login-busy" role="status"><span class="spinner" aria-hidden="true" /><span>{t('login.working')}</span></div>}
             {notice && (
-              <Alert tone={notice.kind === 'denied' ? 'info' : 'danger'} title={t(`login.err.${notice.kind}.title`)}
+              <Alert tone={notice.kind === 'denied' || notice.kind === 'linkOff' ? 'info' : 'danger'} title={t(`login.err.${notice.kind}.title`)}
                 actions={<span class="login-alert-actions">{notice.kind === 'badLink' && <Button size="sm" variant="outline" onClick={() => { dismiss(); setLinkOpen(true); }}>{t('login.link.retry')}</Button>}<Button size="sm" variant="link" onClick={dismiss}>{t('login.dismiss')}</Button></span>}>{t(`login.err.${notice.kind}.text`)}</Alert>
             )}
             {!busy && (
@@ -100,7 +101,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
                 {closed && <Alert tone="info" title={t('login.closed.title')}>{t('login.closed.text')}</Alert>}
               </div>
             )}
-            {!busy && !none && (
+            {!busy && !none && links && (
               <button type="button" class="login-link" onClick={() => setLinkOpen(true)} aria-haspopup="dialog">
                 <Icon name="link" size={16} />{t('login.link.open')}
               </button>

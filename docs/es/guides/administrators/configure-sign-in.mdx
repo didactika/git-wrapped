@@ -53,3 +53,17 @@ Mientras la opción está activada:
 - Un enlace personal no puede retirarse por separado. Para que un enlace expuesto deje de abrir las publicaciones nuevas, cambie la clave maestra, lo que cambia todos los enlaces.
 - Un enlace personal no inicia sesión en ninguna plataforma: los cambios de configuración se copian en el repositorio a mano y la sincronización se inicia desde el repositorio.
 - El registro de la compilación nombra a las personas cuyo enlace administra. Nada legible del sitio publicado dice quiénes son.
+
+## Desactivar los enlaces personales
+
+En una instancia cifrada, `personal_links: false` deja el proveedor y el servicio de inicio de sesión como única forma de entrar. La compilación lo rechaza sin un proveedor visible y `auth.key_proxy`, y junto con `admin_by_link`.
+
+1. Configure un proveedor de inicio de sesión y el servicio, y compruebe que se puede entrar.
+2. Añada `personal_links: false`, publique el sitio con `--keys-out` y cargue el nuevo `worker-accounts.json` en el servicio de inicio de sesión. Mientras el servicio no lo tenga, iniciar sesión no abre nada.
+
+Con la opción desactivada:
+
+- Los enlaces entregados antes no abren nada en la publicación nueva: las claves y los nombres de archivo son otros.
+- La pantalla de entrada no ofrece el enlace personal y `keys.json` no contiene ninguno.
+- Si vuelve a activar la opción, los enlaces anteriores vuelven a funcionar. Para retirarlos definitivamente, cambie la clave maestra.
+- Las copias de una publicación anterior que se conserven en otro lugar se siguen abriendo con los enlaces anteriores.

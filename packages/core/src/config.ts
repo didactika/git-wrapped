@@ -168,6 +168,8 @@ export const ConfigSchema = z.object({
   admins: z.array(z.string().min(1)).default([]),
   /** On an encrypted instance, the personal link of a person with an account in `admins` also opens the administration area. */
   admin_by_link: z.boolean().default(false),
+  /** With `false`, no personal link exists on an encrypted instance: the only way in is a sign-in provider and the key service. */
+  personal_links: z.boolean().default(true),
   title: z.string().max(200).default('Wrapped'),
   languages: z.array(z.string().regex(LANG_CODE, msg('lang.code'))).default(['en', 'es']),
   timezone: z.string().default('UTC'),
@@ -231,6 +233,10 @@ export const ConfigSchema = z.object({
 }).superRefine((c, ctx) => {
   if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
     ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: msg('visibility.publicData') });
+  }
+  if (!c.personal_links) {
+    if (c.admin_by_link) ctx.addIssue({ code: 'custom', path: ['admin_by_link'], message: msg('links.adminByLink') });
+    if (c.encrypt && !(c.auth.key_proxy && resolveProviders(c.auth).length)) ctx.addIssue({ code: 'custom', path: ['personal_links'], message: msg('links.noSignIn') });
   }
   if (c.years && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
   if (c.archive && (c.period.mode !== 'calendar-year' || c.history !== 'all')) ctx.addIssue({ code: 'custom', path: ['archive'], message: msg('archive.mode') });

@@ -353,9 +353,9 @@ export interface WriteOptions {
 }
 
 /** Master secret: the one in WRAPPED_MASTER_KEY (at least 256 bits) or a new random one. */
-function masterKey(v: string | undefined, log: Log): string {
+function masterKey(v: string | undefined, links: boolean, log: Log): string {
   if (!v) {
-    log('warning: WRAPPED_MASTER_KEY is missing: a random master key that is not kept is used, so keys and personal links change on every build. Create the variable once with “node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"” and store it as a secret.');
+    log(`warning: WRAPPED_MASTER_KEY is missing: a random master key that is not kept is used, so keys${links ? ' and personal links' : ''} change on every build. Create the variable once with “node -p "require('crypto').randomBytes(32).toString('base64url')"” and store it as a secret.`);
     return randomKey();
   }
   assertKey(v, 'WRAPPED_MASTER_KEY');
@@ -466,12 +466,15 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     log(`warning: there is no “years” key: every year is published. To choose them, add “years: { open: [], automatic_from: ${now.getUTCFullYear() + 1} }” and enable the earlier ones when you want`);
   }
   const demoMode = cfg.demo;
-  const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, log) : '';
+  const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, cfg.personal_links, log) : '';
+  // Without personal links, keys and file names come from another domain: a link handed out before names a file that is no
+  // longer published, with a key that opens nothing of this build. Turning the links on again brings the earlier ones back.
+  const domain = cfg.personal_links ? '' : 'signin:';
   const synced = o.archive ? await keepYears(assembled, o, shown) : undefined;
   const everybody = synced?.people ?? assembled;
   if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`The keys file (${o.keysOut}) is inside the site (${out}) and would be published. Write it outside the output folder.`);
   const seenIds = new Set<string>();
-  const keys: Record<string, { file: string; key: string; link: string }> = {};
+  const keys: Record<string, { file: string; key: string; link?: string }> = {};
   const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string; uid?: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
   const workerPeople: { accounts: Person['accounts']; file: string; key: string }[] = [];
   const summary: SummaryRow[] = [];
@@ -523,11 +526,11 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const light = (years: YearRef<StoredSummary>[]): StoredPerson => ({ v: 2, id: pf.id, name: pf.name, login: pf.login, current: pf.current || null, years, next, totals: totalsOf(years) });
     if (cfg.encrypt) {
       if (cur && adminStats.length < 60) adminStats.push({ id: pf.id, name: pf.name, stats: cur.stats, slides: cur.slides, commits: cur.stats['volume.commits'] });
-      const key = await deriveKey(master, a.person.id);
-      const file = slug(a.person.id + master);
+      const key = await deriveKey(master, domain + a.person.id);
+      const file = slug(domain + a.person.id + master);
       // One opaque name per person and year: the listing does not say which files are of the same person, nor of which year.
       const seal = async (b: WrappedBundle, what: 'year' | 'preview'): Promise<YearRef<StoredSummary>> => {
-        const name = slug(`${what}:${a.person.id}:${b.period.label}${master}`);
+        const name = slug(`${domain}${what}:${a.person.id}:${b.period.label}${master}`);
         writeFileSync(join(data, 'people', `${name}.enc`), await encryptJSON(b, key, name));
         files.push(`data/people/${name}.enc`);
         return ref(b, `${name}.enc`);
@@ -545,7 +548,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       sizes.push(Buffer.byteLength(JSON.stringify(own)));
       writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(own, key, file));
       files.push(`data/people/${file}.enc`);
-      keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
+      keys[a.person.id] = { file, key, ...(cfg.personal_links ? { link: `#u=${file}&k=${key}` } : {}) };
       workerPeople.push({ accounts: a.person.accounts, file, key });
     } else {
       const years: YearRef<StoredSummary>[] = [];
@@ -571,6 +574,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     // Next to the example person there is real activity: it can only be called “public” if nothing private was read.
     ...(cfg.demo_user && !demoMode && onlyPublic(cfg) ? { publicData: true } : {}),
     ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
+    ...(cfg.encrypt && !cfg.personal_links ? { personalLinks: false } : {}),
     // The web recomputes in the browser with the same rule; the day only needs telling when it is not the usual one.
     ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),
     // The update in the browser leaves the hidden years out by the same rule.
@@ -596,6 +600,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   else if (cfg.admin_by_link && !linkAdmins.length) log('warning: “admin_by_link” is on, but no person with a Wrapped has an account in “admins”');
   else if (linkAdmins.length) log(`warning: “admin_by_link” is on: the personal link also opens the administration area for: ${linkAdmins.map((x) => `“${x.id}”`).join(', ')}. Whoever holds one of these links is an administrator`);
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy && !linkAdmins.length) log('warning: there are “admins” in an encrypted instance without “auth.key_proxy”: nobody will be able to enter the administration');
+  if (cfg.encrypt && !cfg.personal_links) log('“personal_links” is off: no personal link exists, and the keys are not those of a site with links, so the key service needs the worker-accounts.json of a build with this setting');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;
@@ -607,7 +612,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   if (worker && cfg.admins.length) {
     for (const [name, a] of Object.entries(worker.accounts)) {
       if (!a.admin || a.file) continue;
-      const own = { file: slug(`admin:${name}${master}`), key: await deriveKey(master, `admin:${name}`) };
+      const own = { file: slug(`${domain}admin:${name}${master}`), key: await deriveKey(master, `${domain}admin:${name}`) };
       adminOnly[name] = own;
       Object.assign(a, own);
       // Their file opens like any other and says there is no Wrapped in it. It is padded to the size of a usual one.

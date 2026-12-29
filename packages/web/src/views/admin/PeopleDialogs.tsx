@@ -69,7 +69,7 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
           <TextField label={t('adm.people.displayName')} value={name} onInput={setName} error={null} ok={!!name.trim()} hint={t('adm.wiz.nameHint')} />
           <TextField label={t('adm.wiz.id')} value={finalId} onInput={(v) => { setId(v); setIdTouched(true); }} mono error={name.trim() && !idOk ? t('adm.wiz.err.id') : name.trim() && !idFree ? t('adm.wiz.err.idTaken') : null} ok={!!name.trim() && idOk && idFree} hint={t('adm.wiz.idHint')} />
           <SelectField label={t('adm.wiz.lang')} value={lang} onChange={setLang} options={[{ value: '', label: t('adm.wiz.langAuto') }, ...cfg.languages.map((l) => ({ value: l, label: l.toUpperCase() }))]} />
-          {cfg.encrypted && <Alert tone="info">{t('adm.wiz.encrypted')}</Alert>}
+          {cfg.encrypted && <Alert tone="info">{t(cfg.personalLinks === false ? 'adm.wiz.encryptedSignIn' : 'adm.wiz.encrypted')}</Alert>}
         </div>
       )}
       {step === 1 && (

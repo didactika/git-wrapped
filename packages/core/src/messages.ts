@@ -67,6 +67,10 @@ export const MESSAGES = {
   'archive.mode': { es: 'el archivo de años necesita «period.mode: calendar-year» y «history: all»', en: 'the archive of years needs “period.mode: calendar-year” and “history: all”' },
   'visibility.publicData': { es: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»', en: 'with “visibility: all” and without “encrypt: true” the site publishes the names of private repositories and their commit messages in readable files. Turn on “encrypt: true” or, if that is what you want, add “publish_private_data_unencrypted: true”' },
 
+  // Personal links.
+  'links.adminByLink': { es: '«admin_by_link» necesita los enlaces personales: quítalo o activa «personal_links»', en: '“admin_by_link” needs personal links: remove it or turn “personal_links” on' },
+  'links.noSignIn': { es: 'sin enlaces personales, un sitio cifrado necesita un proveedor visible en «auth.providers» y «auth.key_proxy»: si no, nadie podría entrar', en: 'without personal links, an encrypted site needs a visible provider in “auth.providers” and “auth.key_proxy”: otherwise nobody could enter' },
+
   // Sign-in.
   'url.full': { es: 'debe ser una URL completa, por ejemplo https://wrapped-auth.example.org', en: 'must be a full URL, for example https://wrapped-auth.example.org' },
   'url.protocol': { es: 'debe empezar por http:// o https://', en: 'must start with http:// or https://' },

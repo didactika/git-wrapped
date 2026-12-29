@@ -480,6 +480,8 @@
   "login.err.config.text": "Este proveedor no está bien configurado. Avisa a quienes administran el sitio.",
   "login.err.badLink.title": "Ese enlace no se abre",
   "login.err.badLink.text": "El enlace o su clave no son válidos. Pide un enlace personal nuevo.",
+  "login.err.linkOff.title": "Los enlaces personales están desactivados",
+  "login.err.linkOff.text": "Este sitio ya no se abre con enlaces personales. Entra con tu cuenta.",
   "login.err.keys.title": "No se pudo comprobar tu acceso",
   "login.err.keys.text": "El servicio que guarda las claves personales no respondió. Inténtalo más tarde.",
   "login.err.expired.title": "Tu sesión terminó",

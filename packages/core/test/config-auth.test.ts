@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseConfig, resolveProviders } from '../src';
+import { parse as parseYaml } from 'yaml';
+import { checkConfig, parseConfig, resolveProviders } from '../src';
 
 const PROXY = 'https://wrapped-auth.example.workers.dev';
 
@@ -64,5 +65,25 @@ admins: [hector-ae21, e2rd0]
       expect(m.slice(1).every((l) => l.startsWith('  - auth.providers.0.'))).toBe(true);
       expect(m.length).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('personal_links', () => {
+  const sign = 'auth:\n  providers: [{ type: gitlab, client_id: abc }]\n  key_proxy: https://keys.example.com\n';
+  const paths = (yaml: string): string[] => { const r = checkConfig(parseYaml(yaml)); return r.ok ? [] : r.issues.map((i) => `${i.path}:${i.code}`); };
+  it('is on by default and can be turned off where somebody can still enter', () => {
+    expect(parseConfig('').personal_links).toBe(true);
+    expect(parseConfig(`personal_links: false\nencrypt: true\n${sign}`).personal_links).toBe(false);
+    expect(paths('personal_links: false')).toEqual([]);
+  });
+  it('is refused on an encrypted instance that nobody could enter', () => {
+    const refused = ['personal_links:links.noSignIn'];
+    expect(paths('personal_links: false\nencrypt: true')).toEqual(refused);
+    expect(paths('personal_links: false\nencrypt: true\nauth: { providers: [{ type: gitlab, client_id: abc }] }')).toEqual(refused);
+    expect(paths('personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com" }')).toEqual(refused);
+    expect(paths('personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com", providers: [{ type: gitlab, client_id: abc, visible: false }] }')).toEqual(refused);
+  });
+  it('is refused together with admin_by_link', () => {
+    expect(paths(`personal_links: false\nadmin_by_link: true\nencrypt: true\n${sign}`)).toEqual(['admin_by_link:links.adminByLink']);
   });
 });

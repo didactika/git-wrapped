@@ -83,7 +83,7 @@ export function SettingsPage() {
           <Card title={t('adm.ed.privacy')}>
             <Switch label={t('adm.ed.encrypt')} checked={c.encrypt === true} onChange={(v) => a.setKey('encrypt', v ? true : undefined)} />
             <p class="muted">{t('adm.ed.encryptHint')}</p>
-            {c.encrypt === true && !(c.auth as { key_proxy?: string } | undefined)?.key_proxy && <Alert tone="warning">{t('adm.ed.encryptWarn')}</Alert>}
+            {c.encrypt === true && c.personal_links !== false && !(c.auth as { key_proxy?: string } | undefined)?.key_proxy && <Alert tone="warning">{t('adm.ed.encryptWarn')}</Alert>}
           </Card>
         </div>
         <Card title={t('adm.ed.screens')} class="screens-card">

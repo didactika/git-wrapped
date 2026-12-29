@@ -67,6 +67,7 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | A7 | Any | La sesión llega a su fin, o se abre sin sesión una dirección que la necesita. | Termina la sesión con «Tu sesión terminó», o envía a la persona a la pantalla de inicio de sesión y la devuelve después a esa dirección. | Paso 1 o 5 |
 | A8 | 2 | Con la sesión iniciada, se abre un enlace personal que no es válido. | Indica que el enlace no es válido, lo retira de la barra de direcciones y ofrece seguir con la sesión abierta o cerrarla. | Paso 5 o 1 |
 | A9 | 1 | No hay ningún proveedor configurado y el sitio está cifrado y no es una demostración. | Ofrece el enlace personal como única forma de entrar. | A1 |
+| A10 | 2 | La instancia está cifrada sin enlaces personales y la dirección trae uno. | No lee nada con él, lo quita de la barra de direcciones e indica que los enlaces personales están desactivados, o mantiene la sesión abierta. | Paso 1 o 5 |
 
 ## Reglas de negocio
 
