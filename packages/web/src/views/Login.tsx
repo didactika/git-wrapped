@@ -4,7 +4,6 @@ import type { LoginNotice } from '../App';
 import { visibleProviders } from '../auth/providers';
 import { demoRoles } from '../auth/providers';
 import type { Target } from '../auth/oauth';
-import { soundtrack } from '../audio/soundtrack';
 import { available } from '../i18n';
 import { extractLinkHash } from '../route';
 import type { PublicConfig } from '../types';
@@ -27,10 +26,10 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const open = (e: Event) => {
     e.preventDefault();
     const h = extractLinkHash(link);
-    if (h) { setLinkErr(false); soundtrack.start(); onLink(h); } else setLinkErr(true);
+    if (h) { setLinkErr(false); onLink(h); } else setLinkErr(true);
   };
-  const start = (p: (typeof providers)[number]) => { soundtrack.start(); setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
-  const enter = (role: 'person' | 'admin') => { soundtrack.start(); location.hash = `#/demo/${role}`; };
+  const start = (p: (typeof providers)[number]) => { setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
+  const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
   const words = t('login.headline').split(' ');
   return (
