@@ -25,3 +25,4 @@ Esta carpeta enlaza el modelo con el código. Véase [code-map.md](./code-map.md
 | UC-012 | Entregar mi clave personal | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 | Enviar recordatorios | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 | Instalar como app | [installAsApp](./use-cases/installAsApp/README.md) |
+| UC-015 | Exportar los datos a una base de datos | [exportData](./use-cases/exportData/README.md) |

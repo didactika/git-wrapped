@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, WIDE_MIN, actGroups, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
+import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, tapDir, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
 import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../src/story/share';
 
 describe('modo del reproductor', () => {
@@ -12,6 +12,22 @@ describe('modo del reproductor', () => {
     expect(stageBox(5000, 5000).w).toBe(STAGE_MAX_W);
     expect(stageBox(0, 500)).toEqual({ w: 0, h: 0 });
     const b = stageBox(1024, 560); expect(b.w / b.h).toBeCloseTo(STAGE_RATIO, 1);
+  });
+});
+
+describe('toques y avance automático', () => {
+  it('los bordes avanzan o retroceden y la franja de arriba se mide contra la altura, no contra el ancho', () => {
+    // escenario vertical de 360 × 640: la franja de arriba llega a 76,8 px (12 % de la altura)
+    expect(tapDir(10, 60, 360, 640)).toBe(0); expect(tapDir(10, 90, 360, 640)).toBe(-1);
+    expect(tapDir(350, 90, 360, 640)).toBe(1); expect(tapDir(180, 300, 360, 640)).toBe(0);
+    // escenario apaisado: con la anchura como divisor, un toque a 70 px quedaba dentro de la franja
+    expect(tapDir(10, 70, 800, 500)).toBe(-1); expect(tapDir(10, 70, 0, 0)).toBe(0);
+  });
+  it('la historia avanza sola hasta la última pantalla y no vuelve a empezar', () => {
+    expect(autoNext(0, 23)).toBe(1); expect(autoNext(21, 23)).toBe(22); expect(autoNext(22, 23)).toBeNull(); expect(autoNext(0, 0)).toBeNull();
+  });
+  it('la composición de tableta empieza por encima del móvil y antes del panel lateral', () => {
+    expect(TABLET_MIN).toBeGreaterThan(640); expect(TABLET_MIN).toBeLessThan(WIDE_MIN);
   });
 });
 
@@ -49,7 +65,9 @@ describe('formatos de la imagen compartida', () => {
     }
   });
   it('los nombres de archivo son seguros', () => {
-    expect(fileName('Ana López', 'pipes', 'story')).toBe('git-wrapped-ana-l-pez-pipes-story.png');
+    expect(fileName('pipes', '2026', 'story')).toBe('git-wrapped-pipes-2026-story.png');
+    // los acentos se transliteran, no se pierden
+    expect(fileName('Señal de año', 'Otoño 2026', 'post')).toBe('git-wrapped-senal-de-ano-otono-2026-post.png');
     expect(fileName('../../x', '', 'post')).toBe('git-wrapped-x-x-post.png');
     expect(fileName('a'.repeat(100), 'b', 'square').length).toBeLessThan(80);
   });
@@ -92,5 +110,14 @@ describe('fuentes que se incrustan en la imagen', () => {
     expect(rangeHas('U+0100-02BA', chars('Łódź'))).toBe(true);
     expect(rangeHas('U+4??', chars('Ā'))).toBe(false); expect(rangeHas('U+4??', chars('Ѐ'))).toBe(true);
     expect(rangeHas('', chars('x'))).toBe(true);
+  });
+});
+
+describe('puntos de la racha', () => {
+  it('enseña la racha entera y, si no cabe, sus últimos días con su número', () => {
+    for (const n of [1, 7, 34, 40]) expect(streakDots(n), String(n)).toEqual({ first: 1, before: 0 });
+    expect(streakDots(41)).toEqual({ first: 2, before: 1 });
+    expect(streakDots(90)).toEqual({ first: 51, before: 50 });
+    expect(streakDots(365)).toEqual({ first: 326, before: 325 });
   });
 });

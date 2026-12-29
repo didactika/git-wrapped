@@ -31,7 +31,8 @@ sourceOfTruth: code
 | UC-011 | [Encrypt and publish private data](./use-cases/encryptAndPublishPrivateData/README.md) | Scheduler | Publication | RF-011 | [card](../analysis/use-cases/encryptAndPublishPrivateData/README.md) | [card](../design/use-cases/encryptAndPublishPrivateData/README.md) | [card](../implementation/use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 | [Deliver my personal key](./use-cases/deliverPersonalKey/README.md) | Person | Access | RF-013 | [card](../analysis/use-cases/deliverPersonalKey/README.md) | [card](../design/use-cases/deliverPersonalKey/README.md) | [card](../implementation/use-cases/deliverPersonalKey/README.md) |
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | Scheduler | Publication | RF-012 | [card](../analysis/use-cases/sendReminders/README.md) | [card](../design/use-cases/sendReminders/README.md) | [card](../implementation/use-cases/sendReminders/README.md) |
-| UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | Person | Access | RF-001 | [card](../analysis/use-cases/installAsApp/README.md) | [card](../design/use-cases/installAsApp/README.md) | [card](../implementation/use-cases/installAsApp/README.md) |
+| UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | Person | Access | RF-014 | [card](../analysis/use-cases/installAsApp/README.md) | [card](../design/use-cases/installAsApp/README.md) | [card](../implementation/use-cases/installAsApp/README.md) |
+| UC-015 | [Export the data to a database](./use-cases/exportData/README.md) | Administrator, Scheduler | Publication | RF-015 | [card](../analysis/use-cases/exportData/README.md) | [card](../design/use-cases/exportData/README.md) | [card](../implementation/use-cases/exportData/README.md) |
 
 ### Use-case diagram
 

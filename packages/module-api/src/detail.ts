@@ -30,10 +30,24 @@ export interface DetailView {
   subtitle?: string;
   /** Name of a badge icon or an emblem; a dot is drawn when it is missing. */
   icon?: string;
+  /** Palette of the sheet of this view; the one of the screen it was opened from by default. */
+  tone?: Tone;
   /** CSS colour of the medal of the header; the primary one by default. */
   accent?: string;
   blocks: Block[];
 }
+
+/** Palettes of a sheet: each has its AA version for the light and the dark theme (`data-tone`). */
+export const TONES = ['blue', 'orange', 'violet', 'mint', 'pink', 'lemon', 'cyan', 'slate'] as const;
+export type Tone = (typeof TONES)[number];
+/** The palette of a screen: its background, or its highlight colour when the background is ink or lemon. */
+export function toneOf(c: readonly string[]): Tone {
+  const main = c[0] === 'ink' || c[0] === 'lemon' ? c[2] : c[0];
+  return TONES.find((v) => v === main) ?? 'slate';
+}
+/** Colour of each language on the languages screen, by rank (the rest, neutral). */
+export const LANG_COLORS = ['lemon', 'pink', 'mint', 'orange', 'white'] as const;
+export const langTone = (rank: number): Tone => TONES.find((v) => v === LANG_COLORS[rank]) ?? 'slate';
 
 export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
 export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });

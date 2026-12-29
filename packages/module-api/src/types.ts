@@ -22,6 +22,8 @@ export interface ModuleCtx {
   d: (v: number) => string;
   locale: string;
   name: string;
+  /** True with a coarse pointer (a finger). The hint of a screen may use `{Tap}` and `{tap}`, which follow it. */
+  touch?: boolean;
   /** What the data provider of this module returned for this person (`stats.ext[id]`), or undefined. */
   data: unknown;
   /** True if the detail view of that key exists, so the screen only offers interactions that lead somewhere. */

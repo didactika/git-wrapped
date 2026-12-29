@@ -4,7 +4,7 @@ summary: "What the story contains, which screens a person gets, the details insi
 order: 20
 ---
 
-The Wrapped is the year in review of one person for one period. It is an animated 9:16 story that plays like the stories of a social network: it advances by itself, you can tap to go forward or back, pause it and open details.
+The Wrapped is the year in review of one person for one period. It is an animated story that plays like the stories of a social network: it advances by itself up to the last screen, you can go forward or back, pause it and open details. It is upright on a phone and wide on a tablet or a computer.
 
 ## The screens
 
@@ -36,7 +36,7 @@ A Wrapped has up to 23 screens in six acts. A screen exists only when there is d
 
 | Action | Result |
 |---|---|
-| Tap the right or left edge, press the arrow keys, swipe, or use the arrows below the story | Next or previous screen |
+| Press the arrow keys, use the arrows of the story or swipe; on a phone or a tablet, also tap the right or left edge | Next or previous screen |
 | Space, or the pause button | Pause and resume |
 | F, or the full screen button | Full screen. Escape leaves it. |
 | Home and End | First and last screen |
@@ -47,7 +47,7 @@ The story also pauses while the pointer is over it and while a detail is open. I
 
 ## Details inside the story
 
-Most screens can be explored. A day of the calendar, a month, an hour of the clock, a language, a repository, your biggest commit, a person of your network, a word, a trait of your archetype or a badge opens a sheet over the story with its details: how it compares with the rest of your year, the days around it, the next and previous items. The sheet has arrows to move to the previous or next item and a close button. While it is open the story is paused. The small hint under the story tells you what you can tap on each screen.
+Most screens can be explored. A day of the calendar, a month, an hour of the clock, a language, a repository, your biggest commit, a person of your network, a word, a trait of your archetype or a badge opens its details: how it compares with the rest of your year and what lies behind the figure. On a computer they appear in a panel inside the stage; on a phone or a tablet, in a sheet that rises from below. Rows and bars that can be selected open a further level, with a button to go back. While the details are open the story is paused. The hint under the story says what you can select on each screen.
 
 ## Sound
 

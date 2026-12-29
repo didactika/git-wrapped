@@ -18,6 +18,9 @@ inputs:
   from-cache:
     description: Reuse the dataset collected in a previous step.
     default: 'false'
+  export-to:
+    description: 'Also copy the data to your own database: neo4j, mongodb, mysql or postgresql. Needs the «analytics» section of the configuration and, in the environment, the address and password of the database.'
+    default: ''
   app-client-id:
     description: Client ID of the GitHub App that reads the organization. When set, a short-lived installation token is created and used as GITHUB_TOKEN, so no personal token is needed.
     default: ''
@@ -62,6 +65,7 @@ runs:
         GW_KEYS: ${{ inputs.keys-out }}
         GW_CACHE: ${{ inputs.from-cache }}
         GW_APP_TOKEN: ${{ steps.app.outputs.token }}
+        GW_EXPORT: ${{ inputs.export-to }}
       run: |
         [ -n "$GW_APP_TOKEN" ] && export GITHUB_TOKEN="$GW_APP_TOKEN"
         args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
@@ -69,3 +73,6 @@ runs:
         [ -n "$GW_MODULES" ] && args+=(--modules "$GW_MODULES")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)
         node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" "${args[@]}"
+        if [ -n "$GW_EXPORT" ]; then
+          node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" export --to "$GW_EXPORT" --config "$GW_CONFIG" --from-cache --cache .wrapped/dataset.json
+        fi

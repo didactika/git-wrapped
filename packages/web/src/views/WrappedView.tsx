@@ -10,22 +10,12 @@ import { mountStory, type StoryHandle } from '../story/engine';
 import { Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
 import { bundleYear, sortedKeys } from '../ui/labels';
 
-const SHORTCUTS: { keys: string[]; k: string }[] = [
-  { keys: ['←', '→'], k: 'wrapped.keys.nav' },
-  { keys: ['[', ']'], k: 'wrapped.keys.acts' },
-  { keys: ['Space'], k: 'wrapped.keys.pause' },
-  { keys: ['S'], k: 'wrapped.keys.share' },
-  { keys: ['F'], k: 'wrapped.keys.full' },
-  { keys: ['Esc'], k: 'wrapped.keys.exit' },
-];
-
 /** The story. On a phone it fills the screen; from 900 px it is a wide stage over an ambient background, with its screens below and a side panel that opens next to it. */
 export function WrappedView({ year, start }: { year: string | null; start: number }) {
   const { t, locale, person } = useApp();
   const root = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
-  const [help, setHelp] = useState(false);
   const file = person.status === 'ready' ? person.file : null;
   const keys = useMemo(() => (file ? sortedKeys(file.bundles) : []), [file]);
   const key = file ? (year && file.bundles[year] ? year : (year && keys.find((k) => bundleYear(file.bundles[k] as WrappedBundle) === year)) || (keys.includes(file.current) ? file.current : keys[keys.length - 1])) : undefined;
@@ -50,7 +40,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       const id = [...on.classList].find((c) => c.startsWith('sl-'))?.slice(3) ?? '';
       if (id && id !== shown) { shown = id; soundtrack.scene(id, planFor(id, shapeOf(on, id))); }
     };
-    const click = (e: Event) => { const a = (e.target as HTMLElement).closest('[data-a],.tapl,.tapr,[data-d]'); if (!a) { soundtrack.hit('tap'); return; } if (a.hasAttribute('data-d')) { soundtrack.hit('select'); return; } const k = a.getAttribute('data-a') ?? (a.classList.contains('tapl') ? 'prev' : 'next'); if (k === 'next' || k === 'prev') soundtrack.hit(k); else soundtrack.hit('tap'); };
+    const click = (e: Event) => { const a = (e.target as HTMLElement).closest('[data-a],[data-d]'); if (!a) { soundtrack.hit('tap'); return; } if (a.hasAttribute('data-d')) { soundtrack.hit('select'); return; } const k = a.getAttribute('data-a'); if (k === 'next' || k === 'prev') soundtrack.hit(k); else soundtrack.hit('tap'); };
     slot.current.addEventListener('click', click);
     // The music exists only while the story is open; it sits low under a pause by the person or a detail sheet.
     const playBtn = () => slot.current?.querySelector<HTMLElement>('[data-a="pp"]');
@@ -69,7 +59,6 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     const onKey = (e: KeyboardEvent) => {
       const tg = e.target as HTMLElement | null;
       if (e.metaKey || e.ctrlKey || e.altKey || tg?.closest('input,select,textarea')) return;
-      if (e.key === 'Escape') setHelp(false);
       if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFull(); }
       else if (e.key === ' ' && !tg?.closest('button,a,summary,.player,.dt-layer')) { e.preventDefault(); slot.current?.querySelector<HTMLElement>('[data-a="pp"]')?.click(); }
       else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !tg?.closest('.player,button,a,select,.dt-layer')) { slot.current?.querySelector<HTMLElement>(`[data-a="${e.key === 'ArrowRight' ? 'next' : 'prev'}"]`)?.click(); }
@@ -87,14 +76,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
         <LinkButton variant="outline" size="sm" icon="back" href={hrefs.home} class="stage-back">{t('view.back')}</LinkButton>
         <h1 class="stage-title">{t('view.title', { name: file.name, period: bundleYear(bundle) })}</h1>
         {keys.length > 1 && <ChipGroup label={t('view.year')} value={key as string} onChange={(k) => { location.hash = hrefs.wrapped(k); }} options={keys.map((k) => ({ value: k, label: bundleYear(file.bundles[k] as WrappedBundle) }))} />}
-        <Button round variant="outline" icon="keyboard" label={t('wrapped.keys.title')} aria-expanded={help} aria-controls="kbd-help" onClick={() => setHelp(!help)} />
         {canFull && <Button round variant="outline" icon={full ? 'shrink' : 'expand'} label={t(full ? 'wrapped.exitFull' : 'wrapped.full')} onClick={toggleFull} />}
-        {help && (
-          <div class="kbd-pop" id="kbd-help" role="region" aria-label={t('wrapped.keys.title')}>
-            <h2 class="eyebrow">{t('wrapped.keys.title')}</h2>
-            <ul class="keys">{SHORTCUTS.map((x) => <li key={x.k}><span>{x.keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>{t(x.k)}</li>)}</ul>
-          </div>
-        )}
       </div>
       {!usable && <EmptyState icon="info" title={t('view.empty')} />}
       <div class="stage-layout">

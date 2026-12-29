@@ -15,6 +15,7 @@ git-wrapped <command> [options]
 | `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
 | `demo --out <dir> [--modules list] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
+| `export --to <engine> [--config <yml>] [--from-cache] [--dry-run]` | Copies the data into a database of your own. Optional. See [Database export](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |
 | `i18n new <code> [--dir packages/web/src/locales]` | Copies the English texts to a new language file. |
 
@@ -26,7 +27,7 @@ git-wrapped <command> [options]
 | `--out` | Output folder. Default `dist`. |
 | `--cache` | Cache of the collected data. It must lie outside the output folder. Default `.wrapped/dataset.json`. |
 | `--from-cache` | Reuse the cache instead of reading the sources again. |
-| `--keys-out` | File for the personal keys of an encrypted instance. It must lie outside the output folder. A second file, `worker-accounts.json`, is written next to it. |
+| `--keys-out` | File for the personal keys of an encrypted instance. It must lie outside the output folder. Neither file holds the master secret. A second file, `worker-accounts.json`, is written next to it. |
 | `--web` | Folder with the compiled web application, when it is not next to the command. |
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |

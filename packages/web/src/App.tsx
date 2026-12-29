@@ -109,7 +109,7 @@ export function App() {
     let live = true;
     fetchAccess(cfg.auth.keyProxy, s).then((a) => {
       if (!live) return;
-      const n: Session = a ? { ...s, access: a } : { ...s, denied: true };
+      const n: Session = { ...s, ...(a ? { access: a } : {}), ...(a?.file ? {} : { denied: true }) };
       saveSession(n); setSession(n); setAccessDone(true);
     }).catch(() => { if (!live) return; setNotice({ kind: 'keys' }); clearAll(); setSession(null); setAccessDone(true); });
     return () => { live = false; };

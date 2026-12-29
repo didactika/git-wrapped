@@ -21,7 +21,7 @@ export interface Session {
   role?: Role;
   /** Encrypted instances: the personal file and key returned after sign-in or read from a personal link. */
   access?: Access;
-  /** Encrypted instance and the sign-in belongs to nobody in the data. */
+  /** Encrypted instance and the sign-in has no Wrapped in the data (it may still administer). */
   denied?: boolean;
 }
 

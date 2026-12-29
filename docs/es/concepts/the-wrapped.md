@@ -4,7 +4,7 @@ summary: "Qué contiene la historia, qué pantallas recibe una persona, los deta
 order: 20
 ---
 
-El Wrapped es el resumen del año de una persona para un periodo. Es una historia animada en formato 9:16 que se reproduce como las historias de una red social: avanza sola, se puede pulsar para ir adelante o atrás, pausar y abrir detalles.
+El Wrapped es el resumen del año de una persona para un periodo. Es una historia animada que se reproduce como las historias de una red social: avanza sola hasta la última pantalla, se puede ir adelante o atrás, pausar y abrir detalles. En un teléfono es vertical; en una tableta o un ordenador, apaisada.
 
 ## Las pantallas
 
@@ -36,7 +36,7 @@ Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuan
 
 | Acción | Resultado |
 |---|---|
-| Pulsar el borde derecho o izquierdo, usar las teclas de flecha, deslizar o usar las flechas bajo la historia | Pantalla siguiente o anterior |
+| Usar las teclas de flecha, las flechas de la historia o deslizar; en un teléfono o una tableta, también pulsar el borde derecho o izquierdo | Pantalla siguiente o anterior |
 | Espacio, o el botón de pausa | Pausar y reanudar |
 | F, o el botón de pantalla completa | Pantalla completa. Escape la abandona. |
 | Inicio y Fin | Primera y última pantalla |
@@ -47,7 +47,7 @@ La historia también se pausa mientras el puntero está sobre ella y mientras ha
 
 ## Detalles dentro de la historia
 
-La mayoría de las pantallas se pueden explorar. Un día del calendario, un mes, una hora del reloj, un lenguaje, un repositorio, su commit más grande, una persona de su red, una palabra, un rasgo de su arquetipo o una insignia abre sobre la historia una hoja con su detalle: cómo se compara con el resto de su año, los días de alrededor y los elementos siguiente y anterior. La hoja tiene flechas para pasar al elemento anterior o siguiente y un botón para cerrar. Mientras está abierta, la historia queda en pausa. La pista pequeña bajo la historia indica qué se puede pulsar en cada pantalla.
+La mayoría de las pantallas se pueden explorar. Un día del calendario, un mes, una hora del reloj, un lenguaje, un repositorio, su commit más grande, una persona de su red, una palabra, un rasgo de su arquetipo o una insignia abre su detalle: cómo se compara con el resto de su año y qué hay detrás de la cifra. En un ordenador aparece en un panel dentro del escenario; en un teléfono o una tableta, en una hoja que sube desde abajo. Las filas y barras que se pueden seleccionar abren un nivel más, con un botón para volver. Mientras está abierto, la historia queda en pausa. La indicación bajo la historia explica qué se puede seleccionar en cada pantalla.
 
 ## Sonido
 

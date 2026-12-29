@@ -15,6 +15,7 @@ git-wrapped <orden> [opciones]
 | `collect --config <yml> [--cache f]` | Lee las fuentes y guarda los datos en un archivo de caché (por defecto `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
 | `demo --out <dir> [--modules list] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
+| `export --to <motor> [--config <yml>] [--from-cache] [--dry-run]` | Copia los datos a una base de datos propia. Opcional. Véase [Exportación a base de datos](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today AAAA-MM-DD]` | Imprime los días que faltan para `publish_on` y el recordatorio que toca hoy. |
 | `i18n new <código> [--dir packages/web/src/locales]` | Copia los textos en inglés a un archivo de idioma nuevo. |
 
@@ -26,7 +27,7 @@ git-wrapped <orden> [opciones]
 | `--out` | Carpeta de salida. Por defecto `dist`. |
 | `--cache` | Caché de los datos recogidos. Debe estar fuera de la carpeta de salida. Por defecto `.wrapped/dataset.json`. |
 | `--from-cache` | Reutiliza la caché en lugar de leer de nuevo las fuentes. |
-| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. |
+| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. Ninguno contiene el secreto maestro. |
 | `--web` | Carpeta con la aplicación web compilada, cuando no está junto a la orden. |
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |

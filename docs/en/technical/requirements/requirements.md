@@ -25,6 +25,7 @@ sourceOfTruth: code
 | RF-012 | A scheduled workflow can ask how many days are left until `publish_on` and which reminder is due. | Low | UC-013 |
 | RF-013 | The sign-in service delivers the personal file and key of an encrypted instance to the account that owns them. | High | UC-012 |
 | RF-014 | A person installs the site as an app from the browser and opens it in its own window; the static files of the site are kept on the device so that it opens without a connection, and no personal data is ever kept. | Medium | UC-014 |
+| RF-015 | An administrator copies the data of the instance into Neo4j, MongoDB, MySQL or PostgreSQL, repeatably, without the site needing a database. | Low | UC-015 |
 
 ## Non-functional
 

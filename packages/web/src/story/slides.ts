@@ -1,12 +1,13 @@
 import type { Stats } from '@git-wrapped/core';
-import { GL, IC, PAL, esc, icon, odo, rv } from './util';
+import { streakDots } from './layout';
+import { esc, icon, odo, rv } from './util';
 import { moduleCtx, moduleSlide } from '../modules';
 import type { ModuleSlide } from '@git-wrapped/module-api';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from './ctx';
 import { traitValues, viewFor } from './views';
+import { LANG_COLORS } from './model';
 
 export type { Ctx };
-export { periodMonths };
 export interface SlideDef {
   id: string;
   /** Act of the engine (number) or of a module (number or name). */
@@ -20,6 +21,10 @@ export interface SlideDef {
   html: (x: Ctx) => string;
 }
 
+/** Verbo de las indicaciones según el puntero: «toca» con el dedo, «haz clic» con ratón. */
+export function tapVars(x: Pick<Ctx, 't' | 'touch'>): { Tap: string; tap: string } {
+  return x.touch ? { Tap: x.t('ui.tapCap'), tap: x.t('ui.tap') } : { Tap: x.t('ui.clickCap'), tap: x.t('ui.click') };
+}
 const hl = (s: string) => `<span class="hl">${s}</span>`;
 /** Atributo `data-d` si esa vista de detalle existe: sin dato no se ofrece la interacción. */
 const dd = (x: Ctx, key: string): string => (viewFor(x, key) ? ` data-d="${esc(key)}"` : '');
@@ -72,7 +77,7 @@ function waffle(x: Ctx): { cells: string; legend: string } {
   const langs = x.s['code.languages'].slice(0, 5);
   const rest = Math.max(0, 100 - langs.reduce((t, l) => t + l.pct, 0));
   const parts = [...langs.map((l) => ({ name: l.name, pct: l.pct, key: `lang:${l.name}` })), ...(rest >= 1 ? [{ name: x.t('s.languages.other'), pct: Math.round(rest * 10) / 10, key: 'langs:other' }] : [])];
-  const colors = ['var(--lemon)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--white)', 'rgba(255,255,255,.35)'];
+  const colors = [...LANG_COLORS.map((c) => `var(--${c})`), 'rgba(255,255,255,.35)'];
   let cells = ''; let i = 0; let acc = 0; const attrs = parts.map((p) => dd(x, p.key));
   parts.forEach((p, k) => {
     acc += p.pct;
@@ -80,7 +85,7 @@ function waffle(x: Ctx): { cells: string; legend: string } {
     while (i < upto && i < 100) { cells += `<i data-lg="${k}" style="--c:${colors[k]};--i:${i}"${attrs[k] ? attrs[k] + ' aria-hidden="true"' : ''}></i>`; i++; }
   });
   while (i < 100) { cells += `<i style="--c:rgba(255,255,255,.2);--i:${i}"></i>`; i++; }
-  return { cells, legend: parts.map((p, k) => { const a = attrs[k] as string; return a ? `<button type="button" class="lg" data-lg="${k}" style="--c:${colors[k]}"${a}><span class="ln">${esc(p.name)} · ${x.d(p.pct)} %</span></button>` : `<span data-lg="${k}" style="--c:${colors[k]}"><span class="ln">${esc(p.name)} · ${x.d(p.pct)} %</span></span>`; }).join('') };
+  return { cells, legend: parts.map((p, k) => { const a = attrs[k] as string; return a ? `<button type="button" class="lg" data-lg="${k}" style="--c:${colors[k]}"${a}><span class="ln">${esc(p.name)} · ${x.d(p.pct)}&#160;%</span></button>` : `<span data-lg="${k}" style="--c:${colors[k]}"><span class="ln">${esc(p.name)} · ${x.d(p.pct)}&#160;%</span></span>`; }).join('') };
 }
 
 function netHtml(x: Ctx): string {
@@ -115,7 +120,7 @@ const V = (h: string): string => `<div class="pane pv">${h}</div>`;
 const B = (h: string): string => (h ? `<div class="pane pb">${h}</div>` : '');
 
 export const SLIDE_DEFS: SlideDef[] = [
-  { id: 'open', act: 0, c: ['blue', 'white', 'lemon', 'pink'], html: (x) => A(`<p class="k fi">${esc(x.t('s.open.k', { name: x.name }))}</p><h4 class="mega">${rv(esc(x.t('s.open.l1')), 0)}${rv(esc(x.t('s.open.l2')), 1)}${rv(hl(esc(x.t('s.open.l3'))), 2)}</h4>`) + V(`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rc" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text textLength="500" lengthAdjust="spacing"><textPath href="#rc">${esc((x.name + ' · ' + x.b.period.label + ' · GIT WRAPPED · ').toUpperCase())}</textPath></text></svg><p class="ringc" aria-hidden="true">${esc(x.b.period.label)}</p>`) + B(`<p class="foot fi" style="--i:6">${esc(x.t('s.open.foot'))}</p>`) },
+  { id: 'open', act: 0, c: ['blue', 'white', 'lemon', 'pink'], html: (x) => A(`<p class="k fi">${esc(x.t('s.open.k', { name: x.name }))}</p><h4 class="mega">${rv(esc(x.t('s.open.l1')), 0)}${rv(esc(x.t('s.open.l2')), 1)}${rv(hl(esc(x.t('s.open.l3'))), 2)}</h4>`) + V(`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rc" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text textLength="500" lengthAdjust="spacing"><textPath href="#rc">${esc((x.name + ' · ' + x.b.period.label + ' · GIT WRAPPED · ').toUpperCase())}</textPath></text></svg><p class="ringc" aria-hidden="true">${esc(x.b.period.label)}</p>`) + B(`<p class="foot fi" data-more style="--i:6"><span class="on-tap">${esc(x.t('s.open.foot', tapVars(x)))}</span><span class="on-side">${esc(x.t('s.open.footSide'))}</span></p>`) },
   { id: 'commits', act: 0, c: ['orange', 'ink', 'white', 'lemon'], dur: 7000, interactive: true, html: (x) => {
     const months = periodMonths(x.b); const by = new Map(x.s['volume.monthly'].map((m) => [m.month, m.commits])); const vals = months.map((m) => by.get(m) ?? 0); const max = Math.max(1, ...vals);
     const bars = months.map((m, i) => {
@@ -130,7 +135,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'lines', act: 0, c: ['violet', 'white', 'lemon', 'mint'], interactive: true, html: (x) => {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const pct = a ? Math.min(100, Math.round((d / a) * 100)) : 0;
     return A(`<p class="k fi">${esc(x.t('s.lines.k'))}</p><p class="say">${rv(esc(x.t('s.lines.say')), 0)}</p>`)
-      + V(`<div class="vs"><div><small>${esc(x.t('s.lines.added'))}</small><b data-count="${a}" data-pre="+">+${x.n(a)}</b><div class="vb"><i style="--h:100%;--c:var(--hi);--i:0"></i></div></div><div><small>${esc(x.t('s.lines.deleted'))}</small><b data-count="${d}" data-pre="−">−${x.n(d)}</b><div class="vb"><i style="--h:${Math.max(4, pct)}%;--c:var(--lo);--i:1"></i></div></div></div>`)
+      + V(`<div class="vs${Math.max(x.n(a).length, x.n(d).length) > 7 ? ' long' : ''}"><div><small>${esc(x.t('s.lines.added'))}</small><b data-count="${a}" data-pre="+">+${x.n(a)}</b><div class="vb"><i style="--h:100%;--c:var(--hi);--i:0"></i></div></div><div><small>${esc(x.t('s.lines.deleted'))}</small><b data-count="${d}" data-pre="−">−${x.n(d)}</b><div class="vb"><i style="--h:${Math.max(4, pct)}%;--c:var(--lo);--i:1"></i></div></div></div>`)
       + B(`${more(x, 'lines', 7)}<p class="foot fi" style="--i:8">${esc(x.t('s.lines.net'))} ${hl(`${x.s['volume.net'] >= 0 ? '+' : '−'}${x.n(Math.abs(x.s['volume.net']))}`)}</p>`);
   } },
   { id: 'calendar', act: 0, c: ['ink', 'white', 'mint', 'blue'], dur: 7500, interactive: true, html: (x) => {
@@ -140,11 +145,11 @@ export const SLIDE_DEFS: SlideDef[] = [
       + B(`<p class="foot fi" style="--i:9">${esc(x.t('s.calendar.days', { n: x.s['volume.activeDays'] }))}${bz ? `<br>${esc(x.t('s.calendar.busiest'))} ${hl(`${esc(dayLabel(x.locale, bz.date))} · ${esc(x.t('u.commits', { n: bz.commits }))}`)}` : ''}</p>`);
   } },
   { id: 'streak', act: 0, c: ['lemon', 'ink', 'blue', 'pink'], interactive: true, html: (x) => {
-    const n = x.s['streak.longest']; const shown = Math.min(n, 30);
-    let dots = ''; const st0 = x.s['streak.start']; for (let i = 1; i <= shown; i++) { const day = st0 ? addDays(st0, i - 1) : ''; dots += st0 && (x.s['calendar.days'][day] ?? 0) > 0 ? `<button type="button" style="--i:${i}"${i === shown ? ' class="hot"' : ''} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: x.s['calendar.days'][day] ?? 0 })}`)}">${i}</button>` : `<i style="--i:${i}"${i === shown ? ' class="hot"' : ''}>${i}</i>`; }
+    const n = x.s['streak.longest']; const { first, before } = streakDots(n);
+    let dots = ''; const st0 = x.s['streak.start']; for (let i = first; i <= n; i++) { const day = st0 ? addDays(st0, i - 1) : ''; dots += st0 && (x.s['calendar.days'][day] ?? 0) > 0 ? `<button type="button" style="--i:${i - before}"${i === n ? ' class="hot"' : ''} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: x.s['calendar.days'][day] ?? 0 })}`)}">${i}</button>` : `<i style="--i:${i - before}"${i === n ? ' class="hot"' : ''}>${i}</i>`; }
     const range = x.s['streak.start'] && x.s['streak.end'] ? `${dayLabel(x.locale, x.s['streak.start'])} – ${dayLabel(x.locale, x.s['streak.end'])}` : '';
-    return A(`<p class="k fi">${esc(x.t('s.streak.k'))}</p><div class="huge" style="font-size:42cqw"><span data-count="${n}">${n}</span></div><p class="unit" style="color:var(--hi)">${rv(esc(x.t('s.streak.days')), 1)}</p>`)
-      + V(`<div class="streak" data-rove>${dots}</div>`)
+    return A(`<p class="k fi">${esc(x.t('s.streak.k'))}</p><div class="huge" style="font-size:42cqw"><span data-count="${n}">${n}</span></div><p class="unit" style="color:var(--hi)">${rv(esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days')), 1)}</p>`)
+      + V(`${before ? `<p class="sbefore fi">${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}<div class="streak" data-rove>${dots}</div>`)
       + B(`${more(x, 'streak', 7)}<p class="foot fi" style="--i:8">${esc(range)}</p>`);
   } },
   { id: 'biggest', act: 0, c: ['ink', 'white', 'mint', 'violet'], dur: 7500, interactive: true, html: (x) => {
@@ -226,8 +231,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'share', act: 5, c: ['blue', 'white', 'lemon', 'pink'], fx: 'confetti', dur: 9000, interactive: true, html: (x) => {
     const a = x.b.profile.archetype; const name = a ? label(x, 'archetype.' + a.id, a.id) + (x.b.profile.modifier ? ' ' + label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '') : '';
     return `<canvas class="conf" aria-hidden="true"></canvas>` + A(`<p class="k fi">${esc(x.t('s.share.k'))}</p><p class="h2">${rv(esc(x.t('s.share.l1')), 0)}${rv(hl(esc(x.t('s.share.l2'))), 1)}</p>`)
-      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div>`)
-      + B(`<p class="foot fi" style="--i:6;margin-top:3cqw">${esc(x.t('s.share.hint'))}</p>`);
+      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div>`);
   } },
 ];
 
@@ -243,4 +247,3 @@ export function slideDef(id: string): SlideDef | undefined {
     html: (x) => { try { return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k))); } catch (e) { console.error(`Module "${m.module}", screen "${m.id}":`, e); return ''; } },
   };
 }
-export { GL, IC, PAL };

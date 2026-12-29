@@ -15,7 +15,8 @@ git-wrapped genera un sitio estático a partir del historial de sus repositorios
 |---|---|
 | Tokens de acceso de las fuentes | Se leen de variables de entorno. Nunca se escriben en el sitio generado, en la caché ni en el registro. |
 | Datos personales de las personas colaboradoras | Las instancias públicas publican solo lo público. Las privadas publican archivos cifrados. Las direcciones de correo nunca se publican. |
-| Enlaces personales y clave maestra | Se escriben únicamente en el archivo indicado con `--keys-out`, que debe estar fuera de la carpeta del sitio. |
+| Claves y enlaces personales | Se escriben únicamente en el archivo indicado con `--keys-out` y en `worker-accounts.json`, junto a él; ambos quedan fuera de la carpeta del sitio y solo los puede leer su propietario. |
+| Clave maestra | Se lee del entorno. No se escribe en ningún archivo ni registro. |
 | Personas que visitan el sitio | El sitio es estático, no ejecuta código de terceros y no envía nada a servidores distintos del suyo, la API de GitHub, los servidores de los proveedores de inicio de sesión configurados y el servicio de inicio de sesión de la instancia. |
 | El entorno de compilación | La compilación lee los archivos de configuración con límites de tamaño y rechaza las rutas que salen de la carpeta de trabajo. |
 

@@ -46,3 +46,21 @@ jobs:
           docker build -t git-wrapped .
       - name: Modules in the images (unprivileged, read-only, no network)
         run: sh scripts/check-images.sh git-wrapped-sync git-wrapped
+  # `git-wrapped export` against a real server of each database engine, one job per engine.
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [neo4j, mongodb, mysql, postgresql]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build
+      - run: sh scripts/analytics-integration.sh "$ENGINE"
+        env:
+          ENGINE: ${{ matrix.engine }}

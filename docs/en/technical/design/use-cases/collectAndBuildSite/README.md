@@ -27,7 +27,7 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | writeSite | pipeline | `packages/cli/src/pipeline.ts:194` |
 | buildBundle | core | `packages/core/src/bundle.ts:76` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:171` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:27` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:30` |
 | Action | Action | `action.yml:30` |
 
 ## Sequence

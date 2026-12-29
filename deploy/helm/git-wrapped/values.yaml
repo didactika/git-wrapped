@@ -80,6 +80,9 @@ sync:
   tokenFiles: {}
   # Con encrypt: true, escribe las claves personales y worker-accounts.json en este volumen (no se publican).
   keysOut: ""
+  # Exportación opcional a una base de datos que ya exista (el chart no instala ninguna): neo4j, mongodb, mysql o postgresql.
+  # Requiere la sección «analytics» en config y las claves «analytics-url» y «analytics-password» en existingSecret.
+  analyticsExport: ""
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }

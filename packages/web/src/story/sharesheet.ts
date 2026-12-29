@@ -19,9 +19,11 @@ export interface ShareOptions {
   /** Título legible de la pantalla y año del periodo (para el texto que se comparte). */
   slideTitle: string;
   year: string;
-  personId: string;
+  /** Paleta de la pantalla (`data-tone`). */
+  tone?: string;
   origin?: HTMLElement | null;
   grab?: SnapInput['grab'];
+  onClosing?: () => void;
   onClose?: () => void;
 }
 export interface ShareHandle { close(): void; readonly isOpen: boolean }
@@ -51,7 +53,6 @@ function icon(name: string): HTMLSpanElement {
 }
 
 let current: ShareHandle | null = null;
-export const openShareSheet = (): ShareHandle | null => (current?.isOpen ? current : null);
 let lastFormat: ShareFormat = 'story';
 
 export function openShare(o: ShareOptions): ShareHandle {
@@ -68,11 +69,12 @@ export function openShare(o: ShareOptions): ShareHandle {
 
   const shell: Shell = openShell({
     host, behind: o.root.querySelector<HTMLElement>('.story-main'), side: o.side, reduce: o.reduce, origin: o.origin ?? null,
-    fallbackFocus: o.root.querySelector<HTMLElement>('.player'), labels: { back: t('d.back'), close: t('d.close') }, cls: 'sh-layer',
+    fallbackFocus: o.root.querySelector<HTMLElement>('.player'), labels: { back: t('d.back'), close: t('d.close') }, cls: 'sh-layer', onClosing: o.onClosing,
     onClose: () => { open = false; for (const v of cache.values()) URL.revokeObjectURL(v.url); cache.clear(); pending.clear(); o.onClose?.(); },
   });
   const { sheet, scroll } = shell;
   sheet.setAttribute('aria-labelledby', `${sheet.id}-t`);
+  shell.layer.dataset.tone = o.tone ?? 'blue';
 
   // ───── cabecera ─────
   const view = h('div', 'dt-view sh-view');
@@ -174,10 +176,10 @@ export function openShare(o: ShareOptions): ShareHandle {
 
   // ───── acciones ─────
   const busy = (b: HTMLButtonElement, on: boolean): void => { b.disabled = on; b.classList.toggle('busy', on); };
-  const file = async (): Promise<File> => { const v = await ensure(fmt); return new File([v.blob], fileName(o.personId, o.slideId, fmt), { type: 'image/png' }); };
+  const file = async (): Promise<File> => { const v = await ensure(fmt); return new File([v.blob], fileName(o.slideId, o.year, fmt), { type: 'image/png' }); };
   async function download(): Promise<void> {
     const v = await ensure(fmt);
-    const a = document.createElement('a'); a.href = v.url; a.download = fileName(o.personId, o.slideId, fmt); a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = v.url; a.download = fileName(o.slideId, o.year, fmt); a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
     say(t('share.downloaded'));
   }
   async function native(): Promise<void> {

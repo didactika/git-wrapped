@@ -12,7 +12,7 @@ entity "data/config.json" as config {
   * demo
   --
   auth
-  admins
+  admins (empty when encrypted)
   repository
   workflow
   generatedAt
@@ -45,15 +45,17 @@ entity "data/people/file.enc" as enc {
   ciphertext
 }
 entity "keys.json (never published)" as keys {
-  * master
+  * person id <<PK>>
   --
-  people: file, key, link
+  file
+  key
+  link
 }
 entity "worker-accounts.json (never published)" as accounts {
   * account key <<PK>>
   --
-  file
-  key
+  file [0..1]
+  key [0..1]
   admin
 }
 

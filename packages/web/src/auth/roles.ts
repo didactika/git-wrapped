@@ -24,8 +24,8 @@ export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<Pu
   if (s.provider === 'link') return ['person'];
   const roles: Role[] = [];
   if (!s.denied) roles.push('person');
-  // Azure DevOps sign-in names can be edited by their owner: on an encrypted instance only the key service (tid + oid) makes an administrator.
-  if (s.access?.admin || (!(cfg.encrypted && s.provider === 'azure-devops') && isAdmin(cfg.admins, s))) roles.push('admin');
+  // An encrypted instance names nobody: only the key service makes an administrator there.
+  if (s.access?.admin || (!cfg.encrypted && isAdmin(cfg.admins, s))) roles.push('admin');
   return roles;
 }
 

@@ -41,7 +41,7 @@ With `encrypt: true` each person's data is encrypted with AES-GCM using a key de
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` holds the personal links. Distribute them privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
+`keys.json` holds the file, the key and the personal link of each person, and not the master secret. Distribute the links privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
 
 With `--keys-out` the build also writes `worker-accounts.json` next to `keys.json`: the accounts of each person and their key, for the key service described in [Sign-in](page:reference/sign-in-configuration). Never publish it.
 
@@ -51,4 +51,4 @@ Email addresses, and anything from private repositories on a public instance. Co
 
 ## Sharing a screen
 
-Every screen of the story has a share button. The image is drawn in the browser when the button is pressed, from what that screen shows, plus a small mark with the name of the site; nothing is uploaded. It can be shared through the share sheet of the device (which includes Instagram on a phone), downloaded as a PNG in story (9:16), post (4:5) or square (1:1) format, or copied. The shortcuts to Facebook, X, LinkedIn, WhatsApp, Telegram and email carry only a text and the address of the site, without a fragment or a query, so they never include personal data.
+Every screen of the story has a share button. The image is drawn in the browser when the button is pressed, from what that screen shows, plus a small mark with the name of the site; nothing is uploaded. It can be shared through the share sheet of the device (which includes Instagram on a phone), downloaded as a PNG in story (9:16), post (4:5) or square (1:1) format, or copied. The shortcuts to Facebook, X, LinkedIn, WhatsApp, Telegram and email carry only the address of the site, without a fragment or a query, and, except for LinkedIn, a short text, so they never include personal data.

@@ -14,7 +14,7 @@ El secreto maestro tiene 43 caracteres o más en base64url (al menos 256 bits). 
 WRAPPED_MASTER_KEY=<43 caracteres en base64url>
 ```
 
-Sin él se genera un secreto aleatorio nuevo en cada compilación y todas las claves anteriores dejan de funcionar. Un valor más corto detiene la compilación.
+Créelo una sola vez, por ejemplo con `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Sin él se genera en cada compilación un secreto aleatorio nuevo, que no se guarda en ningún sitio, y todas las claves anteriores dejan de funcionar. Un valor más corto detiene la compilación.
 
 ## 2. Compile con un archivo de claves
 
@@ -26,10 +26,10 @@ WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config confi
 
 | Archivo | Contiene | Se usa para |
 |---|---|---|
-| `keys.json` | El secreto maestro y, para cada persona, su archivo, su clave y su enlace personal (`#u=<archivo>&k=<clave>`) | Distribuir enlaces personales |
-| `worker-accounts.json` | Un mapa de `github:<login>` o `gitlab:<host>:<login>` (en minúsculas) a `{ file, key, admin }` | El secreto `ACCOUNTS` del servicio de inicio de sesión |
+| `keys.json` | Para cada persona, su archivo, su clave y su enlace personal (`#u=<archivo>&k=<clave>`) | Distribuir enlaces personales |
+| `worker-accounts.json` | Un mapa de `github:<login>` o `gitlab:<host>:<login>` (en minúsculas) a `{ file, key, admin }`; una persona administradora sin Wrapped tiene solo `{ admin: true }` | El secreto `ACCOUNTS` del servicio de inicio de sesión |
 
-No publique nunca ninguno de los dos y manténgalos fuera del repositorio.
+Solo el propietario de cada archivo puede leerlo. Ninguno contiene el secreto maestro. No los publique nunca y manténgalos fuera del repositorio.
 
 ## 3. Entregue las claves
 
@@ -44,9 +44,15 @@ Compile de nuevo y actualice el secreto siempre que cambie la clave maestra o se
 
 Establezca `KEYS_OUT` para la sincronización (una carpeta en un volumen que no sea el del sitio). Cada compilación escribe allí `keys.json` y `worker-accounts.json`. Copie `worker-accounts.json` en el secreto que lee el servicio de inicio de sesión (`accounts` en Kubernetes) y reinicie el servicio. Use un `WRAPPED_MASTER_KEY` fijo (secreto `master-key`) para que las claves no cambien en cada compilación. Véase [Despliegue autoalojado](page:guides/developers/self-hosted-deployment).
 
+## Personas administradoras
+
+Un sitio cifrado no publica ningún nombre, por lo que el rol procede únicamente del servicio de inicio de sesión: defina `key_proxy`, añada los inicios de sesión a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, y el registro de la compilación lo indica.
+
+No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
+
 ## Qué muestra el área de administración
 
-En una instancia cifrada, el panel y la lista de personas no tienen un resumen público que mostrar y el editor de insignias no tiene datos públicos con los que probar reglas; lo indican. La administración sigue accediendo a las demás páginas.
+En una instancia cifrada, el panel y la lista de personas no tienen un resumen público que mostrar y el editor de insignias no tiene datos públicos con los que probar reglas; lo indican. La administración sigue accediendo a las demás páginas. La lista de personas administradoras se lee del archivo de configuración del repositorio; cuando la sesión no puede leer ese archivo, la página **Inicio de sesión** indica que la lista no está disponible.
 
 ## Detalles del cifrado
 

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -58,7 +58,7 @@ describe('auth: datos públicos y cuentas del Worker', () => {
     expect(workerKey({ platform: 'gitlab', host: 'GitLab.X.org', login: 'Ana' })).toBe('gitlab:gitlab.x.org:ana');
   });
   it('workerAccounts ignora cuentas git y marca a los administradores', () => {
-    const m = workerAccounts([
+    const { accounts: m } = workerAccounts([
       { accounts: [{ platform: 'git', login: 'x' }, { platform: 'github', login: 'Bo' }], file: 'f1', key: 'k1' },
       { accounts: [{ platform: 'gitlab', host: 'g.org', login: 'cy' }], file: 'f2', key: 'k2' },
     ], ['bo']);
@@ -140,19 +140,19 @@ admins: []
     expect(workerKey({ platform: 'azure-devops', login: 'Ana@Contoso.com' })).toBeUndefined();
     expect(workerKey({ platform: 'azure-devops', login: 'ana@contoso.com', tenant: 'AAAAAAAA-0000-0000-0000-000000000001', subject: 'BBBBBBBB-0000-0000-0000-000000000002' }))
       .toBe('azure-devops:aaaaaaaa-0000-0000-0000-000000000001:bbbbbbbb-0000-0000-0000-000000000002');
-    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'azure-devops', login: 'ana@contoso.com' }] }], [])).toEqual({});
-    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'bitbucket', login: '557058:Ana-ID' }] }], ['bitbucket.org/557058:ana-id']))
-      .toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'azure-devops', login: 'ana@contoso.com' }] }], []).accounts).toEqual({});
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'bitbucket', login: '557058:Ana-ID' }] }], ['bitbucket.org/557058:ana-id'])
+      .accounts).toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
     const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
       { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
-    ] }], ['git.example.com/ana']);
+    ] }], ['git.example.com/ana']).accounts;
     expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
   });
 });
 
 describe('administración en plataformas con servidor', () => {
   it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
-    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']);
+    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']).accounts;
     expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
   });
 });
@@ -160,7 +160,7 @@ describe('administración en plataformas con servidor', () => {
 describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
   const G = 'aaaaaaaa-0000-0000-0000-000000000001';
   const person = (file: string, account: Parameters<typeof workerAccounts>[0][number]['accounts'][number]) => ({ file, key: 'k', accounts: [account] });
-  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list)).map(([k, v]) => [k, v.admin]));
+  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list).accounts).filter(([, v]) => v.file).map(([k, v]) => [k, v.admin]));
   it('la misma «ana» en otra plataforma o en GitHub Enterprise no administra', () => {
     expect(admins(['ana'], [
       person('a', { platform: 'github', login: 'Ana' }),
@@ -194,5 +194,63 @@ describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
       'gitlab:gitlab.com:ana': true, 'gitea:codeberg.org:bo': true, 'gitea:git.example.com:cy': true, 'bitbucket:bitbucket.org:557058:dee': true,
       [`azure-devops:${G}:${G}`]: true, 'github:ghe.example.com:fay': true,
     });
+  });
+});
+
+describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en el sitio', () => {
+  const build = async (yaml: string, env: Record<string, string>, keys = true) => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json'); const logs: string[] = [];
+    writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${yaml}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, env, log: (m) => logs.push(m), ...(keys ? { keysOut } : {}) });
+    return { out, keysDir, keysOut, logs: logs.join('\n') };
+  };
+  const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43) };
+
+  it('el archivo de claves contiene solo las personas, nunca la clave maestra', async () => {
+    const { keysDir, keysOut } = await build(AUTH, env);
+    const text = readFileSync(keysOut, 'utf8');
+    expect(Object.keys(JSON.parse(text))).toEqual(['people']);
+    expect(text + readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')).not.toContain(env.WRAPPED_MASTER_KEY);
+  });
+  it.skipIf(process.platform === 'win32')('los archivos de claves solo los puede leer su propietario', async () => {
+    const { keysDir, keysOut } = await build(AUTH, env);
+    for (const f of [keysOut, join(keysDir, 'worker-accounts.json')]) expect(statSync(f).mode & 0o777).toBe(0o600);
+  });
+  it('sin WRAPPED_MASTER_KEY avisa de cómo crearla y no escribe ninguna clave en el registro', async () => {
+    const { keysOut, logs } = await build(AUTH, {});
+    expect(logs).toMatch(/WRAPPED_MASTER_KEY.*randomBytes\(32\)/);
+    const ana = (JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { key: string }> }).people.ana!;
+    expect(logs).not.toContain(ana.key);
+  });
+  it('config.json no publica a quien administra', async () => {
+    const { out } = await build(AUTH, env);
+    const text = readFileSync(join(out, 'data/config.json'), 'utf8');
+    expect(JSON.parse(text).admins).toEqual([]);
+    expect(text.toLowerCase()).not.toContain('ana-gl');
+  });
+  it('avisa si hay administradores y no hay servicio de claves', async () => {
+    expect((await build('admins: [ana-dev]\n', env)).logs).toMatch(/nadie podrá entrar en la administración/);
+    expect((await build(AUTH, env)).logs).not.toMatch(/nadie podrá entrar/);
+  });
+});
+
+describe('quien administra sin tener Wrapped', () => {
+  const providers = publicAuth(parseConfig('auth:\n  gitlab: [{ host: gitlab.example.com, client_id: x }]\n  providers: [{ type: gitea, host: git.example.com, client_id: g }]\n')).providers;
+  const G = 'aaaaaaaa-0000-0000-0000-000000000001';
+
+  it('recibe en el servicio de claves una entrada solo con el rol', () => {
+    const { accounts, unresolved } = workerAccounts([], ['Boss', 'gitlab.example.com/Lead', 'git.example.com/cy', 'codeberg.org/bo', 'dev.azure.com/eve@example.com'], {
+      providers, known: [{ platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }],
+    });
+    expect(accounts).toEqual({
+      'github:boss': { admin: true }, 'gitlab:gitlab.example.com:lead': { admin: true }, 'gitea:git.example.com:cy': { admin: true },
+      'gitea:codeberg.org:bo': { admin: true }, [`azure-devops:${G}:${G}`]: { admin: true },
+    });
+    expect(unresolved).toEqual([]);
+  });
+  it('señala las entradas cuya cuenta no se puede saber', () => {
+    expect(workerAccounts([], ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'], { providers }))
+      .toEqual({ accounts: {}, unresolved: ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'] });
   });
 });

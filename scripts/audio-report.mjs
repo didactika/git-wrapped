@@ -66,7 +66,7 @@ const analyse = await page.evaluate(`(() => {
     hi.sort((a, b) => a - b); medHigh = hi[Math.floor(hi.length / 2)] || 1e-18; tonalHigh = 10 * Math.log10(Math.max(1e-18, maxHigh / tot)); void medHigh;
     return { peakDb: db(peak), rmsDb: db(rms), dc, clipped, crestDb: db(peak) - db(rms), bands: e.map((v) => 10 * Math.log10(Math.max(1e-18, v / tot))), centroid: cen / tot, above5k: 10 * Math.log10(Math.max(1e-18, e[7] > 0 ? (e.slice(7).reduce((a, b) => a + b, 0)) / tot : 1e-18)), shrillDb: tonalHigh, loudMin: Math.min(...per), loudMax: Math.max(...per), loudPer: per };
   }
-  const shapeOf = (id) => ({ odoCols: ['commits', 'people', 'plugin'].includes(id) ? 3 : 0, counts: ['lines', 'pipes', 'streak', 'reviews'].includes(id) ? 1 : 0, big: true, items: { streak: 21, words: 7, repos: 5, pipes: 30, people: 72, net: 6, badges: 6 }[id] || 0 });
+  const shapeOf = (id) => ({ odoCols: ['commits'].includes(id) ? 3 : 0, counts: ['lines', 'pipes', 'streak', 'reviews'].includes(id) ? 1 : 0, big: true, items: { streak: 21, words: 7, repos: 5, pipes: 30, net: 6, badges: 6 }[id] || 0 });
   const PROFILE = { archetype: 'cartographer', modifier: null, commits: 640, streak: 12, nightPct: 18, dawnPct: 6, pipelinePct: 93, reviews: 120, accounts: 5400, languages: ['TypeScript', 'Python', 'Go', 'Rust', 'PHP'] };
   window.analyseAll = async (seconds) => {
     const res = {};

@@ -62,6 +62,7 @@ package "Level 4 - Support" <<level4>> {
   class SignInProvider
   class Session
   class Reminder
+  class DataExport
 }
 
 Person "1" *-down- "1..*" Account : has
@@ -87,4 +88,5 @@ Archetype -[hidden]right- Badge
 Statistics -[hidden]right- RulePack
 RulePack -[hidden]right- Source
 Source -[hidden]right- ModuleData
+Configuration "1" -down-> "0..1" DataExport : analytics
 @enduml

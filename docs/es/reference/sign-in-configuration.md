@@ -54,7 +54,7 @@ admins: [login-de-github, gitlab.example.com/otro-login]
 
 Los campos desconocidos, los proveedores repetidos y las direcciones no válidas detienen la compilación con un mensaje que nombra el campo, por ejemplo `auth.providers.0.proxy`. Las formas cortas antiguas `auth.github` (`client_id` y `proxy`) y `auth.gitlab` (una lista de `host` y `client_id`) siguen funcionando y equivalen a entradas de `providers`.
 
-Nada de este bloque es secreto y todo se escribe en el archivo público `data/config.json`. La pestaña de administración **Inicio de sesión** produce este bloque por usted (véase [Configurar el inicio de sesión](page:guides/administrators/configure-sign-in)).
+Nada de este bloque es secreto y todo se escribe en el archivo público `data/config.json`, salvo `admins` en una instancia cifrada. La pestaña de administración **Inicio de sesión** produce este bloque por usted (véase [Configurar el inicio de sesión](page:guides/administrators/configure-sign-in)).
 
 ## Configuraciones
 
@@ -83,4 +83,4 @@ Una instancia sin proveedores sigue abriendo los enlaces personales de una insta
 
 ## Administración
 
-`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. Un nombre sin servidor corresponde solo a una cuenta de github.com: el mismo nombre de usuario en GitLab, Gitea, Codeberg, un GitHub Enterprise Server o cualquier otra plataforma necesita su entrada `servidor/usuario`. En una instancia cifrada, el rol forma parte de cada entrada de `worker-accounts.json`. La lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`.
+`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. Un nombre sin servidor corresponde solo a una cuenta de github.com: el mismo nombre de usuario en GitLab, Gitea, Codeberg, un GitHub Enterprise Server o cualquier otra plataforma necesita su entrada `servidor/usuario`. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`. Una instancia cifrada publica una lista vacía: el rol procede únicamente del servicio de inicio de sesión, mediante `worker-accounts.json`, por lo que se necesita `key_proxy` para usar el área de administración (véase [Instancia cifrada](page:guides/developers/encrypted-instance)).

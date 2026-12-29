@@ -30,9 +30,10 @@ export function cardFor(fmt: ShareFormat): { scale: number; w: number; h: number
   return { scale, w, h: base.h * scale, x: (c.w - w) / 2, y: margin };
 }
 
-export function fileName(personId: string, slideId: string, fmt: ShareFormat): string {
-  const safe = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
-  return `git-wrapped-${safe(personId)}-${safe(slideId)}-${fmt}.png`;
+/** Nombre neutro (pantalla y periodo): no lleva el identificador de la persona, que puede ser su usuario. */
+export function fileName(slideId: string, year: string, fmt: ShareFormat): string {
+  const safe = (s: string) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
+  return `git-wrapped-${safe(slideId)}-${safe(year)}-${fmt}.png`;
 }
 
 /** Enlace al sitio sin hash ni consulta: nunca lleva datos de la persona. */

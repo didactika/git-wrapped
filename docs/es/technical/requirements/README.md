@@ -32,6 +32,7 @@ sourceOfTruth: code
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | Persona | Acceso | RF-013 | [ficha](../analysis/use-cases/deliverPersonalKey/README.md) | [ficha](../design/use-cases/deliverPersonalKey/README.md) | [ficha](../implementation/use-cases/deliverPersonalKey/README.md) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | Planificador | Publicación | RF-012 | [ficha](../analysis/use-cases/sendReminders/README.md) | [ficha](../design/use-cases/sendReminders/README.md) | [ficha](../implementation/use-cases/sendReminders/README.md) |
 | UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | Persona | Acceso | RF-014 | [ficha](../analysis/use-cases/installAsApp/README.md) | [ficha](../design/use-cases/installAsApp/README.md) | [ficha](../implementation/use-cases/installAsApp/README.md) |
+| UC-015 | [Exportar los datos a una base de datos](./use-cases/exportData/README.md) | Administrador, Planificador | Publicación | RF-015 | [ficha](../analysis/use-cases/exportData/README.md) | [ficha](../design/use-cases/exportData/README.md) | [ficha](../implementation/use-cases/exportData/README.md) |
 
 ### Diagrama de casos de uso
 

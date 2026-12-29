@@ -31,3 +31,4 @@ Estereotipos: `<<boundary>>` interfaz, `<<control>>` coordinación, `<<entity>>`
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | [collaboration](./use-cases/deliverPersonalKey/collaboration.svg) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | [collaboration](./use-cases/sendReminders/collaboration.svg) |
 | UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | [collaboration](./use-cases/installAsApp/collaboration.svg) |
+| UC-015 | [Exportar los datos a una base de datos](./use-cases/exportData/README.md) | [collaboration](./use-cases/exportData/collaboration.svg) |

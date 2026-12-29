@@ -41,7 +41,7 @@ Con `encrypt: true`, los datos de cada persona se cifran con AES-GCM con una cla
 WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` contiene los enlaces personales. Distribúyalos de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
+`keys.json` contiene el archivo, la clave y el enlace personal de cada persona, y no el secreto maestro. Distribuya los enlaces de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
 
 Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a `keys.json`: las cuentas de cada persona y su clave, para el servicio de claves descrito en [Inicio de sesión](page:reference/sign-in-configuration). No lo publique nunca.
 
@@ -51,4 +51,4 @@ Direcciones de correo, y nada de repositorios privados en una instancia pública
 
 ## Compartir una pantalla
 
-Cada pantalla de la historia tiene un botón de compartir. La imagen se dibuja en el navegador al pulsarlo, con lo que esa pantalla muestra y una marca pequeña con el nombre del sitio; no se sube nada. Se puede compartir con el selector del dispositivo (que en el móvil incluye Instagram), descargar como PNG en formato historia (9:16), publicación (4:5) o cuadrado (1:1), o copiar. Los accesos directos a Facebook, X, LinkedIn, WhatsApp, Telegram y correo llevan solo un texto y la dirección del sitio, sin fragmento ni consulta, así que nunca incluyen datos personales.
+Cada pantalla de la historia tiene un botón de compartir. La imagen se dibuja en el navegador al pulsarlo, con lo que esa pantalla muestra y una marca pequeña con el nombre del sitio; no se sube nada. Se puede compartir con el selector del dispositivo (que en el móvil incluye Instagram), descargar como PNG en formato historia (9:16), publicación (4:5) o cuadrado (1:1), o copiar. Los accesos directos a Facebook, X, LinkedIn, WhatsApp, Telegram y correo llevan solo la dirección del sitio, sin fragmento ni consulta, y, salvo el de LinkedIn, un texto breve, así que nunca incluyen datos personales.

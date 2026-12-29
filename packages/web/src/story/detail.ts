@@ -6,7 +6,7 @@ import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
 
 /*
  * Hoja de detalle de la historia. En el móvil sube desde abajo (hoja inferior); en pantallas anchas es un panel lateral que
- * convive con el escenario. Cada fila pulsable abre un nivel más y el botón atrás (o un gesto hacia la derecha) vuelve.
+ * va dentro del escenario mientras la pantalla se recompone a su lado. Cada fila pulsable abre un nivel más y el botón atrás (o un gesto hacia la derecha) vuelve.
  * Sin librerías: DOM puro. Todo texto entra con textContent.
  */
 
@@ -20,6 +20,9 @@ export interface DetailOptions {
   side?: boolean;
   /** Elemento que la abrió: recupera el foco al cerrar. */
   origin?: HTMLElement | null;
+  /** Paleta de la pantalla desde la que se abrió (`data-tone`); una vista puede traer la suya. */
+  tone?: string;
+  onClosing?: () => void;
   onClose?: () => void;
 }
 export interface DetailHandle { close(): void; go(key: string): void; back(): void; /** Cambia a otra vista desde cero (en el panel lateral, sin cerrar y volver a abrir). */ replace(key: string): void; readonly depth: number; readonly isOpen: boolean }
@@ -51,6 +54,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
       if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('g[data-to]')) { e.preventDefault(); go(((e.target as Element).closest('g[data-to]') as Element).getAttribute('data-to') as string); return true; }
       return false;
     },
+    onClosing: o.onClosing,
     onClose: () => { cancels.splice(0).forEach((c) => c()); o.onClose?.(); },
   });
   const { sheet, scroll, back, live } = shell;
@@ -65,10 +69,10 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
 
   // ───── contenido ─────
   function metricBlock(items: Metric[], b: HTMLElement): void {
-    const box = h('div', `dt-metrics${items.length === 1 ? ' one' : ''}`);
+    const box = h('div', `dt-metrics${items.length > 3 ? ' grid' : ''}`);
     items.forEach((m, i) => {
       const cell = h('div', 'dt-m');
-      const num = h('b', metricText(m, m.value).length > 7 ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
+      const len = metricText(m, m.value).length; const num = h('b', len > 8 ? 'dt-num long xlong' : len > (i ? 7 : 5) ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
       const sr = h('span', 'dt-sr', `${metricText(m, m.value)} ${m.label}`);
       cell.append(num, h('span', 'dt-ml', m.label), sr);
       if (m.note) cell.append(h('small', 'dt-mn', m.note));
@@ -82,7 +86,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     let raf = 0; let timer = 0;
     const run = () => {
       const t0 = performance.now(); const dur = 900;
-      const step = (now: number) => { const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
+      const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)); /* el primer fotograma puede ser anterior a t0 */ const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
       raf = requestAnimationFrame(step);
     };
     timer = window.setTimeout(run, 160 + i * 90);
@@ -223,6 +227,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     cancels.splice(0).forEach((c) => c());
     const h0 = sheet.getBoundingClientRect().height;
     const el = render(v);
+    shell.layer.dataset.tone = v.tone ?? o.tone ?? 'blue';
     scroll.replaceChildren(el); scroll.scrollTop = scrollTo;
     chrome(v);
     const title = el.querySelector<HTMLElement>('.dt-title');

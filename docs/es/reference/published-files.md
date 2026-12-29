@@ -33,7 +33,7 @@ Una instancia cifrada no publica ni `index.json` ni `summary.json`.
 
 | Archivo | Contiene |
 |---|---|
-| `keys.json` (`--keys-out`) | El secreto maestro y los enlaces personales |
+| `keys.json` (`--keys-out`) | El archivo, la clave y el enlace personal de cada persona |
 | `worker-accounts.json` (junto a él) | Las cuentas y claves del servicio de inicio de sesión |
 | La caché (`--cache`) | Los datos recogidos |
 

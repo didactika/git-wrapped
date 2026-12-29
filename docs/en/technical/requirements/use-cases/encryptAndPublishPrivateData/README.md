@@ -38,11 +38,11 @@ When the data must not be readable by anyone who can reach the site, each person
 ## Preconditions
 
 - `encrypt: true` in the configuration.
-- `WRAPPED_MASTER_KEY` of at least 256 bits in base64url, or none (a random one is created).
+- `WRAPPED_MASTER_KEY` of at least 256 bits in base64url, or none (a random one is created, which is not stored).
 
 ## Postconditions
 
-- Success: The site holds only `.enc` files with names that do not reveal who they belong to; `keys.json` and `worker-accounts.json` exist outside the site and no key appears in the output.
+- Success: The site holds only `.enc` files with names that do not reveal who they belong to and names no administrator; `keys.json` and `worker-accounts.json` exist outside the site and no key appears in the output.
 - Failure: The build stops, naming the problem without showing any key.
 
 ## Main flow
@@ -52,8 +52,8 @@ When the data must not be readable by anyone who can reach the site, each person
 | 1 | — | Reads the master secret from the environment (or from a file) and checks that it has at least 256 bits; without it, creates a random one. |
 | 2 | — | For each person derives a 256-bit key with HKDF-SHA-256 from the master secret and the identifier, and names the file with a hash of the identifier and the master secret. |
 | 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, and writes it as `data/people/<file>.enc`. |
-| 4 | — | Does not write `index.json` or `summary.json`. |
-| 5 | — | With `--keys-out`, writes `keys.json` (master secret, file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key and administrator flag), both outside the site. |
+| 4 | — | Does not write `index.json` or `summary.json`, and writes an empty list of administrators in `config.json`; warns when `admins` is set without `auth.key_proxy`. |
+| 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key and administrator flag, or only the flag for an administrator without a Wrapped), both outside the site and readable only by their owner. The master secret is written to neither. |
 | 6 | — | Searches the output for the master secret and the personal keys as well as for the other secrets. |
 
 ## Alternative flows

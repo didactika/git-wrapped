@@ -18,6 +18,7 @@ git-wrapped is a **static site computed by a build**. The build (`packages/cli`,
 | Extension | `packages/module-api` | `defineModule`, types, validation and HTML, detail and music helpers of the modules. |
 | Collection | `packages/collect` | The catalogue of platforms is in `packages/core`; one collector per platform (GitHub, GitLab, Bitbucket, Gitea and its forks, Gogs, Azure DevOps, SourceHut, Gerrit, git) and the joining of identities. |
 | Publication | `packages/cli` | Commands, pipeline, hardening, GitHub App token, keys files. |
+| Export (optional) | `packages/analytics` | Neutral model of the data and one writer for Neo4j, MongoDB, MySQL and PostgreSQL. |
 | Access | `auth/worker` | Token exchange and key delivery, as a Cloudflare Worker or a container. |
 | Operation | `deploy`, `Dockerfile`, `action.yml` | Compose, Kubernetes, Helm, the synchronisation script and the Action. |
 
@@ -69,6 +70,7 @@ The **public** layer holds contributions to public repositories and is computed 
 | UC-012 | [Deliver my personal key](./use-cases/deliverPersonalKey/README.md) | [sequence](./use-cases/deliverPersonalKey/sequence.svg) |
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
 | UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
+| UC-015 | [Export the data to a database](./use-cases/exportData/README.md) | [sequence](./use-cases/exportData/sequence.svg) |
 
 ## Project configuration
 
