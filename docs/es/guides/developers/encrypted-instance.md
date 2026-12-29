@@ -84,7 +84,7 @@ La sincronización no publica un sitio cifrado sin una clave maestra fija, y esc
 
 Un sitio cifrado no publica ningún nombre, por lo que el rol procede únicamente del servicio de inicio de sesión: defina `key_proxy`, añada los inicios de sesión a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, y el registro de la compilación lo indica.
 
-No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de una persona administradora, incluya la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
+El rol pertenece a cada cuenta escrita: las demás cuentas de la misma persona reciben su clave sin él. No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de una persona administradora, incluya la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
 
 ## Qué muestra el área de administración
 

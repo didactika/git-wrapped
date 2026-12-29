@@ -24,7 +24,7 @@ Análisis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/REA
 | deriveKey, encryptJSON | núcleo | `packages/core/src/crypto.ts:56` |
 | assertKey | núcleo | `packages/core/src/crypto.ts:41` |
 | identify | compilación | `packages/cli/src/identity.ts:82` |
-| workerAccounts | compilación | `packages/cli/src/auth.ts:110` |
+| workerAccounts | compilación | `packages/cli/src/auth.ts:120` |
 | assertNoSecrets | seguridad | `packages/cli/src/harden.ts:225` |
 
 ## Secuencia

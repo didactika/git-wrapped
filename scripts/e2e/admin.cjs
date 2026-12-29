@@ -84,6 +84,22 @@ const go = async (page, base, hash) => { await page.goto(`${base}/${hash}`); awa
 const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: false }); };
 const shotFull = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true }); };
 
+const NAMED = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'slider', 'listbox', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option']);
+/** Controls without an accessible name, read from the accessibility tree: text hidden by width no longer names anything. */
+async function nameless(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const out = [];
+  for (const n of nodes) {
+    if (n.ignored || !NAMED.has(n.role?.value) || String(n.name?.value || '').trim()) continue;
+    const { node } = await cdp.send('DOM.describeNode', { backendNodeId: n.backendDOMNodeId }).catch(() => ({ node: null }));
+    const a = node?.attributes || []; const cls = a.indexOf('class');
+    out.push(`control sin nombre accesible: ${n.role.value} ${node ? node.localName : '?'}${cls < 0 ? '' : '.' + a[cls + 1].trim().replace(/\s+/g, '.')}`);
+  }
+  await cdp.detach();
+  return out;
+}
+
 /** Automatic checks of what is on screen. */
 async function audit(page, where, w) {
   const r = await page.evaluate((narrow) => {
@@ -130,6 +146,7 @@ async function audit(page, where, w) {
     for (const [id, n] of ids) if (n > 1) out.push(`id repetido: ${id}`);
     return out;
   }, w < 768);
+  if (w === 360) for (const m of await nameless(page)) r.push(m);
   for (const m of r) bad(where, m);
   const csp = await page.evaluate(() => window.__csp || []);
   for (const c of csp) bad(where, `CSP: ${c}`);
@@ -204,6 +221,8 @@ async function walk(browser, mode, base, w, scheme, locale) {
   }
   // the menu of the narrow screens
   if (w < 900 && en) { await page.locator('.bnav button.bnav-link').click(); await page.waitForSelector('.drawer'); await shot(page, `${tag}-23-more-menu`); await audit(page, `${tag} more-menu`, w); await page.keyboard.press('Escape'); }
+  // The person side shares the top bar: its controls keep their names on the narrowest screen too.
+  if (!real && w === 360) for (const hash of ['#/home', '#/journey', '#/wrapped']) { await page.goto(`${base}/${hash}`); await page.waitForTimeout(1500); for (const m of await nameless(page)) bad(`${tag} ${hash}`, m); }
   const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|status of 404/.test(e));
   for (const e of errs) bad(tag, e);
   await s.ctx.close();

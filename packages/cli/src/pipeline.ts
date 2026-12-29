@@ -10,7 +10,7 @@ import {
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay,
 } from '@git-wrapped/core';
-import { adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { accountsWithoutRole, adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
@@ -377,6 +377,9 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const adminIds = await adminIdentities(cfg.admins, who, { known, providers });
     if (Object.keys(adminIds).length) Object.assign(pub, { adminIds });
   }
+  // Solo en el registro de la compilación: nada de esto se publica.
+  const roleless = accountsWithoutRole(o.assembled.filter((a) => a.person.id !== 'demo').map((a) => a.person), cfg.admins);
+  if (roleless.length) log(`aviso: el rol de administración es de cada cuenta escrita en «admins», no de la persona; no lo tienen otras cuentas de quien administra: ${roleless.map((x) => `«${maskEmails(x)}»`).join(', ')}. Añádelas a «admins» si también deben administrar`);
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {

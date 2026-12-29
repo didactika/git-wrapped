@@ -13,7 +13,7 @@ order: 30
 
 Una cuenta puede tener ambos. Entonces un selector en la parte superior, **Administración** y **Mi Wrapped**, permite cambiar entre los dos sin volver a iniciar sesión, y el navegador recuerda la última elección: una persona administradora que también tiene un Wrapped llega al panel, salvo que la última elección fuera **Mi Wrapped**. El panel muestra una tarjeta con el Wrapped de esa persona. En una instancia cifrada, una persona administradora cuya cuenta no es miembro de los datos pasa directamente al área de administración.
 
-`admins` enumera los inicios de sesión: `login` para una cuenta de GitHub y `servidor/usuario` para una cuenta de cualquier otra plataforma. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos. Una instancia cifrada no publica la lista y el rol lo da únicamente el servicio de claves.
+`admins` enumera los inicios de sesión: `login` para una cuenta de GitHub y `servidor/usuario` para una cuenta de cualquier otra plataforma. Cada entrada es una cuenta: las demás cuentas de la misma persona no reciben el rol si no figuran también. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos. Una instancia cifrada no publica la lista y el rol lo da únicamente el servicio de claves.
 
 Un miembro que no es administrador nunca ve el área de administración: sus direcciones llevan de vuelta a la portada. Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso aquí» y puede cerrar sesión.
 

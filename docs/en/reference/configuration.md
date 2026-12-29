@@ -32,7 +32,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
 | `auth` | none | Sign-in providers and the key service (see [Sign-in configuration](page:reference/sign-in-configuration)). |
 | `analytics` | none | Optional export to a database (see [Database export](page:reference/analytics)). |
-| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. |
+| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. Only the listed account receives the role, not the other accounts of the same person. |
 
 ## Sources
 
