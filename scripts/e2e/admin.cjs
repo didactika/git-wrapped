@@ -138,6 +138,8 @@ async function audit(page, where, w) {
 
 const t = (s) => s; // texts are read in English
 const click = (page, role, name, o = {}) => page.getByRole(role, { name, ...(typeof name === 'string' ? { exact: true } : {}), ...o }).first().click();
+/** A dialog takes the focus one frame after it is painted: keys sent before that reach the page behind it. */
+const focusInDialog = (page) => page.waitForSelector(':is([role=dialog], [role=alertdialog]):focus-within', { timeout: 5000 });
 async function pick(page, label, optionText) {
   const btn = page.locator('.select-field', { has: page.locator('.float-label', { hasText: label }) }).locator('button.select-btn').first();
   await btn.click(); await page.getByRole('option', { name: optionText, exact: false }).first().click();
@@ -418,7 +420,7 @@ async function flows(browser, w = 1440) {
     if (await page.locator('.modal').count()) bad('asistente', 'no cierra tras añadir'); else ok('asistente de persona');
     // focus trap and restore
     await page.goto(`${REAL}/#/admin/people`); await settle(page);
-    await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal');
+    await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal'); await focusInDialog(page);
     const inside = async () => page.evaluate(() => !!document.activeElement?.closest('.modal'));
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Tab'); break; } }
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Mayús+Tab'); break; } }
@@ -432,6 +434,7 @@ async function flows(browser, w = 1440) {
     await page.getByRole('button', { name: 'Edit acme' }).click(); await page.waitForSelector('.modal');
     await page.getByLabel('Exclude (patterns)').fill('legacy_*, *-fork,'); await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
     await page.getByRole('radio', { name: /Everything the token can read/ }).check({ force: true });
+    await page.getByLabel('Publish private data without encryption').check({ force: true }); // without it the core refuses «visibility: all» on a site that is not encrypted
     ok('datos');
     // settings and screens
     await click(page, 'link', 'Settings and screens'); await page.waitForSelector('.screens, .skeleton');
@@ -465,7 +468,7 @@ async function flows(browser, w = 1440) {
     await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
     if (!(await page.locator('.pcard', { hasText: 'git.corp.test' }).count())) bad('acceso', 'el proveedor nuevo no aparece'); else ok('acceso: asistente y orden');
     await page.getByLabel('GitHub user or host/user').fill('bob'); await page.getByRole('button', { name: 'Add', exact: true }).last().click();
-    await page.getByRole('button', { name: 'Remove ana' }).click(); await page.waitForSelector('[role=alertdialog]'); if (!(await page.locator('text=It is you').count())) bad('acceso', 'no avisa al quitarte a ti'); await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Remove ana' }).click(); await page.waitForSelector('[role=alertdialog]'); if (!(await page.locator('text=It is you').count())) bad('acceso', 'no avisa al quitarte a ti'); await focusInDialog(page); await page.keyboard.press('Escape'); await page.waitForSelector('[role=alertdialog]', { state: 'detached' });
     // sync
     await click(page, 'link', 'Sync'); await page.waitForSelector('.runs');
     if ((await page.locator('.runs li').count()) !== 2) bad('sync', 'no lista las ejecuciones');
