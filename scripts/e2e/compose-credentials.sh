@@ -64,6 +64,7 @@ clean() {
 }
 report() { site 'cat current/data/credentials.json'; }
 
+env_file ''
 compose build -q sync
 compose up -d fake >/dev/null
 
