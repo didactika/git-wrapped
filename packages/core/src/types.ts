@@ -112,6 +112,8 @@ export interface PeriodConfig {
   start?: string;
   months?: number;
   compare_previous?: boolean;
+  /** MM-DD desde el que el año nuevo es el actual («calendar-year» sin «year»). Por defecto, 02-01. */
+  rollover?: string;
 }
 
 export interface ResolvedPeriod {

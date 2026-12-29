@@ -16,7 +16,9 @@ The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in
 | **Sign in with a personal link** | Your own Wrapped, from the link you were sent. It opens a window where you paste the link. It is used on encrypted instances. |
 | **Explore as a person** and **Explore as admin** | A demo role. They appear only on a demo site: you choose a role, not a person. |
 
-Only the providers that your administrators configured appear. If none is configured, the screen says so and tells administrators what to add; a personal link still works.
+Only the providers that your administrators configured appear. If none is configured on an encrypted instance, the screen asks you to enter with your personal link.
+
+If you open a personal link that is not valid while you are signed in, the site says so, opens nothing with it and lets you continue with your session or sign out.
 
 1. Select **Continue with GitHub** (or the GitLab button).
 2. The provider asks you to authorise the application. The sign-in only reads your public profile to recognise you.

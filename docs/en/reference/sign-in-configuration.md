@@ -79,7 +79,7 @@ The build also writes the accounts file that the service needs. See [Encrypted i
 
 ### Personal links only
 
-An instance without providers still opens personal links of an encrypted instance.
+An instance without providers still opens personal links of an encrypted instance: the sign-in screen offers the personal link as its only action. An instance without providers, encryption or demo roles cannot be entered. The build log warns about both cases.
 
 ## Administrators
 

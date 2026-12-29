@@ -89,6 +89,10 @@ export interface ProvideInput {
   /** Options of the module in the configuration. */
   options: Record<string, unknown>;
   people: PersonRef[];
+  /**
+   * The period this call is for. `provide` runs once for each period the site offers (the current one and each year of the history),
+   * and what it returns reaches only the Wrapped of this period: return the data that belongs to it, and no entry for the people who have none.
+   */
   period: { start: string; end: string; label: string };
 }
 export interface ProvideResult {

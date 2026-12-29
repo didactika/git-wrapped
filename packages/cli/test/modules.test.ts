@@ -77,7 +77,8 @@ describe('modules', () => {
 
   it('builds without a module when none is configured', async () => {
     const { cwd, cfg } = repository();
-    const { out, ana } = await build(cwd, cfg);
+    const { out, ana, log } = await build(cwd, cfg);
+    expect(log).toContain('nadie podrá entrar en el sitio');
     expect(ana().slides).not.toContain('coffee');
     expect(existsSync(join(out, 'modules.js'))).toBe(false);
   });
@@ -96,6 +97,37 @@ describe('modules', () => {
     await buildDemo({ out, cwd, now, modules: ['./modules/coffee'], webDir: web(), log: () => {} });
     const demo = JSON.parse(readFileSync(join(out, 'data/people/demo.json'), 'utf8')) as PersonFile;
     expect((demo.bundles['2026'] as WrappedBundle).slides).toContain('coffee');
+  });
+
+  it('gives the data of each period to that period and to no other', async () => {
+    const { cwd, cfg } = repository('modules: [./m]\n');
+    // One commit more in 2025 and in 2027, so that the person has three years.
+    const src = JSON.parse(/path: (".*")/.exec(readFileSync(cfg, 'utf8'))![1]!) as string;
+    for (const date of ['2025-05-02T10:00:00Z', '2027-01-01T05:00:00Z']) {
+      writeFileSync(join(src, `y${date.slice(0, 4)}.ts`), 'export const y = 1;\n');
+      execFileSync('git', ['-C', src, 'add', '-A']);
+      execFileSync('git', ['-C', src, 'commit', '-q', '-m', 'feat: year'], { env: { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana@x.io', GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+    }
+    mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), `import { defineModule } from '@git-wrapped/module-api';
+defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.label === '2026' ? { ana: { cups: 900 } } : {} }) },
+  slides: [{ id: 'mine', act: 3, colors: ['ink', 'white', 'mint', 'blue'], when: [{ path: 'cups', gt: 0 }], html: () => '' }],
+  texts: { en: { 'slide.mine': 'Mine', 'badge.many': 'Many', 'badge.many.rule': 'Many.' }, es: { 'slide.mine': 'Mío', 'badge.many': 'Muchas', 'badge.many.rule': 'Muchas.' } },
+  rules: { metrics: { cups: { label: 'Cups', min: 0, max: 1000, path: 'cups' } }, badges: [{ id: 'many', icon: 'star', rarity: 2, when: { metric: 'cups', gte: 500 } }] } });
+`);
+    writeFileSync(cfg, readFileSync(cfg, 'utf8').replace(', year: 2026', ''));
+    const out = tmp(); const logs: string[] = [];
+    await buildFromConfig(cfg, { out, cwd, now: new Date('2027-01-01T12:00:00Z'), log: (m) => logs.push(m), env: {}, webDir: web() });
+    const ana = JSON.parse(readFileSync(join(out, 'data/people/ana.json'), 'utf8')) as PersonFile;
+    expect(ana.current).toBe('2026');
+    expect(Object.keys(ana.bundles)).toEqual(['2025', '2026', '2027']);
+    for (const [label, b] of Object.entries(ana.bundles)) {
+      const own = label === '2026';
+      expect(b.stats.ext.mine, label).toEqual(own ? { cups: 900 } : undefined);
+      expect(b.slides.includes('mine'), label).toBe(own);
+      expect(b.profile.badges.some((x) => x.id === 'many'), label).toBe(own);
+    }
+    expect(logs.join('\n')).toContain('módulo «mine»: datos para 0 personas en 2025');
   });
 
   it('old keys give a clear notice and the build goes on', async () => {

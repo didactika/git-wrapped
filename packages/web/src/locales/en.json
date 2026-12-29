@@ -908,5 +908,12 @@
   "d.word.ahead": "More than “{word}”",
   "d.word.behind": "Fewer than “{word}”",
   "d.trait.full": "Full score at",
-  "d.streak.title": "Your streak, day by day"
+  "d.streak.title": "Your streak, day by day",
+  "login.linkOnly.sub": "Enter with your personal link.",
+  "login.linkOnly.hint": "Use the address that was sent to you. Your key is inside it, so you do not need an account.",
+  "login.closed.title": "Access is not available yet",
+  "login.closed.text": "Nobody can sign in to this site at the moment.",
+  "linkbad.title": "That link is not valid",
+  "linkbad.text": "Nothing has been opened with it. You are still signed in as {name}. To enter with another personal link, sign out first and paste it on the entry screen.",
+  "linkbad.keep": "Continue as {name}"
 }

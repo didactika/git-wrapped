@@ -79,7 +79,7 @@ La compilación escribe además el archivo de cuentas que necesita el servicio. 
 
 ### Solo enlaces personales
 
-Una instancia sin proveedores sigue abriendo los enlaces personales de una instancia cifrada.
+Una instancia sin proveedores sigue abriendo los enlaces personales de una instancia cifrada: la pantalla de acceso ofrece el enlace personal como única acción. En una instancia sin proveedores, sin cifrado y sin roles de demostración no se puede entrar. El registro de la compilación avisa de ambos casos.
 
 ## Administración
 

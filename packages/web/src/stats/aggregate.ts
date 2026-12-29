@@ -3,6 +3,8 @@ import type { PersonFile } from '../types';
 
 export interface YearSummary {
   key: string; year: string; start: string; end: string;
+  /** A year after the current Wrapped: it is still under way, so it is never compared on its own with a whole year. */
+  running?: boolean;
   commits: number; additions: number; deletions: number; activeDays: number; streak: number; repos: number; langCount: number;
   langs: { name: string; pct: number; lines: number }[];
   /** Commits of each day of the period, by date (YYYY-MM-DD). */
@@ -33,7 +35,8 @@ export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
 
 /** One summary per Wrapped of the person, oldest first. */
 export function summarize(pf: PersonFile): YearSummary[] {
-  return Object.entries(pf.bundles).map(([k, b]) => summarizeBundle(k, b)).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+  const until = pf.bundles[pf.current]?.period.end;
+  return Object.entries(pf.bundles).map(([k, b]) => ({ ...summarizeBundle(k, b), ...(until && b.period.start > until ? { running: true } : {}) })).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
 }
 
 export type MetricKey = 'commits' | 'activeDays' | 'streak' | 'additions' | 'reviewsGiven' | 'repos';

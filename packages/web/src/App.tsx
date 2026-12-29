@@ -43,6 +43,8 @@ export function App() {
   const [notice, setNotice] = useState<LoginNotice>(null);
   const [person, setPerson] = useState<PersonState>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
+  /** A personal link that could not be opened while somebody was signed in. */
+  const [badLink, setBadLink] = useState(false);
   const hash = useHash();
   const route: Route = useMemo(() => parseRoute(hash), [hash]);
   const started = useRef(false);
@@ -91,10 +93,13 @@ export function App() {
           const blob = await load<string>(`data/people/${encodeURIComponent(route.file)}.enc`, true);
           const file = await decryptJSON<PersonFile>(blob, route.key);
           const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt: Date.now() + SESSION_MS, access: { file: route.file, key: route.key } };
-          saveSession(s); setSession(s); setPerson({ status: 'loading' });
+          saveSession(s); setSession(s); setPerson({ status: 'loading' }); setBadLink(false);
           // The key does not stay in the address bar.
           go(hrefs.home, true);
-        } catch { setNotice({ kind: 'badLink' }); go(hrefs.login, true); }
+        } catch {
+          // The stored session is neither replaced nor shown as if the link had opened it: the visitor is told and chooses.
+          if (loadSession()) { setBadLink(true); go(hrefs.home, true); } else { setNotice({ kind: 'badLink' }); go(hrefs.login, true); }
+        }
       })();
     }
   }, [ready, cfg, route.name === 'demo' ? route.role : route.name === 'link' ? route.file : route.name]);
@@ -156,7 +161,9 @@ export function App() {
     else if (route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') rememberMode('person');
   }, [ready, cfg, busy, accessDone, session, roles.join(), route.name, route.name === 'admin' ? route.page : '']);
 
-  const signOut = useCallback(() => { clearAll(); setSession(null); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, []);
+  const signOut = useCallback(() => { clearAll(); setSession(null); setBadLink(false); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, []);
+  // Going anywhere else also closes the notice.
+  useEffect(() => { if (route.name !== 'home' && route.name !== 'link') setBadLink(false); }, [route.name]);
   const signIn = useCallback(async (target: Target, o: { scope?: string; next?: string } = {}) => {
     if (!cfg?.auth) return;
     try {
@@ -188,6 +195,10 @@ export function App() {
     reloadPerson: () => setNonce((n) => n + 1),
   };
   const body = (() => {
+    if (badLink) {
+      const name = person.status === 'ready' ? person.file.name : session.name;
+      return <div class="container page"><div role="alert"><EmptyState icon="alert" title={t('linkbad.title')} actions={<><Button variant="primary" onClick={() => setBadLink(false)}>{t('linkbad.keep', { name })}</Button><Button variant="outline" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button></>}>{t('linkbad.text', { name })}</EmptyState></div></div>;
+    }
     if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
     if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;

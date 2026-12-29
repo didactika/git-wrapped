@@ -60,12 +60,14 @@ export function CommitScene({ data }: { data: number[] }) {
         // The bars run through the support palette (cyan, violet, pink, orange), brighter the more commits the month has.
         const stops = [5, 1, 4, 2].map((k) => new T.Color(css.getPropertyValue('--accent-' + k).trim() || '#6a3df0'));
         for (let i = 0; i < n; i++) { const p = n > 1 ? (i / (n - 1)) * (stops.length - 1) : 0; const a = Math.min(stops.length - 2, Math.floor(p)); col.copy(stops[a] as InstanceType<typeof T.Color>).lerp(stops[a + 1] as InstanceType<typeof T.Color>, p - a); col.offsetHSL(0, 0, ((data[i] as number) / max - 0.5) * 0.12); mesh.setColorAt(i, col); }
-        const grp = new T.Group(); grp.add(mesh); grp.position.x = 4.6; scene.add(grp);
+        const grp = new T.Group(); grp.add(mesh); scene.add(grp);
         const dummy = new T.Object3D();
         let px = 0; let py = 0; let tx = 0; let ty = 0;
         const move = (e: PointerEvent) => { const r = el!.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2; };
         window.addEventListener('pointermove', move, { passive: true });
-        const size = () => { const w = el!.clientWidth; const h = el!.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, 7.5, 12.5); cam.lookAt(0, 0.8, 0); cam.updateProjectionMatrix(); };
+        const size = () => { const w = el!.clientWidth; const h = el!.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, 7.5, 12.5);
+          // Beside the text on a wide page; in its own strip above it on a narrow one (see app.css), so centred there.
+          grp.position.x = matchMedia('(max-width: 1100px)').matches ? 0 : 4.6; cam.lookAt(0, 0.8, 0); cam.updateProjectionMatrix(); };
         const ro = new ResizeObserver(size); ro.observe(el!); size();
         el!.appendChild(canvas); canvas.className = 'scene-canvas'; setOn(true);
         let raf = 0; let visible = true; const t0 = performance.now(); let last = 0;

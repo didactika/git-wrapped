@@ -13,7 +13,8 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `languages` | `[es, en]` | Languages offered to visitors. A language is offered only if its file exists. |
 | `timezone` | `UTC` | Time zone used for hours, days and weekdays, for example `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` or `custom`. |
-| `period.year` | current year | Year for the calendar-based modes. |
+| `period.year` | by the date | Year for the calendar-based modes. |
+| `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](#change-of-year)). |
 | `period.start` and `period.months` | none | With `custom`: start day and month (`MM-DD`) and how many months it covers. |
 | `publish_on` | none | Day and month (`MM-DD`) on which the Wrapped is generated. Used by `git-wrapped reminders`. |
 | `visibility` | `public` | `public` reads public repositories only. `all` reads everything the token can read. |

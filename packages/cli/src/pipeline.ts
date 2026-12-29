@@ -6,8 +6,9 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
-  type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
+  buildBundle, offeredBundles, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
+  type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
+  localTime,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
@@ -18,6 +19,9 @@ import {
 
 type Log = (m: string) => void;
 export interface Dataset { events: Map<string, PersonEvents>; names: Map<string, string>; unmatched: string[] }
+
+/** Datos de los módulos: persona → periodo → módulo. */
+export type ModuleDataByPeriod = Map<string, Map<string, Record<string, unknown>>>;
 
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 
@@ -35,7 +39,7 @@ export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string):
 }
 
 export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): Promise<Dataset> {
-  const period = resolvePeriod(cfg.period, now);
+  const period = resolvePeriod(cfg.period, now, cfg.timezone);
   const since = cfg.history === 'period' ? `${period.start}T00:00:00Z` : undefined;
   const events = new Map<string, PersonEvents>();
   const names = new Map<string, string>();
@@ -87,17 +91,31 @@ export function unknownMetrics(pack: RulePack): string[] {
   return [...found];
 }
 
-/** Ejecuta los proveedores de datos de los módulos y deja su resultado en los eventos de cada persona (`events.ext`). */
-export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log): void {
-  if (!mods) return;
-  const period = resolvePeriod(cfg.period, now);
+/** Los periodos de los que una persona puede tener un Wrapped: el actual y, con historia, los años naturales en los que hay actividad. */
+export function periodsFor(events: PersonEvents, cfg: WrappedConfig, now: Date): ResolvedPeriod[] {
+  const main = resolvePeriod(cfg.period, now, cfg.timezone);
+  if (cfg.period.mode !== 'calendar-year' || cfg.history !== 'all') return [main];
+  const dates = [...events.commits.map((c) => c.date), ...events.pulls.map((p) => p.createdAt), ...events.reviews.map((r) => r.date), ...events.issues.map((i) => i.createdAt)];
+  const years = new Set(dates.map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
+  const others = [...years].sort().slice(-12).map((year) => resolvePeriod({ mode: 'calendar-year', year }, now, cfg.timezone));
+  return [main, ...others.filter((p) => p.label !== main.label)];
+}
+
+/**
+ * Ejecuta los proveedores de datos de los módulos una vez por periodo y guarda el resultado de cada persona en `ext`, por periodo:
+ * los datos de un periodo nunca llegan al Wrapped de otro.
+ */
+export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log): ModuleDataByPeriod {
+  const out: ModuleDataByPeriod = new Map();
+  if (!mods) return out;
   // Los módulos reciben lo mismo que se puede publicar: nunca un correo ni el account_id de Bitbucket.
   const people = assembled.map((a) => ({ id: a.person.id, name: a.person.name, logins: a.person.accounts.filter((x) => x.platform !== 'bitbucket').map((x) => publicLogin(x.login)) }));
-  const data = runProviders(mods, { ...dirs, people, period: { start: period.start, end: period.end, label: period.label }, log });
-  for (const a of assembled) {
-    const d = data.get(a.person.id);
-    if (d) a.events.ext = { ...(a.events.ext ?? {}), ...d };
-  }
+  const periods = new Map<string, ResolvedPeriod>();
+  for (const a of assembled) for (const p of periodsFor(a.events, cfg, now)) periods.set(p.label, p);
+  const list = [...periods.values()].sort((a, b) => a.end.localeCompare(b.end));
+  const data = runProviders(mods, { ...dirs, people, periods: list.map((p) => ({ start: p.start, end: p.end, label: p.label })), log });
+  for (const [label, byPerson] of data) for (const [id, d] of byPerson) out.set(id, (out.get(id) ?? new Map()).set(label, d));
+  return out;
 }
 
 export function saveDataset(path: string, d: Dataset): void {
@@ -159,6 +177,8 @@ export interface WriteOptions {
   keysOut?: string; demoId?: string; pack?: RulePack; log: Log;
   /** Módulos compilados: se escriben en el sitio y aportan sus pantallas. */
   modules?: CompiledModules | null;
+  /** Datos de los módulos, por persona y periodo (véase `attachModuleData`). */
+  moduleData?: ModuleDataByPeriod;
   /** Véase `accountLabels`. */
   labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
@@ -181,23 +201,20 @@ function writePrivate(path: string, value: unknown): void {
   chmodSync(path, 0o600);
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null, labels?: ReadonlyMap<string, string>): PersonFile | null {
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null, labels?: ReadonlyMap<string, string>, moduleData?: ModuleDataByPeriod): PersonFile | null {
   demo = demo || a.person.id === 'demo';
+  if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length) return null;
   const login = shownLogin(a.person);
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides, labels };
-  const bundles: Record<string, WrappedBundle> = {};
-  const main = resolvePeriod(cfg.period, now);
-  bundles[main.label] = buildBundle({ ...common, period: main });
-  if (cfg.period.mode === 'calendar-year' && cfg.history === 'all') {
-    const years = new Set(a.events.commits.map((c) => Number(c.date.slice(0, 4))));
-    for (const y of [...years].sort().slice(-12)) {
-      const p = resolvePeriod({ mode: 'calendar-year', year: y }, now);
-      if (!bundles[p.label]) bundles[p.label] = buildBundle({ ...common, period: p });
-    }
-  }
-  if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length) return null;
-  return { v: 1, id: a.person.id, name: a.person.name, login, current: main.label, bundles };
+  const common = { person: { id: a.person.id, name: a.person.name, login }, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides, labels };
+  const periods = periodsFor(a.events, cfg, now);
+  const all = periods.map((period) => {
+    // La persona de demostración trae sus datos sintéticos; los de las demás, los del periodo y ningún otro.
+    const ext = a.person.id === 'demo' && mods ? demoData(mods, 'demo', Number(period.end.slice(0, 4))) : moduleData?.get(a.person.id)?.get(period.label);
+    return buildBundle({ ...common, period, events: { ...a.events, ext: ext ?? a.events.ext } });
+  });
+  const offered = offeredBundles(all, periods[0]!);
+  return offered ? { v: 1, id: a.person.id, name: a.person.name, login, ...offered } : null;
 }
 
 export async function writeSite(o: WriteOptions): Promise<{ people: number; files: string[] }> {
@@ -217,7 +234,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
     seenIds.add(a.person.id.toLowerCase());
-    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels);
+    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels, o.moduleData);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
@@ -234,12 +251,19 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       files.push(`data/people/${a.person.id}.json`);
     }
   }
-  const period = resolvePeriod(cfg.period, now);
+  const period = resolvePeriod(cfg.period, now, cfg.timezone);
   const pub = {
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
+    // La web recalcula en el navegador con la misma regla; solo hace falta decirle el día cuando no es el de siempre.
+    ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),
   };
+  if (!publicAuth(cfg).providers?.length && !demoMode && !cfg.demo_user) {
+    log(cfg.encrypt
+      ? 'aviso: no hay proveedores de acceso en «auth.providers»: en el sitio solo se entra con el enlace personal'
+      : 'aviso: no hay proveedores de acceso en «auth.providers»: nadie podrá entrar en el sitio');
+  }
   // Un sitio cifrado no nombra a nadie: allí el rol de administración lo da solo el servicio de claves.
   Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.encrypt ? [] : publicAdmins(cfg.admins) });
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
@@ -317,20 +341,19 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
-  attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
+  const moduleData = attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
   // Para que quien administra sepa qué account_id poner en «login»: las cuentas de Bitbucket que ninguna persona configurada tiene.
   const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
   for (const [k, n] of dataset.names) {
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
-  if (cfg.demo_user) assembled.unshift(demoAssembled(now, mods));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, labels: accountLabels(dataset.names) });
+  if (cfg.demo_user) assembled.unshift(demoAssembled(now));
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names) });
 }
 
-export function demoAssembled(now: Date, mods: CompiledModules | null = null): Assembled {
+export function demoAssembled(now: Date): Assembled {
   const year = now.getUTCFullYear();
   const events = syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`);
-  if (mods) events.ext = demoData(mods, 'demo', year);
   return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events, sources: ['demo'] };
 }
 
@@ -343,7 +366,7 @@ export async function buildDemo(o: { out: string; webDir?: string; now?: Date; t
   const cfg = parseConfig(`title: ${JSON.stringify(o.title ?? 'git-wrapped demo')}\ndemo: true\n${o.domain ? `domain: ${o.domain}\n` : ''}period:\n  mode: calendar-year\n  year: ${year}\n`);
   const cwd = o.cwd ?? process.cwd();
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, log });
-  const assembled: Assembled[] = [demoAssembled(now, mods)];
+  const assembled: Assembled[] = [demoAssembled(now)];
   for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: p.events, sources: ['demo'] });
   await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, demoId: 'demo', pack: modulePack(mods) === DEFAULT_PACK ? undefined : modulePack(mods), log, modules: mods });
 }

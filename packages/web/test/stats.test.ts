@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allRepos, change, compare, languageSeries, monthSeries, repoByYear, sumSeries, type YearSummary } from '../src/stats/aggregate';
+import { allRepos, change, compare, languageSeries, monthSeries, repoByYear, sumSeries, summarize, type YearSummary } from '../src/stats/aggregate';
 
 const y = (key: string, o: Partial<YearSummary>): YearSummary => ({
   key, year: key, start: `${key}-01-01`, end: `${key}-12-31`, commits: 0, additions: 0, deletions: 0, activeDays: 0, streak: 0, repos: 0, langCount: 0, langs: [], archetype: null, modifier: null, badges: 0, slides: 0,
@@ -28,5 +28,14 @@ describe('statistics across years', () => {
   });
   it('compares two years side by side', () => {
     const c = compare(list[0] as YearSummary, list[1] as YearSummary); expect(c[0]).toEqual({ id: 'commits', a: 100, b: 150, ch: { abs: 50, pct: 50 } });
+  });
+});
+
+describe('the year under way', () => {
+  const b = (year: number) => ({ period: { start: `${year}-01-01`, end: `${year}-12-31`, label: String(year) }, stats: { 'volume.commits': 1, 'rhythm.hourHistogram': [], 'rhythm.weekdayHistogram': [], ext: {}, repoList: [], langList: [] }, profile: { badges: [] }, slides: [] });
+  const file = (current: string) => ({ v: 1, id: 'a', name: 'A', current, bundles: { '2027': b(2027), '2025': b(2025), '2026': b(2026) } }) as unknown as Parameters<typeof summarize>[0];
+  it('is marked, so that it is not compared on its own with a whole year', () => {
+    expect(summarize(file('2026')).map((x) => [x.year, !!x.running])).toEqual([['2025', false], ['2026', false], ['2027', true]]);
+    expect(summarize(file('2027')).some((x) => x.running)).toBe(false);
   });
 });
