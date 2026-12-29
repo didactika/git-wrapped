@@ -20,13 +20,13 @@ Design: [README](../../../design/use-cases/reviewTeam/README.md)
 | Element | Kind | Location |
 | --- | --- | --- |
 | People | view | `packages/web/src/views/admin/People.tsx:19` |
-| AdminHome | view | `packages/web/src/views/admin/AdminHome.tsx:10` |
+| AdminHome | view | `packages/web/src/views/admin/AdminHome.tsx:34` |
 | loadSummary | service | `packages/web/src/data.ts:18` |
-| summarize | build | `packages/cli/src/pipeline.ts:189` |
+| summarize | build | `packages/cli/src/pipeline.ts:155` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:936` |
+| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:216` |
 | una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | A1 | `packages/cli/test/auth.test.ts:91` |

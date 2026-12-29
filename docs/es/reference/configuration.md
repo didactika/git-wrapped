@@ -14,8 +14,9 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `timezone` | `UTC` | Zona horaria para horas, días y días de la semana, por ejemplo `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` o `custom`. |
 | `period.year` | según la fecha | Año para los modos basados en el calendario. |
-| `period.rollover` | `02-01` | Con `calendar-year` y sin `period.year`: día y mes (`MM-DD`) en que el año nuevo pasa a ser el actual (véase [Cambio de año](#cambio-de-año)). |
+| `period.rollover` | `02-01` | Con `calendar-year` y sin `period.year`: día y mes (`MM-DD`) en que el año nuevo pasa a ser el actual (véase [Cambio de año](page:concepts/how-it-works#cambio-de-año)). |
 | `period.start` y `period.months` | ninguno | Con `custom`: día y mes de inicio (`MM-DD`) y cuántos meses abarca. |
+| `period.compare_previous` | `false` | Lo escribe el interruptor **Comparar con el periodo anterior** de la página de datos. Se admite y no cambia el sitio. |
 | `publish_on` | ninguno | Día y mes (`MM-DD`) en que se genera el Wrapped. Lo usa `git-wrapped reminders`. |
 | `visibility` | `public` | `public` lee solo repositorios públicos. `all` lee todo lo que el token pueda leer. |
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |

@@ -78,8 +78,13 @@ sync:
   # tokenFiles: variable de entorno de una fuente (sin el sufijo _FILE) y clave del Secret que la contiene, por ejemplo GITEA_TOKEN: gitea-token.
   existingSecret: ""
   tokenFiles: {}
-  # Con encrypt: true, escribe las claves personales y worker-accounts.json en este volumen (no se publican).
-  keysOut: ""
+  # Con encrypt: true, escribe las claves personales (keys.json) y worker-accounts.json en un volumen privado que
+  # solo monta la sincronización. Requiere la clave «master-key» en existingSecret.
+  keys:
+    enabled: false
+    size: 100Mi
+    # Use un PersistentVolumeClaim existente en lugar de crear uno.
+    existingClaim: ""
   # Exportación opcional a una base de datos que ya exista (el chart no instala ninguna): neo4j, mongodb, mysql o postgresql.
   # Requiere la sección «analytics» en config y las claves «analytics-url» y «analytics-password» en existingSecret.
   analyticsExport: ""
@@ -93,6 +98,16 @@ persistence:
   accessMode: ReadWriteOnce
   # Use un PersistentVolumeClaim existente en lugar de crear uno.
   existingClaim: ""
+
+# Desactivado por defecto: solo tiene efecto con un complemento de red que aplique NetworkPolicy, y las salidas
+# permitidas dependen de sus proveedores (una instancia propia puede usar otros puertos).
+networkPolicy:
+  enabled: false
+  # Orígenes admitidos en el sitio y en el servicio de autenticación (por ejemplo, el espacio de nombres del controlador
+  # de Ingress), como lista «from» de Kubernetes. Vacío: cualquier origen.
+  ingressFrom: []
+  # Puertos TCP de los proveedores a los que sale el servicio de autenticación.
+  authEgressPorts: [443]
 
 ingress:
   enabled: false

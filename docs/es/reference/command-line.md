@@ -4,6 +4,13 @@ summary: "Las órdenes de git-wrapped, sus opciones y las variables de entorno q
 order: 50
 ---
 
+El paquete no está publicado en npm. Use la imagen de Docker, o compile un clon del repositorio y ejecute `node packages/cli/dist/cli.js` donde esta página escribe `git-wrapped`:
+
+```sh
+git clone https://github.com/didactika/git-wrapped.git && cd git-wrapped
+npm ci && npm run build
+```
+
 ```sh
 git-wrapped <orden> [opciones]
 ```
@@ -31,6 +38,8 @@ git-wrapped <orden> [opciones]
 | `--web` | Carpeta con la aplicación web compilada, cuando no está junto a la orden. |
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
+| `--modules` | [Módulos](page:guides/developers/modules) adicionales, separados por comas, que se suman a los de la configuración. |
+| `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada la usa siempre. |
 
 ## Variables de entorno
 
@@ -39,8 +48,9 @@ git-wrapped <orden> [opciones]
 | `GITHUB_TOKEN`, `GITLAB_TOKEN` y similares | Tokens de solo lectura. Cada [plataforma](page:reference/platforms) tiene su propio nombre, que puede cambiarse con `token_env` en cada fuente. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` o `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Leer GitHub con una GitHub App en lugar de un token. Véase [Credenciales](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Secreto maestro de una instancia cifrada (al menos 256 bits, base64url). |
-| `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la pestaña **Sincronizar**. |
-| `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la pestaña **Sincronizar**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
+| `WRAPPED_MASTER_KEY_FILE` | Solo en la sincronización autoalojada: archivo que contiene `WRAPPED_MASTER_KEY`. La orden lee la variable, no el archivo. |
+| `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la página **Sincronización**. |
+| `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la página **Sincronización**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
 
 Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros. Los mensajes de la línea de órdenes están en español.
 

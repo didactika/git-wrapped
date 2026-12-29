@@ -1,0 +1,38 @@
+# Solo para instancias cifradas y solo mientras se copian las claves: lee el volumen privado. Bórrelo al terminar.
+#   kubectl apply -f keys-reader.yaml
+#   kubectl -n git-wrapped wait --for=condition=Ready pod/wrapped-keys-reader
+#   kubectl -n git-wrapped exec wrapped-keys-reader -- cat /keys/worker-accounts.json > worker-accounts.json
+#   kubectl -n git-wrapped delete pod wrapped-keys-reader
+# Con Helm: cambie el espacio de nombres y «claimName» por «<publicación>-git-wrapped-keys».
+apiVersion: v1
+kind: Pod
+metadata:
+  name: wrapped-keys-reader
+  namespace: git-wrapped
+  labels: { app.kubernetes.io/name: wrapped-keys-reader, app.kubernetes.io/part-of: git-wrapped }
+spec:
+  restartPolicy: Never
+  # Se borra solo si queda olvidado.
+  activeDeadlineSeconds: 900
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: reader
+      # La misma imagen que la sincronización.
+      image: registry.example.org/git-wrapped-sync:1
+      command: ["sleep", "900"]
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 64Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: [ALL] }
+      volumeMounts:
+        - { name: keys, mountPath: /keys, readOnly: true }
+  volumes:
+    - { name: keys, persistentVolumeClaim: { claimName: wrapped-keys, readOnly: true } }

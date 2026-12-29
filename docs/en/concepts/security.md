@@ -39,7 +39,7 @@ With `encrypt: true`, each person's file is encrypted with AES-GCM and a 256-bit
 - The key of each person is derived with HKDF-SHA-256 from the master secret and the person's identifier. Keys of different people, and of different master secrets, are independent.
 - Each file uses a new random 96-bit initialisation vector, so a vector is never reused with the same key. The file holds the vector, the ciphertext and the 16-byte authentication tag.
 - A file that has been altered, truncated or opened with a wrong key fails authentication. The error is always the same message, so it does not reveal whether the key or the data was at fault.
-- A key must be exactly 256 bits (43 characters in base64url). `WRAPPED_MASTER_KEY` must be at least 256 bits; a shorter value stops the build. Without it, a new random master secret is generated on every build.
+- A key must be exactly 256 bits (43 characters in base64url). `WRAPPED_MASTER_KEY` must be at least 256 bits; a shorter value stops the build. Without it, a new random master secret is generated on every build; the self-hosted synchronisation does not publish an encrypted site in that case.
 - File names are derived from the identifier and the master secret, so they do not reveal who a file belongs to.
 
 Anyone who holds a personal link can open that person's file. Distribute the links privately. To revoke every link, build with a new master secret.

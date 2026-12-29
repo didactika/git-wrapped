@@ -20,6 +20,7 @@ sources:
 | `owners` | Yes | Organizations or users. |
 | `token_env` | No | Name of the environment variable that holds the read-only token. Default: `GOGS_TOKEN`. |
 | `depth` | No | Limits each clone to the last N commits. |
+| `insecure` | No | Allows http on a local server (localhost, 127.0.0.1) for tests. Never on a network. Default: `false`. |
 | `repos` | No | Which repositories to read: include, exclude (patterns with *), archived and forks. |
 
 ## Minimum permissions

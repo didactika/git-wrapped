@@ -4,7 +4,7 @@ summary: "Revise en una sola página todo lo que cambió, con una comparación l
 order: 50
 ---
 
-Cada página del área de administración escribe en un borrador común en lugar de guardar. El botón de la parte superior derecha indica cuántos **cambios pendientes** hay y abre la página que los reúne. El borrador se conserva mientras la pestaña siga abierta. **Deshacer** y **Rehacer** (también Ctrl+Z y Ctrl+Y fuera de un campo de texto) recorren el borrador, y escribir en un campo cuenta como un solo paso.
+Las páginas del área de administración no guardan: añaden a una lista común de cambios pendientes. El botón de la parte superior derecha indica cuántos **cambios pendientes** hay y abre la página que los reúne. Los cambios se conservan mientras la pestaña siga abierta. **Deshacer** y **Rehacer** (también Ctrl+Z y Ctrl+Y fuera de un campo de texto) recorren los cambios, y escribir en un campo cuenta como un solo paso.
 
 <Screenshot src="asset:es/admin-changes.webp" alt="La página de cambios pendientes con la lista de cambios, la comparación del archivo de configuración con las líneas añadidas marcadas, la validación y las formas de aplicar" caption="Los cambios pendientes: la lista, la comparación y las formas de aplicarlos." url="#/admin/changes" />
 
@@ -38,6 +38,6 @@ Al terminar, «Solicitud de cambios abierta» ofrece **Ver en GitHub** y **Vacia
 | Sin cambios | Los cambios dejan los archivos como están. |
 | Red | GitHub no respondió. |
 
-**Descartar todo** vacía el borrador tras una confirmación y puede deshacerse. En la demostración no se guarda nada: la página compara con un archivo de ejemplo y ofrece copiar y descargar.
+**Descartar todo** elimina todos los cambios tras una confirmación y puede deshacerse. En la demostración no se guarda nada: la página compara con un archivo de ejemplo y ofrece copiar y descargar.
 
 Cuando se fusione la solicitud de cambios, publique el sitio de nuevo con [Sincronizar el sitio](page:guides/administrators/sync-the-site).

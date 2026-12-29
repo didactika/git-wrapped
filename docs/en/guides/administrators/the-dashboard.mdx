@@ -24,8 +24,9 @@ When something needs attention, a notice explains it and offers the action that 
 | The site does not know its repository | The build did not find the repository, so the site cannot start the workflow or open pull requests. |
 | There is nobody in the Wrapped | The selected data has no people. |
 | No summary of people | The build did not publish `summary.json`. |
+| We could not read the configuration file | The site knows its repository but the session cannot read the configuration file. |
 
-The demo shows no notices.
+On a demonstration site, and on an instance that publishes the demo person (`demo_user: true`), the only notice is **Demonstration**, which says that the test roles are used to sign in.
 
 ## Figures
 
@@ -38,7 +39,7 @@ The selector chooses the period shown: the last 12 months, each calendar year of
 - **Activity by month**: a map of years by months; the darker the cell, the more commits.
 - **Most active repositories**: commits and people of the period.
 - **The team**: active, past and occasional people.
-- **Ranking**: off by default, because commit volume is not a measure of the value of anyone's work. The switch turns it on and the browser remembers the choice.
+- **Most commits**: the ranking, off by default, because commit volume is not a measure of the value of anyone's work. The **Show ranking** switch turns it on and the browser remembers the choice.
 
 ## Your own Wrapped
 

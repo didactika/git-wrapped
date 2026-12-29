@@ -25,42 +25,50 @@ sourceOfTruth: code
 | Person | entidad | `packages/core/src/types.ts:16` |
 | Account | entidad | `packages/core/src/types.ts:6` |
 | ActivityEvent | entidad | `packages/core/src/types.ts:26` |
-| Period | entidad | `packages/core/src/types.ts:132` |
-| Wrapped | entidad | `packages/core/src/bundle.ts:47` |
+| CommitEvent | entidad | `packages/core/src/types.ts:26` |
+| PullEvent | entidad | `packages/core/src/types.ts:40` |
+| ReviewEvent | entidad | `packages/core/src/types.ts:54` |
+| IssueEvent | entidad | `packages/core/src/types.ts:63` |
+| PipelineEvent | entidad | `packages/core/src/types.ts:70` |
+| Period | entidad | `packages/core/src/types.ts:119` |
+| Wrapped | entidad | `packages/core/src/bundle.ts:46` |
 | Statistics | entidad | `packages/core/src/stats.ts:38` |
-| Archetype | entidad | `packages/core/src/rules.ts:60` |
-| Badge | entidad | `packages/core/src/rules.ts:59` |
-| RulePack | entidad | `packages/core/src/rules.ts:62` |
-| ModuleData | entidad | `packages/module-api/src/types.ts:99` |
-| Source | entidad | `packages/core/src/config.ts:43` |
+| Archetype | entidad | `packages/core/src/rules.ts:88` |
+| Badge | entidad | `packages/core/src/rules.ts:87` |
+| RulePack | entidad | `packages/core/src/rules.ts:90` |
+| ModuleData | entidad | `packages/module-api/src/types.ts:105` |
+| Source | entidad | `packages/core/src/config.ts:53` |
 | PersonalKey | entidad | `packages/cli/src/auth.ts:12` |
-| Configuration | entidad | `packages/core/src/config.ts:144` |
+| Configuration | entidad | `packages/core/src/config.ts:194` |
 | SignInProvider | entidad | `packages/web/src/types.ts:4` |
 | Session | entidad | `packages/web/src/auth/session.ts:7` |
 | Reminder | entidad | `packages/core/src/reminders.ts:27` |
-| PersonFile | formato de archivo | `packages/web/src/types.ts:32` |
+| PersonFile | formato de archivo | `packages/web/src/types.ts:34` |
 | PublicConfig | formato de archivo | `packages/web/src/types.ts:16` |
-| SummaryRow | formato de archivo | `packages/cli/src/pipeline.ts:108` |
+| SummaryRow | formato de archivo | `packages/cli/src/pipeline.ts:130` |
 
 ## Casos de uso
 
 | Caso de uso | Entrada principal | Ficha |
 | --- | --- | --- |
-| UC-001 Iniciar sesión | `packages/web/src/App.tsx:32` | [signIn](./use-cases/signIn/README.md) |
+| UC-001 Iniciar sesión | `packages/web/src/App.tsx:38` | [signIn](./use-cases/signIn/README.md) |
 | UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
-| UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:16` | [viewJourney](./use-cases/viewJourney/README.md) |
+| UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:12` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Actualizar mis datos | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
 | UC-005 Revisar al equipo | `packages/web/src/views/admin/People.tsx:19` | [reviewTeam](./use-cases/reviewTeam/README.md) |
-| UC-006 Elegir los datos y diseñar insignias | `packages/web/src/views/admin/DataPage.tsx:32` | [chooseData](./use-cases/chooseData/README.md) |
-| UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInPage.tsx:19` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
+| UC-006 Elegir los datos | `packages/web/src/views/admin/DataPage.tsx:33` | [chooseData](./use-cases/chooseData/README.md) |
+| UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInPage.tsx:22` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
 | UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
-| UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:75` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:188` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
-| UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
-| UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:84` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
+| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:220` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
+| UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:97` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Instalar como app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
 | UC-015 Exportar los datos a una base de datos | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
+| UC-016 Diseñar insignias y arquetipos | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |
+| UC-017 Ampliar el sitio con un módulo | `packages/module-api/src/define.ts:11` | [extendWithModules](./use-cases/extendWithModules/README.md) |
+| UC-018 Pasar al año nuevo | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
 
 ## Reglas de negocio
 

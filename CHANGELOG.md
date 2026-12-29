@@ -1,0 +1,46 @@
+# Changelog
+
+Notable changes of git-wrapped, taken from the merged pull requests. No version has been tagged yet: everything below is on the `main` branch.
+
+## Unreleased
+
+### Added
+
+- Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
+- Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
+- Every git-based platform as a source, with sign-in where it is safe (#39).
+- A wide story player on large screens, details that fit each screen and sharing of every screen (#38).
+- The administration area as a dashboard with pages, dialogs and assistants (#37).
+- Installation as an app, with the static shell available offline (#34).
+- A new sign-in screen, light, dark and system themes, and a language menu (#24, #33).
+- A soundtrack for each screen of the story (#31).
+- Journey through the years, statistics explorer and year comparison (#22, #30).
+- A git-themed favicon and brand mark (#32, #36).
+- Role-based home, administration area and detail sheets in the story (#20, #21).
+- Sign-in service, sign-in providers, GitHub App credentials and self-hosted deployment with Docker Compose, Kubernetes and Helm (#7).
+- Engine, collectors for GitHub, GitLab and local git, story player, reusable GitHub Action, Dockerfile, custom rules and demo (#1, #2, #3, #4, #5, #6).
+- User and technical documentation in English and Spanish (#29).
+- Optional network policies, private keys volume for encrypted self-hosted instances, contributing guide and issue forms (this change).
+
+### Changed
+
+- **Breaking:** the impact option was replaced by extension modules (#40).
+- **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (this change).
+- The interface in Spanish addresses people as "tú" (#47).
+- The cover banner no longer shows the number of screens (#35).
+
+### Fixed
+
+- Change of year, module data for each period and access on an instance without providers (#48).
+- Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).
+- Near badges and the check of token ownership (#23).
+- Deployment files and documentation of encrypted self-hosted instances (this change).
+
+### Security
+
+- The master key is not written to the keys file and an encrypted site names nobody (#45).
+- Content Security Policy, cryptography checks, safe identifiers and paths, secret guards, hardened workflows and images, and a security baseline (#8, #19).
+
+### Dependencies
+
+- Updates of actions, images and packages (#10, #12, #13, #16, #25, #28, #41), and major upgrades of the toolchain kept out of Dependabot (#18).

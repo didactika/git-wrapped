@@ -1,13 +1,13 @@
 ---
 id: UC-006
 name: chooseData
-title: Choose the data and design badges
+title: Choose the data
 status: reviewed
 origin: code
 sourceOfTruth: code
 ---
 
-# UC-006 Choose the data and design badges — analysis realization
+# UC-006 Choose the data — analysis realization
 
 | Overview | Requirements | Analysis | Design | Implementation | Tests |
 | --- | --- | --- | --- | --- | --- |
@@ -20,9 +20,8 @@ Requirements: [README](../../../requirements/use-cases/chooseData/README.md)
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
 | DataScreen | boundary | Fields, validation messages and preview. |
-| ConfigurationController | control | Validates the fields, builds the patch and evaluates the badge on the people. |
+| ConfigurationController | control | Validates the fields and builds the patch. |
 | Configuration | entity | The options being edited. |
-| Badge | entity | The rule being designed. |
 
 ## Collaboration
 

@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrador" as actor <<actor>>
+class "LineaDeOrdenes" as LineaDeOrdenes <<boundary>>
+class "CargadorDeModulos" as CargadorDeModulos <<control>>
+class "ModuleData" as ModuleData <<entity>>
+class "RulePack" as RulePack <<entity>>
+
+actor --> LineaDeOrdenes : 1: build
+LineaDeOrdenes --> CargadorDeModulos : 2: cargar
+CargadorDeModulos --> ModuleData : 3: proporcionar
+CargadorDeModulos --> RulePack : 4: unir reglas
+@enduml

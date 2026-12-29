@@ -8,10 +8,8 @@ class "Administrador" as actor <<actor>>
 class "DataScreen" as DataScreen <<boundary>>
 class "ConfigurationController" as ConfigurationController <<control>>
 class "Configuration" as Configuration <<entity>>
-class "Badge" as Badge <<entity>>
 
 actor --> DataScreen : 1: rellena el formulario
 DataScreen --> ConfigurationController : 2: validar, vista previa
 ConfigurationController --> Configuration : 3: comprueba con el esquema
-ConfigurationController --> Badge : 4: evalúa la regla
 @enduml

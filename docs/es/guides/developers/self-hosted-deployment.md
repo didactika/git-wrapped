@@ -27,7 +27,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio reenvía además `/github/token` y `/key` al servicio de autenticación, de modo que el sitio y el servicio comparten dirección y `proxy` es la dirección del propio sitio.
 
 1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS` (cada entrada como `host=client_id`). El inicio de sesión con otras [plataformas](page:reference/platforms) usa `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (con el archivo secreto `bitbucket_client_secret`), `AZURE_CLIENT_ID` y `AZURE_TENANTS`. Para otras fuentes, entregue las variables de sus tokens al servicio de sincronización.
-2. Cree los archivos indicados en `secrets/README.md` (secreto de cliente, cuentas, clave privada de la App, token de GitLab). Deje vacío el que no se aplique; `worker_accounts.json` contiene `{}` en una instancia pública.
+2. Cree todos los archivos indicados en `secrets/README.md` (secretos de cliente, cuentas, clave maestra, clave privada de la App, token de GitLab). Deje vacío el que no se aplique; `worker_accounts.json` contiene `{}` en una instancia pública. Ese mismo archivo explica los permisos que necesita cada uno en Linux.
 3. Coloque su `wrapped.yml` en la carpeta indicada por `CONFIG_DIR`.
 4. Inicie el conjunto:
 
@@ -35,7 +35,7 @@ La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio ree
    docker compose up -d --build
    ```
 
-La sincronización compila el sitio al arrancar y después cada `SYNC_INTERVAL_SECONDS` (una semana por defecto). Cada compilación se escribe en su propia carpeta y se publica con un cambio atómico, de modo que los visitantes nunca ven un sitio a medias; si una compilación falla, se mantiene el sitio anterior. El sitio escucha en el puerto 8080 sin TLS: coloque delante un proxy inverso (Caddy, Traefik, nginx) con certificado. Añada `set_real_ip_from` para su dirección si queda fuera de los rangos privados que ya figuran en `nginx.conf`.
+La sincronización compila el sitio al arrancar y después cada `SYNC_INTERVAL_SECONDS` (una semana por defecto). Cada compilación se escribe en su propia carpeta y se publica con un cambio atómico, de modo que los visitantes nunca ven un sitio a medias; si una compilación falla, se mantiene el sitio anterior. El sitio escucha en el puerto 8080 sin TLS: coloque delante un proxy inverso (Caddy, Traefik, nginx) con certificado. Añada `set_real_ip_from` para su dirección si queda fuera de los rangos privados que ya figuran en `nginx.conf`. Cada servicio tiene un límite de memoria y de procesador (véase [Dimensionamiento](#dimensionamiento)).
 
 ## Kubernetes
 
@@ -43,13 +43,13 @@ La carpeta `deploy/kubernetes` contiene manifiestos simples (espacio de nombres,
 
 ```sh
 kubectl apply -f 00-namespace.yaml -f 10-config.yaml -f 30-storage.yaml
-kubectl -n git-wrapped create secret generic wrapped-auth --from-literal=github-client-secret='...' --from-file=accounts=worker-accounts.json
+kubectl -n git-wrapped create secret generic wrapped-auth --from-literal=github-client-secret='...' --from-literal=accounts='{}'
 kubectl -n git-wrapped create secret generic wrapped-sync --from-file=github-app-private-key=app.pem --from-literal=gitlab-token='...'
 kubectl apply -f 40-auth.yaml -f 50-web.yaml -f 60-sync.yaml -f 70-ingress.yaml
 kubectl -n git-wrapped create job --from=cronjob/wrapped-sync wrapped-sync-first
 ```
 
-El sitio está vacío hasta que termina la primera sincronización. El espacio de nombres `git-wrapped` exige el nivel Pod Security `restricted` y todos los contenedores lo cumplen. El volumen del sitio es `ReadWriteOnce`: el CronJob se programa en el mismo nodo que el sitio mediante afinidad de pods. Con una clase de almacenamiento `ReadWriteMany`, elimine esa afinidad.
+Indique en `GITHUB_APP_ID`, en `60-sync.yaml`, el identificador de su App; en el archivo está vacío. El sitio está vacío hasta que termina la primera sincronización. El espacio de nombres `git-wrapped` exige el nivel Pod Security `restricted` y todos los contenedores lo cumplen. Los volúmenes son `ReadWriteOnce`: el CronJob se programa en el mismo nodo que el sitio mediante afinidad de pods. Con una clase de almacenamiento `ReadWriteMany`, elimine esa afinidad.
 
 ## Helm
 
@@ -81,6 +81,9 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | La sincronización y su programación cron (UTC). |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | La GitHub App que lee la organización. |
 | `sync.existingSecret` | Secret con las claves `github-app-private-key`, `gitlab-token` y, en instancias cifradas, `master-key`. |
+| `sync.keys.enabled`, `sync.keys.size`, `sync.keys.existingClaim` | Volumen privado para las claves personales de una instancia cifrada (véase [Instancias cifradas](#instancias-cifradas)). |
+| `sync.analyticsExport` | Exportación a una base de datos tras cada compilación (véase [Exportación a base de datos](page:reference/analytics)). |
+| `networkPolicy.enabled`, `networkPolicy.ingressFrom`, `networkPolicy.authEgressPorts` | Políticas de red (véase [Políticas de red](#políticas-de-red)). |
 | `persistence.*` | Tamaño, clase de almacenamiento, modo de acceso o un claim existente para el volumen del sitio. |
 | `ingress.*` | Clase, anotaciones, host y TLS. `/github/token` y `/key` van al servicio y el resto al sitio. |
 
@@ -98,19 +101,26 @@ data/talks.json
 ```
 
 - **Docker Compose:** coloque esos archivos en la carpeta indicada en `CONFIG_DIR`.
-- **Kubernetes:** añada cada archivo al ConfigMap `wrapped-config` con una clave sin `/` e indique su ruta en los `items` del volumen `config` de `60-sync.yaml`. La orden siguiente muestra el contenido que debe añadirse:
+- **Kubernetes:** guarde esos archivos en un segundo ConfigMap, `wrapped-files`. Las claves no admiten `/`, por lo que cada archivo recibe una clave corta:
 
   ```sh
-  kubectl -n git-wrapped create configmap wrapped-files --from-file=talks.ts=modules/talks/index.ts --dry-run=client -o yaml
+  kubectl -n git-wrapped create configmap wrapped-files \
+    --from-file=talks.ts=modules/talks/index.ts --from-file=talks.json=data/talks.json \
+    --dry-run=client -o yaml | kubectl apply -f -
   ```
+
+  En `60-sync.yaml`, sustituya el volumen `config` por uno que reúna los dos ConfigMap y dé a cada clave su ruta, y aplique de nuevo el archivo:
 
   ```yaml
   - name: config
-    configMap:
-      name: wrapped-config
-      items:
-        - { key: wrapped.yml, path: wrapped.yml }
-        - { key: talks.ts, path: modules/talks/index.ts }
+    projected:
+      sources:
+        - configMap: { name: wrapped-config, items: [{ key: wrapped.yml, path: wrapped.yml }] }
+        - configMap:
+            name: wrapped-files
+            items:
+              - { key: talks.ts, path: modules/talks/index.ts }
+              - { key: talks.json, path: data/talks.json }
   ```
 
 - **Helm:** indique cada archivo en el valor `files`, con su ruta relativa a `wrapped.yml`:
@@ -121,6 +131,145 @@ data/talks.json
 
 Un ConfigMap admite 1 MiB como máximo.
 
-## El servicio de inicio de sesión y las instancias cifradas
+## Instancias cifradas
 
-El servicio de inicio de sesión, sus variables y sus medidas de seguridad están en [Servicio de inicio de sesión](page:reference/sign-in-service). Para una instancia con `encrypt: true`, siga [Instancia cifrada](page:guides/developers/encrypted-instance).
+Con `encrypt: true`, la sincronización necesita una **clave maestra que no cambie nunca**. Sin ella no publica un sitio cifrado, porque todos los enlaces personales cambiarían en cada compilación. Cree la clave una sola vez y guarde una copia en un gestor de secretos:
+
+```sh
+node -p "require('crypto').randomBytes(32).toString('base64url')"
+```
+
+Cada compilación escribe `keys.json` (enlaces personales) y `worker-accounts.json` (cuentas del servicio de inicio de sesión) en un volumen privado que no montan ni el sitio ni el servicio de inicio de sesión. Después de la primera compilación, y cuando cambien las personas o las personas administradoras, copie `worker-accounts.json` al servicio de inicio de sesión. El formato de ambos archivos y las dos formas de entregar las claves se describen en [Instancia cifrada](page:guides/developers/encrypted-instance).
+
+### Con Docker Compose
+
+1. Escriba la clave en `secrets/master_key`, deje `{}` en `secrets/worker_accounts.json` e inicie los servicios.
+2. Cuando el registro de `sync` indique que el sitio está publicado, entregue las cuentas al servicio de inicio de sesión, desde la carpeta `deploy/compose`:
+
+   ```sh
+   docker compose run --rm --no-deps -T --entrypoint cat sync /keys/worker-accounts.json > secrets/worker_accounts.json
+   docker compose up -d --force-recreate auth
+   ```
+
+3. Para enviar los enlaces personales, copie `keys.json`, envíe a cada persona la dirección del sitio seguida de `/` y de su `link`, y borre la copia:
+
+   ```sh
+   umask 077
+   docker compose run --rm --no-deps -T --entrypoint cat sync /keys/keys.json > keys.json
+   ```
+
+### Con Kubernetes
+
+1. Añada la clave al Secret de la sincronización con `--from-file=master-key=master-key` al crear `wrapped-sync`, y borre el archivo local.
+2. Aplique los manifiestos y ejecute la primera sincronización como se describe en [Kubernetes](#kubernetes).
+3. Copie las cuentas con el pod temporal de `keys-reader.yaml` (indique antes su imagen) y borre el pod:
+
+   ```sh
+   kubectl apply -f keys-reader.yaml
+   kubectl -n git-wrapped wait --for=condition=Ready pod/wrapped-keys-reader
+   kubectl -n git-wrapped exec wrapped-keys-reader -- cat /keys/worker-accounts.json > worker-accounts.json
+   kubectl -n git-wrapped delete pod wrapped-keys-reader
+   ```
+
+4. Sustituya el Secret del servicio de inicio de sesión y reinícielo:
+
+   ```sh
+   kubectl -n git-wrapped create secret generic wrapped-auth --from-literal=github-client-secret='...' \
+     --from-file=accounts=worker-accounts.json --dry-run=client -o yaml | kubectl apply -f -
+   kubectl -n git-wrapped rollout restart deployment/wrapped-auth
+   ```
+
+Para enviar los enlaces personales, lea `/keys/keys.json` del mismo modo. Borre después las copias locales.
+
+### Con Helm
+
+1. Cree el Secret de `sync.existingSecret` con la clave `master-key`, y el de `auth.existingSecret` con `accounts` igual a `{}`.
+2. Instale con `--set sync.keys.enabled=true`.
+3. Siga los pasos 3 y 4 de [Con Kubernetes](#con-kubernetes) con su espacio de nombres. En `keys-reader.yaml`, ponga en `claimName` el valor `<publicación>-git-wrapped-keys` (solo el nombre de la publicación cuando ya contiene `git-wrapped`). El Deployment del servicio de inicio de sesión se llama `<publicación>-git-wrapped-auth`.
+
+## Variables de la sincronización
+
+| Variable | Por defecto | Significado |
+|---|---|---|
+| `CONFIG` | `/config/wrapped.yml` | Archivo de configuración. Las rutas relativas parten de su carpeta. |
+| `SITE_DIR` | `/site` | Volumen del sitio: `releases/` guarda las compilaciones y `current` apunta a la publicada. |
+| `CACHE` | `/tmp/wrapped-dataset.json` | Datos recogidos por la última compilación. Debe quedar fuera de la carpeta del sitio. |
+| `KEYS_OUT` | ninguno | Archivo para las claves personales de una instancia cifrada; `worker-accounts.json` se escribe junto a él. Debe quedar fuera de `SITE_DIR`. Compose, los manifiestos de Kubernetes y el chart (con `sync.keys.enabled`) usan `/keys/keys.json`. |
+| `WRAPPED_MASTER_KEY_FILE` | ninguno | Archivo con la clave maestra de una instancia cifrada. También se admite `WRAPPED_MASTER_KEY`. |
+| `SYNC_ONCE` | `0` | Con `1`, compila una vez y termina (CronJob). |
+| `SYNC_INTERVAL_SECONDS` | `604800` | Tiempo entre compilaciones cuando el proceso sigue en marcha (Compose). |
+| `SYNC_RETRY_SECONDS` | `600` | Espera tras una compilación fallida cuando el proceso sigue en marcha. |
+| `KEEP_RELEASES` | `2` | Número de compilaciones que se conservan en `releases/`. |
+| `SYNC_TASK` | ninguno | Con `export`, solo copia los datos a la base de datos. |
+| `ANALYTICS_EXPORT` | ninguno | Motor de base de datos al que copiar los datos tras publicar (véase [Exportación a base de datos](page:reference/analytics)). |
+
+Las variables de las fuentes (`GITHUB_APP_ID`, tokens) figuran en [Línea de órdenes](page:reference/command-line). La sincronización lee además de un archivo cualquier variable de token, contraseña, clave de API, clave SSH o hosts conocidos cuando se indica con el sufijo `_FILE`. En Compose, defina `SYNC_INTERVAL_SECONDS`, `SYNC_RETRY_SECONDS` y `KEEP_RELEASES` en `.env`.
+
+## Actualización
+
+1. Lea el [registro de cambios](https://github.com/didactika/git-wrapped/blob/main/CHANGELOG.md) y guarde una [copia de seguridad](#copia-de-seguridad-y-restauración).
+2. Actualice su clon del repositorio.
+3. Aplique la nueva versión:
+   - **Docker Compose:** `docker compose up -d --build` en `deploy/compose`. Después, `docker compose restart sync` para publicar de inmediato con la nueva versión.
+   - **Kubernetes:** construya y publique las imágenes con una etiqueta nueva, indíquela en los manifiestos y aplíquelos, empezando por `30-storage.yaml`.
+   - **Helm:** construya y publique las imágenes con una etiqueta nueva y ejecute `helm upgrade` con sus valores y las etiquetas nuevas.
+
+Una instalación anterior al volumen privado de claves necesita además, en Compose, el archivo `secrets/master_key` (vacío en una instancia pública); en Kubernetes, el claim `wrapped-keys` de `30-storage.yaml`; en Helm, `sync.keys.enabled=true` en lugar de `sync.keysOut`, en las instancias cifradas.
+
+## Vuelta atrás
+
+- **Una compilación con datos erróneos.** Las compilaciones anteriores siguen en `releases/`. Con Docker Compose, detenga la sincronización y haga que `current` apunte a una anterior:
+
+  ```sh
+  docker compose stop sync
+  docker compose run --rm --no-deps -T --entrypoint ls sync /site/releases
+  docker compose run --rm --no-deps -T --entrypoint sh sync -c 'ln -sfn releases/<nombre> /site/current.tmp && mv -T /site/current.tmp /site/current'
+  ```
+
+  El siguiente arranque de `sync` compila y publica de nuevo, así que corrija antes la causa. En Kubernetes y Helm, suspenda el CronJob, corrija la causa y ejecute un trabajo nuevo.
+- **Una versión nueva que no funciona.** Devuelva su clon a la versión anterior y construya de nuevo (Compose), indique las etiquetas de imagen anteriores y aplique (Kubernetes) o ejecute `helm rollback` (Helm).
+
+La clave maestra no cambia al volver atrás, por lo que los enlaces personales siguen funcionando.
+
+## Copia de seguridad y restauración
+
+| Qué | Dónde | Necesario para restaurar |
+|---|---|---|
+| Configuración y secretos, incluida la clave maestra | Su carpeta `config`, `secrets/` o los Secrets del clúster | Sí. Sin la clave maestra cambian todos los enlaces personales. |
+| Sitio | Volumen `site` (`wrapped-site` en Kubernetes) | No: la siguiente compilación lo crea de nuevo a partir de las fuentes. Guárdelo para conservar cifras de repositorios que puedan eliminarse. |
+| Claves | Volumen `keys` (`wrapped-keys` en Kubernetes) | No: una compilación con la misma clave maestra y configuración escribe las mismas claves. |
+| Exportación a base de datos | Volumen `neo4j-data` (perfil `analytics`) | No: `git-wrapped export` lo llena de nuevo. |
+
+Con Docker Compose los volúmenes se llaman `git-wrapped_<volumen>`. Para guardar uno y restaurarlo, con los servicios detenidos (`docker compose stop`):
+
+```sh
+docker run --rm -v git-wrapped_site:/volume:ro -v "$PWD:/backup" alpine tar -C /volume -czf /backup/site.tgz .
+docker run --rm -v git-wrapped_site:/volume -v "$PWD:/backup" alpine tar -C /volume -xzf /backup/site.tgz
+```
+
+Una copia del volumen `keys` contiene todas las claves personales: cífrela y limite quién puede leerla. En Kubernetes use las instantáneas de volumen de su clase de almacenamiento.
+
+## Dimensionamiento
+
+| Servicio | Límite de memoria | Límite de procesador (Compose) |
+|---|---|---|
+| Sitio | 128 MiB | 0,5 |
+| Servicio de autenticación | 128 MiB | 0,5 |
+| Sincronización y exportación | 1 GiB | 1 |
+| Neo4j (perfil `analytics`) | 2 GiB | 1 |
+
+- **Volumen del sitio:** 1 GiB por defecto. Guarda `KEEP_RELEASES` compilaciones; el sitio de demostración, con 12 personas, ocupa unos 3 MB por compilación. Compruebe el tamaño real con `du -sh /site/releases/*`.
+- **Volumen de claves:** 100 MiB en Kubernetes; los dos archivos son pequeños.
+- **Las fuentes que se clonan** (`git-remote`, Gogs) se escriben en `/tmp`. En Compose, `/tmp` es memoria y cuenta para el límite de la sincronización: aumente `mem_limit` con repositorios grandes.
+- Cambie los límites en `docker-compose.yml`, en los manifiestos o en `web.resources`, `auth.resources` y `sync.resources` del chart.
+
+## Políticas de red
+
+Las políticas son opcionales y están desactivadas por defecto: requieren un complemento de red que las aplique, y los destinos permitidos dependen de sus proveedores. El sitio admite conexiones y no abre ninguna; el servicio de autenticación admite conexiones y solo sale hacia la resolución de nombres y el puerto 443; la sincronización no admite ninguna y puede salir a cualquier destino.
+
+- **Kubernetes:** `kubectl apply -f 80-networkpolicy.yaml`, después de añadir los puertos de sus proveedores si no son el 443.
+- **Helm:** `--set networkPolicy.enabled=true`. `networkPolicy.authEgressPorts` fija los puertos de los proveedores y `networkPolicy.ingressFrom` limita quién puede conectarse.
+
+## El servicio de inicio de sesión
+
+El servicio de inicio de sesión, sus variables y sus medidas de seguridad están en [Servicio de inicio de sesión](page:reference/sign-in-service).

@@ -1,4 +1,6 @@
 {{- if .Values.sync.enabled }}
+{{- if .Values.sync.keysOut }}{{ fail "sync.keysOut ya no existe: use sync.keys.enabled" }}{{- end }}
+{{- if .Values.sync.keys.enabled }}{{- $_ := required "sync.existingSecret (con la clave «master-key») es obligatorio con sync.keys.enabled" .Values.sync.existingSecret }}{{- end }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -62,13 +64,16 @@ spec:
                 - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
                 - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
                 {{- end }}
-                {{- if .Values.sync.keysOut }}
-                - { name: KEYS_OUT, value: {{ .Values.sync.keysOut | quote }} }
+                {{- if .Values.sync.keys.enabled }}
+                - { name: KEYS_OUT, value: /keys/keys.json }
                 {{- end }}
               resources: {{- toYaml .Values.sync.resources | nindent 16 }}
               securityContext: {{- include "gw.containerSecurity" . | nindent 16 }}
               volumeMounts:
                 - { name: site, mountPath: /site }
+                {{- if .Values.sync.keys.enabled }}
+                - { name: keys, mountPath: /keys }
+                {{- end }}
                 - { name: config, mountPath: /config, readOnly: true }
                 {{- if .Values.sync.existingSecret }}
                 - { name: secrets, mountPath: /secrets, readOnly: true }
@@ -77,6 +82,10 @@ spec:
           volumes:
             - name: site
               persistentVolumeClaim: { claimName: {{ include "gw.claim" . }} }
+            {{- if .Values.sync.keys.enabled }}
+            - name: keys
+              persistentVolumeClaim: { claimName: {{ .Values.sync.keys.existingClaim | default (printf "%s-keys" (include "gw.fullname" .)) }} }
+            {{- end }}
             - name: config
               configMap:
                 name: {{ include "gw.fullname" . }}

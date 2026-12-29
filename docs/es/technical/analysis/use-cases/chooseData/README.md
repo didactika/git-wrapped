@@ -1,13 +1,13 @@
 ---
 id: UC-006
 name: chooseData
-title: Elegir los datos y diseñar insignias
+title: Elegir los datos
 status: reviewed
 origin: code
 sourceOfTruth: code
 ---
 
-# UC-006 Elegir los datos y diseñar insignias — realización de análisis
+# UC-006 Elegir los datos — realización de análisis
 
 | Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
 | --- | --- | --- | --- | --- | --- |
@@ -20,9 +20,8 @@ Requisitos: [README](../../../requirements/use-cases/chooseData/README.md)
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
 | DataScreen | boundary | Campos, mensajes de validación y vista previa. |
-| ConfigurationController | control | Valida los campos, construye el cambio y evalúa la insignia con las personas. |
+| ConfigurationController | control | Valida los campos, y construye el cambio. |
 | Configuration | entity | Las opciones que se editan. |
-| Badge | entity | La regla que se diseña. |
 
 ## Colaboración
 

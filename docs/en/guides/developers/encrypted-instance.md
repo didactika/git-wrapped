@@ -40,9 +40,17 @@ There are two ways, and they can be used together.
 
 Build again and update the secret whenever the master key changes or people are added.
 
+## In GitHub Actions
+
+`keys.json` and `worker-accounts.json` hold the key of every person: whoever obtains them can open every file. A file uploaded as a workflow artifact can be downloaded by **everyone with read access to the repository**; in a public repository, that is any person signed in to GitHub. It stays available until its retention period ends.
+
+The safer way is not to upload these files and to deliver the keys through the [sign-in service](page:reference/sign-in-service): in the same job, after the build, load `worker-accounts.json` into the secret `ACCOUNTS` of the service and let the runner discard both files. With the Cloudflare Worker, for example, `wrangler secret put ACCOUNTS` reads the file from standard input.
+
+If you have to download the personal links, use a private repository with read access limited to the people who may see every Wrapped, set `retention-days: 1` on the upload step, encrypt the file before uploading it and delete the artifact once you have it.
+
 ## With the self-hosted synchronisation
 
-Set `KEYS_OUT` for the synchronisation (a folder on a volume that is not the site volume). Each build writes `keys.json` and `worker-accounts.json` there. Copy `worker-accounts.json` into the secret that the sign-in service reads (`accounts` in Kubernetes) and restart the service. Use a fixed `WRAPPED_MASTER_KEY` (secret `master-key`) so that the keys do not change on each build. See [Self-hosted deployment](page:guides/developers/self-hosted-deployment).
+The synchronisation does not publish an encrypted site without a fixed master key, and writes both files to a private volume. The steps for Docker Compose, Kubernetes and Helm are in [Self-hosted deployment](page:guides/developers/self-hosted-deployment#encrypted-instances).
 
 ## Administrators
 
