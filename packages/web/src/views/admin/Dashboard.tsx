@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { PLATFORMS, type WrappedBundle } from '@git-wrapped/core';
+import { STATUSES, STATUS_LOOK } from '../../admin/status';
 import { change, healthNotes, heat, isDemo, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
@@ -12,6 +13,7 @@ import { compactFmt, dateText, firstName, monthText, monthsShort, numberFmt, rel
 import { useSchedule } from './hooks';
 import { AreaChart, HBars, Heatmap, PageHead, SplitBar, Sparkline, cx } from './parts';
 import { useAdmin } from './state';
+import { StatusBadge } from './status';
 import { cadenceOf } from '../../admin/runs';
 
 const RANK = 'gw:admin-rank';
@@ -136,7 +138,7 @@ export function Dashboard() {
               <HBars label={t('adm.dash.repos')} rows={view.repos.map((r) => ({ key: r.name, name: r.name, value: r.commits, text: nf.format(r.commits), hint: t('adm.dash.repoPeople', { n: r.people }) }))} />
             </Card>
             <Card title={t('adm.dash.team')} class="span-6" actions={<Switch label={t('adm.dash.rank')} checked={rank} onChange={(v) => { setRank(v); try { localStorage.setItem(RANK, v ? '1' : '0'); } catch { /* not remembered */ } }} />}>
-              <SplitBar label={t('adm.dash.teamAria')} parts={[{ key: 'a', value: view.status.activa, name: t('dash.status.activa'), tone: 'primary' }, { key: 'p', value: view.status.pasada, name: t('dash.status.pasada'), tone: 'secondary' }, { key: 'o', value: view.status.puntual, name: t('dash.status.puntual'), tone: 'info' }]} />
+              <SplitBar label={t('adm.dash.teamAria')} parts={STATUSES.map((s) => ({ key: s, value: view.status[s], name: <StatusBadge status={s} />, tone: STATUS_LOOK[s].tone }))} />
               {rank ? (
                 <>
                   <h3 class="sub">{t('adm.dash.ranking')}</h3>

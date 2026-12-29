@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { addTokens, tokenBreak } from '../../admin/tokens';
 import { Button } from '../../ui/kit';
 import { Icon, type IconName } from '../../ui/icons';
 import { useMounted } from '../../ui/hooks';
@@ -40,26 +41,43 @@ export function RadioCards<T extends string>({ label, value, options, onChange, 
   );
 }
 
-/** A list of short texts that are typed and removed one by one. Commas and pasted lists add several at once. */
-export function TokenInput({ label, values, onChange, placeholder, hint, removeLabel, validate, error }: { error?: string | null; label: string; values: string[]; onChange: (v: string[]) => void; placeholder?: string; hint?: string; removeLabel: (v: string) => string; validate?: (v: string) => boolean }) {
-  const id = useId(); const [text, setText] = useState('');
-  const add = (raw: string) => { const next = raw.split(/[,\n]/).map((x) => x.trim()).filter((x) => x && !values.includes(x) && (!validate || validate(x))); if (next.length) onChange([...values, ...next]); setText(''); };
+/**
+ * A list of short texts that are typed and removed one by one: Enter adds, Backspace in the empty field removes the last one, and a
+ * pasted list adds them all. Leaving the field adds what is still written. What is not valid stays in the field with the reason.
+ */
+export function TokenInput({ label, values, onChange, placeholder, hint, removeLabel, validate, error, spaces = true, onText }: { error?: string | null; label: string; values: string[]; onChange: (v: string[]) => void; placeholder?: string; hint?: string; removeLabel: (v: string) => string; validate?: (v: string) => string | null; /** Off for values that may hold spaces. */ spaces?: boolean; /** What is written and not yet added. */ onText?: (text: string) => void }) {
+  const id = useId(); const [text, setText] = useState(''); const [bad, setBad] = useState<string | null>(null);
+  const write = (v: string, why: string | null = null) => { setText(v); setBad(why); onText?.(v); };
+  const add = (raw: string) => {
+    const next = addTokens(raw, values, spaces, validate);
+    if (next.values.length > values.length) onChange(next.values);
+    write(next.rejected.join(', '), next.reason);
+  };
+  const paste = (e: ClipboardEvent) => {
+    const clip = e.clipboardData?.getData('text') ?? '';
+    if (!tokenBreak(spaces).test(clip.trim())) return;
+    e.preventDefault();
+    const box = e.target as HTMLInputElement;
+    add(`${text.slice(0, box.selectionStart ?? text.length)}${clip}${text.slice(box.selectionEnd ?? text.length)}`);
+  };
+  const problem = bad ?? error;
   return (
     <div class="field">
       <label class="form-label" for={id}>{label}</label>
-      <div class="token-box" onClick={(e) => { if (e.target === e.currentTarget) document.getElementById(id)?.focus(); }}>
-        {values.map((v) => <span key={v} class="token"><code>{v}</code><button type="button" class="token-x" aria-label={removeLabel(v)} onClick={() => onChange(values.filter((x) => x !== v))}><Icon name="close" size={12} /></button></span>)}
-        <input id={id} class="token-input" value={text} placeholder={values.length ? '' : placeholder} autocomplete="off" spellcheck={false} aria-describedby={error || hint ? `${id}-h` : undefined} aria-invalid={error ? true : undefined}
-          onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v.includes(',')) add(v); else setText(v); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(text); } else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1)); }}
+      <div class="form-control" data-region="tokens" onClick={(e) => { if (e.target === e.currentTarget) document.getElementById(id)?.focus(); }}>
+        {values.map((v) => <span key={v} class="badge badge-secondary"><code title={v}>{v}</code><button type="button" class="btn btn-link btn-icon btn-sm" aria-label={removeLabel(v)} onClick={() => { onChange(values.filter((x) => x !== v)); document.getElementById(id)?.focus(); }}><Icon name="close" size={12} /></button></span>)}
+        <input id={id} value={text} placeholder={values.length ? '' : placeholder} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="enter" aria-describedby={problem || hint ? `${id}-h` : undefined} aria-invalid={problem ? true : undefined}
+          onInput={(e) => { const v = (e.target as HTMLInputElement).value; if (v.endsWith(',')) add(v); else write(v); }}
+          onPaste={paste}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.isComposing) add(text); } else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1)); }}
           onBlur={() => text.trim() && add(text)} />
       </div>
-      {error ? <span id={`${id}-h`} class="form-error" role="alert"><Icon name="alert" size={14} />{error}</span> : hint && <span id={`${id}-h`} class="form-hint">{hint}</span>}
+      {problem ? <span id={`${id}-h`} class="form-error" role="alert"><Icon name="alert" size={14} />{problem}</span> : hint && <span id={`${id}-h`} class="form-hint">{hint}</span>}
     </div>
   );
 }
 
-export interface FilterOption { value: string; label: string; count?: number }
+export interface FilterOption { value: string; label: string; count?: number; icon?: IconName }
 /** A filter shaped like a select: a button that opens a short list. With `multi` several values can be on; once one is chosen the button says so and clears it with its cross. */
 export function FilterMenu({ label, options, value, onChange, multi, allLabel, clearLabel }: { label: string; options: FilterOption[]; value: ReadonlySet<string> | string; onChange: (v: any) => void; multi?: boolean; allLabel: string; clearLabel: string }) {
   const [open, setOpen] = useState(false); const box = useRef<HTMLDivElement>(null); const id = useId();
@@ -80,7 +98,7 @@ export function FilterMenu({ label, options, value, onChange, multi, allLabel, c
           {!multi && <label class="dropdown-item"><span>{allLabel}</span><input type="radio" name={id} checked={sel.size === 0} onChange={() => { onChange('any'); setOpen(false); }} /></label>}
           {options.map((o) => (
             <label key={o.value} class="dropdown-item">
-              <span>{o.label}{o.count !== undefined && <small class="muted"> {o.count}</small>}</span>
+              <span class="filter-option">{o.icon && <Icon name={o.icon} size={14} />}<span>{o.label}{o.count !== undefined && <small class="muted"> {o.count}</small>}</span></span>
               <input type={multi ? 'checkbox' : 'radio'} name={id} checked={sel.has(o.value)} onChange={() => pick(o.value)} />
             </label>
           ))}
@@ -165,13 +183,13 @@ export function HBars({ rows, label }: { rows: { key: string; name: string; valu
   );
 }
 
-/** One bar split in parts (active, past, occasional). */
-export function SplitBar({ parts, label }: { parts: { key: string; value: number; name: string; tone: 'primary' | 'secondary' | 'info' }[]; label: string }) {
+/** One bar split in parts, with a legend that says what each one is. */
+export function SplitBar({ parts, label }: { parts: { key: string; value: number; name: ComponentChildren; tone: 'success' | 'secondary' | 'info' }[]; label: string }) {
   const total = Math.max(1, parts.reduce((a, p) => a + p.value, 0));
   return (
     <div class="split">
       <div class="split-bar" role="img" aria-label={label}>{parts.filter((p) => p.value).map((p) => <span key={p.key} class={`split-${p.tone}`} style={{ flexGrow: p.value / total }} />)}</div>
-      <ul class="split-legend">{parts.map((p) => <li key={p.key}><i class={`split-dot split-${p.tone}`} aria-hidden="true" /><span>{p.name}</span><b>{p.value}</b></li>)}</ul>
+      <ul class="split-legend">{parts.map((p) => <li key={p.key}>{p.name}<b>{p.value}</b></li>)}</ul>
     </div>
   );
 }

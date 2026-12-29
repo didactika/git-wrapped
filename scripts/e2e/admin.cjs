@@ -101,13 +101,13 @@ async function audit(page, where, w) {
       for (const el of scope.querySelectorAll('button, a.btn, a.snav-link, select, input:not([type=hidden]), .chip, .nav-link, [role=tab], [role=menuitem], .more-link, .bnav-link, summary')) {
         if (!vis(el)) continue; if (el.closest('thead') && el.closest('thead').getBoundingClientRect().width < 3) continue; if (el.closest('.sr') || el.classList.contains('sr') || getComputedStyle(el).position === 'absolute' && el.getBoundingClientRect().width < 3) continue;
         const r = el.getBoundingClientRect(); const box = el.matches('input[type=checkbox],input[type=radio]') ? (el.closest('label,td,th') || el).getBoundingClientRect() : r;
-        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('.token-x, .token-input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
+        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('[data-region=tokens] .badge .btn, [data-region=tokens] input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
       }
     }
     // buttons, chips and switches of one group never touch: at least 6 px between neighbours, sideways and when they wrap
     const tight = new Set();
     for (const parent of [...scope.querySelectorAll('*'), ...document.querySelectorAll('.topbar, .topbar *')]) {
-      if (parent.matches('.btn-group, .nav-tabs, .bnav, .dtable-sort, thead, .th-sort, .snav, .snav-group, .more-list, .crumbs, .stepper, .token-box, .pager, .menu-list, .menu-pop, .dropdown-menu')) continue;
+      if (parent.matches('.btn-group, .nav-tabs, .bnav, .dtable-sort, thead, .th-sort, .snav, .snav-group, .more-list, .crumbs, .stepper, [data-region=tokens], .pager, .menu-list, .menu-pop, .dropdown-menu')) continue;
       const kids = [...parent.children].filter((k) => k.matches('button, a.btn, .chip, .switch, .menu > button') && vis(k));
       for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
         const a = kids[i].getBoundingClientRect(), b = kids[j].getBoundingClientRect();

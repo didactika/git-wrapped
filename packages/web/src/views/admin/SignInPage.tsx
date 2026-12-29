@@ -6,7 +6,9 @@ import { redirectUriOf } from '../../auth/oauth';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
-import { SIGNIN_PLATFORM_LIST, knownHosts, localized } from '../../admin/platforms';
+import { SIGNIN_PLATFORM_LIST, adminProfile, knownHosts, localized } from '../../admin/platforms';
+import { visibleProviders } from '../../auth/providers';
+import { ProfileLink } from './accounts';
 import { HOSTED } from '../../auth/providers';
 import { providerLabel } from '../Login';
 import { HostField } from './AccountForm';
@@ -155,6 +157,12 @@ export function SignInPage({ sub }: { sub: string | null }) {
   );
 }
 
+/** The name of an administrator, linked to the profile when the entry says which account it is. */
+function AdminName({ entry }: { entry: string }) {
+  const { cfg } = useApp(); const profile = adminProfile(entry, visibleProviders(cfg.auth));
+  return profile ? <ProfileLink url={profile.url} name={entry} platform={profile.platform} class="account-name"><b>{entry}</b></ProfileLink> : <b>{entry}</b>;
+}
+
 function AdminsCard() {
   const { t, cfg, session } = useApp(); const a = useAdmin();
   // An encrypted site publishes no names: without the configuration file the list is unknown, not empty.
@@ -167,7 +175,7 @@ function AdminsCard() {
     <Card title={t('adm.admins.title')}>
       <p class="muted">{t('adm.admins.lede')}</p>
       <ul class="listing">
-        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><b>{x}</b>{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
+        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><AdminName entry={x} />{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
         {!admins.length && <li class="muted">{t(unpublished ? 'adm.admins.unpublished' : 'adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>

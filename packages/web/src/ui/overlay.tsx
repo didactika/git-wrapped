@@ -64,15 +64,16 @@ export function Modal({ title, onClose, closeLabel, children, footer, size = 'md
 }
 
 /** A panel that slides in from the side (from the bottom on narrow screens). */
-export function Drawer({ title, onClose, closeLabel, children, footer, eyebrow, lede, wide }: Omit<OverlayProps, 'size' | 'icon'> & { wide?: boolean }) {
+export function Drawer({ title, onClose, closeLabel, children, footer, eyebrow, lede, wide, media, meta, focusClose, class: cls }: Omit<OverlayProps, 'size' | 'icon'> & { wide?: boolean; /** A picture beside the title, and what goes under it. */ media?: ComponentChildren; meta?: ComponentChildren; /** The focus starts on the cross instead of the first control of the body. */ focusClose?: boolean; class?: string }) {
   const box = useRef<HTMLDivElement>(null); const id = useId();
   const key = useDialogFocus(box, onClose);
   return (
     <div class="overlay is-drawer" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div class={cx('drawer', wide && 'is-wide')} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
+      <div class={cx('drawer', wide && 'is-wide', cls)} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
         <header class="overlay-head">
-          <div class="overlay-titles">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h2 id={`${id}-t`}>{title}</h2>{lede && <p class="muted">{lede}</p>}</div>
-          <Button round variant="link" icon="close" label={closeLabel} onClick={onClose} class="overlay-close" />
+          {media}
+          <div class="overlay-titles">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h2 id={`${id}-t`}>{title}</h2>{lede && <p class="muted">{lede}</p>}{meta}</div>
+          <Button round variant="link" icon="close" label={closeLabel} onClick={onClose} class="overlay-close" data-autofocus={focusClose || undefined} />
         </header>
         <div class="overlay-body">{children}</div>
         {footer && <footer class="overlay-foot">{footer}</footer>}

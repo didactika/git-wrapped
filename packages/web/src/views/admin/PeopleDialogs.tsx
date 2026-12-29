@@ -7,7 +7,8 @@ import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
-import { AccountLine, useAccountForm, type NewAccount } from './AccountForm';
+import { useAccountForm, type NewAccount } from './AccountForm';
+import { AccountLine } from './accounts';
 import { Modal } from '../../ui/overlay';
 import { Stepper, TokenInput } from './parts';
 import { useAdmin } from './state';
@@ -94,7 +95,7 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
       {step === 2 && (
         <div class="wiz-body">
           <p class="muted">{t('adm.wiz.moreLede')}</p>
-          <TokenInput label={t('adm.people.aliasLabel')} values={aliases} onChange={setAliases} hint={t('adm.people.aliasHint')} removeLabel={(v) => t('adm.remove', { name: v })} placeholder="name@example.com" />
+          <TokenInput label={t('adm.people.aliasLabel')} values={aliases} spaces={false} onChange={setAliases} hint={t('adm.people.aliasHint')} removeLabel={(v) => t('adm.remove', { name: v })} placeholder="name@example.com" />
         </div>
       )}
       {step === 3 && (

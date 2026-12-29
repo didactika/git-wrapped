@@ -1,11 +1,10 @@
-/* The form of one account of a person, for any platform of the catalogue, and the way an account is shown in the lists. */
+/* The form of one account of a person, for any platform of the catalogue. */
 import { PLATFORMS, defaultHostOf, isPlatformId, normalizeHost, type AccountFormat, type PlatformId } from '@git-wrapped/core';
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { accountKey, accountLabel, accountOwner, accountTitle, parseAccount } from '../../admin/people';
+import { accountKey, accountOwner, parseAccount } from '../../admin/people';
 import { ACCOUNT_PLATFORM_LIST, accountPlatformName, knownHosts, localized } from '../../admin/platforms';
 import { useApp } from '../../ctx';
-import { Icon, platformIcon } from '../../ui/icons';
+import { platformIcon } from '../../ui/icons';
 import { SelectField, TextField } from '../../ui/inputs';
 import type { IndexAccount } from '../../types';
 import { useAdmin } from './state';
@@ -25,17 +24,6 @@ export function HostField(p: { label: string; value: string; onInput: (v: string
         </div>
       )}
     </div>
-  );
-}
-
-/** Icon, login (with its server when it is not the usual one) and platform, so that two accounts are never taken for one another. */
-export function AccountLine({ account, extra }: { account: IndexAccount; extra?: ComponentChildren }) {
-  const { locale } = useApp();
-  return (
-    <>
-      <Icon name={platformIcon(account.platform)} size={18} />
-      <span class="grow acct-line" title={accountTitle(account, locale)}><b>{accountLabel(account)}</b>{extra}<small class="muted">{accountPlatformName(account.platform, locale)}</small></span>
-    </>
   );
 }
 
