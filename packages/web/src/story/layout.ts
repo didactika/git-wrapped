@@ -50,5 +50,3 @@ export function centerScroll(boxW: number, scrollW: number, itemLeft: number, it
   return Math.max(0, Math.min(scrollW - boxW, itemLeft - (boxW - itemW) / 2));
 }
 
-/** Pantallas que se muestran en el índice: el número en pantalla es 1-based. */
-export const counterText = (idx: number, n: number): string => `${idx + 1} / ${n}`;

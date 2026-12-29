@@ -569,3 +569,4 @@ button.pname::after{content:" \203A"}
 .dt-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem;margin-top:.25rem;font-size:.75rem;color:var(--dt-muted)}
 .dt-lg::before{content:"";display:inline-block;width:.6rem;height:.6rem;margin-right:.35rem;border-radius:3px;background:var(--dt-primary);opacity:.7;vertical-align:-.05rem}
 .dt-lg.fail::before{background:var(--dt-danger);opacity:.92}
+.dial .mid{pointer-events:none}

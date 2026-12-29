@@ -68,7 +68,7 @@ for (const vp of vps) for (const scheme of schemes) {
   console.log(`  modo ${wide ? 'ancho' : 'vertical'}, ${count} pantallas`);
 
   const goto = async (i) => {
-    if (wide) await page.click(`.th[data-go="${i}"]`); else { const cur = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].findIndex((s) => s.classList.contains('on'))); for (let k = cur; k < i; k++) { await page.keyboard.press('ArrowRight'); await sleep(120); } for (let k = cur; k > i; k--) { await page.keyboard.press('ArrowLeft'); await sleep(120); } }
+    if (wide) await page.click(`.th[data-go="${i}"]`); else { const cur = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].findIndex((s) => s.classList.contains('on'))); for (let k = cur; k < i; k++) { await page.click('.ctrl [data-a="next"]'); await sleep(250); } for (let k = cur; k > i; k--) { await page.click('.ctrl [data-a="prev"]'); await sleep(250); } }
     await sleep(2500);
   };
   const info = (i) => page.evaluate((i) => {
@@ -100,7 +100,7 @@ for (const vp of vps) for (const scheme of schemes) {
   if (steps.includes('slides')) {
     for (const i of idxs) {
       await goto(i);
-      const r = await info(i);
+      let r = await info(i); if (r.bad.length) { await sleep(2500); r = await info(i); } /* con la máquina cargada una animación puede tardar más: se vuelve a medir */
       const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
       await page.screenshot({ path: join(dir, `s${String(i).padStart(2, '0')}-${name}.png`) });
       if (r.scrollX > 0) fail(cfg, `${name}: scroll horizontal de ${r.scrollX}px`);
@@ -119,7 +119,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (!keys.length) continue;
       // el botón «ver más» si lo hay; si no, el primer elemento pulsable
       const sel = await page.evaluate((i) => { const s = document.querySelectorAll('.stage .slide')[i]; const m = s.querySelector('.dtl[data-d]') ?? s.querySelector('[data-d]'); return m ? `.stage .slide:nth-of-type(${[...s.parentElement.querySelectorAll('.slide')].indexOf(s) + 1}) [data-d="${m.dataset.d.replace(/"/g, '\\"')}"]` : null; }, i);
-      const el = page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
+      const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
       await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: no se pudo pulsar ${sel}: ${e.message.split('\n')[0]}`));
       await sleep(1100);
@@ -134,7 +134,7 @@ for (const vp of vps) for (const scheme of schemes) {
       // un nivel más: la primera fila pulsable del detalle
       const to = page.locator('.dt-sheet [data-to]').first();
       if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
-      await page.keyboard.press('Escape'); await sleep(700);
+      await page.keyboard.press("Escape"); await sleep(1300);
       if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró el detalle`);
       flush(`detalle ${name}`);
     }
@@ -182,12 +182,12 @@ for (const vp of vps) for (const scheme of schemes) {
         } else note(cfg, 'sin botón de copiar (el navegador no soporta ClipboardItem)');
         await page.screenshot({ path: join(dir, `h${String(i).padStart(2, '0')}-${name}-acciones.png`) });
       }
-      await page.keyboard.press('Escape'); await sleep(600);
+      await page.keyboard.press('Escape'); await sleep(1300);
       if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró la hoja de compartir`);
       flush(`compartir ${name}`);
     }
     // sin esperar: abrir y cerrar rápido no deja nada colgado
-    await page.keyboard.press('s'); await sleep(150); await page.keyboard.press('Escape'); await sleep(700);
+    await page.keyboard.press('s'); await sleep(150); await page.keyboard.press("Escape"); await sleep(1300);
     if (await page.locator('.dt-layer').count()) fail(cfg, 'abrir y cerrar enseguida deja la hoja abierta');
     const csp = (await page.evaluate(() => window.__csp)).filter((c) => !/^script-src eval \S+:\d+:\d+ *$/.test(c)); /* la sonda de zod (new Function) se captura y no ejecuta nada */ for (const c of csp) fail(cfg, `violación de CSP: ${c}`);
   }

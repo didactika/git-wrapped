@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, WIDE_MIN, actGroups, centerScroll, counterText, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
+import { STAGE_MAX_W, STAGE_RATIO, WIDE_MIN, actGroups, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
 import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../src/story/share';
 
 describe('modo del reproductor', () => {
@@ -28,9 +28,8 @@ describe('actos y saltos', () => {
     expect(jumpAct(g, 4, -1)).toBe(3); expect(jumpAct(g, 3, -1)).toBe(0); expect(jumpAct(g, 1, -1)).toBe(0); expect(jumpAct(g, 0, -1)).toBe(0);
     expect(jumpAct([], 0, 1)).toBe(0);
   });
-  it('índices con vuelta, contador y centrado del índice', () => {
+  it('índices con vuelta y centrado del índice', () => {
     expect(wrapIndex(-1, 5)).toBe(4); expect(wrapIndex(5, 5)).toBe(0); expect(wrapIndex(2, 0)).toBe(0);
-    expect(counterText(0, 23)).toBe('1 / 23');
     expect(centerScroll(500, 2000, 900, 100)).toBe(700); expect(centerScroll(500, 2000, 10, 100)).toBe(0); expect(centerScroll(500, 2000, 1950, 100)).toBe(1500);
   });
 });
@@ -80,5 +79,18 @@ describe('enlaces para compartir', () => {
     expect(capabilities({ share: () => {}, canShare: () => { throw new Error('x'); } }, true, f).nativeFiles).toBe(false);
     expect(capabilities({ share: () => {}, canShare: () => true, clipboard: {} }, true, f).copyImage).toBe(false);
     expect(isCancel({ name: 'AbortError' })).toBe(true); expect(isCancel(new Error('x'))).toBe(false); expect(isCancel(null)).toBe(false);
+  });
+});
+
+import { rangeHas } from '../src/story/render';
+describe('fuentes que se incrustan en la imagen', () => {
+  const chars = (s: string) => new Set([...s].map((c) => c.codePointAt(0) as number));
+  it('solo se incrustan las caras cuyo rango de caracteres se usa', () => {
+    const latin = 'U+0000-00FF, U+0131, U+0152-0153';
+    expect(rangeHas(latin, chars('Hola 1.557'))).toBe(true);
+    expect(rangeHas('U+0100-02BA, U+0304', chars('Hola'))).toBe(false);
+    expect(rangeHas('U+0100-02BA', chars('Łódź'))).toBe(true);
+    expect(rangeHas('U+4??', chars('Ā'))).toBe(false); expect(rangeHas('U+4??', chars('Ѐ'))).toBe(true);
+    expect(rangeHas('', chars('x'))).toBe(true);
   });
 });

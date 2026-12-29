@@ -5,7 +5,7 @@ import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
-import { WIDE_QUERY, actGroups, centerScroll, counterText, jumpAct, type Mode } from './layout';
+import { WIDE_QUERY, actGroups, centerScroll, jumpAct, type Mode } from './layout';
 import { fitText } from './fit';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -24,7 +24,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const mq = matchMedia(WIDE_QUERY);
   let mode: Mode = mq.matches ? 'wide' : 'narrow';
 
-  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]})" aria-label="${esc(`${i + 1}. ${t('slide.' + d.id)}`)}" tabindex="-1"><span class="tn">${i + 1}</span><span class="tt">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
+  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]})" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
     <div class="deck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
     <div class="phone"><div class="stage" data-mode="${mode}">
@@ -39,7 +39,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
     <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g) => `<div class="rg" role="group" aria-label="${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}"><span class="rl">${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}</span><div class="rt">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div></div>`).join('')}</div></nav>
   </div>
-  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><span class="cnt"></span><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
+  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
   <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
 
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const railIn = $('.rail-in', root); const deck = $('.deck', root);
@@ -115,7 +115,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
 
   const setPaused = () => { player.classList.toggle('paused', user || hov || off || det); player.classList.toggle('still', reduce); };
   const wipe = (x: string, y: string) => { stage.style.setProperty('--wx', x); stage.style.setProperty('--wy', y); };
-  const hint = $('[data-hint]', root); const live = $('[data-live]', root); const cnt = $('.cnt', root); const actl = $('.actl', stage);
+  const hint = $('[data-hint]', root); const live = $('[data-live]', root); const actl = $('.actl', stage);
   const startFx = () => {
     if (stopFx) { stopFx(); stopFx = null; }
     const d = defs[idx] as SlideDef; const fx = d.fx ? fxMap[d.fx] : undefined;
@@ -135,8 +135,8 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     for (const list of [segs, rsegs]) list.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${d.dur ?? 6500}ms`); s.classList.add('active'); } });
     tiles.forEach((el, k) => { const on = k === idx; el.classList.toggle('on', on); el.tabIndex = on ? 0 : -1; if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
     const cur = tiles[idx]; if (cur && rail.clientWidth > 0) { const g = cur.closest<HTMLElement>('.rg'); const tx = railIn.scrollWidth; railIn.scrollTo({ left: centerScroll(railIn.clientWidth, tx, (g ? g.offsetLeft : 0) + cur.offsetLeft, cur.offsetWidth), behavior: reduce || first ? 'auto' : 'smooth' }); }
-    cnt.textContent = counterText(idx, defs.length); hint.textContent = d.interactive ? t('s.' + d.id + '.hint') : '';
-    if (announce || first) live.textContent = `${idx + 1} / ${defs.length}: ${t('slide.' + d.id)}${d.interactive ? '. ' + t('s.' + d.id + '.hint') : ''}`;
+    hint.textContent = d.interactive ? t('s.' + d.id + '.hint') : '';
+    if (announce || first) live.textContent = `${t('slide.' + d.id)}${d.interactive ? '. ' + t('s.' + d.id + '.hint') : ''}`;
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
     stage.style.setProperty('--fg', fg);
     prog.style.color = fg; actl.style.color = fg;
