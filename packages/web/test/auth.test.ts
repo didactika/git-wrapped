@@ -115,9 +115,10 @@ describe('roles', () => {
   });
   it('makes a personal link an administrator only with what was read from its encrypted file', () => {
     const link: Session = { provider: 'link', login: 'f1', name: 'Ana', token: '', expiresAt: Date.now() + 60_000, access: { file: 'f1', key: '' } };
-    expect(resolveRoles({ encrypted: true }, link, true)).toEqual(['person', 'admin']);
-    expect(resolveRoles({ encrypted: true }, link)).toEqual(['person']);
-    expect(resolveRoles({ encrypted: false }, link, true)).toEqual(['person']);
+    expect(resolveRoles({ encrypted: true }, link, { opened: true, link: true })).toEqual(['person', 'admin']);
+    expect(resolveRoles({ encrypted: true }, link, { opened: true })).toEqual(['person']);
+    expect(resolveRoles({ encrypted: true }, link, { link: true })).toEqual(['person']);
+    expect(resolveRoles({ encrypted: false }, link, { opened: true, link: true })).toEqual(['person']);
     // What the browser stores can be edited by hand: none of it gives a link the role.
     const store = mem();
     saveSession(link, store);

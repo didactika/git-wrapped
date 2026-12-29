@@ -1,16 +1,16 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import type { Stats, WrappedBundle } from '@git-wrapped/core';
+import type { WrappedBundle } from '@git-wrapped/core';
 import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
 import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from '../../admin/source';
 import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../../admin/rules';
 import { useApp } from '../../ctx';
-import { load, loadIndex, loadSummary } from '../../data';
+import { load, loadAdminStats, loadSite, type PersonStats } from '../../data';
 import type { IndexRow, PersonFile, SummaryRow } from '../../types';
 
 export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null }
-export interface PersonStats { id: string; name: string; stats: Stats; slides: string[]; commits: number }
+export type { PersonStats };
 export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
 export interface Toast { id: number; text: string; undo?: () => void }
@@ -63,7 +63,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const seq = useRef(0);
   const configPath = cfg.configPath ?? 'config/wrapped.yml';
 
-  useEffect(() => { let live = true; void Promise.all([loadIndex(), loadSummary()]).then(([index, summary]) => { if (live) setData({ status: 'ready', index, summary }); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;
@@ -71,9 +71,15 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     (async () => {
       if (session.provider === 'demo') { if (live) setFiles({ config: { state: 'ready', text: demoConfigText(cfg), origin: 'demo' }, rules: { state: 'missing' } }); return; }
       const token = session.provider === 'github' ? session.token : '';
-      const c = await readRepoFile(cfg.repository, configPath, token);
+      // An encrypted instance carries its configuration for its administrators: without a GitHub session the repository,
+      // which is private as a rule, is not even asked.
+      const site = cfg.encrypted ? await loadSite(cfg, session) : null;
+      let c: FileState = token || !cfg.encrypted ? await readRepoFile(cfg.repository, configPath, token) : { state: 'unavailable', reason: 'unauthorized' };
       let r: FileState;
-      if (c.state === 'ready') {
+      if (c.state !== 'ready' && typeof site?.config === 'string') {
+        c = { state: 'ready', text: site.config, origin: 'site' };
+        r = typeof site.rules === 'string' ? { state: 'ready', text: site.rules, origin: 'site' } : { state: 'missing' };
+      } else if (c.state === 'ready') {
         const rr = await readRepoFile(cfg.repository, rulesPath(configPath, parseObject(c.text).rules), token);
         r = rr.state === 'unavailable' && rr.reason === 'notfound' ? { state: 'missing' } : rr;
       } else r = c.state === 'missing' ? { state: 'missing' } : c;
@@ -145,7 +151,8 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const statsCache = useRef<Promise<PersonStats[]> | null>(null);
   const people = useCallback((): Promise<PersonStats[]> => {
     statsCache.current ??= (async () => {
-      if (cfg.encrypted || !data.index) return [];
+      if (cfg.encrypted) return loadAdminStats(session);
+      if (!data.index) return [];
       const rows = data.index.slice(0, 60); const out: PersonStats[] = []; let next = 0;
       const worker = async () => {
         for (let i = next++; i < rows.length; i = next++) {

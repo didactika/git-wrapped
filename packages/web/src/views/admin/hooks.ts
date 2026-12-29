@@ -11,7 +11,8 @@ export function useSchedule(): ScheduleState {
   const [s, setS] = useState<ScheduleState>({ state: 'loading' });
   useEffect(() => {
     let live = true;
-    if (session.provider === 'demo' || !cfg.repository) { setS({ state: 'unavailable' }); return; }
+    // The repository of an encrypted instance is private as a rule: it is not asked without a GitHub session.
+    if (session.provider === 'demo' || !cfg.repository || (cfg.encrypted && session.provider !== 'github')) { setS({ state: 'unavailable' }); return; }
     setS({ state: 'loading' });
     void readRepoFile(cfg.repository, `.github/workflows/${cfg.workflow ?? 'wrapped.yml'}`, session.provider === 'github' ? session.token : '').then((f) => {
       if (!live) return;

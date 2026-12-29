@@ -38,7 +38,7 @@ An administrator needs to know who is in the instance and how much each project 
 ## Preconditions
 
 - The session has the administration role.
-- The instance publishes `data/summary.json` (it is not encrypted).
+- The instance publishes `data/summary.json` or, when it is encrypted, the session can decrypt `data/admin/site.enc`, which holds it.
 
 ## Postconditions
 
@@ -49,7 +49,7 @@ An administrator needs to know who is in the instance and how much each project 
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Opens **Overview**. | Reads `data/summary.json` and shows the filters, the project buttons, the totals, the chart and the table. |
+| 1 | Opens **Overview**. | Reads the summary (`data/summary.json`, or `data/admin/site.enc` decrypted on an encrypted instance) and shows the filters, the project buttons, the totals, the chart and the table. |
 | 2 | Searches a person, sets the starting month or leaves projects out. | Recomputes the totals, the monthly chart and the table, always in alphabetical order. |
 | 3 | Selects a person or a month. | Opens a panel with the details and arrows to the previous and next item. |
 
@@ -57,7 +57,7 @@ An administrator needs to know who is in the instance and how much each project 
 
 | ID | Starts at step | Condition | Behaviour | Ends |
 | --- | --- | --- | --- | --- |
-| A1 | 1 | The instance is encrypted or has no summary. | Shows "This instance does not publish a people summary". | End |
+| A1 | 1 | There is no summary, or the session cannot decrypt it. | Shows "This instance does not publish a people summary". | End |
 | A2 | 2 | No person matches the filters. | Shows "Nobody matches" and offers to clear the filters. | Step 2 |
 
 ## Business rules

@@ -162,13 +162,17 @@ describe('encrypted instance', () => {
   it('does not publish the report in clear: only an administrator can open it', async () => {
     const { published, keys, read } = await built();
     expect(existsSync(join(published, 'data/credentials.json'))).toBe(false);
-    expect(readdirSync(join(published, 'data/admin'))).toEqual([`${keys.ana!.file}.enc`]);
+    // One file per person, all of the same size: the listing does not say which is the administrator's.
+    const own = [keys.ana!.file, keys.bea!.file].map((f) => `${f}.enc`);
+    expect(readdirSync(join(published, 'data/admin')).sort()).toEqual([...own, 'site.enc', 'stats.enc'].sort());
+    expect(new Set(own.map((f) => readFileSync(join(published, 'data/admin', f), 'utf8').length)).size).toBe(1);
     expect((await read(keys.ana!)).sources[0]!.credentials[0]).toMatchObject({ name: 'ACME_TOKEN', state: 'present' });
     await expect(read(keys.bea!, keys.ana!.file)).rejects.toThrow();
+    await expect(read(keys.bea!)).rejects.toThrow();
     expect(everyFile(published).join('\n')).not.toContain('ACME_TOKEN');
   });
 
-  it('the role belongs to the account written in admins: only a copy is encrypted for the Wrapped that account opens', async () => {
+  it('the role belongs to the account written in admins: only the entry of the Wrapped that account opens can be read', async () => {
     // Bea has two accounts and “admins” names the one of a server where Ana is not: the other account of Bea gives the role to nobody else.
     const yaml = ENCRYPTED.replace('accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }]', 'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }, { platform: gitlab, host: gitlab.com, login: bea, id: "9" }]')
       .replace('admins: [git.example.com/ana]', 'admins: [gitlab.com/bea]');
@@ -176,11 +180,13 @@ describe('encrypted instance', () => {
     const keysOut = join(s.dir, 'keys', 'keys.json');
     const published = join(s.dir, 'published');
     await withFetch(gitea, () => buildFromConfig(s.cfg, { out: published, now, keysOut, env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER }, log: () => {} }));
-    const { people } = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string }> };
+    const { people } = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
     const map = JSON.parse(readFileSync(join(s.dir, 'keys', 'worker-accounts.json'), 'utf8')) as Record<string, { file?: string; admin: boolean }>;
     expect(map['gitea:git.example.com:bea']).toMatchObject({ file: people.bea!.file, admin: false });
     expect(map['gitlab:gitlab.com:bea']).toMatchObject({ file: people.bea!.file, admin: true });
-    expect(readdirSync(join(published, 'data/admin'))).toEqual([`${people.bea!.file}.enc`]);
+    const open = (who: { file: string; key: string }) => decryptJSON(readFileSync(join(published, 'data/admin', `${who.file}.enc`), 'utf8'), who.key, `admin/${who.file}`);
+    await expect(open(people.bea!)).resolves.toHaveProperty('dataKey');
+    await expect(open(people.ana!)).rejects.toThrow();
   });
 
   it('a failed build redoes the encrypted copy; without the master key it writes nothing', async () => {
@@ -193,6 +199,9 @@ describe('encrypted instance', () => {
     expect(readFileSync(file, 'utf8')).toBe(before);
     await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
     expect((await read(keys.ana!)).sources[0]!.credentials[0]!.state).toBe('missing');
+    // The key of the shared files survives the rewrite.
+    const { dataKey } = (await read(keys.ana!)) as CredentialReport & { dataKey: string };
+    await expect(decryptJSON(readFileSync(join(published, 'data/admin/site.enc'), 'utf8'), dataKey, 'admin/site')).resolves.toHaveProperty('index');
     expect(existsSync(statusFile)).toBe(false);
   });
 });

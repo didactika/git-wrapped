@@ -29,16 +29,18 @@ export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 
 
 /**
  * The roles a session may enter with. Demo visitors get exactly the role they chose; the person role is open to every other member.
- * `linkAdmin` comes from the decrypted personal file held in memory, never from what the browser stores.
+ * `proof` is what has been read and decrypted in this page, never what the browser stores: `opened`, the administrator's entry
+ * of an encrypted instance, without which there is no administration to draw there; `link`, the personal file says that its
+ * link administers.
  */
-export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<PublicConfig, 'adminIds' | 'demoId' | 'encrypted'>>, s: Session, linkAdmin = false): Role[] {
+export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<PublicConfig, 'adminIds' | 'demoId' | 'encrypted'>>, s: Session, proof: { opened?: boolean; link?: boolean } = {}): Role[] {
   // The demo administrator is like an owner who also has a Wrapped: both sides, as long as the demo has a person to show.
   if (s.provider === 'demo') return s.role === 'admin' ? (cfg.demoId ? ['person', 'admin'] : ['admin']) : s.role ? [s.role] : [];
-  if (s.provider === 'link') return linkAdmin && cfg.encrypted ? ['person', 'admin'] : ['person'];
+  if (s.provider === 'link') return cfg.encrypted && proof.link && proof.opened ? ['person', 'admin'] : ['person'];
   const roles: Role[] = [];
   if (!s.denied) roles.push('person');
   // An encrypted instance names nobody: only the key service makes an administrator there.
-  if (s.access?.admin || (!cfg.encrypted && isAdmin(cfg.admins, s, cfg.adminIds))) roles.push('admin');
+  if (cfg.encrypted ? s.access?.admin && proof.opened : s.access?.admin || isAdmin(cfg.admins, s, cfg.adminIds)) roles.push('admin');
   return roles;
 }
 

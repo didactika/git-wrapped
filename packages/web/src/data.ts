@@ -1,4 +1,4 @@
-import { decryptJSON } from '@git-wrapped/core';
+import { decryptJSON, importKey, type WrappedBundle } from '@git-wrapped/core';
 import { fetchAccess } from './auth/access';
 import { sealAccess, vault, type Vault } from './auth/keystore';
 import { findRow } from './auth/roles';
@@ -22,18 +22,54 @@ export type PersonResult =
   | { ok: true; file: PersonFile; access?: Session['access'] }
   | { ok: false; reason: 'none' | 'denied' | 'error' | 'nokey' };
 
+/** What the administration reads besides the published configuration. `config` and `rules` only come from an encrypted instance. */
+export interface SiteData { index: IndexRow[] | null; summary: SummaryRow[] | null; config: string | null; rules: string | null }
+export interface PersonStats { id: string; name: string; stats: WrappedBundle['stats']; slides: WrappedBundle['slides']; commits: number }
+
 /**
- * The state of the credentials. On an encrypted instance there is a copy for each administrator, encrypted with the key of their
- * own Wrapped.
+ * Opens the entry of this session in the administration area of an encrypted instance. Every person has one; only the key of an
+ * administrator opens theirs. null: there is nothing this session can read.
  */
-export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'>, s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<unknown> {
-  if (!cfg.encrypted) return tryLoad('data/credentials.json');
+async function adminEntry(s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'>): Promise<Record<string, unknown> | null> {
   try {
     const file = s.access?.file;
     const key = file ? await keys.get(file) : undefined;
     if (!file || !key) return null;
-    return await decryptJSON(await load<string>(`data/admin/${safeId(file)}.enc`, true), key, `admin/${file}`);
+    return await decryptJSON<Record<string, unknown>>(await load<string>(`data/admin/${safeId(file)}.enc`, true), key, `admin/${file}`);
   } catch { return null; }
+}
+
+/** A shared file of the administration area, encrypted with the data key that only the entry of an administrator holds. */
+async function adminShared<T>(name: 'site' | 'stats', s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'>): Promise<T | null> {
+  try {
+    const dataKey = (await adminEntry(s, keys))?.dataKey;
+    if (typeof dataKey !== 'string') return null;
+    return await decryptJSON<T>(await load<string>(`data/admin/${name}.enc`, true), await importKey(dataKey), `admin/${name}`);
+  } catch { return null; }
+}
+
+/**
+ * The index and the summary of the people: the published files of an open instance, or those of the administration area of an
+ * encrypted one. No screen needs to know which. null on an encrypted instance when this session does not administer.
+ */
+export async function loadSite(cfg: Pick<PublicConfig, 'encrypted'>, s: Pick<Session, 'provider' | 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<SiteData | null> {
+  if (cfg.encrypted) return s.provider === 'demo' ? null : adminShared<SiteData>('site', s, keys);
+  const [index, summary] = await Promise.all([loadIndex(), loadSummary()]);
+  return { index, summary, config: null, rules: null };
+}
+
+/** The figures of each person on an encrypted instance, where the administrator cannot open the personal files. */
+export async function loadAdminStats(s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<PersonStats[]> {
+  return (await adminShared<PersonStats[]>('stats', s, keys)) ?? [];
+}
+
+/** The state of the credentials. On an encrypted instance it travels in the entry of each administrator. */
+export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'>, s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<unknown> {
+  if (!cfg.encrypted) return tryLoad('data/credentials.json');
+  const entry = await adminEntry(s, keys);
+  if (!entry) return null;
+  const { dataKey: _key, pad: _pad, ...report } = entry;
+  return 'sources' in report ? report : null;
 }
 
 /** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */

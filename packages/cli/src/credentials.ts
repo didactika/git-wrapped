@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  CredentialFileError, EXPIRY_WARNING_DAYS, credentialValue, encryptJSON, sourceCredentials, type CredentialReport, type SourceStatus, type WrappedConfig,
+  CredentialFileError, EXPIRY_WARNING_DAYS, credentialValue, sourceCredentials, type CredentialReport, type SourceStatus, type WrappedConfig,
 } from '@git-wrapped/core';
 import { HttpError, request } from '@git-wrapped/collect';
 
@@ -124,29 +124,4 @@ export function writeStatusFile(path: string, report: CredentialReport): void {
   if (!existsSync(dirname(path))) return;
   writeFileSync(`${path}.tmp`, JSON.stringify(report));
   renameSync(`${path}.tmp`, path);
-}
-
-/**
- * In an encrypted instance the report is not published in the clear: a copy is written for each administrator, encrypted with the
- * key of their own Wrapped, the only one they receive from the key service. The name of the file is part of the encryption.
- */
-export async function writeAdminReports(data: string, admins: readonly { file: string; key: string }[], report: CredentialReport): Promise<void> {
-  if (!admins.length) return;
-  const dir = join(data, 'admin');
-  mkdirSync(dir, { recursive: true });
-  for (const { file, key } of admins) {
-    const path = join(dir, `${file}.enc`);
-    writeFileSync(`${path}.tmp`, await encryptJSON(report, key, `admin/${file}`));
-    renameSync(`${path}.tmp`, path);
-  }
-}
-
-/**
- * The same after a failed build: the copies the published site already has are redone, with the keys left by the
- * build that wrote it. None is created.
- */
-export async function rewriteAdminReports(data: string, keysFile: string, report: CredentialReport): Promise<void> {
-  if (!existsSync(join(data, 'admin')) || !existsSync(keysFile)) return;
-  const { people } = JSON.parse(readFileSync(keysFile, 'utf8')) as { people: Record<string, { file: string; key: string }> };
-  await writeAdminReports(data, Object.values(people).filter((p) => existsSync(join(data, 'admin', `${p.file}.enc`))), report);
 }

@@ -12,11 +12,12 @@ import {
 } from '@git-wrapped/core';
 import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
+import { rewriteAdminReports, shareableText, writeAdminArea, type AdminKey } from './admin-area';
 import type { PersonActivity } from '@git-wrapped/module-api';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
 import {
-  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, rewriteAdminReports, sourceStatuses, writeAdminReports, writeStatusFile,
+  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, sourceStatuses, writeStatusFile,
 } from './credentials';
 import {
   CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice, type TokenProvider,
@@ -292,6 +293,8 @@ export interface WriteOptions {
   secrets?: Iterable<string>;
   /** The GitHub App access of the build, so as not to ask for another token when identifying accounts. */
   tokens?: AppTokens;
+  /** The text of the configuration and rules files, which the administration of an encrypted instance reads. */
+  texts?: { config: string; rules: string | null };
   /** The state of the credentials of each source, which the administration reads. */
   statuses?: SourceStatus[];
   /** Identifiers the collection has already read. */
@@ -366,6 +369,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const summary: SummaryRow[] = [];
   /** Who administers with the personal link alone (`admin_by_link`). */
   const linkAdmins: { id: string; file: string; key: string }[] = [];
+  /** The figures of each person for the previews of the administration of an encrypted instance. */
+  const adminStats: { id: string; name: string; stats: WrappedBundle['stats']; slides: WrappedBundle['slides']; commits: number }[] = [];
   // Who each account is matters where someone signs in: in the file of the key service or in the data of an open site.
   const providers = publicAuth(cfg).providers ?? [];
   const known = cfg.people.flatMap((x) => x.accounts);
@@ -389,12 +394,13 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!pf) continue;
     summary.push(summarize(a, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined));
     const cur = pf.bundles[pf.current] as WrappedBundle;
-    const accounts = cfg.encrypt ? [] : await Promise.all(a.person.accounts.map(async (x) => {
+    const accounts = await Promise.all(a.person.accounts.map(async (x) => {
       const uid = who && a.person.id !== 'demo' ? await publicIdentity(x, who) : undefined;
       return { platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login), ...(uid ? { uid } : {}) };
     }));
     index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts, commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
+      if (adminStats.length < 60) adminStats.push({ id: pf.id, name: pf.name, stats: cur.stats, slides: cur.slides, commits: cur.stats['volume.commits'] });
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
       // The role travels only inside the encrypted file: nothing readable on the site says who has it.
@@ -441,17 +447,38 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;
-  if (o.statuses?.length) {
-    const report = credentialReport(o.statuses, now);
-    // Which credentials exist and which fail is only read by administrators.
-    if (worker) {
-      // One copy for each Wrapped opened by an account with the role.
-      const admins = Object.values(worker.accounts).flatMap((a) => (a.admin && a.file && a.key ? [[a.file, a.key] as const] : []));
-      for (const x of linkAdmins) admins.push([x.file, x.key]);
-      await writeAdminReports(data, [...new Map(admins)].map(([file, key]) => ({ file, key })), report);
+  // Which credentials exist and which fail is only read by administrators.
+  const report = o.statuses?.length ? credentialReport(o.statuses, now) : undefined;
+  /** Keys of the administrators without a Wrapped, by their account in the key service. */
+  const adminOnly: Record<string, AdminKey> = {};
+  let dataKey: string | undefined;
+  if (worker && cfg.admins.length) {
+    for (const [name, a] of Object.entries(worker.accounts)) {
+      if (!a.admin || a.file) continue;
+      const own = { file: slug(`admin:${name}${master}`), key: await deriveKey(master, `admin:${name}`) };
+      adminOnly[name] = own;
+      Object.assign(a, own);
+      // Their file opens like any other and says there is no Wrapped in it.
+      writeFileSync(join(data, 'people', `${own.file}.enc`), await encryptJSON({ v: 1, id: '', name: '', current: '', bundles: {}, noWrapped: true, pad: ' '.repeat(16384) }, own.key, own.file));
+      files.push(`data/people/${own.file}.enc`);
     }
-    else writeFileSync(join(data, 'credentials.json'), JSON.stringify(report));
+    const admins = [...Object.values(worker.accounts).flatMap((a) => (a.admin && a.file && a.key ? [{ file: a.file, key: a.key }] : [])), ...linkAdmins.map(({ file, key }) => ({ file, key }))];
+    const secrets = [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...(o.secrets ?? []), ...tokens.minted];
+    const shared = (text: string | null | undefined, what: string): string | null => {
+      if (text === null || text === undefined) return null;
+      const ok = shareableText(text, secrets);
+      if (ok === null) log(`warning: the ${what} file seems to hold a credential, so the administration does not carry it: keep credentials in environment variables`);
+      return ok;
+    };
+    dataKey = await writeAdminArea(data, {
+      admins: [...new Map(admins.map((a) => [a.file, a])).values()],
+      others: [...workerPeople.map((p) => p.file), ...Object.values(adminOnly).map((a) => a.file)],
+      report,
+      site: { v: 1, index, summary, config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
+      stats: adminStats,
+    });
   }
+  if (report && !worker) writeFileSync(join(data, 'credentials.json'), JSON.stringify(report));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
     writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
@@ -473,7 +500,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   sec.warnings.forEach((w) => log(`warning: ${w}`));
   if (worker && o.keysOut) {
     mkdirSync(dirname(o.keysOut), { recursive: true });
-    writePrivate(o.keysOut, { people: keys });
+    writePrivate(o.keysOut, { people: keys, ...(Object.keys(adminOnly).length ? { admins: adminOnly } : {}) });
     log(`personal keys written to ${o.keysOut} (not published)`);
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
     const { accounts, unresolved } = worker;
@@ -486,7 +513,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       }
     }
   }
-  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key), ...(o.secrets ?? []), ...tokens.minted]);
+  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key), ...Object.values(adminOnly).map((a) => a.key), dataKey, ...(o.secrets ?? []), ...tokens.minted]);
   log(`site written to ${out}: ${index.length} people`);
   return { people: index.length, files };
 }
@@ -519,7 +546,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const given = o.env ?? process.env;
   const now = o.now ?? new Date();
   const cwd = o.cwd ?? process.cwd();
-  const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'The configuration file'));
+  const configText = readLimited(cfgPath, 1024 * 1024, 'The configuration file');
+  const parsed = parseConfigDetailed(configText);
   const cfg = parsed.config;
   const lang = o.lang ?? 'en';
   parsed.notes.forEach((n) => log(`${lang === 'es' ? 'aviso' : 'warning'}: ${renderMessage(n.code, n.params, lang)}`));
@@ -563,7 +591,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`Bitbucket account without a configured person: “${maskEmails(n)}”, login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
+  const rulesText = cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null;
+  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
 }
 
 /** The demonstration person. It is invented up to 31 December and cut at the time of the build: nothing happens after "now". */
