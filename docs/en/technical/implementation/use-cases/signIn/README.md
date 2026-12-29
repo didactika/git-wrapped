@@ -19,14 +19,14 @@ Design: [README](../../../design/use-cases/signIn/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| App (routing and callback) | view | `packages/web/src/App.tsx:32` |
+| App (routing and callback) | view | `packages/web/src/App.tsx:38` |
 | Login | view | `packages/web/src/views/Login.tsx:21` |
 | prepareSignIn | service | `packages/web/src/auth/oauth.ts:59` |
 | completeSignIn | service | `packages/web/src/auth/oauth.ts:103` |
 | parseCallback | service | `packages/web/src/auth/oauth.ts:49` |
 | resolveRoles, isAdmin | service | `packages/web/src/auth/roles.ts:21` |
 | session store | service | `packages/web/src/auth/session.ts:50` |
-| githubToken | endpoint | `auth/worker/src/index.ts:110` |
+| githubToken | endpoint | `auth/worker/src/index.ts:111` |
 
 ## Tests
 
@@ -39,4 +39,4 @@ Design: [README](../../../design/use-cases/signIn/README.md)
 | lives in the given store, expires and clears | A7, RN-012 | `packages/web/test/auth.test.ts:86` |
 | gives person and admin together when both apply, and the demo exactly one | A2, RN-013 | `packages/web/test/auth.test.ts:105` |
 | reads the routes of the app | A1, A2, A7 | `packages/web/test/route.test.ts:5` |
-| intercambia el código y devuelve solo el token y el alcance | Service, main flow | `auth/worker/test/index.test.ts:233` |
+| intercambia el código y devuelve solo el token y el alcance | Service, main flow | `auth/worker/test/index.test.ts:72` |

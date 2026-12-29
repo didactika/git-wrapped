@@ -13,6 +13,7 @@ cat > "$T/bin/node" <<'NODE'
 #!/bin/sh
 cmd=$2
 echo "$cmd" >> "$CALLS"
+echo "$*" >> "$CALLS.args"
 if [ "$cmd" = export ]; then [ "${EXPORT:-ok}" = ok ]; exit; fi
 while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; shift; done
 case ${BUILD:-ok} in
@@ -41,7 +42,7 @@ check() { # descripción, orden
 }
 # run NOMBRE=valor...: ejecuta sync.sh sobre $SITE y deja su código en $status.
 run() {
-  : > "$CALLS"; : > "$SLEPT"; status=0
+  : > "$CALLS"; : > "$CALLS.args"; : > "$SLEPT"; status=0
   env PATH="$T/bin:$PATH" SITE_DIR="$SITE" CONFIG="$T/wrapped.yml" CACHE="$T/cache.json" SYNC_INTERVAL_SECONDS=111 SYNC_RETRY_SECONDS=222 "$@" sh "$SCRIPT" > "$T/out" 2>&1 || status=$?
 }
 releases() { ls -1 "$SITE/releases" | tr '\n' ' '; }
@@ -91,6 +92,16 @@ seed export-loop
 run ANALYTICS_EXPORT=neo4j EXPORT=fail
 check "el sitio nuevo queda publicado" "[ \"\$(readlink '$SITE/current')\" != '$current' ]"
 check "espera el intervalo, sin volver a compilar antes" "[ \"\$(cat '$SLEPT')\" = 111 ]"
+
+echo "instancias cifradas"
+SITE="$T/site-keys"
+printf 'secreto\n' > "$T/master"
+run SYNC_ONCE=1 KEYS_OUT="$T/keys/keys.json" WRAPPED_MASTER_KEY_FILE="$T/master"
+check "la compilación exige una clave maestra fija y escribe las claves fuera del sitio" "grep -q -- '--require-master-key --keys-out $T/keys/keys.json' '$CALLS.args'"
+run SYNC_ONCE=1
+check "sin KEYS_OUT no se pasa --keys-out" "grep -q -- --require-master-key '$CALLS.args' && ! grep -q -- --keys-out '$CALLS.args'"
+run SYNC_ONCE=1 KEYS_OUT="$SITE/keys.json"
+check "se niega a escribir las claves en el volumen del sitio, sin compilar" "[ $status -ne 0 ] && [ ! -s '$CALLS' ]"
 
 echo "rotación"
 for keep in 2 3; do

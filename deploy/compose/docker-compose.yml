@@ -14,7 +14,9 @@ x-hardening: &hardening
 services:
   web:
     <<: *hardening
-    image: nginxinc/nginx-unprivileged:1.27-alpine
+    image: nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+    mem_limit: 128m
+    cpus: 0.5
     ports: ["${WEB_PORT:-8080}:8080"]
     volumes:
       - site:/site:ro
@@ -31,6 +33,8 @@ services:
   auth:
     <<: *hardening
     build: { context: ../../auth/worker }
+    mem_limit: 128m
+    cpus: 0.5
     environment:
       ALLOWED_ORIGINS: ${SITE_URL:?Defina SITE_URL en .env, por ejemplo https://wrapped.example.org}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
@@ -50,24 +54,35 @@ services:
   sync:
     <<: *hardening
     build: { context: ../.., target: sync }
+    mem_limit: 1g
+    cpus: 1
     environment: &sync-environment
       CONFIG: /config/wrapped.yml
       SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-604800}
+      SYNC_RETRY_SECONDS: ${SYNC_RETRY_SECONDS:-600}
+      KEEP_RELEASES: ${KEEP_RELEASES:-2}
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID:-}
       GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
       GITLAB_TOKEN_FILE: /run/secrets/gitlab_token
-    volumes: &sync-volumes
+      # Instancias cifradas: la clave maestra (archivo vacío en una instancia pública) y las claves que escribe cada compilación.
+      WRAPPED_MASTER_KEY_FILE: /run/secrets/master_key
+      KEYS_OUT: /keys/keys.json
+    volumes:
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
+      # Volumen privado: no lo monta ni el servidor web ni el servicio de autenticación.
+      - keys:/keys
     tmpfs: [/tmp]
-    secrets: [github_app_private_key, gitlab_token]
+    secrets: [github_app_private_key, gitlab_token, master_key]
 
   # Opcional (docker compose --profile analytics up -d): copia los datos a un Neo4j propio. Requiere la sección «analytics»
   # en wrapped.yml y el archivo secrets/neo4j_password. Neo4j no publica ningún puerto.
   neo4j:
     profiles: [analytics]
     image: neo4j:5.26-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+    mem_limit: 2g
+    cpus: 1
     # La contraseña se lee del archivo de secreto; no queda en la configuración del contenedor.
     entrypoint: ["/bin/bash", "-c", "export NEO4J_AUTH=\"neo4j/$$(cat /run/secrets/neo4j_password)\" && exec tini -g -- /startup/docker-entrypoint.sh neo4j"]
     secrets: [neo4j_password]
@@ -86,13 +101,17 @@ services:
     <<: *hardening
     profiles: [analytics]
     build: { context: ../.., target: sync }
+    mem_limit: 1g
+    cpus: 1
     environment:
       <<: *sync-environment
       SYNC_TASK: export
       ANALYTICS_EXPORT: neo4j
       ANALYTICS_URL: neo4j://neo4j:7687
       ANALYTICS_PASSWORD_FILE: /run/secrets/neo4j_password
-    volumes: *sync-volumes
+    volumes:
+      - site:/site
+      - ${CONFIG_DIR:-../../config}:/config:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, neo4j_password]
     networks: [default, analytics]
@@ -106,6 +125,7 @@ networks:
 
 volumes:
   site:
+  keys:
   neo4j-data:
 
 secrets:
@@ -114,4 +134,5 @@ secrets:
   worker_accounts: { file: ./secrets/worker_accounts.json }
   github_app_private_key: { file: ./secrets/github_app_private_key.pem }
   gitlab_token: { file: ./secrets/gitlab_token }
+  master_key: { file: ./secrets/master_key }
   neo4j_password: { file: ./secrets/neo4j_password }

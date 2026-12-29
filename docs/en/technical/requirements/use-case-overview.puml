@@ -21,16 +21,19 @@ rectangle "git-wrapped" {
   }
   package "Administration" {
     usecase "Review the team" as UC_reviewTeam
-    usecase "Choose the data and design badges" as UC_chooseData
+    usecase "Choose the data" as UC_chooseData
     usecase "Manage sign-in providers" as UC_manageSignInProviders
     usecase "Apply the configuration changes" as UC_applyConfiguration
     usecase "Sync the site" as UC_syncSite
+    usecase "Design badges and archetypes" as UC_designBadges
   }
   package "Publication" {
     usecase "Collect the data and build the site" as UC_collectAndBuildSite
     usecase "Encrypt and publish private data" as UC_encryptAndPublishPrivateData
     usecase "Send reminders" as UC_sendReminders
     usecase "Export the data to a database" as UC_exportData
+    usecase "Extend the site with a module" as UC_extendWithModules
+    usecase "Move to the new year" as UC_changeYear
   }
 }
 
@@ -47,9 +50,13 @@ A_Scheduler --> UC_sendReminders
 A_Person --> UC_installAsApp
 A_Administrator --> UC_exportData
 A_Scheduler --> UC_exportData
+A_Administrator --> UC_designBadges
+A_Administrator --> UC_extendWithModules
+A_Scheduler --> UC_changeYear
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>
 UC_deliverPersonalKey ..> UC_signIn : <<extend>>
+UC_designBadges ..> UC_applyConfiguration : <<include>>
 
 @enduml

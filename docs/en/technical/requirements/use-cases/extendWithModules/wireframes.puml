@@ -1,0 +1,10 @@
+@startsalt
+{
+  config/wrapped.yml
+  --
+  modules:
+    - ./modules/talks
+  --
+  $ git-wrapped build --config config/wrapped.yml --out dist
+}
+@endsalt

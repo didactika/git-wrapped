@@ -1,5 +1,7 @@
 # git-wrapped
 
+[![CI](https://github.com/didactika/git-wrapped/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/didactika/git-wrapped/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub, GitLab and any git remote. Static site, no database, no server of its own.
 
 - A sign-in screen, then a role-based home: each person sees an animated 9:16 story of their year (commits, rhythm, languages, collaboration, archetype, badges, shareable images) with details inside the story, a journey through all their years and a statistics explorer.
@@ -10,9 +12,12 @@ A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub
 - Installable as an app on phones and computers, with the static shell available offline and nothing personal ever stored by the service worker.
 - Self-hosting with Docker Compose, Kubernetes and Helm.
 
+The package is not published on npm. Build the Docker image and run it in the folder that holds your configuration:
+
 ```sh
-git-wrapped demo --out dist        # fictional data
-git-wrapped build --config config/wrapped.yml --out dist
+docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" git-wrapped demo --out dist   # fictional data
+docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
 
 ## Documentation
@@ -28,7 +33,7 @@ The documentation is published at <https://docs.didactika.org/> and lives in [`d
 | Reference | [docs/en/reference](docs/en/reference) | [docs/es/reference](docs/es/reference) |
 | Technical documentation (domain, requirements, use cases, analysis, design, code map, quality) | [docs/en/technical](docs/en/technical/README.md) | [docs/es/technical](docs/es/technical/README.md) |
 
-A live demo is at <https://didactika.github.io/git-wrapped-demo/>. Licensed under Apache-2.0.
+A live demo is at <https://didactika.github.io/git-wrapped-demo/>. Licensed under [Apache-2.0](LICENSE). See [Contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [security policy](SECURITY.md).
 
 ## Development
 

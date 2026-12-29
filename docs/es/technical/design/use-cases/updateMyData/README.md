@@ -20,9 +20,9 @@ Análisis: [README](../../../analysis/use-cases/updateMyData/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | UpdateCard | vista | `packages/web/src/views/home/UpdateCard.tsx:12` |
-| buildLive | servicio | `packages/web/src/live.ts:6` |
+| buildLive | servicio | `packages/web/src/live.ts:9` |
 | collectViewer | recolector | `packages/collect/src/github.ts:201` |
-| buildBundle | núcleo | `packages/core/src/bundle.ts:76` |
+| buildBundle | núcleo | `packages/core/src/bundle.ts:92` |
 | hasScope, isAppToken | servicio | `packages/web/src/auth/session.ts:76` |
 
 ## Secuencia

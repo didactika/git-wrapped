@@ -19,10 +19,10 @@ Análisis: [README](../../../analysis/use-cases/reviewTeam/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| Overview | vista | `packages/web/src/views/admin/People.tsx:19` |
-| AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:10` |
+| Overview | vista | `packages/web/src/views/admin/People.tsx:20` |
+| AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:34` |
 | loadSummary | servicio | `packages/web/src/data.ts:18` |
-| summarize (build) | compilación | `packages/cli/src/pipeline.ts:189` |
+| summarize (build) | compilación | `packages/cli/src/pipeline.ts:155` |
 
 ## Secuencia
 

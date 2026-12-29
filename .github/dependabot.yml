@@ -26,6 +26,9 @@ updates:
       # init and analyze must run the same version, so their updates arrive together.
       codeql-action:
         patterns: ['github/codeql-action/*']
+  - package-ecosystem: docker-compose
+    directory: /deploy/compose
+    schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /auth/worker
     schedule: { interval: weekly }

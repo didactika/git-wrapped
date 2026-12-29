@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Planificador" as actor <<actor>>
+class "Programacion" as Programacion <<boundary>>
+class "ResolutorDePeriodo" as ResolutorDePeriodo <<control>>
+class "Period" as Period <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> Programacion : 1: inicia
+Programacion --> ResolutorDePeriodo : 2: resolver
+ResolutorDePeriodo --> Period : 3: crea
+ResolutorDePeriodo --> Wrapped : 4: uno por periodo
+@enduml

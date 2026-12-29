@@ -19,12 +19,12 @@ Analysis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| fetchAccess | service | `packages/web/src/auth/access.ts:4` |
-| handle | endpoint | `auth/worker/src/index.ts:438` |
-| key | endpoint | `auth/worker/src/index.ts:403` |
-| providerLogin | endpoint | `auth/worker/src/index.ts:345` |
+| fetchAccess | service | `packages/web/src/auth/access.ts:7` |
+| handle | endpoint | `auth/worker/src/index.ts:440` |
+| key | endpoint | `auth/worker/src/index.ts:404` |
+| providerLogin | endpoint | `auth/worker/src/index.ts:346` |
 | RateLimiter | endpoint | `auth/worker/src/ratelimit.ts:2` |
-| server (container) | server | `auth/worker/src/server.ts:7` |
+| server (container) | server | `auth/worker/src/server.ts:53` |
 
 ## Sequence
 

@@ -26,9 +26,9 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | loadModules, runProviders, writeModuleAssets | pipeline | `packages/cli/src/modules.ts:174` |
 | periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:95` |
 | writeSite | pipeline | `packages/cli/src/pipeline.ts:220` |
-| buildBundle | core | `packages/core/src/bundle.ts:76` |
+| buildBundle | core | `packages/core/src/bundle.ts:92` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:171` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:30` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:39` |
 | Action | Action | `action.yml:30` |
 
 ## Sequence

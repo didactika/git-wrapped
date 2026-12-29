@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "extendWithModules" as extendWithModules {
+  state " " as Configurado
+  state " " as Compilado
+  state " " as Datos
+  state " " as Fallido
+
+  [*] --> Configurado
+  Configurado --> Compilado : El módulo es válido
+  Configurado --> Fallido : Prohibido o no válido
+  Compilado --> Datos : Los proveedores responden
+  Compilado --> Fallido : Falta un archivo obligatorio
+  Datos --> [*] : Se escribe el sitio
+  Fallido --> [*]
+}
+@enduml

@@ -6,8 +6,6 @@ skinparam responseMessageBelowArrow true
 actor "Administrador" as a
 participant "DataPage" as d
 participant "ConfigSchema" as sc
-participant "Studio" as s
-participant "rules" as r
 participant "Changes" as o
 
 a -> d : rellena los campos
@@ -17,8 +15,4 @@ d -> o : YAML, válido
 else error
 d --> a : marca el campo, motivo
 end
-a -> s : escribe la insignia
-s -> r : evalCond con cada persona
-r --> s : quién la obtiene, rareza
-s -> o : YAML de la insignia
 @enduml

@@ -9,13 +9,15 @@ actor "Administrator" as A_Administrator
 rectangle "git-wrapped" {
   package "Administration" {
     usecase "Review the team" as UC_reviewTeam
-    usecase "Choose the data and design badges" as UC_chooseData
+    usecase "Choose the data" as UC_chooseData
     usecase "Manage sign-in providers" as UC_manageSignInProviders
     usecase "Apply the configuration changes" as UC_applyConfiguration
     usecase "Sync the site" as UC_syncSite
+    usecase "Design badges and archetypes" as UC_designBadges
   }
   package "Publication" {
     usecase "Export the data to a database" as UC_exportData
+    usecase "Extend the site with a module" as UC_extendWithModules
   }
 }
 
@@ -24,7 +26,10 @@ A_Administrator --> UC_chooseData
 A_Administrator --> UC_manageSignInProviders
 A_Administrator --> UC_syncSite
 A_Administrator --> UC_exportData
+A_Administrator --> UC_designBadges
+A_Administrator --> UC_extendWithModules
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
+UC_designBadges ..> UC_applyConfiguration : <<include>>
 
 @enduml

@@ -19,12 +19,13 @@ Análisis: [README](../../../analysis/use-cases/viewJourney/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| Journey | vista | `packages/web/src/views/Journey.tsx:16` |
+| Journey | vista | `packages/web/src/views/Journey.tsx:12` |
+| Explorer | vista | `packages/web/src/journey/Explorer.tsx:21` |
 | Timeline | vista | `packages/web/src/views/home/Timeline.tsx:10` |
-| BarChart | gráfico | `packages/web/src/charts/Bars.tsx:7` |
-| StackedBars | gráfico | `packages/web/src/charts/Stacked.tsx:7` |
-| summarize | servicio | `packages/web/src/stats/aggregate.ts:18` |
-| compare | servicio | `packages/web/src/stats/aggregate.ts:90` |
+| CompareYears | vista | `packages/web/src/journey/Compare.tsx:17` |
+| CatChart | gráfico | `packages/web/src/journey/CatChart.tsx:33` |
+| summarize | servicio | `packages/web/src/stats/aggregate.ts:37` |
+| compare | servicio | `packages/web/src/stats/aggregate.ts:95` |
 
 ## Secuencia
 

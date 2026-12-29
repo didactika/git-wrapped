@@ -39,7 +39,7 @@ Con `encrypt: true`, el archivo de cada persona se cifra con AES-GCM y una clave
 - La clave de cada persona se deriva con HKDF-SHA-256 del secreto maestro y del identificador de la persona. Las claves de personas distintas, y las de secretos maestros distintos, son independientes.
 - Cada archivo usa un vector de inicialización aleatorio nuevo de 96 bits, por lo que un vector no se reutiliza con la misma clave. El archivo contiene el vector, el texto cifrado y la etiqueta de autenticación de 16 bytes.
 - Un archivo alterado, truncado o abierto con una clave incorrecta no supera la autenticación. El error es siempre el mismo mensaje, de modo que no revela si falló la clave o los datos.
-- Una clave debe tener exactamente 256 bits (43 caracteres en base64url). `WRAPPED_MASTER_KEY` debe tener al menos 256 bits; un valor más corto detiene la compilación. Si no se define, se genera un secreto maestro aleatorio nuevo en cada compilación.
+- Una clave debe tener exactamente 256 bits (43 caracteres en base64url). `WRAPPED_MASTER_KEY` debe tener al menos 256 bits; un valor más corto detiene la compilación. Si no se define, se genera un secreto maestro aleatorio nuevo en cada compilación. La sincronización autoalojada no publica un sitio cifrado sin él.
 - Los nombres de archivo se derivan del identificador y del secreto maestro, por lo que no revelan a quién pertenece cada archivo.
 
 Quien dispone de un enlace personal puede abrir el archivo de esa persona. Distribuya los enlaces de forma privada. Para revocarlos todos, compile con un secreto maestro nuevo.
