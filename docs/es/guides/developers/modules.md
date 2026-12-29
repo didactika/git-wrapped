@@ -93,6 +93,31 @@ provide: ({ inputs, period }) => {
 },
 ```
 
+## Actividad del equipo
+
+`provide` recibe además `activity`: lo que hizo cada persona en ese periodo, con el identificador de `people` como clave. Sirve para comparar a una persona con el equipo, por ejemplo para indicar qué posición ocupa. Las personas sin commits, revisiones ni pull requests en el periodo no tienen entrada.
+
+**Un módulo recibe la actividad de todas las personas.** Lo que devuelve para una persona se publica en el archivo de esa persona, así que no debe devolver los valores de otras, ni una lista de la que puedan deducirse.
+
+| Campo | Contenido |
+|---|---|
+| `commits` | Commits, sin contar las fusiones. |
+| `reviews` | Revisiones hechas a otras personas. |
+| `pullRequests` | Pull y merge requests abiertas. |
+| `activeDays`, `longestStreak` | Días con commits y la racha más larga de días consecutivos. |
+| `repositories`, `languages` | Repositorios en los que trabajó y lenguajes con al menos el 3 % de las líneas cambiadas. |
+| `monthly` | Commits por mes: `[{ month: 'YYYY-MM', commits }]`. |
+
+Contiene los totales que muestra el Wrapped de cada persona, sin nombres de repositorios, mensajes ni colaboradores, y es una copia: modificarla no afecta a la compilación. Por ejemplo, cada persona recibe su propia cifra y la media del equipo:
+
+```ts
+provide: ({ activity }) => {
+  const all = Object.values(activity);
+  const average = all.reduce((sum, a) => sum + a.commits, 0) / (all.length || 1);
+  return { data: Object.fromEntries(Object.entries(activity).map(([id, a]) => [id, { commits: a.commits, average }])) };
+},
+```
+
 ## Límites y seguridad
 
 - Un módulo es código que se incorpora al sitio. Revíselo como cualquier otra dependencia.
