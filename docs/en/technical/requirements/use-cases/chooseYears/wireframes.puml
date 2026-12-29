@@ -1,0 +1,17 @@
+@startsalt
+{
+  Years
+  Choose which years the site publishes.
+  { Which years | ^Chosen one by one^ }
+  [X] Publish each following year by itself
+  [ Hide every published year ]
+  ==
+  {#
+    Year | State | People | Archive | Publication
+    2026 | Hidden | 12 | - | [ ]
+    2025 | Published | 12 | Archived | [X]
+    2024 | Hidden | 11 | Older figures | [ ]
+  }
+  A change applies with the next build of the site.
+}
+@endsalt

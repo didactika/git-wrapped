@@ -36,6 +36,8 @@ sourceOfTruth: code
 | UC-016 | [Design badges and archetypes](./use-cases/designBadges/README.md) | Administrator | Administration | RF-016, RF-008 | [card](../analysis/use-cases/designBadges/README.md) | [card](../design/use-cases/designBadges/README.md) | [card](../implementation/use-cases/designBadges/README.md) |
 | UC-017 | [Extend the site with a module](./use-cases/extendWithModules/README.md) | Administrator | Publication | RF-017 | [card](../analysis/use-cases/extendWithModules/README.md) | [card](../design/use-cases/extendWithModules/README.md) | [card](../implementation/use-cases/extendWithModules/README.md) |
 | UC-018 | [Move to the new year](./use-cases/changeYear/README.md) | Scheduler | Publication | RF-018 | [card](../analysis/use-cases/changeYear/README.md) | [card](../design/use-cases/changeYear/README.md) | [card](../implementation/use-cases/changeYear/README.md) |
+| UC-019 | [Choose the published years](./use-cases/chooseYears/README.md) | Administrator | Administration | RF-020 | [card](../analysis/use-cases/chooseYears/README.md) | [card](../design/use-cases/chooseYears/README.md) | [card](../implementation/use-cases/chooseYears/README.md) |
+| UC-020 | [Keep the closed years](./use-cases/keepClosedYears/README.md) | Scheduler | Publication | RF-021 | [card](../analysis/use-cases/keepClosedYears/README.md) | [card](../design/use-cases/keepClosedYears/README.md) | [card](../implementation/use-cases/keepClosedYears/README.md) |
 
 ### Use-case diagram
 

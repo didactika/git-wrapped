@@ -79,6 +79,8 @@ services:
       - ${CONFIG_DIR:-../../config}:/config:ro
       # Private volume: neither the web server nor the sign-in service mounts it.
       - keys:/keys
+      # Closed years, with “archive: { dir: /archive }” in wrapped.yml. Private, and worth a backup: the sources may be gone.
+      - archive:/archive
       - ./secrets/sources:/run/credentials:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, master_key]
@@ -135,6 +137,7 @@ networks:
 volumes:
   site:
   keys:
+  archive:
   neo4j-data:
 
 secrets:

@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class "YearsScreen" as screen <<boundary>>
+class "YearsRules" as rules <<control>>
+class "Configuration" as config <<entity>>
+class "SiteFigures" as figures <<entity>>
+
+actor --> screen : 1: chooses
+screen --> rules : 2: state and change
+rules --> config : 3: reads and writes years
+screen --> figures : 4: reads people and archive
+@enduml

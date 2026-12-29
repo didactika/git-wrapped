@@ -89,6 +89,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `sync.activeDeadlineSeconds` | Maximum time of each synchronisation, in seconds (21600: six hours). It includes the waits for usage limits. |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | The GitHub App that reads the organization. |
 | `sync.existingSecret` | Secret with the keys `github-app-private-key`, `gitlab-token` and, for encrypted instances, `master-key`. |
+| `sync.archive.enabled`, `sync.archive.size`, `sync.archive.existingClaim` | Private volume for the [archive of closed years](page:guides/administrators/keep-the-years), mounted at `/archive`. |
 | `sync.keys.enabled`, `sync.keys.size`, `sync.keys.existingClaim` | Private volume for the personal keys of an encrypted instance (see [Encrypted instances](#encrypted-instances)). |
 | `sync.analyticsExport` | Database export after each build (see [Database export](page:reference/analytics)). |
 | `networkPolicy.enabled`, `networkPolicy.ingressFrom`, `networkPolicy.authEgressPorts` | Network policies (see [Network policies](#network-policies)). |
@@ -247,6 +248,7 @@ The master key does not change in a rollback, so personal links keep working.
 | Configuration and secrets, including the master key | Your `config` folder, `secrets/` or the Secrets of the cluster | Yes. Without the master key every personal link changes. |
 | Site | Volume `site` (`wrapped-site` in Kubernetes) | No: the next build creates it again from the sources. Back it up to keep figures of repositories that may be deleted. |
 | Keys | Volume `keys` (`wrapped-keys` in Kubernetes) | No: a build with the same master key and configuration writes the same keys. |
+| [Archive of closed years](page:guides/administrators/keep-the-years), if on | Volume `archive` (`wrapped-archive` in Kubernetes) | Yes, for years whose sources are gone. |
 | Database export | Volume `neo4j-data` (profile `analytics`) | No: `git-wrapped export` fills it again. |
 
 With Docker Compose the volumes are named `git-wrapped_<volume>`. To save one and restore it, with the services stopped (`docker compose stop`):

@@ -21,6 +21,15 @@ inputs:
   export-to:
     description: 'Also copy the data to your own database: neo4j, mongodb, mysql or postgresql. Needs the “analytics” section of the configuration and, in the environment, the address and password of the database.'
     default: ''
+  rebuild-years:
+    description: 'Years of the archive (“archive” in the configuration) to compute again: all, or years separated by commas.'
+    default: ''
+  force:
+    description: Rebuild an archived year even when the sources now give less than the archive holds.
+    default: 'false'
+  forget:
+    description: Identifier of a person whose archived years are deleted.
+    default: ''
   app-client-id:
     description: Client ID of the GitHub App that reads the organization. When set, a short-lived installation token is created and used as GITHUB_TOKEN, so no personal token is needed.
     default: ''
@@ -33,6 +42,13 @@ inputs:
   node-version:
     description: Node.js version.
     default: '^22.24.0'
+outputs:
+  archive:
+    description: Whether there is an archive to keep, as “true”. A job with write access then pushes the “wrapped-archive” artifact to the branch.
+    value: ${{ steps.archive.outputs.enabled }}
+  archive-sha:
+    description: Commit of the “wrapped-archive” branch the build read; empty when there was none.
+    value: ${{ steps.archive.outputs.sha }}
 runs:
   using: composite
   steps:
@@ -55,6 +71,13 @@ runs:
       run: |
         npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
         npm run build
+    - name: Bring the archive of closed years
+      id: archive
+      shell: bash
+      env:
+        GW_CONFIG: ${{ inputs.config }}
+        GW_ARCHIVE_TOKEN: ${{ github.token }}
+      run: node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" archive-restore --config "$GW_CONFIG"
     - name: Build the site
       shell: bash
       # Inputs are never interpolated into the script: they reach the shell only as environment variables.
@@ -66,13 +89,35 @@ runs:
         GW_CACHE: ${{ inputs.from-cache }}
         GW_APP_TOKEN: ${{ steps.app.outputs.token }}
         GW_EXPORT: ${{ inputs.export-to }}
+        GW_REBUILD: ${{ inputs.rebuild-years }}
+        GW_FORCE: ${{ inputs.force }}
+        GW_FORGET: ${{ inputs.forget }}
+        GW_ARCHIVE: ${{ steps.archive.outputs.enabled }}
+        GH_TOKEN: ${{ github.token }}
       run: |
+        # A repository that cannot be asked about is taken for one everyone can read.
+        if [ "$GW_ARCHIVE" = "true" ]; then
+          GW_REPOSITORY_VISIBILITY=$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility) || GW_REPOSITORY_VISIBILITY=public
+          export GW_REPOSITORY_VISIBILITY
+        fi
+        unset GH_TOKEN
         [ -n "$GW_APP_TOKEN" ] && export GITHUB_TOKEN="$GW_APP_TOKEN"
         args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json --require-master-key)
         [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
         [ -n "$GW_MODULES" ] && args+=(--modules "$GW_MODULES")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)
+        [ -n "$GW_REBUILD" ] && args+=(--rebuild-years "$GW_REBUILD")
+        [ "$GW_FORCE" = "true" ] && args+=(--force)
+        [ -n "$GW_FORGET" ] && args+=(--forget "$GW_FORGET")
         node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" "${args[@]}"
         if [ -n "$GW_EXPORT" ]; then
           node "$GITHUB_ACTION_PATH/packages/cli/dist/cli.js" export --to "$GW_EXPORT" --config "$GW_CONFIG" --from-cache --cache .wrapped/dataset.json
         fi
+    - name: Hand the archive over to the job that keeps it
+      if: ${{ steps.archive.outputs.enabled == 'true' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: wrapped-archive
+        path: ${{ steps.archive.outputs.dir }}
+        retention-days: 1
+        if-no-files-found: ignore

@@ -19,7 +19,7 @@ The vertical position of an entity expresses its importance to the project objec
 | --- | --- | --- | --- |
 | 1 | Core: the project cannot exist without them | Person, Wrapped | git-wrapped exists to give each person the year in review of their own work. |
 | 2 | Structural: depend directly on the core | Account, Period, ActivityEvent, Archetype, Badge | A Wrapped is made of the activity of the accounts of a person over a period, and shows an archetype and badges. |
-| 3 | Detail: qualify or specialise level 2 | CommitEvent, PullEvent, ReviewEvent, IssueEvent, PipelineEvent, Statistics, RulePack, ModuleData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
+| 3 | Detail: qualify or specialise level 2 | CommitEvent, PullEvent, ReviewEvent, IssueEvent, PipelineEvent, Statistics, RulePack, ModuleData, Source, PersonalKey, ArchivedYear | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
 | 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder, DataExport | They configure an instance and its access without changing what a Wrapped is. |
 
 ## Diagrams
@@ -49,6 +49,7 @@ The vertical position of an entity expresses its importance to the project objec
 | ModuleData | 3 | Data per person that do not come from git, read by a module of the repository from its own files. | `id`, `inputs` |  |
 | Source | 3 | Where activity is read from: organizations, groups, projects or a repository of one platform of the catalogue. | `type`, `host`, `token_env`, `repos` and the fields of each platform | Token names are configuration, not part of the model. |
 | PersonalKey | 3 | The key that opens the encrypted file of one person, and the name of that file. | `file`, `key`, `admin` |  |
+| ArchivedYear | 3 | What was computed about one person and one closed year, kept so it outlives its sources. | `year`, `statsVersion`, `digest` | The computed Wrapped and the figures of the administration: they are those of Wrapped. |
 | Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `modules`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
 | SignInProvider | 4 | A way to sign in: GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps, with its public client identifier. | `type`, `host`, `tenant`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | The sign-in of a visitor in a browser tab, with its roles. | `provider`, `login`, `expiresAt`, `access` | The token is never part of any published data. |
@@ -66,6 +67,8 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-005 | A person gets the archetype with the highest weighted score; a modifier is added when its condition holds. A badge with rarity `auto` takes its rarity from the share of people who earn it. | Archetype, Badge | `packages/core/src/rules.ts:168` |
 | RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each year with activity. A person with no commits, pull requests or reviews gets no file. | Wrapped, Period | `packages/cli/src/pipeline.ts:180` |
 | RN-020 | With `years`, a year is published when it is enabled, or when it is one of the following years and its generation day has arrived, and it is not closed. A hidden year is in no published file; on an encrypted instance an administrator receives a preview of their own. | Wrapped, Configuration | `packages/core/src/years.ts:30` |
+| RN-028 | A closed year of a person is archived once; from then on the archive is what is published, until a rebuild is asked for. A rebuild that would lose data needs `--force`. | ArchivedYear | `packages/cli/src/archive.ts:224` |
+| RN-029 | On an encrypted instance each entry of the archive has a key derived from the master key, the person and the year, and an opaque name. A file that does not open or validate stops the build. | ArchivedYear, PersonalKey | `packages/cli/src/archive.ts:112` |
 | RN-026 | With a calendar-year period and no year in the configuration, the year that has just ended remains current until the day of `period.rollover` (1 February by default) of the next year, counted in the time zone of the configuration. | Period, Configuration | `packages/core/src/period.ts:31` |
 | RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. | ModuleData, Period | `packages/cli/src/pipeline.ts:183` |
 | RN-007 | Commit messages are never published as text and email addresses are never published. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:307` |
@@ -82,6 +85,8 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. | Configuration | `deploy/sync.sh:39` |
 | RN-019 | The service worker stores only the static files listed when the site was built and the public configuration. Personal data, encrypted files, the index and summary, sign-in and key answers, other origins and requests with an `Authorization` header are never stored. | Configuration, Session | `packages/core/src/pwa.ts:60` |
 | RN-020 | The invitation to install appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. | Session | `packages/web/src/pwa/install.ts:104` |
+| RN-028 | A closed year of a person is archived once; from then on the archive is what is published, until a rebuild is asked for. A rebuild that would lose data needs `--force`. | ArchivedYear | `packages/cli/src/archive.ts:224` |
+| RN-029 | On an encrypted instance each entry of the archive has a key derived from the master key, the person and the year, and an opaque name. A file that does not open or validate stops the build. | ArchivedYear, PersonalKey | `packages/cli/src/archive.ts:112` |
 | RN-021 | A new version of the site never replaces the running one by itself: it waits until the person chooses to update. | Configuration | `packages/web/src/pwa/sw.ts:114` |
 | RN-022 | The export holds the people that the site publishes; e-mail addresses are never written, and commit messages only when asked. | DataExport, Person | `packages/analytics/src/model.ts:32` |
 | RN-023 | An export changes and deletes only data that carries its instance name, in structures that the tool created. | DataExport | `packages/analytics/src/writers/sql.ts:51` |

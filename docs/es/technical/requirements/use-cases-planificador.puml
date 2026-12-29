@@ -13,6 +13,7 @@ rectangle "git-wrapped" {
     usecase "Enviar recordatorios" as UC_sendReminders
     usecase "Exportar los datos a una base de datos" as UC_exportData
     usecase "Pasar al año nuevo" as UC_changeYear
+    usecase "Conservar los años cerrados" as UC_keepClosedYears
   }
 }
 
@@ -20,6 +21,7 @@ A_Planificador --> UC_encryptAndPublishPrivateData
 A_Planificador --> UC_sendReminders
 A_Planificador --> UC_exportData
 A_Planificador --> UC_changeYear
+A_Planificador --> UC_keepClosedYears
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>
 
 @enduml

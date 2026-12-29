@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "keepClosedYears" as keepClosedYears {
+  state " " as Bringing
+  state " " as Reading
+  state " " as Reconciling
+  state " " as Writing
+  state " " as Stopped
+  state " " as End
+
+  [*] --> Bringing : Build starts
+  Bringing --> Reading : The archive is complete and opens
+  Bringing --> Stopped : A file or the branch cannot be read
+  Reading --> Reconciling : Sources read
+  Reconciling --> Writing : Each closed year archived or kept
+  Writing --> End : Site and archive written
+  Stopped --> End : Nothing overwritten
+  End --> [*]
+}
+@enduml

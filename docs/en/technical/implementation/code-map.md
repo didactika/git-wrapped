@@ -69,6 +69,8 @@ sourceOfTruth: code
 | UC-016 Design badges and archetypes | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |
 | UC-017 Extend the site with a module | `packages/module-api/src/define.ts:11` | [extendWithModules](./use-cases/extendWithModules/README.md) |
 | UC-018 Move to the new year | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
+| UC-019 Choose the published years | `packages/web/src/views/admin/YearsPage.tsx:16` | [chooseYears](./use-cases/chooseYears/README.md) |
+| UC-020 Keep the closed years | `packages/cli/src/archive.ts:224` | [keepClosedYears](./use-cases/keepClosedYears/README.md) |
 
 ## Business rules
 

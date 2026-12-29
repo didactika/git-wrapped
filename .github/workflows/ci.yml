@@ -43,9 +43,10 @@ jobs:
           helm template wrapped /d/helm/git-wrapped $sets --set-file "files.modules/talks/index\.ts=/d/helm/git-wrapped/Chart.yaml" > rendered-files.yaml
           grep -q "path: \"modules/talks/index.ts\"" rendered-files.yaml
           docker run --rm -i "$kubeconform" -strict -summary -kubernetes-version 1.30.0 - < rendered-files.yaml
-          helm template wrapped /d/helm/git-wrapped $sets --set networkPolicy.enabled=true --set sync.keys.enabled=true > rendered-options.yaml
+          helm template wrapped /d/helm/git-wrapped $sets --set networkPolicy.enabled=true --set sync.keys.enabled=true --set sync.archive.enabled=true > rendered-options.yaml
           grep -q "kind: NetworkPolicy" rendered-options.yaml
           grep -q "/keys/keys.json" rendered-options.yaml
+          grep -q "mountPath: /archive" rendered-options.yaml
           docker run --rm -i "$kubeconform" -strict -summary -kubernetes-version 1.30.0 - < rendered-options.yaml
           docker run --rm -v "$PWD/deploy/kubernetes:/k" "$kubeconform" -strict -summary -kubernetes-version 1.30.0 /k
       - name: Images

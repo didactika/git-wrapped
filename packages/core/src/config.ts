@@ -196,6 +196,11 @@ export const ConfigSchema = z.object({
     automatic_from: calendarYear.optional(),
     closed: z.array(calendarYear).default([]),
   }).strict().optional(),
+  /**
+   * Keeps what was computed about each closed year in a folder (relative to the configuration file), so it outlives its sources.
+   * Off without this key.
+   */
+  archive: z.object({ dir: z.string().trim().min(1).max(300) }).strict().optional(),
   /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
   story: z.object({
@@ -223,6 +228,7 @@ export const ConfigSchema = z.object({
     ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: msg('visibility.publicData') });
   }
   if (c.years && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
+  if (c.archive && (c.period.mode !== 'calendar-year' || c.history !== 'all')) ctx.addIssue({ code: 'custom', path: ['archive'], message: msg('archive.mode') });
   const { open, closed } = c.years ?? {};
   if (Array.isArray(open) && open.some((y) => closed?.includes(y))) ctx.addIssue({ code: 'custom', path: ['years', 'closed'], message: msg('years.both') });
 });

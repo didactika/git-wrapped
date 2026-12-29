@@ -26,8 +26,8 @@ FROM base AS sync
 COPY --from=build /app/packages/cli/dist /opt/git-wrapped
 COPY --from=build /runtime/node_modules /opt/git-wrapped/node_modules
 COPY deploy/sync.sh /usr/local/bin/wrapped-sync
-# /keys receives the keys of an encrypted instance: a new volume inherits its owner and permissions.
-RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config /keys && chown node:node /site /keys && chmod 700 /keys
+# /keys receives the keys of an encrypted instance and /archive the closed years: a new volume inherits its owner and permissions.
+RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config /keys /archive && chown node:node /site /keys /archive && chmod 700 /keys /archive
 USER node
 WORKDIR /tmp
 ENTRYPOINT ["/usr/local/bin/wrapped-sync"]

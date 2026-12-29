@@ -11,6 +11,7 @@ import {
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
+import { collectFrom, mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
 import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { rewriteAdminReports, shareableText, writeAdminArea, type AdminKey } from './admin-area';
@@ -79,13 +80,14 @@ export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string, 
   return aliases;
 }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; tokens?: AppTokens; statuses?: SourceStatus[] } = {}): Promise<Dataset> {
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; tokens?: AppTokens; statuses?: SourceStatus[]; from?: number } = {}): Promise<Dataset> {
   env = resolveEnv(cfg, env);
   const tokens = opts.tokens ?? appTokens(env, { fetch: opts.fetch, sleep: opts.sleep, now: opts.now, minted: opts.minted, log });
   const ids = new Map<string, string>();
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
   // The period starts at 00:00 of the configured time zone, not of UTC.
-  const since = cfg.history === 'period' ? startOfDay(period.start, cfg.timezone) : undefined;
+  // With an archive, the closed years before `from` are already kept and are not read again.
+  const since = cfg.history === 'period' ? startOfDay(period.start, cfg.timezone) : opts.from === undefined ? undefined : startOfDay(`${opts.from}-01-01`, cfg.timezone);
   const notices: Notice[] = [];
   const warn = (n: Notice) => { notices.push(n); };
   const events = new Map<string, PersonEvents>();
@@ -345,6 +347,8 @@ export interface WriteOptions {
   lang?: MessageLang;
   /** To ask the providers for the identifier of accounts. Tests replace it. */
   fetch?: typeof fetch;
+  /** The archive of closed years, already read, and what to do with it in this build. */
+  archive?: { data: Archive; rebuild?: Rebuild; force?: boolean; forget?: string; publicOnly?: boolean; from?: number };
 }
 
 /** Master secret: the one in WRAPPED_MASTER_KEY (at least 256 bits) or a new random one. */
@@ -363,24 +367,53 @@ function writePrivate(path: string, value: unknown): void {
   chmodSync(path, 0o600);
 }
 
+/** Computes the Wrapped of one period of a person. `data`: what the modules gave, by person and period. */
+function computer(a: Assembled, o: WriteOptions): (events: PersonEvents, period: ResolvedPeriod, data?: ModuleDataByPeriod) => WrappedBundle {
+  const { cfg, now, modules: mods } = o;
+  const common = {
+    person: { id: a.person.id, name: a.person.name, login: shownLogin(a.person) }, tz: cfg.timezone, me: a.person.accounts.map((x) => x.login), sources: a.sources, now,
+    demo: cfg.demo || a.person.id === 'demo', pack: o.pack, extraSlides: mods?.extraSlides, labels: o.labels,
+  };
+  return (events, period, data) => {
+    // The demonstration person brings its synthetic data; the others, those of the period and no other.
+    const ext = a.person.id === 'demo' && mods ? demoData(mods, 'demo', Number(period.end.slice(0, 4))) : data?.get(a.person.id)?.get(period.label);
+    return buildBundle({ ...common, period, events: { ...events, ext: ext ?? events.ext } });
+  };
+}
+
+/** Reconciles the archive of closed years with what was read. */
+function keepYears(assembled: Assembled[], o: WriteOptions, shown: Shown): Promise<Synced> {
+  const { cfg, now } = o;
+  const { data, ...options } = o.archive!;
+  return syncArchive(data, {
+    ...options, cfg, now, log: o.log, assembled, pack: o.pack ?? DEFAULT_PACK, shown: shown ?? (() => true), publicOnly: !!options.publicOnly,
+    periods: (a) => periodsFor(a.events, cfg, now),
+    compute: (a, period) => ({
+      bundle: computer(a, o)(a.events, period, o.previewData ?? o.moduleData),
+      row: summarize(a, now, cfg.timezone, period),
+    }),
+  });
+}
+
 /**
  * The Wrapped of a person: those of the published years and, apart, those of the hidden ones, which are only built for an
  * administrator of an encrypted instance. null when the person has nothing at all; with something in hidden years only, there is
  * a person without a published year.
  */
-function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: PersonFile; hidden: WrappedBundle[] } | null {
-  const { cfg, now, modules: mods } = o;
-  const demo = cfg.demo || a.person.id === 'demo';
-  if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length) return null;
+function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown, kept?: Map<number, Kept>): { file: PersonFile; hidden: WrappedBundle[] } | null {
+  const { cfg, now } = o;
+  if (!a.events.commits.length && !a.events.pulls.length && !a.events.reviews.length && !kept) return null;
   const login = shownLogin(a.person);
-  const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, tz: cfg.timezone, me, sources: a.sources, now, demo, pack: o.pack, extraSlides: mods?.extraSlides, labels: o.labels };
   const main = resolvePeriod(cfg.period, now, cfg.timezone);
-  const build = (events: PersonEvents, periods: ResolvedPeriod[], data?: ModuleDataByPeriod) => offeredBundles(periods.map((period) => {
-    // The demonstration person brings its synthetic data; the others, those of the period and no other.
-    const ext = a.person.id === 'demo' && mods ? demoData(mods, 'demo', Number(period.end.slice(0, 4))) : data?.get(a.person.id)?.get(period.label);
-    return buildBundle({ ...common, period, events: { ...events, ext: ext ?? events.ext } });
-  }), main);
+  const compute = computer(a, o);
+  /** An archived year under the current name; its totals by year name only the years that are published. */
+  const archived = (hidden: boolean): WrappedBundle[] => [...(kept ?? [])]
+    .filter(([year]) => (!shown || shown(year)) !== hidden)
+    .map(([, k]) => ({ ...k.bundle, person: { id: a.person.id, name: a.person.name, login }, years: k.bundle.years.filter((y) => !shown || hidden || shown(y.year)) }));
+  // Before the first year that was read there is only what the archive holds: whatever else came back is partial.
+  const from = o.archive?.from ?? 0;
+  const build = (events: PersonEvents, periods: ResolvedPeriod[], data?: ModuleDataByPeriod, hidden = false) =>
+    offeredBundles([...periods.filter((p) => yearOf(p) >= from && !kept?.has(yearOf(p))).map((p) => compute(events, p, data)), ...archived(hidden)], main);
   const person = { v: 1 as const, id: a.person.id, name: a.person.name, login };
   if (!shown || a.person.id === 'demo') {
     const all = build(a.events, periodsFor(a.events, cfg, now), o.moduleData);
@@ -388,11 +421,11 @@ function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: Person
   }
   // Every year with activity is a period of its own; with “history: period” only what happened in that one counts.
   const counted = cfg.history === 'all' || [...a.events.commits.map((c) => c.date), ...a.events.pulls.map((p) => p.createdAt), ...a.events.reviews.map((r) => r.date)].some((d) => inPeriod(d, main.start, main.end, cfg.timezone));
-  if (!counted) return null;
+  if (!counted && !kept) return null;
   const events = visibleEvents(a, cfg, shown);
   const open = build(events, publishedPeriods(events, cfg, now, shown), o.moduleData);
   const previewed = cfg.encrypt && administers(a.person.accounts, cfg.admins);
-  const hidden = previewed ? build(a.events, periodsFor(a.events, cfg, now).filter((p) => !shown(yearOf(p))), o.previewData ?? o.moduleData) : null;
+  const hidden = previewed ? build(a.events, periodsFor(a.events, cfg, now).filter((p) => !shown(yearOf(p))), o.previewData ?? o.moduleData, true) : null;
   return { file: { ...person, ...(open ?? { bundles: {}, current: '' }) }, hidden: Object.values(hidden?.bundles ?? {}) };
 }
 
@@ -400,13 +433,14 @@ function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: Person
  * Every year with something in it, published or not, and for how many people: what the administrators of an encrypted
  * instance see before enabling one. With “history: period”, only the chosen period counts.
  */
-function activeYears(assembled: Assembled[], cfg: WrappedConfig, now: Date): { year: number; people: number }[] {
+function activeYears(assembled: Assembled[], cfg: WrappedConfig, now: Date, kept?: Synced['kept']): { year: number; people: number }[] {
   const main = resolvePeriod(cfg.period, now, cfg.timezone);
   const count = new Map<number, number>();
   for (const a of assembled) {
     if (a.person.id === 'demo') continue;
     const dates = [...a.events.commits.map((c) => c.date), ...a.events.pulls.map((p) => p.createdAt), ...a.events.reviews.map((r) => r.date)];
     const years = new Set(dates.filter((d) => cfg.history === 'all' || inPeriod(d, main.start, main.end, cfg.timezone)).map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
+    for (const y of kept?.get(a.person.id)?.keys() ?? []) years.add(y);
     for (const y of years) count.set(y, (count.get(y) ?? 0) + 1);
   }
   return [...count].map(([year, people]) => ({ year, people })).sort((a, b) => b.year - a.year);
@@ -434,6 +468,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   const demoMode = cfg.demo;
   const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, log) : '';
+  const synced = o.archive ? await keepYears(assembled, o, shown) : undefined;
+  const everybody = synced?.people ?? assembled;
   if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`The keys file (${o.keysOut}) is inside the site (${out}) and would be published. Write it outside the output folder.`);
   const seenIds = new Set<string>();
   const keys: Record<string, { file: string; key: string; link: string }> = {};
@@ -462,16 +498,22 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   /** The size of each light file, to give the one of an administrator without a Wrapped a size like the others. */
   const sizes: number[] = [];
   let previews = 0;
-  const yearPeople = activeYears(assembled, cfg, now);
-  for (const a of assembled) {
+  const yearPeople = activeYears(everybody, cfg, now, synced?.kept);
+  for (const a of everybody) {
     if (!isSafeId(a.person.id)) throw new Error(`Invalid person identifier: “${a.person.id}”.`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Repeated person identifier: “${a.person.id}”.`);
     seenIds.add(a.person.id.toLowerCase());
-    const built = bundlesFor(a, o, shown);
+    const kept = synced?.kept.get(a.person.id);
+    const built = bundlesFor(a, o, shown, kept);
     if (!built) continue;
     const pf = built.file;
     const visible = { ...a, events: visibleEvents(a, cfg, shown) };
-    summary.push(summarize(visible, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined, a.person.id === 'demo' ? null : shown));
+    // What the archive holds of a year replaces what the sources say of it.
+    const from = o.archive?.from ?? 0;
+    const counted: Shown = a.person.id === 'demo' ? null : synced ? (year) => year >= from && (!shown || shown(year)) && !kept?.has(year) : shown;
+    const row = summarize(visible, now, cfg.timezone, cfg.history === 'period' ? resolvePeriod(cfg.period, now, cfg.timezone) : undefined, counted);
+    const archived = [...(kept ?? [])].filter(([year]) => !shown || shown(year)).map(([, k]) => k.row);
+    summary.push(archived.length ? mergeRows([row, ...archived], now) : row);
     const cur = pf.bundles[pf.current] as WrappedBundle | undefined;
     const accounts = await Promise.all(a.person.accounts.map(async (x) => {
       const uid = who && a.person.id !== 'demo' ? await publicIdentity(x, who) : undefined;
@@ -536,6 +578,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     // The update in the browser leaves the hidden years out by the same rule.
     ...(rule ? { years: rule } : {}),
   };
+  // Which years are archived. An open site says it of the published ones only.
+  if (synced && !cfg.encrypt) Object.assign(pub, { archive: synced.state.filter((s) => !shown || shown(s.year)) });
   if (!publicAuth(cfg).providers?.length && !demoMode && !cfg.demo_user) {
     log(cfg.encrypt
       ? 'warning: there are no sign-in providers in “auth.providers”: the site is only entered with the personal link'
@@ -587,7 +631,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       admins: [...new Map(admins.map((a) => [a.file, a])).values()],
       others: [...workerPeople.map((p) => p.file), ...Object.values(adminOnly).map((a) => a.file)],
       report,
-      site: { v: 1, index, summary, years: yearPeople, config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
+      site: { v: 1, index, summary, years: yearPeople, ...(synced ? { archive: synced.state } : {}), config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
       stats: adminStats,
     });
   }
@@ -626,7 +670,13 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       }
     }
   }
-  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key), ...Object.values(adminOnly).map((a) => a.key), dataKey, ...(o.secrets ?? []), ...tokens.minted]);
+  const secrets = [...secretsFromEnv(o.env, [...credentialEnvNames(cfg.sources), 'WRAPPED_MASTER_KEY_PREVIOUS']), master, ...Object.values(keys).map((k) => k.key), ...Object.values(adminOnly).map((a) => a.key), dataKey, ...(o.secrets ?? []), ...tokens.minted];
+  assertNoSecrets(out, secrets);
+  // Only a build that got this far changes the archive.
+  if (synced) {
+    await synced.save();
+    if (existsSync(o.archive!.data.dir)) assertNoSecrets(o.archive!.data.dir, secrets);
+  }
   log(`site written to ${out}: ${index.length} people`);
   return { people: index.length, files };
 }
@@ -635,6 +685,11 @@ export interface BuildOptions {
   out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions;
   /** Where to leave the state of the credentials if the build fails because of one (the site that stays published). */
   statusFile?: string;
+  /** Archived years to compute again, and whether to do it when that leaves less than the archive holds. */
+  rebuild?: Rebuild;
+  force?: boolean;
+  /** Identifier of a person whose archived years are deleted. */
+  forget?: string;
   /** Rejects an encrypted instance without WRAPPED_MASTER_KEY, instead of using a key that is not kept. */
   requireMasterKey?: boolean;
   /** Language of the warnings about the configuration. */
@@ -683,6 +738,17 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   if (o.requireMasterKey && cfg.encrypt && !env.WRAPPED_MASTER_KEY) throw new Error('The instance is encrypted (“encrypt: true”) and WRAPPED_MASTER_KEY is missing (or the file of WRAPPED_MASTER_KEY_FILE is empty): nothing is built or published. Create the key once with “node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"” and store it as a secret.');
   if (o.cache && isInside(o.cache, o.out)) throw new Error(`The cache (${o.cache}) is inside the site (${o.out}) and would be published. Use another path with --cache.`);
   const baseDir = dirname(resolve(cfgPath));
+  if (!cfg.archive && (o.rebuild || o.forget)) throw new Error('“--rebuild-years” and “--forget” need the “archive” key in the configuration.');
+  const keeps = cfg.demo ? undefined : cfg.archive;
+  const archiveDir = keeps && resolve(baseDir, keeps.dir);
+  if (archiveDir && (isInside(archiveDir, o.out) || isInside(o.out, archiveDir))) throw new Error(`The archive (${archiveDir}) and the site (${o.out}) must be in separate folders.`);
+  if (archiveDir && cfg.encrypt && !env.WRAPPED_MASTER_KEY) throw new Error('An encrypted instance needs WRAPPED_MASTER_KEY to keep an archive: with a random key it could not be read again.');
+  // In a repository everyone can read, a plain archive holds only what the site already publishes of public data.
+  const publicOnly = !!archiveDir && !cfg.encrypt && env.GITHUB_ACTIONS === 'true' && env.GW_REPOSITORY_VISIBILITY !== 'private';
+  if (publicOnly && !onlyPublic(cfg)) throw new Error('This repository can be read by others and the archive would be in plain text with data that is not only public. Turn on “encrypt: true”, run from a private repository, or remove “archive”.');
+  const archive = archiveDir ? await openArchive(archiveDir, { encrypt: cfg.encrypt, master: cfg.encrypt ? env.WRAPPED_MASTER_KEY! : '', previous: cfg.encrypt ? env.WRAPPED_MASTER_KEY_PREVIOUS : undefined, log }) : undefined;
+  const from = archive && collectFrom(archive, cfg, { rebuild: o.rebuild, forget: o.forget, publicOnly });
+  if (from !== undefined) log(`the years before ${from} are archived: they are not read from the sources again`);
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });
   const pack = loadPack(cfg, baseDir, modulePack(mods));
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
@@ -690,7 +756,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   // One GitHub App access to collect and to identify accounts. Its tokens stay in “minted”, which cannot appear in the site.
   const minted = new Set<string>();
   const tokens = appTokens(env, { fetch: o.fetch, minted, log });
-  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens, statuses }).catch(async (e: unknown) => { await reportFailure(); throw e; });
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens, statuses, from }).catch(async (e: unknown) => { await reportFailure(); throw e; });
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   reportDataset(dataset, log);
   const people: Person[] = cfg.people;
@@ -699,7 +765,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   reportBots(bots, log);
   const moduleData = attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
   // Asked a second time, about every year, only where an administrator can preview a hidden one.
-  const previewData = cfg.years && cfg.encrypt && cfg.admins.length ? attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, () => {}, true) : undefined;
+  const previewData = cfg.years && (archive || (cfg.encrypt && cfg.admins.length)) ? attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, () => {}, true) : undefined;
   // So that the administrator knows which account_id to put in “login”: the Bitbucket accounts no configured person has.
   const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
   for (const [k, n] of dataset.names) {
@@ -707,7 +773,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
   const rulesText = cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null;
-  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
+  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses, archive: archive && { data: archive, rebuild: o.rebuild, force: o.force, forget: o.forget, publicOnly, from } });
 }
 
 /** The demonstration person. It is invented up to 31 December and cut at the time of the build: nothing happens after "now". */

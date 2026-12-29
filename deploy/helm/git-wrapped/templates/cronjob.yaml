@@ -78,6 +78,9 @@ spec:
                 {{- if .Values.sync.keys.enabled }}
                 - { name: keys, mountPath: /keys }
                 {{- end }}
+                {{- if .Values.sync.archive.enabled }}
+                - { name: archive, mountPath: /archive }
+                {{- end }}
                 - { name: config, mountPath: /config, readOnly: true }
                 {{- if .Values.sync.existingSecret }}
                 - { name: secrets, mountPath: /secrets, readOnly: true }
@@ -89,6 +92,10 @@ spec:
             {{- if .Values.sync.keys.enabled }}
             - name: keys
               persistentVolumeClaim: { claimName: {{ .Values.sync.keys.existingClaim | default (printf "%s-keys" (include "gw.fullname" .)) }} }
+            {{- end }}
+            {{- if .Values.sync.archive.enabled }}
+            - name: archive
+              persistentVolumeClaim: { claimName: {{ .Values.sync.archive.existingClaim | default (printf "%s-archive" (include "gw.fullname" .)) }} }
             {{- end }}
             - name: config
               configMap:

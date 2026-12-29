@@ -22,6 +22,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `visibility` | `public` | `public` reads public repositories only. `all` reads everything the token can read. |
 | `publish_private_data_unencrypted` | `false` | Required with `visibility: all` and `encrypt: false`: confirms that the site publishes, in readable files, the names of private repositories and commit messages (see [Privacy and access](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |
+| `archive` | off | `{ dir }`: keeps what was computed about each closed year in that folder, relative to the configuration file (see [Keep the closed years](page:guides/administrators/keep-the-years)). Only with `calendar-year` and `history: all`. |
 | `history` | `all` | `all` loads the whole history so visitors can see several years. `period` loads only the chosen period. |
 | `years` | none (every year) | Which years are published (see [Published years](#published-years)). Only with `calendar-year`. |
 | `people` | `[]` | People with several accounts or aliases (see below). |

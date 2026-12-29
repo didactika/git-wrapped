@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import type { LightPerson, YearRef } from '@git-wrapped/core';
+import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
 import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
 import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from '../../admin/source';
 import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../../admin/rules';
@@ -9,7 +9,7 @@ import { useApp } from '../../ctx';
 import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../data';
 import type { IndexRow, SummaryRow } from '../../types';
 
-export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null }
+export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[] }
 export type { PersonStats };
 export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
@@ -63,7 +63,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const seq = useRef(0);
   const configPath = cfg.configPath ?? 'config/wrapped.yml';
 
-  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
+  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;

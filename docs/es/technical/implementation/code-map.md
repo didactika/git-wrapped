@@ -69,6 +69,8 @@ sourceOfTruth: code
 | UC-016 Diseñar insignias y arquetipos | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |
 | UC-017 Ampliar el sitio con un módulo | `packages/module-api/src/define.ts:11` | [extendWithModules](./use-cases/extendWithModules/README.md) |
 | UC-018 Pasar al año nuevo | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
+| UC-019 Elegir los años publicados | `packages/web/src/views/admin/YearsPage.tsx:16` | [chooseYears](./use-cases/chooseYears/README.md) |
+| UC-020 Conservar los años cerrados | `packages/cli/src/archive.ts:224` | [keepClosedYears](./use-cases/keepClosedYears/README.md) |
 
 ## Reglas de negocio
 

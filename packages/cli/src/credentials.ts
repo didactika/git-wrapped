@@ -13,10 +13,11 @@ type Env = Record<string, string | undefined>;
 export const readSecretFile = (path: string): string => readFileSync(path, 'utf8');
 
 /** The credential variables this configuration is going to use. */
-export function credentialNames(cfg: Pick<WrappedConfig, 'sources' | 'encrypt'>, env: Env): string[] {
+export function credentialNames(cfg: Pick<WrappedConfig, 'sources' | 'encrypt' | 'archive'>, env: Env): string[] {
   const names = new Set(cfg.sources.flatMap((s) => sourceCredentials(s).map((c) => c.name)));
   if (env.GITHUB_APP_ID?.trim()) names.add('GITHUB_APP_PRIVATE_KEY');
   if (cfg.encrypt) names.add('WRAPPED_MASTER_KEY');
+  if (cfg.encrypt && cfg.archive) names.add('WRAPPED_MASTER_KEY_PREVIOUS');
   return [...names];
 }
 
@@ -55,7 +56,7 @@ const URL_PASSWORD = /:\/\/[^/?#@:]*:([^/?#@]+)@/;
  */
 export function secretValues(cfg: Pick<WrappedConfig, 'sources' | 'encrypt' | 'analytics'>, env: Env): string[] {
   const names = new Set([
-    ...credentialNames(cfg, env), 'GITHUB_APP_PRIVATE_KEY', 'WRAPPED_MASTER_KEY', 'ANALYTICS_URL', 'ANALYTICS_USER', 'ANALYTICS_PASSWORD',
+    ...credentialNames(cfg, env), 'GITHUB_APP_PRIVATE_KEY', 'WRAPPED_MASTER_KEY', 'WRAPPED_MASTER_KEY_PREVIOUS', 'ANALYTICS_URL', 'ANALYTICS_USER', 'ANALYTICS_PASSWORD',
     ...(cfg.analytics ? [cfg.analytics.url_env, cfg.analytics.user_env, cfg.analytics.password_env] : []),
   ]);
   const values = new Set<string>();

@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "chooseYears" as chooseYears {
+  state " " as Listing
+  state " " as Changed
+  state " " as Pending
+  state " " as Unavailable
+  state " " as End
+
+  [*] --> Listing : Opens Years
+  [*] --> Unavailable : Period is not the calendar year
+  Listing --> Changed : Chooses a rule or switches a year
+  Changed --> Changed : Changes again
+  Changed --> Listing : Goes back to what was
+  Changed --> Pending : Reviews the changes
+  Pending --> End : Applies them
+  Unavailable --> End
+  End --> [*]
+}
+@enduml

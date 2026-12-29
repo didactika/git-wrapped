@@ -33,3 +33,21 @@ spec:
     requests:
       storage: {{ .Values.sync.keys.size }}
 {{- end }}
+{{- if and .Values.sync.enabled .Values.sync.archive.enabled (not .Values.sync.archive.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "gw.fullname" . }}-archive
+  labels: {{- include "gw.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- if .Values.persistence.storageClass }}
+  storageClassName: {{ .Values.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.sync.archive.size }}
+{{- end }}

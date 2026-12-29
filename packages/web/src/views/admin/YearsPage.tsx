@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { dayOf, opensOn, type YearsContext } from '@git-wrapped/core';
+import { dayOf, opensOn, resolvePeriod, type YearsContext } from '@git-wrapped/core';
 import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type Mode, type YearsKey } from '../../admin/years';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
@@ -63,6 +63,13 @@ export function YearsPage() {
     return <div class="adm-stack"><PageHead title={t('adm.nav.years')} lede={t('adm.years.lede')} /><Alert tone="info">{t('adm.years.notCalendar')}</Alert></div>;
   }
 
+  // The years the build archives: those before the current Wrapped that have ended.
+  const archive = a.data.archive;
+  const closedBefore = Math.min(thisYear, Number(resolvePeriod({ mode: 'calendar-year', rollover: period.rollover }, ctx.now, ctx.timezone).start.slice(0, 4)));
+  const archived = (year: number) => archive?.find((y) => y.year === year);
+  const older = (archive ?? []).filter((y) => y.older > 0).map((y) => y.year);
+  const changedInputs = (archive ?? []).filter((y) => y.changed > 0).map((y) => y.year);
+
   const cols: Col<Row>[] = [
     { key: 'year', label: t('adm.years.col.year'), sortable: true, main: true, render: (r) => <span class="cell-badges"><b>{r.year}</b>{r.year === thisYear && <Badge tone="info">{t('adm.years.running')}</Badge>}</span> },
     { key: 'state', label: t('adm.years.col.state'), sortable: true, render: (r) => {
@@ -70,6 +77,13 @@ export function YearsPage() {
       return <Badge tone={s === 'published' ? 'success' : s === 'scheduled' ? 'primary' : s === 'closed' ? 'warning' : 'secondary'}>{s === 'scheduled' ? t('adm.years.state.scheduled', { date: dateText(locale, opensOn(r.year, ctx)) }) : t(`adm.years.state.${s}`)}</Badge>;
     } },
     { key: 'people', label: t('adm.years.col.people'), sortable: true, align: 'end', render: (r) => (r.people === null ? <span class="muted" title={r.year > thisYear ? undefined : t('adm.years.unknown')}>–</span> : nf.format(r.people)) },
+    ...(archive ? [{ key: 'archive', label: t('adm.years.col.archive'), render: (r: Row) => {
+      const kept = archived(r.year);
+      if (r.year >= closedBefore || (!kept && !r.people)) return <span class="muted">–</span>;
+      if (!kept) return <Badge tone="secondary">{t('adm.years.archive.none')}</Badge>;
+      const state = kept.older ? 'older' : kept.changed ? 'changed' : 'kept';
+      return <Badge tone={state === 'kept' ? 'success' : 'warning'}>{t(`adm.years.archive.${state}`)}</Badge>;
+    } }] : []),
     { key: 'publish', label: t('adm.years.col.publish'), render: (r) => {
       const s = stateOf(rule, r.year, ctx); const on = s === 'published' || s === 'scheduled';
       const reach = on || canPublish(rule, r.year, ctx);
@@ -110,6 +124,8 @@ export function YearsPage() {
       {a.data.status !== 'ready' ? <Skeleton lines={7} /> : (
         <div class="years-table"><DataTable columns={cols} rows={rows} rowId={(r) => String(r.year)} label={t('adm.nav.years')} sort={sort} onSort={setSort} rowLabel={(r) => String(r.year)} empty={<EmptyState icon="calendar" title={t('adm.nav.years')} />} /></div>
       )}
+      {older.length > 0 && <p class="muted small">{t('adm.years.archive.olderNote', { years: list(older) })}</p>}
+      {changedInputs.length > 0 && <p class="muted small">{t('adm.years.archive.changedNote', { years: list(changedInputs) })}</p>}
       {!cfg.encrypted && <div><Button variant="outline" size="sm" icon="plus" onClick={() => setEarlier(earlier + 5)}>{t('adm.years.earlier')}</Button></div>}
       <p class="muted small">{t('adm.years.note')}</p>
     </div>

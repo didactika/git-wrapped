@@ -21,6 +21,7 @@ git-wrapped <command> [options]
 | `sources list [--json]` | Prints the platforms: fields, token variable, minimum permissions and figures each one provides. |
 | `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
+| `archive-restore --config <yml>` | GitHub Actions only: brings the [archive of closed years](page:guides/administrators/keep-the-years) from the branch `wrapped-archive`. The Action runs it. |
 | `demo --out <dir> [--modules list] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
 | `export --to <engine> [--config <yml>] [--from-cache] [--dry-run]` | Copies the data into a database of your own. Optional. See [Database export](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |
@@ -40,6 +41,9 @@ git-wrapped <command> [options]
 | `--csp-style-inline` | Allow style elements in the content security policy. |
 | `--modules` | Extra [modules](page:guides/developers/modules), separated by commas, added to those of the configuration. |
 | `--status-file` | File where a build that fails writes the state of the credentials, when one is missing or rejected. Its folder must exist. On an encrypted instance this file is not written: the copies for the administrators in the `admin` folder beside it are encrypted again, which needs the master key and `--keys-out`. |
+| `--rebuild-years` | `all` or years separated by commas: compute those [archived years](page:guides/administrators/keep-the-years) again. |
+| `--force` | With `--rebuild-years`, replace a year also when the sources give less than the archive holds. |
+| `--forget` | Identifier of a person whose archived years are deleted. |
 | `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation and the git-wrapped Action always use it. |
 
 ## Environment variables
@@ -49,6 +53,7 @@ git-wrapped <command> [options]
 | `GITHUB_TOKEN`, `GITLAB_TOKEN` and the like | Read-only tokens. Each [platform](page:reference/platforms) has its own name, which can be changed with `token_env` in each source. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` or `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Read GitHub with a GitHub App instead of a token. See [Credentials](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Master secret of an encrypted instance (at least 256 bits, base64url). |
+| `WRAPPED_MASTER_KEY_PREVIOUS` | The earlier master secret, for the one build that changes the key of the [archive](page:guides/administrators/keep-the-years#change-the-master-key). |
 | `WRAPPED_MASTER_KEY_FILE` | Self-hosted synchronisation only: file that holds `WRAPPED_MASTER_KEY`. The command itself reads the variable, not the file. |
 | `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** page starts. |
 | `GW_WORKFLOW` | Name of the workflow file the **Sync** page starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |

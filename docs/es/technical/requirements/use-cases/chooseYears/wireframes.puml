@@ -1,0 +1,17 @@
+@startsalt
+{
+  Años
+  Elige qué años publica el sitio.
+  { Qué años | ^Elegidos uno a uno^ }
+  [X] Publicar cada año siguiente automáticamente
+  [ Ocultar todos los años publicados ]
+  ==
+  {#
+    Año | Estado | Personas | Archivo | Publicación
+    2026 | Oculto | 12 | - | [ ]
+    2025 | Publicado | 12 | Archivado | [X]
+    2024 | Oculto | 11 | Cifras antiguas | [ ]
+  }
+  Un cambio se aplica con la próxima compilación del sitio.
+}
+@endsalt

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "YearsPage" as p
+participant "years rules" as r
+participant "Cambios pendientes" as c
+
+a -> p : abre Años
+p -> r : stateOf(rule, year)
+r --> p : estado de cada año
+a -> p : elige una regla o un interruptor
+p -> r : setMode / setYear
+r --> p : nueva regla
+p -> c : setKey(years)
+c --> p : cambio pendiente
+p --> a : años que se ganan y se pierden
+@enduml
