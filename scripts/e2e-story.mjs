@@ -244,7 +244,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (!desk && geo.side) fail(cfg, `${name}: en móvil y tableta el detalle debería ser una hoja inferior`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: el panel tapa ${c}`); }
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
-      await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} con panel`);
+      await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} with panel`);
       // un nivel más: la primera fila pulsable del detalle
       const to = page.locator('.dt-sheet [data-to]').first();
       if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
