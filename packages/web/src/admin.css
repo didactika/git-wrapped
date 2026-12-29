@@ -173,6 +173,10 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 .status-why .badge .icon{margin:0}.status-why .status-more{opacity:.6}
 .adm .popover{position:fixed;inset:auto;top:0;left:0;margin:0;width:max-content;max-width:min(20rem,calc(100vw - 1rem));padding:0;border:1px solid var(--bs-border-color);border-radius:var(--r-card);background:var(--bs-card-bg);color:var(--bs-body-color);box-shadow:var(--shadow-dropdown);font-size:.8125rem;font-weight:400;text-align:left;text-transform:none;letter-spacing:0;white-space:normal;line-height:1.45}
 .adm .popover-body{display:grid;gap:.35rem;padding:.75rem .9rem}
+/* the table has to fit: accounts stack inside their column and the little chart needs room */
+.dtable .acct-list{max-width:13rem}.dtable .account{max-width:13rem}
+.dtable .table th,.dtable .table td{padding-inline:.6rem}
+@media (min-width:768px) and (max-width:1199px){.dtable .cell-spark svg{display:none}.dtable .acct-list{max-width:10.5rem}.dtable .account{max-width:10.5rem}.dtable .person-name b,.dtable .person-name small{max-width:10rem}.dtable .table th{white-space:normal}}
 /* row actions: round icon buttons; the one that takes something away is tinted */
 .row-icons{display:inline-flex;gap:var(--gap-icons);align-items:center}.row-icons .btn.is-danger{color:var(--err-ink)}.row-icons .btn.is-danger:hover{background:color-mix(in srgb,var(--bs-danger) 14%,transparent)}
 .cell-spark{display:inline-flex;align-items:last baseline;gap:.6rem;justify-content:flex-end;color:var(--bs-primary)}.cell-spark svg{flex:none}.cell-spark b{color:var(--bs-body-color);min-width:3.25rem;text-align:right;line-height:1}
@@ -262,8 +266,11 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
   .dash-grid>.span-4{grid-column:span 4}.dash-grid>.span-5{grid-column:span 5}.dash-grid>.span-7{grid-column:span 7}.dash-grid>.span-8{grid-column:span 8}
 }
 @media (max-width:1099px) and (min-width:700px){.dash-grid>.span-4,.dash-grid>.span-5{grid-column:span 6}.dash-grid>.span-7,.dash-grid>.span-8{grid-column:span 12}.editor{grid-template-columns:minmax(0,1fr) 15rem}}
-@media (max-width:1280px){.from-lg{display:none}}
-@media (max-width:1000px){.from-md{display:none}}
+@media (max-width:1439px){.from-lg{display:none}}
+@media (max-width:1100px){.from-md{display:none}}
+/* where the column of accounts does not fit, the accounts go under the name */
+.acct-under{display:none}
+@media (min-width:768px) and (max-width:1100px){.dtable .acct-under{display:flex;margin-top:.35rem}}
 .bnav{display:none}
 @media (max-width:899px){
   .adm{grid-template-columns:minmax(0,1fr)}.snav{display:none}
@@ -375,6 +382,10 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 }
 /* between the two layouts the table is narrow: the figure stays and its little chart goes, so that names are read whole */
 @media (min-width:768px) and (max-width:1000px){.cell-spark svg{display:none}.dtable .table th{white-space:normal}}
+/* one row of filters beside the sidebar too */
+@media (min-width:768px) and (max-width:1199px){.toolbar.adm-toolbar{gap:.5rem}.adm-toolbar>.search-box{flex:1 1 10rem}.adm-toolbar .filter{flex:1 1 6.5rem;min-width:6.5rem}}
+/* with the filter of pending changes there are five: where they do not fit they fold into one button, as on a phone */
+@media (min-width:768px) and (max-width:1100px){.adm-toolbar.is-crowded>.filters-toggle{display:inline-flex;flex:none}.adm-toolbar.is-crowded>.filters-group{display:none}.adm-toolbar.is-crowded>.filters-group.is-open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}.adm-toolbar.is-crowded .filters-group .filter{max-width:none;min-width:0}.adm-toolbar.is-crowded .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}}
 @media (max-width:420px){
   .person-drawer .overlay-head>.avatar{display:none}.person-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* five destinations share the bar: the long names fit before they are cut */

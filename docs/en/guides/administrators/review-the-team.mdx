@@ -4,7 +4,7 @@ summary: "The People page: search, filters, sorting, selection, the panel of eac
 order: 10
 ---
 
-**People** lists everyone with contributions in the Wrapped, whether active, past or occasional. It needs the public summary: on an encrypted instance it is not published and the page says so.
+**People** lists everyone with contributions in the Wrapped, whether active, inactive or with few commits. It needs the public summary: on an encrypted instance it is not published and the page says so.
 
 <Screenshot src="asset:en/admin-people.webp" alt="The People page with a search field, filters, the table of people with their accounts and a small chart of commits, and the pager" caption="The list of people with its filters." url="#/admin/people" />
 
@@ -13,27 +13,44 @@ order: 10
 | Control | What it does |
 |---|---|
 | Search | Filters by name, user name or identifier. |
-| Status | Active, past or occasional, with the number of people of each. |
+| Status | Active, inactive or few commits, with the number of people of each. |
 | Accounts | The platform of the accounts (with the server, when there are accounts on several servers of one platform) or people with several accounts. |
-| Activity | Active in the last 90 days, or quiet for 90 days or more. |
+| Activity | With commits in the last 90 days, or quiet for 90 days or more. |
 | Repositories | People who contributed to one repository. |
 | Changes | Only the people touched by pending changes. It appears when there are changes. |
 | Clear all filters | Goes back to the whole list. |
 
-A filter that is set shows its value and a cross to clear it. The columns sort in both directions and the pager offers the sizes that fit the list. The list does not rank people: it is sorted by name until you choose another column.
+A filter that is set shows its value and a cross to clear it. The columns sort in both directions and the pager offers the sizes that fit the list. The list does not rank people: it is sorted by name until you choose another column. In a narrower window the table shows fewer columns and the accounts move under the name; the panel of a person always holds all of their data.
+
+## Status
+
+| Status | Meaning |
+|---|---|
+| **Active** | More than 30 commits, and at least one in the 120 days before the last synchronisation. |
+| **Inactive** | More than 30 commits, but none in the 120 days before the last synchronisation. |
+| **Few commits** | 30 commits or fewer in all the history the site reads, whatever the date. |
+
+Merge commits count towards the limit of 30. Select the status of a person, with the pointer, the keyboard or a touch, to read its rule with the data of that person: the date of the last commit and the date of the last synchronisation or, with few commits, the number of commits.
+
+## Accounts and profiles
+
+Each account in the list and in the panel links to the profile of the person on its platform, on the server of that platform, and opens it in a new tab. There are profile links for GitHub, GitLab, Gitea, Forgejo, Codeberg, SourceHut and Bitbucket Server / Data Center. An account without a public profile address (Bitbucket Cloud, Azure DevOps, Gerrit and Git) is shown as plain text.
 
 ## The panel of a person
 
-Select a name to open its panel at the side (at the bottom on a narrow screen). It shows the commits, pull requests, reviews and first and last activity, the accounts, the aliases, the commits by year and the repositories. From it you can:
+Select a name to open its panel at the side (at the bottom on a narrow screen). Its head holds the name, the status and the accounts. Below are the key figures (commits, commits of the last 12 months, pull requests, reviews, repositories and first and last activity), the commits of every month, the repositories, the accounts, and the name and aliases. From it you can:
 
 - change the **name shown**;
 - **add an account** of any platform to the person (see [Accounts](#accounts));
 - add **aliases**: other emails or names that join commits made with a different identity;
-- **merge** the person with another one, or **leave** them out of the Wrapped.
+- **merge** the person with another one, with the button at the foot of the panel;
+- **leave** them out of the Wrapped, in the last section of the panel.
 
-The arrows at the bottom move to the previous or next person of the list.
+The arrows at the foot move to the previous or next person of the list. The panel closes with the cross, the Escape key or a press outside it.
 
-<Screenshot src="asset:en/admin-person.webp" alt="The panel of a person with the figures, the name, the accounts, the aliases and the commits by year" caption="The panel of a person." url="#/admin/people/org-0" />
+To add an alias, type it and press Enter.
+
+<Screenshot src="asset:en/admin-person.webp" alt="The panel of a person with the status and the accounts at the head, the key figures, the commits by month and the repositories" caption="The panel of a person." url="#/admin/people/org-0" />
 
 ## Accounts
 
@@ -53,9 +70,9 @@ Accounts of one platform on different servers are shown with the server before t
 
 ## Merge and leave out
 
-**Merge people** (also available from the menu of each row, and from the selection when exactly two people are selected) asks which person stays, which one joins and which name to use, and shows the resulting accounts. The person that joins disappears from the Wrapped after the next synchronisation. The page suggests people that look like the same one, for example with the same name.
+**Merge people** (also available from the button of each row, and from the selection when exactly two people are selected) asks which person stays, which one joins and which name to use, and shows the resulting accounts. The person that joins disappears from the Wrapped after the next synchronisation. The page suggests people that look like the same one, for example with the same name.
 
-**Leave out of the Wrapped** adds the account to the `exclude` list after a confirmation. The person is marked "Will be left out" until the change is applied. The tab **Left out** lists the excluded accounts of the configuration file and puts them back. With a selection of several rows, the bar at the top applies the action to all of them.
+**Leave out of the Wrapped**, a button of each row and of the panel, adds the account to the `exclude` list after a confirmation. The person is marked "Will be left out" until the change is applied. The tab **Left out** lists the excluded accounts of the configuration file and puts them back. With a selection of several rows, the bar at the top applies the action to all of them.
 
 ## Add a person
 
@@ -63,7 +80,7 @@ Accounts of one platform on different servers are shown with the server before t
 
 1. **Who**: the name shown, an identifier (proposed from the name; it names the data file) and, optionally, the language.
 2. **Accounts**: the accounts of the person, on any platform (see [Accounts](#accounts)). Accounts on github.com are also checked against GitHub.
-3. **Details**: aliases.
+3. **Details**: aliases. Type each one and press Enter.
 4. **Review**: the data and the YAML that will be written.
 
 <Screenshot src="asset:en/admin-add-person.webp" alt="The assistant to add a person, in the step of the accounts, with an account checked on GitHub" caption="The assistant, in the step of the accounts." url="#/admin/people/new" />

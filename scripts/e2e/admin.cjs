@@ -152,7 +152,8 @@ async function walk(browser, mode, base, w, scheme, locale) {
   const api = {};
   const s = await session(browser, { w, scheme, locale, seed: real ? { ...adminSession(), 'gw:draft': SEED_OPS } : { 'gw:draft': SEED_OPS } });
   const { page } = s;
-  if (real) await mockGithub(page, api);
+  // the demonstration too: its assistant looks names up in GitHub, whose anonymous limit is no part of this test
+  await mockGithub(page, api);
   const start = real ? '#/admin' : '#/demo/admin';
   const open = async (hash, name, fn) => { await go(page, base, hash); if (fn) await fn(); await shot(page, `${tag}-${name}`); await audit(page, `${tag} ${name}`, w); };
   await page.goto(`${base}/${start}`); await settle(page);
@@ -334,6 +335,121 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
   ok(`plataformas ${tag}`);
 }
 
+/** The people page, its panel and the fields that hold lists: states, links to profiles, keyboard and paste. */
+async function peopleFlows(browser, w) {
+  const api = {}; const s = await session(browser, { w, seed: adminSession() }); const { page, ctx } = s;
+  await mockGithub(page, api);
+  await ctx.route(/^https:\/\/(github\.com|gitlab\.example\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>profile</title>' }));
+  await page.route('**/data/index.json', async (route) => {
+    const res = await route.fetch(); const rows = await res.json();
+    rows[0] = { ...rows[0], accounts: [...rows[0].accounts, { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana.dev' }, { platform: 'git', login: 'ana' }] };
+    await route.fulfill({ response: res, json: rows });
+  });
+  await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+  const drawers = () => page.locator('.drawer').count();
+  const focused = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
+  const draft = () => page.evaluate(() => sessionStorage.getItem('gw:draft') || '[]');
+
+  // states: a word, an icon and the rule, by keyboard
+  const words = await page.locator('.dtable .status-why .badge').allInnerTexts();
+  if (!words.length || words.some((x) => !['Active', 'Inactive', 'Few commits'].includes(x.trim()))) bad('estados', `palabras ${[...new Set(words)]}`);
+  if ((await page.locator('.dtable .status-why .badge .icon').count()) < words.length) bad('estados', 'falta el icono');
+  const why = page.locator('.dtable .status-why').first();
+  await why.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  const pop = page.locator('.popover:popover-open');
+  if (!(await pop.count()) || !/Last commit/.test(await pop.innerText())) bad('estados', 'la regla no se abre con el teclado'); else ok('estado: la regla se abre con el teclado');
+  await shot(page, `flow-${w}-status-rule`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  if (await pop.count()) bad('estados', 'Escape no cierra la regla');
+  await why.click(); await page.mouse.click(5, 300); if (await pop.count()) bad('estados', 'un clic fuera no cierra la regla');
+
+  // profiles
+  const link = (name) => page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: name }).first();
+  const gl = link('gitlab.example.com/ana.dev');
+  if ((await gl.getAttribute('href')) !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `GitLab propio: ${await gl.getAttribute('href')}`);
+  if ((await gl.getAttribute('target')) !== '_blank' || (await gl.getAttribute('rel')) !== 'noopener noreferrer') bad('perfiles', 'sin pestaña nueva segura');
+  if (!/profile on GitLab, opens in a new tab/.test(await gl.getAttribute('aria-label'))) bad('perfiles', 'nombre accesible');
+  if (await page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: /^ana$/ }).count() > 1) bad('perfiles', 'la cuenta de git es un enlace');
+  if (!(await page.locator('.dtable .acct-list:not(.acct-under) .account-plain').count())) bad('perfiles', 'la cuenta de git no se ve como texto');
+  const [tab] = await Promise.all([ctx.waitForEvent('page'), gl.click()]); await tab.waitForLoadState();
+  if (tab.url() !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `la pestaña abre ${tab.url()}`); else ok('perfil: se abre en otra pestaña');
+  await tab.close();
+  if ((await drawers()) || (await page.locator('.dtable tbody input:checked').count())) bad('perfiles', 'el clic en el enlace abre el panel o marca la fila');
+  await gl.hover(); await shot(page, `flow-${w}-profile-hover`);
+  await gl.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await shot(page, `flow-${w}-profile-focus`);
+
+  // the panel by keyboard
+  const person = page.locator('.dtable a.person-cell').first();
+  await person.focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.drawer'); await focusInDialog(page);
+  if ((await focused()) !== 'Close') bad('panel', `el foco empieza en «${await focused()}»`);
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) { bad('panel', 'el foco sale del panel'); break; } }
+  const before = await page.locator('.drawer h2').innerText();
+  const next = page.locator('.drawer .overlay-foot').getByRole('button', { name: 'Next' });
+  await next.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  if ((await page.locator('.drawer h2').innerText()) === before) bad('panel', 'no pasa a la siguiente persona');
+  if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) bad('panel', 'se pierde el foco al cambiar de persona');
+  const dwhy = page.locator('.drawer .status-why'); await dwhy.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(100); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if ((await drawers()) !== 1) bad('panel', 'Escape sobre la regla cierra el panel');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'Escape no lo cierra');
+  if (!(await page.evaluate(() => document.activeElement?.matches('a.person-cell')))) bad('panel', `el foco no vuelve a la fila (${await focused()})`); else ok('panel: teclado, anterior y siguiente, foco');
+  await person.click(); await page.waitForSelector('.drawer'); await page.mouse.click(10, 200); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'el fondo no lo cierra');
+  await person.click(); await page.waitForSelector('.drawer'); await page.locator('.drawer .overlay-close').click(); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'la cruz no lo cierra');
+
+  // a list field: Enter, Backspace, paste, refused values and text still written
+  const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text', t); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, text);
+  await go(page, REAL, '#/admin/data'); await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
+  const modal = page.locator('.modal');
+  await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
+  const groups = modal.getByLabel('Groups', { exact: true });
+  const chips = async () => modal.locator('.field', { has: page.getByLabel('Groups', { exact: true }) }).locator('.badge code').allInnerTexts();
+  const save = modal.getByRole('button', { name: 'Save source' });
+  await groups.fill('tools'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  if (`${await chips()}` !== 'tools' || !(await modal.count())) bad('listas', `Intro: ${await chips()}`);
+  await groups.fill('tools'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  if (`${await chips()}` !== 'tools') bad('listas', `repetidos o vacíos: ${await chips()}`);
+  await groups.focus(); await page.keyboard.press('Backspace'); await page.waitForTimeout(100);
+  if ((await chips()).length) bad('listas', 'Retroceso no quita el último');
+  await groups.focus(); await paste('a b, c\nd a'); await page.waitForTimeout(150);
+  if (`${await chips()}` !== 'a,b,c,d') bad('listas', `pegar: ${await chips()}`);
+  await groups.fill('no!valid'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  if (!(await modal.locator('.form-error', { hasText: 'no!valid' }).count()) || (await groups.inputValue()) !== 'no!valid') bad('listas', 'un valor no válido no se explica o se pierde');
+  await shot(page, `flow-${w}-list-error`);
+  await modal.getByRole('button', { name: 'Remove b' }).click(); await page.waitForTimeout(100);
+  await groups.fill('pending-group'); await page.waitForTimeout(150); await save.click(); await page.waitForSelector('.modal', { state: 'detached' });
+  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('listas', `lo escrito sin Intro se pierde: ${await draft()}`); else ok('listas: Intro, retroceso, pegar, errores y guardar');
+  // the only value, still written: saving is possible
+  await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
+  await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
+  await modal.getByLabel('Groups', { exact: true }).fill('only-group'); await page.waitForTimeout(150);
+  if (await save.isDisabled()) bad('listas', 'con el texto pendiente no se puede guardar'); else await save.click();
+  await page.waitForTimeout(200);
+  if (!(await draft()).includes('"groups":["only-group"]')) bad('listas', 'el valor pendiente no llega a la lista');
+  // closing the panel keeps what was written in the aliases
+  await go(page, REAL, '#/admin/people/org-0'); await page.waitForSelector('.drawer');
+  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('listas', `cerrar el panel pierde el alias: ${await draft()}`);
+
+  for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('personas', e);
+  for (const c of await page.evaluate(() => window.__csp || [])) bad('personas', `CSP: ${c}`);
+  // the list fits its box and the filters stay on one row beside the sidebar
+  await page.keyboard.press('Escape');
+  for (const width of [1440, 1366, 1280, 1152, 1101, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 }); await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const fit = await page.evaluate(() => {
+      const box = document.querySelector('.dtable .tablewrap');
+      const tops = [...document.querySelectorAll('.adm-toolbar .search-box, .adm-toolbar .filter')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
+      return { over: box.scrollWidth - box.clientWidth, rows: new Set(tops).size, at: [...document.querySelectorAll(".adm-toolbar, .adm-toolbar .search-box, .adm-toolbar .filter")].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${r.y},${r.width}x${r.height}`; }).join(" ") };
+    });
+    if (fit.over > 1) bad('lista', `a ${width}px la tabla se sale ${fit.over}px`); else ok(`lista: la tabla cabe a ${width}px`);
+    if (fit.rows > 1) bad('lista', `a ${width}px los filtros ocupan ${fit.rows} filas (${fit.at})`); else ok(`lista: filtros en una fila a ${width}px`);
+    await shot(page, `flow-${width}-list`);
+  }
+  await ctx.close();
+}
+
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
 async function flows(browser, w = 1440) {
   console.log(`flujos a ${w}px`);
@@ -383,7 +499,7 @@ async function flows(browser, w = 1440) {
     const rowsN = async () => page.locator('.dtable tbody tr').count();
     const total = await rowsN();
     await page.getByLabel('Search a person').fill('lu'); await page.waitForTimeout(200); if ((await rowsN()) !== 1) bad('personas', `la búsqueda deja ${await rowsN()} filas`); await page.getByLabel('Search a person').fill('');
-    await page.getByRole('button', { name: 'Status' }).first().click(); await page.getByLabel('past').first().check().catch(() => {}); await page.keyboard.press('Escape');
+    await page.locator('#ppl-filters button.filter-btn', { hasText: 'Status' }).click(); await page.getByRole('checkbox', { name: /^Inactive/ }).check(); await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Clear all filters' }).first().click();
     if ((await rowsN()) !== total) bad('personas', 'limpiar filtros no devuelve todas las filas');
     await page.getByRole('button', { name: 'Select Ana (demo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (demo)').check({ force: true }); });
@@ -398,7 +514,7 @@ async function flows(browser, w = 1440) {
     if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'rehacer no funciona');
     await page.getByRole('button', { name: 'Undo' }).first().click();
     // exclude from a row menu with a confirmation
-    await page.getByRole('button', { name: 'Actions for Jun (demo)' }).click(); await page.getByRole('menuitem', { name: 'Leave out of the Wrapped' }).click();
+    await page.getByRole('button', { name: 'Leave Jun (demo) out' }).click();
     await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Leave out of the Wrapped' }).last().click(); await page.waitForTimeout(300);
     if (!(await page.locator('text=Will be left out').count())) bad('personas', 'no marca a la persona excluida'); else ok('excluir');
     await page.getByRole('button', { name: 'Undo' }).last().click().catch(() => {});
@@ -507,6 +623,7 @@ async function flows(browser, w = 1440) {
   const browser = await chromium.launch();
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
+    if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
     if (!ONLY || ONLY === 'platforms') {
       for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
       await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('plataformas es', String(e.message).slice(0, 300)));

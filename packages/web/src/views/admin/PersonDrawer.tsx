@@ -89,11 +89,11 @@ function PersonBody({ row, all, configured, out, onExclude }: { row: PersonRow; 
       {sum && (
         <div class="tiles person-figures">
           <StatTile label={t('adm.people.commitsAll')} value={nf.format(row.total)} hint={t('adm.people.in12', { n: nf.format(row.commits) })} />
-          <StatTile label={t('dash.prs')} value={nf.format(row.prs)} />
-          <StatTile label={t('dash.reviews')} value={nf.format(row.reviews)} />
+          <StatTile label={t('adm.people.prs')} value={nf.format(row.prs)} />
+          <StatTile label={t('adm.people.reviews')} value={nf.format(row.reviews)} />
           <StatTile label={t('dash.th.projects')} value={nf.format(repos.length)} />
-          <StatTile label={t('dash.th.first')} value={dateText(locale, row.first)} />
-          <StatTile label={t('dash.th.last')} value={dateText(locale, row.last)} />
+          <StatTile label={t('adm.people.firstCommit')} value={dateText(locale, row.first)} />
+          <StatTile label={t('adm.people.lastCommit')} value={dateText(locale, row.last)} />
         </div>
       )}
       {series.length > 1 && (

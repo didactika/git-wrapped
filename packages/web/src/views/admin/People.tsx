@@ -59,14 +59,15 @@ export function People({ sub }: { sub: string | null }) {
   };
   const bring = (p: PersonRow) => a.putMany(includeOps(p.accounts.map((x) => x.login).concat(p.login ? [p.login] : []).filter((l) => pendingOut.has(l.toLowerCase()))));
 
+  const chips = (p: PersonRow) => p.accounts.map((x) => <AccountChip key={x.platform + (x.host ?? '') + x.login} account={x} />);
   const cols: Col<PersonRow>[] = [
     { key: 'name', label: t('dash.th.person'), sortable: true, main: true, render: (p) => (
-      <a class="person-cell" href={hrefs.admin('people', p.id)}><span class="avatar sm" aria-hidden="true">{initialsOf(p.name)}</span><span class="person-name"><b title={p.name}>{p.name}</b><small class="muted" title={p.login ? `@${p.login}` : p.id}>{p.login ? `@${p.login}` : p.id}</small></span></a>) },
+      <><a class="person-cell" href={hrefs.admin('people', p.id)}><span class="avatar sm" aria-hidden="true">{initialsOf(p.name)}</span><span class="person-name"><b title={p.name}>{p.name}</b><small class="muted" title={p.login ? `@${p.login}` : p.id}>{p.login ? `@${p.login}` : p.id}</small></span></a>{p.accounts.length > 0 && <span class="acct-list acct-under">{chips(p)}</span>}</>) },
     { key: 'status', label: t('dash.th.status'), sortable: true, render: (p) => <span class="cell-badges">{p.status ? <StatusBadge status={p.status} facts={{ last: p.last, commits: p.total }} /> : <span class="muted" title={t('adm.status.none')}>–</span>}{isOut(p) && <Badge tone="warning">{t('adm.people.willLeave')}</Badge>}{touched.has(p.id) && !isOut(p) && <Badge tone="primary">{t('adm.people.changed')}</Badge>}</span> },
-    { key: 'accounts', label: t('adm.people.accounts'), sortable: true, from: 'md', render: (p) => <span class="acct-list">{p.accounts.length ? p.accounts.map((x) => <AccountChip key={x.platform + (x.host ?? '') + x.login} account={x} />) : <span class="muted">–</span>}</span> },
+    { key: 'accounts', label: t('adm.people.accounts'), sortable: true, from: 'md', render: (p) => <span class="acct-list">{p.accounts.length ? chips(p) : <span class="muted">–</span>}</span> },
     { key: 'repos', label: t('dash.th.projects'), sortable: true, align: 'end', from: 'lg', render: (p) => nf.format(p.repos.length) },
     { key: 'commits', label: t('adm.people.commits12'), sortable: true, align: 'end', render: (p) => <span class="cell-spark"><Sparkline values={p.spark} width={64} height={22} /><b>{nf.format(p.commits)}</b></span> },
-    { key: 'last', label: t('dash.th.last'), sortable: true, from: 'sm', render: (p) => dateText(locale, p.last) },
+    { key: 'last', label: t('dash.th.last'), sortable: true, from: 'lg', render: (p) => dateText(locale, p.last) },
     { key: 'act', label: t('adm.people.actions'), render: (p) => {
       const merge = t('adm.people.rowMerge', { name: p.name }); const leaving = t(isOut(p) ? 'adm.people.rowKeep' : 'adm.people.rowExclude', { name: p.name });
       return (
@@ -96,7 +97,7 @@ export function People({ sub }: { sub: string | null }) {
                 {t('adm.people.dupText', { a: (dupes[0] as [PersonRow, PersonRow])[0].name, b: (dupes[0] as [PersonRow, PersonRow])[1].name })}
               </Alert>
             )}
-            <div class="toolbar adm-toolbar">
+            <div class={cx('toolbar adm-toolbar', a.ops.length > 0 && 'is-crowded')}>
               <SearchBox label={t('dash.search')} value={f.q} onInput={(q) => setF({ ...f, q })} clearLabel={t('ui.clear')} />
               <button type="button" class="btn btn-outline filters-toggle" aria-expanded={fold} aria-controls="ppl-filters" onClick={() => setFold(!fold)}><Icon name="sliders" />{t('adm.filter.filters')}{activeFilters > 0 && <span class="badge badge-primary">{activeFilters}</span>}</button>
               <div id="ppl-filters" class={cx('filters-group', fold && 'is-open')}>

@@ -6,6 +6,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- Profile links in the administration area: every account opens the profile of the person on its platform.
+- A redesigned panel of a person, with the key figures, the commits by month and the repositories.
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
 - Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
@@ -25,6 +27,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- The states of a person are Active, Inactive and Few commits, each with its icon and its rule within reach.
+- Fields that hold a list add each value with Enter and take pasted lists.
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
 - GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
