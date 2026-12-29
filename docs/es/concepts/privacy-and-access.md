@@ -41,7 +41,7 @@ Con `encrypt: true`, los datos de cada persona se cifran con AES-GCM con una cla
 WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` contiene los enlaces personales. Distribúyalos de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
+`keys.json` contiene el archivo, la clave y el enlace personal de cada persona, y no el secreto maestro. Distribuya los enlaces de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
 
 Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a `keys.json`: las cuentas de cada persona y su clave, para el servicio de claves descrito en [Inicio de sesión](page:reference/sign-in-configuration). No lo publique nunca.
 

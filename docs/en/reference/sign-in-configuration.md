@@ -54,7 +54,7 @@ admins: [github-login, gitlab.example.com/other-login]
 
 Unknown fields, repeated providers and invalid addresses stop the build with a message that names the field, for example `auth.providers.0.proxy`. The older short forms `auth.github` (`client_id` and `proxy`) and `auth.gitlab` (a list of `host` and `client_id`) still work and are equivalent to entries of `providers`.
 
-Nothing in this block is secret and all of it is written to the public `data/config.json`. The administration tab **Sign-in** produces this block for you (see [Configure sign-in](page:guides/administrators/configure-sign-in)).
+Nothing in this block is secret and all of it is written to the public `data/config.json`, except `admins` on an encrypted instance. The administration tab **Sign-in** produces this block for you (see [Configure sign-in](page:guides/administrators/configure-sign-in)).
 
 ## Setups
 
@@ -83,4 +83,4 @@ An instance without providers still opens personal links of an encrypted instanc
 
 ## Administrators
 
-`admins` lists the logins that receive the administration role after signing in. A name without a server matches only a github.com account: the same user name on GitLab, Gitea, Codeberg, a GitHub Enterprise Server or any other platform needs its `host/login` entry. In an encrypted instance the role is part of each entry in `worker-accounts.json`. The list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published.
+`admins` lists the logins that receive the administration role after signing in. A name without a server matches only a github.com account: the same user name on GitLab, Gitea, Codeberg, a GitHub Enterprise Server or any other platform needs its `host/login` entry. On an instance without encryption the list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published. An encrypted instance publishes an empty list: the role comes only from the sign-in service, through `worker-accounts.json`, so `key_proxy` is required to use the administration area (see [Encrypted instance](page:guides/developers/encrypted-instance)).

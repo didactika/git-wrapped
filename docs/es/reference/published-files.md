@@ -20,7 +20,7 @@ order: 70
 
 | Archivo | Cuándo | Qué contiene |
 |---|---|---|
-| `data/config.json` | Siempre | Título, edición, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
+| `data/config.json` | Siempre | Título, edición, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración (una lista vacía en una instancia cifrada), y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
 | `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
 | `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado. El nombre no revela a quién pertenece. |
 | `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas, commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |
@@ -32,7 +32,7 @@ Una instancia cifrada no publica ni `index.json` ni `summary.json`.
 
 | Archivo | Contiene |
 |---|---|
-| `keys.json` (`--keys-out`) | El secreto maestro y los enlaces personales |
+| `keys.json` (`--keys-out`) | El archivo, la clave y el enlace personal de cada persona |
 | `worker-accounts.json` (junto a él) | Las cuentas y claves del servicio de inicio de sesión |
 | La caché (`--cache`) | Los datos recogidos |
 

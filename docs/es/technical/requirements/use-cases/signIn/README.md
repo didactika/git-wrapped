@@ -72,7 +72,7 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | --- | --- |
 | RN-011 | Cada intento de inicio de sesión lleva un `state` aleatorio que se comprueba una sola vez cuando el proveedor regresa; todos los proveedores salvo GitHub y Bitbucket Cloud usan además un desafío PKCE. El código de un solo uso no permanece en la barra de direcciones. |
 | RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. |
-| RN-013 | Una cuenta es de administración cuando su inicio de sesión está en `admins` (`login` en github.com, `host/login` en cualquier otro caso) o cuando lo indica el servicio de claves. Quien visita una demostración recibe exactamente el rol que eligió. |
+| RN-013 | Una cuenta es administradora cuando lo indica el servicio de claves o, en una instancia sin cifrado, cuando su inicio de sesión está en `admins` (`login` para github.com, `servidor/usuario` para cualquier otro). Quien visita una demostración recibe exactamente el rol que eligió. |
 | RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Los proveedores de GitHub y Bitbucket Cloud necesitan la dirección del servicio de inicio de sesión; los de GitLab y Azure DevOps no pueden tenerla; los de Gitea, Forgejo y Codeberg pueden tenerla. |
 
 ## Especificación

@@ -140,7 +140,9 @@ export function SignInPage({ sub }: { sub: string | null }) {
 }
 
 function AdminsCard() {
-  const { t, session } = useApp(); const a = useAdmin();
+  const { t, cfg, session } = useApp(); const a = useAdmin();
+  // An encrypted site publishes no names: without the configuration file the list is unknown, not empty.
+  const unpublished = cfg.encrypted && !a.configKnown;
   const admins = ((a.config.admins as string[] | undefined) ?? []).map(String);
   const [text, setText] = useState(''); const [del, setDel] = useState<string | null>(null);
   const err = text.trim() && !validAdmin(text.trim()) ? t('adm.admins.err') : text.trim() && admins.some((x) => sameAdmin(x, text.trim())) ? t('adm.admins.dupe') : null;
@@ -150,7 +152,7 @@ function AdminsCard() {
       <p class="muted">{t('adm.admins.lede')}</p>
       <ul class="listing">
         {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><b>{x}</b>{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
-        {!admins.length && <li class="muted">{t('adm.admins.none')}</li>}
+        {!admins.length && <li class="muted">{t(unpublished ? 'adm.admins.unpublished' : 'adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <TextField label={t('adm.admins.login')} value={text} onInput={setText} mono error={err} ok={!!text.trim() && !err} hint={t('adm.admins.hint')} />

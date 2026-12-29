@@ -9,7 +9,8 @@ export interface PublicAuth {
   keyProxy?: string;
 }
 
-export interface WorkerAccount { file: string; key: string; admin: boolean }
+/** Entrada de `ACCOUNTS`. Sin `file` ni `key`: quien administra y no tiene Wrapped. */
+export interface WorkerAccount { file?: string; key?: string; admin: boolean }
 
 const trimSlash = trimSlashes;
 
@@ -51,20 +52,52 @@ const adminName = (a: Account): string => {
   return a.platform === 'github' && (!host || host === 'github.com') ? login : `${host}/${login}`;
 };
 
-/** Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave. */
+/** La cuenta que nombra una entrada de `admins` que no está en `people`, si el nombre basta para saberla. */
+function adminAccount(entry: string, providers: ResolvedProvider[]): Account | undefined {
+  const slash = entry.lastIndexOf('/');
+  if (slash < 0) return entry.includes('@') ? undefined : { platform: 'github', login: entry };
+  const host = normalizeHost(entry.slice(0, slash));
+  const login = entry.slice(slash + 1);
+  const type = providers.find((p) => p.host === host && p.type !== 'github')?.type
+    ?? (['gitlab', 'codeberg', 'bitbucket'] as const).find((p) => defaultHostOf(p) === host);
+  return type && login ? { platform: type, host, login } : undefined;
+}
+
+/**
+ * Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave.
+ * Quien está en `admins` y no tiene Wrapped recibe una entrada solo con el rol; `unresolved` son las entradas de `admins`
+ * de las que no se puede saber la cuenta.
+ */
 export function workerAccounts(
   people: { accounts: Account[]; file: string; key: string }[],
   admins: string[],
-): Record<string, WorkerAccount> {
+  opts: { known?: Account[]; providers?: ResolvedProvider[] } = {},
+): { accounts: Record<string, WorkerAccount>; unresolved: string[] } {
   const adminSet = new Set(admins.map((x) => x.toLowerCase()));
   const map: Record<string, WorkerAccount> = {};
+  const found = new Set<string>();
   for (const p of people) {
     const accs = loginAccounts(p.accounts);
     const admin = accs.some((a) => adminSet.has(adminName(a)));
     for (const a of accs) {
       const k = workerKey(a);
-      if (k) map[k] = { file: p.file, key: p.key, admin };
+      if (!k) continue;
+      map[k] = { file: p.file, key: p.key, admin };
+      found.add(adminName(a));
     }
   }
-  return map;
+  const unresolved: string[] = [];
+  for (const entry of admins) {
+    const name = entry.toLowerCase();
+    if (found.has(name)) continue;
+    const listed = loginAccounts(opts.known ?? []).filter((a) => adminName(a) === name);
+    const guess = listed.length ? undefined : adminAccount(entry, opts.providers ?? []);
+    const keys = (guess ? [guess] : listed).map(workerKey).filter((k): k is string => !!k);
+    if (!keys.length) unresolved.push(entry);
+    for (const k of keys) {
+      const had = map[k];
+      map[k] = had ? { ...had, admin: true } : { admin: true };
+    }
+  }
+  return { accounts: map, unresolved };
 }

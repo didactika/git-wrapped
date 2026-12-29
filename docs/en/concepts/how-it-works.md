@@ -30,7 +30,7 @@ A sync you run yourself repeats these steps on a schedule and publishes the resu
 
 ## The site
 
-When the site loads it reads `data/config.json`: the title, the languages, the period, whether it is a demo, whether it is encrypted, the sign-in providers and the list of administrators. It never contains a secret.
+When the site loads it reads `data/config.json`: the title, the languages, the period, whether it is a demo, whether it is encrypted, the sign-in providers and, on an instance without encryption, the list of administrators. It never contains a secret.
 
 | Visitor | What the site does |
 |---|---|

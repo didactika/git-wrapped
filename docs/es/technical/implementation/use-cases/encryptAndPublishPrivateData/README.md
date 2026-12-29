@@ -19,12 +19,12 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| masterKey | canalización | `packages/cli/src/pipeline.ts:217` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:242` |
+| masterKey | canalización | `packages/cli/src/pipeline.ts:163` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:197` |
 | deriveKey | núcleo | `packages/core/src/crypto.ts:53` |
 | encryptJSON | núcleo | `packages/core/src/crypto.ts:60` |
 | decryptJSON | núcleo | `packages/core/src/crypto.ts:70` |
-| workerAccounts, workerKey | compilación | `packages/cli/src/auth.ts:55` |
+| workerAccounts, workerKey | compilación | `packages/cli/src/auth.ts:71` |
 
 ## Pruebas
 
@@ -38,3 +38,8 @@ Diseño: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.
 | la clave de una persona no abre el archivo de otra | RN-009 | `packages/core/test/security.test.ts:63` |
 | una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | Paso 5 | `packages/cli/test/auth.test.ts:91` |
 | sin --keys-out no se escribe ningún archivo de cuentas | A3 | `packages/cli/test/auth.test.ts:108` |
+| el archivo de claves contiene solo las personas, nunca la clave maestra | Paso 5 | `packages/cli/test/auth.test.ts:210` |
+| los archivos de claves solo los puede leer su propietario | Paso 5 | `packages/cli/test/auth.test.ts:216` |
+| config.json no publica a quien administra | Paso 4 | `packages/cli/test/auth.test.ts:226` |
+| avisa si hay administradores y no hay servicio de claves | Paso 4 | `packages/cli/test/auth.test.ts:232` |
+| recibe en el servicio de claves una entrada solo con el rol | Paso 5 | `packages/cli/test/auth.test.ts:242` |

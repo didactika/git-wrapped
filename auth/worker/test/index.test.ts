@@ -12,6 +12,8 @@ const env: Env = {
   ACCOUNTS: JSON.stringify({
     'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true },
     'github:bo': { file: 'f-bo', key: 'k-bo' },
+    'github:boss': { admin: true },
+    'github:nobody': { admin: false },
     'gitlab:gitlab.example.com:ana.gl': { file: 'f-ana', key: 'k-ana', admin: false },
   }),
 };
@@ -142,6 +144,12 @@ describe('POST /key', () => {
     expect(headers.Authorization).toBe(`Basic ${btoa('Iv1.public:TOP-SECRET-VALUE')}`);
     expect(JSON.parse(init.body as string)).toEqual({ access_token: 'gho_tok' });
     expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('quien administra sin Wrapped recibe solo el rol, y una entrada sin rol ni archivo no existe', async () => {
+    const ask = (login: string) => handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer gho_tok' }), env, asUser(login) as unknown as typeof fetch);
+    const boss = await ask('Boss');
+    expect(boss.status).toBe(200); expect(await boss.json()).toEqual({ admin: true });
+    expect((await ask('nobody')).status).toBe(404);
   });
   it('GitHub: un token válido de otra aplicación se rechaza con 401', async () => {
     const other = githubApi('ana-dev', { check: 404 });

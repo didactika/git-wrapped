@@ -15,7 +15,8 @@ git-wrapped builds a static site from the history of your repositories. The foll
 |---|---|
 | Access tokens of the sources | Read from environment variables. Never written to the generated site, to the cache or to the log. |
 | Personal data of contributors | Public instances publish only what is public. Private instances publish encrypted files. Email addresses are never published. |
-| Personal links and master key | Written only to the file given with `--keys-out`, which must lie outside the site folder. |
+| Personal keys and links | Written only to the file given with `--keys-out` and to `worker-accounts.json` next to it, both outside the site folder and readable only by their owner. |
+| Master key | Read from the environment. It is not written to any file or log. |
 | Visitors of the site | The site is static, runs no third-party code and sends nothing to servers other than its own, the GitHub API, the servers of the sign-in providers configured and the sign-in service of the instance. |
 | The build environment | The build reads configuration files with size limits and refuses paths that leave the working folder. |
 

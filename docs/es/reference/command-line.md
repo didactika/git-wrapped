@@ -26,7 +26,7 @@ git-wrapped <orden> [opciones]
 | `--out` | Carpeta de salida. Por defecto `dist`. |
 | `--cache` | Caché de los datos recogidos. Debe estar fuera de la carpeta de salida. Por defecto `.wrapped/dataset.json`. |
 | `--from-cache` | Reutiliza la caché en lugar de leer de nuevo las fuentes. |
-| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. |
+| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. Ninguno contiene el secreto maestro. |
 | `--web` | Carpeta con la aplicación web compilada, cuando no está junto a la orden. |
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |

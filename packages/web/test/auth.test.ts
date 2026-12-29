@@ -167,3 +167,12 @@ describe('what the build publishes', () => {
     expect(isAppToken({ ...base, scope: 'read:user' })).toBe(false); expect(canWriteRepo({ ...base, scope: 'read:user' })).toBe(false); expect(canWriteRepo({ ...base, scope: 'read:user repo' })).toBe(true);
   });
 });
+
+describe('servicio de claves: quien administra sin Wrapped', () => {
+  const s = { provider: 'github' as const, token: 't' };
+  const answer = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+  it('recibe solo el rol; sin rol, una respuesta sin archivo no vale', async () => {
+    expect(await fetchAccess('https://k.example.org', s, answer({ admin: true }))).toEqual({ file: '', key: '', admin: true });
+    await expect(fetchAccess('https://k.example.org', s, answer({ admin: false }))).rejects.toThrow(/key-service-invalid/);
+  });
+});
