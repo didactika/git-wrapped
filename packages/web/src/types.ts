@@ -30,6 +30,8 @@ export interface PublicConfig {
   /** «owner/name» of the repository that publishes the site, and the file name of its workflow. */
   repository?: string | null;
   workflow?: string;
+  /** How the instance is deployed, as one word: it decides what the administration says about credentials. */
+  deployment?: string;
 }
 /** `uid`: the numeric id of the account (GitHub, GitLab, Gitea family) or a digest of its Microsoft Entra ids (Azure DevOps). */
 export interface IndexAccount { platform: string; host?: string; login: string; uid?: string }

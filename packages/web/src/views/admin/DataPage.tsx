@@ -9,6 +9,7 @@ import { Alert, Badge, Button, Card, EmptyState, Switch } from '../../ui/kit';
 import { Icon, platformIcon } from '../../ui/icons';
 import { SearchBox, SelectField, TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
+import { CredentialsCard } from './Credentials';
 import { dateText, monthsLong, numberFmt } from './format';
 import { PageHead, RadioCards, cx } from './parts';
 import { SourceEditor } from './SourceEditor';
@@ -115,7 +116,7 @@ export function DataPage() {
                     <div class="source-main">
                       <b title={sourceTitle(s)}>{sourceTitle(s)}</b>
                       <span class="muted small">{platformName(s.type)} · {!hasFilter(s.type) ? t('adm.data.oneRepo') : t('adm.data.filterSummary', { inc: (s.repos?.include?.length ? s.repos.include : ['*']).join(', '), exc: s.repos?.exclude?.length ?? 0 })}</span>
-                      <span class="cell-badges">{s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}{s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}{typeof s.token_env === 'string' && <Badge tone="info"><code>{s.token_env}</code></Badge>}</span>
+                      <span class="cell-badges">{s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}{s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}</span>
                     </div>
                     <div class="source-tools">
                       <Button round variant="link" icon="edit" label={t('adm.data.editSource', { name: sourceTitle(s) })} onClick={() => setEdit({ index: i, src: JSON.parse(JSON.stringify(s)) })} />
@@ -126,6 +127,8 @@ export function DataPage() {
               </ul>
             )}
           </Card>
+
+          <CredentialsCard sources={known ? sources : null} />
 
           <Card title={t('adm.data.scope')}>
             <h3 class="sub">{t('admin.visibility')}</h3>

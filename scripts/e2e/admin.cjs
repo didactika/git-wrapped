@@ -294,7 +294,7 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
     await page.locator('#ppl-filters').getByRole('button', { name: /^Accounts/ }).first().click(); await tall('people-filter'); await page.keyboard.press('Escape');
   }
   // sources
-  await go(page, REAL, '#/admin/data'); await page.waitForSelector('.source-list'); await page.locator('.source-list').scrollIntoViewIfNeeded(); await tall('sources');
+  await go(page, REAL, '#/admin/data'); await page.waitForSelector('.source-list'); await page.locator('.source-list').first().scrollIntoViewIfNeeded(); await tall('sources'); // the sources; the credentials are listed after them
   if (en) {
     await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
     const modal = page.locator('.modal');
@@ -304,8 +304,10 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
     }
     // errors of a source
     await choose(modal.locator('.select-field').first(), 'Gitea');
-    await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Token variable').fill('not valid'); await tall('source-errors');
-    await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Token variable').fill('GITEA_TOKEN');
+    // the variable is under «advanced»
+    await modal.locator('summary', { hasText: 'Advanced: Credential' }).click();
+    await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Variable: Credential').fill('not valid'); await tall('source-errors');
+    await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Variable: Credential').fill('GITEA_TOKEN');
     await modal.getByLabel('Organizations or users').fill('core,');
     if (await page.getByRole('button', { name: 'Save source' }).isDisabled()) bad(tag, 'no deja guardar la fuente de Gitea');
     await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);

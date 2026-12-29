@@ -9,6 +9,7 @@ import { platformIcon } from '../../ui/icons';
 import { SelectField, TextField } from '../../ui/inputs';
 import { Modal } from '../../ui/overlay';
 import { HostField } from './AccountForm';
+import { CredentialSteps } from './Credentials';
 import { TokenInput } from './parts';
 import { useAdmin } from './state';
 
@@ -33,11 +34,33 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
     return t(`adm.data.err.${e}`);
   };
 
+  /**
+   * A credential: what to do in this deployment, and the variable that carries it under «advanced», with the default of the platform.
+   * An optional one without a default asks first whether it is needed.
+   */
+  const credential = (f: PlatformField) => {
+    const name = String(s[f.name] ?? f.default ?? '');
+    const label = localized(f.label, locale);
+    const optional = f.name === 'token_env' && !f.default;
+    const problem = error(f);
+    return (
+      <div key={f.name}>
+        {optional && <div class="source-switch"><Switch label={t('adm.cred.needsToken')} checked={s[f.name] !== undefined} onChange={(on) => set(f.name, on ? 'REPO_TOKEN' : undefined)} /></div>}
+        {name && !problem && <><h3 class="sub">{label}</h3><CredentialSteps name={name} field={f.name} /></>}
+        <details class="yaml" open={!!problem || undefined}>
+          <summary>{t('adm.cred.advanced', { name: label })}</summary>
+          <TextField label={t('adm.cred.variable', { name: label })} value={String(s[f.name] ?? '')} mono onInput={(x) => set(f.name, x || undefined)} error={problem} hint={localized(f.help, locale)} placeholder={typeof f.default === 'string' ? f.default : undefined} />
+        </details>
+      </div>
+    );
+  };
+
   const field = (f: PlatformField) => {
     const label = localized(f.label, locale); const help = localized(f.help, locale);
     const v = s[f.name];
     const placeholder = typeof f.default === 'string' || typeof f.default === 'number' ? String(f.default) : undefined;
     if (f.kind === 'filter') return null;
+    if (f.kind === 'env') return credential(f);
     if (f.kind === 'boolean') return <div key={f.name} class="source-switch"><Switch label={label} checked={typeof v === 'boolean' ? v : f.default === true} onChange={(x) => set(f.name, x)} /><p class="form-hint">{help}</p></div>;
     if (f.kind === 'list') return <TokenInput key={f.name} label={label} values={Array.isArray(v) ? (v as string[]) : []} onChange={(x) => set(f.name, x)} error={error(f)} hint={`${help} ${t('data.listHint')}`} removeLabel={(x) => t('adm.remove', { name: x })} />;
     if (f.kind === 'host') return <HostField key={f.name} label={label} value={typeof v === 'string' ? v : ''} onInput={(x) => set(f.name, x)} error={error(f)} hint={help} placeholder={placeholder} hosts={knownHosts(s.type, a.config)} />;
