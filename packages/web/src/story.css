@@ -17,7 +17,8 @@ h4{margin:0}
 [data-drag]{touch-action:none;cursor:grab}
 .bgfx{transform:translate(calc(var(--px,0)*-3cqw),calc(var(--py,0)*-3cqw));transition:transform .4s ease-out}
 .sl-open .ring{transform:translate(calc(var(--px,0)*2cqw),calc(var(--py,0)*2cqw))}
-.bgfx{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+/* sobresale más de lo que se desplaza (3cqw), para que su borde no se vea nunca */
+.bgfx{position:absolute;inset:-5cqw;z-index:-1;overflow:hidden;pointer-events:none}
 .bgfx i{position:absolute;width:85cqw;height:85cqw;border-radius:50%;filter:blur(11cqw);opacity:.45}
 .bgfx i:nth-child(1){left:-30cqw;top:-25cqw;background:var(--hi);opacity:.3}
 .bgfx i:nth-child(2){right:-35cqw;top:40cqw;background:var(--lo)}
@@ -60,6 +61,8 @@ h4{margin:0}
 .odo .strip{display:block;transform:translateY(calc(var(--d)*-1em))}
 .odo .strip i{display:block;height:1em;font-style:normal;line-height:1;text-align:center}
 .odo .col{padding:0 .015em}
+.odo .col.lead{font-variant-numeric:proportional-nums;padding-left:0}
+.odo .col.lead i:not(.f){contain:inline-size}
 .odo .sep{display:block;height:1em;margin:0 .02em}
 .on .odo .strip{animation:roll 2.2s cubic-bezier(.12,.85,.1,1) both;animation-delay:calc(.45s + var(--c)*.12s)}
 @keyframes roll{from{transform:translateY(0)}}
@@ -71,6 +74,8 @@ h4{margin:0}
 /* 3 líneas */
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;margin-top:6cqw}
 .vs b{display:block;font-family:var(--display);font-weight:800;font-size:10.5cqw;letter-spacing:-.05em;line-height:1}
+/* cifras de millones: menos cuerpo, nunca partidas ni fuera de la pantalla */
+.vs.long b,.stage[data-mode="wide"] .sl-lines .vs.long b{font-size:7cqw;white-space:nowrap}
 .vs small{font-family:var(--mono);font-size:max(9px,2.8cqw);text-transform:uppercase;letter-spacing:.1em;opacity:.75;display:block;margin-bottom:1.5cqw}
 .vb{height:56cqw;display:flex;align-items:flex-end;margin-top:3cqw}
 .vb i{display:block;width:100%;height:var(--h);border-radius:3cqw 3cqw 0 0;background:var(--c)}
@@ -90,9 +95,11 @@ h4{margin:0}
 /* 5 racha */
 .streak{display:grid;grid-template-columns:repeat(10,1fr);gap:2.2cqw;margin-top:7cqw}
 .streak i,.streak button{aspect-ratio:1;border-radius:50%;background:var(--fgc);display:grid;place-items:center;font:700 max(9px,2.6cqw) var(--mono);color:var(--bgc);font-style:normal}
+.sbefore{margin-top:5cqw;font:3cqw var(--mono);opacity:.8}
+.sbefore+.streak{margin-top:2cqw}
 .streak i.hot,.streak button.hot{background:var(--hi);color:var(--white)}
-.on .streak i,.on .streak button{animation:pop .45s both;animation-delay:calc(.5s + var(--i)*.1s)}
-.on .streak i.hot,.on .streak button.hot{animation:pop .45s both,pulse 1.4s ease-in-out infinite;animation-delay:calc(.5s + var(--i)*.1s),3s}
+.on .streak i,.on .streak button{animation:pop .45s both;animation-delay:calc(.5s + var(--i)*.06s)}
+.on .streak i.hot,.on .streak button.hot{animation:pop .45s both,pulse 1.4s ease-in-out infinite;animation-delay:calc(.5s + var(--i)*.06s),3s}
 @keyframes pulse{50%{box-shadow:0 0 0 3cqw color-mix(in srgb,var(--hi) 30%,transparent)}}
 /* 6 terminal */
 .term{font-family:var(--mono);font-size:3cqw;line-height:1.8;margin-top:5cqw;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:3cqw;padding:4cqw}
@@ -481,14 +488,16 @@ button.pname::after{content:" \203A"}
 .dt-h3{margin:0 0 .5rem;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dt-muted)}
 .dt-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* cifras: hasta tres en una fila (la primera, mayor); cuatro, en dos por dos */
-.dt-metrics{display:flex;gap:.5rem}
-.dt-metrics.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.dt-m{position:relative;flex:1 1 0;min-width:0;padding:.5rem .75rem;border-radius:var(--dt-r2);background:var(--dt-soft)}
+/* una cifra nunca se parte: si no cabe, la tarjeta baja a la fila siguiente */
+.dt-metrics{display:flex;flex-wrap:wrap;gap:.5rem}
+.dt-metrics.grid{display:grid;grid-template-columns:repeat(2,minmax(min-content,1fr))}
+.dt-m{position:relative;flex:1 1 4.5rem;min-width:min-content;padding:.5rem .75rem;border-radius:var(--dt-r2);background:var(--dt-soft)}
 .dt-m:first-child{flex-grow:1.5;background:color-mix(in srgb,var(--dt-primary) 12%,var(--dt-soft))}
-.dt-num{display:block;font-size:1.375rem;font-weight:800;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dt-num{display:block;font-size:1.375rem;font-weight:800;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dt-m:first-child .dt-num{font-size:2rem;line-height:1.15;color:var(--dt-primary)}
 .dt-num.long{font-size:1.1rem;line-height:1.3;overflow-wrap:normal}
 .dt-m:first-child .dt-num.long{font-size:1.5rem}
+.dt-num.xlong{font-size:1rem}.dt-m:first-child .dt-num.xlong{font-size:1.25rem}
 .dt-ml{display:block;font-size:.8125rem;line-height:1.3;color:var(--dt-muted)}
 .dt-mn{display:block;font-size:.75rem;line-height:1.3;color:var(--dt-muted)}
 /* anillo */
@@ -527,7 +536,7 @@ button.pname::after{content:" \203A"}
 .dt-rmain{flex:1 1 0;min-width:0;display:grid}
 .dt-rl{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
 .dt-rs{font-size:.8125rem;color:var(--dt-muted)}
-.dt-rv{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.dt-rv{flex:none;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 .dt-row .dt-ic{color:var(--dt-muted)}
 .dt-track{flex:0 0 100%;height:.375rem;border-radius:9px;background:var(--dt-line);overflow:hidden}
 .dt-track i{display:block;width:var(--w);height:100%;border-radius:inherit;background:var(--dt-primary)}
@@ -549,7 +558,7 @@ button.pname::after{content:" \203A"}
 .dt-parts .ok .dt-ic{border-color:var(--dt-primary);background:var(--dt-primary);color:var(--dt-on)}
 .dt-parts .dt-ic svg{width:.75rem;height:.75rem;stroke-width:3}
 .dt-pl{flex:1;min-width:0;color:var(--dt-muted)}
-.dt-pv{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.dt-pv{flex:none;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 .dt-text{margin:0;color:var(--dt-muted)}
 /* movimiento */
 .dt-layer:not(.dt-still) .dt-head,.dt-layer:not(.dt-still) .dt-blk{animation:dt-rise .55s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--k,0)*60ms + 60ms)}

@@ -131,6 +131,33 @@ for (const vp of vps) for (const scheme of schemes) {
     return { bad, fill, scrollX: document.documentElement.scrollWidth - innerWidth, scrollY: document.documentElement.scrollHeight - innerHeight };
   }, i);
 
+  /** El fondo en movimiento cubre la pantalla entera con el puntero en cada esquina del escenario. */
+  const edgesCovered = async (name) => {
+    const st = await page.locator('.stage').boundingBox();
+    for (const [fx, fy] of [[0.005, 0.005], [0.995, 0.005], [0.005, 0.995], [0.995, 0.995]]) {
+      await page.mouse.move(st.x + st.width * fx, st.y + st.height * fy); await sleep(500);
+      const gap = await page.evaluate(() => { const s = document.querySelector('.stage .slide.on'); const a = s.getBoundingClientRect(); const b = s.querySelector('.bgfx').getBoundingClientRect(); return Math.max(b.left - a.left, b.top - a.top, a.right - b.right, a.bottom - b.bottom); });
+      if (gap > 0) { fail(cfg, `${name}: el fondo deja una franja de ${gap.toFixed(1)}px con el puntero en ${fx},${fy}`); break; }
+    }
+  };
+  /** En el móvil la pista va sobre la pantalla: fondo opaco y contraste AA. */
+  const capContrast = async (name) => {
+    const k = await page.evaluate(() => {
+      const c = document.querySelector('.cap'); if (!c || !c.textContent) return null;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+      const px = (v) => { g.clearRect(0, 0, 1, 1); g.fillStyle = v; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+      const lum = (d) => d.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const cs = getComputedStyle(c); const bg = px(cs.backgroundColor); const a = lum(px(cs.color)); const b = lum(bg);
+      return bg[3] < 255 ? 0 : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    if (k !== null && k < 4.5) fail(cfg, `${name}: contraste de la pista ${k.toFixed(2)}`);
+  };
+  /** Ninguna cifra de una hoja se parte en dos líneas ni se sale de su tarjeta. */
+  const wholeNumbers = async (name) => {
+    const bad = await page.evaluate(() => [...document.querySelectorAll('.dt-sheet .dt-num,.dt-sheet .dt-rv,.dt-sheet .dt-pv')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const tops = new Set([...r.getClientRects()].filter((q) => q.width).map((q) => Math.round(q.top / 6))); const box = (e.closest('.dt-m') ?? e.parentElement).getBoundingClientRect(); const q = e.getBoundingClientRect(); const sheet = e.closest('.dt-scroll').getBoundingClientRect(); return tops.size > 1 || e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || q.right > box.right + 1 || box.right > sheet.right + 1; }).map((e) => e.textContent));
+    if (bad.length) fail(cfg, `${name}: cifras partidas o fuera de su sitio: ${bad.slice(0, 4).join(' | ')}`);
+  };
+
   const idxs = [...Array(count).keys()].filter((i) => !only || only.includes(i));
   if (steps.includes('slides')) {
     for (const i of idxs) {
@@ -142,6 +169,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (wide && r.scrollY > 4) note(cfg, `${name}: la página desborda ${r.scrollY}px en vertical`);
       for (const b of r.bad) fail(cfg, `${name}: ${b}`);
       if (r.fill !== null && r.fill < 40) note(cfg, `${name}: lo visual ocupa solo el ${r.fill} % de su parte`);
+      await edgesCovered(name); if (mobile) await capContrast(name);
       flush(`pantalla ${name}`);
     }
   }
@@ -173,9 +201,10 @@ for (const vp of vps) for (const scheme of schemes) {
       if (!desk && geo.side) fail(cfg, `${name}: en móvil y tableta el detalle debería ser una hoja inferior`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: el panel tapa ${c}`); }
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
+      await wholeNumbers(name); if (desk) await edgesCovered(`${name} con panel`);
       // un nivel más: la primera fila pulsable del detalle
       const to = page.locator('.dt-sheet [data-to]').first();
-      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
       await page.keyboard.press("Escape"); await sleep(1300);
       if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró el detalle`);
       if (await page.locator('.stage.paneled').count()) fail(cfg, `${name}: la pantalla no vuelve a su ancho al cerrar`);

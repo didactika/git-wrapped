@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, tapDir, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
+import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, tapDir, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
 import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../src/story/share';
 
 describe('modo del reproductor', () => {
@@ -110,5 +110,14 @@ describe('fuentes que se incrustan en la imagen', () => {
     expect(rangeHas('U+0100-02BA', chars('Łódź'))).toBe(true);
     expect(rangeHas('U+4??', chars('Ā'))).toBe(false); expect(rangeHas('U+4??', chars('Ѐ'))).toBe(true);
     expect(rangeHas('', chars('x'))).toBe(true);
+  });
+});
+
+describe('puntos de la racha', () => {
+  it('enseña la racha entera y, si no cabe, sus últimos días con su número', () => {
+    for (const n of [1, 7, 34, 40]) expect(streakDots(n), String(n)).toEqual({ first: 1, before: 0 });
+    expect(streakDots(41)).toEqual({ first: 2, before: 1 });
+    expect(streakDots(90)).toEqual({ first: 51, before: 50 });
+    expect(streakDots(365)).toEqual({ first: 326, before: 325 });
   });
 });

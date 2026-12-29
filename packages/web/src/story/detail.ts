@@ -72,7 +72,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     const box = h('div', `dt-metrics${items.length > 3 ? ' grid' : ''}`);
     items.forEach((m, i) => {
       const cell = h('div', 'dt-m');
-      const num = h('b', metricText(m, m.value).length > (i ? 7 : 5) ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
+      const len = metricText(m, m.value).length; const num = h('b', len > 8 ? 'dt-num long xlong' : len > (i ? 7 : 5) ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
       const sr = h('span', 'dt-sr', `${metricText(m, m.value)} ${m.label}`);
       cell.append(num, h('span', 'dt-ml', m.label), sr);
       if (m.note) cell.append(h('small', 'dt-mn', m.note));

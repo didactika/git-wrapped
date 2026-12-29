@@ -66,3 +66,12 @@ export function centerScroll(boxW: number, scrollW: number, itemLeft: number, it
   return Math.max(0, Math.min(scrollW - boxW, itemLeft - (boxW - itemW) / 2));
 }
 
+
+/** Puntos de la racha que caben en la pantalla: cuatro filas de diez en el móvil, cinco de ocho en horizontal. */
+export const STREAK_DOTS = 40;
+
+/** Si la racha es más larga se enseñan sus últimos días, con su número verdadero: desde cuál y cuántos quedan antes. */
+export function streakDots(n: number): { first: number; before: number } {
+  const before = Math.max(0, n - STREAK_DOTS);
+  return { first: before + 1, before };
+}

@@ -153,6 +153,8 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     if (announce || first) live.textContent = `${t('slide.' + d.id)}${tip ? '. ' + tip : ''}`;
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
     stage.style.setProperty('--fg', fg);
+    // En el móvil la pista va dentro de la pantalla: usa sus mismos colores.
+    player.style.setProperty('--cap-fg', fg); player.style.setProperty('--cap-bg', getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--bgc'));
     prog.style.color = fg; actl.style.color = fg;
     actl.textContent = `${t('ui.act')} ${d.act + 1} · ${t('act.' + d.act)}`;
     runCounts(slides[idx] as HTMLElement);

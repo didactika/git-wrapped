@@ -110,5 +110,6 @@
 .dt-side .dt-sheet{position:absolute;top:.75rem;right:.75rem;bottom:.75rem;width:var(--panel-w);pointer-events:auto;border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:0 1rem 3rem -.5rem rgba(0,0,0,.45);background:var(--dt-bg)}
 .stage .dt-layer :focus-visible{outline:2px solid var(--dt-primary);box-shadow:none}
 /* con el panel abierto la pantalla es más estrecha: los controles pequeños no bajan de un tamaño legible */
-.stage[data-mode="wide"].paneled :is(.pillrow span,.pillrow .dtl,.mlab,.leg .lg,.leg>span){font-size:max(10px,2.6cqw)}
-.stage[data-mode="wide"].paneled .slide>.dtl{font-size:max(11px,3.1cqw)}
+.stage[data-mode="wide"].paneled :is(.pillrow span,.mlab,.leg .lg,.leg>span){font-size:max(10px,2.6cqw)}
+/* el panel ya está abierto: el botón que lo abre no hace falta (conserva su sitio para no mover la pantalla) */
+.stage[data-mode="wide"].paneled .dtl{visibility:hidden}

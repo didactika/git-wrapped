@@ -1,4 +1,5 @@
 import type { Stats } from '@git-wrapped/core';
+import { streakDots } from './layout';
 import { esc, icon, localTime, odo, rv } from './util';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from './ctx';
 import { traitValues, viewFor } from './views';
@@ -147,7 +148,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'lines', act: 0, c: ['violet', 'white', 'lemon', 'mint'], interactive: true, html: (x) => {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const pct = a ? Math.min(100, Math.round((d / a) * 100)) : 0;
     return A(`<p class="k fi">${esc(x.t('s.lines.k'))}</p><p class="say">${rv(esc(x.t('s.lines.say')), 0)}</p>`)
-      + V(`<div class="vs"><div><small>${esc(x.t('s.lines.added'))}</small><b data-count="${a}" data-pre="+">+${x.n(a)}</b><div class="vb"><i style="--h:100%;--c:var(--hi);--i:0"></i></div></div><div><small>${esc(x.t('s.lines.deleted'))}</small><b data-count="${d}" data-pre="−">−${x.n(d)}</b><div class="vb"><i style="--h:${Math.max(4, pct)}%;--c:var(--lo);--i:1"></i></div></div></div>`)
+      + V(`<div class="vs${Math.max(x.n(a).length, x.n(d).length) > 7 ? ' long' : ''}"><div><small>${esc(x.t('s.lines.added'))}</small><b data-count="${a}" data-pre="+">+${x.n(a)}</b><div class="vb"><i style="--h:100%;--c:var(--hi);--i:0"></i></div></div><div><small>${esc(x.t('s.lines.deleted'))}</small><b data-count="${d}" data-pre="−">−${x.n(d)}</b><div class="vb"><i style="--h:${Math.max(4, pct)}%;--c:var(--lo);--i:1"></i></div></div></div>`)
       + B(`${more(x, 'lines', 7)}<p class="foot fi" style="--i:8">${esc(x.t('s.lines.net'))} ${hl(`${x.s['volume.net'] >= 0 ? '+' : '−'}${x.n(Math.abs(x.s['volume.net']))}`)}</p>`);
   } },
   { id: 'calendar', act: 0, c: ['ink', 'white', 'mint', 'blue'], dur: 7500, interactive: true, html: (x) => {
@@ -157,11 +158,11 @@ export const SLIDE_DEFS: SlideDef[] = [
       + B(`<p class="foot fi" style="--i:9">${esc(x.t('s.calendar.days', { n: x.s['volume.activeDays'] }))}${bz ? `<br>${esc(x.t('s.calendar.busiest'))} ${hl(`${esc(dayLabel(x.locale, bz.date))} · ${esc(x.t('u.commits', { n: bz.commits }))}`)}` : ''}</p>`);
   } },
   { id: 'streak', act: 0, c: ['lemon', 'ink', 'blue', 'pink'], interactive: true, html: (x) => {
-    const n = x.s['streak.longest']; const shown = Math.min(n, 30);
-    let dots = ''; const st0 = x.s['streak.start']; for (let i = 1; i <= shown; i++) { const day = st0 ? addDays(st0, i - 1) : ''; dots += st0 && (x.s['calendar.days'][day] ?? 0) > 0 ? `<button type="button" style="--i:${i}"${i === shown ? ' class="hot"' : ''} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: x.s['calendar.days'][day] ?? 0 })}`)}">${i}</button>` : `<i style="--i:${i}"${i === shown ? ' class="hot"' : ''}>${i}</i>`; }
+    const n = x.s['streak.longest']; const { first, before } = streakDots(n);
+    let dots = ''; const st0 = x.s['streak.start']; for (let i = first; i <= n; i++) { const day = st0 ? addDays(st0, i - 1) : ''; dots += st0 && (x.s['calendar.days'][day] ?? 0) > 0 ? `<button type="button" style="--i:${i - before}"${i === n ? ' class="hot"' : ''} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: x.s['calendar.days'][day] ?? 0 })}`)}">${i}</button>` : `<i style="--i:${i - before}"${i === n ? ' class="hot"' : ''}>${i}</i>`; }
     const range = x.s['streak.start'] && x.s['streak.end'] ? `${dayLabel(x.locale, x.s['streak.start'])} – ${dayLabel(x.locale, x.s['streak.end'])}` : '';
-    return A(`<p class="k fi">${esc(x.t('s.streak.k'))}</p><div class="huge" style="font-size:42cqw"><span data-count="${n}">${n}</span></div><p class="unit" style="color:var(--hi)">${rv(esc(x.t('s.streak.days')), 1)}</p>`)
-      + V(`<div class="streak" data-rove>${dots}</div>`)
+    return A(`<p class="k fi">${esc(x.t('s.streak.k'))}</p><div class="huge" style="font-size:42cqw"><span data-count="${n}">${n}</span></div><p class="unit" style="color:var(--hi)">${rv(esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days')), 1)}</p>`)
+      + V(`${before ? `<p class="sbefore fi">${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}<div class="streak" data-rove>${dots}</div>`)
       + B(`${more(x, 'streak', 7)}<p class="foot fi" style="--i:8">${esc(range)}</p>`);
   } },
   { id: 'biggest', act: 0, c: ['ink', 'white', 'mint', 'violet'], dur: 7500, interactive: true, html: (x) => {
