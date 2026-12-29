@@ -118,10 +118,9 @@ for (const vp of vps) for (const scheme of schemes) {
       const keys = await page.evaluate((i) => [...new Set([...document.querySelectorAll('.stage .slide')[i].querySelectorAll('[data-d]')].map((e) => e.dataset.d))], i);
       if (!keys.length) continue;
       // el botón «ver más» si lo hay; si no, el primer elemento pulsable
-      const sel = await page.evaluate((i) => { const s = document.querySelectorAll('.stage .slide')[i]; const m = s.querySelector('.dtl[data-d]') ?? s.querySelector('[data-d]'); return m ? `.stage .slide:nth-of-type(${[...s.parentElement.querySelectorAll('.slide')].indexOf(s) + 1}) [data-d="${m.dataset.d.replace(/"/g, '\\"')}"]` : null; }, i);
       const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
-      await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: no se pudo pulsar ${sel}: ${e.message.split('\n')[0]}`));
+      await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: no se pudo pulsar: ${e.message.split('\n')[0]}`));
       await sleep(1100);
       const open = await page.locator('.dt-layer').count();
       if (!open) { fail(cfg, `${name}: el detalle no se abrió`); continue; }
