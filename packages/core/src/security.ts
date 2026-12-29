@@ -4,7 +4,6 @@
 
 /** Identificador válido de persona: sirve como nombre de archivo y como parte de una URL sin escapar nada. */
 export const SAFE_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
-export const SAFE_ID_HELP = 'solo letras, cifras, punto, guion y guion bajo (máximo 64), sin empezar por punto ni guion';
 
 export const isSafeId = (s: string): boolean => SAFE_ID.test(s) && !s.includes('..');
 

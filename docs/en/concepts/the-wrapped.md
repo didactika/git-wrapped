@@ -26,7 +26,7 @@ A Wrapped has up to 23 screens in six acts. A screen exists only when there is d
 | | Delivery | The sources report pipelines |
 | Your people | Collaboration network | At least two collaborators |
 | | Reviews | There are reviews given or received |
-| You and the team | Your growth | The period has two halves to compare |
+| You and the team | Your growth | The period has two halves to compare. While the period is still running, the halves are those of the days elapsed, and the screen says so |
 | | Your archetype | At least five commits |
 | | Badges | At least five commits |
 | | Your fingerprint | At least 20 commits |

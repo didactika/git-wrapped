@@ -1,4 +1,4 @@
-import { buildBundle, localTime, offeredBundles, resolvePeriod } from '@git-wrapped/core';
+import { buildBundle, eventsUntil, localTime, offeredBundles, resolvePeriod } from '@git-wrapped/core';
 import { GitHub, collectViewer } from '@git-wrapped/collect';
 import type { PersonFile } from './types';
 
@@ -10,9 +10,10 @@ export async function buildLive(token: string, o: { orgs?: string[]; onProgress?
   const r = await collectViewer(new GitHub({ token }), { orgs: o.orgs, onProgress: o.onProgress });
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const now = o.now ?? new Date();
+  const { events } = eventsUntil(r.events, now);
   const main = resolvePeriod({ mode: 'calendar-year', rollover: o.rollover }, now, o.timezone ?? tz);
-  const years = new Set(r.events.commits.map((c) => Number(localTime(c.date, tz).date.slice(0, 4))));
+  const years = new Set(events.commits.map((c) => Number(localTime(c.date, tz).date.slice(0, 4))));
   years.add(Number(main.label));
-  const all = [...years].sort().map((year) => buildBundle({ person: { id: r.login, name: r.name, login: r.login }, events: r.events, period: resolvePeriod({ mode: 'calendar-year', year }, now), tz, me: [r.login], sources: ['github'], now }));
+  const all = [...years].sort().map((year) => buildBundle({ person: { id: r.login, name: r.name, login: r.login }, events, period: resolvePeriod({ mode: 'calendar-year', year }, now), tz, me: [r.login], sources: ['github'], now }));
   return { v: 1, id: r.login, name: r.name, login: r.login, ...(offeredBundles(all, main) ?? { bundles: {}, current: main.label }) };
 }

@@ -522,6 +522,7 @@ async function flows(browser, w = 1440) {
     const api = { noConfig: true }; const s = await session(browser, { w, seed: { ...adminSession(), 'gw:draft': JSON.stringify([{ k: 'set', file: 'config', key: 'visibility', value: 'maybe' }]) } }); await mockGithub(s.page, api);
     await go(s.page, REAL, '#/admin/changes'); await s.page.waitForSelector('.bad-line');
     if (!(await s.page.getByRole('button', { name: 'Download' }).isDisabled())) bad('validación', 'permite descargar un archivo inválido');
+    if (!/must be one of/.test(await s.page.locator('.changes, .adm').first().innerText())) bad('validación', 'el mensaje del esquema no está en el idioma de la administración');
     if (!(await s.page.locator('.source-note', { hasText: 'does not exist yet' }).count())) bad('validación', 'no avisa de que el archivo no existe'); else ok('validación con el esquema del núcleo');
     await s.ctx.close();
   } catch (e) { bad('validación', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }

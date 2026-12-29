@@ -2,7 +2,7 @@
  * Identificador numérico de las cuentas con las que se inicia sesión. El nombre de usuario se puede cambiar y lo puede registrar otra
  * persona: lo que se publica para el servicio de claves y para la web lleva el identificador, que no cambia.
  */
-import { accountKey, defaultHostOf, maskEmails, normalizeHost, usesNumericId, PLATFORMS, isPlatformId, type Account, type WrappedConfig } from '@git-wrapped/core';
+import { accountKey, defaultHostOf, maskEmails, normalizeHost, renderMessage, usesNumericId, CodedError, PLATFORMS, isPlatformId, type Account, type MessageLang, type WrappedConfig } from '@git-wrapped/core';
 import { CONCURRENCY, HttpError, mapLimit, request, type RequestOptions } from '@git-wrapped/collect';
 import type { AppTokens } from './apptoken';
 
@@ -40,7 +40,7 @@ export const numericId = (id: unknown): string | undefined => (typeof id === 'nu
 type Answer = { id: string } | { missing: true } | { failed: string };
 
 /** Una petición por cuenta a la API pública de usuarios, con los reintentos y las esperas de la recolección. */
-async function lookUp(a: Account, token: () => Promise<string | undefined>, f: typeof fetch, wait: RequestOptions): Promise<Answer> {
+async function lookUp(a: Account, token: () => Promise<string | undefined>, f: typeof fetch, wait: RequestOptions, lang: MessageLang): Promise<Answer> {
   const host = hostOf(a);
   const fam = family(a.platform);
   const login = encodeURIComponent(a.login);
@@ -55,7 +55,7 @@ async function lookUp(a: Account, token: () => Promise<string | undefined>, f: t
     const user = (Array.isArray(body) ? body.find((u: { username?: unknown }) => String(u?.username).toLowerCase() === a.login.toLowerCase()) : body) as { id?: unknown } | undefined;
     if (Array.isArray(body) && !user) return { missing: true };
     const id = numericId(user?.id);
-    return id ? { id } : { failed: 'la respuesta no trae un identificador' };
+    return id ? { id } : { failed: renderMessage('identity.noId', {}, lang) };
   } catch (e) {
     if (e instanceof HttpError && e.status === 404) return { missing: true };
     return { failed: maskEmails((e as Error).message).slice(0, 160) };
@@ -73,6 +73,8 @@ export interface IdentifyOptions {
   wait?: (source: string) => RequestOptions;
   /** Si el proveedor falla y la cuenta no tiene «id» fijado, se detiene en vez de dejarla fuera; a un servidor que ha fallado no se le pregunta más. */
   strict?: boolean;
+  /** Idioma de los avisos; en español si no se dice. */
+  lang?: MessageLang;
   /** Ningún servicio lee el archivo de cuentas: los fallos del proveedor se cuentan en un solo aviso y no se insiste. */
   unused?: boolean;
 }
@@ -83,6 +85,7 @@ export interface IdentifyOptions {
  */
 export async function identify(accounts: Account[], cfg: WrappedConfig, o: IdentifyOptions): Promise<Identify> {
   const f = o.fetch ?? fetch;
+  const lang = o.lang ?? 'es';
   const wanted = new Map<string, Account>();
   for (const a of accounts) {
     if (!usesNumericId(a.platform)) continue;
@@ -103,7 +106,7 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     const source = sourceOf(a);
     const before = o.strict || o.unused ? down.get(source) : undefined;
     if (before) return { failed: before };
-    const answer = await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a));
+    const answer = await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a), lang);
     if ('failed' in answer) down.set(source, answer.failed);
     return answer;
   };
@@ -116,23 +119,24 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
   let unpinned = 0;
   for (const [k, a, answer] of answers) {
     const found = 'id' in answer ? answer.id : undefined;
-    const who = `«${maskEmails(a.login)}» (${a.platform}, ${hostOf(a)})`;
+    const name = maskEmails(a.login);
+    const who = `${lang === 'es' ? `«${name}»` : `“${name}”`} (${a.platform}, ${hostOf(a)})`;
     if (a.id && found && found !== a.id) {
       known.set(k, { id: a.id, problem: 'changed' });
-      o.log(`aviso: la cuenta ${who} tiene ahora otro identificador que el fijado en «id»: puede ser de otra persona. No se le entrega ninguna clave ni se la reconoce; comprueba la cuenta y corrige «login» o «id».`);
+      o.log(renderMessage('identity.changed', { who }, lang));
     } else if (a.id) known.set(k, { id: a.id });
     else if (found) { known.set(k, { id: found }); unpinned += 1; }
     else {
       known.set(k, { problem: 'unresolved' });
       if ((o.strict || o.unused) && 'failed' in answer) failed.push(`${who}: ${answer.failed}`);
-      else o.log(`aviso: no se ha podido saber el identificador de la cuenta ${who}${'failed' in answer ? ` (${answer.failed})` : ' porque el proveedor no la encuentra'}: no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.`);
+      else o.log('failed' in answer ? renderMessage('identity.unresolved', { who, detail: answer.failed }, lang) : renderMessage('identity.notFound', { who }, lang));
     }
   }
-  if (failed.length && !o.strict) {
-    o.log(`aviso: no se ha podido saber el identificador de ${failed.length} cuentas. Sin «auth.key_proxy» ningún servicio usa el archivo de cuentas: se sigue sin ellas.\n${failed.slice(0, 5).map((l) => `  - ${l}`).join('\n')}`);
-  } else if (failed.length) {
-    throw new Error(`No se ha podido preguntar el identificador de ${failed.length} cuentas sin «id» fijado, y publicar el archivo de cuentas sin ellas las dejaría sin clave. No se compila: vuelve a intentarlo, comprueba el token de la plataforma o fija «id» en esas cuentas.\n${failed.slice(0, 5).map((l) => `  - ${l}`).join('\n')}`);
+  const list = failed.slice(0, 5).map((l) => `  - ${l}`).join('\n');
+  if (failed.length && !o.strict) o.log(renderMessage('identity.skipped', { count: failed.length, list }, lang));
+  else if (failed.length) {
+    throw new CodedError('identity.failed', { count: failed.length, list });
   }
-  if (unpinned) o.log(`aviso: ${unpinned} cuentas sin «id» fijado: cada compilación toma el de quien tiene en ese momento el nombre de usuario. Fíjalo en «people» para que un nombre reutilizado no cambie de persona.`);
+  if (unpinned) o.log(renderMessage('identity.unpinned', { count: unpinned }, lang));
   return (a) => (usesNumericId(a.platform) ? known.get(accountKey(a.platform, a.login, a.host)) ?? { problem: 'unresolved' } : {});
 }

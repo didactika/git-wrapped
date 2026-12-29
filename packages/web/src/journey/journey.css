@@ -78,8 +78,7 @@
 .jx-kpi-hint{color:var(--bs-secondary-color)}
 .jx-kpi .jx-spark{grid-area:spark;width:100%;height:34px;margin-top:.35rem}
 @media (max-width:640px){.jx-kpi{padding:.75rem .8rem .7rem 1rem}.jx-kpi-value{font-size:1.5rem}}
-.jx-delta{display:inline-flex;align-items:center;gap:.15rem;font-size:.8125rem;font-weight:650;font-variant-numeric:tabular-nums;color:var(--bs-secondary-color)}
-.jx-delta .icon{flex:none}
+.jx-delta{display:inline-block;font-size:.8125rem;font-weight:650;font-variant-numeric:tabular-nums;color:var(--bs-secondary-color)}
 .jx-delta.is-good{color:var(--jx-up)}.jx-delta.is-bad{color:var(--jx-down)}
 .jx-spark{display:block;overflow:visible}
 

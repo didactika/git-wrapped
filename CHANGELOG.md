@@ -40,6 +40,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - **Breaking:** the git-wrapped Action stops an encrypted instance that has no `WRAPPED_MASTER_KEY`, instead of using a random key.
 - The interface in Spanish addresses people as "tú" (#47).
 - The cover banner no longer shows the number of screens (#35).
+- `period.compare_previous` is now honoured and is `true` when the configuration does not set it; with `false` no screen compares with an earlier period. A period still running is compared with the same days of the year before.
+- The command line accepts `--lang es` or `--lang en` for the messages about the configuration, and follows `LANG` without it.
 
 ### Fixed
 
@@ -48,6 +50,11 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.
 - A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
+- The messages that check the configuration follow the language of the reader instead of being written in Spanish.
+- While a period is running, the growth screen halves the days elapsed, not the whole period, and an unfinished month is no longer compared with a whole one in the story.
+- A change shows its sign once, reads “no change” when there is none, and the statistics name the two years they compare.
+- Nothing dated after the moment of the build is counted, so neither the demonstration nor a commit with a wrong date shows activity that has not happened or a year that has not started.
+- A badge no longer leaves its arrow alone on a line, long repository names break at their separators and the figure cards of the dashboard never draw over their text.
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).

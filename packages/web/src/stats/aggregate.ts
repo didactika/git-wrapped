@@ -1,10 +1,12 @@
-import type { WrappedBundle } from '@git-wrapped/core';
+import { dayOf, type WrappedBundle } from '@git-wrapped/core';
 import type { PersonFile } from '../types';
 
 export interface YearSummary {
   key: string; year: string; start: string; end: string;
   /** A year after the current Wrapped: it is still under way, so it is never compared on its own with a whole year. */
   running?: boolean;
+  /** The day the data was read, when the period had not ended by then. */
+  until?: string;
   commits: number; additions: number; deletions: number; activeDays: number; streak: number; repos: number; langCount: number;
   langs: { name: string; pct: number; lines: number }[];
   /** Commits of each day of the period, by date (YYYY-MM-DD). */
@@ -33,10 +35,46 @@ export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
   };
 }
 
-/** One summary per Wrapped of the person, oldest first. */
-export function summarize(pf: PersonFile): YearSummary[] {
+/**
+ * One summary per Wrapped of the person, oldest first. `asOf` (YYYY-MM-DD) is the day the data was read: a period that has not
+ * ended by then carries it in `until`, and is only compared with the same days of another.
+ */
+export function summarize(pf: PersonFile, asOf?: string): YearSummary[] {
   const until = pf.bundles[pf.current]?.period.end;
-  return Object.entries(pf.bundles).map(([k, b]) => ({ ...summarizeBundle(k, b), ...(until && b.period.start > until ? { running: true } : {}) })).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+  return Object.entries(pf.bundles).map(([k, b]) => ({ ...summarizeBundle(k, b), ...(until && b.period.start > until ? { running: true } : {}), ...(asOf && b.period.end > asOf && b.period.start <= asOf ? { until: asOf } : {}) })).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+}
+
+/** The day the data of a person was read: the day of the build or, after an update in the browser, of the latest commit. */
+export function asOfDay(pf: PersonFile, cfg: { generatedAt: string; timezone: string }): string {
+  const last = Object.keys(pf.bundles[pf.current]?.stats['calendar.days'] ?? {}).sort().pop() ?? '';
+  const built = dayOf(cfg.generatedAt, cfg.timezone);
+  return last > built ? last : built;
+}
+
+const DAY_MS = 86_400_000;
+const dayNumber = (d: string): number => Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const dayText = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, 10);
+
+/** The last day of `y` that matches the days gone by of the running period `cur`. */
+export const sameSpanEnd = (y: YearSummary, cur: YearSummary): string => dayText(dayNumber(y.start) + dayNumber(cur.until ?? cur.end) - dayNumber(cur.start));
+
+/**
+ * `y` cut to the days that have gone by of the running period `cur`, to compare like with like. Only what comes from the days can be
+ * cut: commits, active days, streak, busiest day, months and weekdays. The other figures stay as they are and must not be compared.
+ */
+export function sameSpan(y: YearSummary, cur: YearSummary): YearSummary {
+  const end = sameSpanEnd(y, cur);
+  const days = Object.fromEntries(Object.entries(y.days).filter(([d]) => d >= y.start && d <= end));
+  const active = Object.entries(days).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1));
+  let streak = 0; let run = 0; let last = Number.NaN; let busiest: YearSummary['busiest'] = null; const weekdays = new Array<number>(7).fill(0);
+  const months = new Map<string, number>();
+  for (const [d, n] of active) {
+    const o = dayNumber(d); run = o === last + 1 ? run + 1 : 1; last = o; streak = Math.max(streak, run);
+    if (!busiest || n > busiest.commits) busiest = { date: d, commits: n };
+    const w = (new Date(o * DAY_MS).getUTCDay() + 6) % 7; weekdays[w] = (weekdays[w] as number) + n;
+    months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + n);
+  }
+  return { ...y, end, days, commits: active.reduce((a, [, n]) => a + n, 0), activeDays: active.length, streak, busiest, weekdays, monthly: [...months].map(([month, commits]) => ({ month, commits })) };
 }
 
 export type MetricKey = 'commits' | 'activeDays' | 'streak' | 'additions' | 'reviewsGiven' | 'repos';
@@ -92,11 +130,14 @@ export function repoByYear(list: YearSummary[], repos: ReadonlySet<string>): Rec
 
 export interface CompareRow { id: string; a: number; b: number; ch: { abs: number; pct: number | null } }
 /** Side by side figures of two years. */
-export function compare(a: YearSummary, b: YearSummary): CompareRow[] {
+export function compare(x: YearSummary, y: YearSummary): CompareRow[] {
+  // With a period under way, both are cut to the days gone by and only what can be cut is compared.
+  const cur = y.until ? y : x.until ? x : null;
+  const a = cur ? sameSpan(x, cur) : x; const b = cur ? sameSpan(y, cur) : y;
   const rows: [string, number, number][] = [
     ['commits', a.commits, b.commits], ['activeDays', a.activeDays, b.activeDays], ['streak', a.streak, b.streak], ['additions', a.additions, b.additions], ['deletions', a.deletions, b.deletions],
     ['repos', a.repos, b.repos], ['langCount', a.langCount, b.langCount], ['badges', a.badges, b.badges], ['reviewsGiven', a.reviewsGiven ?? 0, b.reviewsGiven ?? 0], ['reviewsReceived', a.reviewsReceived ?? 0, b.reviewsReceived ?? 0],
     ['nightPct', a.nightPct, b.nightPct], ['weekendPct', a.weekendPct, b.weekendPct],
   ];
-  return rows.map(([id, x, y]) => ({ id, a: x, b: y, ch: change(x, y) }));
+  return rows.filter(([id]) => !cur || ['commits', 'activeDays', 'streak'].includes(id)).map(([id, v, w]) => ({ id, a: v, b: w, ch: change(v, w) }));
 }

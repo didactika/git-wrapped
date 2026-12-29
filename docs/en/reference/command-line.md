@@ -52,7 +52,9 @@ git-wrapped <command> [options]
 | `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** page starts. |
 | `GW_WORKFLOW` | Name of the workflow file the **Sync** page starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |
 
-Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs. The messages are written in Spanish.
+Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs.
+
+
 
 ## Exit
 
