@@ -169,3 +169,6 @@
 .stage .slide.sl-share[data-v="2"] .sc{aspect-ratio:1;align-items:flex-start;text-align:left}
 .stage .slide.sl-share[data-v="2"] .sc3{grid-column:1/-1;order:-1;aspect-ratio:2/1}
 .stage .slide.sl-share[data-v="2"] .sc3 b{font-size:9cqw}
+
+/* Tight letter spacing eats the gap between words in large type: the gap gets it back. */
+.slide :is(.mega,.say,.h2,.unit,.arch,.quote){word-spacing:.1em}
