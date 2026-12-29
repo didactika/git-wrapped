@@ -73,6 +73,7 @@ When the data must not be readable by anyone who can reach the site, each person
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
 | RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector and is bound to its name; any failure shows the same message. |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
+| RN-039 | With `personal_links: false` no personal link is written, and keys and file names are derived apart from those of a site with links, so an earlier link opens nothing of the new publication. It is refused on an encrypted instance without a visible sign-in provider and a key service, and together with `admin_by_link`. |
 
 ## Specification
 

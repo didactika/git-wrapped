@@ -6,6 +6,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- The administration of an encrypted instance with personal links and no sign-in provider no longer says that nobody can sign in.
 - A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
 - The site holds one light file per person, with a summary of each published year, and one file per year that the browser loads from it. There is no longer a limit of twelve years. A tool that reads `data/people/` must follow the new format; rebuild the whole site after upgrading.
 - On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
@@ -13,6 +14,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Added
 
 - The administration can keep what it edits in a store of its own, a private repository on GitHub: the sign-in service saves there (`/admin/*`), the build reads it with `settings: { dir }`, and `settings export` and `settings import` move the values out of the configuration and back. Without a store nothing changes. The container of the sign-in service is now built from the root of the repository: `docker build -f auth/worker/Dockerfile .`.
+- `personal_links: false` turns personal links off on an encrypted instance: none is written or offered, earlier ones open nothing after the next publication, and the key service needs the new `worker-accounts.json`.
 - `archive` (off by default) keeps what was computed about each closed year, so it outlives its repositories and credentials; a year computed when not everything could be read is marked and replaced later: in GitHub Actions in the branch `wrapped-archive` (see `deploy/github/wrapped-with-archive.yml`), self-hosted in a private volume. `--rebuild-years`, `--force` and `--forget` rebuild and delete, and the **Years** page shows the state of each year.
 - The sign-in service takes the accounts in several secrets (`ACCOUNTS_PARTS`, `ACCOUNTS_1` …), so a team is no longer limited by the 5 KB of one Cloudflare secret. An encrypted build writes them to `worker-secrets.json`, next to the keys, ready for `wrangler secret bulk`. `ACCOUNTS` keeps working.
 - A **Years** page in the administration chooses the published years: all, the last ones, from a year or one by one, whether the following ones open by themselves, and a preview of the administrator's own hidden years.

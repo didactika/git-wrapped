@@ -23,6 +23,8 @@ export interface PublicConfig {
   rollover?: string;
   /** `false` when the site compares nothing with the previous period; absent when it does. */
   comparePrevious?: boolean;
+  /** `false` on an encrypted instance without personal links; absent when it has them. */
+  personalLinks?: false;
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   /** Beside the example person (`demo_user`) there is real activity, and all of it is public. */
   publicData?: boolean;

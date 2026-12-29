@@ -67,6 +67,7 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 | A7 | Any | The session reaches its end, or an address that needs a session is opened without one. | Ends the session with "Your session ended", or sends the visitor to the sign-in screen and returns them to that address afterwards. | Step 1 or 5 |
 | A8 | 2 | The visitor is signed in and opens a personal link that is not valid. | Says that the link is not valid, removes it from the address bar and offers to continue with the open session or to sign out. | Step 5 or 1 |
 | A9 | 1 | No provider is configured and the site is encrypted and not a demo. | Offers the personal link as the only way in. | A1 |
+| A10 | 2 | The instance is encrypted without personal links and the address carries one. | Reads nothing with it, removes it from the address bar and says that personal links are turned off, or keeps the open session. | Step 1 or 5 |
 
 ## Business rules
 

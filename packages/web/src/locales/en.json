@@ -480,6 +480,8 @@
   "login.err.config.text": "This provider isn’t set up correctly. Tell the people who run this site.",
   "login.err.badLink.title": "That link does not open",
   "login.err.badLink.text": "The link or its key is not valid. Ask for a new personal link.",
+  "login.err.linkOff.title": "Personal links are turned off",
+  "login.err.linkOff.text": "This site no longer opens with personal links. Sign in with your account.",
   "login.err.keys.title": "Your access could not be checked",
   "login.err.keys.text": "The service that holds the personal keys did not answer. Try again later.",
   "login.err.expired.title": "Your session ended",

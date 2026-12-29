@@ -77,7 +77,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
           <Card title={t('signin.title')}>
             <p class="muted">{t('adm.signin.listLede')}</p>
             {list.length === 0 && kept.length === 0 ? (
-              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('adm.signin.emptyText')}</EmptyState>
+              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{t(isDemo(cfg) ? 'adm.note.demo.text' : cfg.encrypted && cfg.personalLinks !== false ? 'adm.signin.emptyTextLinks' : 'adm.signin.emptyText')}</EmptyState>
             ) : (
               <ol class="provider-cards">
                 {slots(list.length, kept).map((slot, at) => {
@@ -152,7 +152,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
       {edit && <ProviderEditor value={edit.draft} others={list.filter((_, i) => i !== edit.index)} onCheck={check} probe={probe[nameOf(edit.draft)] ?? 'idle'} onClose={() => setEdit(null)} onSave={(d) => { commit(list.map((x, i) => (i === edit.index ? d : x))); setEdit(null); a.notify(t('adm.signin.saved', { name: nameOf(d) }), a.undo); }} />}
       {del !== null && (
         <Confirm danger title={t('adm.signin.removeTitle')} confirm={t('signin.remove')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => { commit(list.filter((_, i) => i !== del)); setDel(null); a.notify(t('adm.signin.removed'), a.undo); }}>
-          <p>{t('adm.signin.removeText', { name: nameOf(list[del] as Draft) })}</p>{list.length === 1 && !kept.length && <p class="muted">{t('adm.signin.removeLast')}</p>}
+          <p>{t('adm.signin.removeText', { name: nameOf(list[del] as Draft) })}</p>{list.length === 1 && !kept.length && <p class="muted">{t(cfg.personalLinks === false ? 'adm.signin.removeLastNoLinks' : 'adm.signin.removeLast')}</p>}
         </Confirm>
       )}
     </div>

@@ -62,7 +62,7 @@ export function Dashboard() {
   }, [rows, range, months, cfg]);
 
   const providers = visibleProviders(cfg.auth);
-  const notes = healthNotes({ demo: isDemo(cfg), encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
+  const notes = healthNotes({ demo: isDemo(cfg), encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown, personalLinks: cfg.personalLinks });
   const rangeName = (r: Range) => (r.id === 'last12' ? t('adm.dash.last12') : r.id === 'all' ? t('adm.dash.all') : r.id);
   // Who is in each state, by name: a way into each panel, never an order of merit.
   const byName = useMemo(() => [...rows].sort((a, b) => a.name.localeCompare(b.name, locale)), [rows, locale]);
@@ -144,7 +144,7 @@ export function Dashboard() {
                 <ul class="plist">
                   {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={platformIcon(p.type)} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
                 </ul>
-              ) : <p class="muted">{isDemo(cfg) ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
+              ) : <p class="muted">{t(isDemo(cfg) ? 'adm.dash.demoAccess' : cfg.encrypted && cfg.personalLinks !== false ? 'adm.dash.linkAccess' : 'adm.dash.noAccess')}</p>}
               {admins.length ? (
                 <>
                   <h3 class="sub">{t('adm.admins.title')}</h3>

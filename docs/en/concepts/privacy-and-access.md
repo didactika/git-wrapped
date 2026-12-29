@@ -39,6 +39,8 @@ On the person home, **Update my data** recomputes the Wrapped in the browser wit
 
 With `encrypt: true` each person's data is encrypted with AES-GCM using a key derived from a master secret and their id. The site publishes only ciphertext, with file names that do not reveal who they belong to, and no people list. After signing in, a small key service returns the person's file name and key (see Authentication). A person can also open the file with the personal link `https://your-site/#u=<file>&k=<key>`: paste it in the window of **Sign in with a personal link**, or open it directly. The part after `#` is never sent to the server and is removed from the address bar once it is read.
 
+An instance can turn personal links off with `personal_links: false`; people then enter only by signing in.
+
 ```sh
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
