@@ -45,6 +45,8 @@ period:
   # mode: custom, start: "09-01", months: 12   (desde un día y mes elegidos)
 publish_on: "12-01"          # día en que se genera el Wrapped (MM-DD)
 visibility: public           # public: solo repositorios públicos. all: todo lo que el token pueda leer
+# Con «visibility: all» y sin «encrypt: true» hay que confirmar que el sitio publique datos privados legibles:
+# publish_private_data_unencrypted: true
 people_mode: all-contributors
 history: all
 # Plataformas admitidas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}. Consulta: git-wrapped sources list

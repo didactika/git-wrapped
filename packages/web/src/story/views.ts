@@ -284,6 +284,8 @@ export function reviewsView(x: Ctx): DetailView | null {
   const { s } = x; const g = s['collab.reviewsGiven']; const r = s['collab.reviewsReceived'];
   if (g === null || r === null || g + r <= 0) return null;
   const opened = s['collab.prsOpened']; const merged = s['collab.prsMerged'];
+  // La tasa de fusión es de los abiertos en el periodo; «merged» cuenta por fecha de fusión y puede ser mayor que «opened».
+  const ofOpened = s['collab.prsOpenedMerged'] ?? merged;
   const io = s['collab.issuesOpened']; const ic = s['collab.issuesClosed'];
   const items: Metric[] = [
     ...(opened !== null ? [{ label: x.t('d.reviews.opened'), value: opened }] : []),
@@ -294,7 +296,7 @@ export function reviewsView(x: Ctx): DetailView | null {
   ];
   const blocks: DetailView['blocks'] = [
     ...(items.length ? [metrics(...items.slice(0, 4))] : []),
-    ...(opened && merged !== null ? [ring(merged / opened, `${Math.round((merged / opened) * 100)} %`, x.t('d.reviews.mergeRate'))] : []),
+    ...(opened && ofOpened !== null ? [ring(ofOpened / opened, `${Math.round((ofOpened / opened) * 100)} %`, x.t('d.reviews.mergeRate'))] : []),
     ring(g / Math.max(1, g + r), `${Math.round((g / Math.max(1, g + r)) * 100)} %`, x.t('d.reviews.givenShare')),
   ];
   return { key: 'reviews', kicker: x.t('s.reviews.k'), title: x.t('d.reviews.title'), icon: 'check', blocks };

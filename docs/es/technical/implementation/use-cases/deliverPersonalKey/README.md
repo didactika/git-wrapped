@@ -30,12 +30,12 @@ Diseño: [README](../../../design/use-cases/deliverPersonalKey/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:144` |
-| refuses a file name that could escape the folder | Paso 5 | `packages/web/test/auth.test.ts:152` |
-| GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas) | Flujo principal | `auth/worker/test/index.test.ts:135` |
-| GitHub: un token válido de otra aplicación se rechaza con 401 | A2 | `auth/worker/test/index.test.ts:154` |
-| GitLab: solo las instancias de la lista; nunca se llama a otra | A6 | `auth/worker/test/index.test.ts:195` |
-| 404 si la cuenta no existe, sin revelar otras entradas | A1 | `auth/worker/test/index.test.ts:205` |
-| limita el ritmo por dirección y devuelve 429 con Retry-After | A4 | `auth/worker/test/index.test.ts:273` |
+| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:146` |
+| refuses a file name that could escape the folder | Paso 5 | `packages/web/test/auth.test.ts:154` |
+| GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas) | Flujo principal | `auth/worker/test/index.test.ts:137` |
+| GitHub: un token válido de otra aplicación se rechaza con 401 | A2 | `auth/worker/test/index.test.ts:156` |
+| GitLab: solo las instancias de la lista; nunca se llama a otra | A6 | `auth/worker/test/index.test.ts:197` |
+| 404 si la cuenta no existe, sin revelar otras entradas | A1 | `auth/worker/test/index.test.ts:234` |
+| limita el ritmo por dirección y devuelve 429 con Retry-After | A4 | `auth/worker/test/index.test.ts:339` |
 | rechaza orígenes no permitidos y peticiones sin origen, sin llamar al proveedor | A3 | `auth/worker/test/index.test.ts:49` |
-| ACCOUNTS ausente o corrupto: 501 y nada se filtra | A5 | `auth/worker/test/index.test.ts:244` |
+| ACCOUNTS ausente o corrupto: 501 y nada se filtra | A5 | `auth/worker/test/index.test.ts:273` |

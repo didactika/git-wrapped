@@ -33,7 +33,7 @@ Use una GitHub App o un token de grano fino con los permisos de la tabla anterio
 
 ## Qué se lee
 
-Los repositorios de la organización o del usuario de `org`: commits, pull requests, revisiones e incidencias. Las líneas de cada lenguaje son estimadas.
+Los repositorios de la organización o del usuario de `org`: commits de la rama principal, pull requests con todas sus revisiones e incidencias. Las líneas de cada lenguaje son estimadas. Todos los permisos de la tabla anterior son de solo lectura. Los pipelines de GitHub no se leen.
 
 ## Cuentas
 

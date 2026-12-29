@@ -22,30 +22,30 @@ sourceOfTruth: code
 
 | Model element | Kind | Code location |
 | --- | --- | --- |
-| Person | entity | `packages/core/src/types.ts:16` |
+| Person | entity | `packages/core/src/types.ts:18` |
 | Account | entity | `packages/core/src/types.ts:6` |
-| ActivityEvent | entity | `packages/core/src/types.ts:26` |
-| CommitEvent | entity | `packages/core/src/types.ts:26` |
-| PullEvent | entity | `packages/core/src/types.ts:40` |
-| ReviewEvent | entity | `packages/core/src/types.ts:54` |
-| IssueEvent | entity | `packages/core/src/types.ts:63` |
-| PipelineEvent | entity | `packages/core/src/types.ts:70` |
-| Period | entity | `packages/core/src/types.ts:119` |
+| ActivityEvent | entity | `packages/core/src/types.ts:28` |
+| CommitEvent | entity | `packages/core/src/types.ts:28` |
+| PullEvent | entity | `packages/core/src/types.ts:42` |
+| ReviewEvent | entity | `packages/core/src/types.ts:56` |
+| IssueEvent | entity | `packages/core/src/types.ts:65` |
+| PipelineEvent | entity | `packages/core/src/types.ts:72` |
+| Period | entity | `packages/core/src/types.ts:121` |
 | Wrapped | entity | `packages/core/src/bundle.ts:46` |
 | Statistics | entity | `packages/core/src/stats.ts:38` |
 | Archetype | entity | `packages/core/src/rules.ts:88` |
 | Badge | entity | `packages/core/src/rules.ts:87` |
 | RulePack | entity | `packages/core/src/rules.ts:90` |
 | ModuleData | entity | `packages/module-api/src/types.ts:105` |
-| Source | entity | `packages/core/src/config.ts:53` |
-| PersonalKey | entity | `packages/cli/src/auth.ts:12` |
-| Configuration | entity | `packages/core/src/config.ts:194` |
+| Source | entity | `packages/core/src/config.ts:60` |
+| PersonalKey | entity | `packages/cli/src/auth.ts:13` |
+| Configuration | entity | `packages/core/src/config.ts:207` |
 | SignInProvider | entity | `packages/web/src/types.ts:4` |
-| Session | entity | `packages/web/src/auth/session.ts:7` |
+| Session | entity | `packages/web/src/auth/session.ts:8` |
 | Reminder | entity | `packages/core/src/reminders.ts:27` |
-| PersonFile | file format | `packages/web/src/types.ts:34` |
+| PersonFile | file format | `packages/web/src/types.ts:37` |
 | PublicConfig | file format | `packages/web/src/types.ts:16` |
-| SummaryRow | file format | `packages/cli/src/pipeline.ts:130` |
+| SummaryRow | file format | `packages/cli/src/pipeline.ts:201` |
 
 ## Use cases
 
@@ -61,7 +61,7 @@ sourceOfTruth: code
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:84` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:220` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:297` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Send reminders | `packages/cli/src/cli.ts:97` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |

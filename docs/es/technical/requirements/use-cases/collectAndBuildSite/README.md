@@ -61,8 +61,9 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | --- | --- | --- | --- | --- |
 | A1 | 1 | La configuración o el archivo de reglas o un módulo no es válido, es demasiado grande o está fuera de las carpetas permitidas. | Se detiene con el nombre del campo o del archivo. | Fin |
 | A2 | 2 | La variable del token está vacía y no hay credenciales de GitHub App. | Se detiene indicando qué variable falta. | Fin |
-| A3 | 2 | Los autores de GitLab no se pueden asociar a un miembro. | Los lista en el registro con los correos enmascarados y continúa. | Paso 3 |
-| A8 | 2 | Un repositorio está vacío o no puede leerse, o una plataforma no aporta una cifra. | Omite el repositorio o la cifra y continúa. | Paso 3 |
+| A3 | 2 | No se puede asignar un autor de GitLab a una sola cuenta sin ambigüedad. | Lo enumera en el registro con los correos abreviados y continúa. | Paso 3 |
+| A8 | 2 | Un repositorio está vacío, o una de sus funciones está desactivada o no permitida, o se alcanza un límite. | Omite el dato, continúa y lo resume al final del registro. | Paso 3 |
+| A9 | 2 | Un fallo persiste tras los reintentos, la credencial no es válida o no permite leer los commits de ningún repositorio de una fuente. | Se detiene e indica el repositorio y lo que se estaba leyendo; no se escribe ningún sitio. | Fin |
 | A4 | 4 | Una persona no tiene actividad en ninguno de los periodos. | No recibe archivo. | Paso 5 |
 | A5 | 3 | Dos personas tienen el mismo identificador o un identificador no es seguro. | Se detiene nombrando el identificador. | Fin |
 | A6 | 6 | Se encuentra el valor de un secreto en la salida, o el archivo de claves o la caché están dentro del sitio. | Se detiene sin repetir el valor; no se publica nada. | Fin |
@@ -79,6 +80,10 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | RN-027 | Los datos que aporta un módulo llegan únicamente al Wrapped del periodo para el que los devolvió su proveedor. |
 | RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. |
 | RN-008 | Con `visibility: public` solo se leen repositorios públicos. |
+| RN-032 | Un commit sin usuario se asigna solo con datos inequívocos: un alias o un correo configurado, una dirección privada de la instancia, el correo de un miembro o un nombre que sea de una sola cuenta. Nunca por la parte local de un correo. |
+| RN-033 | Ningún Wrapped se publica a medias sin aviso: una función desactivada o no permitida en un repositorio se omite y se resume, y cualquier otro fallo de lectura detiene la compilación. |
+| RN-034 | Con `visibility: all` y sin cifrado, la configuración debe confirmar la publicación de datos privados con `publish_private_data_unencrypted`. |
+| RN-035 | Cada dato se cuenta por su propia fecha en la zona horaria configurada: un pull request abierto por su creación, uno fusionado por su fusión y una revisión por su fecha. Un commit repetido en una bifurcación cuenta una vez, en el original. |
 | RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
 | RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. |
 

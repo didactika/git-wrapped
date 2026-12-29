@@ -21,8 +21,8 @@ Diseño: [README](../../../design/use-cases/viewMyWrapped/README.md)
 | --- | --- | --- |
 | PersonHome | vista | `packages/web/src/views/PersonHome.tsx:16` |
 | WrappedView | vista | `packages/web/src/views/WrappedView.tsx:14` |
-| loadPerson | servicio | `packages/web/src/data.ts:25` |
-| findRow | servicio | `packages/web/src/auth/roles.ts:32` |
+| loadPerson | servicio | `packages/web/src/data.ts:26` |
+| findRow | servicio | `packages/web/src/auth/roles.ts:42` |
 | mountStory | reproductor | `packages/web/src/story/engine.ts:20` |
 | SLIDE_DEFS | pantallas | `packages/web/src/story/slides.ts:122` |
 | availableSlides | regla | `packages/core/src/bundle.ts:38` |
@@ -31,7 +31,7 @@ Diseño: [README](../../../design/use-cases/viewMyWrapped/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| halla la fila de la cuenta por sus cuentas, nunca por el nombre | Paso 1 | `packages/web/test/auth.test.ts:114` |
+| halla la fila de la cuenta por sus cuentas, nunca por el nombre | Paso 1 | `packages/web/test/auth.test.ts:116` |
 | omite lo que no tiene datos (sin módulos ni CI) | RN-003 | `packages/core/test/core.test.ts:56` |
 | cada pantalla ofrece solo detalles que existen y cada fila lleva a una vista real | Paso 5 | `packages/web/test/detail.test.ts:81` |
 | día: cifras reales del calendario y sin vista para un día vacío | Paso 5 | `packages/web/test/detail.test.ts:112` |

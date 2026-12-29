@@ -21,12 +21,12 @@ Diseño: [README](../../../design/use-cases/updateMyData/README.md)
 | --- | --- | --- |
 | UpdateCard | vista | `packages/web/src/views/home/UpdateCard.tsx:12` |
 | buildLive | servicio | `packages/web/src/live.ts:9` |
-| collectViewer | recolector | `packages/collect/src/github.ts:201` |
-| GITHUB_PRIVATE_SCOPE | constante | `packages/web/src/auth/oauth.ts:14` |
+| collectViewer | recolector | `packages/collect/src/github.ts:269` |
+| GITHUB_PRIVATE_SCOPE | constante | `packages/web/src/auth/oauth.ts:15` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:163` |
+| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:165` |
 | atribuye commits, PR y revisiones por usuario y filtra repositorios privados | Paso 1 | `packages/collect/test/collect.test.ts:14` |

@@ -1,10 +1,10 @@
 import { repoAllowed, originOf, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, Sink, basicAuth, before, langsFromFiles, optional, type CollectContext, type CollectResult } from './common';
-import type { Fetch } from './http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { type Fetch, waiting, type RequestOptions } from './http';
 
 // ------------------------------------------------------------------ Bitbucket Cloud (API 2.0)
 
-export interface BitbucketOptions { token: string; user?: string; apiUrl?: string; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface BitbucketOptions extends RequestOptions { token: string; user?: string; apiUrl?: string; fetch?: Fetch }
 
 interface Page<T> { values: T[]; next?: string }
 interface BbUser { nickname?: string; display_name?: string; account_id?: string; uuid?: string }
@@ -14,7 +14,7 @@ interface BbStat { lines_added: number; lines_removed: number; new?: { path: str
 interface BbParticipant { user: BbUser; role: string; approved: boolean; participated_on?: string | null }
 interface BbPull { id: number; state: 'OPEN' | 'MERGED' | 'DECLINED' | 'SUPERSEDED'; created_on: string; updated_on: string; author: BbUser; reviewers?: BbUser[]; participants?: BbParticipant[] }
 interface BbIssue { id: number; state: string; created_on: string; updated_on: string; reporter?: BbUser }
-interface BbPipeline { state: { name: string; result?: { name: string } }; created_on: string; completed_on?: string | null; build_seconds_used?: number; target?: { commit?: { hash: string }; ref_name?: string }; creator?: BbUser }
+interface BbPipeline { uuid?: string; state: { name: string; result?: { name: string } }; created_on: string; completed_on?: string | null; build_seconds_used?: number; target?: { commit?: { hash: string }; ref_name?: string }; creator?: BbUser }
 
 /** La identidad de una cuenta es su `account_id`: el apodo lo elige cada persona y no es único, así que solo sirve para mostrarlo. */
 export const bbLogin = (u?: BbUser | null): string | undefined => u?.account_id || undefined;
@@ -24,10 +24,10 @@ export class Bitbucket {
   readonly api: ApiClient;
   constructor(o: BitbucketOptions) {
     const auth = o.user ? basicAuth(o.user, o.token) : `Bearer ${o.token}`;
-    this.api = new ApiClient({ base: o.apiUrl ?? 'https://api.bitbucket.org/2.0', headers: { Authorization: auth, Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: o.apiUrl ?? 'https://api.bitbucket.org/2.0', headers: { Authorization: auth, Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Páginas enlazadas con `next` (que debe ser del mismo origen que la API). */
-  async pages<T>(path: string, max = 50, done?: (page: T[]) => boolean): Promise<T[]> {
+  async pages<T>(path: string, max = 100, done?: (page: T[]) => boolean, onLimit?: () => void): Promise<T[]> {
     const out: T[] = [];
     let next: string | undefined = path;
     for (let i = 0; i < max && next; i++) {
@@ -35,6 +35,7 @@ export class Bitbucket {
       out.push(...(p.values ?? []));
       next = !p.values?.length || done?.(p.values) ? undefined : p.next;
     }
+    if (next) onLimit?.();
     return out;
   }
 }
@@ -44,92 +45,100 @@ export async function collectBitbucket(src: SourceOf<'bitbucket'>, ctx: CollectC
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de Bitbucket Cloud.`);
   const user = src.user_env ? ctx.env[src.user_env] : undefined;
   if (src.user_env && !user) throw new Error(`Falta la variable ${src.user_env} con el usuario (correo de la cuenta Atlassian) de Bitbucket Cloud.`);
-  return collectBitbucketWith(new Bitbucket({ token, user, fetch: ctx.fetch, sleep: ctx.sleep }), src.workspace, src.repos, src.line_stats, ctx);
+  return collectBitbucketWith(new Bitbucket({ token, user, fetch: ctx.fetch, ...waiting(ctx) }), src.workspace, src.repos, src.line_stats, ctx);
 }
 
 export async function collectBitbucketWith(bb: Bitbucket, workspace: string, filter: RepoFilter, lineStats: boolean, ctx: CollectContext): Promise<CollectResult> {
   const say = ctx.onProgress ?? (() => {});
   const sink = new Sink('bitbucket', 'bitbucket.org', false);
   const ws = encodeURIComponent(workspace);
-  const all = await bb.pages<BbRepo>(`/repositories/${ws}?pagelen=100`);
-  const repos = all
-    .filter((r) => (ctx.visibility === 'all' || !r.is_private) && repoAllowed(filter, r.slug, { fork: !!r.parent }))
-    .slice(0, ctx.maxRepos ?? 1000);
-  say(`Bitbucket ${workspace}: ${repos.length} repositorios`);
-  for (const repo of repos) {
+  const source = `Bitbucket ${workspace}`;
+  const top: Step = { source, step: 'repositorios', warn: ctx.warn };
+  const all = await attempt(top, () => bb.pages<BbRepo>(`/repositories/${ws}?pagelen=100`, 100, undefined, limitNotice(top, '10 000 repositorios')));
+  const allowed = all.filter((r) => (ctx.visibility === 'all' || !r.is_private) && repoAllowed(filter, r.slug, { fork: !!r.parent }));
+  const repos = capRepos(upstreamFirst(allowed, (r) => !!r.parent, (r) => r.slug), ctx.maxRepos ?? MAX_REPOS, (r) => r.slug, top);
+  say(`${source}: ${repos.length} repositorios`);
+  const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
+    const part = sink.part();
     const base = `/repositories/${ws}/${encodeURIComponent(repo.slug)}`;
     const branch = repo.mainbranch?.name ? `/${encodeURIComponent(repo.mainbranch.name)}` : '';
-    let commits: BbCommit[] = [];
-    try { commits = await bb.pages<BbCommit>(`${base}/commits${branch}?pagelen=100`, 200, (pg) => before(pg[pg.length - 1]?.date, ctx.since)); } catch (e) {
-      if (![403, 404].includes((e as { status?: number }).status ?? 0)) throw e;
-    }
+    const at = (step: string): Step => ({ source, repo: repo.full_name, step, warn: ctx.warn });
+    let denied = false;
+    const commits = await attempt(at('commits'), () => bb.pages<BbCommit>(`${base}/commits${branch}?pagelen=100`, 1000, (pg) => before(pg[pg.length - 1]?.date, ctx.since), limitNotice(at('commits'), '100 000 commits')),
+      [] as BbCommit[], [403, 404], () => { denied = true; });
     const owner = new Map<string, string>();
     let n = 0;
     for (const c of commits) {
       if (before(c.date, ctx.since)) continue;
       const login = bbLogin(c.author.user);
-      if (!login) { sink.miss(c.author.raw); continue; }
-      sink.name(login, bbName(c.author.user));
+      if (!login) { part.miss(c.author.raw); continue; }
+      part.name(login, bbName(c.author.user));
       owner.set(c.hash, login);
       const merge = c.parents.length > 1;
       let add = 0; let del = 0; let files = 0; let langs: Record<string, number> = {};
       if (lineStats && !merge) {
-        const stats = await optional(bb.pages<BbStat>(`${base}/diffstat/${c.hash}?pagelen=500`, 20), [] as BbStat[]);
+        const stats = await attempt(at('líneas de los commits'), () => bb.pages<BbStat>(`${base}/diffstat/${c.hash}?pagelen=500`, 40, undefined, limitNotice(at('líneas de los commits'), '20 000 archivos en un commit')), [] as BbStat[]);
         const per = stats.map((s) => ({ path: s.new?.path ?? s.old?.path ?? '', additions: s.lines_added ?? 0 }));
         add = stats.reduce((t, s) => t + (s.lines_added ?? 0), 0); del = stats.reduce((t, s) => t + (s.lines_removed ?? 0), 0);
         files = stats.length; langs = langsFromFiles(per);
       }
-      sink.get(login).commits.push({ repo: repo.slug, sha: c.hash, date: c.date, additions: add, deletions: del, files, message: c.message, langs, merge });
+      part.get(login).commits.push({ repo: repo.slug, sha: c.hash, date: c.date, additions: add, deletions: del, files, message: c.message, langs, merge });
       n++;
     }
     const states = ['OPEN', 'MERGED', 'DECLINED', 'SUPERSEDED'].map((s) => `state=${s}`).join('&');
-    const pulls = await optional(bb.pages<BbPull>(`${base}/pullrequests?${states}&sort=-created_on&pagelen=50`, 60, (pg) => before(pg[pg.length - 1]?.created_on, ctx.since)), [] as BbPull[]);
+    // Por fecha de actualización: un PR antiguo revisado o fusionado en el periodo también cuenta.
+    const pullsRead = await attempt(at('pull requests'), () => bb.pages<BbPull>(`${base}/pullrequests?${states}&sort=-updated_on&pagelen=50`, 400, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('pull requests'), '20 000 pull requests')), [] as BbPull[]);
+    const pulls = unique(pullsRead, (p) => p.id);
     let np = 0;
     for (const p of pulls) {
       const author = bbLogin(p.author);
-      if (!author || before(p.created_on, ctx.since)) continue;
-      sink.name(author, bbName(p.author));
-      for (const r of p.reviewers ?? []) if (bbLogin(r)) sink.name(bbLogin(r) as string, bbName(r));
+      if (!author || before(p.updated_on, ctx.since)) continue;
+      part.name(author, bbName(p.author));
+      for (const r of p.reviewers ?? []) if (bbLogin(r)) part.name(bbLogin(r) as string, bbName(r));
       const revs = (p.participants ?? [])
         .filter((x) => x.role === 'REVIEWER' && bbLogin(x.user) && bbLogin(x.user) !== author && (x.approved || x.participated_on));
       const listed = (p.reviewers ?? []).map(bbLogin).filter((l): l is string => !!l && l !== author);
       const reviewers = [...new Set([...revs.map((x) => bbLogin(x.user) as string), ...listed])];
       const first = revs.map((x) => x.participated_on).filter((d): d is string => !!d).sort()[0] ?? null;
       const open = p.state === 'OPEN';
-      sink.get(author).pulls.push({
+      part.get(author).pulls.push({
         repo: repo.slug, number: p.id, createdAt: p.created_on, mergedAt: p.state === 'MERGED' ? p.updated_on : null, closedAt: open ? null : p.updated_on,
         state: p.state === 'MERGED' ? 'merged' : open ? 'open' : 'closed', additions: 0, deletions: 0, reviewers, firstReviewAt: first,
       });
-      for (const x of revs) { sink.name(bbLogin(x.user) as string, bbName(x.user)); sink.get(bbLogin(x.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: x.participated_on ?? p.updated_on, state: x.approved ? 'APPROVED' : 'REVIEWER', author }); }
+      for (const x of revs) { part.name(bbLogin(x.user) as string, bbName(x.user)); part.get(bbLogin(x.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: x.participated_on ?? p.updated_on, state: x.approved ? 'APPROVED' : 'REVIEWER', author }); }
       np++;
     }
-    const issues = repo.has_issues === false ? [] : await optional(bb.pages<BbIssue>(`${base}/issues?sort=-created_on&pagelen=100`, 30, (pg) => before(pg[pg.length - 1]?.created_on, ctx.since)), [] as BbIssue[]);
+    const issuesRead = repo.has_issues === false ? [] : await attempt(at('incidencias'), () => bb.pages<BbIssue>(`${base}/issues?sort=-updated_on&pagelen=100`, 200, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('incidencias'), '20 000 incidencias')), [] as BbIssue[]);
+    const issues = unique(issuesRead, (i) => i.id);
     for (const i of issues) {
       const login = bbLogin(i.reporter);
-      if (!login || before(i.created_on, ctx.since)) continue;
+      if (!login || before(i.updated_on, ctx.since)) continue;
       const closed = ['resolved', 'closed', 'invalid', 'wontfix', 'duplicate'].includes(i.state);
-      sink.get(login).issues.push({ repo: repo.slug, number: i.id, createdAt: i.created_on, closedAt: closed ? i.updated_on : null });
+      part.get(login).issues.push({ repo: repo.slug, number: i.id, createdAt: i.created_on, closedAt: closed ? i.updated_on : null });
     }
-    const pipes = (await optional(bb.pages<BbPipeline>(`${base}/pipelines/?sort=-created_on&pagelen=100`, 10, (pg) => before(pg[pg.length - 1]?.created_on, ctx.since)), [] as BbPipeline[]))
+    const pipes = (await attempt(at('pipelines'), () => bb.pages<BbPipeline>(`${base}/pipelines/?sort=-created_on&pagelen=100`, 200, (pg) => before(pg[pg.length - 1]?.created_on, ctx.since), limitNotice(at('pipelines'), '20 000 pipelines')), [] as BbPipeline[]))
       .filter((p) => !before(p.created_on, ctx.since) && p.state.name === 'COMPLETED')
       .sort((a, b) => (a.created_on < b.created_on ? -1 : 1));
     const lastByRef = new Map<string, string>();
-    for (const p of pipes) {
+    for (const p of unique(pipes, (x) => x.uuid)) {
       const who = (p.target?.commit?.hash && owner.get(p.target.commit.hash)) || bbLogin(p.creator);
       const res = p.state.result?.name;
       const status = res === 'SUCCESSFUL' ? 'success' : res === 'FAILED' || res === 'ERROR' ? 'failed' : 'other';
       const ref = p.target?.ref_name ?? '';
-      if (who) sink.get(who).pipelines.push({ repo: repo.slug, date: p.created_on, status, durationSec: p.build_seconds_used, fixed: status === 'success' && lastByRef.get(ref) === 'failed' });
+      if (who) part.get(who).pipelines.push({ repo: repo.slug, date: p.created_on, status, durationSec: p.build_seconds_used, fixed: status === 'success' && lastByRef.get(ref) === 'failed' });
       if (status !== 'other') lastByRef.set(ref, status);
     }
     say(`  ${repo.full_name}: ${n} commits, ${np} PR`);
-  }
+    return { part, denied };
+  });
+  assertReadable(source, read.filter((r) => r.denied).length, repos.length);
+  for (const r of read) sink.absorb(r.part);
   return sink.result();
 }
 
 // ------------------------------------------------------------------ Bitbucket Server / Data Center (REST 1.0)
 
-export interface BitbucketServerOptions { host: string; contextPath?: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface BitbucketServerOptions extends RequestOptions { host: string; contextPath?: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 interface SvPage<T> { values: T[]; isLastPage: boolean; nextPageStart?: number }
 interface SvUser { slug?: string; name?: string; displayName?: string }
@@ -140,19 +149,20 @@ interface SvPull { id: number; state: 'OPEN' | 'MERGED' | 'DECLINED'; createdDat
 export class BitbucketServer {
   readonly api: ApiClient;
   constructor(o: BitbucketServerOptions) {
-    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}/rest/api/1.0`, headers: { Authorization: `Bearer ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}/rest/api/1.0`, headers: { Authorization: `Bearer ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Páginas por `start` y `limit` hasta `isLastPage`. */
-  async pages<T>(path: string, max = 100, done?: (page: T[]) => boolean): Promise<T[]> {
+  async pages<T>(path: string, max = 1000, done?: (page: T[]) => boolean, onLimit?: () => void): Promise<T[]> {
     const out: T[] = [];
     let start = 0;
     const sep = path.includes('?') ? '&' : '?';
     for (let i = 0; i < max; i++) {
       const p: SvPage<T> = await this.api.json<SvPage<T>>(`${path}${sep}limit=100&start=${start}`);
       out.push(...(p.values ?? []));
-      if (p.isLastPage || p.nextPageStart === undefined || done?.(p.values)) break;
+      if (p.isLastPage || p.nextPageStart === undefined || done?.(p.values)) return out;
       start = p.nextPageStart;
     }
+    onLimit?.();
     return out;
   }
 }
@@ -162,7 +172,7 @@ const svLogin = (u?: { slug?: string } | null): string | undefined => u?.slug?.t
 export async function collectBitbucketServer(src: SourceOf<'bitbucket-server'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso HTTP de Bitbucket Server (${src.host}).`);
-  return collectBitbucketServerWith(new BitbucketServer({ host: src.host, contextPath: src.context_path, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.projects, src.repos, ctx);
+  return collectBitbucketServerWith(new BitbucketServer({ host: src.host, contextPath: src.context_path, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.projects, src.repos, ctx);
 }
 
 export async function collectBitbucketServerWith(bs: BitbucketServer, host: string, projects: string[], filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
@@ -170,41 +180,50 @@ export async function collectBitbucketServerWith(bs: BitbucketServer, host: stri
   const sink = new Sink('bitbucket-server', host, false);
   const ms = (t: number | undefined) => (t === undefined ? null : new Date(t).toISOString());
   for (const project of projects) {
-    const all = await bs.pages<SvRepo>(`/projects/${encodeURIComponent(project)}/repos`);
-    const repos = all.filter((r) => (ctx.visibility === 'all' || r.public === true) && repoAllowed(filter, r.slug, { archived: r.archived, fork: !!r.origin })).slice(0, ctx.maxRepos ?? 1000);
-    say(`Bitbucket ${host}/${project}: ${repos.length} repositorios`);
-    for (const repo of repos) {
+    const source = `Bitbucket ${host}/${project}`;
+    const top: Step = { source, step: 'repositorios', warn: ctx.warn };
+    const all = await attempt(top, () => bs.pages<SvRepo>(`/projects/${encodeURIComponent(project)}/repos`, 100, undefined, limitNotice(top, '10 000 repositorios')));
+    const allowed = all.filter((r) => (ctx.visibility === 'all' || r.public === true) && repoAllowed(filter, r.slug, { archived: r.archived, fork: !!r.origin }));
+    const repos = capRepos(upstreamFirst(allowed, (r) => !!r.origin, (r) => r.slug), ctx.maxRepos ?? MAX_REPOS, (r) => r.slug, top);
+    say(`${source}: ${repos.length} repositorios`);
+    const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
+      const part = sink.part();
       const base = `/projects/${encodeURIComponent(project)}/repos/${encodeURIComponent(repo.slug)}`;
-      let commits: SvCommit[] = [];
-      try {
-        commits = await bs.pages<SvCommit>(`${base}/commits`, 400, (pg) => !!ctx.since && (pg[pg.length - 1]?.authorTimestamp ?? Infinity) < Date.parse(ctx.since));
-      } catch (e) { if (![401, 403, 404, 409].includes((e as { status?: number }).status ?? 0)) throw e; }
+      const at = (step: string): Step => ({ source, repo: `${project}/${repo.slug}`, step, warn: ctx.warn });
+      let denied = false;
+      // Bitbucket Server contesta 401 a quien no tiene permiso sobre un repositorio.
+      const commits = await attempt(at('commits'), () => bs.pages<SvCommit>(`${base}/commits`, 1000, (pg) => !!ctx.since && (pg[pg.length - 1]?.authorTimestamp ?? Infinity) < Date.parse(ctx.since), limitNotice(at('commits'), '100 000 commits')),
+        [] as SvCommit[], [401, 403, 404, 409], () => { denied = true; });
       let n = 0;
       for (const c of commits) {
         const date = ms(c.committerTimestamp ?? c.authorTimestamp) as string;
         if (before(date, ctx.since)) continue;
         const login = svLogin(c.author);
-        if (!login) { sink.miss(`${c.author.name}${c.author.emailAddress ? ` <${c.author.emailAddress}>` : ''}`); continue; }
-        sink.name(login, c.author.displayName);
-        sink.get(login).commits.push({ repo: repo.slug, sha: c.id, date, additions: 0, deletions: 0, files: 0, message: c.message, merge: (c.parents?.length ?? 0) > 1 });
+        if (!login) { part.miss(`${c.author.name}${c.author.emailAddress ? ` <${c.author.emailAddress}>` : ''}`); continue; }
+        part.name(login, c.author.displayName);
+        part.get(login).commits.push({ repo: repo.slug, sha: c.id, date, additions: 0, deletions: 0, files: 0, message: c.message, merge: (c.parents?.length ?? 0) > 1 });
         n++;
       }
-      const pulls = await optional(bs.pages<SvPull>(`${base}/pull-requests?state=ALL&order=NEWEST`, 100, (pg) => !!ctx.since && (pg[pg.length - 1]?.createdDate ?? Infinity) < Date.parse(ctx.since)), [] as SvPull[]);
-      for (const p of pulls) {
+      // La API solo ordena por creación: se leen todos y se descartan los que no se han tocado desde `since`.
+      const pulls = await attempt(at('pull requests'), () => bs.pages<SvPull>(`${base}/pull-requests?state=ALL&order=NEWEST`, 200, undefined, limitNotice(at('pull requests'), '20 000 pull requests')), [] as SvPull[], [401, ...UNAVAILABLE]);
+      for (const p of unique(pulls, (x) => x.id)) {
         const author = svLogin(p.author.user);
         const created = ms(p.createdDate) as string;
-        if (!author || before(created, ctx.since)) continue;
-        sink.name(author, p.author.user.displayName);
+        if (!author || before(ms(p.updatedDate), ctx.since)) continue;
+        part.name(author, p.author.user.displayName);
         const revs = (p.reviewers ?? []).filter((r) => svLogin(r.user) && svLogin(r.user) !== author && (r.approved || r.status === 'NEEDS_WORK'));
         const open = p.state === 'OPEN';
-        sink.get(author).pulls.push({
+        part.get(author).pulls.push({
           repo: repo.slug, number: p.id, createdAt: created, mergedAt: p.state === 'MERGED' ? ms(p.closedDate ?? p.updatedDate) : null, closedAt: open ? null : ms(p.closedDate ?? p.updatedDate),
           state: p.state === 'MERGED' ? 'merged' : open ? 'open' : 'closed', additions: 0, deletions: 0, reviewers: [...new Set(revs.map((r) => svLogin(r.user) as string))], firstReviewAt: null,
         });
-        for (const r of revs) { sink.name(svLogin(r.user) as string, r.user.displayName); sink.get(svLogin(r.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: ms(p.updatedDate) as string, state: r.approved ? 'APPROVED' : 'NEEDS_WORK', author }); }
+        for (const r of revs) { part.name(svLogin(r.user) as string, r.user.displayName); part.get(svLogin(r.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: ms(p.updatedDate) as string, state: r.approved ? 'APPROVED' : 'NEEDS_WORK', author }); }
       }
       say(`  ${project}/${repo.slug}: ${n} commits, ${pulls.length} PR`);
-    }
+      return { part, denied };
+    });
+    assertReadable(source, read.filter((r) => r.denied).length, repos.length);
+    for (const r of read) sink.absorb(r.part);
   }
   return sink.result();
 }

@@ -20,7 +20,7 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:33` |
-| ConfigSchema | esquema | `packages/core/src/config.ts:154` |
+| ConfigSchema | esquema | `packages/core/src/config.ts:161` |
 
 ## Pruebas
 

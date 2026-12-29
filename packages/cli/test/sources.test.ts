@@ -44,6 +44,7 @@ people:
     accounts: [{ platform: gitea, host: git.example.com, login: ana }, { platform: bitbucket, login: anap }, { platform: sourcehut, login: "~ana" }]
     aliases: ["email:ana@x.io"]
 visibility: all
+publish_private_data_unencrypted: true
 `);
     const commit = (sha: string, login: string | null) => ({ sha, commit: { message: 'm', author: { name: 'N', email: 'n@x.io', date: '2026-03-01T10:00:00Z' }, committer: { date: '2026-03-01T10:00:00Z' } }, author: login ? { login } : null, parents: [], stats: { additions: 4, deletions: 0, total: 4 }, files: [{ filename: 'a.ts' }] });
     const srv = mockServer([

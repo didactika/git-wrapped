@@ -90,7 +90,7 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
   });
 
   it('el motor completo: configuración, recolección y unión de cuentas por usuario', async () => {
-    const cfg = parseConfig(`sources:\n  - { type: gitea, host: "${HOST}", insecure: true, owners: [acme], token_env: IT_TOKEN }\npeople:\n  - { id: roberto, name: Roberto, accounts: [{ platform: gitea, host: "${HOST}", login: bob }] }\nvisibility: all\n`);
+    const cfg = parseConfig(`sources:\n  - { type: gitea, host: "${HOST}", insecure: true, owners: [acme], token_env: IT_TOKEN }\npeople:\n  - { id: roberto, name: Roberto, accounts: [{ platform: gitea, host: "${HOST}", login: bob }] }\nvisibility: all\npublish_private_data_unencrypted: true\n`);
     const d = await collectDataset(cfg, { IT_TOKEN: TOKEN }, () => {});
     const people = assemblePeople(d.events, cfg.people, { mode: 'all-contributors', exclude: [], names: d.names });
     expect(people.map((p) => p.person.id).sort()).toEqual(['roberto', 'root']);

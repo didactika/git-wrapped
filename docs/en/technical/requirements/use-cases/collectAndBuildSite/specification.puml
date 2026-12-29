@@ -17,6 +17,7 @@ state "collectAndBuildSite" as collectAndBuildSite {
   Waiting --> Reading : Build starts
   Reading --> Stopped : Invalid input or missing credential
   Reading --> Collecting : Configuration accepted
+  Collecting --> Stopped : A source cannot be read
   Collecting --> Computing : Events collected, people joined
   Computing --> Writing : Wrapped of each person ready
   Writing --> Checking : Site written and hardened

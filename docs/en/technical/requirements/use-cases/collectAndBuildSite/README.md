@@ -61,8 +61,9 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | --- | --- | --- | --- | --- |
 | A1 | 1 | The configuration or the rules file or a module is not valid, too big or outside the allowed folders. | Stops with the name of the field or the file. | End |
 | A2 | 2 | The token variable is empty and there are no GitHub App credentials. | Stops saying which variable is missing. | End |
-| A3 | 2 | GitLab authors cannot be matched to a member. | Lists them in the log with masked emails and goes on. | Step 3 |
-| A8 | 2 | A repository is empty or cannot be read, or a platform does not provide a figure. | Skips the repository or the figure and goes on. | Step 3 |
+| A3 | 2 | A GitLab author cannot be assigned to one account without ambiguity. | Lists them in the log with masked emails and goes on. | Step 3 |
+| A8 | 2 | A repository is empty, or one of its features is disabled or not permitted, or a limit is reached. | Leaves the data out, goes on and summarises it at the end of the log. | Step 3 |
+| A9 | 2 | A failure persists after the retries, the credential is not valid or it cannot read the commits of any repository of a source. | Stops naming the repository and what was being read; no site is written. | End |
 | A4 | 4 | A person has no activity in any of the periods. | Gets no file. | Step 5 |
 | A5 | 3 | Two people have the same identifier or an identifier is not safe. | Stops naming the identifier. | End |
 | A6 | 6 | A secret value is found in the output, or the keys file or the cache lie inside the site. | Stops without repeating the value; nothing is published. | End |
@@ -79,6 +80,10 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. |
 | RN-007 | Commit messages are never published as text and email addresses are never published. |
 | RN-008 | With `visibility: public` only public repositories are read. |
+| RN-032 | A commit without a user is assigned only on unambiguous evidence: a configured alias or email, a private address of the instance, the email of a member or a name that belongs to one account only. Never on the local part of an email. |
+| RN-033 | No Wrapped is published half way without notice: a feature that is disabled or not permitted in a repository is left out and summarised, and any other failure to read stops the build. |
+| RN-034 | With `visibility: all` and no encryption, the configuration must confirm the publication of private data with `publish_private_data_unencrypted`. |
+| RN-035 | Each item is counted by its own date in the configured time zone: a pull request opened by its creation, a merged one by its merge and a review by its date. A commit repeated in a fork counts once, in the original. |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
 | RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. |
 

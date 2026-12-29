@@ -17,6 +17,7 @@ state "collectAndBuildSite" as collectAndBuildSite {
   Waiting --> Reading : Empieza la compilación
   Reading --> Stopped : Entrada no válida o credencial ausente
   Reading --> Collecting : Configuración aceptada
+  Collecting --> Stopped : No se puede leer una fuente
   Collecting --> Computing : Eventos recogidos, personas unidas
   Computing --> Writing : Wrapped de cada persona listo
   Writing --> Checking : Sitio escrito y endurecido

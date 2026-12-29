@@ -76,7 +76,7 @@ export interface BuildInput {
 /** Si un Wrapped tiene algo que contar: actividad en el periodo o alguna pantalla además de la portada y la de compartir. */
 export function hasActivity(b: WrappedBundle): boolean {
   const s = b.stats;
-  return s['volume.commits'] > 0 || [s['collab.prsOpened'], s['collab.reviewsGiven'], s['collab.issuesOpened']].some((v) => (v ?? 0) > 0) || b.slides.some((id) => id !== 'open' && id !== 'share');
+  return s['volume.commits'] > 0 || [s['collab.prsOpened'], s['collab.prsMerged'], s['collab.reviewsGiven'], s['collab.issuesOpened']].some((v) => (v ?? 0) > 0) || b.slides.some((id) => id !== 'open' && id !== 'share');
 }
 
 /**

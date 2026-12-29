@@ -7,10 +7,11 @@ import { accountKey, emptyEvents, isBotAccount, parseAccountKey, publicLogin, sa
 export { accountKey };
 
 export function mergeEvents(a: PersonEvents, b: PersonEvents): PersonEvents {
-  const seen = new Set(a.commits.map((c) => c.sha));
+  const seen = new Set<string>();
   const out = emptyEvents();
   out.langsEstimated = !!(a.langsEstimated || b.langsEstimated);
-  out.commits = [...a.commits, ...b.commits.filter((c) => !seen.has(c.sha))];
+  // Un commit se cuenta una vez por persona; gana el primero, así que los repositorios originales van delante de sus bifurcaciones.
+  out.commits = [...a.commits, ...b.commits].filter((c) => !seen.has(c.sha) && !!seen.add(c.sha));
   out.pulls = [...a.pulls, ...b.pulls];
   out.reviews = [...a.reviews, ...b.reviews];
   out.issues = [...a.issues, ...b.issues];
@@ -29,7 +30,7 @@ export interface Assembled { person: Person; events: PersonEvents; sources: stri
 export function assemblePeople(
   dataset: Map<string, PersonEvents>,
   people: Person[],
-  opts: { mode: 'all-contributors' | 'list'; exclude: string[]; names?: Map<string, string> },
+  opts: { mode: 'all-contributors' | 'list'; exclude: string[]; names?: Map<string, string>; onBot?: (account: string) => void },
 ): Assembled[] {
   const used = new Set<string>();
   const out: Assembled[] = [];
@@ -54,7 +55,8 @@ export function assemblePeople(
       const acc = parseAccountKey(k);
       // Un account_id de Bitbucket no dice nada: la automatización se reconoce por su nombre.
       const botName = acc.platform === 'bitbucket' ? opts.names?.get(k) : undefined;
-      if (isExcluded(acc.login) || isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) continue;
+      if (isExcluded(acc.login)) continue;
+      if (isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) { opts.onBot?.(botName ?? k); continue; }
       if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = acc.platform === 'email' ? 'git' : acc.platform;
       // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.
