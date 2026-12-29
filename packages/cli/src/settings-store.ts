@@ -4,9 +4,8 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { parse } from 'yaml';
 import {
-  ConfigError, applyOps, checkRules, checkSettings, exportSettings, importSettings, mergeSettings, parseConfigDetailed, type Op, type ParsedConfig,
+  ConfigError, applyOps, checkRules, checkSettings, effectiveText, exportSettings, importSettings, parseConfigDetailed, type ParsedConfig,
 } from '@git-wrapped/core';
 import { readLimited, resolveInside } from './harden';
 
@@ -35,10 +34,8 @@ export function readEffective(cfgPath: string): EffectiveConfig {
   if (!existsSync(saved)) throw new Error(`The configuration keeps its settings in “${base.config.settings.dir}” and there is no ${SETTINGS} there: nothing is built. Bring the folder before the build, or create it with “git-wrapped settings export”.`);
   const checked = checkSettings(readLimited(saved, MAX, 'The settings file'));
   if (!checked.ok) throw new ConfigError(checked.issues);
-  const raw = (parse(file) ?? {}) as Record<string, unknown>;
-  const merged = mergeSettings(raw, checked.settings);
-  const ops: Op[] = Object.keys(merged.raw).filter((k) => merged.raw[k] !== raw[k]).map((key) => ({ k: 'set', file: 'config', key, value: merged.raw[key] }));
-  const text = ops.length ? applyOps(file, ops, 'config') : file;
+  const merged = effectiveText(file, checked.settings);
+  const { text } = merged;
   const stored = join(dir, RULES);
   let rules: string | null;
   let overridden = merged.overridden;

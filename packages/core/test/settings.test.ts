@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { applySettingsOps, checkRules, checkSettings, exportSettings, identityOf, importSettings, mergeSettings, sourceId } from '../src';
+import { applyOps, applySettingsOps, keepWriting, checkRules, checkSettings, exportSettings, identityOf, importSettings, mergeSettings, sourceId } from '../src';
 
 const CONFIG = `# My team
 title: Team
@@ -85,5 +85,25 @@ people:
     expect(importSettings(CONFIG, saved)).toBe(CONFIG);
     const back = importSettings(CONFIG, saved.replace('title: Team', 'title: Saved'));
     expect(back).toBe(CONFIG.replace('title: Team', 'title: Saved'));
+  });
+});
+
+describe('keeping the way a file is written', () => {
+  const set = (text: string, key: string, value: unknown, file: 'config' | 'rules' = 'config') => applyOps(text, [{ k: 'set', file, key, value }], file);
+  it('a change that is only of spaces is kept, both ways', () => {
+    expect(parse(set('title: Foo Bar\n', 'title', 'FooBar'))).toEqual({ title: 'FooBar' });
+    expect(parse(set('title: FooBar\n', 'title', 'Foo Bar'))).toEqual({ title: 'Foo Bar' });
+    const people = 'people:\n  - { id: ana, name: Ana Maria }\n';
+    const r = applyOps(people, [{ k: 'upsert', file: 'config', key: 'people', id: 'ana', value: { name: 'AnaMaria' } }], 'config');
+    expect((parse(r) as { people: { name: string }[] }).people[0]!.name).toBe('AnaMaria');
+    const rules = 'badges:\n  - id: a\n    text: |\n      Night owl\n';
+    const next = applyOps(rules, [{ k: 'upsert', file: 'rules', key: 'badges', id: 'a', value: { text: 'Nightowl\n' } }], 'rules');
+    expect((parse(next) as { badges: { text: string }[] }).badges[0]!.text).toBe('Nightowl\n');
+  });
+  it('a line never takes the indentation of an equal one elsewhere', () => {
+    const text = 'a:\n  - name: x\nb:\n    deep:\n        name: x\ntitle: t\n';
+    const r = set(text, 'title', 'u');
+    expect(parse(r)).toEqual({ ...(parse(text) as object), title: 'u' });
+    expect(keepWriting('k:\n    - x\n', 'k:\n  - x\n')).toBe('k:\n  - x\n');
   });
 });

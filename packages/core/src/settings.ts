@@ -135,6 +135,14 @@ export function mergeSettings(base: Record<string, unknown>, settings: Settings)
   return { raw, overridden };
 }
 
+/** The text of the configuration with what was saved in its place: what a build uses, and what the administration shows. */
+export function effectiveText(base: string, settings: Settings): { text: string; overridden: string[] } {
+  const raw = (parse(base) ?? {}) as Record<string, unknown>;
+  const merged = mergeSettings(raw, settings);
+  const ops: Op[] = Object.keys(merged.raw).filter((k) => merged.raw[k] !== raw[k]).map((key) => ({ k: 'set', file: 'config', key, value: merged.raw[key] }));
+  return { text: ops.length ? applyOps(base, ops, 'config') : base, overridden: merged.overridden };
+}
+
 /** Who sees what: who administers, and the accounts of each person (which receive their key) and addresses (whose commits are theirs). */
 export function identityOf(settings: Settings): string {
   const admins = (Array.isArray(settings.admins) ? settings.admins : []).map((a) => String(a).toLowerCase()).sort();
