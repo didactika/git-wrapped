@@ -9,7 +9,7 @@ sourceOfTruth: code
 
 | Item | Value |
 | --- | --- |
-| Language | TypeScript 5, Node.js 22 |
+| Language | TypeScript 5, Node.js 22.24 or later |
 | Framework | Preact and Vite (site), zod (configuration), Cloudflare Worker or Node server (sign-in service) |
 | Persistence | Static JSON files, optionally encrypted; no database |
 | Testing | Vitest |

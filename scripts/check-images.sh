@@ -1,5 +1,6 @@
 #!/bin/sh
-# Comprueba que las dos imágenes compilan módulos, sin privilegios, sin red y con el sistema de archivos de solo lectura.
+# Comprueba que Compose, Kubernetes y Helm sirven el sitio con el mismo nginx, fijado por resumen, y que las dos imágenes
+# compilan módulos, sin privilegios, sin red y con el sistema de archivos de solo lectura.
 #   sh scripts/check-images.sh <imagen-sync> <imagen-de-línea-de-órdenes> [plataforma]
 # La configuración de prueba tiene la forma de un ConfigMap montado (enlaces simbólicos), como en Kubernetes y Helm.
 set -eu
@@ -11,6 +12,18 @@ hard() { run --read-only --cap-drop ALL --security-opt no-new-privileges --netwo
 config=gw-check-config-$$
 site=gw-check-site-$$
 trap 'docker volume rm -f "$config" "$site" >/dev/null' EXIT
+
+echo "--- imagen de nginx de los despliegues"
+pinned='nginxinc/nginx-unprivileged:[A-Za-z0-9_.-]+@sha256:[0-9a-f]{64}'
+compose=$(sed -nE "s#^ *image: ($pinned)\$#\1#p" deploy/compose/docker-compose.yml)
+kubernetes=$(sed -nE "s#^ *image: ($pinned)\$#\1#p" deploy/kubernetes/50-web.yaml)
+helm=$(sed -nE 's#^ *tag: ([A-Za-z0-9_.-]+@sha256:[0-9a-f]{64})$#nginxinc/nginx-unprivileged:\1#p' deploy/helm/git-wrapped/values.yaml)
+if [ -z "$compose" ] || [ "$compose" != "$kubernetes" ] || [ "$compose" != "$helm" ]; then
+  printf 'Compose, Kubernetes y Helm deben usar el mismo nginx, fijado por resumen:\n  Compose:    %s\n  Kubernetes: %s\n  Helm:       %s\n' "$compose" "$kubernetes" "$helm" >&2
+  exit 1
+fi
+# Esa imagen acepta la configuración del sitio con las mismas restricciones que en los despliegues.
+hard --add-host auth:127.0.0.1 -v "$PWD/deploy/compose/nginx.conf:/etc/nginx/conf.d/default.conf:ro" --entrypoint nginx "$compose" -t
 
 # El módulo de ejemplo de las pruebas, una historia de git y una configuración que los usa.
 tar -C packages/module-api/test/fixtures -cf - coffee | run -i --user root --entrypoint sh -v "$config:/config" "$SYNC" -c '
