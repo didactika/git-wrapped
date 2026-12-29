@@ -112,3 +112,35 @@ describe('auth: sitio generado', () => {
     expect(existsSync(join(cfgDir, 'worker-accounts.json'))).toBe(false);
   });
 });
+
+describe('auth: proveedores y cuentas de las plataformas nuevas', () => {
+  const cfg = parseConfig(`auth:
+  key_proxy: https://auth.example.org
+  providers:
+    - { type: gitea, host: Git.Example.com, client_id: g }
+    - { type: codeberg, client_id: c }
+    - { type: bitbucket, client_id: b, proxy: "https://auth.example.org/" }
+    - { type: azure-devops, client_id: a, tenant: contoso.onmicrosoft.com }
+admins: []
+`);
+  it('publica los proveedores con servidor, inquilino y servicio, nunca secretos', () => {
+    const pub = publicAuth(cfg);
+    expect(pub.providers).toEqual([
+      { type: 'gitea', label: 'git.example.com', host: 'git.example.com', clientId: 'g', order: 0 },
+      { type: 'codeberg', label: 'Codeberg', host: 'codeberg.org', clientId: 'c', order: 1 },
+      { type: 'bitbucket', label: 'Bitbucket Cloud', clientId: 'b', proxy: 'https://auth.example.org', order: 2 },
+      { type: 'azure-devops', label: 'Azure DevOps', tenant: 'contoso.onmicrosoft.com', clientId: 'a', order: 3 },
+    ]);
+    expect(pub.github).toBeUndefined();
+  });
+  it('las cuentas de cada plataforma tienen su clave de búsqueda y se comparten entre Gitea, Forgejo y Codeberg', () => {
+    expect(workerKey({ platform: 'codeberg', login: 'Ana' })).toBe('gitea:codeberg.org:ana');
+    expect(workerKey({ platform: 'forgejo', host: 'git.example.com', login: 'Ana' })).toBe('gitea:git.example.com:ana');
+    expect(workerKey({ platform: 'bitbucket', login: 'AnaP' })).toBe('bitbucket:bitbucket.org:anap');
+    expect(workerKey({ platform: 'azure-devops', login: 'Ana@Contoso.com' })).toBe('azure-devops:dev.azure.com:ana@contoso.com');
+    const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
+      { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
+    ] }], ['anap']);
+    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
+  });
+});

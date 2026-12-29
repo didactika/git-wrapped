@@ -1,16 +1,19 @@
+import { PLATFORMS, defaultHostOf, isPlatformId } from '@git-wrapped/core';
 import type { IndexRow, PublicConfig } from '../types';
 import type { Role, Session } from './session';
 
 const same = (a: string | undefined, b: string | undefined) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
-const defaultHost = (p: string) => (p === 'gitlab' ? 'gitlab.com' : 'github.com');
+/** Forgejo and Codeberg accounts are Gitea accounts: the same person under any of the three names. */
+const family = (p: string): string => (isPlatformId(p) ? PLATFORMS[p].family : p);
+const defaultHost = (p: string) => defaultHostOf(p) || (p === 'gitlab' ? 'gitlab.com' : 'github.com');
 
-/** `login` names a GitHub account; `host/login` names a GitLab account on that host. */
+/** `login` names a GitHub account; `host/login` names an account of another platform on that host (gitlab.com/ana, codeberg.org/ana). */
 export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 'provider' | 'host' | 'login'>): boolean {
   if (!admins?.length) return false;
   return admins.some((a) => {
     const slash = a.lastIndexOf('/');
     if (slash < 0) return s.provider === 'github' && same(a, s.login);
-    return s.provider === 'gitlab' && same(a.slice(0, slash), s.host) && same(a.slice(slash + 1), s.login);
+    return s.provider !== 'github' && s.provider !== 'demo' && s.provider !== 'link' && same(a.slice(0, slash), s.host) && same(a.slice(slash + 1), s.login);
   });
 }
 
@@ -27,11 +30,12 @@ export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<Pu
 
 /** The index row that belongs to the signed-in account. The list is only used to find the file; it is never shown. */
 export function findRow(rows: readonly IndexRow[], s: Pick<Session, 'provider' | 'host' | 'login'>): IndexRow | null {
-  if (s.provider !== 'github' && s.provider !== 'gitlab') return null;
+  if (s.provider === 'demo' || s.provider === 'link') return null;
+  const fam = family(s.provider);
   const host = s.host ?? defaultHost(s.provider);
   const hasAccounts = rows.some((r) => r.accounts?.length);
   for (const r of rows) {
-    if (r.accounts?.some((a) => a.platform === s.provider && same(a.login, s.login) && same(a.host ?? defaultHost(a.platform), host))) return r;
+    if (r.accounts?.some((a) => family(a.platform) === fam && same(a.login, s.login) && same(a.host ?? defaultHost(a.platform), host))) return r;
   }
   // Data built before the accounts field existed: match the first login (GitHub only, to avoid mixing platforms).
   if (!hasAccounts && s.provider === 'github') return rows.find((r) => same(r.login, s.login)) ?? null;

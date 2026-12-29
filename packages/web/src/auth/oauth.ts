@@ -1,12 +1,24 @@
 import type { AuthConfig } from '../types';
-import { findProvider } from './providers';
+import { findProvider, isGiteaFamily, type Provider } from './providers';
 import { challengeS256, randomString } from './pkce';
 import { SESSION_MS, savePending, takePending, type Pending, type Session, type Store, defaultStore } from './session';
 
-export type Target = { provider: 'github' } | { provider: 'gitlab'; host: string };
+export type GiteaType = 'gitea' | 'forgejo' | 'codeberg';
+export type Target =
+  | { provider: 'github' }
+  | { provider: 'gitlab'; host: string }
+  | { provider: GiteaType; host: string }
+  | { provider: 'bitbucket' }
+  | { provider: 'azure-devops'; tenant?: string };
 export const GITHUB_SCOPE = 'read:user';
 export const GITHUB_PRIVATE_SCOPE = 'read:user repo';
 export const GITLAB_SCOPE = 'read_user';
+export const GITEA_SCOPE = 'read:user';
+export const BITBUCKET_HOST = 'bitbucket.org';
+export const AZURE_HOST = 'dev.azure.com';
+/** Azure DevOps resource (its application id in Microsoft Entra), plus the claims that name the visitor. */
+export const AZURE_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
+export const AZURE_SCOPE = `${AZURE_RESOURCE}/user_impersonation openid profile email`;
 
 /** The page URL without hash or query: the address OAuth sends the visitor back to. */
 export const redirectUriOf = (loc: { origin: string; pathname: string }): string => `${loc.origin}${loc.pathname}`;
@@ -18,6 +30,18 @@ export function githubAuthorizeUrl(o: { clientId: string; redirectUri: string; s
 export function gitlabAuthorizeUrl(o: { host: string; clientId: string; redirectUri: string; scope: string; state: string; challenge: string }): string {
   const q = new URLSearchParams({ client_id: o.clientId, redirect_uri: o.redirectUri, response_type: 'code', scope: o.scope, state: o.state, code_challenge: o.challenge, code_challenge_method: 'S256' });
   return `https://${o.host}/oauth/authorize?${q}`;
+}
+/** Gitea, Forgejo and Codeberg share the endpoints; PKCE replaces the client secret. */
+export function giteaAuthorizeUrl(o: { host: string; clientId: string; redirectUri: string; scope: string; state: string; challenge: string }): string {
+  const q = new URLSearchParams({ client_id: o.clientId, redirect_uri: o.redirectUri, response_type: 'code', scope: o.scope, state: o.state, code_challenge: o.challenge, code_challenge_method: 'S256' });
+  return `https://${o.host}/login/oauth/authorize?${q}`;
+}
+export function bitbucketAuthorizeUrl(o: { clientId: string; state: string }): string {
+  return `https://bitbucket.org/site/oauth2/authorize?${new URLSearchParams({ client_id: o.clientId, response_type: 'code', state: o.state })}`;
+}
+export function azureAuthorizeUrl(o: { tenant: string; clientId: string; redirectUri: string; state: string; nonce: string; challenge: string }): string {
+  const q = new URLSearchParams({ client_id: o.clientId, response_type: 'code', redirect_uri: o.redirectUri, response_mode: 'query', scope: AZURE_SCOPE, state: o.state, nonce: o.nonce, code_challenge: o.challenge, code_challenge_method: 'S256' });
+  return `https://login.microsoftonline.com/${encodeURIComponent(o.tenant)}/oauth2/v2.0/authorize?${q}`;
 }
 
 export type Callback = { kind: 'code'; code: string; state: string } | { kind: 'error'; error: string; state: string | null };
@@ -42,11 +66,34 @@ export async function prepareSignIn(auth: AuthConfig, target: Target, o: { scope
     savePending({ state, provider: 'github', scope, next: o.next, redirectUri: o.redirectUri }, store);
     return githubAuthorizeUrl({ clientId: cid, redirectUri: o.redirectUri, scope, state });
   }
-  const cfg = findProvider(auth, 'gitlab', target.host);
-  if (!cfg) throw new Error('gitlab-not-configured');
-  const verifier = randomString(48);
-  savePending({ state, provider: 'gitlab', host: target.host, verifier, scope: GITLAB_SCOPE, next: o.next, redirectUri: o.redirectUri }, store);
-  return gitlabAuthorizeUrl({ host: target.host, clientId: cfg.clientId, redirectUri: o.redirectUri, scope: GITLAB_SCOPE, state, challenge: await challengeS256(verifier) });
+  if (target.provider === 'bitbucket') {
+    const bb = findProvider(auth, 'bitbucket');
+    if (!bb) throw new Error('bitbucket-not-configured');
+    savePending({ state, provider: 'bitbucket', host: BITBUCKET_HOST, scope: 'account', next: o.next, redirectUri: o.redirectUri }, store);
+    return bitbucketAuthorizeUrl({ clientId: bb.clientId, state });
+  }
+  if (target.provider === 'azure-devops') {
+    const az = findProvider(auth, 'azure-devops', undefined, target.tenant);
+    if (!az) throw new Error('azure-devops-not-configured');
+    const verifier = randomString(48); const nonce = randomString(16); const tenant = az.tenant ?? 'organizations';
+    savePending({ state, provider: 'azure-devops', host: AZURE_HOST, tenant, nonce, verifier, scope: AZURE_SCOPE, next: o.next, redirectUri: o.redirectUri }, store);
+    return azureAuthorizeUrl({ tenant, clientId: az.clientId, redirectUri: o.redirectUri, state, nonce, challenge: await challengeS256(verifier) });
+  }
+  if (target.provider === 'gitlab') {
+    const cfg = findProvider(auth, 'gitlab', target.host);
+    if (!cfg) throw new Error('gitlab-not-configured');
+    const verifier = randomString(48);
+    savePending({ state, provider: 'gitlab', host: target.host, verifier, scope: GITLAB_SCOPE, next: o.next, redirectUri: o.redirectUri }, store);
+    return gitlabAuthorizeUrl({ host: target.host, clientId: cfg.clientId, redirectUri: o.redirectUri, scope: GITLAB_SCOPE, state, challenge: await challengeS256(verifier) });
+  }
+  if (isGiteaFamily(target.provider)) {
+    const cfg = findProvider(auth, target.provider, target.host);
+    if (!cfg) throw new Error('gitea-not-configured');
+    const verifier = randomString(48);
+    savePending({ state, provider: target.provider, host: cfg.host, verifier, scope: GITEA_SCOPE, next: o.next, redirectUri: o.redirectUri }, store);
+    return giteaAuthorizeUrl({ host: cfg.host as string, clientId: cfg.clientId, redirectUri: o.redirectUri, scope: GITEA_SCOPE, state, challenge: await challengeS256(verifier) });
+  }
+  throw new Error('unknown-provider');
 }
 
 export type SignInFailure = 'denied' | 'state' | 'exchange' | 'profile' | 'network' | 'config';
@@ -60,7 +107,13 @@ export async function completeSignIn(cb: Callback, auth: AuthConfig | undefined,
   if (cb.kind === 'error') return { ok: false, reason: cb.error === 'access_denied' ? 'denied' : 'exchange' };
   if (!pending || !cb.state || cb.state !== pending.state) return { ok: false, reason: 'state' };
   try {
-    return pending.provider === 'github' ? await finishGithub(cb.code, pending, auth, f, now) : await finishGitlab(cb.code, pending, auth, f, now);
+    switch (pending.provider) {
+      case 'github': return await finishGithub(cb.code, pending, auth, f, now);
+      case 'gitlab': return await finishGitlab(cb.code, pending, auth, f, now);
+      case 'bitbucket': return await finishBitbucket(cb.code, pending, auth, f, now);
+      case 'azure-devops': return await finishAzure(cb.code, pending, auth, f, now);
+      default: return await finishGitea(cb.code, pending, auth, f, now);
+    }
   } catch (e) {
     return { ok: false, reason: e instanceof TypeError ? 'network' : 'exchange' };
   }
@@ -95,4 +148,80 @@ async function finishGitlab(code: string, p: Pending, auth: AuthConfig | undefin
   if (!u.username) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
   return { ok: true, next: p.next, session: { provider: 'gitlab', host: p.host, login: u.username, name: u.name || u.username, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+}
+
+/** Gitea, Forgejo and Codeberg: PKCE straight from the browser, or through the sign-in service when the server does not allow CORS. */
+async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
+  const cfg = findProvider(auth, p.provider as 'gitea', p.host);
+  if (!cfg || !p.host || !p.verifier) return { ok: false, reason: 'config' };
+  const res = cfg.proxy
+    ? await f(`${cfg.proxy}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ provider: 'gitea', host: p.host, client_id: cfg.clientId, code, redirect_uri: p.redirectUri, code_verifier: p.verifier }) })
+    : await f(`https://${p.host}/login/oauth/access_token`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams({ client_id: cfg.clientId, code, grant_type: 'authorization_code', redirect_uri: p.redirectUri, code_verifier: p.verifier }),
+    });
+  if (!res.ok) return { ok: false, reason: 'exchange' };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!tok.access_token) return { ok: false, reason: 'exchange' };
+  const me = await f(`https://${p.host}/api/v1/user`, { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
+  if (!me.ok) return { ok: false, reason: 'profile' };
+  const u = (await me.json()) as { login?: string; full_name?: string | null };
+  if (!u.login) return { ok: false, reason: 'profile' };
+  const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
+  return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+}
+
+/** Bitbucket Cloud has no PKCE: the sign-in service holds the consumer secret and exchanges the code. */
+async function finishBitbucket(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
+  const proxy = findProvider(auth, 'bitbucket')?.proxy;
+  if (!proxy) return { ok: false, reason: 'config' };
+  const res = await f(`${proxy}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ provider: 'bitbucket', code, redirect_uri: p.redirectUri }) });
+  if (!res.ok) return { ok: false, reason: 'exchange' };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!tok.access_token) return { ok: false, reason: 'exchange' };
+  const me = await f('https://api.bitbucket.org/2.0/user', { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
+  if (!me.ok) return { ok: false, reason: 'profile' };
+  const u = (await me.json()) as { nickname?: string; account_id?: string; display_name?: string | null };
+  const login = u.nickname || u.account_id;
+  if (!login) return { ok: false, reason: 'profile' };
+  const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
+  return { ok: true, next: p.next, session: { provider: 'bitbucket', host: BITBUCKET_HOST, login, name: u.display_name || login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+}
+
+/** The claims of a JWT payload (the id token comes straight from the token endpoint over TLS, as OpenID Connect allows for the code flow). */
+export function jwtClaims(jwt: string): Record<string, unknown> | null {
+  const part = jwt.split('.')[1];
+  if (!part) return null;
+  try {
+    const b = part.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b + '='.repeat((4 - (b.length % 4)) % 4));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))) as Record<string, unknown>;
+  } catch { return null; }
+}
+
+/** Azure DevOps: Microsoft Entra with PKCE. The signed-in name comes from the id token, which must carry this application and the nonce. */
+async function finishAzure(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
+  const cfg = findProvider(auth, 'azure-devops', undefined, p.tenant);
+  if (!cfg || !p.verifier || !p.nonce) return { ok: false, reason: 'config' };
+  const res = await f(`https://login.microsoftonline.com/${encodeURIComponent(p.tenant ?? 'organizations')}/oauth2/v2.0/token`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({ client_id: cfg.clientId, grant_type: 'authorization_code', code, redirect_uri: p.redirectUri, code_verifier: p.verifier, scope: AZURE_SCOPE }),
+  });
+  if (!res.ok) return { ok: false, reason: 'exchange' };
+  const tok = (await res.json()) as { access_token?: string; id_token?: string; expires_in?: number };
+  if (!tok.access_token || !tok.id_token) return { ok: false, reason: 'exchange' };
+  const c = jwtClaims(tok.id_token);
+  if (!c || c.aud !== cfg.clientId || c.nonce !== p.nonce) return { ok: false, reason: 'exchange' };
+  const login = String(c.preferred_username ?? c.upn ?? c.email ?? '').trim();
+  if (!login) return { ok: false, reason: 'profile' };
+  const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
+  return { ok: true, next: p.next, session: { provider: 'azure-devops', host: AZURE_HOST, login, name: typeof c.name === 'string' && c.name ? c.name : login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+}
+
+/** The target that signs in with a visible provider. */
+export function targetOf(p: Provider): Target {
+  if (p.type === 'github') return { provider: 'github' };
+  if (p.type === 'bitbucket') return { provider: 'bitbucket' };
+  if (p.type === 'azure-devops') return { provider: 'azure-devops', tenant: p.tenant };
+  return { provider: p.type as 'gitlab', host: p.host as string };
 }

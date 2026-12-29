@@ -7,5 +7,6 @@ export * from './crypto';
 export * from './security';
 export * from './i18n';
 export * from './config';
+export * from './platforms';
 export * from './synthetic';
 export * from './reminders';

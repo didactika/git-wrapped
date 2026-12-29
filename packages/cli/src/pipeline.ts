@@ -6,13 +6,13 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg,
+  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
 import { appCredentials, installationToken } from './apptoken';
 import {
-  GitHub, GitLab, accountKey, assemblePeople, collectGitHubOrg, collectGitLabGroups, collectLocalGit, type Assembled,
+  GitHub, GitLab, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mergeEvents, type Assembled,
 } from '@git-wrapped/collect/node';
 
 type Log = (m: string) => void;
@@ -20,41 +20,50 @@ export interface Dataset { events: Map<string, PersonEvents>; names: Map<string,
 
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date()): Promise<Dataset> {
+/** Usuario de cada nombre, alias y correo de `people` para una plataforma y servidor: los commits de algunas plataformas no llevan usuario. */
+export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string): Map<string, string> {
+  const aliases = new Map<string, string>();
+  const want = accountKey(platform, '', host);
+  for (const p of cfg.people) {
+    const acc = p.accounts.find((a) => accountKey(a.platform, '', a.host) === want);
+    if (!acc) continue;
+    aliases.set(p.name.toLowerCase(), acc.login);
+    for (const al of p.aliases ?? []) aliases.set(al.toLowerCase().replace(/^email:/, ''), acc.login);
+  }
+  return aliases;
+}
+
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): Promise<Dataset> {
   const period = resolvePeriod(cfg.period, now);
   const since = cfg.history === 'period' ? `${period.start}T00:00:00Z` : undefined;
   const events = new Map<string, PersonEvents>();
   const names = new Map<string, string>();
   const unmatched: string[] = [];
+  const add = (k: string, v: PersonEvents) => { const prev = events.get(k); events.set(k, prev ? mergeEvents(prev, v) : v); };
   for (const src of cfg.sources) {
     if (src.type === 'github') {
       let token = env[src.token_env];
       const app = token ? null : appCredentials(env);
       if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
-      const gh = new GitHub({ token });
+      const gh = new GitHub({ token, fetch: opts.fetch, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
       const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log });
-      for (const [login, ev] of got) events.set(accountKey('github', login), ev);
+      for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
       for (const login of [...got.keys()].slice(0, 400)) {
-        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login), u.name); } catch { /* sin nombre público */ }
+        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login, src.host), u.name); } catch { /* sin nombre público */ }
       }
     } else if (src.type === 'gitlab') {
       const token = env[src.token_env];
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
-      const aliases = new Map<string, string>();
-      for (const p of cfg.people) {
-        const acc = p.accounts.find((a) => a.platform === 'gitlab' && (a.host ?? 'gitlab.com') === src.host);
-        if (!acc) continue;
-        aliases.set(p.name.toLowerCase(), acc.login);
-        for (const al of p.aliases ?? []) aliases.set(al.toLowerCase(), acc.login);
-      }
-      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
-      for (const [login, ev] of people) events.set(accountKey('gitlab', login, src.host), ev);
+      const aliases = aliasesFor(cfg, 'gitlab', src.host);
+      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
+      for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
       for (const [k, n] of um) unmatched.push(`${k} (${n})`);
     } else {
-      const { events: ev, names: nm } = await collectLocalGit(src.path, src.name ?? src.path.split(/[\\/]/).pop() ?? 'repo', since);
-      for (const [k, v] of ev) events.set(k, v);
-      for (const [k, v] of nm) names.set(k, v);
+      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined), fetch: opts.fetch, sleep: opts.sleep });
+      for (const [k, v] of got.events) add(k, v);
+      for (const [k, v] of got.names) names.set(k, v);
+      for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
     }
   }
   return { events, names, unmatched };
@@ -222,7 +231,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
   }
-  assertNoSecrets(out, [...secretsFromEnv(o.env, cfg.sources.flatMap((s) => (s.type === 'git' ? [] : [s.token_env]))), master, ...Object.values(keys).map((k) => k.key)]);
+  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key)]);
   log(`sitio escrito en ${out}: ${index.length} personas`);
   return { people: index.length, files };
 }
@@ -236,7 +245,7 @@ export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?
   const pack = loadPack(cfg, dirname(resolve(cfgPath)));
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
-  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
+  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
   attachImpact(cfg, dirname(resolve(cfgPath)), assembled, log);

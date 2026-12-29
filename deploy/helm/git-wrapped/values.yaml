@@ -35,12 +35,19 @@ auth:
   githubClientId: ""
   # Instancias de GitLab permitidas para entregar claves (instancias cifradas).
   gitlabHosts: []
+  # Servidores de Gitea, Forgejo y Codeberg permitidos para iniciar sesión (host o host=client_id).
+  giteaHosts: []
+  # Consumidor OAuth de Bitbucket Cloud (Client ID público; el secreto va en la clave «bitbucket-client-secret»).
+  bitbucketClientId: ""
+  # Aplicación de Microsoft Entra para Azure DevOps y, si se desea, los inquilinos (tid) permitidos.
+  azureClientId: ""
+  azureTenants: []
   # Orígenes permitidos. Por defecto, solo site.url.
   allowedOrigins: []
   rateLimitPerMinute: 30
   # Número de proxies de confianza delante del servicio (el Ingress cuenta como uno).
   trustedProxies: 1
-  # Secret existente con las claves «github-client-secret» y «accounts» (JSON; {} en instancias públicas).
+  # Secret existente con las claves «github-client-secret», «bitbucket-client-secret» (opcional) y «accounts» (JSON; {} en instancias públicas).
   existingSecret: ""
   resources:
     requests: { cpu: 10m, memory: 32Mi }
@@ -60,8 +67,10 @@ sync:
   githubApp:
     id: ""
     installationId: ""
-  # Secret existente con las claves opcionales «github-app-private-key», «gitlab-token» y «master-key».
+  # Secret existente con las claves opcionales «github-app-private-key», «gitlab-token» y «master-key», más las de tokens.
+  # tokenFiles: variable de entorno de una fuente (sin el sufijo _FILE) y clave del Secret que la contiene, por ejemplo GITEA_TOKEN: gitea-token.
   existingSecret: ""
+  tokenFiles: {}
   # Con encrypt: true, escribe las claves personales y worker-accounts.json en este volumen (no se publican).
   keysOut: ""
   resources:

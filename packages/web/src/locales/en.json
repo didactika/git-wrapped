@@ -478,6 +478,8 @@
   "login.subDemo": "Sign in, or take a look around with fictional data.",
   "login.github": "Continue with GitHub",
   "login.gitlab": "Continue with GitLab ({host})",
+  "login.generic": "Continue with {name}",
+  "login.genericHost": "Continue with {name} ({host})",
   "login.scope": "We only read your public profile to know it is you.",
   "login.working": "Getting you in…",
   "login.dismiss": "Dismiss",

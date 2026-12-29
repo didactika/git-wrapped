@@ -1,6 +1,7 @@
 /** Tipos compartidos por todos los paquetes. Todo son datos planos serializables a JSON. */
 
-export type Platform = 'git' | 'github' | 'gitlab';
+/** Plataforma de una cuenta: cualquiera del catálogo (véase `PLATFORMS`). */
+export type Platform = string;
 
 export interface Account {
   platform: Platform;

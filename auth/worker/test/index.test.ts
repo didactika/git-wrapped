@@ -228,7 +228,7 @@ describe('POST /key', () => {
     expect((await handle(post('/key', { provider: 'github' }, h), env, s500 as unknown as typeof fetch)).status).toBe(502);
     const noLogin = vi.fn(async () => reply({ id: 1 }));
     expect((await handle(post('/key', { provider: 'github' }, h), env, noLogin as unknown as typeof fetch)).status).toBe(502);
-    expect((await handle(post('/key', { provider: 'bitbucket' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
+    expect((await handle(post('/key', { provider: 'svn' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
     expect((await handle(post('/key', {}, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
   });
   it('ACCOUNTS ausente o corrupto: 501 y nada se filtra', async () => {
