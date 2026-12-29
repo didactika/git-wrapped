@@ -65,6 +65,8 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | A5 | 4 | Falla el intercambio, el perfil o la red, o el proveedor no está configurado. | Muestra el mensaje de ese fallo: el proveedor no completó el inicio de sesión, no se pudo leer el perfil, sin conexión, o inicio de sesión no disponible. | Paso 1 |
 | A6 | 5 | La instancia está cifrada y el servicio de claves no responde. | Cierra la sesión y muestra «No se pudo comprobar tu acceso». | Paso 1 |
 | A7 | Any | La sesión llega a su fin, o se abre sin sesión una dirección que la necesita. | Termina la sesión con «Tu sesión terminó», o envía a la persona a la pantalla de inicio de sesión y la devuelve después a esa dirección. | Paso 1 o 5 |
+| A8 | 2 | Con la sesión iniciada, se abre un enlace personal que no es válido. | Indica que el enlace no es válido, lo retira de la barra de direcciones y ofrece seguir con la sesión abierta o cerrarla. | Paso 5 o 1 |
+| A9 | 1 | No hay ningún proveedor configurado y el sitio está cifrado y no es una demostración. | Ofrece el enlace personal como única forma de entrar. | A1 |
 
 ## Reglas de negocio
 
@@ -74,6 +76,7 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. |
 | RN-013 | Una cuenta es administradora cuando lo indica el servicio de claves o, en una instancia sin cifrado, cuando su inicio de sesión está en `admins` (`login` para github.com, `servidor/usuario` para cualquier otro). Quien visita una demostración recibe exactamente el rol que eligió. |
 | RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Los proveedores de GitHub y Bitbucket Cloud necesitan la dirección del servicio de inicio de sesión; los de GitLab y Azure DevOps no pueden tenerla; los de Gitea, Forgejo y Codeberg pueden tenerla. |
+| RN-028 | Un enlace personal que no se puede abrir nunca sustituye a la sesión abierta, y se informa de que no se ha abierto nada con él. |
 
 ## Especificación
 

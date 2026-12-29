@@ -65,6 +65,8 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 | A5 | 4 | The exchange, the profile or the network fails, or the provider is not configured. | Shows the message of that failure: the provider did not complete the sign-in, the profile could not be read, no connection, or sign-in not available. | Step 1 |
 | A6 | 5 | The instance is encrypted and the key service does not answer. | Signs the visitor out and shows "Your access could not be checked". | Step 1 |
 | A7 | Any | The session reaches its end, or an address that needs a session is opened without one. | Ends the session with "Your session ended", or sends the visitor to the sign-in screen and returns them to that address afterwards. | Step 1 or 5 |
+| A8 | 2 | The visitor is signed in and opens a personal link that is not valid. | Says that the link is not valid, removes it from the address bar and offers to continue with the open session or to sign out. | Step 5 or 1 |
+| A9 | 1 | No provider is configured and the site is encrypted and not a demo. | Offers the personal link as the only way in. | A1 |
 
 ## Business rules
 
@@ -74,6 +76,7 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 | RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
 | RN-013 | An account is an administrator when the key service says so or, on an instance without encryption, when its login is in `admins` (`login` for github.com, `host/login` for any other). Demo visitors get exactly the role they chose. |
 | RN-014 | Only providers that are switched on and complete are offered and published. GitHub and Bitbucket Cloud providers need the address of the sign-in service; GitLab and Azure DevOps providers must not have one; Gitea, Forgejo and Codeberg providers may have it. |
+| RN-028 | A personal link that cannot be opened never replaces the session that is open, and the visitor is told that nothing was opened with it. |
 
 ## Specification
 

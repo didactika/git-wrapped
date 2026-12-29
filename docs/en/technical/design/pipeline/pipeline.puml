@@ -6,7 +6,9 @@ start
 :Read and validate the configuration;
 :Collect events from each source;
 :Join accounts into people;
-:Compile the modules and run their data providers;
+:Compile the modules;
+:Work out the periods the site offers;
+:Run the data providers once for each period;
 repeat
   :Compute statistics for each period;
   :Pick the archetype and evaluate the badges;

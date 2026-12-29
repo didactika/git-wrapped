@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import { repoAllowed, resolvePeriod, ACCOUNT_NAME, type PeriodConfig } from '@git-wrapped/core';
+import { repoAllowed, resolvePeriod, ACCOUNT_NAME, DEFAULT_ROLLOVER, type PeriodConfig } from '@git-wrapped/core';
 import { validateConfig } from '../../admin/ops';
 import { editedSource, knownSource, mainData } from '../../admin/unknown';
 import { useApp } from '../../ctx';
@@ -45,7 +45,11 @@ export function DataPage() {
     if (next.mode !== 'custom') { delete next.start; delete next.months; }
     a.setKey('period', next, 'period');
   };
-  const resolved = useMemo(() => { try { return resolvePeriod({ mode, year: period.year, start: period.start, months: period.months } as PeriodConfig, new Date()); } catch { return null; } }, [mode, period.year, period.start, period.months]);
+  const timezone = (a.config.timezone as string | undefined) ?? 'UTC';
+  const rollover = period.rollover ?? DEFAULT_ROLLOVER;
+  const resolved = useMemo(() => { try { return resolvePeriod({ mode, year: period.year, start: period.start, months: period.months, rollover } as PeriodConfig, new Date(), timezone); } catch { return null; } }, [mode, period.year, period.start, period.months, rollover, timezone]);
+  /** El año que corresponde hoy cuando no se escribe ninguno. */
+  const automaticYear = useMemo(() => { try { return resolvePeriod({ mode, rollover } as PeriodConfig, new Date(), timezone).end.slice(0, 4); } catch { return ''; } }, [mode, rollover, timezone]);
   const customMonths = Number(period.months ?? 12);
   const yearNum = period.year;
   const known = a.configKnown;
@@ -77,8 +81,14 @@ export function DataPage() {
             <div class="form-grid">
               {mode === 'custom' && <MonthDay dayLabel={t('data.day')} label={t('admin.start')} value={period.start ?? '09-01'} months={months} onChange={(v) => setPeriod({ start: v })} />}
               {mode === 'custom' && <TextField label={t('admin.months')} type="number" min={1} max={60} value={String(customMonths)} onInput={(v) => setPeriod({ months: v === '' ? undefined : Number(v) })} error={customMonths >= 1 && customMonths <= 60 ? null : t('data.err.months')} ok={customMonths >= 1 && customMonths <= 60} />}
-              {mode !== 'rolling-12-months' && <TextField label={t('adm.data.year')} type="number" min={2000} max={2100} value={yearNum ? String(yearNum) : ''} placeholder={String(new Date().getUTCFullYear())} onInput={(v) => setPeriod({ year: v === '' ? undefined : Number(v) })} hint={t('adm.data.yearHint')} />}
+              {mode !== 'rolling-12-months' && <TextField label={t('adm.data.year')} type="number" min={2000} max={2100} value={yearNum ? String(yearNum) : ''} placeholder={automaticYear} onInput={(v) => setPeriod({ year: v === '' ? undefined : Number(v) })} hint={t(mode === 'calendar-year' ? 'adm.data.yearAutoHint' : 'adm.data.yearHint')} />}
             </div>
+            {mode === 'calendar-year' && !period.year && (
+              <>
+                <MonthDay dayLabel={t('data.day')} label={t('adm.data.rollover')} value={rollover} months={months} onChange={(v) => setPeriod({ rollover: v === DEFAULT_ROLLOVER ? undefined : v })} />
+                <p class="form-hint">{t('adm.data.rolloverHint')}</p>
+              </>
+            )}
             <div class="switches"><Switch label={t('adm.data.compare')} checked={period.compare_previous === true} onChange={(v) => setPeriod({ compare_previous: v ? true : undefined })} /></div>
           </Card>
 

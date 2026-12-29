@@ -449,8 +449,6 @@
   "login.demo.admin": "Explora como admin",
   "login.demo.adminHint": "Asómate al panel de control",
   "login.demo.note": "Datos ficticios. Eliges un rol, no una persona.",
-  "login.none.title": "El acceso todavía no está configurado en este sitio",
-  "login.none.text": "Administración: añade al menos un proveedor de acceso en la configuración (sección auth) y vuelve a publicar el sitio. ¿Tienes un enlace personal? Úsalo aquí abajo.",
   "login.link.open": "Entrar con enlace personal",
   "login.link.title": "Tu enlace personal",
   "login.link.explain": "Un enlace personal es una dirección que te envían quienes administran este sitio. Tu clave va dentro, así que no necesitas cuenta. Termina en #u=…&k=….",
@@ -921,5 +919,12 @@
   "d.word.ahead": "Más que «{word}»",
   "d.word.behind": "Menos que «{word}»",
   "d.trait.full": "Puntuación máxima con",
-  "d.streak.title": "Tu racha, día a día"
+  "d.streak.title": "Tu racha, día a día",
+  "login.linkOnly.sub": "Entra con tu enlace personal.",
+  "login.linkOnly.hint": "Usa la dirección que te han enviado. Tu clave va dentro, así que no necesitas cuenta.",
+  "login.closed.title": "El acceso todavía no está disponible",
+  "login.closed.text": "Por ahora nadie puede entrar en este sitio.",
+  "linkbad.title": "Ese enlace no es válido",
+  "linkbad.text": "No se ha abierto nada con él. Sigues dentro como {name}. Para entrar con otro enlace personal, cierra la sesión y pégalo en la pantalla de entrada.",
+  "linkbad.keep": "Seguir como {name}"
 }

@@ -81,6 +81,18 @@ Una entrada que declara `option: 'file'` lee la ruta indicada en esa opción. La
 
 Una pantalla sin `cue` suena con la música de la pantalla de commits. Una pantalla cuyo `when` no se cumple se omite para esa persona.
 
+## Datos y periodos
+
+`provide` se ejecuta una vez por cada periodo que ofrece el sitio: el actual y cada año del historial. Recibe `period` (`start`, `end` y `label`, con las fechas como `AAAA-MM-DD`) y lo que devuelve llega únicamente al Wrapped de ese periodo. Devuelva los datos que le correspondan y ninguna entrada para quien no tenga; las pantallas, insignias y cifras del módulo no aparecen entonces en ese periodo. Un archivo cuyas cifras se refieren a unas fechas concretas tiene que indicar cuáles:
+
+```ts
+provide: ({ inputs, period }) => {
+  // data/talks.json: { "from": "2026-01-01", "to": "2026-12-31", "people": { "ana": { "talks": 4 } } }
+  const file = inputs.talks ? JSON.parse(inputs.talks) : null;
+  return { data: file && file.from >= period.start && file.to <= period.end ? file.people : {} };
+},
+```
+
 ## Límites y seguridad
 
 - Un módulo es código que se incorpora al sitio. Revíselo como cualquier otra dependencia.

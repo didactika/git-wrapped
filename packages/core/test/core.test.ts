@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availableSlides, buildBundle, createT, decryptJSON, deriveKey, detectLocale, encryptJSON, evalCond, missingKeys, parseConfig,
   randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity, mergeRulePack,
-  evaluateProfile, condProgress, NEAR_MAX, NEAR_MIN_RATIO, deliveryDetail,
+  evaluateProfile, condProgress, NEAR_MAX, NEAR_MIN_RATIO, deliveryDetail, offeredBundles,
 } from '../src';
 
 const today = new Date('2026-12-28T10:00:00Z');
@@ -227,5 +227,57 @@ describe('detalle de lenguajes', () => {
       expect(d.monthly.reduce((t, m) => t + m.lines, 0)).toBe(l.lines);
       expect(d.repos.length).toBeGreaterThan(0); expect(d.repos[0]!.lines).toBeGreaterThanOrEqual(d.repos[d.repos.length - 1]!.lines);
     }
+  });
+});
+
+describe('cambio de año', () => {
+  const year = (at: string, tz: string, extra: { rollover?: string; year?: number } = {}) => resolvePeriod({ mode: 'calendar-year', ...extra }, new Date(at), tz).label;
+
+  it.each([
+    ['2026-12-31T22:30:00Z', 'Europe/Madrid', '2026'],      // 31 de diciembre, 23:30 en Madrid
+    ['2027-01-01T05:00:00Z', 'Europe/Madrid', '2026'],
+    ['2027-01-01T05:00:00Z', 'America/New_York', '2026'],
+    ['2027-01-01T05:00:00Z', 'America/Los_Angeles', '2026'], // allí aún es 31 de diciembre
+    ['2027-01-31T12:00:00Z', 'Europe/Madrid', '2026'],
+    ['2027-01-31T23:30:00Z', 'Europe/Madrid', '2027'],       // en Madrid ya es 1 de febrero
+    ['2027-01-31T23:30:00Z', 'UTC', '2026'],
+    ['2027-02-01T04:59:00Z', 'America/New_York', '2026'],    // 31 de enero, 23:59
+    ['2027-02-01T05:00:00Z', 'America/New_York', '2027'],
+    ['2027-02-01T12:00:00Z', 'Europe/Madrid', '2027'],
+  ])('%s en %s es el Wrapped de %s', (at, tz, expected) => {
+    expect(year(at, tz)).toBe(expected);
+  });
+
+  it.each([
+    ['2026-12-31T23:30:00Z', 'Europe/Madrid', '2027'],       // ya es 1 de enero en Madrid
+    ['2026-12-31T23:30:00Z', 'America/New_York', '2026'],
+    ['2027-01-01T05:00:00Z', 'America/Los_Angeles', '2026'],
+    ['2027-01-01T12:00:00Z', 'UTC', '2027'],
+  ])('con «01-01», %s en %s es %s', (at, tz, expected) => {
+    expect(year(at, tz, { rollover: '01-01' })).toBe(expected);
+  });
+
+  it('un año escrito no cambia con la fecha', () => {
+    expect(year('2027-01-01T12:00:00Z', 'UTC', { year: 2027 })).toBe('2027');
+    expect(year('2027-06-01T12:00:00Z', 'UTC', { year: 2025 })).toBe('2025');
+  });
+
+  it('valida el día y usa el 1 de febrero si no se dice', () => {
+    const cfg = (rollover?: string) => parseConfig(`title: T\nperiod: { mode: calendar-year${rollover === undefined ? '' : `, rollover: "${rollover}"`} }\n`);
+    expect(cfg().period.rollover).toBe('02-01');
+    expect(cfg('03-15').period.rollover).toBe('03-15');
+    for (const bad of ['13-01', '02-29', '02-30', '2-1', '2027-02-01', '']) expect(() => cfg(bad), bad).toThrow(/MM-DD/);
+  });
+
+  it('un año sin nada no se ofrece y el actual es el último con datos', () => {
+    const bundle = (y: number, events = syntheticEvents(1, DEMO_PERSONA, `${y}-01-01`, `${y}-12-31`)) => buildBundle({ person: { id: 'a', name: 'A' }, events, period: resolvePeriod({ mode: 'calendar-year', year: y }, today) });
+    const empty = { commits: [], pulls: [], reviews: [], issues: [], pipelines: [], sources: [] };
+    const main = resolvePeriod({ mode: 'calendar-year' }, new Date('2027-01-01T12:00:00Z'));
+    const both = offeredBundles([bundle(2027, empty), bundle(2025), bundle(2026)], main)!;
+    expect(Object.keys(both.bundles)).toEqual(['2025', '2026']);
+    expect(both.current).toBe('2026');
+    expect(offeredBundles([bundle(2025), bundle(2026, empty)], main)!.current).toBe('2025');
+    expect(offeredBundles([bundle(2026), bundle(2027)], main)!.current).toBe('2026');
+    expect(offeredBundles([bundle(2026, empty)], main)).toBeNull();
   });
 });

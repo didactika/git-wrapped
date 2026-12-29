@@ -21,7 +21,7 @@ order: 70
 
 | Archivo | Cuándo | Qué contiene |
 |---|---|---|
-| `data/config.json` | Siempre | Título, idiomas, zona horaria, periodo, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
+| `data/config.json` | Siempre | Título, idiomas, zona horaria, periodo, el día del cambio de año cuando no es el predeterminado, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
 | `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
 | `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado. El nombre no revela a quién pertenece. |
 | `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas, commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |

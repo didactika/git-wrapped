@@ -98,7 +98,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
         prev: p ? { kind: 'year', key: p.key } : null, next: ysel[i + 1] ? { kind: 'year', key: (ysel[i + 1] as YearSummary).key } : null,
         body: (
           <>
-            <Big nf={nf} value={nf.format(y.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={p ? [p.commits, y.commits] : undefined} note={p ? t('jx.d.vsYear', { year: p.year }) : undefined} />
+            <Big nf={nf} value={nf.format(y.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={p && !y.running ? [p.commits, y.commits] : undefined} note={p && !y.running ? t('jx.d.vsYear', { year: p.year }) : undefined} />
             <Spark values={ysel.map((x) => x.commits)} w={280} h={52} color={ycol(y.key)} label={t('jx.d.years')} />
             <Facts rows={[[t('jx.kpi.active'), nf.format(y.activeDays)], [t('jx.kpi.streak'), t('jx.kpi.days', { n: y.streak })], [t('jx.kpi.lines'), `+${nf.format(y.additions)}`], [t('home.sum.repos'), nf.format(y.repos)], [t('slide.badges'), nf.format(y.badges)], [t('jx.kpi.reviews'), y.reviewsGiven !== null ? nf.format(y.reviewsGiven) : null]]} />
             {y.langs.length > 0 && <><h3 class="eyebrow">{t('journey.languages')}</h3><ul class="jx-minibars">{y.langs.slice(0, 5).map((l, k) => <li key={l.name}><span title={l.name}>{l.name}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${l.pct}%`, '--c': `var(--jx-c${(k % 8) + 1})` }} /></span><b>{Math.round(l.pct)} %</b></li>)}</ul></>}
@@ -163,7 +163,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
         prev: pr ? { kind: 'lang', name: pin.name, year: pr.y.key } : null, next: per[k + 1] ? { kind: 'lang', name: pin.name, year: (per[k + 1] as { y: YearSummary }).y.key } : null,
         body: (
           <>
-            <Big nf={nf} value={`${Math.round(cur.pct * 10) / 10} %`} delta={pr ? [pr.pct, cur.pct] : undefined} note={pr ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
+            <Big nf={nf} value={`${Math.round(cur.pct * 10) / 10} %`} delta={pr && !cur.y.running ? [pr.pct, cur.pct] : undefined} note={pr && !cur.y.running ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
             <Spark values={per.map((r) => r.pct)} w={280} h={52} color="var(--jx-c1)" label={t('jx.d.years')} />
             <Facts rows={[[t('jx.d.lines'), cur.lines ? compact(cur.lines, locale) : null]]} />
             <ul class="jx-minibars">{per.map((r) => <li key={r.y.key} class={cx(r.y.key === cur.y.key && 'is-on')}><span>{r.y.year}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${r.pct}%`, '--c': ycol(r.y.key) }} /></span><b>{Math.round(r.pct * 10) / 10} %</b></li>)}</ul>
@@ -180,7 +180,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
         prev: cur && pr ? { kind: 'repo', name: pin.name, year: pr.y.key } : null, next: cur && per[k + 1] ? { kind: 'repo', name: pin.name, year: (per[k + 1] as { y: YearSummary }).y.key } : null,
         body: (
           <>
-            <Big nf={nf} value={nf.format(cur ? cur.n : tot)} unit={t('jx.tl.commits').toLowerCase()} delta={cur && pr ? [pr.n, cur.n] : undefined} note={cur && pr ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
+            <Big nf={nf} value={nf.format(cur ? cur.n : tot)} unit={t('jx.tl.commits').toLowerCase()} delta={cur && pr && !cur.y.running ? [pr.n, cur.n] : undefined} note={cur && pr && !cur.y.running ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
             <Spark values={per.map((r) => r.n)} w={280} h={52} color="var(--jx-c2)" label={t('jx.d.years')} />
             <Facts rows={[[t('jx.d.lines'), cur ? `+${compact(cur.add, locale)}` : null]]} />
             <ul class="jx-minibars">{per.map((r) => <li key={r.y.key} class={cx(cur && r.y.key === cur.y.key && 'is-on')}><span>{r.y.year}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${(r.n / Math.max(1, ...per.map((x) => x.n))) * 100}%`, '--c': ycol(r.y.key) }} /></span><b>{nf.format(r.n)}</b></li>)}</ul>

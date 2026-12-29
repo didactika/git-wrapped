@@ -6,7 +6,9 @@ start
 :Leer y validar la configuración;
 :Recoger los eventos de cada fuente;
 :Unir las cuentas en personas;
-:Compilar los módulos y ejecutar sus proveedores de datos;
+:Compilar los módulos;
+:Determinar los periodos que ofrece el sitio;
+:Ejecutar los proveedores de datos una vez por periodo;
 repeat
   :Calcular las estadísticas de cada periodo;
   :Elegir el arquetipo y evaluar las insignias;
