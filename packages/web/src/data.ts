@@ -1,4 +1,4 @@
-import { decryptJSON, importKey, type LightPerson, type WrappedBundle } from '@git-wrapped/core';
+import { decryptJSON, importKey, unpackPerson, type LightPerson, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import { fetchAccess } from './auth/access';
 import { sealAccess, vault, type Vault } from './auth/keystore';
 import { findRow } from './auth/roles';
@@ -88,7 +88,8 @@ export async function loadYear(ref: { file: string }, key?: string | CryptoKey):
  * The whole file of a person, with every published year loaded, which is what the screens read today. `light` keeps what the site
  * says about them without loading anything.
  */
-export async function openPerson(light: LightPerson, key?: string | CryptoKey): Promise<PersonFile> {
+export async function openPerson(stored: StoredPerson, key?: string | CryptoKey): Promise<PersonFile> {
+  const light: LightPerson = unpackPerson(stored);
   const bundles = await Promise.all(light.years.map(async (y) => [y.key, await loadYear(y, key)] as const));
   return {
     v: 1, id: light.id, name: light.name, login: light.login, current: light.current ?? '', bundles: Object.fromEntries(bundles), light,
@@ -96,7 +97,7 @@ export async function openPerson(light: LightPerson, key?: string | CryptoKey): 
   };
 }
 
-const publicPerson = async (id: string): Promise<PersonFile> => openPerson(await load<LightPerson>(`data/people/${safeId(id)}.json`));
+const publicPerson = async (id: string): Promise<PersonFile> => openPerson(await load<StoredPerson>(`data/people/${safeId(id)}.json`));
 
 /** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */
 export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonResult> {
@@ -115,7 +116,7 @@ export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonR
       const key = await vault.get(access.file);
       if (!key) return { ok: false, reason: 'nokey' };
       const blob = await load<string>(`data/people/${safeId(access.file)}.enc`, true);
-      return { ok: true, file: await openPerson(await decryptJSON<LightPerson>(blob, key, access.file), key), access };
+      return { ok: true, file: await openPerson(await decryptJSON<StoredPerson>(blob, key, access.file), key), access };
     }
     const rows = await loadIndex();
     const row = rows ? findRow(rows, s) : null;

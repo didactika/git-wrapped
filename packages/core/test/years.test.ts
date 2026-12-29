@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkConfig, emptyEvents, eventsOfYears, nextYear, opensOn, yearAvailable, type YearsRule } from '../src/index';
+import { checkConfig, emptyEvents, eventsOfYears, nextYear, opensOn, packSummary, unpackSummary, yearAvailable, type YearSummary, type YearsRule } from '../src/index';
 
 const at = (iso: string, o: { publishOn?: string; timezone?: string } = {}) => ({ now: new Date(iso), timezone: o.timezone ?? 'UTC', publishOn: o.publishOn });
 const rule = (open: YearsRule['open'], o: Partial<YearsRule> = {}): YearsRule => ({ open, closed: [], ...o });
@@ -59,5 +59,34 @@ describe('which years are published', () => {
     expect(issues({ years: { open: { last: 2, from: 2020 } } })).not.toEqual([]);
     expect(issues({ years: { open: { last: 0 } } })).not.toEqual([]);
     expect(issues({ years: { only: [2024] } })).not.toEqual([]);
+  });
+});
+
+describe('the days of the calendar in the light file', () => {
+  const summary = (start: string, days: Record<string, number>) => {
+    const months = new Map<string, number>();
+    for (const [date, n] of Object.entries(days)) months.set(date.slice(0, 7), (months.get(date.slice(0, 7)) ?? 0) + n);
+    return { start, days, monthly: [...months].map(([month, commits]) => ({ month, commits })) } as YearSummary;
+  };
+  const round = (s: YearSummary) => unpackSummary(packSummary(s));
+
+  it('are counts from the start, and come back with their dates', () => {
+    const s = summary('2026-01-01', { '2026-01-01': 2, '2026-01-04': 7 });
+    expect(packSummary(s).days).toEqual([2, 0, 0, 7]);
+    expect(round(s)).toEqual(s);
+  });
+
+  it('keep the 29th of February of a leap year and the last day of it', () => {
+    const s = summary('2028-01-01', { '2028-02-28': 1, '2028-02-29': 4, '2028-03-01': 2, '2028-12-31': 1 });
+    expect(packSummary(s).days).toHaveLength(366);
+    expect(round(s)).toEqual(s);
+  });
+
+  it('stop at the last day with activity when the period has not ended, also from a day in the middle of a year', () => {
+    const s = summary('2026-09-01', { '2026-09-01': 1, '2027-02-28': 3 });
+    expect(packSummary(s).days.at(-1)).toBe(3);
+    expect(packSummary(s).days).toHaveLength(181);
+    expect(round(s)).toEqual(s);
+    expect(packSummary(summary('2026-01-01', {})).days).toEqual([]);
   });
 });

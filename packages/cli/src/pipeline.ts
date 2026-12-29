@@ -9,7 +9,7 @@ import {
   buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
-  eventsOfYears, nextYear, summarizeBundle, totalsOf, yearAvailable, type LightPerson, type YearRef,
+  eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
 import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
@@ -364,8 +364,9 @@ function writePrivate(path: string, value: unknown): void {
 }
 
 /**
- * The Wrapped of a person: those of the published years and, apart, those of the hidden ones. null when the person has nothing
- * at all; with something in hidden years only, there is a person without a published year.
+ * The Wrapped of a person: those of the published years and, apart, those of the hidden ones, which are only built for an
+ * administrator of an encrypted instance. null when the person has nothing at all; with something in hidden years only, there is
+ * a person without a published year.
  */
 function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: PersonFile; hidden: WrappedBundle[] } | null {
   const { cfg, now, modules: mods } = o;
@@ -385,11 +386,14 @@ function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: Person
     const all = build(a.events, periodsFor(a.events, cfg, now), o.moduleData);
     return all ? { file: { ...person, ...all }, hidden: [] } : null;
   }
-  const every = build(a.events, periodsFor(a.events, cfg, now), o.previewData ?? o.moduleData);
-  if (!every) return null;
+  // Every year with activity is a period of its own; with “history: period” only what happened in that one counts.
+  const counted = cfg.history === 'all' || [...a.events.commits.map((c) => c.date), ...a.events.pulls.map((p) => p.createdAt), ...a.events.reviews.map((r) => r.date)].some((d) => inPeriod(d, main.start, main.end, cfg.timezone));
+  if (!counted) return null;
   const events = visibleEvents(a, cfg, shown);
   const open = build(events, publishedPeriods(events, cfg, now, shown), o.moduleData);
-  return { file: { ...person, ...(open ?? { bundles: {}, current: '' }) }, hidden: Object.values(every.bundles).filter((b) => !shown(yearOf(b.period))) };
+  const previewed = cfg.encrypt && administers(a.person.accounts, cfg.admins);
+  const hidden = previewed ? build(a.events, periodsFor(a.events, cfg, now).filter((p) => !shown(yearOf(p))), o.previewData ?? o.moduleData) : null;
+  return { file: { ...person, ...(open ?? { bundles: {}, current: '' }) }, hidden: Object.values(hidden?.bundles ?? {}) };
 }
 
 /** Whether everything the build reads is public. A repository read from a path or an address may be private whatever «visibility» says. */
@@ -458,36 +462,36 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     }));
     index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts, commits: cur?.stats['volume.commits'] ?? 0, years: Object.values(pf.bundles).map((b) => yearOf(b.period)), demo: a.person.id === o.demoId || undefined });
     const bundles = Object.values(pf.bundles);
-    const ref = (b: WrappedBundle, file: string): YearRef => ({ key: b.period.label, year: yearOf(b.period), start: b.period.start, end: b.period.end, file, summary: summarizeBundle(b.period.label, b) });
-    const light = (years: YearRef[]): LightPerson => ({ v: 2, id: pf.id, name: pf.name, login: pf.login, current: pf.current || null, years, next, totals: totalsOf(years) });
+    const ref = (b: WrappedBundle, file: string): YearRef<StoredSummary> => ({ key: b.period.label, year: yearOf(b.period), start: b.period.start, end: b.period.end, file, summary: packSummary(summarizeBundle(b.period.label, b)) });
+    const light = (years: YearRef<StoredSummary>[]): StoredPerson => ({ v: 2, id: pf.id, name: pf.name, login: pf.login, current: pf.current || null, years, next, totals: totalsOf(years) });
     if (cfg.encrypt) {
       if (cur && adminStats.length < 60) adminStats.push({ id: pf.id, name: pf.name, stats: cur.stats, slides: cur.slides, commits: cur.stats['volume.commits'] });
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
       // One opaque name per person and year: the listing does not say which files are of the same person, nor of which year.
-      const seal = async (b: WrappedBundle, what: 'year' | 'preview'): Promise<YearRef> => {
+      const seal = async (b: WrappedBundle, what: 'year' | 'preview'): Promise<YearRef<StoredSummary>> => {
         const name = slug(`${what}:${a.person.id}:${b.period.label}${master}`);
         writeFileSync(join(data, 'people', `${name}.enc`), await encryptJSON(b, key, name));
         files.push(`data/people/${name}.enc`);
         return ref(b, `${name}.enc`);
       };
-      const years: YearRef[] = [];
+      const years: YearRef<StoredSummary>[] = [];
       for (const b of bundles) years.push(await seal(b, 'year'));
       // An administrator checks their own hidden years before enabling them. Only their key opens these.
-      const preview: YearRef[] = [];
-      if (built.hidden.length && administers(a.person.accounts, cfg.admins)) for (const b of built.hidden) preview.push(await seal(b, 'preview'));
+      const preview: YearRef<StoredSummary>[] = [];
+      for (const b of built.hidden) preview.push(await seal(b, 'preview'));
       previews += preview.length;
       // The role travels only inside the encrypted file: nothing readable on the site says who has it.
       const linkAdmin = cfg.admin_by_link && administers(a.person.accounts, cfg.admins);
       if (linkAdmin) linkAdmins.push({ id: a.person.id, file, key });
-      const own: LightPerson = { ...light(years), ...(preview.length ? { preview } : {}), ...(linkAdmin ? { admin: true as const } : {}) };
+      const own: StoredPerson = { ...light(years), ...(preview.length ? { preview } : {}), ...(linkAdmin ? { admin: true as const } : {}) };
       sizes.push(Buffer.byteLength(JSON.stringify(own)));
       writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(own, key, file));
       files.push(`data/people/${file}.enc`);
       keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
       workerPeople.push({ accounts: a.person.accounts, file, key });
     } else {
-      const years: YearRef[] = [];
+      const years: YearRef<StoredSummary>[] = [];
       for (const b of bundles) {
         const name = `${a.person.id}/${yearOf(b.period)}.json`;
         mkdirSync(join(data, 'people', a.person.id), { recursive: true });
