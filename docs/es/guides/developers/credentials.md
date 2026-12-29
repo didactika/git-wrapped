@@ -71,7 +71,7 @@ El token que la Action crea con `app-client-id` llega a git-wrapped ya hecho y n
     GITHUB_APP_PRIVATE_KEY: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
 ```
 
-De esta forma la clave privada está disponible para todo el paso de la Action y el token tiene todos los permisos de la App, que debe ser de solo lectura. La organización se toma de `sources`, de modo que `app-owner` no se usa. Un trabajo de GitHub Actions dura seis horas como máximo.
+De esta forma la clave privada está disponible para todo el paso de la Action por lo que debe ser la de una App con permisos de lectura solamente. La organización se toma de `sources`, de modo que `app-owner` no se usa. Un trabajo de GitHub Actions dura seis horas como máximo.
 
 ### Leer la organización fuera de Actions
 
@@ -82,6 +82,8 @@ Las compilaciones con Docker, Docker Compose y Kubernetes leen la misma App desd
 | `GITHUB_APP_ID` | App ID. |
 | `GITHUB_APP_PRIVATE_KEY_FILE` o `GITHUB_APP_PRIVATE_KEY` | Clave privada (se recomienda el archivo). |
 | `GITHUB_APP_INSTALLATION_ID` | Opcional. Si se omite, se busca a partir del nombre de la organización en `sources`. |
+
+git-wrapped crea el token solo con acceso de lectura a Contents, Pull requests, Issues y Metadata, con independencia de lo demás que la App tenga permitido. Contents es obligatorio: sin él, la compilación termina con un error que nombra el permiso. Sin Pull requests o sin Issues, la compilación continúa y escribe un aviso en su registro.
 
 Si la variable indicada en `token_env` (`GITHUB_TOKEN` por defecto) está definida, tiene prioridad sobre la App.
 

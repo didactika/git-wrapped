@@ -76,6 +76,7 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
         token = async () => {
           const got = await installationAccess(app, src.org, { fetch: opts.fetch, sleep: opts.sleep, now: opts.now?.() });
           opts.minted?.add(got.token);
+          if (!issued && got.missing.length) log(`aviso: a la GitHub App de «${src.org}» le falta el permiso de lectura de ${got.missing.map((p) => `«${p}»`).join(' y ')}: esos datos pueden quedar sin leer`);
           log(`token de instalación de la GitHub App ${issued++ ? 'renovado' : 'obtenido'}`);
           return got;
         };

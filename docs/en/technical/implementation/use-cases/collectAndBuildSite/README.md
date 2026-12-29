@@ -27,7 +27,7 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | loadPack | pipeline | `packages/cli/src/pipeline.ts:158` |
 | loadModules, runProviders | pipeline | `packages/cli/src/modules.ts:174` |
 | periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:174` |
-| installationAccess | credentials | `packages/cli/src/apptoken.ts:32` |
+| installationAccess | credentials | `packages/cli/src/apptoken.ts:41` |
 | renewableToken | credentials | `packages/collect/src/token.ts:15` |
 | collectGitLabGroups | collector | `packages/collect/src/gitlab.ts:172` |
 | collectLocalGit | collector | `packages/collect/src/git.ts:16` |
@@ -45,8 +45,8 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | adds data, screens, rules and its own script and styles to the site | Step 3 | `packages/cli/test/modules.test.ts:50` |
 | gives the data of each period to that period and to no other | Step 3, RN-027 | `packages/cli/test/modules.test.ts:102` |
 | aplica las insignias y arquetipos propios del archivo de reglas | Step 1, step 4 | `packages/cli/test/pipeline.test.ts:93` |
-| firma un JWT RS256 válido de 9 minutos con el identificador de la App | Step 2 | `packages/cli/test/apptoken.test.ts:12` |
-| sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:54` |
+| firma un JWT RS256 válido de 9 minutos con el identificador de la App | Step 2 | `packages/cli/test/apptoken.test.ts:14` |
+| sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:56` |
 | el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |
 | un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:184` |
 | el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:170` |
@@ -60,3 +60,4 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | lo que sale en dos páginas se cuenta una vez | Step 2, RN-033 | `packages/collect/test/limits.test.ts:100` |
 | se pide uno nuevo cuando quedan menos de cinco minutos | Step 2 | `packages/collect/test/token.test.ts:31` |
 | con varias lecturas a la vez hay una sola renovación | Step 2 | `packages/collect/test/token.test.ts:53` |
+| de una App con escritura y más permisos pide solo lectura de lo que usa | Step 2 | `packages/cli/test/apptoken.test.ts:115` |

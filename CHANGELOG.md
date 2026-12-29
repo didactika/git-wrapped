@@ -43,6 +43,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Security
 
+- The installation token that git-wrapped creates asks only for read access to contents, pull requests, issues and metadata, never for every permission of the App (#55).
 - The master key is not written to the keys file and an encrypted site names nobody (#45).
 - Content Security Policy, cryptography checks, safe identifiers and paths, secret guards, hardened workflows and images, and a security baseline (#8, #19).
 
