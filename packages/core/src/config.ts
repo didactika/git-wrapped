@@ -3,6 +3,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
 import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
+import { AnalyticsSchema } from './analyticscfg';
 
 const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -170,6 +171,8 @@ export const ConfigSchema = z.object({
   demo: z.boolean().default(false),
   /** Añade una persona ficticia («usuario demo») a una instancia con datos reales. */
   demo_user: z.boolean().default(false),
+  /** Exportación opcional a una base de datos (véase `git-wrapped export`). El sitio no la usa. */
+  analytics: AnalyticsSchema.optional(),
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;

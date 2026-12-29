@@ -20,7 +20,7 @@ The vertical position of an entity expresses its importance to the project objec
 | 1 | Core: the project cannot exist without them | Person, Wrapped | git-wrapped exists to give each person the year in review of their own work. |
 | 2 | Structural: depend directly on the core | Account, Period, ActivityEvent, Archetype, Badge | A Wrapped is made of the activity of the accounts of a person over a period, and shows an archetype and badges. |
 | 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
-| 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder | They configure an instance and its access without changing what a Wrapped is. |
+| 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder, DataExport | They configure an instance and its access without changing what a Wrapped is. |
 
 ## Diagrams
 
@@ -48,6 +48,7 @@ The vertical position of an entity expresses its importance to the project objec
 | SignInProvider | 4 | A way to sign in: GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps, with its public client identifier. | `type`, `host`, `tenant`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | The sign-in of a visitor in a browser tab, with its roles. | `provider`, `login`, `expiresAt`, `access` | The token is never part of any published data. |
 | Reminder | 4 | A warning before the day the Wrapped is generated. | `publish_on`, offsets |  |
+| DataExport | 4 | The copy of the data of an instance in a database of the team: people, accounts, repositories, activity and figures of the period. | `instance`, `engine` | The connection is a secret of the environment, not part of the model. |
 
 ## Business rules
 
@@ -74,6 +75,10 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-019 | The service worker stores only the static files listed when the site was built and the public configuration. Personal data, encrypted files, the index and summary, sign-in and key answers, other origins and requests with an `Authorization` header are never stored. | Configuration, Session | `packages/core/src/pwa.ts:60` |
 | RN-020 | The invitation to install appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. | Session | `packages/web/src/pwa/install.ts:104` |
 | RN-021 | A new version of the site never replaces the running one by itself: it waits until the person chooses to update. | Configuration | `packages/web/src/pwa/sw.ts:114` |
+| RN-022 | The export holds the people that the site publishes; e-mail addresses are never written, and commit messages only when asked. | DataExport, Person | `packages/analytics/src/model.ts:32` |
+| RN-023 | An export changes and deletes only data that carries its instance name, in structures that the tool created. | DataExport | `packages/analytics/src/writers/sql.ts:51` |
+| RN-024 | The database connection uses TLS with a verified certificate, except towards the same computer and the servers expressly allowed. | DataExport, Configuration | `packages/analytics/src/connection.ts:51` |
+| RN-025 | An encrypted instance is exported only when the configuration asks for it expressly. | DataExport, Configuration | `packages/cli/src/export.ts:27` |
 
 ## Lifecycles
 

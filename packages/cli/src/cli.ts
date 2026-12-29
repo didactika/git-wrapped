@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 import { exampleConfig, formatCatalog } from './sources';
+import { exportFromConfig } from './export';
 
 const HELP = `git-wrapped: tu año en git, como un Wrapped.
 
@@ -16,6 +17,8 @@ Uso:
   git-wrapped demo --out <dir> [--team] [--domain d]   sitio con datos sintéticos
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
+  git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copia los datos a una base de datos propia (opcional)
+        [--cache f] [--from-cache] [--dry-run]
 
 Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
 Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; véase «sources list»).`;
@@ -40,13 +43,16 @@ let credentialNames: string[] = [];
 const secrets = (): string[] => secretsFromEnv(process.env, credentialNames);
 /** Lee la configuración solo para saber qué variables contienen credenciales; si no se puede leer, el error lo da quien la use. */
 function learnCredentials(path: string): void {
-  try { credentialNames = credentialEnvNames(parseConfig(readFileSync(path, 'utf8')).sources); } catch { credentialNames = []; }
+  try {
+    const cfg = parseConfig(readFileSync(path, 'utf8'));
+    credentialNames = credentialEnvNames([...cfg.sources, ...(cfg.analytics ? [cfg.analytics] : [])]);
+  } catch { credentialNames = []; }
 }
 
 async function main(): Promise<void> {
   const { cmd, pos, flags } = parseArgs(process.argv.slice(2));
   const log = (m: string) => console.log(redact(m, secrets()));
-  if (cmd === 'collect' || cmd === 'build') learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
+  if (cmd === 'collect' || cmd === 'build' || cmd === 'export') learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
   switch (cmd) {
     case 'init': {
       const dir = resolve(str(flags.dir, '.') as string, 'config');
@@ -105,6 +111,12 @@ async function main(): Promise<void> {
       mkdirSync(dirname(dst), { recursive: true });
       copyFileSync(src, dst);
       log(`creado ${dst}. Traduce los valores y añade "${pos[1]}" a "languages" en tu configuración.`);
+      return;
+    }
+    case 'export': {
+      await exportFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
+        to: str(flags.to), cache: str(flags.cache, '.wrapped/dataset.json') as string, fromCache: flags['from-cache'] === true, dryRun: flags['dry-run'] === true, log,
+      });
       return;
     }
     default:

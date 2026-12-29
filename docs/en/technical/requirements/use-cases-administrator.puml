@@ -14,12 +14,16 @@ rectangle "git-wrapped" {
     usecase "Apply the configuration changes" as UC_applyConfiguration
     usecase "Sync the site" as UC_syncSite
   }
+  package "Publication" {
+    usecase "Export the data to a database" as UC_exportData
+  }
 }
 
 A_Administrator --> UC_reviewTeam
 A_Administrator --> UC_chooseData
 A_Administrator --> UC_manageSignInProviders
 A_Administrator --> UC_syncSite
+A_Administrator --> UC_exportData
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 

@@ -2,6 +2,8 @@
 # Sincronización programada de git-wrapped: compila el sitio y lo publica cambiando de forma atómica el enlace «current».
 #   SYNC_ONCE=1           compila una vez y termina (Kubernetes CronJob).
 #   SYNC_INTERVAL_SECONDS tiempo entre compilaciones en modo bucle (por defecto, una semana).
+#   ANALYTICS_EXPORT      opcional: motor al que copiar los datos («git-wrapped export») después de publicar.
+#   SYNC_TASK=export      no compila el sitio: solo exporta.
 # Los secretos (GITHUB_APP_PRIVATE_KEY_FILE, los tokens de las fuentes, WRAPPED_MASTER_KEY) llegan solo por el entorno.
 set -eu
 
@@ -33,7 +35,18 @@ publish() {
   mv -T "$SITE_DIR/current.tmp" "$SITE_DIR/current"
   ls -1dt "$SITE_DIR"/releases/* | tail -n +"$((KEEP + 1))" | xargs -r rm -rf
   echo "sitio publicado: releases/$ts"
+  if [ -n "${ANALYTICS_EXPORT:-}" ] && ! export_data --from-cache --cache "$CACHE"; then
+    echo "la exportación a la base de datos falló; el sitio ya está publicado" >&2
+    if [ "${SYNC_ONCE:-0}" = "1" ]; then return 1; fi
+  fi
 }
+
+export_data() {
+  node /opt/git-wrapped/cli.js export --config "$CONFIG" ${ANALYTICS_EXPORT:+--to "$ANALYTICS_EXPORT"} "$@"
+}
+if [ "${SYNC_TASK:-}" = "export" ]; then
+  publish() { export_data; }
+fi
 
 if [ "${SYNC_ONCE:-0}" = "1" ]; then
   publish

@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "exportData" as exportData {
+  state " " as Checking
+  state " " as Collecting
+  state " " as Modelling
+  state " " as Writing
+  state " " as End
+
+  [*] --> Checking
+  Checking --> Collecting : Configuración y dirección válidas
+  Checking --> End : No válida, insegura o no permitida
+  Collecting --> Modelling : Personas unidas
+  Modelling --> End : La prueba imprime los totales
+  Modelling --> Writing : Modelo preparado
+  Writing --> End : Escrito o fallido
+  End --> [*]
+}
+@enduml

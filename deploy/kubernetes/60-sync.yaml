@@ -44,6 +44,10 @@ spec:
                 - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
                 # Otras fuentes: añada NOMBRE_TOKEN_FILE (por ejemplo GITEA_TOKEN_FILE) con la clave del Secret «wrapped-sync».
+                # Exportación opcional a una base de datos que ya exista (sección «analytics» de wrapped.yml y claves en el Secret):
+                # - { name: ANALYTICS_EXPORT, value: postgresql }
+                # - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
+                # - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
               resources:
                 requests: { cpu: 100m, memory: 256Mi }
                 limits: { memory: 1Gi }

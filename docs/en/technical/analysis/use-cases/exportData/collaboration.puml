@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class "ExportCommand" as ExportCommand <<boundary>>
+class "Exporter" as Exporter <<control>>
+class "Configuration" as Configuration <<entity>>
+class "ModelBuilder" as ModelBuilder <<control>>
+class "DatabaseWriter" as DatabaseWriter <<boundary>>
+class "DataExport" as DataExport <<entity>>
+
+actor --> ExportCommand : 1: export
+ExportCommand --> Exporter : 2: run
+Exporter --> Configuration : 3: reads
+Exporter --> ModelBuilder : 4: builds the model
+Exporter --> DatabaseWriter : 5: writes
+DatabaseWriter --> DataExport : 6: updates
+@enduml

@@ -25,3 +25,4 @@ This folder links the model to the code. See [code-map.md](./code-map.md). Each 
 | UC-012 | Deliver my personal key | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 | Send reminders | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 | Install as an app | [installAsApp](./use-cases/installAsApp/README.md) |
+| UC-015 | Export the data to a database | [exportData](./use-cases/exportData/README.md) |

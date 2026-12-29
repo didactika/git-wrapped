@@ -9,3 +9,4 @@ Cree estos archivos antes de `docker compose up`. No se publican: están en `.gi
 | `worker_accounts.json` | `{}` en una instancia pública; en una instancia cifrada, el `worker-accounts.json` que escribe la compilación. |
 | `github_app_private_key.pem` | Clave privada de la GitHub App que lee la organización. Vacío si no se usa. |
 | `gitlab_token` | Token de acceso de grupo de GitLab con caducidad. Vacío si no se usa. |
+| `neo4j_password` | Contraseña (ocho caracteres o más) del Neo4j del perfil opcional `analytics`. Solo se necesita con ese perfil. |

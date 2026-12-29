@@ -15,6 +15,7 @@ git-wrapped <orden> [opciones]
 | `collect --config <yml> [--cache f]` | Lee las fuentes y guarda los datos en un archivo de caché (por defecto `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
 | `demo --out <dir> [--team] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
+| `export --to <motor> [--config <yml>] [--from-cache] [--dry-run]` | Copia los datos a una base de datos propia. Opcional. Véase [Exportación a base de datos](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today AAAA-MM-DD]` | Imprime los días que faltan para `publish_on` y el recordatorio que toca hoy. |
 | `i18n new <código> [--dir packages/web/src/locales]` | Copia los textos en inglés a un archivo de idioma nuevo. |
 
