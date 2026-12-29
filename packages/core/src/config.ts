@@ -2,8 +2,9 @@ import './zodcfg';
 import { parse } from 'yaml';
 import { DEFAULT_ROLLOVER } from './period';
 import { z } from 'zod';
-import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
-import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
+import { LANG_CODE, SAFE_ID, isSafeId, trimSlashes } from './security';
+import { ACCOUNT_PLATFORMS, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
+import { ConfigError, issueOf, msg, type ConfigIssue, type MessageCode, type MessageParams } from './messages';
 import { AnalyticsSchema } from './analyticscfg';
 
 /** Un día que existe todos los años, escrito MM-DD. */
@@ -24,7 +25,7 @@ const moduleSpec = z.union([
 
 const account = z.object({
   /** Cualquier plataforma del catálogo (véase `platformCatalog()`). */
-  platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), { message: ACCOUNT_PLATFORM_MESSAGE }),
+  platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), { message: msg('account.platform', { platforms: ACCOUNT_PLATFORMS.join(', ') }) }),
   /** Servidor de la cuenta. Obligatorio en las plataformas que no tienen uno propio (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
   host: serverHost.optional(),
   login: z.string().min(1).max(200),
@@ -32,20 +33,20 @@ const account = z.object({
    * Solo Azure DevOps y solo para iniciar sesión en una instancia cifrada: inquilino (`tid`) e identificador de objeto (`oid`) de la
    * persona en Microsoft Entra ID. Son los únicos datos con los que el servicio de claves la reconoce y nunca se publican.
    */
-  tenant: z.string().regex(GUID, 'debe ser el identificador (GUID) del inquilino de Microsoft Entra ID').optional(),
-  subject: z.string().regex(GUID, 'debe ser el identificador de objeto (GUID) de la persona en Microsoft Entra ID').optional(),
+  tenant: z.string().regex(GUID, msg('account.tenantGuid')).optional(),
+  subject: z.string().regex(GUID, msg('account.subjectGuid')).optional(),
 }).superRefine((a, ctx) => {
   const issue = accountHostIssue(a.platform, a.host);
-  if (issue) ctx.addIssue({ code: 'custom', path: ['host'], message: issue });
+  if (issue) ctx.addIssue({ code: 'custom', path: ['host'], message: msg(issue.code, issue.params) });
   for (const f of ['tenant', 'subject'] as const) {
-    if (a[f] !== undefined && a.platform !== 'azure-devops') ctx.addIssue({ code: 'custom', path: [f], message: 'solo se admite en cuentas de azure-devops' });
+    if (a[f] !== undefined && a.platform !== 'azure-devops') ctx.addIssue({ code: 'custom', path: [f], message: msg('account.onlyAzure') });
   }
   if (a.platform === 'azure-devops' && (a.tenant === undefined) !== (a.subject === undefined)) {
-    ctx.addIssue({ code: 'custom', path: [a.tenant === undefined ? 'tenant' : 'subject'], message: '«tenant» y «subject» van juntos' });
+    ctx.addIssue({ code: 'custom', path: [a.tenant === undefined ? 'tenant' : 'subject'], message: msg('account.tenantSubject') });
   }
 });
 const person = z.object({
-  id: z.string().regex(SAFE_ID, `identificador no válido: ${SAFE_ID_HELP}`).refine(isSafeId, 'no puede contener «..»'),
+  id: z.string().regex(SAFE_ID, msg('id.invalid')).refine(isSafeId, msg('id.dots')),
   name: z.string().min(1).max(200), accounts: z.array(account), aliases: z.array(z.string().max(200)).optional(), lang: z.string().regex(LANG_CODE).optional(),
 });
 
@@ -54,17 +55,17 @@ const source = z.discriminatedUnion('type', [
   SOURCE_SCHEMAS.github, SOURCE_SCHEMAS.gitlab, SOURCE_SCHEMAS.bitbucket, SOURCE_SCHEMAS['bitbucket-server'], SOURCE_SCHEMAS.gitea,
   SOURCE_SCHEMAS.forgejo, SOURCE_SCHEMAS.codeberg, SOURCE_SCHEMAS.gogs, SOURCE_SCHEMAS['azure-devops'], SOURCE_SCHEMAS.sourcehut,
   SOURCE_SCHEMAS.gerrit, SOURCE_SCHEMAS.git, SOURCE_SCHEMAS['git-remote'],
-], { error: () => `tipo de fuente no válido; usa uno de: ${Object.keys(SOURCE_SCHEMAS).join(', ')}` });
+], { error: () => msg('source.type', { types: Object.keys(SOURCE_SCHEMAS).join(', ') }) });
 
-const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
+const httpsUrl = z.string().url(msg('url.full')).refine((u) => /^https?:\/\//i.test(u), msg('url.protocol'));
 
 const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
-  .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');
+  .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), msg('hostname.example'));
 
 /** Tipos de proveedor de inicio de sesión: las plataformas del catálogo que ofrecen un flujo web. */
 export const AUTH_TYPES = ['github', 'gitlab', 'gitea', 'forgejo', 'codeberg', 'bitbucket', 'azure-devops'] as const;
 export type AuthType = (typeof AUTH_TYPES)[number];
-const tenant = z.string().regex(/^(organizations|common|consumers|[0-9a-fA-F-]{36}|[A-Za-z0-9][A-Za-z0-9.-]{0,100})$/, 'debe ser «organizations», «common», un identificador de inquilino o un dominio');
+const tenant = z.string().regex(/^(organizations|common|consumers|[0-9a-fA-F-]{36}|[A-Za-z0-9][A-Za-z0-9.-]{0,100})$/, msg('tenant.value'));
 const GITEA_FAMILY = ['gitea', 'forgejo', 'codeberg'];
 
 /**
@@ -73,12 +74,12 @@ const GITEA_FAMILY = ['gitea', 'forgejo', 'codeberg'];
  * Codeberg cuando la instancia no permite CORS.
  */
 const provider = z.object({
-  type: z.enum(AUTH_TYPES, { message: `debe ser uno de: ${AUTH_TYPES.join(', ')}` }),
+  type: z.enum(AUTH_TYPES, { message: msg('provider.type', { types: AUTH_TYPES.join(', ') }) }),
   /** Texto del botón. Por defecto, el nombre de la plataforma o la dirección de la instancia. */
   label: z.string().trim().min(1).max(40).optional(),
   /** GitLab, Gitea, Forgejo y Codeberg (incluye instancias autoalojadas). */
   host: hostname.optional(),
-  client_id: z.string().trim().min(1, 'no puede estar vacío'),
+  client_id: z.string().trim().min(1, msg('empty')),
   /** Dirección del servicio de autenticación. */
   proxy: httpsUrl.optional(),
   /** Solo Azure DevOps: inquilino de Microsoft Entra. Por defecto «organizations». */
@@ -88,17 +89,17 @@ const provider = z.object({
   /** Con `false` el proveedor se configura pero no se publica ni se ofrece. */
   visible: z.boolean().default(true),
 }).strict().superRefine((p, ctx) => {
-  const bad = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+  const bad = (path: string, code: MessageCode, params?: MessageParams) => ctx.addIssue({ code: 'custom', path: [path], message: msg(code, params) });
   const name = PLATFORMS[p.type].name;
   const family = GITEA_FAMILY.includes(p.type);
   if (p.type === 'github' || p.type === 'bitbucket') {
-    if (!p.proxy) bad('proxy', `es obligatorio con ${name}: dirección del servicio de autenticación`);
+    if (!p.proxy) bad('proxy', 'provider.proxyRequired', { name });
   } else if (p.proxy && !family) {
-    bad('proxy', `${name} usa PKCE y no necesita «proxy»`);
+    bad('proxy', 'provider.proxyUnused', { name });
   }
-  if (!(p.type === 'gitlab' || family) && p.host) bad('host', `${name} no admite «host»${p.type === 'github' ? '; solo github.com' : ''}`);
-  if ((p.type === 'gitea' || p.type === 'forgejo') && !p.host) bad('host', `es obligatorio con ${name}: nombre del servidor, por ejemplo git.example.com`);
-  if (p.tenant && p.type !== 'azure-devops') bad('tenant', '«tenant» solo existe con azure-devops');
+  if (!(p.type === 'gitlab' || family) && p.host) bad('host', p.type === 'github' ? 'provider.noHostGithub' : 'provider.noHost', { name });
+  if ((p.type === 'gitea' || p.type === 'forgejo') && !p.host) bad('host', 'provider.hostRequired', { name });
+  if (p.tenant && p.type !== 'azure-devops') bad('tenant', 'provider.tenantOnlyAzure');
 });
 
 /** Inicio de sesión del navegador. Solo datos públicos: nunca secretos. */
@@ -115,7 +116,7 @@ export const AuthSchema = z.object({
   const seen = new Set<string>();
   resolveProviders(a as AuthInput).forEach((p) => {
     const k = `${p.type}:${p.host ?? ""}:${p.tenant ?? ""}`;
-    if (seen.has(k)) ctx.addIssue({ code: 'custom', path: ['providers'], message: `el proveedor ${p.type}${p.host ? ' ' + p.host : ''} está repetido` });
+    if (seen.has(k)) ctx.addIssue({ code: 'custom', path: ['providers'], message: msg('provider.duplicate', { provider: `${p.type}${p.host ? ' ' + p.host : ''}` }) });
     seen.add(k);
   });
 }).prefault({});
@@ -156,16 +157,17 @@ export const ConfigSchema = z.object({
   /** Usuarios (login de GitHub o GitLab) con rol de administración. */
   admins: z.array(z.string().min(1)).default([]),
   title: z.string().max(200).default('Wrapped'),
-  languages: z.array(z.string().regex(LANG_CODE, 'código de idioma no válido')).default(['es', 'en']),
+  languages: z.array(z.string().regex(LANG_CODE, msg('lang.code'))).default(['es', 'en']),
   timezone: z.string().default('UTC'),
   period: z.object({
     mode: z.enum(['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom']).default('calendar-year'),
     year: z.number().int().optional(),
-    start: z.string().refine(isMonthDay, 'debe ser un día del año con la forma MM-DD, por ejemplo 09-01 (el 29 de febrero no vale)').optional(),
+    start: z.string().refine(isMonthDay, msg('period.start')).optional(),
     months: z.number().int().min(1).max(60).optional(),
-    compare_previous: z.boolean().default(false),
+    /** Con `false`, el sitio no compara nada con el periodo anterior. */
+    compare_previous: z.boolean().default(true),
     /** MM-DD desde el que, con «calendar-year» y sin «year», el año nuevo es el actual. Hasta entonces lo es el que acaba de terminar. */
-    rollover: z.string().refine(isMonthDay, 'debe ser un día del año con la forma MM-DD, por ejemplo 02-01 (el 29 de febrero no vale)').default(DEFAULT_ROLLOVER),
+    rollover: z.string().refine(isMonthDay, msg('period.rollover')).default(DEFAULT_ROLLOVER),
   }).prefault({}),
   publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
   /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
@@ -193,7 +195,7 @@ export const ConfigSchema = z.object({
   analytics: AnalyticsSchema.optional(),
 }).superRefine((c, ctx) => {
   if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
-    ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»' });
+    ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: msg('visibility.publicData') });
   }
 });
 
@@ -203,30 +205,31 @@ export type Source = WrappedConfig['sources'][number];
 export type SourceOf<T extends Source["type"]> = Extract<Source, { type: T }>;
 
 /** Resultado de leer la configuración: los valores y los avisos sobre claves que el motor ya no usa. */
-export interface ParsedConfig { config: WrappedConfig; notes: string[] }
+export interface ParsedConfig { config: WrappedConfig; notes: ConfigIssue[] }
 
 /** Avisos sobre claves de versiones anteriores. Nunca son errores: la configuración antigua sigue leyéndose. */
-export function legacyNotes(raw: unknown): string[] {
-  const notes: string[] = [];
+export function legacyNotes(raw: unknown): ConfigIssue[] {
+  const notes: ConfigIssue[] = [];
   if (!raw || typeof raw !== 'object') return notes;
   const r = raw as Record<string, unknown>;
-  if ('edition' in r) {
-    notes.push(r.edition === 'team'
-      ? 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Las pantallas de equipo se aportan con un módulo; añádalo en «modules», por ejemplo «modules: [./ruta/del/módulo]».'
-      : 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Elimínela de la configuración.');
-  }
-  if ('impact' in r) {
-    notes.push('La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Activa el módulo que los produce en «modules» y mueve allí la ruta del archivo (en «options») si hace falta.');
-  }
+  const note = (path: string, code: MessageCode) => notes.push({ path, code, params: {} });
+  if ('edition' in r) note('edition', r.edition === 'team' ? 'legacy.editionTeam' : 'legacy.edition');
+  if ('impact' in r) note('impact', 'legacy.impact');
   return notes;
 }
 
+/** Comprueba una configuración ya leída del YAML. Los problemas llegan como códigos, para mostrarlos en el idioma de quien lee. */
+export function checkConfig(raw: unknown): { ok: true; config: WrappedConfig } | { ok: false; issues: ConfigIssue[] } {
+  const r = ConfigSchema.safeParse(raw, { reportInput: true });
+  return r.success ? { ok: true, config: r.data } : { ok: false, issues: r.error.issues.map(issueOf) };
+}
+
 export function parseConfigDetailed(yamlText: string): ParsedConfig {
-  const raw = parse(yamlText) ?? {};
-  const r = ConfigSchema.safeParse(raw);
-  if (r.success) return { config: r.data, notes: legacyNotes(raw) };
-  const lines = r.error.issues.map((i) => `  - ${i.path.length ? i.path.join(".") : "(raíz)"}: ${i.message}`);
-  throw new Error(['La configuración no es válida:', ...lines].join('\n'));
+  let raw: unknown;
+  try { raw = parse(yamlText) ?? {}; } catch (e) { throw new ConfigError([{ path: '', code: 'config.yaml', params: { detail: (e as Error).message.split('\n')[0] ?? '' } }]); }
+  const r = checkConfig(raw);
+  if (r.ok) return { config: r.config, notes: legacyNotes(raw) };
+  throw new ConfigError(r.issues);
 }
 
 export function parseConfig(yamlText: string): WrappedConfig {

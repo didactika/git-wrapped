@@ -1,3 +1,4 @@
+import { msg, type MessageCode, type MessageParams } from './messages';
 import './zodcfg';
 import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, trimSlashes } from './security';
@@ -113,14 +114,14 @@ export interface PlatformInfo {
 }
 
 /** «gitlab.example.com» o «localhost:3000». */
-export const serverHost = z.string().regex(HOSTNAME, 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com');
-export const accountName = z.string().max(200).regex(ACCOUNT_NAME, 'solo puede tener letras, cifras, punto, guion y guion bajo');
-export const envName = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');
+export const serverHost = z.string().regex(HOSTNAME, msg('server.name'));
+export const accountName = z.string().max(200).regex(ACCOUNT_NAME, msg('name.account'));
+export const envName = z.string().regex(ENV_NAME, msg('name.env'));
 /** Proyecto de Bitbucket Server (`PRJ`, `~usuario`), de Azure DevOps (con espacios) o de SourceHut (`~usuario`). */
 /** Organización o colección de Azure DevOps: admite una ruta (`tfs/DefaultCollection`) en Azure DevOps Server. */
-const orgPath = z.string().min(1).max(200).regex(/^[A-Za-z0-9_][A-Za-z0-9_. -]*(\/[A-Za-z0-9_][A-Za-z0-9_. -]*)*$/, 'solo puede tener letras, cifras, espacios, punto, guion y guion bajo, con «/» entre partes');
-const ownerName = z.string().min(1).max(200).regex(/^~?[A-Za-z0-9_][A-Za-z0-9_. -]*$/, 'solo puede tener letras, cifras, espacios, punto, guion y guion bajo (y «~» al inicio)');
-const contextPath = z.string().max(100).regex(/^(\/[A-Za-z0-9._~-]+)*$/, 'debe ser una ruta como /bitbucket, sin barra final ni caracteres especiales');
+const orgPath = z.string().min(1).max(200).regex(/^[A-Za-z0-9_][A-Za-z0-9_. -]*(\/[A-Za-z0-9_][A-Za-z0-9_. -]*)*$/, msg('name.orgPath'));
+const ownerName = z.string().min(1).max(200).regex(/^~?[A-Za-z0-9_][A-Za-z0-9_. -]*$/, msg('name.owner'));
+const contextPath = z.string().max(100).regex(/^(\/[A-Za-z0-9._~-]+)*$/, msg('name.contextPath'));
 
 export const repoFilter = z.object({
   include: z.array(z.string()).default(['*']),
@@ -141,7 +142,7 @@ export function originOf(host: string, insecure = false): string {
 const insecure = z.boolean().default(false);
 const withInsecure = <T extends { host?: string; insecure?: boolean }>(v: T, ctx: z.RefinementCtx): void => {
   if (v.insecure && !(v.host && isLoopbackHost(v.host))) {
-    ctx.addIssue({ code: 'custom', path: ['insecure'], message: 'http solo se admite con «localhost» o «127.0.0.1»; use https en cualquier otro servidor' });
+    ctx.addIssue({ code: 'custom', path: ['insecure'], message: msg('insecure.loopback') });
   }
 };
 
@@ -164,8 +165,8 @@ const ownerField = (name: string, label: Localized, help: Localized): PlatformFi
 const giteaLike = <T extends 'gitea' | 'forgejo' | 'codeberg'>(type: T, env: string) =>
   z.object({
     type: z.literal(type),
-    host: serverHost.default(type === 'codeberg' ? 'codeberg.org' : '').refine((h) => h !== '', 'es obligatorio: nombre del servidor, por ejemplo git.example.com'),
-    owners: z.array(accountName).min(1, 'indica al menos una organización o usuario'),
+    host: serverHost.default(type === 'codeberg' ? 'codeberg.org' : '').refine((h) => h !== '', msg('server.required')),
+    owners: z.array(accountName).min(1, msg('list.owners')),
     token_env: envName.default(env),
     repos: repoFilter,
     insecure,
@@ -179,14 +180,14 @@ export const SOURCE_SCHEMAS = {
     line_stats: z.boolean().default(true),
   }),
   'bitbucket-server': z.object({
-    type: z.literal('bitbucket-server'), host: serverHost, context_path: contextPath.optional(), projects: z.array(ownerName).min(1, 'indica al menos un proyecto'),
+    type: z.literal('bitbucket-server'), host: serverHost, context_path: contextPath.optional(), projects: z.array(ownerName).min(1, msg('list.projects')),
     token_env: envName.default('BITBUCKET_SERVER_TOKEN'), repos: repoFilter, insecure,
   }).superRefine(withInsecure),
   gitea: giteaLike('gitea', 'GITEA_TOKEN'),
   forgejo: giteaLike('forgejo', 'FORGEJO_TOKEN'),
   codeberg: giteaLike('codeberg', 'CODEBERG_TOKEN'),
   gogs: z.object({
-    type: z.literal('gogs'), host: serverHost, owners: z.array(accountName).min(1, 'indica al menos una organización o usuario'),
+    type: z.literal('gogs'), host: serverHost, owners: z.array(accountName).min(1, msg('list.owners')),
     token_env: envName.default('GOGS_TOKEN'), repos: repoFilter, depth: z.number().int().min(1).max(1_000_000).optional(), insecure,
   }).superRefine(withInsecure),
   'azure-devops': z.object({
@@ -194,7 +195,7 @@ export const SOURCE_SCHEMAS = {
     token_env: envName.default('AZURE_DEVOPS_TOKEN'), repos: repoFilter, insecure,
   }).superRefine(withInsecure),
   sourcehut: z.object({
-    type: z.literal('sourcehut'), host: serverHost.default('sr.ht'), users: z.array(ownerName).min(1, 'indica al menos un usuario, por ejemplo ~ana'),
+    type: z.literal('sourcehut'), host: serverHost.default('sr.ht'), users: z.array(ownerName).min(1, msg('list.users')),
     token_env: envName.default('SOURCEHUT_TOKEN'), repos: repoFilter,
   }),
   gerrit: z.object({
@@ -204,35 +205,35 @@ export const SOURCE_SCHEMAS = {
   git: z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
   'git-remote': z.object({
     type: z.literal('git-remote'),
-    url: z.string().min(1).max(2000).superRefine((u, ctx) => { const m = checkRemoteUrl(u); if (m) ctx.addIssue({ code: 'custom', message: m }); }),
+    url: z.string().min(1).max(2000).superRefine((u, ctx) => { const m = checkRemoteUrl(u); if (m) ctx.addIssue({ code: 'custom', message: msg(m) }); }),
     name: z.string().min(1).max(200).optional(),
-    branch: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/, 'no es un nombre de rama válido').optional(),
+    branch: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/, msg('name.branch')).optional(),
     depth: z.number().int().min(1).max(10_000_000).optional(),
     token_env: envName.optional(),
-    token_user: z.string().regex(/^[A-Za-z0-9._-]{1,100}$/, 'solo letras, cifras, punto, guion y guion bajo').default('x-access-token'),
+    token_user: z.string().regex(/^[A-Za-z0-9._-]{1,100}$/, msg('name.tokenUser')).default('x-access-token'),
     ssh_key_env: envName.optional(),
     known_hosts_env: envName.optional(),
     insecure,
   }).superRefine((s, ctx) => {
-    if (/^(http|git):/i.test(s.url) && !s.insecure) ctx.addIssue({ code: 'custom', path: ['insecure'], message: 'http y git solo se admiten con insecure: true en localhost; use https' });
-    if (s.ssh_key_env && !s.known_hosts_env) ctx.addIssue({ code: 'custom', path: ['known_hosts_env'], message: 'es obligatorio con ssh_key_env: la línea known_hosts del servidor' });
-    if (s.insecure && !/^(http|git):\/\/(localhost|127(\.\d{1,3}){3})(:\d{1,5})?(\/|$)/i.test(s.url)) ctx.addIssue({ code: 'custom', path: ['insecure'], message: 'insecure solo vale con una dirección http o git en localhost' });
+    if (/^(http|git):/i.test(s.url) && !s.insecure) ctx.addIssue({ code: 'custom', path: ['insecure'], message: msg('insecure.required') });
+    if (s.ssh_key_env && !s.known_hosts_env) ctx.addIssue({ code: 'custom', path: ['known_hosts_env'], message: msg('ssh.knownHosts') });
+    if (s.insecure && !/^(http|git):\/\/(localhost|127(\.\d{1,3}){3})(:\d{1,5})?(\/|$)/i.test(s.url)) ctx.addIssue({ code: 'custom', path: ['insecure'], message: msg('insecure.address') });
   }),
 } as const;
 
-/** Comprueba la URL de un repositorio remoto. Devuelve un mensaje de error o `null`. */
-export function checkRemoteUrl(u: string): string | null {
-  if (/[\s\0]/.test(u)) return 'no puede contener espacios ni caracteres de control';
-  if (u.startsWith('-')) return 'no puede empezar por «-»';
+/** Comprueba la URL de un repositorio remoto. Devuelve el código del problema o `null`. */
+export function checkRemoteUrl(u: string): MessageCode | null {
+  if (/[\s\0]/.test(u)) return 'remote.spaces';
+  if (u.startsWith('-')) return 'remote.dash';
   const scp = /^[A-Za-z0-9_][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*:.+$/.exec(u);
   if (scp) return null; // git@host:grupo/repo.git
   let parsed: URL;
-  try { parsed = new URL(u); } catch { return 'debe ser una URL (https://…, ssh://…) o una dirección SSH como git@host:grupo/repo.git'; }
-  if (parsed.password || (parsed.username && parsed.protocol !== 'ssh:')) return 'no debe llevar usuario ni contraseña; use token_env';
-  if (parsed.hostname.startsWith('-') || parsed.username.startsWith('-')) return 'el servidor no puede empezar por «-»';
-  if (!['https:', 'ssh:', 'http:', 'git:'].includes(parsed.protocol)) return 'solo se admiten los protocolos https y ssh (http y git, únicamente en localhost con insecure: true)';
+  try { parsed = new URL(u); } catch { return 'remote.format'; }
+  if (parsed.password || (parsed.username && parsed.protocol !== 'ssh:')) return 'remote.credentials';
+  if (parsed.hostname.startsWith('-') || parsed.username.startsWith('-')) return 'remote.hostDash';
+  if (!['https:', 'ssh:', 'http:', 'git:'].includes(parsed.protocol)) return 'remote.protocol';
   if (parsed.protocol === 'http:' || parsed.protocol === 'git:') {
-    if (!isLoopbackHost(parsed.host)) return 'http y git solo se admiten en localhost o 127.0.0.1; use https';
+    if (!isLoopbackHost(parsed.host)) return 'remote.loopback';
   }
   return null;
 }
@@ -440,12 +441,11 @@ export function isBotAccount(platform: string, login: string): boolean {
   try { return new RegExp(info.botPattern, 'i').test(l); } catch { return false; }
 }
 
-/** Texto de validación de una cuenta: las plataformas con servidor propio obligatorio exigen `host`. */
-export function accountHostIssue(platform: string, host: string | undefined): string | null {
-  if (platformNeedsHost(platform) && !host) return `la plataforma «${platform}» necesita «host» (el servidor de la cuenta)`;
+/** Problema de validación de una cuenta: las plataformas con servidor propio obligatorio exigen `host`. */
+export function accountHostIssue(platform: string, host: string | undefined): { code: MessageCode; params: MessageParams } | null {
+  if (platformNeedsHost(platform) && !host) return { code: 'account.hostNeeded', params: { platform } };
   return null;
 }
 
 /** Tipos de plataforma que admiten cuentas en `people[].accounts`. */
 export const ACCOUNT_PLATFORMS: string[] = [...Object.keys(PLATFORMS)];
-export const ACCOUNT_PLATFORM_MESSAGE = `debe ser una de: ${ACCOUNT_PLATFORMS.join(', ')}`;

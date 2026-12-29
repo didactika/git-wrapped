@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
 import { seriesTable, thin } from './a11y';
 import { brushRange, clampWin, moveEdge, panWin, pinchFactor, sameWin, zoomWin, type Win } from './brush';
-import { bucketize, lastYearValues, movingAverage, pickGranularity, rangeStats, topStreaks, visibleRange, type Bucket, type DaySeries, type Gran } from './data';
+import { ord, bucketize, lastYearValues, movingAverage, pickGranularity, rangeStats, topStreaks, visibleRange, type Bucket, type DaySeries, type Gran } from './data';
 import { useEscape, useFrame, useMedia, useSize } from './hooks';
 import { JIcon } from './icons';
 import type { Pin } from './model';
@@ -15,11 +15,12 @@ import { useEntrance } from './tween';
 type Pref = 'auto' | Gran;
 const PAD = { t: 12, r: 10, b: 26, l: 40 };
 
-export interface TimelineProps { ds: DaySeries; defWin: Win; yearsKey: string; sel: Win | null; onSel: (w: Win | null) => void; pin: Pin | null; onPin: (p: Pin | null) => void }
+export interface TimelineProps { ds: DaySeries; defWin: Win; yearsKey: string; sel: Win | null; onSel: (w: Win | null) => void; pin: Pin | null; onPin: (p: Pin | null) => void; /** The day the data was read, when a period is still under way. */ asOf?: string }
 
 /** The commits over time: an area with a guide line and a reading above it, a brush to select a stretch of days, zoom, an overview strip to move the window, peaks and streaks marked. */
-export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin }: TimelineProps) {
-  const { t, locale } = useApp();
+export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin, asOf }: TimelineProps) {
+  const { t, locale, cfg } = useApp();
+  const compared = cfg.comparePrevious !== false;
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const uid = useId();
   const [box, size] = useSize<HTMLDivElement>();
@@ -47,12 +48,12 @@ export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin }: Timel
   const span = win.b - win.a;
   const gran: Gran = pref === 'auto' ? pickGranularity(span, plotW) : pref;
   const buckets = useMemo(() => bucketize(ds, gran), [ds, gran]);
-  const prev = useMemo(() => lastYearValues(buckets, gran), [buckets, gran]);
+  const prev = useMemo(() => (compared ? lastYearValues(buckets, gran) : buckets.map(() => null)), [buckets, gran, compared]);
   const avg = useMemo(() => movingAverage(buckets.map((b) => b.value), buckets.map((b) => b.included), gran === 'day' ? 7 : gran === 'week' ? 4 : 3), [buckets, gran]);
   const [i0, i1] = useMemo(() => visibleRange(buckets, win.a, win.b), [buckets, win.a, win.b]);
   const from = Math.max(0, i0 - 1); const to = Math.min(buckets.length, i1 + 1);
   const avgName = gran === 'day' ? t('jx.tl.avg7') : gran === 'week' ? t('jx.tl.avg4w') : t('jx.tl.avg3m');
-  const items = [{ key: 'commits', name: t('jx.tl.commits'), color: 'var(--jx-c1)' }, { key: 'avg', name: avgName, color: 'var(--jx-c2)' }, { key: 'prev', name: t('jx.tl.prev'), color: 'var(--jx-ghost)', dash: true }];
+  const items = [{ key: 'commits', name: t('jx.tl.commits'), color: 'var(--jx-c1)' }, { key: 'avg', name: avgName, color: 'var(--jx-c2)' }, ...(compared ? [{ key: 'prev', name: t('jx.tl.prev'), color: 'var(--jx-ghost)', dash: true }] : [])];
   const keys = items.map((i) => i.key);
   const show = (k: string) => !hidden.has(k);
 
@@ -82,7 +83,7 @@ export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin }: Timel
     if (!b.included) return rows;
     if (show('commits')) { const p0 = buckets[i - 1]; rows.push({ name: items[0]!.name, value: nf.format(b.value), color: items[0]!.color, strong: true, ...(p0 && p0.included ? deltaSub(p0.value, b.value, nf, t('jx.vsPrevBucket')) : {}) }); }
     if (show('avg') && avg[i] !== null && avg[i] !== undefined) rows.push({ name: avgName, value: nf.format(Math.round((avg[i] as number) * 10) / 10), color: items[1]!.color });
-    if (show('prev') && prev[i] !== null && prev[i] !== undefined) rows.push({ name: items[2]!.name, value: nf.format(prev[i] as number), color: items[2]!.color, dash: true, ...deltaSub(prev[i] as number, b.value, nf, t('jx.vsPrev')) });
+    if (show('prev') && prev[i] !== null && prev[i] !== undefined) rows.push({ name: items[2]!.name, value: nf.format(prev[i] as number), color: items[2]!.color, dash: true, ...(asOf && b.b > ord(asOf) + 1 ? {} : deltaSub(prev[i] as number, b.value, nf, t('jx.vsPrev'))) });
     return rows;
   };
 
@@ -183,7 +184,7 @@ export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin }: Timel
 
   const table = useMemo(() => {
     const bs = thin(buckets.map((b, i) => ({ b, i })).filter((r) => r.b.included), 400);
-    return seriesTable(t('jx.col.period'), bs.map((r) => label(r.b)), [{ name: items[0]!.name, values: bs.map((r) => r.b.value) }, { name: avgName, values: bs.map((r) => avg[r.i] ?? null) }, { name: items[2]!.name, values: bs.map((r) => prev[r.i] ?? null) }], (n) => nf.format(Math.round(n * 10) / 10));
+    return seriesTable(t('jx.col.period'), bs.map((r) => label(r.b)), [{ name: items[0]!.name, values: bs.map((r) => r.b.value) }, { name: avgName, values: bs.map((r) => avg[r.i] ?? null) }, ...(compared ? [{ name: items[2]!.name, values: bs.map((r) => prev[r.i] ?? null) }] : [])], (n) => nf.format(Math.round(n * 10) / 10));
   }, [buckets, avg, prev, locale]);
 
   const tools = (

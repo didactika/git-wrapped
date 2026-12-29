@@ -25,18 +25,20 @@ function monthlySpark(ds: DaySeries, a: number, b: number): { commits: number[];
 
 /** The figures of the chosen stretch (or of the chosen years), each with its shape over time and, when there is a period before it to compare with, how it changed. */
 export function Kpis({ list, years, ds, range, stats, ranged }: Props) {
-  const { t, locale } = useApp();
+  const { t, locale, cfg } = useApp();
+  const compared = cfg.comparePrevious !== false;
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const ys = list.filter((y) => years.has(y.key));
   const spark = useMemo(() => monthlySpark(ds, range.a, range.b), [ds, range.a, range.b]);
   // The stretch just before one of the same length, when all its days belong to a chosen year.
   const before = useMemo(() => {
-    const len = range.b - range.a; if (len < 1) return null;
+    const len = range.b - range.a; if (!compared || len < 1) return null;
     const p = rangeStats(ds, range.a - len, range.a - 1);
     return p.days === len ? p : null;
-  }, [ds, range.a, range.b]);
-  const whole = ys.filter((y) => !y.running);
-  const last = whole[whole.length - 1]; const prev = whole[whole.length - 2];
+  }, [ds, range.a, range.b, compared]);
+  // Only periods that have ended: one under way is never measured against a whole one.
+  const whole = ys.filter((y) => !y.running && !y.until);
+  const last = whole[whole.length - 1]; const prev = compared ? whole[whole.length - 2] : undefined;
   const cards: { id: string; label: string; value: string; hint?: string; spark: (number | null)[]; delta?: [number, number]; scoped?: boolean; color: string }[] = [
     { id: 'commits', label: t('jx.kpi.commits'), value: nf.format(stats.commits), spark: spark.commits, delta: before ? [before.commits, stats.commits] : undefined, color: 'var(--jx-c1)', hint: t('jx.kpi.perDay', { n: nf.format(Math.round(stats.perActiveDay * 10) / 10) }) },
     { id: 'active', label: t('jx.kpi.active'), value: nf.format(stats.activeDays), spark: spark.active, delta: before ? [before.activeDays, stats.activeDays] : undefined, color: 'var(--jx-c3)', hint: stats.days ? t('jx.kpi.ofDays', { n: nf.format(stats.days) }) : undefined },

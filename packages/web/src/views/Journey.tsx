@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
 import { hrefs } from '../route';
-import { summarize } from '../stats/aggregate';
+import { asOfDay, summarize } from '../stats/aggregate';
 import { CompareYears } from '../journey/Compare';
 import { Explorer } from '../journey/Explorer';
 import '../journey/journey.css';
@@ -10,10 +10,12 @@ import { Timeline } from './home/Timeline';
 
 /** The journey: every year of the person explored in a grid of interactive charts, and two years laid over each other. */
 export function Journey() {
-  const { t, person } = useApp();
+  const { t, person, cfg } = useApp();
   const [tab, setTab] = useState<'trends' | 'compare'>('trends');
   const file = person.status === 'ready' ? person.file : null;
-  const list = useMemo(() => (file ? summarize(file) : []), [file]);
+  // The day the data was read: the one of the build, or a later commit of an update made in the browser.
+  const list = useMemo(() => (file ? summarize(file, asOfDay(file, cfg)) : []), [file, cfg]);
+  const compared = cfg.comparePrevious !== false;
   if (person.status === 'loading') return <div class="container page jx-page"><JourneySkeleton /></div>;
   if (!file || !list.length) return <div class="container page jx-page"><EmptyState icon="info" title={t('journey.empty.title')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>}>{t('journey.empty.text')}</EmptyState></div>;
   return (
@@ -23,9 +25,9 @@ export function Journey() {
         <h1>{t('journey.title')}</h1>
         <p class="lede">{t('jx.lede')}</p>
       </header>
-      <Tabs label={t('journey.explore')} idPrefix="jr" value={tab} onSelect={setTab} items={[{ id: 'trends', label: t('journey.tab.trends'), icon: 'chart' }, { id: 'compare', label: t('journey.tab.compare'), icon: 'sliders' }]} />
-      <div {...tabPanelProps('jr', tab)} class="tab-panel jx-panel" key={tab}>
-        {tab === 'trends' ? <Explorer list={list} bundles={file.bundles} /> : list.length < 2 ? <EmptyState icon="info" title={t('journey.compare.one.title')}>{t('journey.compare.one.text')}</EmptyState> : <CompareYears list={list} />}
+      {compared && <Tabs label={t('journey.explore')} idPrefix="jr" value={tab} onSelect={setTab} items={[{ id: 'trends', label: t('journey.tab.trends'), icon: 'chart' }, { id: 'compare', label: t('journey.tab.compare'), icon: 'sliders' }]} />}
+      <div {...(compared ? tabPanelProps('jr', tab) : {})} class="tab-panel jx-panel" key={tab}>
+        {tab === 'trends' || !compared ? <Explorer list={list} bundles={file.bundles} /> : list.length < 2 ? <EmptyState icon="info" title={t('journey.compare.one.title')}>{t('journey.compare.one.text')}</EmptyState> : <CompareYears list={list} />}
       </div>
       {tab === 'trends' && <section aria-label={t('journey.timeline')} class="jx-years"><h2 class="section-title">{t('jx.years.open')}</h2><Timeline file={file} /></section>}
     </div>

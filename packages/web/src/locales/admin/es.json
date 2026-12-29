@@ -78,6 +78,7 @@
   "adm.kpi.peopleOf": "de {n} · pasadas: {past}",
   "adm.kpi.commits": "Commits",
   "adm.kpi.vsPrev": "Frente al periodo anterior",
+  "adm.kpi.sameMonths": "{from}–{to}, frente a los mismos meses de {year}",
   "adm.kpi.prs": "Pull y merge requests",
   "adm.kpi.reviews": "Revisiones",
   "adm.kpi.history": "todo el histórico",

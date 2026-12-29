@@ -19,7 +19,7 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
   const set = (name: string, v: unknown) => { setS({ ...s, [name]: v }); setTouched(new Set(touched).add(name)); };
   const info = PLATFORMS[s.type as PlatformId];
   const clean = cleanSource(s);
-  const { fields: errors, other } = sourceErrors(clean);
+  const { fields: errors, other } = sourceErrors(clean, locale);
   const valid = !Object.keys(errors).length && !other.length;
   const repos = reposOf(s);
   const setRepos = (p: Partial<Repos>) => setS({ ...s, repos: { ...s.repos, ...repos, ...p } });

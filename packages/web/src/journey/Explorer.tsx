@@ -61,7 +61,7 @@ export function Explorer({ list, bundles }: { list: YearSummary[]; bundles: Reco
       )}
       <div class="jx-main">
         <Kpis list={list} years={years} ds={ds} range={range} stats={stats} ranged={!!sel} />
-        <Timeline ds={ds} defWin={defWin} yearsKey={yearsKey} sel={sel} onSel={onSel} pin={pin} onPin={onPin} />
+        <Timeline asOf={list.find((y) => y.until)?.until} ds={ds} defWin={defWin} yearsKey={yearsKey} sel={sel} onSel={onSel} pin={pin} onPin={onPin} />
         <Calendar list={list} years={years} sel={sel} pin={pin} onPin={onPin} />
         <div class="jx-grid">
           <YearOverYear {...common} />

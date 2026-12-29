@@ -17,6 +17,8 @@ export interface PublicConfig {
   v: 1; title: string; languages: string[]; timezone: string; period: string; publishOn: string | null;
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
+  /** `false` when the site compares nothing with the previous period; absent when it does. */
+  comparePrevious?: boolean;
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   auth?: AuthConfig;
   /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. Empty on an encrypted instance. */

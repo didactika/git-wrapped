@@ -19,3 +19,6 @@ export const GL: Record<string, string> = {
   bridge: '<path d="M26.7 34.7a13.3 13.3 0 0 0 20.1 1.4l8-8a13.3 13.3 0 0 0-18.9-18.9l-4.6 4.6M37.3 29.3a13.3 13.3 0 0 0-20.1-1.4l-8 8a13.3 13.3 0 0 0 18.9 18.9l4.6-4.6"/>',
   strata: '<path d="M8 54h48M14 44h36M20 34h24M26 24h12M32 14v6"/>',
 };
+
+/** A long name cut where it may break: after a hyphen, an underscore, a dot, a slash or a colon, never in the middle of a word. */
+export const breakParts = (text: string): string[] => text.split(/(?<=[-_./:])/);

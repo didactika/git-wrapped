@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
-import { diffStats, type DiffLine, type FileId, type Op } from '../../admin/ops';
+import { diffStats, issueText, type DiffLine, type FileId, type Op } from '../../admin/ops';
 import { openChangesPr } from '../../admin/pr';
 import { GITHUB_PRIVATE_SCOPE } from '../../auth/oauth';
 import { canWriteRepo } from '../../auth/session';
@@ -48,7 +48,7 @@ function Diff({ lines, empty }: { lines: DiffLine[]; empty: string }) {
 }
 
 export function Changes() {
-  const { t, cfg, session, signIn } = useApp(); const a = useAdmin();
+  const { t, cfg, session, signIn, locale } = useApp(); const a = useAdmin();
   const [file, setFile] = useState<FileId>('config');
   const [ask, setAsk] = useState<null | 'pr' | 'discard'>(null);
   const [pr, setPr] = useState<PrResult | 'working' | null>(null);
@@ -102,7 +102,7 @@ export function Changes() {
               <>
                 <p class="bad-line"><Icon name="alert" size={18} />{t('adm.changes.invalid')}</p>
                 <ul class="issues">
-                  {a.issues.map((i, k) => <li key={`c${k}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin(pageOf(i.path))}>{i.path || t('adm.changes.yaml')}</a> {i.message}</span></li>)}
+                  {a.issues.map((i, k) => <li key={`c${k}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin(pageOf(i.path))}>{i.path || t('adm.changes.yaml')}</a> {issueText(i, locale)}</span></li>)}
                   {a.ruleIssues.map((r) => <li key={`r${r.id}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin('studio', `${r.kind}:${r.id}`)}>{r.id}</a> {t('adm.changes.ruleBad')}</span></li>)}
                 </ul>
               </>

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
 import { authPatch, hasErrors, move, validateDrafts, type Draft, type DraftErrors } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
+import { issueText } from '../../admin/ops';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
@@ -36,7 +37,7 @@ const nameOf = (d: Draft) => d.label || (hosted(d.type) && d.host) || PLATFORMS[
 const detailOf = (d: Draft) => (hosted(d.type) ? d.host : d.tenant || d.proxy) || '–';
 
 export function SignInPage({ sub }: { sub: string | null }) {
-  const { t, cfg, session } = useApp(); const a = useAdmin();
+  const { t, cfg, session, locale } = useApp(); const a = useAdmin();
   const raw = a.config.auth;
   const touched = a.ops.some((o) => o.key === 'auth');
   // Providers of a type this form does not know are set apart: shown read-only and written back untouched.
@@ -119,7 +120,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
               </ol>
             )}
             <p class="sr" role="status" aria-live="polite">{live}</p>
-            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => i.message).join('; ')}</Alert>}
+            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => issueText(i, locale)).join('; ')}</Alert>}
           </Card>
           <AdminsCard />
         </div>
@@ -156,7 +157,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
 }
 
 function AdminsCard() {
-  const { t, cfg, session } = useApp(); const a = useAdmin();
+  const { t, cfg, session, locale } = useApp(); const a = useAdmin();
   // An encrypted site publishes no names: without the configuration file the list is unknown, not empty.
   const unpublished = cfg.encrypted && !a.configKnown;
   const admins = ((a.config.admins as string[] | undefined) ?? []).map(String);
