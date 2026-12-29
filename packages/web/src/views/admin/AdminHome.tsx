@@ -67,6 +67,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
   }, [a.undo, a.redo]);
 
   const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem(NAV, n ? 'collapsed' : 'open'); } catch { /* not remembered */ } };
+  const fold = t(collapsed ? 'adm.nav.expand' : 'adm.nav.collapse');
   const link = (id: AdminPage, o: { bottom?: boolean; label?: boolean } = {}) => (
     <a key={id} href={hrefs.admin(id)} class={cx(o.bottom ? 'bnav-link' : 'snav-link', id === page && 'is-current')} aria-current={id === page ? 'page' : undefined} title={collapsed && !o.bottom ? t(`adm.nav.${id}`) : undefined}>
       <Icon name={ICON[id]} size={o.bottom ? 22 : 18} /><span class="snav-label">{o.bottom && id === 'data' ? t('adm.nav.dataShort') : t(`adm.nav.${id}`)}</span>
@@ -75,14 +76,14 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
   );
   return (
     <div class={cx('adm', collapsed && 'is-collapsed')}>
-      <nav class="snav" aria-label={t('adm.title')}>
+      <nav class="snav" id="adm-nav" aria-label={t('adm.title')}>
+        <button type="button" class="snav-fold" onClick={toggle} aria-expanded={!collapsed} aria-controls="adm-nav" aria-label={fold} title={fold}><Icon name="panel" size={18} /></button>
         {GROUPS.map((g) => (
           <div key={g.id} class="snav-group">
             <p class="snav-title">{t(`adm.group.${g.id}`)}</p>
             {g.items.map((i) => link(i.id))}
           </div>
         ))}
-        <button type="button" class="snav-fold" onClick={toggle} aria-pressed={collapsed} title={collapsed ? t('adm.nav.expand') : t('adm.nav.collapse')}><Icon name="panel" size={18} /><span class="snav-label">{collapsed ? t('adm.nav.expand') : t('adm.nav.collapse')}</span></button>
       </nav>
       <div class="adm-main" ref={main}>
         <div class="adm-bar">

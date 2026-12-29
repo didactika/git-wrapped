@@ -3,7 +3,7 @@
 //   - Sign-in: no console or CSP errors, no horizontal scroll at 1440, 1024, 768, 420 and 360 px, no word of the headline split
 //     and the sign-in card visible without scrolling on a phone.
 //   - Personal link: modal dialog with managed focus, inline validation, paste from the clipboard, Escape and focus back.
-//   - Language and theme: menus with full keyboard support; the theme applies before the first paint, is remembered and follows the system.
+//   - Language: a menu with full keyboard support. Theme: one button; it applies before the first paint, is remembered and follows the system.
 //   - Screens: home, journey, story and administration in light and dark, without errors or horizontal scroll.
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
@@ -151,36 +151,39 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// ---------- theme menu
+// ---------- theme button
 {
   const { ctx, page } = await fresh({ tag: 'theme' });
   // the theme is on the page before anything is painted
   await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { window.__themeAtLoad = document.documentElement.dataset.theme; }); });
   await page.goto(base + '#/login'); await sleep(1200);
   ok(await page.evaluate(() => window.__themeAtLoad) === 'light', 'theme: the theme is already set when the page is read (no flash)');
-  const btn = page.locator('.login-tools .menu-btn[aria-label^="Tema"]');
-  await btn.click(); await sleep(250);
-  const labels = await page.$$eval('[role=menu] .menu-item-label', (e) => e.map((x) => x.textContent));
-  ok(labels.join() === 'Claro,Oscuro,Sistema', `theme: light, dark and system (${labels})`);
-  ok(await page.locator('[role=menuitemradio][aria-checked=true]').innerText() === 'Sistema', 'theme: “Sistema” is checked by default');
-  await snap(page, 'menu-theme');
-  await page.locator('[role=menuitemradio]', { hasText: 'Oscuro' }).click(); await sleep(400);
-  ok((await theme(page)) === 'dark', 'theme: “Oscuro” applies at once');
-  ok(await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === 'dark', 'theme: remembered in localStorage');
+  const btn = page.locator('.login-tools .theme-btn');
+  const stored = () => page.evaluate(() => localStorage.getItem('git-wrapped:theme'));
+  const name = () => btn.getAttribute('aria-label');
+  const box = await btn.boundingBox();
+  ok(box.width >= 40 && box.height >= 40 && box.width === box.height, `theme: a round button of at least 40 px (${box.width}x${box.height})`);
+  ok(await name() === 'Cambiar a tema oscuro' && await btn.getAttribute('title') === 'Cambiar a tema oscuro', 'theme: the button says what it does');
+  await btn.click(); await sleep(400);
+  ok((await theme(page)) === 'dark' && await stored() === 'dark', 'theme: one press changes to dark and remembers it');
+  ok(await name() === 'Cambiar a tema claro', 'theme: the name follows the theme');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   ok(bg === 'rgb(29, 33, 37)', `theme: the background is the Didactika dark one (${bg})`);
   await page.reload(); await sleep(1200);
   ok((await theme(page)) === 'dark' && await page.evaluate(() => window.__themeAtLoad) === 'dark', 'theme: after reloading it is dark from the first instant');
-  await btn.click(); await sleep(150);
-  await page.locator('[role=menuitemradio]', { hasText: 'Sistema' }).click(); await sleep(300);
-  ok((await theme(page)) === 'light' && await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === null, 'theme: “Sistema” goes back to the system one and clears the choice');
-  await page.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
+  const other = await ctx.newPage(); await other.goto(base + '#/login'); await sleep(1200);
+  await btn.click(); await sleep(400);
+  ok((await theme(page)) === 'light' && await stored() === null, 'theme: back to the one of the system, nothing stays stored');
+  ok((await theme(other)) === 'light', 'theme: the other tab follows');
+  await other.close();
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 4000 }).catch(() => {});
-  ok((await theme(page)) === 'dark', 'theme: on “Sistema” it follows the system changes');
+  await sleep(300);
+  ok((await theme(page)) === 'dark' && await name() === 'Cambiar a tema claro', 'theme: with nothing stored it follows the system, and the button with it');
+  await btn.click(); await sleep(300);
   await page.emulateMedia({ colorScheme: 'light' }); await sleep(300);
-  await btn.click(); await sleep(150); await page.locator('[role=menuitemradio]', { hasText: 'Claro' }).click(); await sleep(300);
   await page.emulateMedia({ colorScheme: 'dark' }); await sleep(300);
-  ok((await theme(page)) === 'light', 'theme: with “Claro” chosen the system no longer rules');
+  ok((await theme(page)) === 'light' && await stored() === 'light', 'theme: a choice against the system stays when the system changes');
   await ctx.close();
 }
 
@@ -188,7 +191,7 @@ for (const scheme of ['light', 'dark']) {
 for (const scheme of ['light', 'dark']) {
   const { ctx, page } = await fresh({ colorScheme: scheme, tag: `app ${scheme}` });
   await page.goto(base + '#/demo/person'); await sleep(2600);
-  ok(await page.locator('.topbar .menu-btn').count() === 2, `app ${scheme}: the top bar has the theme and language menus`);
+  ok(await page.locator('.topbar .theme-btn').count() === 1 && await page.locator('.topbar .menu').count() === 1, `app ${scheme}: the top bar has the theme button and the language menu`);
   ok(await page.locator('.topbar select').count() === 0, `app ${scheme}: the native language select is gone`);
   const pages = [['home', '#/home'], ['journey', '#/journey'], ['wrapped', '#/wrapped'], ['admin-overview', '#/demo/admin'], ['admin-data', '#/admin/data'], ['admin-studio', '#/admin/studio'], ['admin-signin', '#/admin/signin'], ['admin-sync', '#/admin/sync']];
   for (const [name, hash] of pages) {
@@ -199,9 +202,8 @@ for (const scheme of ['light', 'dark']) {
   }
   // switching from the top bar works on a signed-in screen too
   await page.evaluate(() => { location.hash = '#/home'; }); await sleep(1200);
-  await page.locator('.topbar .menu-btn[aria-label^="Tema"]').click(); await sleep(200);
-  await page.locator('[role=menuitemradio]', { hasText: scheme === 'light' ? 'Oscuro' : 'Claro' }).click(); await sleep(400);
-  ok((await theme(page)) === (scheme === 'light' ? 'dark' : 'light'), `app ${scheme}: the menu of the top bar changes the theme`);
+  await page.locator('.topbar .theme-btn').click(); await sleep(400);
+  ok((await theme(page)) === (scheme === 'light' ? 'dark' : 'light'), `app ${scheme}: the button of the top bar changes the theme`);
   await ctx.close();
 }
 for (const [w, h] of SIZES) {

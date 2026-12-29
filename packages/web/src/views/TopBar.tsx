@@ -2,7 +2,7 @@ import { useApp } from '../ctx';
 import { hrefs, type Route } from '../route';
 import { landing, recalledMode, rememberMode, type Mode } from '../admin/mode';
 import { BrandMark } from '../ui/Brand';
-import { LangMenu, ThemeMenu } from '../ui/Pickers';
+import { LangMenu, ThemeToggle } from '../ui/Pickers';
 import { Button, Segmented } from '../ui/kit';
 import { InstallEntry } from '../pwa/Layer';
 
@@ -21,7 +21,7 @@ export function TopBar({ route }: { route: Route }) {
           <Segmented label={t('nav.roles')} value={active} onChange={(r: Mode) => { rememberMode(r); location.hash = r === 'admin' ? hrefs.admin() : hrefs.home; }}
             options={[{ value: 'admin', label: t('nav.admin'), icon: 'shield' }, { value: 'person', label: t('nav.person'), icon: 'user' }]} />
         )}
-        <ThemeMenu t={t} />
+        <ThemeToggle t={t} />
         <LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} />
         <span class="avatar" aria-hidden="true">{initials}</span>
         <span class="user-meta"><b>{session.name}</b><small>{session.provider === 'demo' ? t('nav.demoRole') : session.provider === 'link' ? t('nav.link') : `@${session.login}`}</small></span>
