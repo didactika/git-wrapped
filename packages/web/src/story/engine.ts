@@ -5,7 +5,7 @@ import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
-import { WIDE_QUERY, actGroups, centerScroll, jumpAct, type Mode } from './layout';
+import { WIDE_QUERY, actGroups, centerScroll, jumpAct, stageBox, type Mode } from './layout';
 import { fitText } from './fit';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -26,7 +26,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
 
   const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]})" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
-    <div class="deck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
+    <div class="sdeck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
     <div class="phone"><div class="stage" data-mode="${mode}">
       <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
       <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
@@ -42,7 +42,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
   <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
 
-  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const railIn = $('.rail-in', root); const deck = $('.deck', root);
+  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const railIn = $('.rail-in', root); const deck = $('.sdeck', root);
   const slides = $$('.slide', root); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
   let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;
   let share: { close(): void; readonly isOpen: boolean } | null = null;
@@ -190,11 +190,19 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   // Medidas: el escenario toma la altura que queda en la ventana, y los textos grandes se reajustan a su caja.
   const fit = () => fitText(stage);
   const layoutStage = () => {
-    const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY;
-    const main = $('.story-main', root);
-    // En horizontal se mide lo que ocupa todo lo que hay debajo del escenario (índice, contador, huecos); en vertical, los mandos.
-    const below = mode === 'wide' ? main.offsetHeight - deck.offsetHeight + 22 : ($('.ctrl', root).offsetHeight || 40) + ($('.cap', root).offsetHeight || 20) + 40;
-    slot.style.setProperty('--stage-h', `${Math.max(mode === 'wide' ? 240 : 320, window.innerHeight - (document.fullscreenElement ? 0 : top) - below)}px`);
+    const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
+    if (mode === 'wide') {
+      // El escenario 16:9 se dimensiona aquí, en píxeles: con porcentajes la altura de la fila dependía de sí misma y se descuadraba al abrir y cerrar el panel.
+      const rg = parseFloat(getComputedStyle($('.story-main', root)).rowGap) || 8;
+      const below = rail.offsetHeight + Math.max($('.ctrl', root).offsetHeight, $('.cap', root).offsetHeight) + 2 * rg + 22;
+      const availH = Math.max(240, window.innerHeight - fullTop - below);
+      const box = stageBox($('.phone', root).clientWidth, availH);
+      slot.style.setProperty('--stage-h', `${availH}px`); slot.style.setProperty('--stage-w', `${box.w}px`); slot.style.setProperty('--stage-ph', `${box.h}px`);
+      return;
+    }
+    slot.style.removeProperty('--stage-w'); slot.style.removeProperty('--stage-ph');
+    const below = ($('.ctrl', root).offsetHeight || 40) + ($('.cap', root).offsetHeight || 20) + 40;
+    slot.style.setProperty('--stage-h', `${Math.max(320, window.innerHeight - fullTop - below)}px`);
   };
   const applyMode = () => {
     mode = mq.matches ? 'wide' : 'narrow';
@@ -208,6 +216,9 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   let lastW = 0;
   const ro = new ResizeObserver(() => { const w = stage.clientWidth; if (Math.abs(w - lastW) < 2) return; const first = lastW === 0; lastW = w; if (first) return; clearTimeout(rz); rz = window.setTimeout(() => { fit(); startFx(); }, 140); });
   ro.observe(stage); cleanups.push(() => ro.disconnect());
+  // El ancho que queda para el escenario cambia cuando se abre o se cierra el panel lateral.
+  let lastPw = 0; const pro = new ResizeObserver(() => { const w = $('.phone', root).clientWidth; if (w !== lastPw) { lastPw = w; layoutStage(); } });
+  pro.observe($('.phone', root)); cleanups.push(() => pro.disconnect());
   on(window, 'resize', layoutStage); on(document, 'fullscreenchange', () => { layoutStage(); });
   on(mq, 'change', applyMode);
 

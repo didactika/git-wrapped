@@ -16,7 +16,7 @@ kbd{display:inline-block;min-width:1.6rem;padding:.1rem .4rem;margin-right:.2rem
 .story-wrap.has-panel{grid-template-columns:minmax(0,1fr) auto}
 .story-main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:.75rem;align-content:start}
 .player{position:relative;min-width:0;width:min(100%,calc(var(--stage-h,560px)*.5625));outline:none}
-.deck{display:block}
+.sdeck{display:block}
 .nv,.rail{display:none}
 .phone{padding:0;border-radius:1.25rem;background:var(--ink);box-shadow:0 2rem 4rem -1rem rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12)}
 .stage{position:relative;overflow:hidden;border-radius:1.25rem;aspect-ratio:9/16;container-type:size;container-name:stage;background:var(--ink);isolation:isolate}
@@ -63,7 +63,7 @@ kbd{display:inline-block;min-width:1.6rem;padding:.1rem .4rem;margin-right:.2rem
   .stage-page{display:flex;flex-direction:column}
   .stage-layout{flex:1;align-content:start;padding-inline:clamp(1rem,2.5vw,2.5rem)}
   .player{width:100%}
-  .deck{display:grid;grid-template-columns:3rem minmax(0,1fr) 3rem;align-items:center;gap:1rem}
+  .sdeck{display:grid;grid-template-columns:3rem minmax(0,1fr) 3rem;align-items:center;gap:1rem}
   .phone{display:grid;justify-items:center;padding:0;border-radius:0;background:none;box-shadow:none}
   .stage{width:min(100%,calc(var(--stage-h,560px)*16/9),1600px);aspect-ratio:16/9;border-radius:1rem;box-shadow:0 1.75rem 3.5rem -1.25rem rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--bs-body-color) 12%,transparent)}
   .nv{display:grid;place-items:center;width:3rem;height:3rem;padding:0;border-radius:50%;border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-body-color);box-shadow:var(--shadow-card);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,border-color .2s,color .2s}
@@ -105,3 +105,4 @@ kbd{display:inline-block;min-width:1.6rem;padding:.1rem .4rem;margin-right:.2rem
   html[data-view="wrapped"] #main{flex:1;display:flex;flex-direction:column}
   html[data-view="wrapped"] .stage-page{flex:1}
 }
+@media (min-width:900px){.stage{width:var(--stage-w,min(100%,calc(var(--stage-h,560px)*16/9),1600px));height:var(--stage-ph,auto)}}
