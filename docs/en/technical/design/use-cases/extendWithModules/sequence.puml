@@ -14,7 +14,7 @@ m -> m : bundle, forbiddenApis
 m -> v : run the module
 v --> m : definitions as plain JSON
 p -> m : runProviders for each period
-m -> v : provide(inputs, period)
+m -> v : provide(inputs, period, activity)
 v --> m : data by person
 p --> a : site with modules.js and modules.css
 @enduml

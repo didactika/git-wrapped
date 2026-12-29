@@ -14,7 +14,7 @@ m -> m : empaquetar, forbiddenApis
 m -> v : ejecuta el módulo
 v --> m : definiciones como JSON
 p -> m : runProviders por periodo
-m -> v : provide(entradas, periodo)
+m -> v : provide(entradas, periodo, actividad)
 v --> m : datos por persona
 p --> a : sitio con modules.js y modules.css
 @enduml

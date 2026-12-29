@@ -130,6 +130,67 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
     expect(logs.join('\n')).toContain('module “mine”: data for 0 people in 2025');
   });
 
+  it('gives the provider the activity of each person in each period, and only of those who did something', async () => {
+    const { cwd, cfg } = repository('  - id: idle\n    name: Idle\n    accounts: [{ platform: github, login: idle }]\nmodules: [./m]\n');
+    mkdirSync(join(cwd, 'm'));
+    // The module hands back to Ana everything it was given.
+    writeFileSync(join(cwd, 'm/index.ts'), `import { defineModule } from '@git-wrapped/module-api';
+defineModule({ id: 'mine', data: { provide: ({ activity }) => ({ data: { ana: { activity } } }) } });
+`);
+    const { ana } = await build(cwd, cfg);
+    expect(ana().stats.ext.mine).toEqual({ activity: { ana: { commits: 4, reviews: 0, pullRequests: 0, activeDays: 4, longestStreak: 4, repositories: 1, languages: 1, monthly: [{ month: '2026-03', commits: 4 }] } } });
+  });
+
+  it('leaves out of the activity whoever is excluded or not part of the instance', async () => {
+    const { cwd, cfg } = repository('  - id: bo\n    name: Bo Dev\n    accounts: [{ platform: github, login: bo-dev }]\n    aliases: ["email:bo@x.io"]\nmodules: [./m]\n');
+    const src = JSON.parse(/path: (".*")/.exec(readFileSync(cfg, 'utf8'))![1]!) as string;
+    for (const [who, mail] of [['Bo Dev', 'bo@x.io'], ['Stranger', 'stranger@x.io']] as const) {
+      writeFileSync(join(src, `${mail}.ts`), 'export const z = 1;\n');
+      execFileSync('git', ['-C', src, 'add', '-A']);
+      execFileSync('git', ['-C', src, 'commit', '-q', '-m', 'feat: z'], { env: { ...process.env, GIT_AUTHOR_NAME: who, GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: who, GIT_COMMITTER_EMAIL: mail, GIT_AUTHOR_DATE: '2026-04-01T10:00:00Z', GIT_COMMITTER_DATE: '2026-04-01T10:00:00Z' } });
+    }
+    mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), `import { defineModule } from '@git-wrapped/module-api';
+defineModule({ id: 'mine', data: { provide: ({ activity }) => ({ data: { ana: { seen: Object.keys(activity).sort() } } }) } });
+`);
+    expect((await build(cwd, cfg)).ana().stats.ext.mine).toEqual({ seen: ['ana', 'bo'] });
+    writeFileSync(cfg, `${readFileSync(cfg, 'utf8')}exclude: [bo-dev]\n`);
+    expect((await build(cwd, cfg)).ana().stats.ext.mine).toEqual({ seen: ['ana'] });
+  });
+
+  it('the activity is a copy: changing it alters neither the build nor what another module receives', async () => {
+    const { cwd, cfg } = repository('modules: [./vandal, ./witness]\n');
+    for (const [dir, body] of [
+      ['vandal', 'const a = activity.ana!; a.commits = 999; a.monthly.length = 0; delete activity.ana; return { data: {} };'],
+      ['witness', 'return { data: { ana: { commits: activity.ana?.commits, months: activity.ana?.monthly.length } } };'],
+    ] as const) {
+      mkdirSync(join(cwd, dir));
+      writeFileSync(join(cwd, dir, 'index.ts'), `import { defineModule } from '@git-wrapped/module-api';
+defineModule({ id: '${dir}', data: { provide: ({ activity }) => { ${body} } } });
+`);
+    }
+    const b = (await build(cwd, cfg)).ana();
+    expect(b.stats.ext.witness).toEqual({ commits: 4, months: 1 });
+    expect(b.stats['volume.commits']).toBe(4);
+    expect(b.stats['volume.monthly']).toEqual([{ month: '2026-03', commits: 4 }]);
+  });
+
+  it('nothing of the activity reaches the published data by itself', async () => {
+    const { cwd, cfg } = repository('modules: [./m]\n');
+    mkdirSync(join(cwd, 'm'));
+    // The activity is only computed for a module with a data provider: the same site is built with one that ignores it and with none.
+    const published = async (data: string) => {
+      writeFileSync(join(cwd, 'm/index.ts'), `import { defineModule } from '@git-wrapped/module-api';
+defineModule({ id: 'mine', ${data} });
+`);
+      const { out } = await build(cwd, cfg);
+      return ['config.json', 'people/ana.json'].map((f) => readFileSync(join(out, 'data', f), 'utf8'));
+    };
+    const ignoring = await published('data: { provide: () => ({ data: {} }) }');
+    expect(ignoring).toEqual(await published('name: \'mine\''));
+    expect(ignoring.join()).not.toMatch(/"activity"|"pullRequests"/);
+  });
+
   it('old keys give a clear notice and the build goes on', async () => {
     const { cwd, cfg } = repository('edition: team\nimpact: data/impact.json\n');
     const { log, ana } = await build(cwd, cfg);
