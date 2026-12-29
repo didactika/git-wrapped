@@ -26,6 +26,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Changed
 
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
+- **Breaking:** Node.js 22.24 or later is required, as the MongoDB driver 8 does (#57).
 - GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
@@ -52,3 +53,4 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - Updates of actions, images and packages (#10, #12, #13, #16, #25, #28, #41), and major upgrades of the toolchain kept out of Dependabot (#18).
 - Preact 11.3.0 (#49).
+- MongoDB driver 8.0.0, mysql2 3.27.0 and nginx 1.31, pinned by digest in Compose, Kubernetes and Helm (#57).
