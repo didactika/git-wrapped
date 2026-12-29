@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearExtMetrics, type WrappedBundle } from '@git-wrapped/core';
+import { clearExtMetrics, CodedError, type WrappedBundle } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, type PersonFile } from '../src/pipeline';
 import { forbiddenApis, loadModules } from '../src/modules';
 import { personText, readPerson } from './site-fixture';
@@ -230,6 +230,23 @@ defineModule({ id: 'mine', ${data} });
     expect(await bad(define('styles: "a{background:url(x.png)}"'))).toMatch(/url\(\)/);
     expect(await bad(define('slides: [{ id: "commits", act: 1, colors: ["ink","white","mint","blue"], html: () => "" }], texts: { en: { "slide.commits": "x" } }'))).toMatch(/already exists/);
     expect(await bad('export const nothing = 1;')).toMatch(/registered nothing/);
+  });
+
+  it('wants the id of the module in front of every keyframes name', async () => {
+    const styles = (css: string) => define(`styles: ${JSON.stringify(css)}`);
+    for (const css of ['@keyframes grow{to{opacity:1}}', '@-webkit-keyframes grow{to{opacity:1}}', '@KEYFRAMES "grow"{to{opacity:1}}',
+      '@keyframes/* a */grow{to{opacity:1}}', '@keyframes mine{to{opacity:1}}', '@keyframes mine-a{to{opacity:1}}@media (min-width:1px){@keyframes theirs-b{to{opacity:1}}}']) {
+      expect(await bad(styles(css)), css).toMatch(/@keyframes .*must start with “mine-”/);
+    }
+    expect(await bad(styles('/* @keyframes grow */@keyframes mine-grow{to{opacity:1}}@-webkit-keyframes "mine-fade"{to{opacity:0}}.a{animation:mine-grow 1s}'))).toBe('loaded');
+  });
+
+  it('says it in the language of whoever builds', async () => {
+    const cwd = tmp(); mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), define('styles: "@keyframes grow{to{opacity:1}}"'));
+    const e = await loadModules([{ path: './m', options: {} }], { cwd }).then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(CodedError);
+    expect((e as CodedError).text('es')).toContain('debe empezar por «mine-»');
   });
 
   it('rejects storage, network and dynamic code', async () => {

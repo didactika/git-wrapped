@@ -77,7 +77,7 @@ An input that declares `option: 'file'` reads the path given in that option. The
 | `texts` | Texts by language. The title of a screen is `slide.<id>` and the name of an act is `act.<act>`. |
 | `details` | Detail views by kind of key, opened from a screen. |
 | `rules` | `badges`, `archetypes`, `modifiers` and `metrics`, in the format of [Rules](page:reference/rules). |
-| `styles` | CSS of the module. |
+| `styles` | CSS of the module. The name of every `@keyframes` starts with the `id` of the module and a hyphen. |
 
 A screen without `cue` plays the music of the commits screen. A screen whose `when` is not met is left out for that person.
 
@@ -123,6 +123,7 @@ provide: ({ activity }) => {
 - A module is code that is built into the site. Review it as any other dependency.
 - The build compiles the modules into `modules.js` and `modules.css`, served by the site itself. The Content Security Policy of the site does not change.
 - The data provider runs isolated: it has no network, no environment variables, no tokens and no access to files other than the declared inputs. The screens receive no session.
+- Animation names are shared by every style sheet of the site, so each `@keyframes` in `styles` carries the name of its module, for example `talks-rise` in the module `talks`. The build stops at any other name.
 - A module path must lie inside the working directory of the build.
 - Storage of the browser, network requests and dynamic code are rejected.
 - The data of one module for one person are limited to 64 KB, and each input file to 4 MB unless the module sets `maxBytes` (8 MB at most).
