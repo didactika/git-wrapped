@@ -328,6 +328,9 @@ function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, 
   return offered ? { v: 1, id: a.person.id, name: a.person.name, login, ...offered } : null;
 }
 
+/** Whether everything the build reads is public. A repository read from a path or an address may be private whatever «visibility» says. */
+const onlyPublic = (cfg: WrappedConfig): boolean => cfg.visibility === 'public' && !cfg.sources.some((s) => s.type === 'git' || s.type === 'git-remote');
+
 export async function writeSite(o: WriteOptions): Promise<{ people: number; files: string[] }> {
   const { cfg, out, now, log } = o;
   // Lo fechado después de esta compilación no se cuenta.
@@ -390,6 +393,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
+    // Al lado de la persona de ejemplo hay actividad real: solo se puede llamar «pública» si nada privado se ha leído.
+    ...(cfg.demo_user && !demoMode && onlyPublic(cfg) ? { publicData: true } : {}),
     ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
     // La web recalcula en el navegador con la misma regla; solo hace falta decirle el día cuando no es el de siempre.
     ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),

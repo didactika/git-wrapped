@@ -67,7 +67,7 @@ Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el period
 | Con sesión de GitHub o GitLab | Busca el archivo de la persona propietaria de esa cuenta y muestra la portada. Si la cuenta es de administración, muestra también el área de administración. |
 | Con sesión en una instancia cifrada | Pide al servicio de inicio de sesión el archivo y la clave personales, descarga el archivo cifrado y lo descifra en el navegador. |
 | Con un enlace personal | Descarga el archivo cifrado indicado en el enlace y lo descifra con la clave del enlace. |
-| Rol de demostración | Abre la persona ficticia o la administración de una organización sintética. |
+| Rol de demostración | Abre la persona ficticia o la administración: de una organización sintética en un sitio de demostración y del equipo en una instancia con `demo_user: true`. |
 
 ## Tres capas de datos
 
