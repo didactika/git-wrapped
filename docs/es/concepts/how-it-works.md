@@ -87,7 +87,11 @@ Un Wrapped cubre un periodo: un año natural, los últimos 12 meses, un semestre
 
 Con un periodo de año natural y sin año en la configuración, el año que acaba de terminar sigue siendo el Wrapped actual durante enero, y el año nuevo pasa a ser el actual el 1 de febrero. El día se cuenta en la zona horaria de la configuración y se cambia con `period.rollover`; con `01-01` el año nuevo es el actual desde su primer día.
 
-Mientras el año anterior es el actual, el año en curso aparece en el selector de años solo cuando tiene actividad. Un año sin actividad no se ofrece. La trayectoria no enfrenta el año en curso a un año completo salvo que usted elija compararlos.
+Mientras el año anterior es el actual, el año en curso aparece en el selector de años solo cuando tiene actividad. Un año sin actividad no se ofrece.
+
+El año en curso nunca se enfrenta a un año completo: la trayectoria lo compara con los mismos días del año anterior y lo indica, en commits, días activos y racha más larga. Las líneas, las revisiones, los lenguajes y las horas se comparan solo entre años completos. El interruptor **Comparar con el periodo anterior** de la página de datos desactiva toda comparación con un periodo anterior.
+
+
 
 Los datos que añade un [módulo](page:guides/developers/modules) aparecen únicamente en el Wrapped del periodo al que pertenecen.
 

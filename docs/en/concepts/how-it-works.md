@@ -92,7 +92,11 @@ A Wrapped covers a period: a calendar year, the last 12 months, a half year, a q
 
 With a calendar-year period and no year in the configuration, the year that has just ended remains the current Wrapped during January, and the new year becomes the current one on 1 February. The day is counted in the time zone of the configuration and is changed with `period.rollover`; with `01-01` the new year is the current one from its first day.
 
-While the previous year is current, the year under way appears in the year selector only when it has activity. A year without activity is not offered. The journey does not set the year under way against a whole year unless you choose to compare them.
+While the previous year is current, the year under way appears in the year selector only when it has activity. A year without activity is not offered.
+
+The year under way is never set against a whole year: the journey compares it with the same days of the year before and says so, for commits, active days and longest streak. Lines, reviews, languages and hours are compared between whole years only. The **Compare with the previous period** switch of the Data page turns every comparison with an earlier period off.
+
+
 
 Data that a [module](page:guides/developers/modules) adds appear only in the Wrapped of the period they belong to.
 

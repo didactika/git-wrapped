@@ -52,7 +52,11 @@ git-wrapped <orden> [opciones]
 | `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la página **Sincronización**. |
 | `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la página **Sincronización**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
 
-Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros. Los mensajes de la línea de órdenes están en español.
+Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros.
+
+## Idioma de los mensajes
+
+Los mensajes sobre una configuración no válida, una clave obsoleta o un secreto inutilizable se escriben en español o en inglés. Todas las órdenes admiten `--lang es` o `--lang en`; sin esa opción decide la variable de entorno `LANG`, y se usa el inglés cuando ninguna indica español. Los demás mensajes de la línea de órdenes están en español.
 
 ## Salida
 
