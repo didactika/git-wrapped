@@ -26,7 +26,16 @@
   --r-control:.5rem;--r-card:.625rem;--r-pill:2rem;
   --shadow-ink:15,40,90;
   --shadow-card:0 1px 2px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.04);--shadow-raised:0 .125rem .5rem rgba(0,0,0,.16);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.22);
-  --ctl-h:2.375rem;--topbar-h:3.5rem;
+  --ctl-h:2.375rem;--topbar-h:3.5rem;--tap:2.75rem;
+  /* spacing of every group of buttons, chips and actions: never touching, in every width */
+  --gap-actions:.75rem;--gap-chips:.5rem;--gap-icons:.375rem;
+  /* layers */
+  --z-bar:30;--z-nav:40;--z-menu:70;--z-overlay:80;--z-toast:90;
+  /* form controls: the border and the off state of a control are 3:1 or more against the card and the page, in both themes */
+  --ctl-border:color-mix(in srgb,var(--bs-body-color) 55%,var(--bs-card-bg));--ctl-border-soft:color-mix(in srgb,var(--ctl-border) 55%,var(--bs-border-color));
+  --ctl-off:color-mix(in srgb,var(--bs-body-color) 10%,var(--bs-card-bg));--ctl-on:var(--bs-primary);
+  /* overlays: one scrim, one radius, one shadow, one padding for dialogs, drawers and sheets */
+  --scrim:color-mix(in srgb,#10121c 58%,transparent);--r-overlay:1rem;--overlay-pad:1.25rem;
 
   /* brand */
   --brand-1:#135ced;--brand-2:#6a3df0;--brand-3:#19b5d8;
@@ -70,7 +79,7 @@
 :root[data-theme="dark"]{
   --bs-primary:#135ced;--bs-link-color:#78afde;--bs-warning-text-emphasis:#f6ce95;--bs-danger-text-emphasis:#ee9d94;--bs-info-text-emphasis:#66b3c0;
   --bs-body-bg:#1d2125;--bs-card-bg:#343a40;--bs-tertiary-bg:#292e33;--bs-secondary-bg:#343a40;--bs-body-color:#dee2e6;--bs-secondary-color:rgba(222,226,230,.75);--bs-border-color:#495057;--bs-focus:#78afde;
-  --shadow-ink:0,0,0;
+  --shadow-ink:0,0,0;--ctl-on:var(--accent-7);--ctl-off:color-mix(in srgb,var(--bs-body-color) 16%,var(--bs-card-bg));
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.25);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.5);
   --accent-1:#8f73ff;--accent-1-ink:#b3a0ff;--accent-2:#ff8a45;--accent-2-ink:#ffab7a;--accent-3:#2fd3a0;--accent-3-ink:#66e3bd;--accent-4:#ff5fae;--accent-4-ink:#ff8cc6;
   --accent-5:#2ec6e6;--accent-5-ink:#6fdcf2;--accent-6:#ffbf3d;--accent-6-ink:#ffd27a;--accent-7:#4d8ff5;--accent-7-ink:#8cb8ff;
@@ -89,7 +98,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme]){
   --bs-primary:#135ced;--bs-link-color:#78afde;--bs-warning-text-emphasis:#f6ce95;--bs-danger-text-emphasis:#ee9d94;--bs-info-text-emphasis:#66b3c0;
   --bs-body-bg:#1d2125;--bs-card-bg:#343a40;--bs-tertiary-bg:#292e33;--bs-secondary-bg:#343a40;--bs-body-color:#dee2e6;--bs-secondary-color:rgba(222,226,230,.75);--bs-border-color:#495057;--bs-focus:#78afde;
-  --shadow-ink:0,0,0;
+  --shadow-ink:0,0,0;--ctl-on:var(--accent-7);--ctl-off:color-mix(in srgb,var(--bs-body-color) 16%,var(--bs-card-bg));
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.25);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.5);
   --accent-1:#8f73ff;--accent-1-ink:#b3a0ff;--accent-2:#ff8a45;--accent-2-ink:#ffab7a;--accent-3:#2fd3a0;--accent-3-ink:#66e3bd;--accent-4:#ff5fae;--accent-4-ink:#ff8cc6;
   --accent-5:#2ec6e6;--accent-5-ink:#6fdcf2;--accent-6:#ffbf3d;--accent-6-ink:#ffd27a;--accent-7:#4d8ff5;--accent-7-ink:#8cb8ff;

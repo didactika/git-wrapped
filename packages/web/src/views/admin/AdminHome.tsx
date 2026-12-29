@@ -88,7 +88,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
           <nav class="crumbs" aria-label={t('adm.breadcrumb')}>
             <ol>
               <li><a href={hrefs.admin()}>{t('adm.title')}</a></li>
-              {page !== 'dashboard' && <li><span>{t(`adm.group.${GROUP_OF[page]}`)}</span></li>}
+              {page !== 'dashboard' && <li class="crumb-group"><span>{t(`adm.group.${GROUP_OF[page]}`)}</span></li>}
               {page !== 'dashboard' && <li aria-current={sub ? undefined : 'page'}>{sub ? <a href={hrefs.admin(page)}>{t(`adm.nav.${page}`)}</a> : t(`adm.nav.${page}`)}</li>}
               {sub && <li aria-current="page" class="crumb-sub">{sub === 'new' ? t('adm.crumb.new') : sub}</li>}
             </ol>

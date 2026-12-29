@@ -36,6 +36,8 @@ export function SettingsPage() {
   useEffect(() => { let live = true; if (a.data.status === 'ready') void a.people().then((p) => live && setPeople(p)); return () => { live = false; }; }, [a.data.status, a.data.index]);
   const domainErr = domain && !HOSTNAME.test(domain) ? t('adm.ed.err.domain') : null;
   const acts = actsOfSite();
+  // The story addresses the person ("usted" in Spanish); the administration talks about them, so that act has a name of its own here.
+  const actName = (act: number | string) => t(act === 5 ? 'adm.ed.actTeam' : `act.${act}`);
 
   return (
     <div class="adm-stack">
@@ -63,8 +65,8 @@ export function SettingsPage() {
           {people === null ? <Skeleton lines={6} /> : (
             <div class="screens">
               {acts.map((g) => (
-                <section key={g.act} aria-label={t(`act.${g.act}`)}>
-                  <h3 class="eyebrow">{t(`act.${g.act}`)}</h3>
+                <section key={g.act} aria-label={actName(g.act)}>
+                  <h3 class="eyebrow">{actName(g.act)}</h3>
                   <ul class="screen-list">
                     {g.items.map((id) => {
                       const n = people.filter((p) => p.slides.includes(id)).length;

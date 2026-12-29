@@ -1,4 +1,4 @@
-import { Document, isSeq, parse, parseDocument, YAMLSeq, type Node } from 'yaml';
+import { Document, isMap, isNode, isSeq, parse, parseDocument, YAMLSeq, type Node } from 'yaml';
 import { ConfigSchema } from '@git-wrapped/core';
 
 /**
@@ -76,6 +76,28 @@ function keepPrivate(people: unknown, value: Record<string, unknown>): Record<st
 
 const same = (a: unknown, id: string) => a !== null && typeof a === 'object' && 'get' in (a as object) ? String((a as { get: (k: string) => unknown }).get('id')) === id : false;
 
+const plain = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => p.localeCompare(q))) : x)) ?? '';
+const equals = (n: unknown, v: unknown): boolean => { try { return isNode(n) && plain(n.toJSON()) === plain(v); } catch { return false; } };
+
+/** The node for a new value that keeps every part of the old one that did not change, with its comments and its way of writing. */
+function reuse(doc: Document, old: unknown, value: unknown): Node {
+  if (equals(old, value)) return old as Node;
+  if (isSeq(old) && Array.isArray(value)) {
+    const free: unknown[] = [...old.items];
+    if (!free.length) old.flow = false;
+    old.items = value.map((v) => { const at = free.findIndex((n) => equals(n, v)); return at >= 0 ? free.splice(at, 1)[0] : doc.createNode(v); });
+    return old;
+  }
+  if (isMap(old) && value && typeof value === 'object' && !Array.isArray(value)) {
+    const next = Object.entries(value).filter(([, v]) => v !== undefined);
+    const keys = new Set(next.map(([k]) => k));
+    for (const p of [...old.items]) { const k = String((p.key as { value?: unknown })?.value ?? p.key); if (!keys.has(k)) old.delete(k); }
+    for (const [k, v] of next) old.set(k, reuse(doc, old.get(k, true), v));
+    return old;
+  }
+  return doc.createNode(value) as Node;
+}
+
 /** Applies the operations of one file to its text (or to nothing, which gives only what the operations write). Comments and the rest of the file stay as they were. */
 export function applyOps(text: string | null, ops: readonly Op[], file: FileId): string {
   const doc = text && text.trim() ? parseDocument(text) : new Document({});
@@ -85,7 +107,7 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
   const flowOut = (s: YAMLSeq) => { s.flow = false; };
   for (const o of ops) {
     if (o.file !== file) continue;
-    if (o.k === 'set') doc.set(o.key, doc.createNode(o.value));
+    if (o.k === 'set') doc.set(o.key, reuse(doc, doc.get(o.key, true), o.value));
     else if (o.k === 'unset') doc.delete(o.key);
     else if (o.k === 'upsert') {
       const seq = touches(doc, o.key);
@@ -93,7 +115,7 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
       const at = seq.items.findIndex((i) => same(i, o.id)); const item = at >= 0 ? seq.items[at] : undefined;
       const value = o.key === 'people' ? keepPrivate((doc.toJS() as AccountNode).people, o.value) : o.value;
       if (item && o.replace) seq.items[at] = doc.createNode(value) as Node;
-      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, doc.createNode(v)); } }
+      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, reuse(doc, (item as unknown as { get: (k: string, keep: boolean) => unknown }).get(f, true), v)); } }
       else seq.add(doc.createNode(value) as Node);
       flowOut(seq);
     } else if (o.k === 'drop') {
