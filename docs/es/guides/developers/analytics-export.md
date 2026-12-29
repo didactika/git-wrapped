@@ -212,7 +212,7 @@ analytics:
   export_readable_data_of_encrypted_instance: true
 ```
 
-Proteja esa base de datos con el mismo cuidado que la clave maestra: restrinja quién puede acceder, cifre su almacenamiento y sus copias de seguridad e informe a las personas afectadas.
+La exportación nunca escribe la clave maestra, las claves personales ni los enlaces personales. Proteja esa base de datos con el mismo cuidado que la clave maestra: restrinja quién puede acceder, cifre su almacenamiento y sus copias de seguridad e informe a las personas afectadas.
 
 ## Borre los datos
 

@@ -212,7 +212,7 @@ analytics:
   export_readable_data_of_encrypted_instance: true
 ```
 
-Protect that database as carefully as the master key: restrict who can reach it, encrypt its storage and its backups, and tell the people concerned.
+The export never writes the master key, the personal keys or the personal links. Protect that database as carefully as the master key: restrict who can reach it, encrypt its storage and its backups, and tell the people concerned.
 
 ## Delete the data
 

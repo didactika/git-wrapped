@@ -1,0 +1,39 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { exportFromConfig } from '../../cli/src/export';
+import { buildFromConfig, saveDataset } from '../../cli/src/pipeline';
+import { counts, type Model } from '../src/schema';
+import { NOW, syntheticDataset } from './fixture';
+
+/** Lo que recibe un escritor: es todo lo que puede llegar a una base de datos. */
+const written = vi.hoisted(() => [] as unknown[]);
+vi.mock('../src/writers/postgresql', () => ({
+  postgresWriter: async () => ({ write: async (m: Model) => { written.push(m); return counts(m); }, close: async () => {} }),
+}));
+
+describe('git-wrapped export de una instancia cifrada', () => {
+  it('nunca escribe la clave maestra, las claves personales ni los enlaces', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gw-nokeys-'));
+    const cache = join(dir, 'dataset.json');
+    const cfg = join(dir, 'wrapped.yml');
+    const keysOut = join(dir, 'secretos', 'keys.json');
+    saveDataset(cache, syntheticDataset());
+    writeFileSync(cfg, 'encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\nanalytics: { instance: t, commit_messages: true, export_readable_data_of_encrypted_instance: true }\n');
+    const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43), ANALYTICS_URL: 'postgresql://db.example.com/wrapped', ANALYTICS_USER: 'u', ANALYTICS_PASSWORD: 'contrasena-larga' };
+    await buildFromConfig(cfg, { out: join(dir, 'site'), cache, fromCache: true, keysOut, env, now: NOW, log: () => {} });
+    const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string; link: string }> };
+    const secrets = [env.WRAPPED_MASTER_KEY, ...Object.values(keys.people).flatMap((p) => [p.key, p.file, p.link])];
+    expect(secrets.length).toBeGreaterThan(30);
+
+    const logs: string[] = [];
+    await exportFromConfig(cfg, { to: 'postgresql', cache, fromCache: true, env, now: NOW, log: (l) => logs.push(l), load: () => import('../src/index') });
+
+    expect(written).toHaveLength(1);
+    expect(counts(written[0] as Model).person).toBeGreaterThan(0);
+    const out = JSON.stringify(written[0]) + logs.join('\n') + readFileSync(cache, 'utf8');
+    for (const secret of secrets) expect(out).not.toContain(secret);
+    expect(out).not.toContain('#u=');
+  });
+});
