@@ -68,7 +68,7 @@ After a configuration change is merged, or when the data should be read again, a
 | ID | Rule |
 | --- | --- |
 | RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
-| RN-013 | An account is an administrator when the key service says so or, on an instance without encryption, when its login is in `admins` (`login` for github.com, `host/login` for any other). Only the listed account administers, not the other accounts of the same person. Demo visitors get exactly the role they chose. |
+| RN-013 | An account is an administrator when the key service says so or, on an instance without encryption, when its login is in `admins` (`login` for github.com, `host/login` for any other). Only the listed account administers, not the other accounts of the same person. On an encrypted instance with `admin_by_link`, a personal link also administers when the file it opens says so, which the build writes for a person with any account in `admins`. Demo visitors get exactly the role they chose. |
 
 ## Specification
 

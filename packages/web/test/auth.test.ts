@@ -113,6 +113,21 @@ describe('roles', () => {
     // The demo administrator also has the demo Wrapped, like an owner who is part of the team.
     expect(resolveRoles({ demoId: 'demo' }, demoSession('admin'))).toEqual(['person', 'admin']); expect(resolveRoles({ demoId: 'demo' }, demoSession('person'))).toEqual(['person']);
   });
+  it('makes a personal link an administrator only with what was read from its encrypted file', () => {
+    const link: Session = { provider: 'link', login: 'f1', name: 'Ana', token: '', expiresAt: Date.now() + 60_000, access: { file: 'f1', key: '' } };
+    expect(resolveRoles({ encrypted: true }, link, true)).toEqual(['person', 'admin']);
+    expect(resolveRoles({ encrypted: true }, link)).toEqual(['person']);
+    expect(resolveRoles({ encrypted: false }, link, true)).toEqual(['person']);
+    // What the browser stores can be edited by hand: none of it gives a link the role.
+    const store = mem();
+    saveSession(link, store);
+    for (const [k, v] of store.data) {
+      store.data.set(k, JSON.stringify({ ...JSON.parse(v), role: 'admin', admin: true, linkAdmin: true, access: { file: 'f1', key: '', admin: true } }));
+    }
+    const edited = loadSession(Date.now(), store);
+    expect(edited?.provider).toBe('link');
+    expect(resolveRoles({ encrypted: true, admins: ['f1'] }, edited as Session)).toEqual(['person']);
+  });
   it('finds the row of the account by its accounts, never by name', () => {
     const rows: IndexRow[] = [{ id: 'a', name: 'Ana', commits: 1, years: [], accounts: [{ platform: 'github', login: 'ANA' }] }, { id: 'b', name: 'Bob', commits: 1, years: [], accounts: [{ platform: 'gitlab', host: 'gitlab.example.com', login: 'bob' }] }];
     expect(findRow(rows, ana)?.id).toBe('a');

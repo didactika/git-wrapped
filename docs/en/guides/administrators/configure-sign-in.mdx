@@ -37,3 +37,19 @@ The check can fail for a host that is new: the site connects only to the hosts i
 The card lists the logins with the administration role (`login` for GitHub, `host/login` for any other platform). Add one, or remove one after a confirmation; removing your own login warns that you lose access once the change is applied. The **key service** card shows the address that delivers personal keys on an encrypted instance.
 
 Changes go to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)).
+
+## Administer with a personal link
+
+On an encrypted instance the administration role comes from the sign-in service. Until that service exists, `admin_by_link: true` lets the personal link of an administrator open the administration area, so that the instance can be set up. Treat it as the first step, and configure sign-in as the way to administer:
+
+1. Write in `admins` an account of each administrator, as it appears in `people`.
+2. Add `admin_by_link: true` and publish the site again.
+3. Open your personal link. The switch to the administration area appears.
+4. Configure a sign-in provider and the sign-in service, check that you can administer after signing in, and remove `admin_by_link`.
+
+While the option is on:
+
+- Whoever holds the link of an administrator is an administrator. Send it through a private channel and keep it as you would a password.
+- A personal link cannot be withdrawn on its own. To stop a link that has been exposed from opening new publications, change the master key, which changes every link.
+- A personal link signs in to no platform, so changes to the configuration are copied into the repository by hand, and synchronisation is started from the repository.
+- The build log names the people whose link administers. Nothing readable on the published site says who they are.

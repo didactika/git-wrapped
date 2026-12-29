@@ -163,6 +163,8 @@ export const ConfigSchema = z.object({
   auth: AuthSchema,
   /** Users (GitHub or GitLab login) with the administrator role. */
   admins: z.array(z.string().min(1)).default([]),
+  /** On an encrypted instance, the personal link of a person with an account in `admins` also opens the administration area. */
+  admin_by_link: z.boolean().default(false),
   title: z.string().max(200).default('Wrapped'),
   languages: z.array(z.string().regex(LANG_CODE, msg('lang.code'))).default(['en', 'es']),
   timezone: z.string().default('UTC'),

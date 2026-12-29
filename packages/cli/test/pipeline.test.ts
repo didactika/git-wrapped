@@ -68,6 +68,57 @@ describe('build from local git', () => {
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;
   });
+  describe('admin_by_link', () => {
+    async function built(encrypt: boolean, option: boolean | undefined, knownIds = true) {
+      const dir = repo(); const out = tmp(); const cfgDir = tmp();
+      const bo = { ...process.env, GIT_AUTHOR_NAME: 'Bo Dev', GIT_AUTHOR_EMAIL: 'bo@x.io', GIT_COMMITTER_NAME: 'Bo Dev', GIT_COMMITTER_EMAIL: 'bo@x.io', GIT_AUTHOR_DATE: '2026-07-01T10:00:00+00:00', GIT_COMMITTER_DATE: '2026-07-01T10:00:00+00:00' };
+      execFileSync('git', ['-C', dir, 'commit', '-q', '--allow-empty', '-m', 'feat: from bo'], { env: bo });
+      const cfg = join(cfgDir, 'wrapped.yml'); const keysFile = join(cfgDir, 'keys.json');
+      writeFileSync(cfg, `title: Interno\nencrypt: ${encrypt}\n${option === undefined ? '' : `admin_by_link: ${option}\n`}admins: [ana-dev]\nperiod: { mode: calendar-year, year: 2026 }\npeople_mode: list\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n  - type: gitlab\n    host: gitlab.example.com\n    token_env: GL_TOKEN\n    groups: [team]\npeople:\n  - id: ana\n    name: Ana Dev\n    accounts: [{ platform: github, login: ana-dev }]\n    aliases: ["email:ana@x.io"]\n  - id: bo\n    name: Bo Dev\n    accounts: [{ platform: github, login: bo-dev }]\n    aliases: ["email:bo@x.io"]\n`);
+      const fake = (async (url: string | URL | Request) => /\/users\//.test(String(url)) ? new Response('{"id":1}', { status: knownIds ? 200 : 404 }) : new Response( /\/groups\/[^/?]+($|\?)/.test(String(url)) ? '{"id":7,"full_path":"team"}' : '[]')) as typeof fetch;
+      const lines: string[] = [];
+      await buildFromConfig(cfg, { out, keysOut: keysFile, now, log: (m) => lines.push(m), env: { WRAPPED_MASTER_KEY: 'A'.repeat(43), GL_TOKEN: 'x' }, fetch: fake });
+      return { out, lines: lines.join('\n'), keys: () => (JSON.parse(readFileSync(keysFile, 'utf8')) as { people: Record<string, { key: string; file: string }> }).people };
+    }
+    const open = async <T,>(out: string, path: string, k: { key: string }, bound: string) => decryptJSON<T>(readFileSync(join(out, 'data', path), 'utf8'), k.key, bound);
+    const clear = (dir: string): string => readdirSync(dir, { withFileTypes: true }).map((e) => (e.isDirectory() ? clear(join(dir, e.name)) : e.name.endsWith('.enc') ? '' : `${e.name}\n${readFileSync(join(dir, e.name), 'utf8')}`)).join('\n');
+
+    it('puts the role inside the encrypted file of an administrator only, and lets that key read the report', async () => {
+      const b = await built(true, true);
+      const { ana, bo } = b.keys() as Record<'ana' | 'bo', { key: string; file: string }>;
+      expect((await open<PersonFile & { admin?: true }>(b.out, `people/${ana.file}.enc`, ana, ana.file)).admin).toBe(true);
+      expect(await open<object>(b.out, `people/${bo.file}.enc`, bo, bo.file)).not.toHaveProperty('admin');
+      expect(await open<{ sources: unknown[] }>(b.out, `admin/${ana.file}.enc`, ana, `admin/${ana.file}`)).toHaveProperty('sources');
+      expect(existsSync(join(b.out, 'data/admin', `${bo.file}.enc`))).toBe(false);
+      expect(b.lines).toContain('the personal link also opens the administration area for: “ana”');
+      expect(b.lines).not.toContain('nobody will be able to enter the administration');
+    });
+    it('writes the report for the link administrator even when the key service cannot know the account', async () => {
+      const b = await built(true, true, false);
+      const { ana } = b.keys() as Record<'ana', { key: string; file: string }>;
+      expect(await open<{ sources: unknown[] }>(b.out, `admin/${ana.file}.enc`, ana, `admin/${ana.file}`)).toHaveProperty('sources');
+    });
+    it('publishes nothing readable that says who administers', async () => {
+      const b = await built(true, true);
+      const config = JSON.parse(readFileSync(join(b.out, 'data/config.json'), 'utf8')) as { admins: string[] };
+      expect(config.admins).toEqual([]);
+      expect(clear(b.out)).not.toMatch(/admin_by_link|adminIds|ana-dev|Ana Dev|"admin"/);
+    });
+    it.each([undefined, false])('changes nothing without the option (%s)', async (option) => {
+      const b = await built(true, option);
+      const { ana } = b.keys() as Record<'ana', { key: string; file: string }>;
+      expect(await open<object>(b.out, `people/${ana.file}.enc`, ana, ana.file)).not.toHaveProperty('admin');
+      // The copy of the report that an administrator of the key service already received is still written.
+      expect(existsSync(join(b.out, 'data/admin', `${ana.file}.enc`))).toBe(true);
+      expect(b.lines).not.toContain('admin_by_link');
+      expect(b.lines).toContain('nobody will be able to enter the administration');
+    });
+    it('never writes the role in a plain file', async () => {
+      const b = await built(false, true);
+      expect(JSON.parse(readFileSync(join(b.out, 'data/people/ana.json'), 'utf8'))).not.toHaveProperty('admin');
+      expect(b.lines).toContain('“admin_by_link” has no effect without “encrypt: true”');
+    });
+  });
   it('writes the repository and the workflow in config.json for the “Sync now” button', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp();
     const cfg = join(cfgDir, 'wrapped.yml');

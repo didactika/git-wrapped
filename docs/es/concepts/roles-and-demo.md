@@ -9,11 +9,11 @@ order: 30
 | Rol | Qué abre | Cómo lo obtiene una cuenta |
 |---|---|---|
 | Persona | Su portada, su historia, su trayectoria y **Actualizar mis datos**. | Cualquier cuenta que sea miembro de la instancia. |
-| Administración | El área de administración: panel, personas, selección de datos, ajustes y pantallas, insignias y arquetipos, inicio de sesión, sincronización y cambios pendientes. | El inicio de sesión está en `admins` de la configuración (instancias sin cifrado), o lo indica el servicio de claves. |
+| Administración | El área de administración: panel, personas, selección de datos, ajustes y pantallas, insignias y arquetipos, inicio de sesión, sincronización y cambios pendientes. | El inicio de sesión está en `admins` de la configuración (instancias sin cifrado), o lo indica el servicio de claves. Con `admin_by_link`, también lo da el enlace personal de quien administra. |
 
 Una cuenta puede tener ambos. Entonces un selector en la parte superior, **Administración** y **Mi Wrapped**, permite cambiar entre los dos sin volver a iniciar sesión, y el navegador recuerda la última elección: una persona administradora que también tiene un Wrapped llega al panel, salvo que la última elección fuera **Mi Wrapped**. El panel muestra una tarjeta con el Wrapped de esa persona. En una instancia cifrada, una persona administradora cuya cuenta no es miembro de los datos pasa directamente al área de administración.
 
-`admins` enumera los inicios de sesión: `login` para una cuenta de GitHub y `servidor/usuario` para una cuenta de cualquier otra plataforma. Cada entrada es una cuenta: las demás cuentas de la misma persona no reciben el rol si no figuran también. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos. Una instancia cifrada no publica la lista y el rol lo da únicamente el servicio de claves.
+`admins` enumera los inicios de sesión: `login` para una cuenta de GitHub y `servidor/usuario` para una cuenta de cualquier otra plataforma. Cada entrada es una cuenta: las demás cuentas de la misma persona no reciben el rol si no figuran también. En una instancia sin cifrado la lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos. Una instancia cifrada no publica la lista y el rol lo da únicamente el servicio de claves, salvo que `admin_by_link` esté activado: entonces también lo lleva el archivo cifrado de quien administra (véase [Administrar con un enlace personal](page:guides/administrators/configure-sign-in)).
 
 Un miembro que no es administrador nunca ve el área de administración: sus direcciones llevan de vuelta a la portada. Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso aquí» y puede cerrar sesión.
 
