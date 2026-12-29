@@ -13,4 +13,4 @@ GITLAB_HOSTS = "gitlab.com=your-client-id"
 
 # Secrets (created with `wrangler secret put`, never here):
 #   GITHUB_CLIENT_SECRET   client secret of the GitHub App
-#   ACCOUNTS               contents of worker-accounts.json (encrypted instances only)
+#   ACCOUNTS_PARTS, ACCOUNTS_1 ...   the accounts, from worker-secrets.json (encrypted instances only)

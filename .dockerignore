@@ -11,6 +11,7 @@
 keys*.json
 **/keys.json
 worker-accounts.json
+worker-secrets.json
 deploy/compose/secrets
 deploy/compose/.env
 .wrapped

@@ -35,7 +35,7 @@ git-wrapped <command> [options]
 | `--out` | Output folder. Default `dist`. |
 | `--cache` | Cache of the collected data. It must lie outside the output folder. Default `.wrapped/dataset.json`. |
 | `--from-cache` | Reuse the cache instead of reading the sources again. |
-| `--keys-out` | File for the personal keys of an encrypted instance. It must lie outside the output folder. Neither file holds the master secret. A second file, `worker-accounts.json`, is written next to it. |
+| `--keys-out` | File for the personal keys of an encrypted instance. It must lie outside the output folder. Neither file holds the master secret. Two more files are written next to it: `worker-accounts.json` and `worker-secrets.json`. |
 | `--web` | Folder with the compiled web application, when it is not next to the command. |
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |

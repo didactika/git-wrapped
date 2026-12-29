@@ -9,7 +9,9 @@ import { handle, type Env } from './index';
 import { RateLimiter } from './ratelimit';
 
 const MAX_BODY = 8 * 1024;
-const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
+const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'ACCOUNTS_PARTS', 'RATE_LIMIT_PER_MINUTE'] as const;
+/** The numbered parts of the accounts, as `ACCOUNTS_1` or `ACCOUNTS_1_FILE`. */
+const PART = /^(ACCOUNTS_\d+)(_FILE)?$/;
 
 /**
  * Builds the environment of the service. `NAME_FILE` (path of a file) takes precedence over `NAME`; one that does not exist or is empty
@@ -17,7 +19,8 @@ const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'G
  */
 export function envFromProcess(p: Record<string, string | undefined>, read: (path: string) => string = (f) => readFileSync(f, 'utf8')): Env {
   const env: Record<string, string | undefined> = {};
-  for (const n of NAMES) {
+  const parts = Object.keys(p).flatMap((k) => PART.exec(k)?.[1] ?? []);
+  for (const n of [...NAMES, ...new Set(parts)]) {
     const file = p[`${n}_FILE`];
     let text = '';
     if (file) {

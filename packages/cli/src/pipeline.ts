@@ -12,7 +12,7 @@ import {
   eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
 import { mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
-import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { accountSecrets, accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { rewriteAdminReports, shareableText, writeAdminArea, type AdminKey } from './admin-area';
 import type { PersonActivity } from '@git-wrapped/module-api';
@@ -658,6 +658,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
     const { accounts, unresolved } = worker;
     writePrivate(accountsFile, accounts);
+    // The same map as the secrets of a Worker, ready for `wrangler secret bulk`.
+    writePrivate(join(dirname(o.keysOut), 'worker-secrets.json'), accountSecrets(Object.entries(accounts)));
     for (const a of unresolved) log(`warning: the key service cannot recognise the administrator “${maskEmails(a)}”: add their account in “people” (in Azure DevOps, with “tenant” and “subject”)`);
     log(`accounts for the key Worker written to ${accountsFile} (not published)`);
     for (const p of workerPeople) {

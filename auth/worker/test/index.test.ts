@@ -278,6 +278,34 @@ describe('POST /key', () => {
       expect(await r.json()).toEqual({ error: 'accounts_not_configured' });
     }
   });
+  it('the accounts can come in parts, and then ACCOUNTS is ignored, as are parts left over from a bigger team', async () => {
+    const parts = {
+      ...env, ACCOUNTS: JSON.stringify({ 'github:ana-dev': { file: 'old', key: 'old', id: '101' } }), ACCOUNTS_PARTS: '2',
+      ACCOUNTS_1: JSON.stringify({ 'github:bo': { file: 'f-bo', key: 'k-bo', id: '102' } }),
+      ACCOUNTS_2: JSON.stringify({ 'github:ana-dev': { file: 'f-ana', key: 'k-ana', id: '101' } }),
+      ACCOUNTS_3: JSON.stringify({ 'github:gone': { file: 'f-gone', key: 'k-gone', id: '999' } }),
+    };
+    const ask = (login: string, id: number) => handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), parts, githubApi(login, { id }) as unknown as typeof fetch);
+    expect(await (await ask('ana-dev', 101)).json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: false });
+    expect((await ask('bo', 102)).status).toBe(200);
+    expect((await ask('gone', 999)).status).toBe(404);
+  });
+  it('a missing, broken or repeated part, or a wrong number of them, hands out nothing: 501', async () => {
+    const one = JSON.stringify({ 'github:bo': { file: 'f-bo', key: 'k-bo', id: '102' } });
+    const cases: Partial<Env>[] = [
+      { ACCOUNTS_PARTS: '2', ACCOUNTS_1: one },
+      { ACCOUNTS_PARTS: '2', ACCOUNTS_1: one, ACCOUNTS_2: '{no json' },
+      { ACCOUNTS_PARTS: '2', ACCOUNTS_1: one, ACCOUNTS_2: '[]' },
+      { ACCOUNTS_PARTS: '2', ACCOUNTS_1: one, ACCOUNTS_2: one },
+      ...['0', '-1', '1.5', 'two', '65', '100'].map((n) => ({ ACCOUNTS_PARTS: n, ACCOUNTS_1: one })),
+    ];
+    for (const parts of cases) {
+      const f = vi.fn();
+      const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), { ...env, ...parts }, f as unknown as typeof fetch);
+      expect([r.status, await r.json()]).toEqual([501, { error: 'accounts_not_configured' }]);
+      expect(f).not.toHaveBeenCalled();
+    }
+  });
   it('an incomplete entry is not handed out', async () => {
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), { ...env, ACCOUNTS: JSON.stringify({ 'github:x': { file: 'f' } }) }, asUser('x') as unknown as typeof fetch);
     expect(r.status).toBe(404);

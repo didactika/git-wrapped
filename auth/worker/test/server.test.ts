@@ -70,6 +70,11 @@ describe('Node server', () => {
     const env = envFromProcess({ ALLOWED_ORIGINS: SITE, GITHUB_CLIENT_SECRET: 'env', GITHUB_CLIENT_SECRET_FILE: '/run/secrets/gh', ACCOUNTS_FILE: '/run/secrets/acc', GITHUB_CLIENT_ID: 'Iv1' }, (p) => files[p] as string);
     expect(env).toMatchObject({ ALLOWED_ORIGINS: SITE, GITHUB_CLIENT_SECRET: 'sec-from-file', ACCOUNTS: '{"a":1}', GITHUB_CLIENT_ID: 'Iv1' });
   });
+  it('envFromProcess reads the parts of the accounts, from the environment or from files', () => {
+    const env = envFromProcess({ ACCOUNTS_PARTS: '2', ACCOUNTS_1: '{"a":1}', ACCOUNTS_2_FILE: '/run/secrets/two', OTHER_1: 'x' }, () => '{"b":2}\n');
+    expect(env).toMatchObject({ ACCOUNTS_PARTS: '2', ACCOUNTS_1: '{"a":1}', ACCOUNTS_2: '{"b":2}' });
+    expect(env).not.toHaveProperty('OTHER_1');
+  });
   it('clientIp uses the entry the trusted proxy added, not the client’s', () => {
     const req = (xff: string | undefined) => ({ headers: xff ? { 'x-forwarded-for': xff } : {}, socket: { remoteAddress: '10.0.0.1' } }) as never;
     expect(clientIp(req('6.6.6.6, 9.9.9.9'), 0)).toBe('10.0.0.1');
