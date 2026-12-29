@@ -1,11 +1,14 @@
+import { PLATFORMS, isPlatformId, type PlatformId } from '@git-wrapped/core';
 import { useMemo, useState } from 'preact/hooks';
-import { draftsFromRaw, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
-import { authPatch, draftsFrom, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
+import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
+import { authPatch, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
+import { isDemo } from '../../admin/stats';
+import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../../ui/kit';
-import { Icon } from '../../ui/icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
 import { CopyButton, PageHead, RadioCards, Stepper, cx } from './parts';
@@ -20,7 +23,10 @@ export function SignInPage({ sub }: { sub: string | null }) {
   const { t, cfg, session } = useApp(); const a = useAdmin();
   const raw = a.config.auth;
   const touched = a.ops.some((o) => o.key === 'auth');
-  const list: Draft[] = a.configKnown || touched ? draftsFromRaw(raw) : draftsFrom(cfg.auth);
+  // Providers of a type this form does not know are set apart: shown read-only and written back untouched.
+  const section = a.configKnown || touched ? raw : publishedAuth(cfg.auth);
+  const { known, kept } = splitAuth(section);
+  const list: Draft[] = draftsFromRaw(known);
   const keyProxy = keyProxyOf(raw) ?? cfg.auth?.keyProxy;
   const errors = useMemo(() => validateDrafts(list), [JSON.stringify(list)]);
   const [probe, setProbe] = useState<Record<string, Probe>>({});
@@ -29,10 +35,14 @@ export function SignInPage({ sub }: { sub: string | null }) {
   const [del, setDel] = useState<number | null>(null);
   const [live, setLive] = useState('');
   const callback = redirectUriOf(location);
-  const commit = (next: Draft[]) => a.setKey('auth', authPatch(next, keyProxy).auth);
+  const commit = (next: Draft[]) => a.setKey('auth', mergeAuth(authPatch(next, keyProxy).auth as Record<string, unknown>, section, kept));
   const check = async (d: Draft) => { const url = target(d); if (!url) return; const k = nameOf(d); setProbe((p) => ({ ...p, [k]: 'checking' })); try { await fetch(url, { mode: 'no-cors', cache: 'no-store' }); setProbe((p) => ({ ...p, [k]: 'ok' })); } catch { setProbe((p) => ({ ...p, [k]: 'fail' })); } };
   const reorder = (from: number, to: number) => { if (from === to) return; commit(move(list, from, to)); setLive(t('adm.signin.moved', { name: nameOf(list[from] as Draft), n: to + 1 })); };
-  const shown = list.filter((d, i) => d.visible && !Object.keys(errors[i] ?? {}).length);
+  const shown = slots(list.length, kept).flatMap((slot): { type: string; label: string }[] => {
+    if ('kept' in slot) { const k = slot.kept; return k.visible === false ? [] : [{ type: String(k.type), label: String(k.label ?? k.host ?? (isPlatformId(String(k.type)) ? PLATFORMS[k.type as PlatformId].name : k.type)) }]; }
+    const d = list[slot.known] as Draft;
+    return d.visible && !Object.keys(errors[slot.known] ?? {}).length ? [{ type: d.type, label: d.label || (d.type === 'github' ? t('login.github') : t('login.gitlab', { host: d.host })) }] : [];
+  });
   const adding = sub === 'new';
   const close = () => { location.hash = hrefs.admin('signin'); };
   const issues = a.issues.filter((i) => i.path.startsWith('auth'));
@@ -41,16 +51,28 @@ export function SignInPage({ sub }: { sub: string | null }) {
     <div class="adm-stack">
       <PageHead title={t('adm.nav.signin')} lede={t('adm.signin.lede')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>} />
       {!a.configKnown && !touched && a.files.config !== null && list.length > 0 && <Alert tone="info" title={t('adm.signin.hiddenTitle')}>{t('adm.signin.hiddenText')}</Alert>}
-      {cfg.encrypted && !keyProxy && <Alert tone="danger" title={t('adm.note.noKeyProxy.title')}>{t('adm.note.noKeyProxy.text')}</Alert>}
+      {cfg.encrypted && !keyProxy && !isDemo(cfg) && <Alert tone="danger" title={t('adm.note.noKeyProxy.title')}>{t('adm.note.noKeyProxy.text')}</Alert>}
       <div class="split-layout">
         <div class="adm-stack">
           <Card title={t('signin.title')}>
             <p class="muted">{t('adm.signin.listLede')}</p>
-            {list.length === 0 ? (
-              <EmptyState icon="lock" title={t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{t('signin.empty.text')}</EmptyState>
+            {list.length === 0 && kept.length === 0 ? (
+              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('signin.empty.text')}</EmptyState>
             ) : (
               <ol class="provider-cards">
-                {list.map((d, i) => {
+                {slots(list.length, kept).map((slot, at) => {
+                  if ('kept' in slot) return (
+                    <li key={`kept:${at}`} class="pcard is-readonly">
+                      <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
+                      <span class="source-icon" aria-hidden="true"><Icon name="lock" size={20} /></span>
+                      <div class="pcard-main">
+                        <span class="cell-badges"><b>{String(slot.kept.type)}</b><Badge>{t('adm.unknown.badge')}</Badge></span>
+                        <dl class="kept-data">{mainData(slot.kept).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                        <span class="muted small">{t('adm.unknown.note')}</span>
+                      </div>
+                    </li>
+                  );
+                  const i = slot.known; const d = list[i] as Draft;
                   const e = errors[i] ?? {}; const bad = Object.keys(e).length > 0; const p = probe[nameOf(d)];
                   return (
                     <li key={`${d.type}:${d.host}:${i}`} class={cx('pcard', !d.visible && 'is-off', drag === i && 'is-drag', over === i && drag !== i && 'is-over')} draggable
@@ -58,7 +80,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
                       onDragOver={(ev) => { ev.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
                       onDrop={(ev) => { ev.preventDefault(); if (drag !== null) reorder(drag, i); setDrag(null); setOver(null); }} onDragEnd={() => { setDrag(null); setOver(null); }}>
                       <span class="pcard-grip" aria-hidden="true" title={t('adm.signin.drag')}><Icon name="grip" size={18} /></span>
-                      <span class="pcard-pos" aria-hidden="true">{i + 1}</span>
+                      <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
                       <span class="source-icon" aria-hidden="true"><Icon name={d.type} size={20} /></span>
                       <div class="pcard-main">
                         <b>{nameOf(d)}</b>
@@ -90,7 +112,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
             <p class="muted">{t('signin.previewHint')}</p>
             <div class="login-preview" aria-hidden={shown.length ? undefined : true}>
               <span class="login-preview-title">{cfg.title}</span>
-              {shown.map((d, i) => <span key={i} class={`btn btn-lg ${i === 0 ? 'btn-primary' : 'btn-outline'}`}><Icon name={d.type} />{d.label || (d.type === 'github' ? t('login.github') : t('login.gitlab', { host: d.host }))}</span>)}
+              {shown.map((d, i) => <span key={i} class={`btn btn-lg ${i === 0 ? 'btn-primary' : 'btn-outline'}`}><Icon name={d.type as IconName} />{d.label}</span>)}
               {!shown.length && <span class="muted">{t('signin.previewEmpty')}</span>}
             </div>
           </Card>
@@ -110,7 +132,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
       {edit && <ProviderEditor value={edit.draft} others={list.filter((_, i) => i !== edit.index)} onCheck={check} probe={probe[nameOf(edit.draft)] ?? 'idle'} onClose={() => setEdit(null)} onSave={(d) => { commit(list.map((x, i) => (i === edit.index ? d : x))); setEdit(null); a.notify(t('adm.signin.saved', { name: nameOf(d) }), a.undo); }} />}
       {del !== null && (
         <Confirm danger title={t('adm.signin.removeTitle')} confirm={t('signin.remove')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => { commit(list.filter((_, i) => i !== del)); setDel(null); a.notify(t('adm.signin.removed'), a.undo); }}>
-          <p>{t('adm.signin.removeText', { name: nameOf(list[del] as Draft) })}</p>{list.length === 1 && <p class="muted">{t('adm.signin.removeLast')}</p>}
+          <p>{t('adm.signin.removeText', { name: nameOf(list[del] as Draft) })}</p>{list.length === 1 && !kept.length && <p class="muted">{t('adm.signin.removeLast')}</p>}
         </Confirm>
       )}
     </div>
@@ -121,14 +143,13 @@ function AdminsCard() {
   const { t, session } = useApp(); const a = useAdmin();
   const admins = ((a.config.admins as string[] | undefined) ?? []).map(String);
   const [text, setText] = useState(''); const [del, setDel] = useState<string | null>(null);
-  const me = session.provider === 'gitlab' ? `${session.host ?? 'gitlab.com'}/${session.login}` : session.login;
   const err = text.trim() && !validAdmin(text.trim()) ? t('adm.admins.err') : text.trim() && admins.some((x) => sameAdmin(x, text.trim())) ? t('adm.admins.dupe') : null;
   const add = () => { if (text.trim() && !err) { a.put({ k: 'add', file: 'config', key: 'admins', value: text.trim() }); setText(''); a.notify(t('adm.admins.added'), a.undo); } };
   return (
     <Card title={t('adm.admins.title')}>
       <p class="muted">{t('adm.admins.lede')}</p>
       <ul class="listing">
-        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><b>{x}</b>{sameAdmin(x, me) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
+        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><b>{x}</b>{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
         {!admins.length && <li class="muted">{t('adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>
@@ -137,7 +158,7 @@ function AdminsCard() {
       </form>
       {del && (
         <Confirm danger title={t('adm.admins.removeTitle')} confirm={t('adm.admins.remove')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => { a.put({ k: 'del', file: 'config', key: 'admins', value: del }); setDel(null); a.notify(t('adm.admins.removed'), a.undo); }}>
-          <p>{sameAdmin(del, me) ? t('adm.admins.removeSelf') : t('adm.admins.removeText', { name: del })}</p>
+          <p>{isSelf(del, session) ? t('adm.admins.removeSelf') : t('adm.admins.removeText', { name: del })}</p>
         </Confirm>
       )}
     </Card>

@@ -56,7 +56,7 @@ describe('dashboard figures', () => {
     const base = { demo: false, encrypted: false, keyProxy: false, providers: 1, repository: 'o/r', generatedAt: '2026-12-01T00:00:00Z', people: 3, hasSummary: true, now: new Date('2026-12-28T00:00:00Z'), configReadable: true };
     expect(healthNotes(base)).toEqual([]);
     expect(healthNotes({ ...base, providers: 0, encrypted: true, repository: null, generatedAt: '2026-01-01T00:00:00Z' }).map((n) => n.id)).toEqual(['noProviders', 'noKeyProxy', 'staleSync', 'noRepo']);
-    expect(healthNotes({ ...base, demo: true, providers: 0 })).toEqual([]);
+    expect(healthNotes({ ...base, demo: true, providers: 0, encrypted: true, repository: null }).map((n) => [n.id, n.tone])).toEqual([['demo', 'info']]);
   });
 });
 

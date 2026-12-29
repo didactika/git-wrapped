@@ -1,6 +1,8 @@
 import { AUTH_TYPES } from '@git-wrapped/core';
 import type { Draft } from '../auth/draft';
 import { HOSTED } from '../auth/providers';
+import { isAdmin } from '../auth/roles';
+import type { Session } from '../auth/session';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const host = (h: string) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
@@ -34,3 +36,5 @@ const GITLAB_ADMIN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?\/[A-Za-z0-9_][A
 /** An administrator is written as `login` (GitHub) or `host/login` (any other platform). */
 export const validAdmin = (s: string): boolean => GITHUB_LOGIN.test(s) || GITLAB_ADMIN.test(s);
 export const sameAdmin = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+/** Whether an entry of `admins` is the signed-in account: a bare name is a github.com account, any other platform is `host/login`. */
+export const isSelf = (entry: string, s: Pick<Session, 'provider' | 'host' | 'login'>): boolean => isAdmin([entry], s);

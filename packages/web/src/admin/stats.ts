@@ -95,12 +95,16 @@ export const statusCounts = (rows: readonly SummaryRow[]): Record<SummaryRow['st
 /** Percentage change between two numbers; null when there is nothing to compare with. */
 export const change = (now: number, before: number | null): number | null => (before === null || before <= 0 ? null : Math.round(((now - before) / before) * 100));
 
-export interface HealthNote { id: 'noProviders' | 'noKeyProxy' | 'staleSync' | 'noRepo' | 'noSummary' | 'noPeople' | 'unreadableConfig'; tone: 'warning' | 'danger' | 'info'; page: 'signin' | 'sync' | 'data' | 'people' | 'dashboard' | 'changes'; vars?: Record<string, string | number> }
+export interface HealthNote { id: 'demo' | 'noProviders' | 'noKeyProxy' | 'staleSync' | 'noRepo' | 'noSummary' | 'noPeople' | 'unreadableConfig'; tone: 'warning' | 'danger' | 'info'; page: 'signin' | 'sync' | 'data' | 'people' | 'dashboard' | 'changes'; vars?: Record<string, string | number> }
+
+/** An instance that offers «Sign in as…» with test roles: a demonstration site, or a real one that also publishes a demo person. */
+export const isDemo = (cfg: { demo: boolean; demoId: string | null }): boolean => cfg.demo || !!cfg.demoId;
 
 /** What deserves the administrator's attention on this instance, from what the site publishes. Nothing is invented: each note names a fact. */
 export function healthNotes(i: { demo: boolean; encrypted: boolean; keyProxy: boolean; providers: number; repository: string | null; generatedAt: string; people: number; hasSummary: boolean; now: Date; configReadable: boolean }): HealthNote[] {
   const out: HealthNote[] = [];
-  if (i.demo) return out;
+  // A demonstration is not misconfigured: it is entered with the test roles, so its only note is a neutral one that says so.
+  if (i.demo) return [{ id: 'demo', tone: 'info', page: 'dashboard' }];
   if (!i.providers) out.push({ id: 'noProviders', tone: 'danger', page: 'signin' });
   if (i.encrypted && !i.keyProxy) out.push({ id: 'noKeyProxy', tone: 'danger', page: 'signin' });
   const days = Math.floor((i.now.getTime() - new Date(i.generatedAt).getTime()) / 86_400_000);
