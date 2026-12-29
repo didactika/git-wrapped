@@ -4,7 +4,7 @@ import { collectBitbucket, collectBitbucketServer } from '../src/bitbucket';
 import { ctx, json, mockServer } from './helpers';
 
 const cloud = (extra: object = {}) => ConfigSchema.parse({ sources: [{ type: 'bitbucket', workspace: 'acme', ...extra }] }).sources[0] as SourceOf<'bitbucket'>;
-const u = (nickname: string, display = nickname) => ({ nickname, display_name: display, account_id: `acc-${nickname}`, uuid: `{${nickname}}`, type: 'user' });
+const u = (nickname: string, display = nickname === 'ana' ? 'Ana P' : nickname) => ({ nickname, display_name: display, account_id: `acc-${nickname}`, uuid: `{${nickname}}`, type: 'user' });
 const W = 'https://api.bitbucket.org/2.0';
 
 describe('Bitbucket Cloud (API 2.0)', () => {
@@ -16,7 +16,7 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     ], next: `${W}/repositories/acme?pagelen=100&page=2` })],
     [/GET .*\/repositories\/acme\?pagelen=100&page=2/, json({ values: [{ slug: 'lib', full_name: 'acme/lib', is_private: false, has_issues: false, mainbranch: { name: 'main' } }] })],
     [/GET .*\/repositories\/acme\/app\/commits\/main\?pagelen=100$/, json({ values: [
-      { hash: 'c1', date: '2026-03-01T10:00:00+00:00', message: 'feat: x', author: { raw: 'Ana <a@x.io>', user: u('ana', 'Ana P') }, parents: [{ hash: 'p' }] },
+      { hash: 'c1', date: '2026-03-01T10:00:00+00:00', message: 'feat: x', author: { raw: 'Ana <a@x.io>', user: u('ana') }, parents: [{ hash: 'p' }] },
       { hash: 'c2', date: '2026-03-02T10:00:00+00:00', message: 'Merge', author: { raw: 'Ana <a@x.io>', user: u('ana') }, parents: [{ hash: 'p' }, { hash: 'q' }] },
       { hash: 'c3', date: '2026-03-03T10:00:00+00:00', message: 'x', author: { raw: 'Visitante <v@x.io>' }, parents: [{ hash: 'p' }] },
     ] })],
@@ -51,19 +51,19 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     const res = await collectBitbucket(cloud(), c);
     expect(srv.calls.every((x) => x.headers.authorization === 'Bearer bb-token-12345678')).toBe(true);
     expect(srv.calls.some((x) => /hidden|\/fork\//.test(x.url))).toBe(false);
-    const ana = res.events.get('bitbucket:bitbucket.org:ana')!;
+    const ana = res.events.get('bitbucket:bitbucket.org:acc-ana')!;
     expect(ana.commits.map((x) => x.sha)).toEqual(['c1', 'c2']);
     expect(ana.commits[0]).toMatchObject({ additions: 10, deletions: 1, files: 2, repo: 'app' });
     expect(ana.commits[0]!.langs).toEqual({ PHP: 7, JavaScript: 3 });
     expect(ana.commits[1]).toMatchObject({ merge: true, additions: 0 });
     expect(srv.count(/diffstat\/c2/)).toBe(0);
-    expect(ana.pulls[0]).toMatchObject({ number: 4, state: 'merged', reviewers: ['luis'], firstReviewAt: '2026-03-01T12:00:00Z', mergedAt: '2026-03-02T09:00:00Z' });
-    const luis = res.events.get('bitbucket:bitbucket.org:luis')!;
-    expect(luis.reviews).toEqual([{ repo: 'app', pr: 4, date: '2026-03-01T12:00:00Z', state: 'APPROVED', author: 'ana' }]);
+    expect(ana.pulls[0]).toMatchObject({ number: 4, state: 'merged', reviewers: ['acc-luis'], firstReviewAt: '2026-03-01T12:00:00Z', mergedAt: '2026-03-02T09:00:00Z' });
+    const luis = res.events.get('bitbucket:bitbucket.org:acc-luis')!;
+    expect(luis.reviews).toEqual([{ repo: 'app', pr: 4, date: '2026-03-01T12:00:00Z', state: 'APPROVED', author: 'acc-ana' }]);
     expect(luis.pulls.map((p) => p.state)).toEqual(['closed', 'open']);
     expect(luis.issues).toMatchObject([{ number: 1, closedAt: '2026-03-03T00:00:00Z' }, { number: 2, closedAt: null }]);
     expect(ana.pipelines.map((p) => [p.status, !!p.fixed, p.durationSec])).toEqual([['failed', false, 30], ['success', true, 90]]);
-    expect(res.names.get('bitbucket:bitbucket.org:ana')).toBe('Ana P');
+    expect(res.names.get('bitbucket:bitbucket.org:acc-ana')).toBe('Ana P');
     expect([...res.unmatched.keys()]).toEqual(['Visitante <v@x.io>']);
     expect(srv.count(/lib\/issues/)).toBe(0);
   });
@@ -74,7 +74,7 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     const res = await collectBitbucket(cloud({ user_env: 'BITBUCKET_USER', line_stats: false }), c);
     expect(srv.calls[0]!.headers.authorization).toBe(`Basic ${Buffer.from('ana@example.org:atatt-secret-12345678').toString('base64')}`);
     expect(srv.count(/diffstat/)).toBe(0);
-    expect(res.events.get('bitbucket:bitbucket.org:ana')!.commits[0]).toMatchObject({ additions: 0, files: 0 });
+    expect(res.events.get('bitbucket:bitbucket.org:acc-ana')!.commits[0]).toMatchObject({ additions: 0, files: 0 });
   });
 
   it('no sigue una paginación que apunta a otro servidor', async () => {
@@ -137,5 +137,21 @@ describe('Bitbucket Server / Data Center (REST 1.0)', () => {
     expect(() => server({ context_path: '/a/../b?x=1' })).toThrow(/context_path/);
     expect(() => server({ host: 'https://x.com' })).toThrow(/host/);
     expect(() => ConfigSchema.parse({ sources: [{ type: 'bitbucket-server', projects: ['A'] }] })).toThrow(/host/);
+  });
+});
+
+describe('Bitbucket Cloud: la identidad es account_id', () => {
+  it('un apodo copiado no se mezcla con la cuenta de otra persona, y sin account_id no hay identidad', async () => {
+    const author = (user: object) => ({ raw: 'X <x@x.io>', user });
+    const commit = (hash: string, user: object) => ({ hash, date: '2026-03-01T10:00:00Z', message: 'x', author: author(user), parents: [] });
+    const srv = mockServer([
+      [/repositories\/acme\?/, json({ values: [{ slug: 'app', full_name: 'acme/app', is_private: false, has_issues: false }] })],
+      [/app\/commits/, json({ values: [commit('c1', { account_id: '557058:uno', nickname: 'ana' }), commit('c2', { account_id: '557058:dos', nickname: 'ana' }), commit('c3', { nickname: '557058:uno' })] })],
+      [/./, json({ values: [] })],
+    ]);
+    const res = await collectBitbucket(cloud({ line_stats: false }), ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' }, fetch: srv.fetch }));
+    expect([...res.events.keys()].sort()).toEqual(['bitbucket:bitbucket.org:557058:dos', 'bitbucket:bitbucket.org:557058:uno']);
+    expect(res.events.get('bitbucket:bitbucket.org:557058:uno')!.commits.map((c) => c.sha)).toEqual(['c1']);
+    expect(res.unmatched.size).toBe(1);
   });
 });

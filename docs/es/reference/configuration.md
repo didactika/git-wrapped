@@ -53,7 +53,7 @@ sources:
 
 ## Personas y cuentas
 
-Una persona se reconoce por su usuario en cada plataforma, no por su correo. Cuando alguien tiene cuentas en varias plataformas o instancias, se indica una sola vez:
+Una persona se reconoce por su usuario en cada plataforma, no por su correo; en Bitbucket Cloud el `login` es el `account_id`, y una cuenta de Azure DevOps admite además `tenant` y `subject` para las instancias cifradas (véase la página de cada [plataforma](page:reference/platforms)). Cuando alguien tiene cuentas en varias plataformas o instancias, se indica una sola vez:
 
 ```yaml
 people:

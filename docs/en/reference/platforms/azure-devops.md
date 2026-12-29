@@ -48,6 +48,17 @@ people:
       - { platform: azure-devops, login: ana@example.com }
 ```
 
+The `login` assigns the activity to the person. It does not identify them when they sign in, because it can change. To receive the personal key of an encrypted instance, the account also needs `tenant`, the identifier of the Microsoft Entra ID directory, and `subject`, the object identifier of the person in that directory. Both are GUIDs, shown in the Microsoft Entra admin centre (**Overview** of the directory, and the profile of the user). Neither is published.
+
+```yaml
+      - platform: azure-devops
+        login: ana@example.com
+        tenant: 00000000-0000-0000-0000-000000000000
+        subject: 11111111-1111-1111-1111-111111111111
+```
+
+An account without these two values has no entry in `worker-accounts.json`, and the build log says so.
+
 ## Sign-in
 
 Sign-in works with Azure DevOps Services through Microsoft Entra ID, with PKCE and no secret.
@@ -62,4 +73,4 @@ auth:
     - { type: azure-devops, client_id: your-application-id, tenant: your-tenant-id }
 ```
 
-An encrypted instance also needs `AZURE_CLIENT_ID` (and, if wanted, `AZURE_TENANTS`) in the [sign-in service](page:reference/sign-in-service).
+An encrypted instance also needs `AZURE_CLIENT_ID` and `AZURE_TENANTS`, the identifiers of the allowed directories, in the [sign-in service](page:reference/sign-in-service). Without `AZURE_TENANTS` no key is delivered. The administration role of an Azure DevOps sign-in on an encrypted instance comes from the sign-in service.

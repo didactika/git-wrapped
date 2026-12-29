@@ -262,7 +262,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
   'azure-devops': {
     id: 'azure-devops', name: 'Azure DevOps', icon: 'azuredevops', family: 'azure-devops', kind: 'api', defaultHost: 'dev.azure.com', hostRequired: false, tokenEnv: 'AZURE_DEVOPS_TOKEN',
     permissions: ['Code: Read', 'Project and Team: Read', 'Build: Read (optional)'],
-    help: L('A personal access token (PAT) with read scopes. Accounts are identified by the sign-in name (the user principal name).', 'Un token de acceso personal (PAT) con alcances de lectura. Las cuentas se identifican por el nombre de inicio de sesión (el nombre principal de usuario).'),
+    help: L('A personal access token (PAT) with read scopes. Activity is assigned by the sign-in name; signing in to an encrypted instance also needs «tenant» and «subject» in the account.', 'Un token de acceso personal (PAT) con alcances de lectura. La actividad se asigna por el nombre de inicio de sesión; iniciar sesión en una instancia cifrada necesita además «tenant» y «subject» en la cuenta.'),
     capabilities: { commits: true, lines: 'files', languages: 'none', pulls: true, reviews: true, issues: false, pipelines: true },
     oauth: { flow: 'pkce', scope: '499b84ac-1321-427f-aa17-267ca6975798/user_impersonation openid profile email', hostRequired: false, proxy: 'none', tenant: true },
     fields: [hostField(false, 'dev.azure.com'), ownersField('organization', L('Organization (or collection in Azure DevOps Server).', 'Organización (o colección en Azure DevOps Server).')), { name: 'projects', required: false, kind: 'list', help: L('Projects to read. With none, every project of the organization.', 'Proyectos que se leen. Sin ninguno, todos los de la organización.') }, tokenField('AZURE_DEVOPS_TOKEN'), filterField],
@@ -371,7 +371,8 @@ export function parseAccountKey(key: string): { platform: string; host?: string;
     }
     return { platform, login: rest };
   }
-  const idx = rest.lastIndexOf(':');
+  // Un account_id de Bitbucket Cloud puede llevar «:»; su servidor (bitbucket.org) no, así que se parte por el primero.
+  const idx = platform === 'bitbucket' ? rest.indexOf(':') : rest.lastIndexOf(':');
   if (idx < 0) return { platform, login: rest };
   return { platform, host: rest.slice(0, idx), login: rest.slice(idx + 1) };
 }

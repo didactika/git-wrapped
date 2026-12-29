@@ -125,3 +125,20 @@ function parseYamlLite(text: string): Record<string, unknown> {
   }
   return out;
 }
+
+describe('identidad de las cuentas', () => {
+  const cfg = (account: string) => () => parseConfig(`people:\n  - { id: ana, name: Ana, accounts: [ ${account} ] }\n`);
+  const G = 'aaaaaaaa-0000-0000-0000-000000000001';
+  it('tenant y subject son GUID, van juntos y solo en azure-devops', () => {
+    expect(cfg(`{ platform: azure-devops, login: a@x.io, tenant: ${G}, subject: ${G} }`)).not.toThrow();
+    expect(cfg(`{ platform: azure-devops, login: a@x.io }`)).not.toThrow();
+    expect(cfg(`{ platform: azure-devops, login: a@x.io, subject: ${G} }`)).toThrow(/tenant/);
+    expect(cfg(`{ platform: azure-devops, login: a@x.io, tenant: contoso.com, subject: ${G} }`)).toThrow(/GUID/);
+    expect(cfg(`{ platform: github, login: ana, subject: ${G} }`)).toThrow(/azure-devops/);
+  });
+  it('un account_id de Bitbucket con «:» se recompone entero', () => {
+    const k = accountKey('bitbucket', '557058:AbC');
+    expect(k).toBe('bitbucket:bitbucket.org:557058:abc');
+    expect(parseAccountKey(k)).toEqual({ platform: 'bitbucket', host: 'bitbucket.org', login: '557058:abc' });
+  });
+});

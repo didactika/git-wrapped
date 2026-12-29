@@ -1,4 +1,4 @@
-import { AUTH_TYPES, accountKey, resolveProviders, trimSlashes, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
+import { AUTH_TYPES, accountKey, parseAccountKey, resolveProviders, trimSlashes, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
 
 export interface PublicAuth {
   /** Proveedores visibles, en el orden en que se ofrecen. */
@@ -36,11 +36,19 @@ export function loginAccounts(accounts: Account[]): Account[] {
 
 /**
  * Clave de búsqueda del servicio de claves, en minúsculas: `github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`
- * (Forgejo y Codeberg comparten clave con Gitea), `bitbucket:bitbucket.org:<login>`, `azure-devops:dev.azure.com:<login>`.
+ * (Forgejo y Codeberg comparten clave con Gitea), `bitbucket:bitbucket.org:<account_id>` y `azure-devops:<tid>:<oid>`.
+ * Una cuenta de Azure DevOps sin `tenant` y `subject` no tiene clave: su correo o su nombre de inicio de sesión no la identifican.
  */
-export function workerKey(a: Account): string {
+export function workerKey(a: Account): string | undefined {
+  if (a.platform === 'azure-devops') return a.tenant && a.subject ? `azure-devops:${a.tenant}:${a.subject}`.toLowerCase() : undefined;
   return accountKey(a.platform, a.login, a.host);
 }
+
+/** `servidor/usuario` de una cuenta, como se escribe en `admins`. */
+const hostLogin = (a: Account): string => {
+  const p = parseAccountKey(accountKey(a.platform, a.login, a.host));
+  return p.host ? `${p.host}/${p.login}` : p.login;
+};
 
 /** Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave. */
 export function workerAccounts(
@@ -52,8 +60,11 @@ export function workerAccounts(
   for (const p of people) {
     const accs = loginAccounts(p.accounts);
     // «login» (cuenta de GitHub) o «servidor/usuario» (el resto de plataformas).
-    const admin = accs.some((a) => adminSet.has(a.login.toLowerCase()) || adminSet.has(accountKey(a.platform, a.login, a.host).split(':').slice(1).join('/')));
-    for (const a of accs) map[workerKey(a)] = { file: p.file, key: p.key, admin };
+    const admin = accs.some((a) => adminSet.has(a.login.toLowerCase()) || adminSet.has(hostLogin(a)));
+    for (const a of accs) {
+      const k = workerKey(a);
+      if (k) map[k] = { file: p.file, key: p.key, admin };
+    }
   }
   return map;
 }

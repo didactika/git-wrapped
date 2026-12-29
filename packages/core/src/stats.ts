@@ -130,7 +130,11 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
   return { commits: cs.length, avgFirstReviewHours: avg === null ? null : Math.round(avg * 10) / 10, langCount: langs.size };
 }
 
-export interface ComputeOptions { tz?: string; me?: string[] }
+export interface ComputeOptions {
+  tz?: string; me?: string[];
+  /** Nombre que se muestra en lugar de un usuario (en minúsculas) cuando este es un identificador opaco, como el account_id de Bitbucket. */
+  labels?: ReadonlyMap<string, string>;
+}
 
 /** Calcula todas las estadísticas de una persona para un periodo. Devuelve null en lo que no tenga datos. */
 export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts: ComputeOptions = {}): Stats {
@@ -286,7 +290,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'collab.reviewsGiven': hasCollab ? given.length : null,
     'collab.reviewsReceived': hasCollab ? received : null,
     'collab.avgFirstReviewHours': avgFirst,
-    'collab.network': hasCollab ? [...netMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([login, count]) => ({ login, count })) : null,
+    'collab.network': hasCollab ? [...netMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([login, count]) => ({ login: opts.labels?.get(login.toLowerCase()) ?? login, count })) : null,
     'collab.issuesOpened': events.issues.length ? issues.length : null,
     'collab.issuesClosed': events.issues.length ? closedIssues.length : null,
     'delivery.pipelines': pipes.length ? pipes.length : null,

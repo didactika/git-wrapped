@@ -21,7 +21,7 @@ export function buildRows(index: readonly IndexRow[] | null, summary: readonly S
   const ids = new Set<string>();
   for (const p of index ?? []) {
     const s = sum.get(p.id); ids.add(p.id);
-    rows.push(row(p.id, p.name, p.login ?? p.accounts?.[0]?.login ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
+    rows.push(row(p.id, p.name, p.login ?? (p.accounts?.[0]?.platform === 'bitbucket' ? '' : p.accounts?.[0]?.login) ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
   }
   for (const s of summary ?? []) if (!ids.has(s.id)) rows.push(row(s.id, s.name, s.login ?? '', s.login ? [{ platform: 'github', login: s.login }] : [], s, 0, r, sparkMonths));
   return rows;

@@ -137,7 +137,12 @@ admins: []
     expect(workerKey({ platform: 'codeberg', login: 'Ana' })).toBe('gitea:codeberg.org:ana');
     expect(workerKey({ platform: 'forgejo', host: 'git.example.com', login: 'Ana' })).toBe('gitea:git.example.com:ana');
     expect(workerKey({ platform: 'bitbucket', login: 'AnaP' })).toBe('bitbucket:bitbucket.org:anap');
-    expect(workerKey({ platform: 'azure-devops', login: 'Ana@Contoso.com' })).toBe('azure-devops:dev.azure.com:ana@contoso.com');
+    expect(workerKey({ platform: 'azure-devops', login: 'Ana@Contoso.com' })).toBeUndefined();
+    expect(workerKey({ platform: 'azure-devops', login: 'ana@contoso.com', tenant: 'AAAAAAAA-0000-0000-0000-000000000001', subject: 'BBBBBBBB-0000-0000-0000-000000000002' }))
+      .toBe('azure-devops:aaaaaaaa-0000-0000-0000-000000000001:bbbbbbbb-0000-0000-0000-000000000002');
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'azure-devops', login: 'ana@contoso.com' }] }], [])).toEqual({});
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'bitbucket', login: '557058:Ana-ID' }] }], ['bitbucket.org/557058:ana-id']))
+      .toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
     const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
       { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
     ] }], ['anap']);

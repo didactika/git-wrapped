@@ -20,15 +20,15 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Element | Kind | Location |
 | --- | --- | --- |
 | cli | command | `packages/cli/src/cli.ts:75` |
-| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:287` |
+| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:315` |
 | collectDataset | pipeline | `packages/cli/src/pipeline.ts:77` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:221` |
-| bundlesFor | pipeline | `packages/cli/src/pipeline.ts:202` |
-| loadPack, attachImpact | pipeline | `packages/cli/src/pipeline.ts:128` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:239` |
+| bundlesFor | pipeline | `packages/cli/src/pipeline.ts:220` |
+| loadPack, attachImpact | pipeline | `packages/cli/src/pipeline.ts:144` |
 | installationToken | credentials | `packages/cli/src/apptoken.ts:29` |
 | collectGitLabGroups | collector | `packages/collect/src/gitlab.ts:43` |
 | collectLocalGit | collector | `packages/collect/src/git.ts:16` |
-| buildDemo | pipeline | `packages/cli/src/pipeline.ts:310` |
+| buildDemo | pipeline | `packages/cli/src/pipeline.ts:338` |
 
 ## Tests
 

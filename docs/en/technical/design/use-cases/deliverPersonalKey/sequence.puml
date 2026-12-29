@@ -11,8 +11,10 @@ participant "Site files" as d
 a -> s : POST /key  Authorization: Bearer token
 s -> s : origin, rate limit, body size, ACCOUNTS
 s -> s : Gitea, Bitbucket: check the signature of the exchange
+s -> p : GitLab: issued to the configured application?
 s -> p : who owns the token?
-p --> s : login
+p --> s : login, account_id or accepted token
+s -> s : Azure DevOps: tid and oid of the token
 alt account in ACCOUNTS
 s --> a : { file, key, admin }
 a -> d : GET data/people/file.enc

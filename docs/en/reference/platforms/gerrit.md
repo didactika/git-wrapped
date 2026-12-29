@@ -37,7 +37,7 @@ Every project that the user can see: changes count as pull requests, Code-Review
 
 ## Accounts
 
-The `login` is the user name of the account. Accounts need `host`.
+The `login` is the user name of the account; for an account without a user name, its account number. Accounts need `host`.
 
 ```yaml
 people:

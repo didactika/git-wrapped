@@ -26,7 +26,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 The `deploy/compose` folder starts the three parts. The site container also forwards `/github/token` and `/key` to the sign-in service, so the site and the service share one address and `proxy` is the address of the site itself.
 
-1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS`. Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. For other sources, pass the token variables to the synchronisation service.
+1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS` (each entry as `host=client_id`). Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. For other sources, pass the token variables to the synchronisation service.
 2. Create the files listed in `secrets/README.md` (client secret, accounts, App private key, GitLab token). Leave a file empty when it does not apply; `worker_accounts.json` contains `{}` on a public instance.
 3. Put your `wrapped.yml` in the folder named by `CONFIG_DIR`.
 4. Start it:

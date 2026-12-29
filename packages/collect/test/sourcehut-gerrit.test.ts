@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
-import { collectGerrit, when } from '../src/gerrit';
+import { collectGerrit, gerritLogin, when } from '../src/gerrit';
 import { collectSourceHut } from '../src/sourcehut';
 import { basicAuth } from '../src/common';
 import { ctx, json, mockServer } from './helpers';
@@ -151,5 +151,12 @@ describe('Gerrit (REST)', () => {
     const srv = mockServer([[/./, g({})]]);
     await collectGerrit(ge({ context_path: '/r' }), ctx({ env: { GERRIT_USER: 'u', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: srv.fetch }));
     expect(srv.calls[0]!.url).toBe('https://gerrit.example.com/r/a/projects/?type=CODE&n=500&S=0');
+  });
+});
+
+describe('Gerrit: identidad', () => {
+  it('sin username se usa el número de cuenta, nunca la parte local del correo', () => {
+    expect(gerritLogin({ _account_id: 7, email: 'ana@x.io' })).toBe('7');
+    expect(gerritLogin({ email: 'ana@x.io' })).toBeUndefined();
   });
 });

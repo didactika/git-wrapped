@@ -50,7 +50,9 @@ export function assemblePeople(
     for (const [k, ev] of dataset) {
       if (used.has(k)) continue;
       const acc = parseAccountKey(k);
-      if (excluded.has(acc.login) || isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login)) continue;
+      // Un account_id de Bitbucket no dice nada: la automatización se reconoce por su nombre.
+      const botName = acc.platform === 'bitbucket' ? opts.names?.get(k) : undefined;
+      if (excluded.has(acc.login) || isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) continue;
       if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = acc.platform === 'email' ? 'git' : acc.platform;
       // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.

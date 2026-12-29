@@ -12,7 +12,7 @@ El servicio de inicio de sesión es un único código con dos formas de ejecutar
 |---|---|
 | `POST /github/token` | Intercambia el código de autorización de la GitHub App por un token de acceso. Necesita el secreto de cliente, razón por la que el inicio de sesión con GitHub necesita el servicio. La `redirect_uri` debe pertenecer a un origen permitido. Si el sitio envía un verificador PKCE, se reenvía a GitHub. |
 | `POST /oauth/token` | Intercambia el código de Gitea, Forgejo y Codeberg (con el verificador PKCE, sin secreto) o de Bitbucket Cloud (con el secreto del consumidor). Solo se contacta con los servidores de `GITEA_HOSTS`. |
-| `POST /key` | Entrega el archivo y la clave personales de una instancia cifrada. La persona envía el token de su inicio de sesión en la cabecera `Authorization`; el servicio pregunta al proveedor quién es su propietario y busca la cuenta en `ACCOUNTS`. Con GitHub, solo acepta tokens emitidos a la GitHub App cuyo Client ID y client secret conoce (`GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`) y rechaza con `401` cualquier otro token. Con Azure DevOps, el token debe haberse emitido a `AZURE_CLIENT_ID` para Azure DevOps. Con Gitea, Forgejo, Codeberg y Bitbucket Cloud, el token debe haberlo canjeado este servicio para la aplicación configurada, lo que el servicio acredita con una firma que devuelve en el canje. Responde `{ file, key, admin }`, o 404 cuando la cuenta no es miembro. |
+| `POST /key` | Entrega el archivo y la clave personales de una instancia cifrada. La persona envía el token de su inicio de sesión en la cabecera `Authorization`; el servicio pregunta al proveedor quién es su propietario y busca la cuenta en `ACCOUNTS`. Con GitHub, solo acepta tokens emitidos a la GitHub App cuyo Client ID y client secret conoce (`GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`) y rechaza con `401` cualquier otro token. Con Azure DevOps, el token debe haberse emitido a `AZURE_CLIENT_ID` para Azure DevOps en un directorio de `AZURE_TENANTS`, y la persona se identifica por los identificadores del directorio y del objeto (`tid` y `oid`), nunca por el correo ni por el nombre de inicio de sesión. Con GitLab, el token debe haberse emitido a la aplicación cuyo identificador de cliente figura en `GITLAB_HOSTS`; los tokens de acceso personal se rechazan. Con Bitbucket Cloud, la persona se identifica por el `account_id`. Con Gitea, Forgejo, Codeberg y Bitbucket Cloud, el token debe haberlo canjeado este servicio para la aplicación configurada, lo que el servicio acredita con una firma que devuelve en el canje. Responde `{ file, key, admin }`, o 404 cuando la cuenta no es miembro. |
 | `GET /health` | Responde `{"ok":true}`. La imagen lo usa para su comprobación de salud. |
 
 ## Variables
@@ -22,16 +22,18 @@ El servicio de inicio de sesión es un único código con dos formas de ejecutar
 | `ALLOWED_ORIGINS` | Direcciones del sitio, separadas por comas. Obligatoria. Cualquier otro origen se rechaza. |
 | `GITHUB_CLIENT_ID` | Client ID de la GitHub App. |
 | `GITHUB_CLIENT_SECRET` o `GITHUB_CLIENT_SECRET_FILE` | Secreto de cliente de la GitHub App. |
-| `GITLAB_HOSTS` | Instancias de GitLab para las que se entregan claves. |
+| `GITLAB_HOSTS` | Instancias de GitLab para las que se entregan claves, separadas por comas, como `host=client_id`. |
 | `GITEA_HOSTS` | Servidores de Gitea, Forgejo y Codeberg, separados por comas, como `host` o `host=client_id`. Solo se entregan claves para los servidores escritos con su identificador de cliente. |
 | `BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET` o `BITBUCKET_CLIENT_SECRET_FILE` | Consumidor OAuth de Bitbucket Cloud. |
-| `AZURE_CLIENT_ID`, `AZURE_TENANTS` | Aplicación de Microsoft Entra ID y, si se desea, los inquilinos permitidos. |
+| `AZURE_CLIENT_ID`, `AZURE_TENANTS` | Aplicación de Microsoft Entra ID e identificadores (GUID) de los directorios permitidos, separados por comas. Ambas son obligatorias para entregar claves. |
 | `ACCOUNTS` o `ACCOUNTS_FILE` | Contenido de `worker-accounts.json` (instancias cifradas). |
 | `RATE_LIMIT_PER_MINUTE` | Peticiones POST por dirección y minuto (30 por defecto, `0` lo desactiva). |
 | `TRUSTED_PROXIES` | Cuántos proxies delante del servicio añaden su dirección a `X-Forwarded-For` (0 por defecto). |
 | `PORT`, `HOST` | Puerto de escucha (8080) y dirección (`0.0.0.0`). |
 
-`GITLAB_HOSTS` debe enumerar cada instancia de GitLab para la que se entregan claves; un servidor que no figure se rechaza.
+`GITLAB_HOSTS` debe enumerar cada instancia de GitLab para la que se entregan claves, con el identificador de cliente de la aplicación con la que el sitio inicia sesión (`GITLAB_HOSTS=gitlab.example.com=su-id-de-cliente`). Un servidor que no figure se rechaza, y uno sin identificador de cliente no entrega claves.
+
+Las cuentas de GitHub, GitLab, Gitea, Forgejo y Codeberg se identifican por su nombre de usuario. Cuando una persona cambie de nombre de usuario o deje la organización, actualice o retire la cuenta en `people` y vuelva a compilar el sitio, para que quien ocupe después el nombre liberado no reciba nada.
 
 ## Medidas de seguridad
 

@@ -20,9 +20,9 @@ Diseño: [README](../../../design/use-cases/deliverPersonalKey/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | fetchAccess | servicio | `packages/web/src/auth/access.ts:4` |
-| handle | punto de acceso | `auth/worker/src/index.ts:407` |
-| key | punto de acceso | `auth/worker/src/index.ts:372` |
-| providerLogin | punto de acceso | `auth/worker/src/index.ts:320` |
+| handle | punto de acceso | `auth/worker/src/index.ts:438` |
+| key | punto de acceso | `auth/worker/src/index.ts:403` |
+| providerLogin | punto de acceso | `auth/worker/src/index.ts:345` |
 | RateLimiter | punto de acceso | `auth/worker/src/ratelimit.ts:2` |
 | server | servidor | `auth/worker/src/server.ts:7` |
 

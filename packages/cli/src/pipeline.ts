@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
+  buildBundle, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
@@ -111,6 +111,22 @@ export interface SummaryRow {
   repos: Record<string, { commits: number; additions: number; deletions: number; months: Record<string, number> }>;
 }
 
+/** El usuario que se muestra de una persona. El account_id de Bitbucket identifica, pero no se muestra. */
+const shownLogin = (p: Person): string | undefined => {
+  const a = p.accounts[0];
+  return a && a.platform !== 'bitbucket' ? publicLogin(a.login) : undefined;
+};
+
+/** account_id de Bitbucket → nombre que se muestra. */
+export function accountLabels(names: ReadonlyMap<string, string>): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const [k, n] of names) {
+    const a = parseAccountKey(k);
+    if (a.platform === 'bitbucket') labels.set(a.login, publicLogin(n));
+  }
+  return labels;
+}
+
 export function summarize(a: Assembled, now: Date): SummaryRow {
   const repos: SummaryRow['repos'] = {};
   let first: string | null = null; let last: string | null = null;
@@ -126,7 +142,7 @@ export function summarize(a: Assembled, now: Date): SummaryRow {
   const total = a.events.commits.length;
   const idleDays = last ? (now.getTime() - Date.parse(last)) / 86400000 : 9999;
   const status = total <= 30 ? 'puntual' : idleDays > 120 ? 'pasada' : 'activa';
-  return { id: a.person.id, name: a.person.name, login: a.person.accounts[0] && publicLogin(a.person.accounts[0].login), status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
+  return { id: a.person.id, name: a.person.name, login: shownLogin(a.person), status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
 }
 
 const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -134,6 +150,8 @@ const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 export interface WriteOptions {
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
   keysOut?: string; team?: boolean; demoId?: string; pack?: RulePack; log: Log;
+  /** Véase `accountLabels`. */
+  labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
   csp?: CspOptions;
 }
@@ -145,11 +163,11 @@ function masterKey(v: string | undefined): string {
   return v;
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack): PersonFile | null {
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack, labels?: ReadonlyMap<string, string>): PersonFile | null {
   demo = demo || a.person.id === 'demo';
-  const login = a.person.accounts[0] && publicLogin(a.person.accounts[0].login);
+  const login = shownLogin(a.person);
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo, pack };
+  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo, pack, labels };
   const bundles: Record<string, WrappedBundle> = {};
   const main = resolvePeriod(cfg.period, now);
   bundles[main.label] = buildBundle({ ...common, period: main });
@@ -181,7 +199,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
     seenIds.add(a.person.id.toLowerCase());
-    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack);
+    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack, o.labels);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
@@ -231,6 +249,11 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
     writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
+    for (const p of workerPeople) {
+      for (const a of p.accounts) {
+        if (a.platform === 'azure-devops' && !(a.tenant && a.subject)) log(`aviso: la cuenta de Azure DevOps «${maskEmails(a.login)}» no tiene «tenant» y «subject»: no podrá obtener su clave al iniciar sesión`);
+      }
+    }
   }
   assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key)]);
   log(`sitio escrito en ${out}: ${index.length} personas`);
@@ -250,8 +273,13 @@ export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
   attachImpact(cfg, dirname(resolve(cfgPath)), assembled, log);
+  // Para que quien administra sepa qué account_id poner en «login»: las cuentas de Bitbucket que ninguna persona configurada tiene.
+  const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
+  for (const [k, n] of dataset.names) {
+    if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
+  }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now, cfg.edition === 'team'));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, labels: accountLabels(dataset.names) });
 }
 
 export function demoAssembled(now: Date, team: boolean): Assembled {

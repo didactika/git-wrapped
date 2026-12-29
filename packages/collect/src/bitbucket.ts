@@ -16,8 +16,9 @@ interface BbPull { id: number; state: 'OPEN' | 'MERGED' | 'DECLINED' | 'SUPERSED
 interface BbIssue { id: number; state: string; created_on: string; updated_on: string; reporter?: BbUser }
 interface BbPipeline { state: { name: string; result?: { name: string } }; created_on: string; completed_on?: string | null; build_seconds_used?: number; target?: { commit?: { hash: string }; ref_name?: string }; creator?: BbUser }
 
-/** El identificador que la plataforma muestra (`nickname`); si falta, el identificador estable de la cuenta. */
-export const bbLogin = (u?: BbUser | null): string | undefined => u?.nickname || u?.account_id || undefined;
+/** La identidad de una cuenta es su `account_id`: el apodo lo elige cada persona y no es único, así que solo sirve para mostrarlo. */
+export const bbLogin = (u?: BbUser | null): string | undefined => u?.account_id || undefined;
+const bbName = (u?: BbUser | null): string | undefined => u?.display_name || u?.nickname;
 
 export class Bitbucket {
   readonly api: ApiClient;
@@ -68,7 +69,7 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
       if (before(c.date, ctx.since)) continue;
       const login = bbLogin(c.author.user);
       if (!login) { sink.miss(c.author.raw); continue; }
-      sink.name(login, c.author.user?.display_name);
+      sink.name(login, bbName(c.author.user));
       owner.set(c.hash, login);
       const merge = c.parents.length > 1;
       let add = 0; let del = 0; let files = 0; let langs: Record<string, number> = {};
@@ -87,7 +88,8 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
     for (const p of pulls) {
       const author = bbLogin(p.author);
       if (!author || before(p.created_on, ctx.since)) continue;
-      sink.name(author, p.author.display_name);
+      sink.name(author, bbName(p.author));
+      for (const r of p.reviewers ?? []) if (bbLogin(r)) sink.name(bbLogin(r) as string, bbName(r));
       const revs = (p.participants ?? [])
         .filter((x) => x.role === 'REVIEWER' && bbLogin(x.user) && bbLogin(x.user) !== author && (x.approved || x.participated_on));
       const listed = (p.reviewers ?? []).map(bbLogin).filter((l): l is string => !!l && l !== author);
@@ -98,7 +100,7 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
         repo: repo.slug, number: p.id, createdAt: p.created_on, mergedAt: p.state === 'MERGED' ? p.updated_on : null, closedAt: open ? null : p.updated_on,
         state: p.state === 'MERGED' ? 'merged' : open ? 'open' : 'closed', additions: 0, deletions: 0, reviewers, firstReviewAt: first,
       });
-      for (const x of revs) { sink.name(bbLogin(x.user) as string, x.user.display_name); sink.get(bbLogin(x.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: x.participated_on ?? p.updated_on, state: x.approved ? 'APPROVED' : 'REVIEWER', author }); }
+      for (const x of revs) { sink.name(bbLogin(x.user) as string, bbName(x.user)); sink.get(bbLogin(x.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: x.participated_on ?? p.updated_on, state: x.approved ? 'APPROVED' : 'REVIEWER', author }); }
       np++;
     }
     const issues = repo.has_issues === false ? [] : await optional(bb.pages<BbIssue>(`${base}/issues?sort=-created_on&pagelen=100`, 30, (pg) => before(pg[pg.length - 1]?.created_on, ctx.since)), [] as BbIssue[]);

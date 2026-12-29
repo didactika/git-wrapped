@@ -22,19 +22,19 @@ sourceOfTruth: code
 
 | Model element | Kind | Code location |
 | --- | --- | --- |
-| Person | entity | `packages/core/src/types.ts:13` |
+| Person | entity | `packages/core/src/types.ts:16` |
 | Account | entity | `packages/core/src/types.ts:6` |
-| ActivityEvent | entity | `packages/core/src/types.ts:23` |
-| Period | entity | `packages/core/src/types.ts:129` |
+| ActivityEvent | entity | `packages/core/src/types.ts:26` |
+| Period | entity | `packages/core/src/types.ts:132` |
 | Wrapped | entity | `packages/core/src/bundle.ts:47` |
 | Statistics | entity | `packages/core/src/stats.ts:38` |
 | Archetype | entity | `packages/core/src/rules.ts:60` |
 | Badge | entity | `packages/core/src/rules.ts:59` |
 | RulePack | entity | `packages/core/src/rules.ts:62` |
-| ImpactData | entity | `packages/core/src/types.ts:77` |
-| Source | entity | `packages/core/src/config.ts:23` |
+| ImpactData | entity | `packages/core/src/types.ts:80` |
+| Source | entity | `packages/core/src/config.ts:37` |
 | PersonalKey | entity | `packages/cli/src/auth.ts:12` |
-| Configuration | entity | `packages/core/src/config.ts:130` |
+| Configuration | entity | `packages/core/src/config.ts:144` |
 | SignInProvider | entity | `packages/web/src/types.ts:4` |
 | Session | entity | `packages/web/src/auth/session.ts:7` |
 | Reminder | entity | `packages/core/src/reminders.ts:27` |
@@ -56,7 +56,7 @@ sourceOfTruth: code
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:75` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:167` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:185` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Send reminders | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |

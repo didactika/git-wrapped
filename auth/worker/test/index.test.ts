@@ -7,7 +7,7 @@ const env: Env = {
   ALLOWED_ORIGINS: `${SITE}, https://otro.example.org/`,
   GITHUB_CLIENT_ID: 'Iv1.public',
   GITHUB_CLIENT_SECRET: 'TOP-SECRET-VALUE',
-  GITLAB_HOSTS: 'gitlab.example.com, GitLab.com',
+  GITLAB_HOSTS: 'gitlab.example.com=gl-app, GitLab.com=gl-com',
   RATE_LIMIT_PER_MINUTE: '0',
   ACCOUNTS: JSON.stringify({
     'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true },
@@ -126,7 +126,9 @@ const githubApi = (login: string, o: { appClientId?: string; check?: number; use
   });
 
 describe('POST /key', () => {
-  const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async () => reply({ [key]: login, email: 'private@x.io' })));
+  const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async (url: string) => (url.endsWith('/oauth/token/info')
+    ? reply({ application: { uid: url.startsWith('https://gitlab.com/') ? 'gl-com' : 'gl-app' } })
+    : reply({ [key]: login, email: 'private@x.io' }))));
 
   it('GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas)', async () => {
     const f = asUser('Ana-Dev');
@@ -180,7 +182,7 @@ describe('POST /key', () => {
     const r = await handle(post('/key', { provider: 'gitlab', host: 'GitLab.Example.com' }, { Authorization: 'Bearer glpat' }), env, f as unknown as typeof fetch);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: false });
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe('https://gitlab.example.com/api/v4/user');
+    expect(f.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(['https://gitlab.example.com/oauth/token/info', 'https://gitlab.example.com/api/v4/user']);
   });
   it('GitLab: solo las instancias de la lista; nunca se llama a otra', async () => {
     const f = vi.fn();

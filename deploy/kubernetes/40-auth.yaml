@@ -24,6 +24,7 @@ spec:
           env:
             - { name: ALLOWED_ORIGINS, value: "https://wrapped.example.org" }
             - { name: GITHUB_CLIENT_ID, value: "Iv1.xxxx" }
+            # host=client_id, por ejemplo "gitlab.com=abc123"; sin el client id no se entregan claves.
             - { name: GITLAB_HOSTS, value: "" }
             - { name: GITEA_HOSTS, value: "" }
             - { name: BITBUCKET_CLIENT_ID, value: "" }

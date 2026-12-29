@@ -53,7 +53,7 @@ sources:
 
 ## People and accounts
 
-A person is recognised by their user name on each platform, not by their email. When someone has accounts on several platforms or instances, list them once:
+A person is recognised by their user name on each platform, not by their email; on Bitbucket Cloud the `login` is the `account_id`, and an Azure DevOps account also takes `tenant` and `subject` for encrypted instances (see the page of each [platform](page:reference/platforms)). When someone has accounts on several platforms or instances, list them once:
 
 ```yaml
 people:

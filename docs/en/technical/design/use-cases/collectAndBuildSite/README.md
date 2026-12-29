@@ -23,8 +23,8 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | collectDataset | pipeline | `packages/cli/src/pipeline.ts:77` |
 | collectGitHubOrg, collectGitLabGroups, collectApiSource | collector | `packages/collect/src/github.ts:126` |
 | assemblePeople | collector | `packages/collect/src/merge.ts:29` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:221` |
-| buildBundle | core | `packages/core/src/bundle.ts:74` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:239` |
+| buildBundle | core | `packages/core/src/bundle.ts:76` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:168` |
 | wrapped-sync (`publish`) | script | `deploy/sync.sh:23` |
 | Action | Action | `action.yml:30` |

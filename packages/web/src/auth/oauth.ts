@@ -189,10 +189,11 @@ async function finishBitbucket(code: string, p: Pending, auth: AuthConfig | unde
   const me = await f('https://api.bitbucket.org/2.0/user', { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
   if (!me.ok) return { ok: false, reason: 'profile' };
   const u = (await me.json()) as { nickname?: string; account_id?: string; display_name?: string | null };
-  const login = u.nickname || u.account_id;
+  // The identity is the account id; the nickname is chosen by each person and is only shown.
+  const login = u.account_id;
   if (!login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: 'bitbucket', host: BITBUCKET_HOST, login, name: u.display_name || login, token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
+  return { ok: true, next: p.next, session: { provider: 'bitbucket', host: BITBUCKET_HOST, login, name: u.display_name || u.nickname || login, token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
 }
 
 /** The claims of a JWT payload (the id token comes straight from the token endpoint over TLS, as OpenID Connect allows for the code flow). */

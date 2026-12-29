@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_LIST, parseConfig } from '@git-wrapped/core';
+import { DEMO_PERSONA, PLATFORM_LIST, parseConfig, syntheticEvents } from '@git-wrapped/core';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { folderName } from '@git-wrapped/collect/node';
 import { assemblePeople } from '@git-wrapped/collect/node';
-import { aliasesFor, collectDataset } from '../src/pipeline';
+import { accountLabels, aliasesFor, collectDataset, writeSite } from '../src/pipeline';
 import { exampleConfig, formatCatalog, sourceExample } from '../src/sources';
 import { json, mockServer } from '../../collect/test/helpers';
 
@@ -47,7 +51,7 @@ visibility: all
       [/git\.example\.com\/api\/v1\/repos\/acme\/app\/commits/, json([commit('g1', 'ana'), commit('g2', null)])],
       [/git\.example\.com\/api\/v1\/repos\/acme\/app\/(pulls|issues)/, json([])],
       [/api\.bitbucket\.org\/2\.0\/repositories\/acme\?/, json({ values: [{ slug: 'lib', full_name: 'acme/lib', is_private: false, has_issues: false }] })],
-      [/repositories\/acme\/lib\/commits/, json({ values: [{ hash: 'b1', date: '2026-03-02T10:00:00Z', message: 'x', author: { raw: 'A', user: { nickname: 'anap' } }, parents: [] }] })],
+      [/repositories\/acme\/lib\/commits/, json({ values: [{ hash: 'b1', date: '2026-03-02T10:00:00Z', message: 'x', author: { raw: 'A', user: { account_id: 'anap', nickname: 'Anita' } }, parents: [] }] })],
       [/repositories\/acme\/lib\/(pullrequests|pipelines)/, json({ values: [] })],
       [/git\.sr\.ht\/query/, (c) => {
         const q = JSON.parse(c.body ?? '{}') as { query: string };
@@ -67,5 +71,30 @@ visibility: all
     expect(out[0]!.events.commits.map((c) => c.sha).sort()).toEqual(['b1', 'g1', 's1']);
     expect(out[0]!.sources.sort()).toEqual(['bitbucket', 'gitea', 'sourcehut']);
     expect(logs.join('\n')).not.toMatch(/token-12345/);
+  });
+});
+
+describe('lo que se publica de las identidades', () => {
+  it('ni el inquilino, ni el objeto, ni el apodo de Bitbucket: el nombre se muestra y el account_id solo sirve para reconocer', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'gw-id-'));
+    try {
+      const cfg = parseConfig('encrypt: false\n');
+      const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', false);
+      d.reviews = [{ repo: 'r', pr: 1, date: '2026-03-01T00:00:00Z', state: 'APPROVED', author: '557058:otra' }];
+      d.pulls = [{ repo: 'r', number: 2, createdAt: '2026-03-01T00:00:00Z', mergedAt: null, closedAt: null, state: 'open', additions: 0, deletions: 0, reviewers: ['557058:otra'], firstReviewAt: null }];
+      const assembled = [{ person: { id: 'ana', name: 'Ana', accounts: [{ platform: 'bitbucket', login: '557058:ana' }, { platform: 'azure-devops', login: 'ana@x.io', tenant: 'aaaaaaaa-0000-0000-0000-000000000001', subject: 'bbbbbbbb-0000-0000-0000-000000000002' }] }, events: d, sources: ['bitbucket'] }];
+      await writeSite({ cfg, assembled, out, webDir: join(out, 'no-web'), now: new Date('2026-12-01T00:00:00Z'), env: {}, log: () => {}, labels: accountLabels(new Map([['bitbucket:bitbucket.org:557058:otra', 'Otra Persona']])) });
+      const all = ['data/index.json', 'data/summary.json', 'data/people/ana.json', 'data/config.json'].map((f) => readFileSync(join(out, f), 'utf8')).join('\n');
+      expect(all).not.toMatch(/aaaaaaaa-0000|bbbbbbbb-0000|ana@x\.io/);
+      expect(all).toContain('"login":"557058:ana"');
+      expect(all).toContain('Otra Persona');
+      expect(all).not.toContain('557058:otra');
+      expect(JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8'))[0].login).toBeUndefined();
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+  it('el nombre de la carpeta de un repositorio local vale con rutas de Windows y de Unix', () => {
+    expect(folderName('C:\\code\\mi-app')).toBe('mi-app');
+    expect(folderName('/srv/git/app/')).toBe('app');
+    expect(folderName('.\\repos/x\\app\\')).toBe('app');
   });
 });

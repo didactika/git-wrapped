@@ -78,7 +78,7 @@ describe('flujos de entrada', () => {
   it('Bitbucket: el canje lo hace el servicio, que guarda el secreto; el navegador no envía ninguno', async () => {
     const store = mem(); const calls: { url: string; body?: string }[] = [];
     const url = await prepareSignIn(auth, { provider: 'bitbucket' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
-    const f = (async (u: string, init?: RequestInit) => { calls.push({ url: u, body: init?.body as string }); return u.endsWith('/oauth/token') ? json({ access_token: 'bbt', expires_in: 7200 }) : json({ nickname: 'anap', display_name: 'Ana' }); }) as unknown as typeof fetch;
+    const f = (async (u: string, init?: RequestInit) => { calls.push({ url: u, body: init?.body as string }); return u.endsWith('/oauth/token') ? json({ access_token: 'bbt', expires_in: 7200 }) : json({ account_id: 'anap', nickname: 'Anita', display_name: 'Ana' }); }) as unknown as typeof fetch;
     const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f, now: 0 });
     expect(r.ok && r.session).toMatchObject({ provider: 'bitbucket', host: 'bitbucket.org', login: 'anap', name: 'Ana', token: 'bbt' });
     expect(JSON.parse(calls[0]!.body as string)).toEqual({ provider: 'bitbucket', code: 'c', redirect_uri: 'https://x.test/' });
@@ -164,5 +164,21 @@ describe('borradores de proveedores', () => {
       { type: 'azure-devops', tenant: 'contoso.onmicrosoft.com', client_id: 'id', order: 4, visible: true },
     ]);
     expect(draftsFrom(auth).map((x) => x.type)).toEqual(['gitea', 'forgejo', 'codeberg', 'bitbucket', 'azure-devops']);
+  });
+});
+
+describe('identidades que no se pueden editar', () => {
+  it('Bitbucket: sin account_id no hay sesión, aunque haya apodo', async () => {
+    const store = mem();
+    const url = await prepareSignIn(auth, { provider: 'bitbucket' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string) => (u.endsWith('/oauth/token') ? json({ access_token: 't' }) : json({ nickname: 'anap' }))) as unknown as typeof fetch;
+    expect(await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f })).toEqual({ ok: false, reason: 'profile' });
+  });
+  it('Azure DevOps en una instancia cifrada: el nombre de inicio de sesión no da la administración; el servicio de claves sí', () => {
+    const s: Session = { provider: 'azure-devops', host: 'dev.azure.com', login: 'ana@contoso.com', name: 'Ana', token: 't', expiresAt: 1 };
+    const admins = ['dev.azure.com/ana'];
+    expect(resolveRoles({ admins, encrypted: true }, s)).toEqual(['person']);
+    expect(resolveRoles({ admins, encrypted: true }, { ...s, access: { file: 'f', key: 'k', admin: true } })).toEqual(['person', 'admin']);
+    expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person', 'admin']);
   });
 });

@@ -64,9 +64,9 @@ export function when(d?: string): string | null {
   return Number.isNaN(v.getTime()) ? null : v.toISOString();
 }
 
-/** Nombre de usuario de una cuenta de Gerrit: `username`, o la parte local del correo, o el número de cuenta. */
+/** Nombre de usuario de una cuenta de Gerrit: `username` o, si no lo tiene, el número de cuenta. El correo lo elige cada persona y no identifica. */
 export const gerritLogin = (a?: GAccount | null): string | undefined =>
-  a?.username?.toLowerCase() || a?.email?.split('@')[0]?.toLowerCase() || (a?._account_id !== undefined ? String(a._account_id) : undefined);
+  a?.username?.toLowerCase() || (a?._account_id !== undefined ? String(a._account_id) : undefined);
 
 export async function collectGerrit(src: SourceOf<'gerrit'>, ctx: CollectContext): Promise<CollectResult> {
   const user = ctx.env[src.user_env]; const token = ctx.env[src.token_env];

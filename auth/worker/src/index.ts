@@ -16,14 +16,17 @@ export interface Env {
   GITHUB_CLIENT_ID?: string;
   /** Secreto de cliente de esa aplicación (secreto). */
   GITHUB_CLIENT_SECRET?: string;
-  /** Instancias de GitLab permitidas, separadas por comas (por ejemplo `gitlab.example.com`). */
+  /**
+   * Instancias de GitLab permitidas, separadas por comas, como `host=client_id` (por ejemplo `gitlab.example.com=abc123`). Sin el client id
+   * de la aplicación, /key no entrega claves de esa instancia.
+   */
   GITLAB_HOSTS?: string;
   /** Servidores permitidos de Gitea, Forgejo y Codeberg, separados por comas: `host` o `host=client_id`. */
   GITEA_HOSTS?: string;
   /** Client ID del consumidor OAuth de Bitbucket Cloud y su secreto (secreto). */
   BITBUCKET_CLIENT_ID?: string;
   BITBUCKET_CLIENT_SECRET?: string;
-  /** Client ID de la aplicación de Microsoft Entra para Azure DevOps y, si se quiere, los inquilinos permitidos (`tid`), separados por comas. */
+  /** Client ID de la aplicación de Microsoft Entra para Azure DevOps y los inquilinos permitidos (`tid`, GUID), separados por comas. Sin inquilinos no se entregan claves. */
   AZURE_CLIENT_ID?: string;
   AZURE_TENANTS?: string;
   /** JSON `{ "github:<login>": {file,key,admin}, "gitlab:<host>:<login>": {...} }` (secreto). */
@@ -165,15 +168,17 @@ async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ l
   return { login: str(data.user?.login) };
 }
 
-/** Anfitriones permitidos para Gitea, Forgejo y Codeberg: `host` o `host=client_id` (con el identificador, solo se canjean códigos de esa aplicación). */
-function giteaHosts(env: Env): Map<string, string | undefined> {
+/** Anfitriones permitidos, como `host` o `host=client_id`. */
+function hostClients(value: string | undefined): Map<string, string | undefined> {
   const m = new Map<string, string | undefined>();
-  for (const e of list(env.GITEA_HOSTS)) {
+  for (const e of list(value)) {
     const [h, id] = e.split('=');
     if (h && isHostname(normHost(h))) m.set(normHost(h), id?.trim() || undefined);
   }
   return m;
 }
+/** Gitea, Forgejo y Codeberg: con el identificador, solo se canjean códigos de esa aplicación. */
+const giteaHosts = (env: Env): Map<string, string | undefined> => hostClients(env.GITEA_HOSTS);
 
 const GITEA_FAMILY = new Set(['gitea', 'forgejo', 'codeberg']);
 const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
@@ -287,33 +292,53 @@ async function oauthToken(req: Request, env: Env, f: Fetch, cors: Record<string,
   return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}), ...(user ? { user } : {}), ...(proof ? { key_proof: proof } : {}) }, 200, cors);
 }
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /**
- * Comprueba que un token de Azure DevOps (Microsoft Entra) se emitió a la aplicación configurada y para Azure DevOps, y que no ha caducado.
- * La firma la comprueba la propia API de Azure DevOps al aceptar el token en la consulta del perfil: un token falso no pasa de ahí.
+ * Comprueba que un token de Azure DevOps (Microsoft Entra) se emitió a la aplicación configurada, para Azure DevOps, en un inquilino
+ * permitido y que no ha caducado. La firma la comprueba la propia API de Azure DevOps al aceptar el token en la consulta del perfil.
+ * La persona se identifica solo por `tid` + `oid`, que no puede cambiar; nunca por el correo, `preferred_username` ni `upn`.
  */
 async function azureLogin(token: string, env: Env, f: Fetch): Promise<{ key: string } | { status: number; error: string }> {
   const id = env.AZURE_CLIENT_ID;
   if (!id) return { status: 501, error: 'azure_not_configured' };
+  const tenants = list(env.AZURE_TENANTS).map((t) => t.toLowerCase()).filter((t) => GUID.test(t));
+  if (!tenants.length) return { status: 501, error: 'azure_tenants_not_configured' };
   const c = jwtPayload(token);
   if (!c) return { status: 401, error: 'invalid_token' };
   const app = String(c.appid ?? c.azp ?? '').toLowerCase();
   if (app !== id.toLowerCase() || String(c.aud ?? '').toLowerCase() !== AZURE_DEVOPS_RESOURCE) return { status: 401, error: 'invalid_token' };
   if (typeof c.exp !== 'number' || c.exp * 1000 < Date.now()) return { status: 401, error: 'invalid_token' };
-  const tenants = list(env.AZURE_TENANTS).map((t) => t.toLowerCase());
-  if (tenants.length && !tenants.includes(String(c.tid ?? '').toLowerCase())) return { status: 401, error: 'tenant_not_allowed' };
+  const tid = String(c.tid ?? '').toLowerCase();
+  const oid = String(c.oid ?? '').toLowerCase();
+  if (!tenants.includes(tid)) return { status: 401, error: 'tenant_not_allowed' };
+  if (!GUID.test(oid)) return { status: 401, error: 'invalid_token' };
   let res: Response;
   try {
     res = await f('https://app.vssps.visualstudio.com/_apis/profile/profiles/me?api-version=7.1', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
   } catch {
     return { status: 502, error: 'provider_unreachable' };
   }
-  if (res.status >= 300 && res.status < 500) return { status: 401, error: 'invalid_token' };
-  if (!res.ok) return { status: 502, error: 'provider_error' };
-  let me: { emailAddress?: unknown } = {};
-  try { me = (await res.json()) as typeof me; } catch { return { status: 401, error: 'invalid_token' }; }
-  const login = str(me.emailAddress) ?? str(c.preferred_username) ?? str(c.upn);
-  if (!login) return { status: 502, error: 'provider_error' };
-  return { key: `azure-devops:dev.azure.com:${login.toLowerCase()}` };
+  // Azure DevOps responde 203 con su página de inicio de sesión a un token que no acepta: solo vale un 200 con un perfil.
+  if (res.status === 203 || (res.status >= 300 && res.status < 500)) return { status: 401, error: 'invalid_token' };
+  if (res.status !== 200) return { status: 502, error: 'provider_error' };
+  try { await res.json(); } catch { return { status: 401, error: 'invalid_token' }; }
+  return { key: `azure-devops:${tid}:${oid}` };
+}
+
+/** Comprueba que el token de GitLab se emitió a la aplicación configurada. Un token personal no pertenece a ninguna y se rechaza. */
+async function verifyGitlabToken(token: string, host: string, clientId: string, f: Fetch): Promise<{ status: number; error: string } | null> {
+  let res: Response;
+  try {
+    res = await f(`https://${host}/oauth/token/info`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
+  } catch {
+    return { status: 502, error: 'provider_unreachable' };
+  }
+  if (res.status >= 500) return { status: 502, error: 'provider_error' };
+  if (res.status !== 200) return { status: 401, error: 'invalid_token' };
+  let info: { application?: { uid?: unknown } | null } = {};
+  try { info = (await res.json()) as typeof info; } catch { return { status: 502, error: 'provider_error' }; }
+  return info?.application?.uid === clientId ? null : { status: 401, error: 'invalid_token' };
 }
 
 /** Pregunta al proveedor quién es el dueño del token. Devuelve la clave de búsqueda de la cuenta o un estado de error. */
@@ -322,7 +347,7 @@ async function providerLogin(
 ): Promise<{ key: string } | { status: number; error: string }> {
   let url: string;
   let accountKey: (login: string) => string;
-  let field: 'login' | 'username' | 'nickname' = 'username';
+  let field: 'login' | 'username' | 'account_id' = 'username';
   if (provider === 'github') {
     // Antes de fiarse del token se comprueba que lo emitió esta aplicación: un token válido de otra aplicación no sirve.
     const checked = await verifyGithubToken(token, env, f);
@@ -334,7 +359,12 @@ async function providerLogin(
   } else if (provider === 'gitlab') {
     const h = host ? normHost(host) : '';
     if (!h || !isHostname(h)) return { status: 400, error: 'invalid_host' };
-    if (!list(env.GITLAB_HOSTS).map(normHost).includes(h)) return { status: 400, error: 'host_not_allowed' };
+    const hosts = hostClients(env.GITLAB_HOSTS);
+    if (!hosts.has(h)) return { status: 400, error: 'host_not_allowed' };
+    const clientId = hosts.get(h);
+    if (!clientId) return { status: 501, error: 'gitlab_client_not_configured' };
+    const refused = await verifyGitlabToken(token, h, clientId, f);
+    if (refused) return refused;
     url = `https://${h}/api/v4/user`;
     accountKey = (l) => `gitlab:${h}:${l}`;
   } else if (GITEA_FAMILY.has(provider)) {
@@ -349,7 +379,8 @@ async function providerLogin(
     if (!env.BITBUCKET_CLIENT_ID) return { status: 501, error: 'bitbucket_not_configured' };
     url = 'https://api.bitbucket.org/2.0/user';
     accountKey = (l) => `bitbucket:bitbucket.org:${l}`;
-    field = 'nickname';
+    // El apodo (`nickname`) lo elige cada persona y no es único: la identidad es `account_id`, sin alternativa.
+    field = 'account_id';
   } else if (provider === 'azure-devops') {
     return azureLogin(token, env, f);
   } else {
@@ -363,9 +394,9 @@ async function providerLogin(
   }
   if (res.status === 401 || res.status === 403) return { status: 401, error: 'invalid_token' };
   if (!res.ok) return { status: 502, error: 'provider_error' };
-  let user: { login?: unknown; username?: unknown; nickname?: unknown; account_id?: unknown } = {};
+  let user: { login?: unknown; username?: unknown; account_id?: unknown } = {};
   try { user = (await res.json()) as typeof user; } catch { return { status: 502, error: 'provider_error' }; }
-  const login = str(user[field]) ?? (provider === 'bitbucket' ? str(user.account_id) : undefined);
+  const login = str(user[field]);
   if (!login) return { status: 502, error: 'provider_error' };
   return { key: accountKey(login.toLowerCase()) };
 }

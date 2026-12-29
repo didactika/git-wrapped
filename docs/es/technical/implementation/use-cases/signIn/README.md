@@ -26,7 +26,7 @@ Diseño: [README](../../../design/use-cases/signIn/README.md)
 | parseCallback | servicio | `packages/web/src/auth/oauth.ts:49` |
 | resolveRoles, isAdmin | servicio | `packages/web/src/auth/roles.ts:21` |
 | session store | servicio | `packages/web/src/auth/session.ts:50` |
-| githubToken | punto de acceso | `auth/worker/src/index.ts:107` |
+| githubToken | punto de acceso | `auth/worker/src/index.ts:110` |
 
 ## Pruebas
 

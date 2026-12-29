@@ -7,12 +7,15 @@ const env: Env = {
   ALLOWED_ORIGINS: SITE, RATE_LIMIT_PER_MINUTE: '0',
   GITEA_HOSTS: 'git.example.com=cid, codeberg.org=app-cb, forge.example.org=wrong, open.example.com',
   BITBUCKET_CLIENT_ID: 'bb-key', BITBUCKET_CLIENT_SECRET: 'BB-SECRET-VALUE',
-  AZURE_CLIENT_ID: AZ_APP, AZURE_TENANTS: 'tenant-1',
+  AZURE_CLIENT_ID: AZ_APP, AZURE_TENANTS: 'AAAAAAAA-0000-0000-0000-000000000001',
+  GITLAB_HOSTS: 'gitlab.example.com=gl-app, gl.example.org',
   ACCOUNTS: JSON.stringify({
     'gitea:git.example.com:ana': { file: 'f-ana', key: 'k-ana', admin: true },
     'gitea:codeberg.org:bo': { file: 'f-bo', key: 'k-bo' },
-    'bitbucket:bitbucket.org:anap': { file: 'f-ana', key: 'k-ana' },
-    'azure-devops:dev.azure.com:ana@contoso.com': { file: 'f-ana', key: 'k-ana', admin: true },
+    'bitbucket:bitbucket.org:557058:ana-id': { file: 'f-ana', key: 'k-ana' },
+    'azure-devops:aaaaaaaa-0000-0000-0000-000000000001:bbbbbbbb-0000-0000-0000-000000000002': { file: 'f-ana', key: 'k-ana', admin: true },
+    'gitlab:gitlab.example.com:ana': { file: 'f-ana', key: 'k-ana' },
+    'gitlab:gl.example.org:ana': { file: 'f-ana', key: 'k-ana' },
   }),
 };
 const post = (path: string, body: unknown, headers: Record<string, string> = {}, origin: string | null = SITE) =>
@@ -131,8 +134,8 @@ describe('POST /key con los proveedores nuevos', () => {
     try { expect((await key({ provider: 'gitea', host: 'git.example.com', proof }, spy)).status).toBe(401); } finally { vi.useRealTimers(); }
     expect(spy).not.toHaveBeenCalled();
   });
-  it('Bitbucket: consulta api.bitbucket.org sin seguir redirecciones y busca bitbucket:bitbucket.org:<apodo>', async () => {
-    const ff = f(() => reply({ nickname: 'AnaP', account_id: 'x', display_name: 'Ana' }));
+  it('Bitbucket: consulta api.bitbucket.org sin seguir redirecciones y busca bitbucket:bitbucket.org:<account_id>', async () => {
+    const ff = f(() => reply({ nickname: 'AnaP', account_id: '557058:Ana-ID', display_name: 'Ana' }));
     const proof = await proofOf('bitbucket', 't');
     const r = await key({ provider: 'bitbucket', proof }, ff);
     expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: false });
@@ -142,9 +145,66 @@ describe('POST /key con los proveedores nuevos', () => {
     expect((await key({ provider: 'bitbucket', proof }, never, { ...env, BITBUCKET_CLIENT_ID: undefined })).status).toBe(401);
   });
   const jwt = (claims: object) => `${btoa('{"alg":"RS256"}')}.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.firma`;
-  const good = { appid: AZ_APP, aud: '499b84ac-1321-427f-aa17-267ca6975798', exp: Math.floor(Date.now() / 1000) + 3600, tid: 'tenant-1', preferred_username: 'ana@contoso.com' };
+  it('Bitbucket: copiar el apodo de otra persona no entrega su clave, y sin account_id no hay alternativa', async () => {
+    const proof = await proofOf('bitbucket', 't');
+    // Quien copia el apodo configurado tiene otro account_id; también si el apodo es el account_id de otra persona.
+    for (const user of [{ nickname: 'anap', account_id: '557058:intruso' }, { nickname: '557058:ana-id', account_id: '557058:intruso' }]) {
+      expect((await key({ provider: 'bitbucket', proof }, f(() => reply(user)))).status, user.nickname).toBe(404);
+    }
+    expect((await key({ provider: 'bitbucket', proof }, f(() => reply({ nickname: '557058:ana-id' })))).status).toBe(502);
+  });
+  const TID = 'aaaaaaaa-0000-0000-0000-000000000001';
+  const good = { appid: AZ_APP, aud: '499b84ac-1321-427f-aa17-267ca6975798', exp: Math.floor(Date.now() / 1000) + 3600, tid: TID, oid: 'BBBBBBBB-0000-0000-0000-000000000002', preferred_username: 'ana@contoso.com' };
+  const azure = (claims: object, ff: typeof fetch, e: Env = env) => key({ provider: 'azure-devops' }, ff, e, jwt(claims));
+  const profile = (email: string) => f(() => reply({ id: 'p1', emailAddress: email, displayName: 'x' }));
+  it('Azure DevOps: la identidad es tid + oid; cambiar el correo del perfil o el nombre de inicio de sesión no da la clave de otra persona', async () => {
+    const intruder = { ...good, oid: 'cccccccc-0000-0000-0000-000000000003', preferred_username: 'ana@contoso.com', upn: 'ana@contoso.com' };
+    expect((await azure(intruder, profile('ana@contoso.com'))).status).toBe(404);
+    // Y quien sí es la persona la recibe aunque haya cambiado su correo.
+    expect((await azure({ ...good, preferred_username: 'otra@x.io' }, profile('otra@x.io'))).status).toBe(200);
+    expect((await azure({ ...good, oid: undefined }, profile('ana@contoso.com'))).status).toBe(401);
+  });
+  it('Azure DevOps: otro inquilino se rechaza y sin AZURE_TENANTS (o sin GUID) no se entrega ninguna clave', async () => {
+    const never = vi.fn() as unknown as typeof fetch;
+    expect((await azure({ ...good, tid: 'dddddddd-0000-0000-0000-000000000004' }, never)).status).toBe(401);
+    for (const tenants of [undefined, '', 'contoso.onmicrosoft.com, organizations']) {
+      const r = await azure(good, never, { ...env, AZURE_TENANTS: tenants });
+      expect(r.status, String(tenants)).toBe(501);
+      expect(await r.json()).toEqual({ error: 'azure_tenants_not_configured' });
+    }
+    expect(never).not.toHaveBeenCalled();
+    // Una respuesta 203 (la página de inicio de sesión de Azure DevOps) no es un token aceptado.
+    expect((await azure(good, f(() => new Response('<html>', { status: 203 })))).status).toBe(401);
+  });
+  const gitlab = (info: (token: string) => Response) => f((url) => (url.endsWith('/oauth/token/info') ? info(url) : reply({ username: 'Ana' })));
+  it('GitLab: solo entrega la clave a un token emitido a la aplicación configurada', async () => {
+    const good = gitlab(() => reply({ resource_owner_id: 1, application: { uid: 'gl-app' } }));
+    const r = await key({ provider: 'gitlab', host: 'gitlab.example.com' }, good);
+    expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: false });
+    const calls = (good as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;
+    expect(calls[0]![0]).toBe('https://gitlab.example.com/oauth/token/info');
+    expect(calls[0]![1].redirect).toBe('manual');
+    const cases: [string, () => Response][] = [
+      ['otra aplicación', () => reply({ application: { uid: 'otra' } })],
+      ['token personal', () => reply({ error: 'invalid_token' }, 401)],
+      ['sin aplicación', () => reply({ resource_owner_id: 1, application: null })],
+      ['redirección', () => new Response('', { status: 302 })],
+    ];
+    for (const [name, info] of cases) {
+      const ff = gitlab(info);
+      expect((await key({ provider: 'gitlab', host: 'gitlab.example.com' }, ff)).status, name).toBe(401);
+      expect((ff as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(1);
+    }
+  });
+  it('GitLab: un servidor sin identificador de cliente en GITLAB_HOSTS no entrega claves', async () => {
+    const never = vi.fn() as unknown as typeof fetch;
+    const r = await key({ provider: 'gitlab', host: 'gl.example.org' }, never);
+    expect(r.status).toBe(501);
+    expect(await r.json()).toEqual({ error: 'gitlab_client_not_configured' });
+    expect(never).not.toHaveBeenCalled();
+  });
   it('Azure DevOps: comprueba aplicación, destinatario, caducidad e inquilino antes de fiarse del token', async () => {
-    const ff = f(() => reply({ emailAddress: 'Ana@Contoso.com', displayName: 'Ana' }));
+    const ff = profile('Ana@Contoso.com');
     const r = await handle(post('/key', { provider: 'azure-devops' }, { Authorization: `Bearer ${jwt(good)}` }), env, ff);
     expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: true });
     expect((ff as unknown as { mock: { calls: [string][] } }).mock.calls[0]![0]).toContain('https://app.vssps.visualstudio.com/_apis/profile/profiles/me');

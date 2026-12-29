@@ -33,7 +33,7 @@ auth:
   replicas: 1
   # Client ID (público) de la GitHub App usada para iniciar sesión.
   githubClientId: ""
-  # Instancias de GitLab permitidas para entregar claves (instancias cifradas).
+  # Instancias de GitLab permitidas para entregar claves (instancias cifradas), como host=client_id.
   gitlabHosts: []
   # Servidores de Gitea, Forgejo y Codeberg permitidos para iniciar sesión (host o host=client_id; las instancias cifradas exigen host=client_id).
   giteaHosts: []

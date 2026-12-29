@@ -3,6 +3,7 @@ import { METRICS, type Stats } from '@git-wrapped/core';
 import { draftsFromRaw, sameAdmin, validAdmin } from '../src/admin/auth';
 import { landing, recalledMode, rememberMode } from '../src/admin/mode';
 import { buildRows, excludeOps, filterRows, freshId, includeOps, likelyDuplicates, mergeOps, noFilters, parseAccount, sortRows } from '../src/admin/people';
+import { applyOps } from '../src/admin/ops';
 import { openChangesPr } from '../src/admin/pr';
 import { BUILTIN_BADGES, blankBadge, condToDraft, draftToCond, importRules, parseRulesFile, previewBadge, toRule, validateRule } from '../src/admin/rules';
 import { cadenceOf, listRuns, nextRun, parseCron, schedulesOf, stageOf } from '../src/admin/runs';
@@ -240,5 +241,16 @@ describe('proveedores de otras plataformas en el área de administración', () =
   it('conserva el tipo, el servidor, el servicio y el inquilino de cada uno', () => {
     const d = draftsFromRaw({ providers: [{ type: 'gitea', host: 'git.example.com', client_id: 'a', proxy: 'https://p.test' }, { type: 'codeberg', client_id: 'b' }, { type: 'bitbucket', client_id: 'c', proxy: 'https://p.test' }, { type: 'azure-devops', client_id: 'd', tenant: 'common' }] });
     expect(d.map((x) => [x.type, x.host, x.proxy, x.tenant])).toEqual([['gitea', 'git.example.com', 'https://p.test', undefined], ['codeberg', 'codeberg.org', '', undefined], ['bitbucket', '', 'https://p.test', undefined], ['azure-devops', '', '', 'common']]);
+  });
+});
+
+describe('las cuentas no pierden los datos que el sitio no publica', () => {
+  const yaml = 'people:\n  - { id: ana, name: Ana, accounts: [ { platform: github, login: ana } ] }\n  - { id: an2, name: Ana, accounts: [ { platform: azure-devops, login: ana@x.io, tenant: aaaaaaaa-0000-0000-0000-000000000001, subject: bbbbbbbb-0000-0000-0000-000000000002 } ] }\n';
+  it('al unir dos personas se conservan tenant y subject de Azure DevOps', () => {
+    const accounts = [{ platform: 'github', login: 'ana' }, { platform: 'azure-devops', login: 'ana@x.io' }];
+    const out = applyOps(yaml, [{ k: 'upsert', file: 'config', key: 'people', id: 'ana', value: { id: 'ana', name: 'Ana', accounts } }, { k: 'drop', file: 'config', key: 'people', id: 'an2' }], 'config');
+    expect(out).toContain('bbbbbbbb-0000-0000-0000-000000000002');
+    expect(out).toContain('aaaaaaaa-0000-0000-0000-000000000001');
+    expect(out).not.toContain('an2');
   });
 });

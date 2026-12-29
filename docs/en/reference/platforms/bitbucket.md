@@ -41,15 +41,21 @@ The repositories of `workspace`: commits of the main branch, pull requests, revi
 
 ## Accounts
 
-The `login` is the nickname of the account.
+The `login` is the `account_id` of the Atlassian account. The nickname is not an identifier, because each person chooses it and several accounts can share it; the site shows the display name of the account.
 
 ```yaml
 people:
   - id: ana
     name: Ana Pérez
     accounts:
-      - { platform: bitbucket, login: ana }
+      - { platform: bitbucket, login: "557058:c0b72ad0-1cb5-4018-9cdc-0cde8492c443" }
 ```
+
+To find the `account_id` of a person, use one of these:
+
+- the person signs in to Bitbucket and opens `https://api.bitbucket.org/2.0/user`;
+- an administrator of the workspace requests `https://api.bitbucket.org/2.0/workspaces/your-workspace/members`;
+- the build log lists, for every Bitbucket account with activity and no configured person, its display name and its `account_id`.
 
 ## Sign-in
 

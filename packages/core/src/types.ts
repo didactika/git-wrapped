@@ -8,6 +8,9 @@ export interface Account {
   /** Instancia, por ejemplo gitlab.fbr.group. Vacío para github.com. */
   host?: string;
   login: string;
+  /** Solo Azure DevOps: inquilino (`tid`) y objeto (`oid`) de Microsoft Entra ID, con los que se inicia sesión. No se publican. */
+  tenant?: string;
+  subject?: string;
 }
 
 export interface Person {

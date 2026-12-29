@@ -189,7 +189,7 @@ export function App() {
   };
   const body = (() => {
     if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
-    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.login })}</EmptyState></div>;
+    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
     if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;

@@ -11,8 +11,10 @@ participant "Archivos del sitio" as d
 a -> s : POST /key  Authorization: Bearer token
 s -> s : origen, ritmo, tamaño del cuerpo, ACCOUNTS
 s -> s : Gitea, Bitbucket: comprobar la firma del canje
+s -> p : GitLab: ¿emitido a la aplicación configurada?
 s -> p : ¿quién es el propietario del token?
-p --> s : login
+p --> s : login, account_id o token aceptado
+s -> s : Azure DevOps: tid y oid del token
 alt cuenta en ACCOUNTS
 s --> a : { file, key, admin }
 a -> d : GET data/people/file.enc

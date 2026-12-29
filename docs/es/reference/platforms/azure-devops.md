@@ -48,6 +48,17 @@ people:
       - { platform: azure-devops, login: ana@example.com }
 ```
 
+El `login` asigna la actividad a la persona. No la identifica cuando inicia sesión, porque puede cambiar. Para recibir la clave personal de una instancia cifrada, la cuenta necesita además `tenant`, el identificador del directorio de Microsoft Entra ID, y `subject`, el identificador de objeto de la persona en ese directorio. Ambos son GUID y se muestran en el centro de administración de Microsoft Entra (**Información general** del directorio y el perfil del usuario). Ninguno se publica.
+
+```yaml
+      - platform: azure-devops
+        login: ana@example.com
+        tenant: 00000000-0000-0000-0000-000000000000
+        subject: 11111111-1111-1111-1111-111111111111
+```
+
+Una cuenta sin estos dos valores no tiene entrada en `worker-accounts.json`, y el registro de la compilación lo indica.
+
 ## Inicio de sesión
 
 El inicio de sesión funciona con Azure DevOps Services mediante Microsoft Entra ID, con PKCE y sin secreto.
@@ -62,4 +73,4 @@ auth:
     - { type: azure-devops, client_id: su-id-de-aplicacion, tenant: su-id-de-inquilino }
 ```
 
-Una instancia cifrada necesita además `AZURE_CLIENT_ID` (y, si lo desea, `AZURE_TENANTS`) en el [servicio de inicio de sesión](page:reference/sign-in-service).
+Una instancia cifrada necesita además `AZURE_CLIENT_ID` y `AZURE_TENANTS`, los identificadores de los directorios permitidos, en el [servicio de inicio de sesión](page:reference/sign-in-service). Sin `AZURE_TENANTS` no se entrega ninguna clave. En una instancia cifrada, el rol de administración de un inicio de sesión con Azure DevOps procede del servicio de inicio de sesión.

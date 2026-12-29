@@ -20,9 +20,9 @@ Design: [README](../../../design/use-cases/deliverPersonalKey/README.md)
 | Element | Kind | Location |
 | --- | --- | --- |
 | fetchAccess | service | `packages/web/src/auth/access.ts:4` |
-| handle | endpoint | `auth/worker/src/index.ts:407` |
-| key | endpoint | `auth/worker/src/index.ts:372` |
-| providerLogin | endpoint | `auth/worker/src/index.ts:320` |
+| handle | endpoint | `auth/worker/src/index.ts:438` |
+| key | endpoint | `auth/worker/src/index.ts:403` |
+| providerLogin | endpoint | `auth/worker/src/index.ts:345` |
 | RateLimiter | endpoint | `auth/worker/src/ratelimit.ts:2` |
 | server | server | `auth/worker/src/server.ts:7` |
 

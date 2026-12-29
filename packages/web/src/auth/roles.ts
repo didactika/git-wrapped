@@ -18,13 +18,14 @@ export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 
 }
 
 /** The roles a session may enter with. Demo visitors get exactly the role they chose; the person role is open to every other member. */
-export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<PublicConfig, 'demoId'>>, s: Session): Role[] {
+export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<PublicConfig, 'demoId' | 'encrypted'>>, s: Session): Role[] {
   // The demo administrator is like an owner who also has a Wrapped: both sides, as long as the demo has a person to show.
   if (s.provider === 'demo') return s.role === 'admin' ? (cfg.demoId ? ['person', 'admin'] : ['admin']) : s.role ? [s.role] : [];
   if (s.provider === 'link') return ['person'];
   const roles: Role[] = [];
   if (!s.denied) roles.push('person');
-  if (s.access?.admin || isAdmin(cfg.admins, s)) roles.push('admin');
+  // Azure DevOps sign-in names can be edited by their owner: on an encrypted instance only the key service (tid + oid) makes an administrator.
+  if (s.access?.admin || (!(cfg.encrypted && s.provider === 'azure-devops') && isAdmin(cfg.admins, s))) roles.push('admin');
   return roles;
 }
 

@@ -6,7 +6,7 @@ Este servicio permite que una persona inicie sesión con GitHub o GitLab en un s
 |---|---|
 | `POST /github/token` | Intercambia el código de OAuth de GitHub por un token. GitHub exige el secreto de la aplicación, que no puede estar en el navegador. |
 | `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. Con GitHub solo acepta tokens emitidos a la GitHub App configurada (se comprueban con su client ID y su secreto) y rechaza los demás con `401`. |
-| `POST /oauth/token` | Canjea el código de Gitea, Forgejo y Codeberg (PKCE, solo en los servidores de `GITEA_HOSTS`) o de Bitbucket Cloud (`BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET`). Para Azure DevOps, `/key` exige `AZURE_CLIENT_ID`. Para entregar claves de Gitea, el servidor se escribe como `host=client_id`. |
+| `POST /oauth/token` | Canjea el código de Gitea, Forgejo y Codeberg (PKCE, solo en los servidores de `GITEA_HOSTS`) o de Bitbucket Cloud (`BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET`). Para entregar claves de Azure DevOps, `/key` exige `AZURE_CLIENT_ID` y `AZURE_TENANTS` (GUID) e identifica a la persona por `tid` y `oid`; las de GitLab y Gitea exigen escribir el servidor como `host=client_id`. |
 | `GET /health` | Devuelve `{"ok":true}`. |
 
 GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
@@ -64,7 +64,7 @@ Edite la sección `[vars]`:
 |---|---|
 | `ALLOWED_ORIGINS` | Dirección del sitio sin barra final. Varias, separadas por comas (por ejemplo la del sitio y la de pruebas). |
 | `GITHUB_CLIENT_ID` | El Client ID del paso 1. |
-| `GITLAB_HOSTS` | Instancias de GitLab permitidas, separadas por comas, por ejemplo `gitlab.example.com`. Solo hace falta en instancias cifradas. |
+| `GITLAB_HOSTS` | Instancias de GitLab permitidas, separadas por comas, como `host=client_id`, por ejemplo `gitlab.example.com=abc123`. Solo hace falta en instancias cifradas. Sin el identificador de cliente no se entregan claves. |
 
 ## 5. Desplegar
 
@@ -144,8 +144,8 @@ Códigos de error: `400` petición no válida o instancia no permitida; `429` de
 ## Qué comprueba el Worker
 
 - Solo atiende a los orígenes de `ALLOWED_ORIGINS`, y la `redirect_uri` de GitHub debe pertenecer a uno de ellos.
-- En `/key`, el token se verifica con la API del proveedor (`https://api.github.com/user` o `https://<instancia>/api/v4/user`) y solo se aceptan las instancias de `GITLAB_HOSTS`. La respuesta contiene únicamente la entrada de esa cuenta.
-- El token de la persona identifica a su dueño: cualquier token válido de esa cuenta en ese proveedor da acceso a su propia clave, y a ninguna otra.
+- En `/key`, el token se verifica con la API del proveedor (`https://api.github.com/user` o `https://<instancia>/api/v4/user`) y solo se aceptan las instancias de `GITLAB_HOSTS`. En GitLab, además, `https://<instancia>/oauth/token/info` debe indicar que el token se emitió a la aplicación configurada; un token personal se rechaza. La respuesta contiene únicamente la entrada de esa cuenta.
+- El token identifica a su dueño y solo da acceso a la clave de esa persona. Debe haberse emitido a la aplicación configurada.
 - No se guardan tokens ni se escriben en registros.
 
 ## Ejecutarlo como contenedor

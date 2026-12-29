@@ -4,15 +4,29 @@ import { z } from 'zod';
 import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
 import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
 
+const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 const account = z.object({
   /** Cualquier plataforma del catálogo (véase `platformCatalog()`). */
   platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), { message: ACCOUNT_PLATFORM_MESSAGE }),
   /** Servidor de la cuenta. Obligatorio en las plataformas que no tienen uno propio (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
   host: serverHost.optional(),
   login: z.string().min(1).max(200),
+  /**
+   * Solo Azure DevOps y solo para iniciar sesión en una instancia cifrada: inquilino (`tid`) e identificador de objeto (`oid`) de la
+   * persona en Microsoft Entra ID. Son los únicos datos con los que el servicio de claves la reconoce y nunca se publican.
+   */
+  tenant: z.string().regex(GUID, 'debe ser el identificador (GUID) del inquilino de Microsoft Entra ID').optional(),
+  subject: z.string().regex(GUID, 'debe ser el identificador de objeto (GUID) de la persona en Microsoft Entra ID').optional(),
 }).superRefine((a, ctx) => {
   const issue = accountHostIssue(a.platform, a.host);
   if (issue) ctx.addIssue({ code: 'custom', path: ['host'], message: issue });
+  for (const f of ['tenant', 'subject'] as const) {
+    if (a[f] !== undefined && a.platform !== 'azure-devops') ctx.addIssue({ code: 'custom', path: [f], message: 'solo se admite en cuentas de azure-devops' });
+  }
+  if (a.platform === 'azure-devops' && (a.tenant === undefined) !== (a.subject === undefined)) {
+    ctx.addIssue({ code: 'custom', path: [a.tenant === undefined ? 'tenant' : 'subject'], message: '«tenant» y «subject» van juntos' });
+  }
 });
 const person = z.object({
   id: z.string().regex(SAFE_ID, `identificador no válido: ${SAFE_ID_HELP}`).refine(isSafeId, 'no puede contener «..»'),

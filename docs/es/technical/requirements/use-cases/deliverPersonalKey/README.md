@@ -51,8 +51,8 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 | --- | --- | --- |
 | 1 | — | Tras el inicio de sesión, pide al servicio `POST /key` con el token del proveedor en la cabecera `Authorization` y, en el cuerpo, el proveedor (y su servidor, cuando lo tiene) y, en Gitea, Forgejo, Codeberg y Bitbucket Cloud, la firma recibida en el canje. |
 | 2 | — | El servicio comprueba el origen, el límite de ritmo y el tamaño del cuerpo, y lee `ACCOUNTS`. |
-| 3 | — | Pregunta al proveedor quién es el propietario del token: GitHub, aceptando solo tokens emitidos a su propia App; GitLab, solo para los servidores que permite; Azure DevOps, solo tokens emitidos a su aplicación; Gitea, Forgejo, Codeberg y Bitbucket Cloud, solo tokens con la firma de un canje hecho por el servicio. |
-| 4 | — | Busca la cuenta (`github:<login>` o `<plataforma>:<servidor>:<login>`, en minúsculas; Forgejo y Codeberg cuentan como Gitea) y responde `{ file, key, admin }`. |
+| 3 | — | Pregunta al proveedor quién es el propietario del token: GitHub, aceptando solo tokens emitidos a su propia App; GitLab, solo para los servidores que permite y solo tokens emitidos a la aplicación configurada para el servidor; Azure DevOps, solo tokens emitidos a su aplicación en un directorio permitido; Gitea, Forgejo, Codeberg y Bitbucket Cloud, solo tokens con la firma de un canje hecho por el servicio. |
+| 4 | — | Busca la cuenta (`github:<login>` o `<plataforma>:<servidor>:<login>`, en minúsculas; Forgejo y Codeberg cuentan como Gitea; Bitbucket Cloud usa el `account_id` como login y Azure DevOps usa `azure-devops:<tid>:<oid>`) y responde `{ file, key, admin }`. |
 | 5 | — | Comprueba que el nombre de archivo es seguro, guarda el acceso en la sesión, descarga `data/people/<archivo>.enc` y lo descifra con la clave. |
 
 ## Flujos alternativos
@@ -71,7 +71,7 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 | ID | Regla |
 | --- | --- |
 | RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. |
-| RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos y con un límite de ritmo por dirección; con GitHub solo acepta tokens emitidos a su propia App. |
+| RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos, con un límite de ritmo por dirección y solo para tokens emitidos a la aplicación configurada. Una persona nunca se identifica por un valor que pueda editar libremente, como un apodo o una dirección de correo. |
 
 ## Especificación
 

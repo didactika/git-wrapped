@@ -37,7 +37,7 @@ Todos los proyectos que el usuario puede ver: los cambios cuentan como pull requ
 
 ## Cuentas
 
-El `login` es el nombre de usuario de la cuenta. Las cuentas necesitan `host`.
+El `login` es el nombre de usuario de la cuenta; en una cuenta sin nombre de usuario, su número de cuenta. Las cuentas necesitan `host`.
 
 ```yaml
 people:
