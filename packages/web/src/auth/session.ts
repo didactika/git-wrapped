@@ -1,5 +1,6 @@
 /** The session lives in sessionStorage only (never localStorage, never the URL) and expires on its own. */
-export type Provider = 'github' | 'gitlab' | 'demo' | 'link';
+/** The platform that signed the visitor in, or how a demo or a personal link entered. */
+export type Provider = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops' | 'demo' | 'link';
 export type Role = 'person' | 'admin';
 
 export interface Access { file: string; key: string; admin?: boolean }
@@ -12,6 +13,8 @@ export interface Session {
   token: string;
   /** Milliseconds since the epoch. */
   expiresAt: number;
+  /** Gitea family and Bitbucket: what the sign-in service signed at the exchange; it asks for it before giving a key. */
+  proof?: string;
   /** OAuth scopes granted, separated by spaces. */
   scope?: string;
   /** Only for the demo: the one role the visitor entered with. */
@@ -22,7 +25,7 @@ export interface Session {
   denied?: boolean;
 }
 
-export interface Pending { state: string; provider: 'github' | 'gitlab'; host?: string; verifier?: string; scope: string; next: string; redirectUri: string }
+export interface Pending { state: string; provider: Exclude<Provider, 'demo' | 'link'>; host?: string; tenant?: string; nonce?: string; verifier?: string; scope: string; next: string; redirectUri: string }
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const SESSION = 'gw:session';

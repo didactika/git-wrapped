@@ -79,5 +79,5 @@ Remove it as you remove any other app of the system: from the list of apps or fr
 The build writes the manifest of the app and the service worker by itself; nothing needs to be configured.
 
 - The name of the app is the `title` of the configuration, and its language the first of `languages`.
-- Every address is relative, so the same build works at the root of a domain or under a path, as the Team demo does under `/team/`. Two sites on the same origin keep separate stored files.
+- Every address is relative, so the same build works at the root of a domain or under a path. Two sites on the same origin keep separate stored files.
 - The stored files are only the static ones of the site. See [Security](page:concepts/security) for what is never stored and for the policy that allows the worker, and [Published files](page:reference/published-files) for the files.

@@ -2,7 +2,7 @@
 # Sincronización programada de git-wrapped: compila el sitio y lo publica cambiando de forma atómica el enlace «current».
 #   SYNC_ONCE=1           compila una vez y termina (Kubernetes CronJob).
 #   SYNC_INTERVAL_SECONDS tiempo entre compilaciones en modo bucle (por defecto, una semana).
-# Los secretos (GITHUB_APP_PRIVATE_KEY_FILE, GITLAB_TOKEN, WRAPPED_MASTER_KEY) llegan solo por el entorno.
+# Los secretos (GITHUB_APP_PRIVATE_KEY_FILE, los tokens de las fuentes, WRAPPED_MASTER_KEY) llegan solo por el entorno.
 set -eu
 
 SITE_DIR=${SITE_DIR:-/site}
@@ -13,7 +13,11 @@ KEEP=${KEEP_RELEASES:-2}
 CACHE=${CACHE:-/tmp/wrapped-dataset.json}
 
 # Los secretos montados como archivo se leen sin dejarlos en la línea de órdenes.
-[ -n "${GITLAB_TOKEN_FILE:-}" ] && GITLAB_TOKEN=$(cat "$GITLAB_TOKEN_FILE") && export GITLAB_TOKEN
+# Cualquier credencial de una fuente montada como archivo (NOMBRE_TOKEN_FILE, NOMBRE_PASSWORD_FILE, NOMBRE_SSH_KEY_FILE, NOMBRE_KNOWN_HOSTS_FILE) se lee igual.
+for f in $(env | sed -n 's/^\([A-Z0-9_]*_\(TOKEN\|PASSWORD\|SSH_KEY\|KNOWN_HOSTS\|API_KEY\)\)_FILE=.*/\1/p'); do
+  eval "file=\${${f}_FILE}"
+  [ -n "$file" ] && [ -r "$file" ] && eval "$f=\$(cat \"\$file\")" && export "$f"
+done
 [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE") && export WRAPPED_MASTER_KEY
 
 # Las rutas relativas de «modules» (y de sus archivos) parten de la carpeta del archivo de configuración.

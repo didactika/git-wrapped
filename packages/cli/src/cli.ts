@@ -1,12 +1,14 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { DEFAULT_REMINDERS, LANG_CODE, daysUntil, dueReminder, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
+import { DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
+import { exampleConfig, formatCatalog } from './sources';
 
 const HELP = `git-wrapped: tu año en git, como un Wrapped.
 
 Uso:
-  git-wrapped init [--dir .]                       crea config/wrapped.yml de ejemplo
+  git-wrapped init [--dir .] [--platform github]    crea config/wrapped.yml de ejemplo para una plataforma
+  git-wrapped sources list [--json]                 plataformas admitidas: campos, variable del token, permisos y datos que aportan
   git-wrapped collect --config <yml> [--cache f]   recoge los datos y los guarda en una caché
   git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
@@ -16,7 +18,8 @@ Uso:
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
 
-Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN y GITLAB_TOKEN).`;
+Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
+Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; véase «sources list»).`;
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string | true> } {
   const [cmd = 'help', ...rest] = argv;
@@ -35,39 +38,33 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
 const names = (v: string | true | undefined): string[] => (typeof v === 'string' ? v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : []);
 const str = (v: string | true | undefined, d?: string): string | undefined => (typeof v === 'string' ? v : d);
 
-const EXAMPLE = `# Configuración de git-wrapped. Documentación: https://docs.didactika.org
-title: Mi equipo
-languages: [es, en]
-# Módulos que añaden datos, pantallas o reglas propias (rutas de este repositorio).
-# modules: [./modules/mine]
-timezone: Europe/Madrid
-period:
-  mode: calendar-year        # calendar-year | rolling-12-months | half-year | quarter | three-years | custom
-  # mode: custom, start: "09-01", months: 12   (desde un día y mes elegidos)
-publish_on: "12-01"          # día en que se genera el Wrapped (MM-DD)
-visibility: public           # public: solo repositorios públicos. all: todo lo que el token pueda leer
-people_mode: all-contributors
-history: all
-sources:
-  - type: github
-    org: mi-organizacion
-    token_env: GITHUB_TOKEN
-    repos: { include: ["*"], exclude: [], archived: false, forks: false }
-people: []
-exclude: []
-`;
+/** Nombres de las variables con credenciales que declara la configuración: sus valores no salen nunca en un mensaje. */
+let credentialNames: string[] = [];
+const secrets = (): string[] => secretsFromEnv(process.env, credentialNames);
+/** Lee la configuración solo para saber qué variables contienen credenciales; si no se puede leer, el error lo da quien la use. */
+function learnCredentials(path: string): void {
+  try { credentialNames = credentialEnvNames(parseConfig(readFileSync(path, 'utf8')).sources); } catch { credentialNames = []; }
+}
 
 async function main(): Promise<void> {
   const { cmd, pos, flags } = parseArgs(process.argv.slice(2));
-  const log = (m: string) => console.log(redact(m, secretsFromEnv(process.env)));
+  const log = (m: string) => console.log(redact(m, secrets()));
+  if (cmd === 'collect' || cmd === 'build') learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
   switch (cmd) {
     case 'init': {
       const dir = resolve(str(flags.dir, '.') as string, 'config');
+      const platform = str(flags.platform, 'github') as string;
+      const text = exampleConfig(platform);
       mkdirSync(dir, { recursive: true });
       const f = join(dir, 'wrapped.yml');
       if (existsSync(f)) { log(`${f} ya existe; no lo sobrescribo.`); return; }
-      writeFileSync(f, EXAMPLE);
-      log(`creado ${f}`);
+      writeFileSync(f, text);
+      log(`creado ${f} (plataforma: ${platform})`);
+      return;
+    }
+    case 'sources': {
+      if (pos[0] !== 'list') { log('Uso: git-wrapped sources list [--json]'); process.exitCode = 1; return; }
+      log(flags.json === true ? JSON.stringify(PLATFORM_LIST, null, 2) : formatCatalog());
       return;
     }
     case 'collect': {
@@ -119,4 +116,4 @@ async function main(): Promise<void> {
 }
 
 /** Los mensajes de error nunca llevan tokens: se sustituyen los valores secretos del entorno y los formatos habituales. */
-main().catch((e: unknown) => { console.error(redact(e instanceof Error ? e.message : String(e), secretsFromEnv(process.env))); process.exit(1); });
+main().catch((e: unknown) => { console.error(redact(e instanceof Error ? e.message : String(e), secrets())); process.exit(1); });

@@ -6,14 +6,14 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, getMetric, type Cond,
+  buildBundle, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appCredentials, installationToken } from './apptoken';
 import {
-  GitHub, GitLab, accountKey, assemblePeople, collectGitHubOrg, collectGitLabGroups, collectLocalGit, type Assembled,
+  GitHub, GitLab, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mergeEvents, type Assembled,
 } from '@git-wrapped/collect/node';
 
 type Log = (m: string) => void;
@@ -21,41 +21,51 @@ export interface Dataset { events: Map<string, PersonEvents>; names: Map<string,
 
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date()): Promise<Dataset> {
+/** Usuario de cada nombre, alias y correo de `people` para una plataforma y servidor: los commits de algunas plataformas no llevan usuario. */
+export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string): Map<string, string> {
+  const aliases = new Map<string, string>();
+  const want = accountKey(platform, '', host);
+  for (const p of cfg.people) {
+    const acc = p.accounts.find((a) => accountKey(a.platform, '', a.host) === want);
+    if (!acc) continue;
+    aliases.set(p.name.toLowerCase(), acc.login);
+    for (const al of p.aliases ?? []) aliases.set(al.toLowerCase().replace(/^email:/, ''), acc.login);
+  }
+  return aliases;
+}
+
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): Promise<Dataset> {
   const period = resolvePeriod(cfg.period, now);
   const since = cfg.history === 'period' ? `${period.start}T00:00:00Z` : undefined;
   const events = new Map<string, PersonEvents>();
   const names = new Map<string, string>();
   const unmatched: string[] = [];
+  const add = (k: string, v: PersonEvents) => { const prev = events.get(k); events.set(k, prev ? mergeEvents(prev, v) : v); };
   for (const src of cfg.sources) {
     if (src.type === 'github') {
       let token = env[src.token_env];
-      const app = token ? null : appCredentials(env);
+      // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
+      const app = token || src.host ? null : appCredentials(env);
       if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
-      const gh = new GitHub({ token });
+      const gh = new GitHub({ token, fetch: opts.fetch, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
       const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log });
-      for (const [login, ev] of got) events.set(accountKey('github', login), ev);
+      for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
       for (const login of [...got.keys()].slice(0, 400)) {
-        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login), u.name); } catch { /* sin nombre público */ }
+        try { const u = await gh.rest<{ name: string | null }>(`/users/${login}`); if (u.name) names.set(accountKey('github', login, src.host), u.name); } catch { /* sin nombre público */ }
       }
     } else if (src.type === 'gitlab') {
       const token = env[src.token_env];
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
-      const aliases = new Map<string, string>();
-      for (const p of cfg.people) {
-        const acc = p.accounts.find((a) => a.platform === 'gitlab' && (a.host ?? 'gitlab.com') === src.host);
-        if (!acc) continue;
-        aliases.set(p.name.toLowerCase(), acc.login);
-        for (const al of p.aliases ?? []) aliases.set(al.toLowerCase(), acc.login);
-      }
-      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
-      for (const [login, ev] of people) events.set(accountKey('gitlab', login, src.host), ev);
+      const aliases = aliasesFor(cfg, 'gitlab', src.host);
+      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch }), src, { visibility: cfg.visibility, since, aliases, onProgress: log });
+      for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
       for (const [k, n] of um) unmatched.push(`${k} (${n})`);
     } else {
-      const { events: ev, names: nm } = await collectLocalGit(src.path, src.name ?? src.path.split(/[\\/]/).pop() ?? 'repo', since);
-      for (const [k, v] of ev) events.set(k, v);
-      for (const [k, v] of nm) names.set(k, v);
+      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined), fetch: opts.fetch, sleep: opts.sleep });
+      for (const [k, v] of got.events) add(k, v);
+      for (const [k, v] of got.names) names.set(k, v);
+      for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
     }
   }
   return { events, names, unmatched };
@@ -81,7 +91,8 @@ export function unknownMetrics(pack: RulePack): string[] {
 export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log): void {
   if (!mods) return;
   const period = resolvePeriod(cfg.period, now);
-  const people = assembled.map((a) => ({ id: a.person.id, name: a.person.name, logins: a.person.accounts.map((x) => x.login) }));
+  // Los módulos reciben lo mismo que se puede publicar: nunca un correo ni el account_id de Bitbucket.
+  const people = assembled.map((a) => ({ id: a.person.id, name: a.person.name, logins: a.person.accounts.filter((x) => x.platform !== 'bitbucket').map((x) => publicLogin(x.login)) }));
   const data = runProviders(mods, { ...dirs, people, period: { start: period.start, end: period.end, label: period.label }, log });
   for (const a of assembled) {
     const d = data.get(a.person.id);
@@ -104,6 +115,25 @@ export interface SummaryRow {
   repos: Record<string, { commits: number; additions: number; deletions: number; months: Record<string, number> }>;
 }
 
+/** El usuario que se muestra de una persona. El account_id de Bitbucket identifica, pero no se muestra. */
+const shownLogin = (p: Person): string | undefined => {
+  const a = p.accounts[0];
+  return a && a.platform !== 'bitbucket' ? publicLogin(a.login) : undefined;
+};
+
+/** Los administradores que se publican. Un correo suelto no es un usuario de GitHub: publicar su parte local nombraría a otra persona. */
+const publicAdmins = (admins: string[]): string[] => admins.filter((a) => a.includes('/') || !a.includes('@')).map(publicLogin);
+
+/** account_id de Bitbucket → nombre que se muestra. */
+export function accountLabels(names: ReadonlyMap<string, string>): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const [k, n] of names) {
+    const a = parseAccountKey(k);
+    if (a.platform === 'bitbucket') labels.set(a.login, publicLogin(n));
+  }
+  return labels;
+}
+
 export function summarize(a: Assembled, now: Date): SummaryRow {
   const repos: SummaryRow['repos'] = {};
   let first: string | null = null; let last: string | null = null;
@@ -119,7 +149,7 @@ export function summarize(a: Assembled, now: Date): SummaryRow {
   const total = a.events.commits.length;
   const idleDays = last ? (now.getTime() - Date.parse(last)) / 86400000 : 9999;
   const status = total <= 30 ? 'puntual' : idleDays > 120 ? 'pasada' : 'activa';
-  return { id: a.person.id, name: a.person.name, login: a.person.accounts[0]?.login, status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
+  return { id: a.person.id, name: a.person.name, login: shownLogin(a.person), status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
 }
 
 const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -129,6 +159,8 @@ export interface WriteOptions {
   keysOut?: string; demoId?: string; pack?: RulePack; log: Log;
   /** Módulos compilados: se escriben en el sitio y aportan sus pantallas. */
   modules?: CompiledModules | null;
+  /** Véase `accountLabels`. */
+  labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
   csp?: CspOptions;
 }
@@ -140,11 +172,11 @@ function masterKey(v: string | undefined): string {
   return v;
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null): PersonFile | null {
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null, labels?: ReadonlyMap<string, string>): PersonFile | null {
   demo = demo || a.person.id === 'demo';
-  const login = a.person.accounts[0]?.login;
+  const login = shownLogin(a.person);
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides };
+  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides, labels };
   const bundles: Record<string, WrappedBundle> = {};
   const main = resolvePeriod(cfg.period, now);
   bundles[main.label] = buildBundle({ ...common, period: main });
@@ -176,11 +208,11 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
     seenIds.add(a.person.id.toLowerCase());
-    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules);
+    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
-    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: x.login })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login) })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
@@ -199,7 +231,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
-  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.admins });
+  Object.assign(pub, { auth: publicAuth(cfg), admins: publicAdmins(cfg.admins) });
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
@@ -227,8 +259,13 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
     writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
+    for (const p of workerPeople) {
+      for (const a of p.accounts) {
+        if (a.platform === 'azure-devops' && !(a.tenant && a.subject)) log(`aviso: la cuenta de Azure DevOps «${maskEmails(a.login)}» no tiene «tenant» y «subject»: no podrá obtener su clave al iniciar sesión`);
+      }
+    }
   }
-  assertNoSecrets(out, [...secretsFromEnv(o.env, cfg.sources.flatMap((s) => (s.type === 'git' ? [] : [s.token_env]))), master, ...Object.values(keys).map((k) => k.key)]);
+  assertNoSecrets(out, [...secretsFromEnv(o.env, credentialEnvNames(cfg.sources)), master, ...Object.values(keys).map((k) => k.key)]);
   log(`sitio escrito en ${out}: ${index.length} personas`);
   return { people: index.length, files };
 }
@@ -264,12 +301,17 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívelo en «modules».`);
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
-  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores de GitLab sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
+  if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
   attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
+  // Para que quien administra sepa qué account_id poner en «login»: las cuentas de Bitbucket que ninguna persona configurada tiene.
+  const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
+  for (const [k, n] of dataset.names) {
+    if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
+  }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now, mods));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, labels: accountLabels(dataset.names) });
 }
 
 export function demoAssembled(now: Date, mods: CompiledModules | null = null): Assembled {

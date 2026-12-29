@@ -35,11 +35,16 @@ services:
       ALLOWED_ORIGINS: ${SITE_URL:?Defina SITE_URL en .env, por ejemplo https://wrapped.example.org}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITLAB_HOSTS: ${GITLAB_HOSTS:-}
+      GITEA_HOSTS: ${GITEA_HOSTS:-}
+      BITBUCKET_CLIENT_ID: ${BITBUCKET_CLIENT_ID:-}
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:-}
+      AZURE_TENANTS: ${AZURE_TENANTS:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
       TRUSTED_PROXIES: "1"
       GITHUB_CLIENT_SECRET_FILE: /run/secrets/github_client_secret
+      BITBUCKET_CLIENT_SECRET_FILE: /run/secrets/bitbucket_client_secret
       ACCOUNTS_FILE: /run/secrets/worker_accounts
-    secrets: [github_client_secret, worker_accounts]
+    secrets: [github_client_secret, bitbucket_client_secret, worker_accounts]
     # La imagen incluye su propia comprobación de salud (HEALTHCHECK).
 
   sync:
@@ -63,6 +68,7 @@ volumes:
 
 secrets:
   github_client_secret: { file: ./secrets/github_client_secret }
+  bitbucket_client_secret: { file: ./secrets/bitbucket_client_secret }
   worker_accounts: { file: ./secrets/worker_accounts.json }
   github_app_private_key: { file: ./secrets/github_app_private_key.pem }
   gitlab_token: { file: ./secrets/gitlab_token }

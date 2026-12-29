@@ -24,11 +24,18 @@ spec:
           env:
             - { name: ALLOWED_ORIGINS, value: "https://wrapped.example.org" }
             - { name: GITHUB_CLIENT_ID, value: "Iv1.xxxx" }
+            # host=client_id, por ejemplo "gitlab.com=abc123"; sin el client id no se entregan claves.
             - { name: GITLAB_HOSTS, value: "" }
+            - { name: GITEA_HOSTS, value: "" }
+            - { name: BITBUCKET_CLIENT_ID, value: "" }
+            - { name: AZURE_CLIENT_ID, value: "" }
+            - { name: AZURE_TENANTS, value: "" }
             - { name: RATE_LIMIT_PER_MINUTE, value: "30" }
             - { name: TRUSTED_PROXIES, value: "1" }
             - name: GITHUB_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: github-client-secret } }
+            - name: BITBUCKET_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: wrapped-auth, key: bitbucket-client-secret, optional: true } }
             - name: ACCOUNTS
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: accounts } }
           readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }

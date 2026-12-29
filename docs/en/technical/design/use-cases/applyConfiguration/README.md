@@ -22,7 +22,7 @@ Analysis: [README](../../../analysis/use-cases/applyConfiguration/README.md)
 | Changes | view | `packages/web/src/views/admin/Changes.tsx:50` |
 | openConfigPr | service | `packages/web/src/configpr.ts:18` |
 | mergeConfig | service | `packages/web/src/configpr.ts:4` |
-| canWriteRepo | service | `packages/web/src/auth/session.ts:78` |
+| canWriteRepo | service | `packages/web/src/auth/session.ts:81` |
 
 ## Sequence
 

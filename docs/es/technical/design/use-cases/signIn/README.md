@@ -20,19 +20,21 @@ Análisis: [README](../../../analysis/use-cases/signIn/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | App | vista | `packages/web/src/App.tsx:32` |
-| Login | vista | `packages/web/src/views/Login.tsx:20` |
-| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:35` |
-| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:56` |
-| resolveRoles | servicio | `packages/web/src/auth/roles.ts:18` |
-| saveSession, loadSession | servicio | `packages/web/src/auth/session.ts:47` |
-| visibleProviders | servicio | `packages/web/src/auth/providers.ts:20` |
-| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:98` |
+| Login | vista | `packages/web/src/views/Login.tsx:21` |
+| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:59` |
+| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:103` |
+| resolveRoles | servicio | `packages/web/src/auth/roles.ts:21` |
+| saveSession, loadSession | servicio | `packages/web/src/auth/session.ts:50` |
+| visibleProviders | servicio | `packages/web/src/auth/providers.ts:26` |
+| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:110` |
 
 ## Secuencia
 
 ![Inicio de sesión con GitHub](./sequence.svg)
 
 ![Inicio de sesión con GitLab](./sequence-gitlab.svg)
+
+![Inicio de sesión con Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps](./sequence-platforms.svg)
 
 ## Contratos
 

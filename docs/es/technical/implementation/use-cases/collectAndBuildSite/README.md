@@ -19,17 +19,17 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| cli | orden | `packages/cli/src/cli.ts:77` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:222` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:22` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:156` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:137` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:65` |
+| cli | orden | `packages/cli/src/cli.ts:49` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:288` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:37` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:194` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:175` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:75` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
 | installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
 | collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:43` |
-| collectLocalGit | recolector | `packages/collect/src/git.ts:8` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:245` |
+| collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:325` |
 
 ## Pruebas
 
@@ -41,7 +41,7 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | aplica las insignias y arquetipos propios del archivo de reglas | Paso 1, paso 4 | `packages/cli/test/pipeline.test.ts:137` |
 | firma un JWT RS256 válido de 9 minutos con el identificador de la App | Paso 2 | `packages/cli/test/apptoken.test.ts:12` |
 | sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:47` |
-| el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:145` |
-| un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:169` |
-| el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:155` |
-| las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo | A1 | `packages/cli/test/harden.test.ts:113` |
+| el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |
+| un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:184` |
+| el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:170` |
+| las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo | A1 | `packages/cli/test/harden.test.ts:123` |

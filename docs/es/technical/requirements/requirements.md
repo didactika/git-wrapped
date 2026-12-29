@@ -11,7 +11,7 @@ sourceOfTruth: code
 
 | ID | Requisito | Prioridad | Casos de uso |
 | --- | --- | --- | --- |
-| RF-001 | Una persona visitante inicia sesión con GitHub, GitLab, un enlace personal o, en una demostración, un rol. | Alta | UC-001 |
+| RF-001 | Una persona visitante inicia sesión con GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud, Azure DevOps, un enlace personal o, en una demostración, un rol. | Alta | UC-001 |
 | RF-002 | Una persona ve la portada de cada año y reproduce la historia del Wrapped, con detalles de cada pantalla y sonido. | Alta | UC-002 |
 | RF-003 | Una persona ve sus años en una línea de tiempo, las tendencias entre ellos y dos años lado a lado. | Media | UC-003 |
 | RF-004 | Una persona recalcula su Wrapped en el navegador con su cuenta de GitHub, con repositorios privados y organizaciones si lo desea. | Media | UC-004 |
@@ -20,7 +20,7 @@ sourceOfTruth: code
 | RF-007 | La administración decide qué proveedores de acceso ofrece la instancia, en qué orden y con qué texto. | Alta | UC-007 |
 | RF-008 | Los cambios que produce el área de administración pueden aplicarse copiándolos, descargándolos o como una solicitud de cambios que no se fusiona. | Alta | UC-006, UC-007, UC-008 |
 | RF-009 | La administración inicia desde el sitio el flujo de publicación del repositorio. | Media | UC-009 |
-| RF-010 | La compilación lee GitHub, GitLab y repositorios locales, une cuentas en personas, calcula cada Wrapped y escribe un sitio estático. | Alta | UC-010 |
+| RF-010 | La compilación lee GitHub, GitLab, Bitbucket, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit y cualquier repositorio git, une cuentas en personas, calcula cada Wrapped y escribe un sitio estático. | Alta | UC-010 |
 | RF-011 | La compilación puede publicar los datos de cada persona cifrados con su propia clave y producir los archivos de claves. | Alta | UC-011 |
 | RF-012 | Un flujo de trabajo programado puede preguntar cuántos días faltan para `publish_on` y qué recordatorio toca. | Baja | UC-013 |
 | RF-013 | El servicio de inicio de sesión entrega el archivo y la clave personales de una instancia cifrada a la cuenta que es su propietaria. | Alta | UC-012 |

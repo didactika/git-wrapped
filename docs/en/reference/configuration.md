@@ -20,7 +20,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |
 | `history` | `all` | `all` loads the whole history so visitors can see several years. `period` loads only the chosen period. |
 | `people` | `[]` | People with several accounts or aliases (see below). |
-| `exclude` | `[]` | Logins that must not get a Wrapped. |
+| `exclude` | `[]` | Logins that must not get a Wrapped. A name applies to the accounts with that login on every platform; for a login that is an e-mail address, the part before `@` also applies. |
 | `rules` | none | Path to a YAML file with your own badges and archetypes (see [Rules](page:reference/rules)). |
 | `modules` | `[]` | Modules that add data, screens and rules: a path of the repository, or `{ path, options }` (see [Modules](page:guides/developers/modules)). |
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](page:concepts/privacy-and-access)). |
@@ -28,7 +28,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
 | `auth` | none | Sign-in providers and the key service (see [Sign-in configuration](page:reference/sign-in-configuration)). |
-| `admins` | `[]` | GitHub or GitLab logins that receive the administration role after signing in. |
+| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. |
 
 ## Sources
 
@@ -46,11 +46,13 @@ sources:
     path: ./some-clone
 ```
 
+`type` is one of `github`, `gitlab`, `bitbucket`, `bitbucket-server`, `gitea`, `forgejo`, `codeberg`, `gogs`, `azure-devops`, `sourcehut`, `gerrit`, `git` or `git-remote`. The fields, credentials and permissions of each one are in [Platforms](page:reference/platforms).
+
 `include` and `exclude` accept `*` as a wildcard and are matched against the repository name.
 
 ## People and accounts
 
-A person is recognised by their user name on each platform, not by their email. When someone has accounts on several platforms or instances, list them once:
+A person is recognised by their user name on each platform, not by their email; on Bitbucket Cloud the `login` is the `account_id`, and an Azure DevOps account also takes `tenant` and `subject` for encrypted instances (see the page of each [platform](page:reference/platforms)). When someone has accounts on several platforms or instances, list them once:
 
 ```yaml
 people:
@@ -59,7 +61,10 @@ people:
     accounts:
       - { platform: github, login: ana-dev }
       - { platform: gitlab, host: gitlab.example.com, login: ana.perez }
+      - { platform: codeberg, login: ana }
 ```
+
+`platform` accepts any of the source types. `host` is required for the platforms without a server of their own: Bitbucket Server, Gitea, Forgejo, Gogs and Gerrit. Bots are recognised by the conventions of each platform and get no Wrapped. E-mail addresses are never published: an account that is an address appears as the part before `@`.
 
 On GitLab, commits carry a name and an email but not a user. They are matched with the project members and with `aliases` (names or emails). Authors that cannot be matched are listed in the build log.
 

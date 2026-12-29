@@ -49,7 +49,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | Step | Actor | System |
 | --- | --- | --- |
 | 1 | Starts the build. | Reads the configuration (at most 1 MiB), validates it with the schema, and loads the rules file and the modules from inside the working folder. |
-| 2 | — | Collects the events of each source: GitHub organizations with a token or the installation token of a GitHub App, GitLab groups with a token, or a local repository, applying visibility, archived, forks, include and exclude. |
+| 2 | — | Collects the events of each source: GitHub organizations with a token or the installation token of a GitHub App; every other platform of the catalogue with its token (GitLab groups, Bitbucket workspaces and projects, organizations of Gitea and its forks, Azure DevOps projects, SourceHut users, Gerrit projects); a local repository, or a remote one cloned into a temporary folder without hooks and deleted afterwards; applying visibility, archived, forks, include and exclude. |
 | 3 | — | Joins the accounts into people, drops the excluded ones, adds the fictional person if `demo_user` is set and adds the data returned by the providers of the modules. |
 | 4 | — | For each person and period computes the statistics, the archetype and the badges, and writes the files of the person (see [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) when encryption is on). |
 | 5 | — | Writes `data/config.json`, `data/index.json` and `data/summary.json`, copies the web application, applies the content security policy and writes `_headers`. |
@@ -62,6 +62,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | A1 | 1 | The configuration or the rules file or a module is not valid, too big or outside the allowed folders. | Stops with the name of the field or the file. | End |
 | A2 | 2 | The token variable is empty and there are no GitHub App credentials. | Stops saying which variable is missing. | End |
 | A3 | 2 | GitLab authors cannot be matched to a member. | Lists them in the log with masked emails and goes on. | Step 3 |
+| A8 | 2 | A repository is empty or cannot be read, or a platform does not provide a figure. | Skips the repository or the figure and goes on. | Step 3 |
 | A4 | 4 | A person has no commits, pull requests or reviews. | Gets no file. | Step 5 |
 | A5 | 3 | Two people have the same identifier or an identifier is not safe. | Stops naming the identifier. | End |
 | A6 | 6 | A secret value is found in the output, or the keys file or the cache lie inside the site. | Stops without repeating the value; nothing is published. | End |
@@ -71,7 +72,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 
 | ID | Rule |
 | --- | --- |
-| RN-001 | A person is recognised by their user name on each platform, never by email. Accounts of one person on several platforms or instances are joined through the `people` list. |
+| RN-001 | A person is recognised by their user name on each platform, never by email; a plain git repository, which has nothing else, identifies its authors by email. No email address is published. Accounts of one person on several platforms or instances are joined through the `people` list. |
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
 | RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. |
 | RN-007 | Commit messages are never published as text and email addresses are never published. |

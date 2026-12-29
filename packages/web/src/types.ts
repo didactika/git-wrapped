@@ -1,7 +1,7 @@
 import type { WrappedBundle } from '@git-wrapped/core';
 
 /** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
-export interface AuthProvider { type: 'github' | 'gitlab'; label?: string; host?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
+export interface AuthProvider { type: 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops'; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
 
 /** Sign-in settings published in data/config.json (no secrets: the client secret lives in the proxy). */
 export interface AuthConfig {
@@ -27,7 +27,7 @@ export interface PublicConfig {
   repository?: string | null;
   workflow?: string;
 }
-export interface IndexAccount { platform: 'github' | 'gitlab' | 'git'; host?: string; login: string }
+export interface IndexAccount { platform: string; host?: string; login: string }
 export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 export interface SummaryRow {

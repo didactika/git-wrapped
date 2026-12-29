@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { AZURE_RESOURCE, bitbucketAuthorizeUrl, azureAuthorizeUrl, completeSignIn, giteaAuthorizeUrl, jwtClaims, prepareSignIn, targetOf } from '../src/auth/oauth';
+import { findRow, isAdmin, resolveRoles } from '../src/auth/roles';
+import { visibleProviders } from '../src/auth/providers';
+import { authPatch, draftsFrom, hasErrors, validateDrafts, type Draft } from '../src/auth/draft';
+import type { Session, Store } from '../src/auth/session';
+import type { AuthConfig, IndexRow } from '../src/types';
+
+const mem = (): Store & { data: Map<string, string> } => { const data = new Map<string, string>(); return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) }; };
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
+const auth: AuthConfig = { providers: [
+  { type: 'gitea', host: 'git.example.com', clientId: 'gt-id' },
+  { type: 'forgejo', host: 'forge.example.org', clientId: 'fg-id', proxy: 'https://auth.example.com/' },
+  { type: 'codeberg', host: 'codeberg.org', clientId: 'cb-id' },
+  { type: 'bitbucket', clientId: 'bb-id', proxy: 'https://auth.example.com' },
+  { type: 'azure-devops', clientId: 'az-id', tenant: 'contoso.onmicrosoft.com' },
+] };
+const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const idToken = (claims: object) => `${b64({ alg: 'RS256' })}.${b64(claims)}.sig`;
+const state = (u: string) => new URL(u).searchParams.get('state') as string;
+
+describe('proveedores de inicio de sesión nuevos', () => {
+  it('se ofrecen con su identificador, servidor y servicio, y los que faltan datos no aparecen', () => {
+    const v = visibleProviders(auth);
+    expect(v.map((p) => p.id)).toEqual(['gitea:git.example.com', 'gitea:forge.example.org', 'gitea:codeberg.org', 'bitbucket', 'azure-devops:contoso.onmicrosoft.com']);
+    expect(v[1]!.proxy).toBe('https://auth.example.com');
+    expect(v[0]!.proxy).toBeUndefined();
+    expect(visibleProviders({ providers: [{ type: 'bitbucket', clientId: 'x' }, { type: 'gitea', clientId: 'x' }, { type: 'codeberg', clientId: 'x' }] }).map((p) => p.id)).toEqual(['gitea:codeberg.org']);
+    expect(v.map((p) => targetOf(p))).toEqual([{ provider: 'gitea', host: 'git.example.com' }, { provider: 'forgejo', host: 'forge.example.org' }, { provider: 'codeberg', host: 'codeberg.org' }, { provider: 'bitbucket' }, { provider: 'azure-devops', tenant: 'contoso.onmicrosoft.com' }]);
+  });
+  it('las direcciones de autorización llevan state y PKCE', () => {
+    const g = new URL(giteaAuthorizeUrl({ host: 'git.example.com', clientId: 'c', redirectUri: 'https://x.test/', scope: 'read:user', state: 's', challenge: 'ch' }));
+    expect(g.origin + g.pathname).toBe('https://git.example.com/login/oauth/authorize');
+    expect(g.searchParams.get('code_challenge_method')).toBe('S256');
+    const b = new URL(bitbucketAuthorizeUrl({ clientId: 'c', state: 's' }));
+    expect(b.origin + b.pathname).toBe('https://bitbucket.org/site/oauth2/authorize');
+    expect(b.searchParams.get('response_type')).toBe('code');
+    const a = new URL(azureAuthorizeUrl({ tenant: 'organizations', clientId: 'c', redirectUri: 'https://x.test/', state: 's', nonce: 'n', challenge: 'ch' }));
+    expect(a.pathname).toBe('/organizations/oauth2/v2.0/authorize');
+    expect(a.searchParams.get('scope')).toContain(AZURE_RESOURCE);
+    expect(a.searchParams.get('nonce')).toBe('n');
+  });
+});
+
+describe('flujos de entrada', () => {
+  it('Gitea: PKCE directo desde el navegador y perfil por la API v1; el token queda solo en la sesión', async () => {
+    const store = mem(); const calls: string[] = [];
+    const url = await prepareSignIn(auth, { provider: 'gitea', host: 'git.example.com' }, { next: '#/home', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${u}`);
+      if (u.endsWith('/access_token')) { expect(String(init?.body)).toContain('code_verifier='); expect(String(init?.body)).not.toContain('secret'); return json({ access_token: 'gto', expires_in: 600 }); }
+      return json({ login: 'ana', full_name: 'Ana P' });
+    }) as unknown as typeof fetch;
+    const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f, now: 0 });
+    expect(r.ok && r.session).toMatchObject({ provider: 'gitea', host: 'git.example.com', login: 'ana', name: 'Ana P', token: 'gto', expiresAt: 600_000 });
+    expect(calls).toEqual(['POST https://git.example.com/login/oauth/access_token', 'GET https://git.example.com/api/v1/user']);
+    expect(store.data.size).toBe(0);
+  });
+  it('Forgejo con servicio de autenticación: el canje pasa por él, con el verificador PKCE', async () => {
+    const store = mem(); const calls: { url: string; body?: string }[] = [];
+    const url = await prepareSignIn(auth, { provider: 'forgejo', host: 'forge.example.org' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string, init?: RequestInit) => { calls.push({ url: u, body: init?.body as string }); return u.endsWith('/oauth/token') ? json({ access_token: 'tk' }) : json({ login: 'bo' }); }) as unknown as typeof fetch;
+    const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f });
+    expect(r.ok && r.session.provider).toBe('forgejo');
+    expect(calls[0]!.url).toBe('https://auth.example.com/oauth/token');
+    expect(JSON.parse(calls[0]!.body as string)).toMatchObject({ provider: 'gitea', host: 'forge.example.org', client_id: 'fg-id', code: 'c' });
+    expect(JSON.parse(calls[0]!.body as string).code_verifier).toMatch(/^[A-Za-z0-9_-]{64}$/);
+    expect(calls.map((c) => c.url)).toEqual(['https://auth.example.com/oauth/token', 'https://forge.example.org/api/v1/user']);
+  });
+  it('Forgejo con servicio: si el servicio ya devuelve el perfil, no se consulta la API del servidor', async () => {
+    const store = mem(); const urls: string[] = [];
+    const url = await prepareSignIn(auth, { provider: 'forgejo', host: 'forge.example.org' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string) => { urls.push(u); return json({ access_token: 'tk', user: { login: 'bo', name: 'Bo' } }); }) as unknown as typeof fetch;
+    const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f });
+    expect(r.ok && r.session).toMatchObject({ provider: 'forgejo', login: 'bo', name: 'Bo', host: 'forge.example.org' });
+    expect(urls).toEqual(['https://auth.example.com/oauth/token']);
+  });
+  it('Bitbucket: el canje lo hace el servicio, que guarda el secreto; el navegador no envía ninguno', async () => {
+    const store = mem(); const calls: { url: string; body?: string }[] = [];
+    const url = await prepareSignIn(auth, { provider: 'bitbucket' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string, init?: RequestInit) => { calls.push({ url: u, body: init?.body as string }); return u.endsWith('/oauth/token') ? json({ access_token: 'bbt', expires_in: 7200 }) : json({ account_id: 'anap', nickname: 'Anita', display_name: 'Ana' }); }) as unknown as typeof fetch;
+    const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f, now: 0 });
+    expect(r.ok && r.session).toMatchObject({ provider: 'bitbucket', host: 'bitbucket.org', login: 'anap', name: 'Ana', token: 'bbt' });
+    expect(JSON.parse(calls[0]!.body as string)).toEqual({ provider: 'bitbucket', code: 'c', redirect_uri: 'https://x.test/' });
+    expect(calls[1]!.url).toBe('https://api.bitbucket.org/2.0/user');
+  });
+  it('Azure DevOps: PKCE y comprobación del nonce y de la aplicación en el id token', async () => {
+    const run = async (claims: (nonce: string) => object) => {
+      const store = mem();
+      const url = await prepareSignIn(auth, { provider: 'azure-devops', tenant: 'contoso.onmicrosoft.com' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+      const nonce = new URL(url).searchParams.get('nonce') as string;
+      const f = (async (u: string, init?: RequestInit) => {
+        expect(u).toBe('https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/token');
+        expect(String(init?.body)).toContain('code_verifier=');
+        return json({ access_token: 'az', id_token: idToken(claims(nonce)), expires_in: 3600 });
+      }) as unknown as typeof fetch;
+      return completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f, now: 0 });
+    };
+    const ok = await run((nonce) => ({ aud: 'az-id', nonce, preferred_username: 'ana@contoso.com', name: 'Ana C' }));
+    expect(ok.ok && ok.session).toMatchObject({ provider: 'azure-devops', host: 'dev.azure.com', login: 'ana@contoso.com', name: 'Ana C', token: 'az' });
+    expect(await run(() => ({ aud: 'az-id', nonce: 'otro', preferred_username: 'a@b.c' }))).toEqual({ ok: false, reason: 'exchange' });
+    expect(await run((nonce) => ({ aud: 'otra-app', nonce, preferred_username: 'a@b.c' }))).toEqual({ ok: false, reason: 'exchange' });
+    expect(await run((nonce) => ({ aud: 'az-id', nonce }))).toEqual({ ok: false, reason: 'profile' });
+  });
+  it('un state distinto se rechaza sin llamar a nadie y los errores del proveedor se distinguen', async () => {
+    const store = mem();
+    await prepareSignIn(auth, { provider: 'bitbucket' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const boom = (() => { throw new Error('no debe llamarse'); }) as unknown as typeof fetch;
+    expect(await completeSignIn({ kind: 'code', code: 'c', state: 'otro' }, auth, { store, fetch: boom })).toEqual({ ok: false, reason: 'state' });
+    const s2 = mem();
+    const u = await prepareSignIn(auth, { provider: 'gitea', host: 'git.example.com' }, { next: '#/', redirectUri: 'https://x.test/' }, s2);
+    const down = (async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch;
+    expect(await completeSignIn({ kind: 'code', code: 'c', state: state(u) }, auth, { store: s2, fetch: down })).toEqual({ ok: false, reason: 'network' });
+    await expect(prepareSignIn(auth, { provider: 'gitea', host: 'otro.example.com' }, { next: '#/', redirectUri: 'https://x.test/' }, mem())).rejects.toThrow('gitea-not-configured');
+  });
+  it('lee las afirmaciones de un JWT y rechaza lo que no lo es', () => {
+    expect(jwtClaims(idToken({ a: 1 }))).toEqual({ a: 1 });
+    expect(jwtClaims('nada')).toBeNull();
+    expect(jwtClaims('a.%%%.c')).toBeNull();
+  });
+});
+
+describe('roles y filas con plataformas nuevas', () => {
+  const s = (provider: Session['provider'], login: string, host?: string): Session => ({ provider, login, host, name: login, token: 't', expiresAt: 1 });
+  const rows: IndexRow[] = [
+    { id: 'ana', name: 'Ana', commits: 1, years: [2026], accounts: [{ platform: 'forgejo', host: 'codeberg.org', login: 'Ana' }, { platform: 'bitbucket', login: 'anap' }, { platform: 'azure-devops', login: 'ana@contoso.com' }] },
+    { id: 'bo', name: 'Bo', commits: 1, years: [2026], accounts: [{ platform: 'gitea', host: 'git.example.com', login: 'bo' }] },
+  ];
+  it('una cuenta de Codeberg, Forgejo o Gitea es la misma familia; el servidor decide', () => {
+    expect(findRow(rows, s('codeberg', 'ana', 'codeberg.org'))?.id).toBe('ana');
+    expect(findRow(rows, s('gitea', 'bo', 'git.example.com'))?.id).toBe('bo');
+    expect(findRow(rows, s('gitea', 'bo', 'otro.example.com'))).toBeNull();
+    expect(findRow(rows, s('bitbucket', 'anap', 'bitbucket.org'))?.id).toBe('ana');
+    expect(findRow(rows, s('azure-devops', 'Ana@Contoso.com', 'dev.azure.com'))?.id).toBe('ana');
+    expect(findRow(rows, s('github', 'ana'))).toBeNull();
+  });
+  it('los administradores de otras plataformas se escriben «servidor/usuario»', () => {
+    expect(isAdmin(['codeberg.org/ana', 'bitbucket.org/anap'], s('codeberg', 'Ana', 'codeberg.org'))).toBe(true);
+    expect(isAdmin(['bitbucket.org/anap'], s('bitbucket', 'anap', 'bitbucket.org'))).toBe(true);
+    expect(isAdmin(['ana'], s('codeberg', 'ana', 'codeberg.org'))).toBe(false);
+    expect(isAdmin(['git.example.com/ana'], s('gitea', 'ana', 'otro.example.com'))).toBe(false);
+    expect(isAdmin(['dev.azure.com/ana'], s('azure-devops', 'ana@contoso.com', 'dev.azure.com'))).toBe(true);
+    expect(resolveRoles({ admins: ['codeberg.org/ana'] }, s('codeberg', 'ana', 'codeberg.org'))).toEqual(['person', 'admin']);
+  });
+});
+
+describe('borradores de proveedores', () => {
+  const d = (over: Partial<Draft>): Draft => ({ type: 'gitea', label: '', host: 'git.example.com', clientId: 'id', proxy: '', visible: true, ...over });
+  it('validan cada plataforma según el catálogo', () => {
+    expect(hasErrors(validateDrafts([d({}), d({ type: 'forgejo', host: 'forge.example.org', proxy: 'https://auth.example.com' }), d({ type: 'codeberg', host: '' }), d({ type: 'bitbucket', host: '', proxy: 'https://auth.example.com' }), d({ type: 'azure-devops', host: '', tenant: 'organizations' })]))).toBe(false);
+    expect(validateDrafts([d({ host: '' })])[0]).toEqual({ host: 'required' });
+    expect(validateDrafts([d({ proxy: 'http://x.test' })])[0]).toEqual({ proxy: 'url' });
+    expect(validateDrafts([d({ type: 'bitbucket', host: '' })])[0]).toEqual({ proxy: 'required' });
+    expect(validateDrafts([d({}), d({ type: 'forgejo' })])[1]).toEqual({ host: 'duplicate' });
+    expect(validateDrafts([d({ type: 'azure-devops', host: '', tenant: 'no valido!' })])[0]).toEqual({ tenant: 'host' });
+  });
+  it('se guardan con los campos de cada tipo y se leen de vuelta', () => {
+    const list = [d({}), d({ type: 'codeberg', host: '' }), d({ type: 'bitbucket', host: '', proxy: 'https://auth.example.com/' }), d({ type: 'azure-devops', host: '', tenant: 'contoso.onmicrosoft.com' })];
+    const patch = authPatch(list) as { auth: { providers: Record<string, unknown>[] } };
+    expect(patch.auth.providers).toEqual([
+      { type: 'gitea', host: 'git.example.com', client_id: 'id', order: 1, visible: true },
+      { type: 'codeberg', client_id: 'id', order: 2, visible: true },
+      { type: 'bitbucket', proxy: 'https://auth.example.com', client_id: 'id', order: 3, visible: true },
+      { type: 'azure-devops', tenant: 'contoso.onmicrosoft.com', client_id: 'id', order: 4, visible: true },
+    ]);
+    expect(draftsFrom(auth).map((x) => x.type)).toEqual(['gitea', 'forgejo', 'codeberg', 'bitbucket', 'azure-devops']);
+  });
+});
+
+describe('identidades que no se pueden editar', () => {
+  it('Bitbucket: sin account_id no hay sesión, aunque haya apodo', async () => {
+    const store = mem();
+    const url = await prepareSignIn(auth, { provider: 'bitbucket' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string) => (u.endsWith('/oauth/token') ? json({ access_token: 't' }) : json({ nickname: 'anap' }))) as unknown as typeof fetch;
+    expect(await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f })).toEqual({ ok: false, reason: 'profile' });
+  });
+  it('Azure DevOps en una instancia cifrada: el nombre de inicio de sesión no da la administración; el servicio de claves sí', () => {
+    const s: Session = { provider: 'azure-devops', host: 'dev.azure.com', login: 'ana@contoso.com', name: 'Ana', token: 't', expiresAt: 1 };
+    const admins = ['dev.azure.com/ana'];
+    expect(resolveRoles({ admins, encrypted: true }, s)).toEqual(['person']);
+    expect(resolveRoles({ admins, encrypted: true }, { ...s, access: { file: 'f', key: 'k', admin: true } })).toEqual(['person', 'admin']);
+    expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person', 'admin']);
+  });
+});
+
+describe('admins en el sitio', () => {
+  const s = (provider: Session['provider'], login: string, host?: string): Session => ({ provider, login, host, name: login, token: 't', expiresAt: 1 });
+  it('un nombre suelto es solo de github.com y las formas documentadas valen', () => {
+    for (const other of [s('gitlab', 'ana', 'gitlab.com'), s('gitea', 'ana', 'git.example.com'), s('bitbucket', 'ana', 'bitbucket.org'), s('github', 'ana', 'ghe.example.com')]) {
+      expect(isAdmin(['ana'], other), other.provider).toBe(false);
+    }
+    expect(isAdmin(['ana'], s('github', 'Ana'))).toBe(true);
+    expect(isAdmin(['bitbucket.org/557058:dee'], s('bitbucket', '557058:Dee', 'bitbucket.org'))).toBe(true);
+    expect(isAdmin(['dev.azure.com/eve'], s('azure-devops', 'eve@example.com', 'dev.azure.com'))).toBe(true);
+  });
+});

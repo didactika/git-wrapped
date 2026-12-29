@@ -26,7 +26,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio reenvía además `/github/token` y `/key` al servicio de autenticación, de modo que el sitio y el servicio comparten dirección y `proxy` es la dirección del propio sitio.
 
-1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS`.
+1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS` (cada entrada como `host=client_id`). El inicio de sesión con otras [plataformas](page:reference/platforms) usa `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (con el archivo secreto `bitbucket_client_secret`), `AZURE_CLIENT_ID` y `AZURE_TENANTS`. Para otras fuentes, entregue las variables de sus tokens al servicio de sincronización.
 2. Cree los archivos indicados en `secrets/README.md` (secreto de cliente, cuentas, clave privada de la App, token de GitLab). Deje vacío el que no se aplique; `worker_accounts.json` contiene `{}` en una instancia pública.
 3. Coloque su `wrapped.yml` en la carpeta indicada por `CONFIG_DIR`.
 4. Inicie el conjunto:
@@ -76,7 +76,8 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `files` | Módulos y sus archivos, por ruta relativa a `wrapped.yml` (véase [Módulos](#módulos)). |
 | `auth.enabled`, `auth.image.*`, `auth.githubClientId`, `auth.gitlabHosts`, `auth.allowedOrigins` | El servicio de autenticación. |
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Límite por dirección y número de proxies de confianza delante del servicio. |
-| `auth.existingSecret` | Secret con las claves `github-client-secret` y `accounts`. |
+| `auth.existingSecret` | Secret con las claves `github-client-secret`, `accounts` y, para Bitbucket Cloud, `bitbucket-client-secret`. |
+| `sync.tokenFiles` | Variables de token de otras fuentes y la clave del Secret que contiene cada una, por ejemplo `GITEA_TOKEN: gitea-token`. |
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | La sincronización y su programación cron (UTC). |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | La GitHub App que lee la organización. |
 | `sync.existingSecret` | Secret con las claves `github-app-private-key`, `gitlab-token` y, en instancias cifradas, `master-key`. |

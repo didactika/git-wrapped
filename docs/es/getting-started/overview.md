@@ -4,7 +4,7 @@ summary: "Qué es git-wrapped, quién usa cada parte, y las palabras que emplea 
 order: 10
 ---
 
-git-wrapped convierte el historial de sus repositorios en un resumen del año. Una compilación lee GitHub, GitLab o repositorios git locales, calcula las cifras de cada persona y escribe un sitio estático. Las personas inician sesión en ese sitio y ven únicamente su propio Wrapped.
+git-wrapped convierte el historial de sus repositorios en un resumen del año. Una compilación lee GitHub, GitLab, Bitbucket, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit o cualquier repositorio git (véase [Plataformas](page:reference/platforms)), calcula las cifras de cada persona y escribe un sitio estático. Las personas inician sesión en ese sitio y ven únicamente su propio Wrapped.
 
 ## Quién usa qué
 

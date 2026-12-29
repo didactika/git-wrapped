@@ -1,8 +1,10 @@
 import './zodcfg';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
+import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
+import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
 
+const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 /** Un módulo: «ruta-o-paquete» o `{ path, options }`. */
 const moduleSpec = z.union([
@@ -10,60 +12,83 @@ const moduleSpec = z.union([
   z.object({ path: z.string().trim().min(1).max(300), options: z.record(z.string(), z.unknown()).default({}) }).strict(),
 ]);
 
-const serverHost = z.string().regex(HOSTNAME, 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com');
-const accountName = z.string().max(200).regex(ACCOUNT_NAME, 'solo puede tener letras, cifras, punto, guion y guion bajo');
-const envName = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');
-const account = z.object({ platform: z.enum(['git', 'github', 'gitlab']), host: serverHost.optional(), login: z.string().min(1).max(200) });
+const account = z.object({
+  /** Cualquier plataforma del catálogo (véase `platformCatalog()`). */
+  platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), { message: ACCOUNT_PLATFORM_MESSAGE }),
+  /** Servidor de la cuenta. Obligatorio en las plataformas que no tienen uno propio (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
+  host: serverHost.optional(),
+  login: z.string().min(1).max(200),
+  /**
+   * Solo Azure DevOps y solo para iniciar sesión en una instancia cifrada: inquilino (`tid`) e identificador de objeto (`oid`) de la
+   * persona en Microsoft Entra ID. Son los únicos datos con los que el servicio de claves la reconoce y nunca se publican.
+   */
+  tenant: z.string().regex(GUID, 'debe ser el identificador (GUID) del inquilino de Microsoft Entra ID').optional(),
+  subject: z.string().regex(GUID, 'debe ser el identificador de objeto (GUID) de la persona en Microsoft Entra ID').optional(),
+}).superRefine((a, ctx) => {
+  const issue = accountHostIssue(a.platform, a.host);
+  if (issue) ctx.addIssue({ code: 'custom', path: ['host'], message: issue });
+  for (const f of ['tenant', 'subject'] as const) {
+    if (a[f] !== undefined && a.platform !== 'azure-devops') ctx.addIssue({ code: 'custom', path: [f], message: 'solo se admite en cuentas de azure-devops' });
+  }
+  if (a.platform === 'azure-devops' && (a.tenant === undefined) !== (a.subject === undefined)) {
+    ctx.addIssue({ code: 'custom', path: [a.tenant === undefined ? 'tenant' : 'subject'], message: '«tenant» y «subject» van juntos' });
+  }
+});
 const person = z.object({
   id: z.string().regex(SAFE_ID, `identificador no válido: ${SAFE_ID_HELP}`).refine(isSafeId, 'no puede contener «..»'),
   name: z.string().min(1).max(200), accounts: z.array(account), aliases: z.array(z.string().max(200)).optional(), lang: z.string().regex(LANG_CODE).optional(),
 });
 
-const repoFilter = z.object({
-  include: z.array(z.string()).default(['*']),
-  exclude: z.array(z.string()).default([]),
-  archived: z.boolean().default(false),
-  forks: z.boolean().default(false),
-}).prefault({});
-
+/** Una fuente de datos: el tipo decide el resto de campos (véase `PLATFORMS`). */
 const source = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('github'), org: accountName, token_env: envName.default('GITHUB_TOKEN'), repos: repoFilter }),
-  z.object({ type: z.literal('gitlab'), host: serverHost.default('gitlab.com'), groups: z.array(accountName), token_env: envName.default('GITLAB_TOKEN'), repos: repoFilter }),
-  z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
-]);
+  SOURCE_SCHEMAS.github, SOURCE_SCHEMAS.gitlab, SOURCE_SCHEMAS.bitbucket, SOURCE_SCHEMAS['bitbucket-server'], SOURCE_SCHEMAS.gitea,
+  SOURCE_SCHEMAS.forgejo, SOURCE_SCHEMAS.codeberg, SOURCE_SCHEMAS.gogs, SOURCE_SCHEMAS['azure-devops'], SOURCE_SCHEMAS.sourcehut,
+  SOURCE_SCHEMAS.gerrit, SOURCE_SCHEMAS.git, SOURCE_SCHEMAS['git-remote'],
+], { error: () => `tipo de fuente no válido; use uno de: ${Object.keys(SOURCE_SCHEMAS).join(', ')}` });
 
 const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
-/** Quita las barras finales sin expresiones regulares (evita retrocesos polinómicos). */
-export function trimSlashes(s: string): string {
-  let end = s.length;
-  while (end > 0 && s[end - 1] === '/') end--;
-  return s.slice(0, end);
-}
 
 const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
   .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');
 
-/** Un proveedor de inicio de sesión. GitHub necesita el servicio de autenticación (`proxy`); GitLab usa PKCE, sin secreto ni servicio. */
+/** Tipos de proveedor de inicio de sesión: las plataformas del catálogo que ofrecen un flujo web. */
+export const AUTH_TYPES = ['github', 'gitlab', 'gitea', 'forgejo', 'codeberg', 'bitbucket', 'azure-devops'] as const;
+export type AuthType = (typeof AUTH_TYPES)[number];
+const tenant = z.string().regex(/^(organizations|common|consumers|[0-9a-fA-F-]{36}|[A-Za-z0-9][A-Za-z0-9.-]{0,100})$/, 'debe ser «organizations», «common», un identificador de inquilino o un dominio');
+const GITEA_FAMILY = ['gitea', 'forgejo', 'codeberg'];
+
+/**
+ * Un proveedor de inicio de sesión. GitHub y Bitbucket Cloud necesitan el servicio de autenticación (`proxy`), que guarda el secreto de la
+ * aplicación. GitLab, Gitea, Forgejo, Codeberg y Azure DevOps usan PKCE, sin secreto; el servicio solo se usa en Gitea, Forgejo y
+ * Codeberg cuando la instancia no permite CORS.
+ */
 const provider = z.object({
-  type: z.enum(['github', 'gitlab'], { message: 'debe ser «github» o «gitlab»' }),
-  /** Texto del botón. Por defecto, GitHub o la dirección de la instancia de GitLab. */
+  type: z.enum(AUTH_TYPES, { message: `debe ser uno de: ${AUTH_TYPES.join(', ')}` }),
+  /** Texto del botón. Por defecto, el nombre de la plataforma o la dirección de la instancia. */
   label: z.string().trim().min(1).max(40).optional(),
-  /** Solo GitLab (incluye instancias autoalojadas). Por defecto gitlab.com. */
+  /** GitLab, Gitea, Forgejo y Codeberg (incluye instancias autoalojadas). */
   host: hostname.optional(),
   client_id: z.string().trim().min(1, 'no puede estar vacío'),
-  /** Solo GitHub: dirección del servicio que intercambia el código por un token. */
+  /** Dirección del servicio de autenticación. */
   proxy: httpsUrl.optional(),
+  /** Solo Azure DevOps: inquilino de Microsoft Entra. Por defecto «organizations». */
+  tenant: tenant.optional(),
   /** Posición del botón: de menor a mayor. Por defecto, el orden de la lista. */
   order: z.number().int().optional(),
   /** Con `false` el proveedor se configura pero no se publica ni se ofrece. */
   visible: z.boolean().default(true),
 }).strict().superRefine((p, ctx) => {
-  if (p.type === 'github') {
-    if (!p.proxy) ctx.addIssue({ code: 'custom', path: ['proxy'], message: 'es obligatorio con GitHub: dirección del servicio de autenticación' });
-    if (p.host) ctx.addIssue({ code: 'custom', path: ['host'], message: 'GitHub no admite «host»; solo github.com' });
-  } else if (p.proxy) {
-    ctx.addIssue({ code: 'custom', path: ['proxy'], message: 'GitLab usa PKCE y no necesita «proxy»' });
+  const bad = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+  const name = PLATFORMS[p.type].name;
+  const family = GITEA_FAMILY.includes(p.type);
+  if (p.type === 'github' || p.type === 'bitbucket') {
+    if (!p.proxy) bad('proxy', `es obligatorio con ${name}: dirección del servicio de autenticación`);
+  } else if (p.proxy && !family) {
+    bad('proxy', `${name} usa PKCE y no necesita «proxy»`);
   }
+  if (!(p.type === 'gitlab' || family) && p.host) bad('host', `${name} no admite «host»${p.type === 'github' ? '; solo github.com' : ''}`);
+  if ((p.type === 'gitea' || p.type === 'forgejo') && !p.host) bad('host', `es obligatorio con ${name}: nombre del servidor, por ejemplo git.example.com`);
+  if (p.tenant && p.type !== 'azure-devops') bad('tenant', '«tenant» solo existe con azure-devops');
 });
 
 /** Inicio de sesión del navegador. Solo datos públicos: nunca secretos. */
@@ -79,7 +104,7 @@ export const AuthSchema = z.object({
 }).strict().superRefine((a, ctx) => {
   const seen = new Set<string>();
   resolveProviders(a as AuthInput).forEach((p) => {
-    const k = `${p.type}:${p.host ?? ''}`;
+    const k = `${p.type}:${p.host ?? ""}:${p.tenant ?? ""}`;
     if (seen.has(k)) ctx.addIssue({ code: 'custom', path: ['providers'], message: `el proveedor ${p.type}${p.host ? ' ' + p.host : ''} está repetido` });
     seen.add(k);
   });
@@ -91,7 +116,7 @@ type AuthInput = {
 };
 
 export interface ResolvedProvider {
-  type: 'github' | 'gitlab'; label: string; host?: string; clientId: string; proxy?: string; order: number;
+  type: AuthType; label: string; host?: string; tenant?: string; clientId: string; proxy?: string; order: number;
 }
 
 /** Proveedores visibles, con las formas abreviadas incluidas, ordenados y con valores por defecto. */
@@ -105,9 +130,11 @@ export function resolveProviders(a: AuthInput): ResolvedProvider[] {
     .map((p, i) => ({ p, i }))
     .filter(({ p }) => p.visible)
     .map(({ p, i }): ResolvedProvider => {
-      const host = p.type === 'gitlab' ? (p.host ?? 'gitlab.com') : undefined;
+      const host = p.type === 'gitlab' ? (p.host ?? 'gitlab.com') : p.type === 'codeberg' ? (p.host ?? 'codeberg.org') : GITEA_FAMILY.includes(p.type) ? p.host : undefined;
+      const tenantId = p.type === 'azure-devops' ? (p.tenant ?? 'organizations') : undefined;
+      const hostLabel = p.type === 'codeberg' ? 'Codeberg' : host;
       return {
-        type: p.type, label: p.label ?? (p.type === 'github' ? 'GitHub' : (host as string)), ...(host ? { host } : {}),
+        type: p.type, label: p.label ?? hostLabel ?? PLATFORMS[p.type].name, ...(host ? { host } : {}), ...(tenantId ? { tenant: tenantId } : {}),
         clientId: p.client_id, ...(p.proxy ? { proxy: trimSlashes(p.proxy) } : {}), order: p.order ?? i,
       };
     })
@@ -151,6 +178,9 @@ export const ConfigSchema = z.object({
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;
+/** Una fuente de datos de la configuración, y la de un tipo concreto. */
+export type Source = WrappedConfig['sources'][number];
+export type SourceOf<T extends Source["type"]> = Extract<Source, { type: T }>;
 
 /** Resultado de leer la configuración: los valores y los avisos sobre claves que el motor ya no usa. */
 export interface ParsedConfig { config: WrappedConfig; notes: string[] }
@@ -194,7 +224,7 @@ export function matchGlob(pattern: string, name: string): boolean {
   return re.test(name);
 }
 
-export function repoAllowed(filter: z.infer<typeof repoFilter>, name: string, flags: { archived?: boolean; fork?: boolean }): boolean {
+export function repoAllowed(filter: RepoFilter, name: string, flags: { archived?: boolean; fork?: boolean }): boolean {
   if (flags.archived && !filter.archived) return false;
   if (flags.fork && !filter.forks) return false;
   if (!filter.include.some((p) => matchGlob(p, name))) return false;

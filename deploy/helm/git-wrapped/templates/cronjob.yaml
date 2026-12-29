@@ -51,6 +51,9 @@ spec:
                 {{- if .Values.sync.existingSecret }}
                 - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
+                {{- range $env, $key := .Values.sync.tokenFiles }}
+                - { name: {{ printf "%s_FILE" $env }}, value: {{ printf "/secrets/%s" $key | quote }} }
+                {{- end }}
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
                 {{- end }}
                 {{- if .Values.sync.keysOut }}
