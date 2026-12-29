@@ -17,6 +17,7 @@ First release: a story for each person, their years and statistics, an administr
 - The administration of an encrypted instance with personal links and no sign-in provider no longer says that nobody can sign in.
 - A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
 - The site holds one light file per person, with a summary of each published year, and one file per year that the browser loads from it. There is no longer a limit of twelve years. A tool that reads `data/people/` must follow the new format; rebuild the whole site after upgrading.
+- The main screens of the story have three compositions each, chosen by the year; which screens are dark changes too. Every badge of the year is on the badges screen, each archetype has its own fixed figure in place of the crystal, and the digits of the year are no longer clipped.
 - Each year has its own look, taken from the year alone and fixed for ever: colours, the lettering of its number, background, change between screens, motion of the texts and order of the screens. The story and the banner of the home use it; neighbouring years never share a trait.
 - On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
 
