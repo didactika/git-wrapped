@@ -10,7 +10,7 @@ import {
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
 } from '@git-wrapped/core';
-import { accountsWithoutRole, adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import type { PersonActivity } from '@git-wrapped/module-api';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
@@ -364,6 +364,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string; uid?: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
   const workerPeople: { accounts: Person['accounts']; file: string; key: string }[] = [];
   const summary: SummaryRow[] = [];
+  /** Who administers with the personal link alone (`admin_by_link`). */
+  const linkAdmins: { id: string; file: string; key: string }[] = [];
   // Who each account is matters where someone signs in: in the file of the key service or in the data of an open site.
   const providers = publicAuth(cfg).providers ?? [];
   const known = cfg.people.flatMap((x) => x.accounts);
@@ -395,7 +397,10 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (cfg.encrypt) {
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
-      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(pf, key, file));
+      // The role travels only inside the encrypted file: nothing readable on the site says who has it.
+      const linkAdmin = cfg.admin_by_link && administers(a.person.accounts, cfg.admins);
+      if (linkAdmin) linkAdmins.push({ id: a.person.id, file, key });
+      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(linkAdmin ? { ...pf, admin: true } : pf, key, file));
       files.push(`data/people/${file}.enc`);
       keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
       workerPeople.push({ accounts: a.person.accounts, file, key });
@@ -429,7 +434,10 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   // In the build log only: none of this is published.
   const roleless = accountsWithoutRole(o.assembled.filter((a) => a.person.id !== 'demo').map((a) => a.person), cfg.admins);
   if (roleless.length) log(`warning: the administrator role belongs to each account written in “admins”, not to the person; other accounts of an administrator do not have it: ${roleless.map((x) => `“${maskEmails(x)}”`).join(', ')}. Add them to “admins” if they must administer too`);
-  if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('warning: there are “admins” in an encrypted instance without “auth.key_proxy”: nobody will be able to enter the administration');
+  if (cfg.admin_by_link && !cfg.encrypt) log('warning: “admin_by_link” has no effect without “encrypt: true”');
+  else if (cfg.admin_by_link && !linkAdmins.length) log('warning: “admin_by_link” is on, but no person with a Wrapped has an account in “admins”');
+  else if (linkAdmins.length) log(`warning: “admin_by_link” is on: the personal link also opens the administration area for: ${linkAdmins.map((x) => `“${x.id}”`).join(', ')}. Whoever holds one of these links is an administrator`);
+  if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy && !linkAdmins.length) log('warning: there are “admins” in an encrypted instance without “auth.key_proxy”: nobody will be able to enter the administration');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;
@@ -439,6 +447,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (worker) {
       // One copy for each Wrapped opened by an account with the role.
       const admins = Object.values(worker.accounts).flatMap((a) => (a.admin && a.file && a.key ? [[a.file, a.key] as const] : []));
+      for (const x of linkAdmins) admins.push([x.file, x.key]);
       await writeAdminReports(data, [...new Map(admins)].map(([file, key]) => ({ file, key })), report);
     }
     else writeFileSync(join(data, 'credentials.json'), JSON.stringify(report));

@@ -33,6 +33,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
 | `analytics` | ninguno | Exportación opcional a una base de datos (véase [Exportación a base de datos](page:reference/analytics)). |
 | `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. Solo recibe el rol la cuenta escrita, no las demás cuentas de la misma persona. |
+| `admin_by_link` | `false` | Solo en instancias cifradas. Con `true`, el enlace personal de una persona con una cuenta en `admins` abre también el área de administración. Sirve para empezar a administrar antes de configurar el inicio de sesión: consulte [Administrar con un enlace personal](page:guides/administrators/configure-sign-in). |
 
 ## Fuentes
 

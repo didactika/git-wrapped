@@ -12,7 +12,7 @@ El sitio se abre en una pantalla de inicio de sesión. El Wrapped de nadie se mu
 | Cómo inicia sesión | Qué ve |
 |---|---|
 | **Continuar con GitHub** o **Continuar con GitLab** | Su propio Wrapped y, si su cuenta es administradora, el área de administración. |
-| **Entrar con enlace personal** | Su propio Wrapped, desde el enlace que le enviaron (instancias cifradas). |
+| **Entrar con enlace personal** | Su propio Wrapped, desde el enlace que le enviaron (instancias cifradas). Con `admin_by_link`, el enlace de quien administra abre también el área de administración. |
 | **Explora como…** (roles de demostración) | Un rol de demostración: una persona ficticia o la administración. En un sitio de demostración la organización es sintética; con `demo_user: true` la administración muestra la actividad real del equipo. Usted elige un rol, no una persona. |
 
 Solo aparecen los proveedores de acceso que están configurados; también pueden ser Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. Un token de GitHub permanece en la pestaña del navegador (`sessionStorage`) mientras dura la sesión; el de cualquier otro proveedor se descarta en cuanto se le reconoce. La sesión caduca a las pocas horas, y cerrarla la elimina, junto con cualquier clave guardada, y revoca el token cuando el proveedor lo permite. Nada se escribe en la barra de direcciones ni en el almacenamiento local.

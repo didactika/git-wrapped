@@ -51,8 +51,8 @@ When the data must not be readable by anyone who can reach the site, each person
 | --- | --- | --- |
 | 1 | — | Reads the master secret from the environment (or from a file) and checks that it has at least 256 bits; without it, creates a random one. |
 | 2 | — | For each person derives a 256-bit key with HKDF-SHA-256 from the master secret and the identifier, and names the file with a hash of the identifier and the master secret. |
-| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, bound to the file name, and writes it as `data/people/<file>.enc`. |
-| 4 | — | Does not write `index.json` or `summary.json`, and writes an empty list of administrators in `config.json`; warns when `admins` is set without `auth.key_proxy`. |
+| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, bound to the file name, and writes it as `data/people/<file>.enc`. With `admin_by_link: true`, the content of the file of a person with an account in `admins` also carries the administrator role, and that person receives a copy of the credential report. |
+| 4 | — | Does not write `index.json` or `summary.json`, and writes an empty list of administrators in `config.json`; warns when `admins` is set without `auth.key_proxy` and nobody administers with a personal link. With `admin_by_link: true`, names in the log the people whose link also administers. |
 | 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key, administrator flag and numeric identifier, or only the flag and the identifier for an administrator without a Wrapped; an account whose identifier is unknown or has changed is left out), both outside the site and readable only by their owner. The master secret is written to neither. |
 | 6 | — | Searches the output for the master secret and the personal keys as well as for the other secrets. |
 

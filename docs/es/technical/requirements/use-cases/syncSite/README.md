@@ -68,7 +68,7 @@ Tras fusionar un cambio de configuración, o cuando los datos deben leerse de nu
 | ID | Regla |
 | --- | --- |
 | RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. |
-| RN-013 | Una cuenta es administradora cuando lo indica el servicio de claves o, en una instancia sin cifrado, cuando su inicio de sesión está en `admins` (`login` para github.com, `servidor/usuario` para cualquier otro). Solo administra la cuenta escrita, no las demás cuentas de la misma persona. Quien visita una demostración recibe exactamente el rol que eligió. |
+| RN-013 | Una cuenta es administradora cuando lo indica el servicio de claves o, en una instancia sin cifrado, cuando su inicio de sesión está en `admins` (`login` para github.com, `servidor/usuario` para cualquier otro). Solo administra la cuenta escrita, no las demás cuentas de la misma persona. En una instancia cifrada con `admin_by_link`, un enlace personal también administra cuando el archivo que abre lo indica, algo que la compilación escribe para una persona con alguna cuenta en `admins`. Quien visita una demostración recibe exactamente el rol que eligió. |
 
 ## Especificación
 

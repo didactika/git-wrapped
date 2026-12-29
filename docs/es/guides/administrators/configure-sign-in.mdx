@@ -37,3 +37,19 @@ La comprobación puede fallar en un servidor nuevo: el sitio solo se conecta a l
 La tarjeta enumera los usuarios con el rol de administración (`login` para GitHub, `host/login` para cualquier otra plataforma). Se puede añadir uno o quitar otro tras una confirmación; al quitar el propio usuario se advierte de que se perderá el acceso cuando se aplique el cambio. La tarjeta **Servicio de claves** muestra la dirección que entrega las claves personales en una instancia cifrada.
 
 Los cambios pasan a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).
+
+## Administrar con un enlace personal
+
+En una instancia cifrada, el rol de administración lo da el servicio de inicio de sesión. Mientras ese servicio no exista, `admin_by_link: true` permite que el enlace personal de quien administra abra el área de administración, para poner la instancia en marcha. Considérelo el primer paso, y configure el inicio de sesión como forma de administrar:
+
+1. Escriba en `admins` una cuenta de cada persona que administra, tal como figura en `people`.
+2. Añada `admin_by_link: true` y publique el sitio de nuevo.
+3. Abra su enlace personal. Aparece el selector del área de administración.
+4. Configure un proveedor de inicio de sesión y el servicio, compruebe que puede administrar tras iniciar sesión y quite `admin_by_link`.
+
+Mientras la opción está activada:
+
+- Quien tiene el enlace de una persona que administra es administrador. Envíelo por un canal privado y guárdelo como una contraseña.
+- Un enlace personal no puede retirarse por separado. Para que un enlace expuesto deje de abrir las publicaciones nuevas, cambie la clave maestra, lo que cambia todos los enlaces.
+- Un enlace personal no inicia sesión en ninguna plataforma: los cambios de configuración se copian en el repositorio a mano y la sincronización se inicia desde el repositorio.
+- El registro de la compilación nombra a las personas cuyo enlace administra. Nada legible del sitio publicado dice quiénes son.

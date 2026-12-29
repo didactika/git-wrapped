@@ -71,6 +71,12 @@ function accountsOfAdmin(entry: string, known: Account[], providers: ResolvedPro
   return guess ? [guess] : listed;
 }
 
+/** Whether any sign-in account of a person is written in `admins`. */
+export function administers(accounts: Account[], admins: string[]): boolean {
+  const listed = new Set(admins.map((x) => x.toLowerCase()));
+  return loginAccounts(accounts).some((a) => listed.has(adminName(a)));
+}
+
 /** All the accounts whose identifier is needed: those of the people and of the administrators. */
 export function identifiable(accounts: Account[], admins: string[], opts: { known?: Account[]; providers?: ResolvedProvider[] } = {}): Account[] {
   return [...loginAccounts(accounts), ...admins.flatMap((e) => accountsOfAdmin(e, opts.known ?? [], opts.providers ?? []))];
