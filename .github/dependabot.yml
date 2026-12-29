@@ -1,4 +1,9 @@
 version: 2
+# Every container image of the repository arrives in one pull request, whatever file declares it: Compose, Kubernetes, Helm and
+# the Dockerfiles. scripts/check-images.sh requires the three deployments to name the same nginx, so they cannot move apart.
+multi-ecosystem-groups:
+  container-images:
+    schedule: { interval: weekly }
 updates:
   - package-ecosystem: npm
     directory: /
@@ -19,25 +24,27 @@ updates:
     directory: /auth/worker
     schedule: { interval: weekly }
     open-pull-requests-limit: 2
+    groups:
+      auth-worker:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
     groups:
-      # init and analyze must run the same version, so their updates arrive together.
-      codeql-action:
-        patterns: ['github/codeql-action/*']
+      # One pull request for all the actions; it also keeps codeql-action init and analyze on the same version.
+      actions:
+        patterns: ['*']
   - package-ecosystem: docker-compose
     directory: /deploy/compose
-    schedule: { interval: weekly }
+    patterns: ['*']
+    multi-ecosystem-group: container-images
+  # The docker ecosystem reads Dockerfiles, Kubernetes manifests and Helm values, digest included.
   - package-ecosystem: docker
-    directory: /auth/worker
-    schedule: { interval: weekly }
+    directories: [/, /auth/worker, /deploy/kubernetes, /deploy/helm/git-wrapped]
+    patterns: ['*']
+    multi-ecosystem-group: container-images
     ignore:
       - dependency-name: node
         update-types: [version-update:semver-major]
-  - package-ecosystem: docker
-    directory: /
-    schedule: { interval: weekly }
-    ignore:
-      - dependency-name: node
-        update-types: [version-update:semver-major]
+      # Placeholders of the images that each installation builds and publishes itself.
+      - dependency-name: 'git-wrapped-*'

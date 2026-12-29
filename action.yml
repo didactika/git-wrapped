@@ -32,7 +32,7 @@ inputs:
     default: ${{ github.repository_owner }}
   node-version:
     description: Node.js version.
-    default: '22'
+    default: '^22.24.0'
 runs:
   using: composite
   steps:

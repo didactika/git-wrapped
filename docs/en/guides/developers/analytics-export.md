@@ -46,6 +46,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON git_wrapped.*
 
 ### MongoDB
 
+Use MongoDB 4.4 or later.
+
 ```js
 use git_wrapped
 db.createUser({ user: 'wrapped', pwd: passwordPrompt(), roles: [{ role: 'readWrite', db: 'git_wrapped' }] })
