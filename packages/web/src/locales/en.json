@@ -78,6 +78,8 @@
   "s.chrono.l1": "You are",
   "s.chrono.owl": "a night owl",
   "s.chrono.lark": "an early bird",
+  "s.chrono.endLark": "Early bird",
+  "s.chrono.endOwl": "Night owl",
   "s.chrono.day": "a daytime worker",
   "s.chrono.owlPct": "Owl {v} %",
   "s.chrono.larkPct": "Lark {v} %",
