@@ -54,16 +54,16 @@ The vertical position of an entity expresses its importance to the project objec
 
 | ID | Rule | Entities | Source |
 | --- | --- | --- | --- |
-| RN-001 | A person is recognised by their user name on each platform, never by email. Accounts of one person on several platforms or instances are joined through the `people` list. | Person, Account | `packages/collect/src/merge.ts:29` |
+| RN-001 | A person is recognised by their user name on each platform, never by email. Accounts of one person on several platforms or instances are joined through the `people` list. | Person, Account | `packages/collect/src/merge.ts:30` |
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. | Person | `packages/core/src/security.ts:6` |
 | RN-003 | A screen of the story exists only when there is data for it. | Wrapped | `packages/core/src/bundle.ts:40` |
 | RN-004 | A condition whose data is missing is ignored, never treated as false. An archetype whose metrics are all missing is ignored. | Badge, Archetype, RulePack | `packages/core/src/rules.ts:65` |
 | RN-005 | A person gets the archetype with the highest weighted score; a modifier is added when its condition holds. A badge with rarity `auto` takes its rarity from the share of people who earn it. | Archetype, Badge | `packages/core/src/rules.ts:140` |
-| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. | Wrapped, Period | `packages/cli/src/pipeline.ts:223` |
+| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. | Wrapped, Period | `packages/cli/src/pipeline.ts:281` |
 | RN-026 | With a calendar-year period and no year in the configuration, the year that has just ended remains current until the day of `period.rollover` (1 February by default) of the next year, counted in the time zone of the configuration. | Period, Configuration | `packages/core/src/period.ts:31` |
-| RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. | ModuleData, Period | `packages/cli/src/pipeline.ts:108` |
-| RN-007 | Commit messages are never published as text and email addresses are never published. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:189` |
-| RN-008 | With `visibility: public` only public repositories are read. | Source | `packages/collect/src/github.ts:126` |
+| RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. | ModuleData, Period | `packages/cli/src/pipeline.ts:162` |
+| RN-007 | Commit messages are never published as text and email addresses are never published. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:247` |
+| RN-008 | With `visibility: public` only public repositories are read. | Source | `packages/collect/src/github.ts:239` |
 | RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector; any failure shows the same message. | PersonalKey | `packages/core/src/crypto.ts:53` |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. | PersonalKey, Configuration | `packages/cli/src/harden.ts:221` |
 | RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; every provider except GitHub and Bitbucket Cloud also uses a PKCE challenge. The one-time code never stays in the address bar. | Session | `packages/web/src/auth/oauth.ts:59` |
@@ -81,6 +81,10 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-023 | An export changes and deletes only data that carries its instance name, in structures that the tool created. | DataExport | `packages/analytics/src/writers/sql.ts:51` |
 | RN-024 | The database connection uses TLS with a verified certificate, except towards the same computer and the servers expressly allowed. | DataExport, Configuration | `packages/analytics/src/connection.ts:51` |
 | RN-025 | An encrypted instance is exported only when the configuration asks for it expressly. | DataExport, Configuration | `packages/cli/src/export.ts:27` |
+| RN-029 | A commit without a user is assigned only on unambiguous evidence: a configured alias or email, a private address of the instance, the email of a member or a name that belongs to one account only. Never on the local part of an email. | Account, Person, ActivityEvent | `packages/collect/src/gitlab.ts` |
+| RN-030 | No Wrapped is published half way without notice: a feature that is disabled or not permitted in a repository is left out and summarised, and any other failure to read stops the build. | Source, ActivityEvent, Wrapped | `packages/collect/src/common.ts` |
+| RN-031 | With `visibility: all` and no encryption, the configuration must confirm the publication of private data with `publish_private_data_unencrypted`. | Configuration | `packages/core/src/config.ts` |
+| RN-032 | Each item is counted by its own date in the configured time zone: a pull request opened by its creation, a merged one by its merge and a review by its date. A commit repeated in a fork counts once, in the original. | ActivityEvent, Period, Statistics | `packages/core/src/stats.ts` |
 
 ## Lifecycles
 

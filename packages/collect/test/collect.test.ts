@@ -62,6 +62,7 @@ describe('GitLab', () => {
         { id: 'c2', created_at: '2026-04-02T10:00:00Z', committed_date: '2026-04-02T10:00:00Z', message: 'feat: b', author_name: 'H', author_email: 'h@fbr.group', parent_ids: ['p'], stats: { additions: 9, deletions: 0, total: 9 } },
         { id: 'c3', created_at: '2026-04-03T10:00:00Z', committed_date: '2026-04-03T10:00:00Z', message: 'chore', author_name: 'Alguien', author_email: 'a@b.c', parent_ids: ['p'], stats: { additions: 1, deletions: 0, total: 1 } },
       ]);
+      if (u.includes('/merge_requests/4/notes')) return jsonRes([{ body: 'approved this merge request', system: true, created_at: '2026-04-02T09:00:00Z', author: { username: 'hlaelissalt' } }]);
       if (u.includes('/merge_requests')) return jsonRes([{ iid: 4, created_at: '2026-04-01T10:00:00Z', merged_at: '2026-04-02T10:00:00Z', closed_at: null, state: 'merged', author: { username: 'e2rd0' }, reviewers: [{ username: 'hlaelissalt' }] }]);
       if (u.includes('/issues')) return jsonRes([]);
       if (u.includes('/pipelines')) return jsonRes([{ id: 1, status: 'failed', sha: 'c1', ref: 'main', created_at: '2026-04-01T10:05:00Z' }, { id: 2, status: 'success', sha: 'c1', ref: 'main', created_at: '2026-04-01T10:20:00Z' }]);

@@ -15,7 +15,12 @@ s -> c : build --config --out
 c -> p : buildFromConfig
 p -> e : parseConfig (schema)
 p -> k : collectDataset: every source of the configuration
-k --> p : events by account
+alt a failure to read that retries do not solve
+k --> p : error naming the repository and the data
+p --> c : no site is written
+else collection complete
+k --> p : events by account and notices of what was not read
+end
 p -> k : assemblePeople(events, people)
 p -> e : buildBundle for each person and period
 p -> f : data/people, config, index, summary

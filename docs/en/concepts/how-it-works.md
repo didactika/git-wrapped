@@ -28,6 +28,39 @@ flowchart LR
 
 A sync you run yourself repeats these steps on a schedule and publishes the result. See [Self-hosted deployment](page:guides/developers/self-hosted-deployment).
 
+## What is counted, and when
+
+Every figure is counted by its own date, on the day that date is in the time zone of the configuration.
+
+| Figure | Date that counts |
+|---|---|
+| Commits, lines, days, hours and streaks | Date of the commit. |
+| Pull requests opened, reviews received and time to the first review | Date the pull request was opened. |
+| Pull requests merged | Date of the merge, also when the pull request was opened before the period. |
+| Reviews given | Date of the review, also when the pull request is older. |
+| Issues opened and closed | Date of creation and date of closing. |
+| Pipelines | Date the pipeline was created. |
+
+Pull requests and issues are selected by their last update, so recent activity on an old one is included. A commit that is both in a repository and in its fork counts once, for the original repository.
+
+## When something cannot be read
+
+A Wrapped is never published with part of its data missing without notice.
+
+- **Temporary failures** (rate limits, errors of the server and of the network) are retried, waiting as long as the platform asks, up to two minutes for each attempt.
+- **A feature that is disabled or not permitted in a repository**, such as issues or pipelines, or an empty repository, is left out. The build continues and its log ends with a summary of what was not read and in which repositories.
+- **Any other failure** stops the build with a message that names the repository and what was being read. Nothing is published and the previous site stays. The build also stops when the credential cannot read the commits of any repository of a source.
+
+Up to four repositories are read at a time. These limits apply to each source; when one is reached, the log says what was left out.
+
+| Item | Limit |
+|---|---|
+| Repositories of a source | 5,000 |
+| Commits of a repository | 100,000 |
+| Pull requests or merge requests of a repository | At least 20,000 |
+| Issues of a repository | At least 20,000 |
+| Pipelines of a repository | 20,000 |
+
 ## The site
 
 When the site loads it reads `data/config.json`: the title, the languages, the period, whether it is a demo, whether it is encrypted, the sign-in providers and, on an instance without encryption, the list of administrators. It never contains a secret.

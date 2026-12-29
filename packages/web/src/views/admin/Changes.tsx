@@ -16,7 +16,7 @@ import { useAdmin, type Output } from './state';
 /** The page where each configuration path is edited. */
 export function pageOf(path: string): AdminPage {
   const k = path.split('.')[0] ?? '';
-  if (/^(period|publish_on|sources|visibility|history|people_mode)$/.test(k)) return 'data';
+  if (/^(period|publish_on|sources|visibility|publish_private_data_unencrypted|history|people_mode)$/.test(k)) return 'data';
   if (/^(auth|admins)$/.test(k)) return 'signin';
   if (/^(people|exclude)$/.test(k)) return 'people';
   if (/^(rules|badges|archetypes|modifiers)$/.test(k)) return 'studio';

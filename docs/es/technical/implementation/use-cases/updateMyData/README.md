@@ -21,7 +21,7 @@ Diseño: [README](../../../design/use-cases/updateMyData/README.md)
 | --- | --- | --- |
 | UpdateCard | vista | `packages/web/src/views/home/UpdateCard.tsx:12` |
 | buildLive | servicio | `packages/web/src/live.ts:6` |
-| collectViewer | recolector | `packages/collect/src/github.ts:201` |
+| collectViewer | recolector | `packages/collect/src/github.ts:268` |
 | GITHUB_PRIVATE_SCOPE | constante | `packages/web/src/auth/oauth.ts:14` |
 
 ## Pruebas

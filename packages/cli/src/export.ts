@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ANALYTICS_ENGINES, maskEmails, parseConfig, type AnalyticsEngine } from '@git-wrapped/core';
+import { ANALYTICS_ENGINES, parseConfig, type AnalyticsEngine } from '@git-wrapped/core';
 import { assemblePeople } from '@git-wrapped/collect/node';
 import { readLimited } from './harden';
-import { collectDataset, loadDataset } from './pipeline';
+import { collectDataset, loadDataset, reportBots, reportDataset } from './pipeline';
 
 export interface ExportCommand {
   to?: string; cache: string; fromCache?: boolean; dryRun?: boolean;
@@ -32,8 +32,11 @@ export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promi
     engine, section, cfg, env, now, dryRun: o.dryRun, log,
     load: async () => {
       const dataset = o.fromCache && existsSync(resolve(o.cache)) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
-      if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
-      return assemblePeople(dataset.events, cfg.people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
+      reportDataset(dataset, log);
+      const bots: string[] = [];
+      const assembled = assemblePeople(dataset.events, cfg.people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names, onBot: (a) => bots.push(a) });
+      reportBots(bots, log);
+      return assembled;
     },
   });
 }

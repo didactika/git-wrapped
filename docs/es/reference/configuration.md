@@ -15,9 +15,10 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` o `custom`. |
 | `period.year` | según la fecha | Año para los modos basados en el calendario. |
 | `period.rollover` | `02-01` | Con `calendar-year` y sin `period.year`: día y mes (`MM-DD`) en que el año nuevo pasa a ser el actual (véase [Cambio de año](#cambio-de-año)). |
-| `period.start` y `period.months` | ninguno | Con `custom`: día y mes de inicio (`MM-DD`) y cuántos meses abarca. |
+| `period.start` y `period.months` | ninguno | Con `custom`: día y mes de inicio (`MM-DD`, un día que exista todos los años) y cuántos meses abarca. |
 | `publish_on` | ninguno | Día y mes (`MM-DD`) en que se genera el Wrapped. Lo usa `git-wrapped reminders`. |
 | `visibility` | `public` | `public` lee solo repositorios públicos. `all` lee todo lo que el token pueda leer. |
+| `publish_private_data_unencrypted` | `false` | Obligatoria con `visibility: all` y `encrypt: false`: confirma que el sitio publica, en archivos legibles, nombres de repositorios privados y mensajes de commit (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |
 | `history` | `all` | `all` carga todo el historial para ver varios años. `period` carga solo el periodo elegido. |
 | `people` | `[]` | Personas con varias cuentas o alias (véase más abajo). |
@@ -66,9 +67,9 @@ people:
       - { platform: codeberg, login: ana }
 ```
 
-`platform` admite cualquiera de los tipos de fuente. `host` es obligatorio en las plataformas sin servidor propio: Bitbucket Server, Gitea, Forgejo, Gogs y Gerrit. Las cuentas automatizadas se reconocen por las convenciones de cada plataforma y no tienen Wrapped. Nunca se publica una dirección de correo: una cuenta que es un correo aparece con la parte anterior a `@`.
+`platform` admite cualquiera de los tipos de fuente. `host` es obligatorio en las plataformas sin servidor propio: Bitbucket Server, Gitea, Forgejo, Gogs y Gerrit. Las cuentas automatizadas se reconocen por las convenciones de cada plataforma (nombres que terminan en `[bot]`, `-bot` o `_bot`, que empiezan por `bot-`, y las cuentas de automatización conocidas) y no tienen Wrapped. El registro de la compilación nombra las cuentas que quedan fuera; para conservar una que pertenezca a una persona, añádala a `people`. Nunca se publica una dirección de correo: una cuenta que es un correo aparece con la parte anterior a `@`.
 
-En GitLab los commits llevan nombre y correo, pero no usuario. Se asocian con los miembros del proyecto y con `aliases` (nombres o correos). Los autores que no se pueden asociar aparecen en el registro de la compilación.
+En GitLab, los commits llevan nombre y correo, pero no usuario. La forma de asignarlos se describe en [GitLab](page:reference/platforms/gitlab). Un nombre o correo que dos personas de `people` incluyan en `aliases` no se asigna a ninguna. Los autores que no se pueden asociar figuran en el registro de la compilación.
 
 ## Módulos
 

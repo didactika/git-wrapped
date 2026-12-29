@@ -4,8 +4,9 @@ import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { isLoopbackHost, originOf, redact, repoAllowed, trimSlashes, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, basicAuth, emptyResult, type CollectContext, type CollectResult } from './common';
+import { ApiClient, MAX_REPOS, attempt, basicAuth, capRepos, emptyResult, upstreamFirst, type CollectContext, type CollectResult, type Step } from './common';
 import { collectLocalGit } from './git';
+import { mergeEvents } from './merge';
 
 const run = promisify(execFile);
 
@@ -128,19 +129,21 @@ export async function collectGogs(src: SourceOf<'gogs'>, ctx: CollectContext): P
   for (const owner of src.owners) {
     const o = encodeURIComponent(owner);
     // Gogs devuelve todos los repositorios de una vez y no admite paginación.
-    let list: GogsRepo[];
-    try { list = await api.json<GogsRepo[]>(`/orgs/${o}/repos`); } catch (e) {
-      if ((e as { status?: number }).status !== 404) throw e;
-      list = await api.json<GogsRepo[]>(`/users/${o}/repos`);
-    }
-    const repos = filterRepos(list, src.repos, ctx).slice(0, ctx.maxRepos ?? 1000);
+    const top: Step = { source: `Gogs ${src.host}/${owner}`, step: 'repositorios', warn: ctx.warn };
+    const list = await attempt(top, async () => {
+      try { return await api.json<GogsRepo[]>(`/orgs/${o}/repos`); } catch (e) {
+        if ((e as { status?: number }).status !== 404) throw e;
+        return api.json<GogsRepo[]>(`/users/${o}/repos`);
+      }
+    });
+    const repos = capRepos(upstreamFirst(filterRepos(list, src.repos, ctx), (r) => r.fork, (r) => r.full_name), ctx.maxRepos ?? MAX_REPOS, (r) => r.name, top);
     say(`Gogs ${src.host}/${owner}: ${repos.length} repositorios`);
     for (const r of repos) {
       const url = `${origin}/${encodeURIComponent(owner)}/${encodeURIComponent(r.name)}.git`;
       const got = await collectGitRemote({ url, name: r.name, depth: src.depth, since: ctx.since, auth: { token, tokenUser: 'x-access-token' }, insecure: src.insecure && isLoopbackHost(src.host) });
       for (const [k, v] of got.events) {
         const prev = out.events.get(k);
-        if (prev) prev.commits.push(...v.commits); else out.events.set(k, v);
+        out.events.set(k, prev ? mergeEvents(prev, v) : v);
       }
       for (const [k, v] of got.names) out.names.set(k, v);
       say(`  ${r.full_name}: ${[...got.events.values()].reduce((t, e) => t + e.commits.length, 0)} commits`);

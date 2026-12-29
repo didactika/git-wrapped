@@ -27,4 +27,4 @@ Design: [README](../../../design/use-cases/sendReminders/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| calcula la cuenta atrás y qué aviso toca | Steps 2 and 3 | `packages/collect/test/collect.test.ts:126` |
+| calcula la cuenta atrás y qué aviso toca | Steps 2 and 3 | `packages/collect/test/collect.test.ts:127` |

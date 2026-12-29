@@ -54,16 +54,16 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 
 | ID | Regla | Entidades | Origen |
 | --- | --- | --- | --- |
-| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. | Person, Account | `packages/collect/src/merge.ts:29` |
+| RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. | Person, Account | `packages/collect/src/merge.ts:30` |
 | RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. | Person | `packages/core/src/security.ts:6` |
 | RN-003 | Una pantalla de la historia existe solo cuando hay datos para ella. | Wrapped | `packages/core/src/bundle.ts:40` |
 | RN-004 | Una condición cuyos datos faltan se ignora, nunca se trata como falsa. Un arquetipo cuyas métricas faltan por completo se ignora. | Badge, Archetype, RulePack | `packages/core/src/rules.ts:65` |
 | RN-005 | Una persona recibe el arquetipo con la puntuación ponderada más alta; se añade un modificador cuando se cumple su condición. Una insignia con rareza `auto` toma su rareza del porcentaje de personas que la obtienen. | Archetype, Badge | `packages/core/src/rules.ts:140` |
-| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. | Wrapped, Period | `packages/cli/src/pipeline.ts:223` |
+| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. | Wrapped, Period | `packages/cli/src/pipeline.ts:281` |
 | RN-026 | Con un periodo de año natural y sin año en la configuración, el año que acaba de terminar sigue siendo el actual hasta el día de `period.rollover` (1 de febrero de forma predeterminada) del año siguiente, contado en la zona horaria de la configuración. | Period, Configuration | `packages/core/src/period.ts:31` |
-| RN-027 | Los datos que aporta un módulo llegan únicamente al Wrapped del periodo para el que los devolvió su proveedor. | ModuleData, Period | `packages/cli/src/pipeline.ts:108` |
-| RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:189` |
-| RN-008 | Con `visibility: public` solo se leen repositorios públicos. | Source | `packages/collect/src/github.ts:126` |
+| RN-027 | Los datos que aporta un módulo llegan únicamente al Wrapped del periodo para el que los devolvió su proveedor. | ModuleData, Period | `packages/cli/src/pipeline.ts:162` |
+| RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. | ActivityEvent, Wrapped | `packages/cli/src/pipeline.ts:247` |
+| RN-008 | Con `visibility: public` solo se leen repositorios públicos. | Source | `packages/collect/src/github.ts:239` |
 | RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. | PersonalKey | `packages/core/src/crypto.ts:53` |
 | RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. | PersonalKey, Configuration | `packages/cli/src/harden.ts:221` |
 | RN-011 | Cada intento de inicio de sesión lleva un `state` aleatorio que se comprueba una sola vez cuando el proveedor regresa; todos los proveedores salvo GitHub y Bitbucket Cloud usan además un desafío PKCE. El código de un solo uso no permanece en la barra de direcciones. | Session | `packages/web/src/auth/oauth.ts:59` |
@@ -81,6 +81,10 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-023 | Una exportación solo cambia y borra datos que llevan su nombre de instancia, en estructuras creadas por la herramienta. | DataExport | `packages/analytics/src/writers/sql.ts:51` |
 | RN-024 | La conexión con la base de datos usa TLS con el certificado comprobado, salvo hacia el propio equipo y los servidores permitidos expresamente. | DataExport, Configuration | `packages/analytics/src/connection.ts:51` |
 | RN-025 | Una instancia cifrada solo se exporta cuando la configuración lo pide expresamente. | DataExport, Configuration | `packages/cli/src/export.ts:27` |
+| RN-029 | Un commit sin usuario se asigna solo con datos inequívocos: un alias o un correo configurado, una dirección privada de la instancia, el correo de un miembro o un nombre que sea de una sola cuenta. Nunca por la parte local de un correo. | Account, Person, ActivityEvent | `packages/collect/src/gitlab.ts` |
+| RN-030 | Ningún Wrapped se publica a medias sin aviso: una función desactivada o no permitida en un repositorio se omite y se resume, y cualquier otro fallo de lectura detiene la compilación. | Source, ActivityEvent, Wrapped | `packages/collect/src/common.ts` |
+| RN-031 | Con `visibility: all` y sin cifrado, la configuración debe confirmar la publicación de datos privados con `publish_private_data_unencrypted`. | Configuration | `packages/core/src/config.ts` |
+| RN-032 | Cada dato se cuenta por su propia fecha en la zona horaria configurada: un pull request abierto por su creación, uno fusionado por su fusión y una revisión por su fecha. Un commit repetido en una bifurcación cuenta una vez, en el original. | ActivityEvent, Period, Statistics | `packages/core/src/stats.ts` |
 
 ## Ciclos de vida
 

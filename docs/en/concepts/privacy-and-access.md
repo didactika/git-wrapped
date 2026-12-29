@@ -29,6 +29,8 @@ Only the sign-in providers that are configured appear; they can also be Gitea, F
 
 The public build reads only public repositories (`visibility: public`). After signing in, each person sees their own Wrapped. The site does not show a list of people or a ranking. The data files of a public instance are static files on the site; if they must not be readable by anyone, use an encrypted instance. To remove someone, add their login to `exclude`.
 
+An instance without encryption that reads private repositories (`visibility: all`) publishes their names and commit messages in readable files. The build refuses that combination unless the configuration confirms it with `publish_private_data_unencrypted: true`.
+
 ## Update my data
 
 On the person home, **Update my data** recomputes the Wrapped in the browser with the GitHub sign-in token. Nothing is sent to any other server and nothing is stored; the result stays in the tab until it is closed. The first sign-in only asks for `read:user`. **Include my private repositories** signs in again with the `repo` permission so private repositories are read too. Updating is available for GitHub accounts.

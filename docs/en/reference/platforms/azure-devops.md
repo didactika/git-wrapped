@@ -34,7 +34,7 @@ Create a personal access token with the scopes of the table above and store it i
 
 ## What is read
 
-The repositories of the projects in `projects` (all of them when the list is empty): commits, pull requests, reviews and pipelines. Azure DevOps reports changed files, not changed lines. With `visibility: public` only public projects are read.
+The repositories of the projects in `projects` (all of them when the list is empty): commits, pull requests, reviews and pipelines. Azure DevOps reports changed files, not changed lines. With `visibility: public` only public projects are read. A review is dated when the pull request was closed, or when it was opened while it is still active.
 
 ## Accounts
 

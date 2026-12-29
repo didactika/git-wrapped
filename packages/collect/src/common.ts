@@ -1,7 +1,90 @@
 import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, trimSlashes, type PersonEvents } from '@git-wrapped/core';
 import { HttpError, request, type Fetch, type RequestOptions } from './http';
+import { mergeEvents } from './merge';
 
 export type Progress = (msg: string) => void;
+
+/** Algo que no se ha podido leer, sin que impida publicar: se resume al final de la recolección. */
+export interface Notice {
+  /** La fuente, por ejemplo «GitHub acme». */
+  source: string;
+  /** El repositorio o proyecto, cuando el aviso es de uno. */
+  repo?: string;
+  /** Qué se estaba leyendo: «commits», «incidencias»… */
+  step: string;
+  reason: string;
+}
+export type Warn = (n: Notice) => void;
+
+/** Un fallo que detiene la recolección: nombra el repositorio y lo que se estaba leyendo. */
+export class CollectError extends Error {}
+
+/** Respuestas que significan «en este repositorio no hay o no se permite» (función desactivada o sin permiso). */
+export const UNAVAILABLE = [403, 404, 410, 451, 501];
+
+export interface Step { source: string; repo?: string; step: string; warn?: Warn }
+
+/**
+ * Lee un recurso. Sin `fallback` es imprescindible: cualquier fallo detiene la recolección. Con él, las respuestas de
+ * `statuses` (nunca un límite de uso ni un error del servidor o de red) dejan un aviso y devuelven `fallback`.
+ */
+export async function attempt<T>(at: Step, run: () => Promise<T>): Promise<T>;
+export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback: F, statuses?: number[], denied?: () => void): Promise<T | F>;
+export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback?: F, statuses: number[] = UNAVAILABLE, denied?: () => void): Promise<T | F> {
+  try { return await run(); } catch (e) {
+    if (e instanceof CollectError) throw e;
+    if (fallback !== undefined && e instanceof HttpError && !e.limited && statuses.includes(e.status)) {
+      at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `vacío, desactivado o sin permiso (HTTP ${e.status})` });
+      if (e.status === 401 || e.status === 403) denied?.();
+      return fallback;
+    }
+    throw new CollectError(`No se pudo leer «${at.step}» de ${at.repo ? `${at.repo} (${at.source})` : at.source}: ${(e as Error).message}. No se publica un Wrapped incompleto.`, { cause: e });
+  }
+}
+
+/** Si ningún repositorio deja leer sus commits, no es cosa de un repositorio sino de la credencial. */
+export function assertReadable(source: string, denied: number, total: number): void {
+  if (total && denied >= total) throw new CollectError(`${source}: la credencial no permite leer los commits de ninguno de los ${total} repositorios. Revise sus permisos.`);
+}
+
+/** Aviso de que un límite propio ha dejado datos sin leer. */
+export const limitNotice = (at: Step, what: string): (() => void) => () =>
+  at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `se alcanzó el límite de ${what}: queda sin leer lo que pasa de él` });
+
+/** Máximo de repositorios por fuente cuando no se dice otro. */
+export const MAX_REPOS = 5000;
+/** Repositorios que se leen a la vez. */
+export const CONCURRENCY = 4;
+
+/** Recorta la lista de repositorios al máximo y, si sobra alguno, los nombra. */
+export function capRepos<T>(repos: T[], max: number, name: (r: T) => string, at: Step): T[] {
+  if (repos.length > max) {
+    const left = repos.slice(max).map(name);
+    at.warn?.({ source: at.source, step: 'repositorios', reason: `solo se leen ${max}; quedan fuera ${left.length}: ${left.slice(0, 10).join(', ')}${left.length > 10 ? '…' : ''}` });
+  }
+  return repos.slice(0, max);
+}
+
+/** Orden fijo, con los repositorios originales antes que sus bifurcaciones: un commit repetido se cuenta en el original. */
+export function upstreamFirst<T>(repos: T[], isFork: (r: T) => boolean, name: (r: T) => string): T[] {
+  return [...repos].sort((a, b) => Number(isFork(a)) - Number(isFork(b)) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+}
+
+/** Como `Promise.all` sobre `items`, con `limit` a la vez y el resultado en el orden de entrada. Ante un fallo no empieza más. */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  let failed: { error: unknown } | undefined;
+  const worker = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const i = next++;
+      try { out[i] = await fn(items[i] as T, i); } catch (error) { failed ??= { error }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failed) throw failed.error;
+  return out;
+}
 
 /** Lo que cualquier colector recibe de la configuración general. */
 export interface CollectContext {
@@ -13,6 +96,8 @@ export interface CollectContext {
   env: Record<string, string | undefined>;
   onProgress?: Progress;
   maxRepos?: number;
+  /** Recibe lo que no se ha podido leer. */
+  warn?: Warn;
   fetch?: Fetch;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -44,6 +129,13 @@ export class Sink {
     if (d && d !== login) this.names.set(this.key(login), d);
   }
   miss(who: string): void { this.unmatched.set(who, (this.unmatched.get(who) ?? 0) + 1); }
+  /** Añade lo leído en un repositorio; un commit que ya estaba (misma cuenta y sha) no se repite. */
+  absorb(part: Sink): void {
+    for (const [k, v] of part.events) this.events.set(k, mergeEvents(this.events.get(k) ?? emptyEvents(), v));
+    for (const [k, v] of part.names) this.names.set(k, v);
+    for (const [k, n] of part.unmatched) this.unmatched.set(k, (this.unmatched.get(k) ?? 0) + n);
+  }
+  part(): Sink { return new Sink(this.platform, this.host, this.estimated); }
   result(): CollectResult { return { events: this.events, names: this.names, unmatched: this.unmatched }; }
 }
 
@@ -104,14 +196,6 @@ export function parseUnifiedDiff(diff: string): { path: string; additions: numbe
   return out;
 }
 
-/** Las respuestas 401, 403, 404 y 410 de un recurso opcional (incidencias, pipelines) no detienen la recolección. */
-export async function optional<T>(p: Promise<T>, fallback: T, note?: () => void): Promise<T> {
-  try { return await p; } catch (e) {
-    if (e instanceof HttpError && [401, 403, 404, 410, 501].includes(e.status)) { note?.(); return fallback; }
-    throw e;
-  }
-}
-
 export interface ClientOptions {
   /** Dirección base de la API, por ejemplo `https://git.example.com/api/v1`. */
   base: string;
@@ -152,8 +236,7 @@ export class ApiClient {
   }
   headers(extra: Record<string, string> = {}): Record<string, string> { return { 'User-Agent': 'git-wrapped', ...this.o.headers, ...extra }; }
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
-    const signal = init.signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(120_000) : undefined);
-    return request(this.f, this.url(path), { ...init, headers: this.headers(init.headers as Record<string, string> | undefined), ...(signal ? { signal } : {}) }, 3, this.ro);
+    return request(this.f, this.url(path), { ...init, headers: this.headers(init.headers as Record<string, string> | undefined) }, 3, this.ro);
   }
   async json<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await this.fetch(path, init);

@@ -15,7 +15,12 @@ s -> c : build --config --out
 c -> p : buildFromConfig
 p -> e : parseConfig (esquema)
 p -> k : collectDataset: cada fuente de la configuración
-k --> p : eventos por cuenta
+alt un fallo de lectura que los reintentos no resuelven
+k --> p : error con el repositorio y el dato
+p --> c : no se escribe el sitio
+else recolección completa
+k --> p : eventos por cuenta y avisos de lo no leído
+end
 p -> k : assemblePeople(events, people)
 p -> e : buildBundle para cada persona y periodo
 p -> f : data/people, config, índice, resumen

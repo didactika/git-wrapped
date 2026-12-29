@@ -1,15 +1,22 @@
 import { emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
-import { request, type Fetch } from './http';
+import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, shareOf, upstreamFirst, type Step, type Warn } from './common';
+import { HttpError, MAX_WAIT_SECONDS, request, waitSeconds, type Fetch } from './http';
+import { mergeEvents } from './merge';
 
 export interface GitHubOptions {
   token: string;
   apiUrl?: string;
   graphqlUrl?: string;
   fetch?: Fetch;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface RepoInfo { owner: string; name: string; private: boolean; archived: boolean; fork: boolean }
 type Progress = (msg: string) => void;
+type RawRepo = { name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } };
+type Page = { hasNextPage: boolean; endCursor: string };
+/** Llamada cuando un límite de páginas deja datos sin leer. */
+type OnLimit = () => void;
 
 const COMMITS_Q = `query($owner:String!,$name:String!,$after:String,$since:GitTimestamp,$author:CommitAuthor){
   repository(owner:$owner,name:$name){
@@ -20,21 +27,28 @@ const COMMITS_Q = `query($owner:String!,$name:String!,$after:String,$since:GitTi
   }
 }`;
 
+// Por fecha de actualización: un PR antiguo con una revisión o una fusión reciente está entre los primeros.
 const PULLS_Q = `query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
-    pullRequests(first:50,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){
+    pullRequests(first:50,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
       pageInfo{hasNextPage endCursor}
-      nodes{ number createdAt mergedAt closedAt state additions deletions author{login}
-        reviews(first:50){ nodes{ author{login} submittedAt state } } }
+      nodes{ number createdAt updatedAt mergedAt closedAt state additions deletions author{login}
+        reviews(first:100){ pageInfo{hasNextPage endCursor} nodes{ author{login} submittedAt state } } }
     }
+  }
+}`;
+
+const REVIEWS_Q = `query($owner:String!,$name:String!,$number:Int!,$after:String){
+  repository(owner:$owner,name:$name){
+    pullRequest(number:$number){ reviews(first:100,after:$after){ pageInfo{hasNextPage endCursor} nodes{ author{login} submittedAt state } } }
   }
 }`;
 
 const ISSUES_Q = `query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
-    issues(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){
+    issues(first:100,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
       pageInfo{hasNextPage endCursor}
-      nodes{ number createdAt closedAt author{login} }
+      nodes{ number createdAt updatedAt closedAt author{login} }
     }
   }
 }`;
@@ -43,6 +57,11 @@ interface CommitNode {
   oid: string; committedDate: string; additions: number; deletions: number; changedFilesIfAvailable: number | null; message: string;
   parents: { totalCount: number }; author: { name: string | null; user: { login: string } | null } | null;
 }
+type Review = { author: { login: string } | null; submittedAt: string | null; state: string };
+type Pull = { number: number; createdAt: string; updatedAt?: string; mergedAt: string | null; closedAt: string | null; state: string; additions: number; deletions: number; author: { login: string } | null; reviews: { pageInfo?: Page; nodes: Review[] } };
+type Issue = { number: number; createdAt: string; updatedAt?: string; closedAt: string | null; author: { login: string } | null };
+
+const toRepo = (r: RawRepo): RepoInfo => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork });
 
 export class GitHub {
   private f: Fetch;
@@ -56,142 +75,190 @@ export class GitHub {
   private headers(): Record<string, string> {
     return { Authorization: `Bearer ${this.o.token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped', 'Content-Type': 'application/json' };
   }
+  /** GraphQL contesta 200 también cuando falla: un límite de uso o un fallo pasajero se reintentan y ningún error se toma por «sin datos». */
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-    const res = await request(this.f, this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) });
-    const json = (await res.json()) as { data?: T; errors?: { message: string }[] };
-    if (json.errors?.length && !json.data) throw new Error(`GraphQL: ${json.errors.map((e) => e.message).join('; ')}`);
-    return json.data as T;
+    const sleep = this.o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    for (let n = 0; ; n++) {
+      const res = await request(this.f, this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) }, 3, { sleep: this.o.sleep });
+      const json = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
+      const errors = json.errors ?? [];
+      if (!errors.length) return json.data as T;
+      const message = errors.map((e) => e.message).join('; ');
+      const limited = errors.some((e) => e.type === 'RATE_LIMITED' || /secondary rate limit|submitted too quickly/i.test(e.message));
+      if ((limited || /something went wrong|timeout|loading/i.test(message)) && n < 3) {
+        await sleep(Math.min(waitSeconds(res.headers, n), MAX_WAIT_SECONDS) * 1000);
+        continue;
+      }
+      if (limited) throw new HttpError(429, this.gqlUrl, message, true);
+      if (errors.every((e) => e.type === 'FORBIDDEN')) throw new HttpError(403, this.gqlUrl, message);
+      if (errors.every((e) => e.type === 'NOT_FOUND')) throw new HttpError(404, this.gqlUrl, message);
+      throw new Error(`GraphQL: ${message.slice(0, 300)}`);
+    }
   }
   async rest<T>(path: string): Promise<T> {
-    const res = await request(this.f, `${this.api}${path}`, { headers: this.headers() });
+    const res = await request(this.f, `${this.api}${path}`, { headers: this.headers() }, 3, { sleep: this.o.sleep });
     return (await res.json()) as T;
   }
-  async restPages<T>(path: string, max = 20): Promise<T[]> {
+  async restPages<T>(path: string, max = 100, onLimit?: OnLimit): Promise<T[]> {
     const out: T[] = [];
     for (let page = 1; page <= max; page++) {
       const sep = path.includes('?') ? '&' : '?';
       const items = await this.rest<T[]>(`${path}${sep}per_page=100&page=${page}`);
       out.push(...items);
-      if (items.length < 100) break;
+      if (items.length < 100) return out;
     }
+    onLimit?.();
     return out;
   }
   async viewer(): Promise<{ login: string; id: string; name: string | null }> {
     const d = await this.gql<{ viewer: { login: string; id: string; name: string | null } }>('{ viewer { login id name } }', {});
     return d.viewer;
   }
-  async listOrgRepos(org: string): Promise<RepoInfo[]> {
-    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/orgs/${encodeURIComponent(org)}/repos?type=all`);
-    return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
+  async listOrgRepos(org: string, onLimit?: OnLimit): Promise<RepoInfo[]> {
+    return (await this.restPages<RawRepo>(`/orgs/${encodeURIComponent(org)}/repos?type=all`, 100, onLimit)).map(toRepo);
   }
-  async listUserRepos(login: string): Promise<RepoInfo[]> {
-    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/users/${encodeURIComponent(login)}/repos?type=owner`);
-    return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
+  async listUserRepos(login: string, onLimit?: OnLimit): Promise<RepoInfo[]> {
+    return (await this.restPages<RawRepo>(`/users/${encodeURIComponent(login)}/repos?type=owner`, 100, onLimit)).map(toRepo);
   }
   /** Repositories the signed-in account owns. With the `repo` scope this includes the private ones; without it, only the public ones. */
-  async listViewerRepos(): Promise<RepoInfo[]> {
-    const raw = await this.restPages<{ name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } }>(`/user/repos?affiliation=owner`);
-    return raw.map((r) => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork }));
+  async listViewerRepos(onLimit?: OnLimit): Promise<RepoInfo[]> {
+    return (await this.restPages<RawRepo>(`/user/repos?affiliation=owner`, 100, onLimit)).map(toRepo);
   }
-  async languages(owner: string, name: string): Promise<Record<string, number>> {
-    try { return await this.rest<Record<string, number>>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`); } catch { return {}; }
+  languages(owner: string, name: string): Promise<Record<string, number>> {
+    return this.rest<Record<string, number>>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`);
   }
-  async commits(repo: RepoInfo, opts: { since?: string; authorId?: string } = {}): Promise<CommitNode[]> {
+  async commits(repo: RepoInfo, opts: { since?: string; authorId?: string; onLimit?: OnLimit } = {}): Promise<CommitNode[]> {
     const out: CommitNode[] = [];
     let after: string | null = null;
-    for (let i = 0; i < 200; i++) {
-      const d: { repository: { defaultBranchRef: { target: { history?: { pageInfo: { hasNextPage: boolean; endCursor: string }; nodes: CommitNode[] } } } | null } | null } =
+    for (let i = 0; i < 1000; i++) {
+      const d: { repository: { defaultBranchRef: { target: { history?: { pageInfo: Page; nodes: CommitNode[] } } } | null } | null } =
         await this.gql(COMMITS_Q, { owner: repo.owner, name: repo.name, after, since: opts.since ?? null, author: opts.authorId ? { id: opts.authorId } : null });
       const h = d.repository?.defaultBranchRef?.target?.history;
-      if (!h) break;
+      if (!h) return out;
       out.push(...h.nodes);
-      if (!h.pageInfo.hasNextPage) break;
+      if (!h.pageInfo.hasNextPage) return out;
       after = h.pageInfo.endCursor;
     }
+    opts.onLimit?.();
+    return out;
+  }
+  /** Los PR actualizados desde `since`, con todas sus revisiones. */
+  async pulls(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Pull[]> {
+    const out: Pull[] = [];
+    let after: string | null = null;
+    for (let i = 0; i < 400; i++) {
+      const d: { repository: { pullRequests: { pageInfo: Page; nodes: Pull[] } } | null } = await this.gql(PULLS_Q, { owner: repo.owner, name: repo.name, after });
+      const prs = d.repository?.pullRequests;
+      if (!prs) return out;
+      for (const p of prs.nodes) {
+        if (since && Date.parse(p.updatedAt ?? p.createdAt) < Date.parse(since)) return out;
+        let page = p.reviews.pageInfo;
+        for (let n = 0; page?.hasNextPage; n++) {
+          if (n >= 50) { onLimit?.(); break; }
+          const more: { repository: { pullRequest: { reviews: { pageInfo: Page; nodes: Review[] } } | null } | null } =
+            await this.gql(REVIEWS_Q, { owner: repo.owner, name: repo.name, number: p.number, after: page.endCursor });
+          const r = more.repository?.pullRequest?.reviews;
+          if (!r) break;
+          p.reviews.nodes.push(...r.nodes);
+          page = r.pageInfo;
+        }
+        out.push(p);
+      }
+      if (!prs.pageInfo.hasNextPage) return out;
+      after = prs.pageInfo.endCursor;
+    }
+    onLimit?.();
+    return out;
+  }
+  async issues(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Issue[]> {
+    const out: Issue[] = [];
+    let after: string | null = null;
+    for (let i = 0; i < 200; i++) {
+      const d: { repository: { issues: { pageInfo: Page; nodes: Issue[] } } | null } = await this.gql(ISSUES_Q, { owner: repo.owner, name: repo.name, after });
+      const is = d.repository?.issues;
+      if (!is) return out;
+      for (const n of is.nodes) {
+        if (since && Date.parse(n.updatedAt ?? n.createdAt) < Date.parse(since)) return out;
+        out.push(n);
+      }
+      if (!is.pageInfo.hasNextPage) return out;
+      after = is.pageInfo.endCursor;
+    }
+    onLimit?.();
     return out;
   }
 }
 
 type Sink = (login: string) => PersonEvents;
 
-function shareOf(langs: Record<string, number>): Record<string, number> {
-  const total = Object.values(langs).reduce((t, v) => t + v, 0);
-  const out: Record<string, number> = {};
-  if (!total) return out;
-  for (const [k, v] of Object.entries(langs)) out[k] = v / total;
-  return out;
+/** Un reparto de eventos por usuario. */
+function bag(): { people: Map<string, PersonEvents>; get: Sink } {
+  const people = new Map<string, PersonEvents>();
+  return { people, get: (login) => { let p = people.get(login); if (!p) { p = emptyEvents(); p.langsEstimated = true; people.set(login, p); } return p; } };
+}
+function absorb(into: Map<string, PersonEvents>, part: Map<string, PersonEvents>): void {
+  for (const [k, v] of part) into.set(k, mergeEvents(into.get(k) ?? emptyEvents(), v));
+}
+
+interface RepoRead { commits: number; denied: boolean; people: Map<string, PersonEvents> }
+
+/** Lee un repositorio. `authorId` limita los commits a una persona (modo personal). */
+async function readRepo(gh: GitHub, source: string, repo: RepoInfo, sink: ReturnType<typeof bag>, opts: { since?: string; warn?: Warn; authorId?: string; loginOf?: (c: CommitNode) => string | undefined }): Promise<RepoRead> {
+  const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn: opts.warn });
+  const shares = shareOf(await attempt(at('lenguajes'), () => gh.languages(repo.owner, repo.name), {} as Record<string, number>));
+  let denied = false;
+  const commits = await attempt(at('commits'), () => gh.commits(repo, { since: opts.since, authorId: opts.authorId, onLimit: limitNotice(at('commits'), '100 000 commits') }), [] as CommitNode[], [403, 404, 409, 451], () => { denied = true; });
+  const loginOf = opts.loginOf ?? ((c: CommitNode) => c.author?.user?.login);
+  for (const c of commits) {
+    const login = loginOf(c);
+    if (!login) continue;
+    const share: Record<string, number> = {};
+    for (const [k, v] of Object.entries(shares)) share[k] = Math.round(c.additions * v);
+    sink.get(login).commits.push({ repo: repo.name, sha: c.oid, date: c.committedDate, additions: c.additions, deletions: c.deletions, files: c.changedFilesIfAvailable ?? 0, message: c.message, langs: share, merge: c.parents.totalCount > 1 });
+  }
+  return { commits: commits.length, denied, people: sink.people };
+}
+
+async function readCollaboration(gh: GitHub, source: string, repo: RepoInfo, sink: Sink, since?: string, warn?: Warn): Promise<void> {
+  const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn });
+  const pulls = await attempt(at('pull requests y revisiones'), () => gh.pulls(repo, since, limitNotice(at('pull requests y revisiones'), '20 000 pull requests')), [] as Pull[]);
+  for (const p of pulls) {
+    const author = p.author?.login;
+    const rv = p.reviews.nodes.filter((r) => r.author && r.author.login !== author && r.submittedAt);
+    if (author) {
+      const first = rv.map((r) => r.submittedAt as string).sort()[0] ?? null;
+      sink(author).pulls.push({ repo: repo.name, number: p.number, createdAt: p.createdAt, mergedAt: p.mergedAt, closedAt: p.closedAt, state: p.mergedAt ? 'merged' : p.state === 'OPEN' ? 'open' : 'closed', additions: p.additions, deletions: p.deletions, reviewers: [...new Set(rv.map((r) => (r.author as { login: string }).login))], firstReviewAt: first });
+    }
+    for (const r of rv) sink((r.author as { login: string }).login).reviews.push({ repo: repo.name, pr: p.number, date: r.submittedAt as string, state: r.state, author: author ?? '' });
+  }
+  const issues = await attempt(at('incidencias'), () => gh.issues(repo, since, limitNotice(at('incidencias'), '20 000 incidencias')), [] as Issue[]);
+  for (const n of issues) if (n.author) sink(n.author.login).issues.push({ repo: repo.name, number: n.number, createdAt: n.createdAt, closedAt: n.closedAt });
 }
 
 /** Recolecta una organización completa y reparte los eventos por usuario de GitHub. */
 export async function collectGitHubOrg(
   gh: GitHub,
   src: Extract<WrappedConfig['sources'][number], { type: 'github' }>,
-  opts: { visibility: 'public' | 'all'; since?: string; onProgress?: Progress; maxRepos?: number },
+  opts: { visibility: 'public' | 'all'; since?: string; onProgress?: Progress; maxRepos?: number; warn?: Warn },
 ): Promise<Map<string, PersonEvents>> {
   const say = opts.onProgress ?? (() => {});
+  const source = `GitHub ${src.org}`;
+  const at: Step = { source, step: 'repositorios', warn: opts.warn };
+  const all = await attempt(at, () => gh.listOrgRepos(src.org, limitNotice(at, '10 000 repositorios')));
+  const allowed = all.filter((r) => (opts.visibility === 'all' || !r.private) && repoAllowed(src.repos, r.name, { archived: r.archived, fork: r.fork }));
+  const repos = capRepos(upstreamFirst(allowed, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? MAX_REPOS, (r) => r.name, at);
+  say(`${source}: ${repos.length} repositorios`);
+  const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
+    const sink = bag();
+    const got = await readRepo(gh, source, repo, sink, { since: opts.since, warn: opts.warn });
+    await readCollaboration(gh, source, repo, sink.get, opts.since, opts.warn);
+    say(`  ${repo.owner}/${repo.name}: ${got.commits} commits`);
+    return got;
+  });
+  assertReadable(source, read.filter((r) => r.denied).length, repos.length);
   const people = new Map<string, PersonEvents>();
-  const sink: Sink = (login) => { let p = people.get(login); if (!p) { p = emptyEvents(); p.langsEstimated = true; people.set(login, p); } return p; };
-  const all = await gh.listOrgRepos(src.org);
-  const repos = all
-    .filter((r) => (opts.visibility === 'all' || !r.private) && repoAllowed(src.repos, r.name, { archived: r.archived, fork: r.fork }))
-    .slice(0, opts.maxRepos ?? 1000);
-  say(`GitHub ${src.org}: ${repos.length} repositorios`);
-  for (const repo of repos) {
-    const fullName = `${repo.owner}/${repo.name}`;
-    const shares = shareOf(await gh.languages(repo.owner, repo.name));
-    const commits = await gh.commits(repo, { since: opts.since });
-    for (const c of commits) {
-      const login = c.author?.user?.login;
-      if (!login) continue;
-      const add = c.additions; const share: Record<string, number> = {};
-      for (const [k, v] of Object.entries(shares)) share[k] = Math.round(add * v);
-      sink(login).commits.push({ repo: repo.name, sha: c.oid, date: c.committedDate, additions: add, deletions: c.deletions, files: c.changedFilesIfAvailable ?? 0, message: c.message, langs: share, merge: c.parents.totalCount > 1 });
-    }
-    say(`  ${fullName}: ${commits.length} commits`);
-    await collectPulls(gh, repo, sink, opts.since);
-    await collectIssues(gh, repo, sink, opts.since);
-  }
+  for (const r of read) absorb(people, r.people);
   return people;
-}
-
-async function collectPulls(gh: GitHub, repo: RepoInfo, sink: Sink, since?: string): Promise<void> {
-  type Pull = { number: number; createdAt: string; mergedAt: string | null; closedAt: string | null; state: string; additions: number; deletions: number; author: { login: string } | null; reviews: { nodes: { author: { login: string } | null; submittedAt: string | null; state: string }[] } };
-  let after: string | null = null;
-  for (let i = 0; i < 40; i++) {
-    let d: { repository: { pullRequests: { pageInfo: { hasNextPage: boolean; endCursor: string }; nodes: Pull[] } } | null };
-    try { d = await gh.gql(PULLS_Q, { owner: repo.owner, name: repo.name, after }); } catch { return; }
-    const prs = d.repository?.pullRequests;
-    if (!prs) return;
-    for (const p of prs.nodes) {
-      if (since && p.createdAt < since) return;
-      const author = p.author?.login;
-      const rv = p.reviews.nodes.filter((r) => r.author && r.author.login !== author && r.submittedAt);
-      if (author) {
-        const first = rv.map((r) => r.submittedAt as string).sort()[0] ?? null;
-        sink(author).pulls.push({ repo: repo.name, number: p.number, createdAt: p.createdAt, mergedAt: p.mergedAt, closedAt: p.closedAt, state: p.mergedAt ? 'merged' : p.state === 'OPEN' ? 'open' : 'closed', additions: p.additions, deletions: p.deletions, reviewers: [...new Set(rv.map((r) => (r.author as { login: string }).login))], firstReviewAt: first });
-      }
-      for (const r of rv) sink((r.author as { login: string }).login).reviews.push({ repo: repo.name, pr: p.number, date: r.submittedAt as string, state: r.state, author: author ?? '' });
-    }
-    if (!prs.pageInfo.hasNextPage) return;
-    after = prs.pageInfo.endCursor;
-  }
-}
-
-async function collectIssues(gh: GitHub, repo: RepoInfo, sink: Sink, since?: string): Promise<void> {
-  type Issue = { number: number; createdAt: string; closedAt: string | null; author: { login: string } | null };
-  let after: string | null = null;
-  for (let i = 0; i < 20; i++) {
-    let d: { repository: { issues: { pageInfo: { hasNextPage: boolean; endCursor: string }; nodes: Issue[] } } | null };
-    try { d = await gh.gql(ISSUES_Q, { owner: repo.owner, name: repo.name, after }); } catch { return; }
-    const is = d.repository?.issues;
-    if (!is) return;
-    for (const n of is.nodes) {
-      if (since && n.createdAt < since) return;
-      if (n.author) sink(n.author.login).issues.push({ repo: repo.name, number: n.number, createdAt: n.createdAt, closedAt: n.closedAt });
-    }
-    if (!is.pageInfo.hasNextPage) return;
-    after = is.pageInfo.endCursor;
-  }
 }
 
 /**
@@ -200,30 +267,31 @@ async function collectIssues(gh: GitHub, repo: RepoInfo, sink: Sink, since?: str
  */
 export async function collectViewer(
   gh: GitHub,
-  opts: { orgs?: string[]; since?: string; onProgress?: Progress; maxRepos?: number },
+  opts: { orgs?: string[]; since?: string; onProgress?: Progress; maxRepos?: number; warn?: Warn },
 ): Promise<{ login: string; name: string; events: PersonEvents }> {
   const say = opts.onProgress ?? (() => {});
+  const warn: Warn = opts.warn ?? ((n) => say(`aviso: ${n.repo ?? n.source}, ${n.step}: ${n.reason}`));
   const me = await gh.viewer();
-  const repos: RepoInfo[] = [];
-  for (const org of opts.orgs ?? []) repos.push(...(await gh.listOrgRepos(org)));
-  if (!opts.orgs?.length) repos.push(...(await gh.listViewerRepos()));
-  const events = emptyEvents();
-  events.langsEstimated = true;
-  const sink: Sink = (login) => (login.toLowerCase() === me.login.toLowerCase() ? events : emptyEvents());
-  const list = repos.filter((r) => !r.archived || true).slice(0, opts.maxRepos ?? 200);
+  const source = 'GitHub';
+  const at: Step = { source, step: 'repositorios', warn };
+  const found: RepoInfo[] = [];
+  for (const org of opts.orgs ?? []) found.push(...(await gh.listOrgRepos(org, limitNotice(at, '10 000 repositorios'))));
+  if (!opts.orgs?.length) found.push(...(await gh.listViewerRepos(limitNotice(at, '10 000 repositorios'))));
+  const list = capRepos(upstreamFirst(found, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? 1000, (r) => r.name, at);
   say(`${list.length} repositorios`);
+  const mine = (login: string): boolean => login.toLowerCase() === me.login.toLowerCase();
   let n = 0;
-  for (const repo of list) {
-    n++;
-    const shares = shareOf(await gh.languages(repo.owner, repo.name));
-    const commits = await gh.commits(repo, { since: opts.since, authorId: me.id });
-    for (const c of commits) {
-      const share: Record<string, number> = {};
-      for (const [k, v] of Object.entries(shares)) share[k] = Math.round(c.additions * v);
-      events.commits.push({ repo: repo.name, sha: c.oid, date: c.committedDate, additions: c.additions, deletions: c.deletions, files: c.changedFilesIfAvailable ?? 0, message: c.message, langs: share, merge: c.parents.totalCount > 1 });
-    }
-    if (commits.length) { await collectPulls(gh, repo, sink, opts.since); await collectIssues(gh, repo, sink, opts.since); }
-    say(`${n}/${list.length} ${repo.name}: ${commits.length} commits`);
-  }
+  const read = await mapLimit(list, CONCURRENCY, async (repo) => {
+    const sink = bag();
+    const got = await readRepo(gh, source, repo, sink, { since: opts.since, warn, authorId: me.id, loginOf: () => me.login });
+    if (got.commits) await readCollaboration(gh, source, repo, (login) => (mine(login) ? sink.get(me.login) : emptyEvents()), opts.since, warn);
+    say(`${++n}/${list.length} ${repo.name}: ${got.commits} commits`);
+    return got;
+  });
+  assertReadable(source, read.filter((r) => r.denied).length, list.length);
+  const people = new Map<string, PersonEvents>();
+  for (const r of read) absorb(people, r.people);
+  const events = people.get(me.login) ?? emptyEvents();
+  events.langsEstimated = true;
   return { login: me.login, name: me.name ?? me.login, events };
 }

@@ -40,7 +40,7 @@ sourceOfTruth: code
 | Reminder | entity | `packages/core/src/reminders.ts:27` |
 | PersonFile | file format | `packages/web/src/types.ts:32` |
 | PublicConfig | file format | `packages/web/src/types.ts:16` |
-| SummaryRow | file format | `packages/cli/src/pipeline.ts:108` |
+| SummaryRow | file format | `packages/cli/src/pipeline.ts:162` |
 
 ## Use cases
 
@@ -56,7 +56,7 @@ sourceOfTruth: code
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:75` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:188` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:246` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Send reminders | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |

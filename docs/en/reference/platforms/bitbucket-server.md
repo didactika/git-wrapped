@@ -33,7 +33,7 @@ Create an HTTP access token (personal, project or repository) with read permissi
 
 ## What is read
 
-The repositories of every project in `projects`: commits, pull requests and reviews. Lines, languages, issues and pipelines are not read. With `visibility: public` only public repositories are read.
+The repositories of every project in `projects`: commits, pull requests and reviews. Lines, languages, issues and pipelines are not read. With `visibility: public` only public repositories are read. A review is dated with the last update of the pull request.
 
 ## Accounts
 

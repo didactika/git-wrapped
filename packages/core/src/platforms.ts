@@ -213,7 +213,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'estimated', pulls: true, reviews: true, issues: true, pipelines: false },
     oauth: { flow: 'proxy', scope: 'read:user', hostRequired: false, proxy: 'required' },
     fields: [ownersField('org', L('Organization (or user).', 'Organización (o usuario).')), hostField(false), tokenField('GITHUB_TOKEN'), filterField],
-    botPattern: '\\[bot\\]$|^bot-|dependabot|github-actions|copilot|advanced-security|renovate|jules',
+    botPattern: '^(copilot|copilot-swe-agent|copilot-pull-request-reviewer|github-advanced-security|advanced-security|google-labs-jules)$',
     example: 'type: github\norg: my-organization\ntoken_env: GITHUB_TOKEN',
   },
   gitlab: {
@@ -223,7 +223,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'none', pulls: true, reviews: true, issues: true, pipelines: true },
     oauth: { flow: 'pkce', scope: 'read_user', hostRequired: false, proxy: 'none' },
     fields: [ownersField('groups', L('Groups, with subgroups included.', 'Grupos, con sus subgrupos.')), hostField(false, 'gitlab.com'), tokenField('GITLAB_TOKEN'), filterField],
-    botPattern: '\\[bot\\]$|^bot-|^project_\\d+_bot|_bot$|^ghost$|renovate|dependabot',
+    botPattern: '^(project|group)_\\d+_bot|^ghost$',
     example: 'type: gitlab\nhost: gitlab.example.com\ngroups: [my-group]\ntoken_env: GITLAB_TOKEN',
   },
   bitbucket: {
@@ -233,7 +233,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: true, reviews: true, issues: true, pipelines: true },
     oauth: { flow: 'proxy', scope: 'account', hostRequired: false, proxy: 'required' },
     fields: [ownersField('workspace', L('Workspace identifier.', 'Identificador del espacio de trabajo.')), tokenField('BITBUCKET_TOKEN'), userField('BITBUCKET_USER'), { name: 'line_stats', required: false, kind: 'boolean', default: true, help: L('Reads the lines of every commit (one extra request per commit). Without it, lines stay at zero.', 'Lee las líneas de cada commit (una petición más por commit). Sin ello, las líneas quedan en cero.') }, filterField],
-    botPattern: 'pipelines|bitbucket-|renovate|dependabot|\\[bot\\]$',
+    botPattern: '^(bitbucket[- ])?pipelines$|^bitbucket-(pipelines|bot)$',
     example: 'type: bitbucket\nworkspace: my-workspace\ntoken_env: BITBUCKET_TOKEN',
   },
   'bitbucket-server': {
@@ -243,7 +243,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { ...NONE, lines: 'none', pulls: true, reviews: true },
     oauth: null,
     fields: [hostField(true), { name: 'context_path', required: false, kind: 'text', help: L('Path of the application when it is not at the root, for example /bitbucket.', 'Ruta de la aplicación cuando no está en la raíz, por ejemplo /bitbucket.') }, ownersField('projects', L('Project keys (PRJ) or personal projects (~user).', 'Claves de proyecto (PRJ) o proyectos personales (~usuario).')), tokenField('BITBUCKET_SERVER_TOKEN'), filterField],
-    botPattern: 'bot$|^bot-|jenkins|renovate|dependabot|\\[bot\\]$',
+    botPattern: '^jenkins$',
     example: 'type: bitbucket-server\nhost: bitbucket.example.com\nprojects: [PRJ]\ntoken_env: BITBUCKET_SERVER_TOKEN',
   },
   gitea: giteaInfo('gitea', 'Gitea', 'GITEA_TOKEN', undefined),
@@ -256,7 +256,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: false, reviews: false, issues: false, pipelines: false },
     oauth: null,
     fields: [hostField(true), ownersField('owners', L('Organizations or users.', 'Organizaciones o usuarios.')), tokenField('GOGS_TOKEN'), { name: 'depth', required: false, kind: 'number', help: L('Limits each clone to the last N commits.', 'Limita cada clonado a los últimos N commits.') }, filterField],
-    botPattern: 'bot$|^bot-|renovate',
+    botPattern: '',
     example: 'type: gogs\nhost: gogs.example.com\nowners: [my-team]\ntoken_env: GOGS_TOKEN',
   },
   'azure-devops': {
@@ -266,7 +266,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'files', languages: 'none', pulls: true, reviews: true, issues: false, pipelines: true },
     oauth: { flow: 'pkce', scope: '499b84ac-1321-427f-aa17-267ca6975798/user_impersonation openid profile email', hostRequired: false, proxy: 'none', tenant: true },
     fields: [hostField(false, 'dev.azure.com'), ownersField('organization', L('Organization (or collection in Azure DevOps Server).', 'Organización (o colección en Azure DevOps Server).')), { name: 'projects', required: false, kind: 'list', help: L('Projects to read. With none, every project of the organization.', 'Proyectos que se leen. Sin ninguno, todos los de la organización.') }, tokenField('AZURE_DEVOPS_TOKEN'), filterField],
-    botPattern: 'build service|project collection|^svc[-_.]|\\[bot\\]$|renovate|dependabot|^azure',
+    botPattern: 'build service|project collection|^svc[-_.]|^azure[- ]?(devops|pipelines|boards|repos)$',
     example: 'type: azure-devops\norganization: my-organization\nprojects: [my-project]\ntoken_env: AZURE_DEVOPS_TOKEN',
   },
   sourcehut: {
@@ -276,7 +276,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: false, reviews: false, issues: false, pipelines: false },
     oauth: null,
     fields: [ownersField('users', L('Users, with the ~ prefix.', 'Usuarios, con el prefijo ~.')), hostField(false, 'sr.ht'), tokenField('SOURCEHUT_TOKEN'), filterField],
-    botPattern: 'bot$|^bot-|builds\\.sr\\.ht',
+    botPattern: '^builds\\.sr\\.ht$',
     example: 'type: sourcehut\nusers: ["~my-user"]\ntoken_env: SOURCEHUT_TOKEN',
   },
   gerrit: {
@@ -286,7 +286,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: true, reviews: true, issues: false, pipelines: false },
     oauth: null,
     fields: [hostField(true), { name: 'context_path', required: false, kind: 'text', help: L('Path of Gerrit when it is not at the root, for example /r.', 'Ruta de Gerrit cuando no está en la raíz, por ejemplo /r.') }, userField('GERRIT_USER'), tokenField('GERRIT_TOKEN'), filterField],
-    botPattern: 'bot$|^bot-|jenkins|zuul|gerrit code review|^ci$|renovate',
+    botPattern: '^(jenkins|zuul|ci)$|^gerrit code review$',
     example: 'type: gerrit\nhost: gerrit.example.com\nuser_env: GERRIT_USER\ntoken_env: GERRIT_TOKEN',
   },
   git: {
@@ -296,7 +296,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: false, reviews: false, issues: false, pipelines: false },
     oauth: null,
     fields: [{ name: 'path', required: true, kind: 'text', help: L('Folder of the repository.', 'Carpeta del repositorio.') }, { name: 'name', required: false, kind: 'text', help: L('Name shown for the repository.', 'Nombre con el que se muestra el repositorio.') }],
-    botPattern: 'bot$|^bot-|dependabot|renovate',
+    botPattern: '',
     example: 'type: git\npath: ./my-repository',
   },
   'git-remote': {
@@ -306,7 +306,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: false, reviews: false, issues: false, pipelines: false },
     oauth: null,
     fields: [{ name: 'url', required: true, kind: 'text', help: L('https://, ssh:// or git@host:path address of the repository, without credentials.', 'Dirección https://, ssh:// o git@host:ruta del repositorio, sin credenciales.') }, { name: 'name', required: false, kind: 'text', help: L('Name shown for the repository.', 'Nombre con el que se muestra el repositorio.') }, { name: 'branch', required: false, kind: 'text', help: L('Branch to read. By default, the one the server marks as default.', 'Rama que se lee. Por defecto, la que marca el servidor.') }, { name: 'depth', required: false, kind: 'number', help: L('Reads only the last N commits.', 'Lee solo los últimos N commits.') }, { name: 'token_env', required: false, kind: 'env', help: L('Name of the environment variable that holds the token (https). Without it the repository is read anonymously.', 'Nombre de la variable de entorno que contiene el token (https). Sin ella, el repositorio se lee sin credenciales.') }, { name: 'token_user', required: false, kind: 'text', default: 'x-access-token', help: L('User name sent with the token, for servers that ask for a specific one (for example oauth2).', 'Nombre de usuario que acompaña al token, para los servidores que piden uno concreto (por ejemplo oauth2).') }, { name: 'ssh_key_env', required: false, kind: 'env', help: L('Environment variable with the private deploy key (ssh).', 'Variable de entorno con la clave de despliegue privada (ssh).') }, { name: 'known_hosts_env', required: false, kind: 'env', help: L('Environment variable with the known_hosts line of the server (required with ssh).', 'Variable de entorno con la línea known_hosts del servidor (obligatoria con ssh).') }],
-    botPattern: 'bot$|^bot-|dependabot|renovate',
+    botPattern: '',
     example: 'type: git-remote\nurl: https://git.example.com/team/app.git\ntoken_env: REPO_TOKEN',
   },
 };
@@ -319,7 +319,7 @@ function giteaInfo(id: 'gitea' | 'forgejo' | 'codeberg', name: string, env: stri
     capabilities: { commits: true, lines: 'exact', languages: 'estimated', pulls: true, reviews: true, issues: true, pipelines: false },
     oauth: { flow: 'pkce', scope: 'read:user', hostRequired: !host, proxy: 'optional' },
     fields: [...(host ? [hostField(false, host)] : [hostField(true)]), ownersField('owners', L('Organizations or users.', 'Organizaciones o usuarios.')), tokenField(env), insecureField, filterField],
-    botPattern: '\\[bot\\]$|^bot-|bot$|renovate|dependabot|gitea-actions|forgejo-actions',
+    botPattern: '^(gitea|forgejo)-actions$',
     example: `type: ${id}\n${host ? '' : 'host: git.example.com\n'}owners: [my-organization]\ntoken_env: ${env}`,
   };
 }
@@ -377,12 +377,18 @@ export function parseAccountKey(key: string): { platform: string; host?: string;
   return { platform, host: rest.slice(0, idx), login: rest.slice(idx + 1) };
 }
 
-/** ¿Es una cuenta de automatización? Combina el patrón general con el de la plataforma. */
+/**
+ * Automatizaciones comunes a todas las plataformas. Todo va anclado al nombre entero, a «[bot]» o a un prefijo o sufijo «bot»
+ * separado: un nombre de persona que contenga esas letras («julesperez», «talbot») no es un bot.
+ */
+const COMMON_BOTS = /\[bot\]$|^bot[-_]|[-_]bot$|^(dependabot|renovate)([-_].*)?$|^github-actions$|^\d+\+copilot$/;
+
+/** Si una cuenta es de automatización y no de una persona (en minúsculas). */
 export function isBotAccount(platform: string, login: string): boolean {
   const l = login.toLowerCase();
-  if (/\[bot\]$|^bot-|dependabot|renovate|github-actions|copilot|advanced-security|jules/.test(l)) return true;
+  if (COMMON_BOTS.test(l)) return true;
   const info = isPlatformId(platform) ? PLATFORMS[platform] : undefined;
-  if (!info) return false;
+  if (!info?.botPattern) return false;
   try { return new RegExp(info.botPattern, 'i').test(l); } catch { return false; }
 }
 

@@ -20,17 +20,20 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:325` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:41` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:220` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:204` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:79` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:383` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:278` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:262` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:133` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:95` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:149` |
 | installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
-| collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:43` |
+| collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:170` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:361` |
+| collectGitHubOrg | recolector | `packages/collect/src/github.ts:239` |
+| attempt, mapLimit | recolector | `packages/collect/src/common.ts:31` |
+| noticeSummary | canalización | `packages/cli/src/pipeline.ts:106` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:421` |
 
 ## Pruebas
 
@@ -47,3 +50,8 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:184` |
 | el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:170` |
 | las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo | A1 | `packages/cli/test/harden.test.ts:123` |
+| un 500 que persiste al leer los PR detiene la recolección y dice qué repositorio y qué paso | A9 | `packages/collect/test/completeness.test.ts:48` |
+| sin permiso o desactivado en un repositorio: aviso y sigue | A8 | `packages/collect/test/completeness.test.ts:68` |
+| pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Paso 2, RN-032 | `packages/collect/test/completeness.test.ts:77` |
+| nunca por la parte local de un correo ajeno | A3, RN-029 | `packages/collect/test/completeness.test.ts:174` |
+| un fallo detiene la compilación y no escribe el sitio | A9, RN-030 | `packages/cli/test/collection.test.ts:16` |
