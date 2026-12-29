@@ -117,6 +117,7 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .inline-form{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:start}
 .inline-form.is-row{grid-template-columns:minmax(0,1fr) auto}
 .inline-form>.btn{align-self:start;margin-top:.1rem}
+.acct-form{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.acct-form>.btn{justify-self:end}
 .cell-badges{display:inline-flex;flex-wrap:wrap;gap:var(--gap-icons);align-items:center}
 .facts.compact{margin-top:.5rem}
 
@@ -263,6 +264,7 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
   .overlay.is-drawer{place-items:end stretch}.drawer{width:100%;height:92dvh;border-left:0;border-radius:var(--r-overlay) var(--r-overlay) 0 0;animation:adm-sheet .25s cubic-bezier(.2,.9,.25,1) both}
   .cond-row{grid-template-columns:minmax(0,1fr) auto}.cond-row>.select-field,.cond-row>.float-field{grid-column:1/-1}.cond-row>.btn{grid-column:2;grid-row:1}
   .inline-form.is-row{grid-template-columns:minmax(0,1fr)}
+  .acct-form>.btn{justify-self:stretch}
   .source{flex-wrap:wrap}.source-tools{margin-left:auto}
   .heat-row{min-width:0;grid-template-columns:2.2rem repeat(12,minmax(0,1fr));gap:.15rem}.heat-cell{font-size:0;min-height:1.7rem}
   .toolbar.adm-toolbar>.filter{flex:1 1 40%}
@@ -328,8 +330,28 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
   .filters-group.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}
   .adm-toolbar .filters-group .filter{max-width:none;flex:none;min-width:0}
   .filters-group .filter:nth-child(even) .filter-list{left:auto;right:0}
-  .filters-group>.btn-icon{justify-self:end}
+  .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}
   .pcard-grip{display:none}.pcard-main{flex:1 1 8rem}
-  .pcard-tools{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-end}.pcard-tools .switch{margin-right:auto}
+  .pcard-tools{flex:1 1 100%;justify-content:flex-end}.pcard-tools .switch{margin-right:auto}
   .adm-head{gap:.75rem}
 }
+/* the narrowest phones: the assistants give the width to their title, and only the current step keeps its name */
+@media (max-width:480px){
+  .overlay:not(.is-confirm) .overlay-icon{display:none}
+  .stepper li:not(.is-current)>span:not(.step-dot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stepper li{position:relative}
+  .adm-toolbar>.search-box{flex:1 1 9rem}
+  .adm-toolbar>.search-box:has(+.btn-group){flex-basis:100%}
+}
+/* between the two layouts the table is narrow: the figure stays and its little chart goes, so that names are read whole */
+@media (min-width:768px) and (max-width:1000px){.cell-spark svg{display:none}.dtable .table th{white-space:normal}}
+@media (max-width:420px){
+  /* five destinations share the bar: the long names fit before they are cut */
+  .bnav{padding-inline:.125rem}.bnav .bnav-link{padding-inline:0;font-size:.625rem}
+  /* the switch of a provider takes its own line, so the four buttons stay together */
+  .pcard-tools .switch{flex:1 1 100%}
+  .adm-toolbar .search-box .form-control:placeholder-shown{padding-right:.5rem}
+}
+/* sources and providers of a type this version cannot edit: their fields, read-only */
+.kept-data{display:grid;gap:.15rem;margin:0;font-size:.8125rem;min-width:0}.kept-data div{display:flex;flex-wrap:wrap;gap:0 .5rem;min-width:0}.kept-data dt{color:var(--bs-secondary-color);font-weight:500}.kept-data dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.source.is-readonly,.pcard.is-readonly{border-style:dashed}

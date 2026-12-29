@@ -73,7 +73,8 @@ code,pre,kbd{font-family:var(--bs-font-mono);font-size:.8125rem}
 .form-select-sm{min-height:2rem;width:auto;font-size:.8125rem;padding-block:.15rem}
 .form-control:focus,.form-select:focus{border-color:var(--bs-primary);outline:2px solid color-mix(in srgb,var(--bs-primary) 30%,transparent);outline-offset:0}
 .lang{flex:none}
-@media (max-width:640px){.user-meta,.seg-label{display:none}.topbar-in{gap:.5rem}.btn-group .btn{padding-inline:.7rem}}
+@media (max-width:900px){.user-meta{display:none}}
+@media (max-width:640px){.seg-label{display:none}.topbar-in{gap:.5rem}.btn-group .btn{padding-inline:.7rem}}
 @media (max-width:420px){.avatar{display:none}}
 
 /* cards, alerts, tiles */

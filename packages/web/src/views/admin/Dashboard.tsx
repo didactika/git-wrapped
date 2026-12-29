@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
-import { change, healthNotes, heat, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
-import { isDemo, visibleProviders } from '../../auth/providers';
+import { change, healthNotes, heat, isDemo, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
+import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';

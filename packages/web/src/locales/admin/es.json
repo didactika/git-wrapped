@@ -10,6 +10,8 @@
   "adm.redo": "Rehacer",
   "adm.on": "Activo",
   "adm.remove": "Quitar {name}",
+  "adm.unknown.badge": "Solo lectura",
+  "adm.unknown.note": "Este tipo aún no se edita aquí: se guarda tal cual.",
   "adm.toasts": "Avisos",
   "adm.crumb.new": "Nuevo",
   "adm.filter.all": "Todos",

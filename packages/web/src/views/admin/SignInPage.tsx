@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
-import { authPatch, draftsFrom, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
+import { authPatch, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
-import { isDemo } from '../../auth/providers';
+import { isDemo } from '../../admin/stats';
+import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../../ui/kit';
@@ -21,7 +22,10 @@ export function SignInPage({ sub }: { sub: string | null }) {
   const { t, cfg, session } = useApp(); const a = useAdmin();
   const raw = a.config.auth;
   const touched = a.ops.some((o) => o.key === 'auth');
-  const list: Draft[] = a.configKnown || touched ? draftsFromRaw(raw) : draftsFrom(cfg.auth);
+  // Providers of a type this form does not know are set apart: shown read-only and written back untouched.
+  const section = a.configKnown || touched ? raw : publishedAuth(cfg.auth);
+  const { known, kept } = splitAuth(section);
+  const list: Draft[] = draftsFromRaw(known);
   const keyProxy = keyProxyOf(raw) ?? cfg.auth?.keyProxy;
   const errors = useMemo(() => validateDrafts(list), [JSON.stringify(list)]);
   const [probe, setProbe] = useState<Record<string, Probe>>({});
@@ -30,7 +34,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
   const [del, setDel] = useState<number | null>(null);
   const [live, setLive] = useState('');
   const callback = redirectUriOf(location);
-  const commit = (next: Draft[]) => a.setKey('auth', authPatch(next, keyProxy).auth);
+  const commit = (next: Draft[]) => a.setKey('auth', mergeAuth(authPatch(next, keyProxy).auth as Record<string, unknown>, section, kept));
   const check = async (d: Draft) => { const url = target(d); if (!url) return; const k = nameOf(d); setProbe((p) => ({ ...p, [k]: 'checking' })); try { await fetch(url, { mode: 'no-cors', cache: 'no-store' }); setProbe((p) => ({ ...p, [k]: 'ok' })); } catch { setProbe((p) => ({ ...p, [k]: 'fail' })); } };
   const reorder = (from: number, to: number) => { if (from === to) return; commit(move(list, from, to)); setLive(t('adm.signin.moved', { name: nameOf(list[from] as Draft), n: to + 1 })); };
   const shown = list.filter((d, i) => d.visible && !Object.keys(errors[i] ?? {}).length);
@@ -47,11 +51,23 @@ export function SignInPage({ sub }: { sub: string | null }) {
         <div class="adm-stack">
           <Card title={t('signin.title')}>
             <p class="muted">{t('adm.signin.listLede')}</p>
-            {list.length === 0 ? (
+            {list.length === 0 && kept.length === 0 ? (
               <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('signin.empty.text')}</EmptyState>
             ) : (
               <ol class="provider-cards">
-                {list.map((d, i) => {
+                {slots(list.length, kept).map((slot, at) => {
+                  if ('kept' in slot) return (
+                    <li key={`kept:${at}`} class="pcard is-readonly">
+                      <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
+                      <span class="source-icon" aria-hidden="true"><Icon name="lock" size={20} /></span>
+                      <div class="pcard-main">
+                        <span class="cell-badges"><b>{String(slot.kept.type)}</b><Badge>{t('adm.unknown.badge')}</Badge></span>
+                        <dl class="kept-data">{mainData(slot.kept).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                        <span class="muted small">{t('adm.unknown.note')}</span>
+                      </div>
+                    </li>
+                  );
+                  const i = slot.known; const d = list[i] as Draft;
                   const e = errors[i] ?? {}; const bad = Object.keys(e).length > 0; const p = probe[nameOf(d)];
                   return (
                     <li key={`${d.type}:${d.host}:${i}`} class={cx('pcard', !d.visible && 'is-off', drag === i && 'is-drag', over === i && drag !== i && 'is-over')} draggable
@@ -59,7 +75,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
                       onDragOver={(ev) => { ev.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
                       onDrop={(ev) => { ev.preventDefault(); if (drag !== null) reorder(drag, i); setDrag(null); setOver(null); }} onDragEnd={() => { setDrag(null); setOver(null); }}>
                       <span class="pcard-grip" aria-hidden="true" title={t('adm.signin.drag')}><Icon name="grip" size={18} /></span>
-                      <span class="pcard-pos" aria-hidden="true">{i + 1}</span>
+                      <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
                       <span class="source-icon" aria-hidden="true"><Icon name={d.type} size={20} /></span>
                       <div class="pcard-main">
                         <b>{nameOf(d)}</b>

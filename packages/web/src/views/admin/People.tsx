@@ -194,10 +194,10 @@ function PersonDrawer({ row, list, onClose, configured, out, onExclude, onBring,
         <div class="sec-head"><h3>{t('adm.people.accounts')}</h3><Button size="sm" variant="outline" icon="plus" onClick={() => setAdding(!adding)} aria-expanded={adding}>{t('adm.acct.add')}</Button></div>
         <ul class="listing compact">{(entry?.accounts ?? row.accounts).map((x) => <li key={`${x.platform}:${x.login}`}><Icon name={x.platform === 'gitlab' ? 'gitlab' : x.platform === 'github' ? 'github' : 'code'} size={16} /><span class="grow">{accountLabel(x as never)}</span><span class="muted small">{x.platform}</span></li>)}{!(entry?.accounts ?? row.accounts).length && <li class="muted">{t('adm.acct.none')}</li>}</ul>
         {adding && (
-          <div class="inline-form">
+          <div class="acct-form">
             <SelectField label={t('adm.acct.platform')} value={plat} onChange={setPlat} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }]} />
             {plat === 'gitlab' && <TextField label={t('adm.acct.host')} value={host} onInput={setHost} placeholder="gitlab.example.com" mono />}
-            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={err} ok={!!parsed?.ok && !err} mono />
+            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={err} ok={!!parsed?.ok && !err} mono hint={t('adm.acct.loginHint')} />
             <Button variant="primary" icon="plus" disabled={!parsed?.ok || !!err} onClick={addAccount}>{t('adm.acct.addDraft')}</Button>
           </div>
         )}

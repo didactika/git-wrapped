@@ -31,9 +31,6 @@ export const findProvider = (auth: AuthConfig | undefined, type: 'github' | 'git
   visibleProviders(auth).find((p) => p.type === type && (type === 'github' || p.host === (h ? host(h) : '')));
 
 /** The roles the demo offers; both unless the configuration says otherwise. */
-/** An instance that offers «Sign in as…» with test roles: a demonstration site, or a real one that also publishes a demo person. */
-export const isDemo = (cfg: { demo: boolean; demoId: string | null }): boolean => cfg.demo || !!cfg.demoId;
-
 export function demoRoles(cfg: { demo: boolean; demoId: string | null; demoRoles?: ('person' | 'admin')[] }): ('person' | 'admin')[] {
   if (!cfg.demo && !cfg.demoId) return [];
   const r = (cfg.demoRoles ?? ['person', 'admin']).filter((x) => x === 'person' || x === 'admin');

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import { repoAllowed, resolvePeriod, ACCOUNT_NAME, type PeriodConfig } from '@git-wrapped/core';
 import { validateConfig } from '../../admin/ops';
+import { knownSource, mainData } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, Switch } from '../../ui/kit';
@@ -92,7 +93,16 @@ export function DataPage() {
               <EmptyState icon="code" title={t('adm.data.noSources')} actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ index: 0, src: { type: 'github', org: '', token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } } })}>{t('adm.data.addSource')}</Button>}>{t('adm.data.noSourcesText')}</EmptyState>
             ) : (
               <ul class="source-list">
-                {sources.map((s, i) => (
+                {sources.map((s, i) => (!knownSource(s) ? (
+                  <li key={i} class="source is-readonly">
+                    <span class="source-icon" aria-hidden="true"><Icon name="code" size={20} /></span>
+                    <div class="source-main">
+                      <span class="cell-badges"><b>{s.type}</b><Badge>{t('adm.unknown.badge')}</Badge></span>
+                      <dl class="kept-data">{mainData(s).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                      <span class="muted small">{t('adm.unknown.note')}</span>
+                    </div>
+                  </li>
+                ) : (
                   <li key={i} class="source">
                     <span class="source-icon" aria-hidden="true"><Icon name={s.type === 'gitlab' ? 'gitlab' : s.type === 'github' ? 'github' : 'code'} size={20} /></span>
                     <div class="source-main">
@@ -105,7 +115,7 @@ export function DataPage() {
                       <Button round variant="link" icon="trash" label={t('adm.data.removeSource', { name: sourceTitle(s) })} onClick={() => setDel(i)} />
                     </div>
                   </li>
-                ))}
+                )))}
               </ul>
             )}
           </Card>
@@ -195,7 +205,7 @@ function SourceEditor({ value, isNew, onClose, onSave }: { value: Source; isNew:
         <TokenInput label={t('admin.include')} values={repos.include as string[]} onChange={(v) => set({ repos: { ...repos, include: v } })} placeholder="*" hint={t('adm.data.patternHint')} removeLabel={(v) => t('adm.remove', { name: v })} />
         <TokenInput label={t('admin.exclude')} values={repos.exclude as string[]} onChange={(v) => set({ repos: { ...repos, exclude: v } })} placeholder="legacy_*, *-fork" removeLabel={(v) => t('adm.remove', { name: v })} />
         <div class="switches"><Switch label={t('admin.archived')} checked={!!repos.archived} onChange={(v) => set({ repos: { ...repos, archived: v } })} /><Switch label={t('admin.forks')} checked={!!repos.forks} onChange={(v) => set({ repos: { ...repos, forks: v } })} /></div>
-        {problems.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{problems.map((p) => p.message).join('; ')}</Alert>}
+        {!empty && problems.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{problems.map((p) => p.message).join('; ')}</Alert>}
       </div>
     </Modal>
   );

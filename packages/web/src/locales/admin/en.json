@@ -10,6 +10,8 @@
   "adm.redo": "Redo",
   "adm.on": "On",
   "adm.remove": "Remove {name}",
+  "adm.unknown.badge": "Read only",
+  "adm.unknown.note": "This type can’t be edited here yet: it is saved as it is.",
   "adm.toasts": "Notifications",
   "adm.crumb.new": "New",
   "adm.filter.all": "All",

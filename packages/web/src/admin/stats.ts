@@ -97,6 +97,9 @@ export const change = (now: number, before: number | null): number | null => (be
 
 export interface HealthNote { id: 'demo' | 'noProviders' | 'noKeyProxy' | 'staleSync' | 'noRepo' | 'noSummary' | 'noPeople' | 'unreadableConfig'; tone: 'warning' | 'danger' | 'info'; page: 'signin' | 'sync' | 'data' | 'people' | 'dashboard' | 'changes'; vars?: Record<string, string | number> }
 
+/** An instance that offers «Sign in as…» with test roles: a demonstration site, or a real one that also publishes a demo person. */
+export const isDemo = (cfg: { demo: boolean; demoId: string | null }): boolean => cfg.demo || !!cfg.demoId;
+
 /** What deserves the administrator's attention on this instance, from what the site publishes. Nothing is invented: each note names a fact. */
 export function healthNotes(i: { demo: boolean; encrypted: boolean; keyProxy: boolean; providers: number; repository: string | null; generatedAt: string; people: number; hasSummary: boolean; now: Date; configReadable: boolean }): HealthNote[] {
   const out: HealthNote[] = [];
