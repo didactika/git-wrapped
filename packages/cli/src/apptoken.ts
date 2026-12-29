@@ -1,5 +1,6 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { credentialValue } from '@git-wrapped/core';
 import { HttpError, RENEW_BEFORE_MS, request, type AccessToken, type TokenProvider } from '@git-wrapped/collect';
 
 type Fetch = typeof fetch;
@@ -20,8 +21,7 @@ export interface AppCredentials { appId: string; privateKey: string; installatio
 export function appCredentials(env: Record<string, string | undefined>): AppCredentials | null {
   const appId = env.GITHUB_APP_ID?.trim();
   if (!appId) return null;
-  const file = env.GITHUB_APP_PRIVATE_KEY_FILE;
-  const raw = file ? readFileSync(file, 'utf8') : env.GITHUB_APP_PRIVATE_KEY;
+  const raw = credentialValue(env, 'GITHUB_APP_PRIVATE_KEY', (f) => readFileSync(f, 'utf8'));
   if (!raw) throw new Error('Con GITHUB_APP_ID hace falta GITHUB_APP_PRIVATE_KEY o GITHUB_APP_PRIVATE_KEY_FILE.');
   return { appId, privateKey: raw.replace(/\\n/g, '\n'), installationId: env.GITHUB_APP_INSTALLATION_ID?.trim() || undefined };
 }

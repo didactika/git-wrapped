@@ -24,6 +24,8 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 | sourceErrors | servicio | `packages/web/src/admin/sources.ts:42` |
 | PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
 | ConfigSchema | esquema | `packages/core/src/config.ts:161` |
+| CredentialsCard | vista | `packages/web/src/views/admin/Credentials.tsx:62` |
+| steps | servicio | `packages/web/src/admin/credentials.ts` |
 
 ## Pruebas
 
@@ -32,3 +34,4 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 | lee YAML y aplica valores por defecto | Paso 1 | `packages/core/test/core.test.ts:175` |
 | lo que escribe el formulario de fuente de cada plataforma lo acepta el núcleo | Paso 1 | `packages/web/test/adminplatforms.test.ts:86` |
 | rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:181` |
+| GitHub Actions: el secreto, el enlace a los secretos del repositorio y la línea del flujo | Paso 3, RF-019 | `packages/web/test/credentials.test.ts:12` |

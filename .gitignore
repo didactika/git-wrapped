@@ -16,3 +16,6 @@ keys.json
 # Secretos de Compose: en esa carpeta solo se publica la explicación.
 deploy/compose/secrets/*
 !deploy/compose/secrets/README.md
+!deploy/compose/secrets/sources/
+deploy/compose/secrets/sources/*
+!deploy/compose/secrets/sources/.gitkeep

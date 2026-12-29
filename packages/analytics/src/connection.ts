@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { AnalyticsConfig, AnalyticsEngine } from '@git-wrapped/core';
+import { credentialValue, type AnalyticsConfig, type AnalyticsEngine } from '@git-wrapped/core';
 
 /** A dónde conectar y con qué. Nunca se registra entero: lleva credenciales. */
 export interface Connection {
@@ -19,13 +19,8 @@ export interface Connection {
 
 type Env = Record<string, string | undefined>;
 
-/** El valor de una variable o, si no está, el contenido del archivo que señale `NOMBRE_FILE` (secretos montados). */
-export function fromEnv(env: Env, name: string): string | undefined {
-  if (env[name]) return env[name];
-  const file = env[`${name}_FILE`];
-  if (!file) return undefined;
-  try { return readFileSync(file, 'utf8').replace(/\r?\n$/, '') || undefined; } catch { throw new Error(`No se puede leer el archivo que señala ${name}_FILE.`); }
-}
+/** El valor de `NOMBRE`; el archivo que señale `NOMBRE_FILE` (secretos montados) tiene prioridad. */
+export const fromEnv = (env: Env, name: string): string | undefined => credentialValue(env, name, (f) => readFileSync(f, 'utf8'));
 
 const SCHEMES: Record<AnalyticsEngine, string[]> = {
   neo4j: ['neo4j', 'neo4j+s', 'neo4j+ssc', 'bolt', 'bolt+s', 'bolt+ssc'],

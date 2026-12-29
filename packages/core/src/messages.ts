@@ -117,6 +117,7 @@ export const MESSAGES = {
   'metric.exists': { es: 'La métrica «{id}» ya existe.', en: 'The metric “{id}” already exists.' },
   'metric.range': { es: 'La métrica «{id}» necesita un máximo mayor que el mínimo.', en: 'The metric “{id}” needs a maximum above its minimum.' },
   'key.theKey': { es: 'La clave', en: 'The key' },
+  'credential.unreadable': { es: 'No se puede leer el archivo que señala {variable}_FILE: comprueba sus permisos.', en: 'The file named by {variable}_FILE cannot be read: check its permissions.' },
   'key.master': { es: 'La clave maestra', en: 'The master key' },
   'key.encoding': { es: '{what} no es base64url válido.', en: '{what} is not valid base64url.' },
   'key.short': { es: '{what} debe tener al menos 256 bits (43 caracteres en base64url); tiene {bits}.', en: '{what} must be at least 256 bits (43 base64url characters); it has {bits}.' },

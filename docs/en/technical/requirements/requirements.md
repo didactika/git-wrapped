@@ -29,6 +29,7 @@ sourceOfTruth: code
 | RF-016 | An administrator designs badges and archetypes, sees who would earn them and imports or exports the rules file. | Medium | UC-016 |
 | RF-017 | An instance adds data, screens, rules and styles of its own with modules of its repository. | Medium | UC-017 |
 | RF-018 | With a calendar-year period, the year that ends stays current until the day of the change and the earlier years stay available. | Medium | UC-018 |
+| RF-019 | An administrator sees, for each source, which credential it needs, how to give it in the deployment of the instance and the state found by the last build. | Medium | UC-006, UC-010 |
 
 ## Non-functional
 

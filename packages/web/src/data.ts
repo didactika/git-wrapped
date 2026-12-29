@@ -1,6 +1,6 @@
 import { decryptJSON } from '@git-wrapped/core';
 import { fetchAccess } from './auth/access';
-import { sealAccess, vault } from './auth/keystore';
+import { sealAccess, vault, type Vault } from './auth/keystore';
 import { findRow } from './auth/roles';
 import type { Session } from './auth/session';
 import type { IndexRow, PersonFile, PublicConfig, SummaryRow } from './types';
@@ -21,6 +21,20 @@ export const loadSummary = async (): Promise<SummaryRow[] | null> => (summaryCac
 export type PersonResult =
   | { ok: true; file: PersonFile; access?: Session['access'] }
   | { ok: false; reason: 'none' | 'denied' | 'error' | 'nokey' };
+
+/**
+ * The state of the credentials. On an encrypted instance there is a copy for each administrator, encrypted with the key of their
+ * own Wrapped.
+ */
+export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'>, s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<unknown> {
+  if (!cfg.encrypted) return tryLoad('data/credentials.json');
+  try {
+    const file = s.access?.file;
+    const key = file ? await keys.get(file) : undefined;
+    if (!file || !key) return null;
+    return await decryptJSON(await load<string>(`data/admin/${safeId(file)}.enc`, true), key, `admin/${file}`);
+  } catch { return null; }
+}
 
 /** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */
 export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonResult> {

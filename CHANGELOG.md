@@ -6,9 +6,14 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- The administration area asks for a credential and shows the steps for the deployment of the instance (GitHub Actions, GitLab CI, Docker Compose, Kubernetes, Helm or by hand), and the state of each one: present, missing, rejected or about to expire.
+- Every credential of a source can be given as `NAME_FILE`; Compose, Kubernetes and Helm take any source credential without editing templates.
+- `data/credentials.json` in the published site and the `--status-file` option of `build`; an encrypted instance publishes it encrypted for each administrator in `data/admin/`.
+- Messages of the command line also remove the credentials of the analytics database, the GitHub App key and passwords written inside an address.
 - Profile links in the administration area: every account opens the profile of the person on its platform.
 - The dashboard shows the faces of the team by status, each one opening the panel of that person, and names the administrators.
 - A redesigned panel of a person, with the key figures, the commits by month and the repositories.
+
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
 - Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
@@ -29,6 +34,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- **Breaking:** the Compose file needs Docker Compose 2.24 or later.
+- **Breaking:** a `_FILE` variable takes precedence over the variable itself, also for the database connections of `export`.
 - The states of a person are Active, Inactive and Few commits, each with its icon and its rule within reach.
 - Fields that hold a list add each value with Enter and take pasted lists.
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).

@@ -21,7 +21,9 @@ order: 70
 
 | Archivo | Cuándo | Qué contiene |
 |---|---|---|
-| `data/config.json` | Siempre | Título, idiomas, zona horaria, periodo, el día del cambio de año cuando no es el predeterminado, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración y los identificadores de sus cuentas, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Ningún secreto. |
+| `data/config.json` | Siempre | Título, idiomas, zona horaria, periodo, el día del cambio de año cuando no es el predeterminado, día de publicación, si está cifrado o es una demostración, cuándo se generó, cuántas personas tiene, los proveedores de acceso, la administración y los identificadores de sus cuentas, y el repositorio y el flujo de trabajo que inicia la pestaña Sincronizar. Incluye el tipo de despliegue. Ningún secreto. |
+| `data/credentials.json` | Sin cifrado, cuando una fuente pide una credencial | Para cada fuente: su plataforma y su nombre, los nombres de sus variables de credencial, el estado de cada una y la fecha de caducidad cuando se conoce. Ningún valor. |
+| `data/admin/<archivo>.enc` | Con `encrypt: true`, cuando una fuente pide una credencial | La misma información sin los nombres de organizaciones ni de servidores, una copia para cada persona administradora que tiene un Wrapped, cifrada con la clave personal de esa persona. |
 | `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
 | `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado y ligado al nombre del archivo. El nombre no revela a quién pertenece. |
 | `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas (con su identificador numérico, `uid`), commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |

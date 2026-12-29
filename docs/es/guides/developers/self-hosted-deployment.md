@@ -26,7 +26,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio reenvía además `/github/token` y `/key` al servicio de autenticación, de modo que el sitio y el servicio comparten dirección y `proxy` es la dirección del propio sitio.
 
-1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS` (cada entrada como `host=client_id`). El inicio de sesión con otras [plataformas](page:reference/platforms) usa `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (con el archivo secreto `bitbucket_client_secret`), `AZURE_CLIENT_ID` y `AZURE_TENANTS`. Para otras fuentes, entregue las variables de sus tokens al servicio de sincronización.
+1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS` (cada entrada como `host=client_id`). El inicio de sesión con otras [plataformas](page:reference/platforms) usa `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (con el archivo secreto `bitbucket_client_secret`), `AZURE_CLIENT_ID` y `AZURE_TENANTS`. Las credenciales de otras fuentes se escriben en el mismo `.env`, con la forma `NOMBRE='valor'`, o como archivos en `secrets/sources/`; los secretos de cliente y las claves del servicio de inicio de sesión van solo en sus archivos, nunca en `.env`; la sincronización recibe ambos (Docker Compose 2.24 o posterior). Véase [Dónde guarda cada despliegue una credencial](page:guides/developers/credentials).
 2. Cree todos los archivos indicados en `secrets/README.md` (secretos de cliente, cuentas, clave maestra, clave privada de la App, token de GitLab). Deje vacío el que no se aplique; `worker_accounts.json` contiene `{}` en una instancia pública. Ese mismo archivo explica los permisos que necesita cada uno en Linux.
 3. Coloque su `wrapped.yml` en la carpeta indicada por `CONFIG_DIR`.
 4. Inicie el conjunto:
@@ -50,6 +50,12 @@ kubectl -n git-wrapped create job --from=cronjob/wrapped-sync wrapped-sync-first
 ```
 
 Indique en `GITHUB_APP_ID`, en `60-sync.yaml`, el identificador de su App; en el archivo está vacío. El sitio está vacío hasta que termina la primera sincronización. El espacio de nombres `git-wrapped` exige el nivel Pod Security `restricted` y todos los contenedores lo cumplen. Los volúmenes son `ReadWriteOnce`: el CronJob se programa en el mismo nodo que el sitio mediante afinidad de pods. Con una clase de almacenamiento `ReadWriteMany`, elimine esa afinidad.
+
+Las credenciales de otras fuentes van en el Secret opcional `wrapped-credentials`, con una clave por variable:
+
+```sh
+kubectl -n git-wrapped create secret generic wrapped-credentials --from-literal=GITEA_TOKEN='...'
+```
 
 ## Helm
 
@@ -78,6 +84,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Límite por dirección y número de proxies de confianza delante del servicio. |
 | `auth.existingSecret` | Secret con las claves `github-client-secret`, `accounts` y, para Bitbucket Cloud, `bitbucket-client-secret`. |
 | `sync.tokenFiles` | Variables de token de otras fuentes y la clave del Secret que contiene cada una, por ejemplo `GITEA_TOKEN: gitea-token`. |
+| `sync.credentialsSecret` | Secret opcional cuyas claves son variables de credenciales de las fuentes. Por defecto: `<release>-git-wrapped-credentials`. |
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | La sincronización y su programación cron (UTC). |
 | `sync.activeDeadlineSeconds` | Tiempo máximo de cada sincronización, en segundos (21600: seis horas). Incluye las esperas a los límites de uso. |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | La GitHub App que lee la organización. |
@@ -196,6 +203,7 @@ Para enviar los enlaces personales, lea `/keys/keys.json` del mismo modo. Borre 
 | `SITE_DIR` | `/site` | Volumen del sitio: `releases/` guarda las compilaciones y `current` apunta a la publicada. |
 | `CACHE` | `/tmp/wrapped-dataset.json` | Datos recogidos por la última compilación. Debe quedar fuera de la carpeta del sitio. |
 | `KEYS_OUT` | ninguno | Archivo para las claves personales de una instancia cifrada; `worker-accounts.json` se escribe junto a él. Debe quedar fuera de `SITE_DIR`. Compose, los manifiestos de Kubernetes y el chart (con `sync.keys.enabled`) usan `/keys/keys.json`. |
+| `GW_DEPLOYMENT` | detectado | Despliegue que describe el área de administración: `compose`, `kubernetes`, `github-actions`, `gitlab-ci` o `manual`. Compose, los manifiestos y el chart lo definen. |
 | `WRAPPED_MASTER_KEY_FILE` | ninguno | Archivo con la clave maestra de una instancia cifrada. También se admite `WRAPPED_MASTER_KEY`. |
 | `SYNC_ONCE` | `0` | Con `1`, compila una vez y termina (CronJob). |
 | `SYNC_INTERVAL_SECONDS` | `604800` | Tiempo entre compilaciones cuando el proceso sigue en marcha (Compose). |

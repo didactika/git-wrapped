@@ -29,6 +29,7 @@ sourceOfTruth: code
 | RF-016 | La administración diseña insignias y arquetipos, ve quién los obtendría e importa o exporta el archivo de reglas. | Media | UC-016 |
 | RF-017 | Una instancia añade datos, pantallas, reglas y estilos propios con módulos de su repositorio. | Media | UC-017 |
 | RF-018 | Con un periodo de año natural, el año que termina sigue siendo el actual hasta el día del cambio y los anteriores siguen disponibles. | Media | UC-018 |
+| RF-019 | Una persona administradora ve, para cada fuente, qué credencial necesita, cómo entregarla en el despliegue de la instancia y el estado que encontró la última compilación. | Media | UC-006, UC-010 |
 
 ## No funcionales
 

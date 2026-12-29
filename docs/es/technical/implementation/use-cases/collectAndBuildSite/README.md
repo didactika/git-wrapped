@@ -20,6 +20,8 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
+| credentialValue | servicio | `packages/core/src/credentials.ts:30` |
+| credentialReport | servicio | `packages/cli/src/credentials.ts` |
 | buildFromConfig | canalización | `packages/cli/src/pipeline.ts:418` |
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:59` |
 | writeSite | canalización | `packages/cli/src/pipeline.ts:307` |
@@ -56,6 +58,8 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Paso 2, RN-035 | `packages/collect/test/completeness.test.ts:77` |
 | nunca por la parte local de un correo ajeno | A3, RN-032 | `packages/collect/test/completeness.test.ts:174` |
 | un fallo detiene la compilación y no escribe el sitio | A9, RN-033 | `packages/cli/test/collection.test.ts:16` |
+| el archivo tiene prioridad y no arrastra el salto de línea | RN-036 | `packages/cli/test/credentials.test.ts:33` |
+| falta: la compilación se detiene y el informe queda en el sitio que sigue publicado | RF-019, RN-036 | `packages/cli/test/credentials.test.ts:72` |
 | espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:37` |
 | lo que sale en dos páginas se cuenta una vez | Paso 2, RN-033 | `packages/collect/test/limits.test.ts:100` |
 | se pide uno nuevo cuando quedan menos de cinco minutos | Paso 2 | `packages/collect/test/token.test.ts:31` |

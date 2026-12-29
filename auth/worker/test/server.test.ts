@@ -78,3 +78,11 @@ describe('servidor Node', () => {
     expect(clientIp(req(undefined), 1)).toBe('10.0.0.1');
   });
 });
+
+describe('secretos por archivo', () => {
+  const failing = (code: string) => () => { throw Object.assign(new Error('marker-credential-7f3a9c2e51'), { code }); };
+  it('uno que no existe o está vacío deja la variable; uno ilegible nombra solo la variable', () => {
+    for (const read of [failing('ENOENT'), () => '\n']) expect(envFromProcess({ GITHUB_CLIENT_SECRET: 'env', GITHUB_CLIENT_SECRET_FILE: '/x' }, read).GITHUB_CLIENT_SECRET).toBe('env');
+    expect(() => envFromProcess({ GITHUB_CLIENT_SECRET_FILE: '/x' }, failing('EACCES'))).toThrow(/^No se puede leer el archivo que señala GITHUB_CLIENT_SECRET_FILE: comprueba sus permisos\.$/);
+  });
+});

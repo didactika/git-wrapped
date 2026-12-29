@@ -20,9 +20,9 @@ CACHE=${CACHE:-/tmp/wrapped-dataset.json}
 # Cualquier credencial de una fuente montada como archivo (NOMBRE_TOKEN_FILE, NOMBRE_PASSWORD_FILE, NOMBRE_SSH_KEY_FILE, NOMBRE_KNOWN_HOSTS_FILE) se lee igual.
 for f in $(env | sed -n 's/^\([A-Z0-9_]*_\(TOKEN\|PASSWORD\|SSH_KEY\|KNOWN_HOSTS\|API_KEY\)\)_FILE=.*/\1/p'); do
   eval "file=\${${f}_FILE}"
-  [ -n "$file" ] && [ -r "$file" ] && eval "$f=\$(cat \"\$file\")" && export "$f"
+  [ -n "$file" ] && [ -s "$file" ] && [ -r "$file" ] && eval "$f=\$(cat \"\$file\")" && export "$f"
 done
-if [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && [ -r "$WRAPPED_MASTER_KEY_FILE" ]; then
+if [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && [ -s "$WRAPPED_MASTER_KEY_FILE" ] && [ -r "$WRAPPED_MASTER_KEY_FILE" ]; then
   WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE")
   export WRAPPED_MASTER_KEY
 fi
@@ -60,7 +60,7 @@ publish() {
 }
 
 build_site() {
-  node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" --require-master-key ${KEYS_OUT:+--keys-out "$KEYS_OUT"} || return 1
+  node /opt/git-wrapped/cli.js build --config "$CONFIG" --out "$1" --cache "$CACHE" --require-master-key ${KEYS_OUT:+--keys-out "$KEYS_OUT"} --status-file "$SITE_DIR/current/data/credentials.json" || return 1
   [ -f "$1/index.html" ] || { echo "la compilación no ha escrito index.html; no se publica" >&2; return 1; }
 }
 
