@@ -1,0 +1,35 @@
+# The workflow of the private repository that keeps the settings of the administration. Copy it there as
+# .github/workflows/publish.yml. Each save is a commit under config/; this asks the repository of the instance to publish again.
+#
+# It neither checks out nor runs anything of the repository, and the App that writes the settings has no “Workflows” permission,
+# so it cannot change this file.
+#
+# In the settings repository:
+#   variables  BUILD_REPOSITORY (owner/name of the instance), BUILD_WORKFLOW (file of its publication, for example wrapped.yml)
+#   secret     BUILD_DISPATCH_TOKEN: a fine-grained token of that repository only, with “Actions: read and write”
+name: Publish
+
+on:
+  push:
+    paths: ['config/**']
+  workflow_dispatch:
+
+permissions: {}
+
+# Several saves in a row: the publication of the last one is enough.
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the instance to publish
+        env:
+          GH_TOKEN: ${{ secrets.BUILD_DISPATCH_TOKEN }}
+          REPOSITORY: ${{ vars.BUILD_REPOSITORY }}
+          WORKFLOW: ${{ vars.BUILD_WORKFLOW }}
+        run: |
+          sleep 30
+          gh workflow run "$WORKFLOW" --repo "$REPOSITORY"

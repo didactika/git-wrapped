@@ -22,7 +22,13 @@ All answers are JSON. Errors have the form `{"error": "..."}`. The service only 
 - A free Cloudflare account.
 - Permission to create a GitHub App in the organization and, with GitLab, an OAuth application on the instance.
 
-The commands of this guide run in the `auth/worker` folder of the repository. In PowerShell, `${PWD}` is the current folder; in Bash, use `"$PWD"`.
+The commands of this guide run at the root of a clone of the repository (the service shares the checks of `packages/core`), with its libraries installed once:
+
+```sh
+docker run --rm -v "$PWD:/w" -w /w node:22-bookworm npm ci --ignore-scripts
+```
+
+In PowerShell, `${PWD}` is the current folder; in Bash, use `"$PWD"`. `wrangler.toml` is in `auth/worker`.
 
 ## 1. Create the GitHub App
 
@@ -73,14 +79,14 @@ With PowerShell:
 
 ```powershell
 $env:CLOUDFLARE_API_TOKEN = '<token of step 3>'
-docker run --rm -it -v "${PWD}:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
+docker run --rm -it -v "${PWD}:/w" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
 ```
 
 With Bash:
 
 ```sh
 export CLOUDFLARE_API_TOKEN='<token of step 3>'
-docker run --rm -it -v "$PWD:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
+docker run --rm -it -v "$PWD:/w" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler deploy
 ```
 
 If your token gives access to several Cloudflare accounts, add `-e CLOUDFLARE_ACCOUNT_ID=<account id>`.
@@ -92,13 +98,13 @@ The output shows the address of the Worker, for example `https://wrapped-auth.ex
 The GitHub secret (asked on the keyboard, it does not stay in the history of the terminal):
 
 ```powershell
-docker run --rm -it -v "${PWD}:/w" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler secret put GITHUB_CLIENT_SECRET
+docker run --rm -it -v "${PWD}:/w" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
 On encrypted instances only: the accounts with their keys. `git-wrapped build` writes the `worker-accounts.json` file next to the `--keys-out` one (for example `.wrapped/worker-accounts.json`). Mount it in the container and pass it on standard input:
 
 ```powershell
-docker run --rm -v "${PWD}:/w" -v "<keys-out folder>:/keys:ro" -w /w -e CLOUDFLARE_API_TOKEN node:22-bookworm sh -c "npx wrangler secret put ACCOUNTS < /keys/worker-accounts.json"
+docker run --rm -v "${PWD}:/w" -v "<keys-out folder>:/keys:ro" -w /w/auth/worker -e CLOUDFLARE_API_TOKEN node:22-bookworm sh -c "npx wrangler secret put ACCOUNTS < /keys/worker-accounts.json"
 ```
 
 Repeat this last command every time the site is generated again with a different master key or with new people. With a fixed `WRAPPED_MASTER_KEY`, the keys do not change. Never publish `worker-accounts.json` or `keys.json`.
@@ -155,7 +161,7 @@ Error codes: `400` invalid request or instance not allowed; `429` too many reque
 The same service runs anywhere with Docker:
 
 ```sh
-docker build -t git-wrapped-auth .
+docker build -f auth/worker/Dockerfile -t git-wrapped-auth .
 docker run -d --name wrapped-auth -p 8080:8080 --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e ALLOWED_ORIGINS=https://wrapped.example.org -e GITHUB_CLIENT_ID=Iv23xxxx \
   -e GITHUB_CLIENT_SECRET_FILE=/run/secrets/gh -e ACCOUNTS_FILE=/run/secrets/accounts \

@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { applySettingsOps, checkRules, checkSettings, exportSettings, identityOf, importSettings, mergeSettings, sourceId } from '../src';
+
+const CONFIG = `# My team
+title: Team
+languages: [es, en]
+encrypt: true
+sources:
+  - { type: github, org: acme, token_env: TOKEN }
+  - { type: local, path: ./repos }
+admins: [ana]
+people:
+  - id: ana
+    accounts: [{ platform: github, login: ana, id: "1" }]
+`;
+
+describe('settings', () => {
+  it('accepts only the editable keys, with the rules of the configuration', () => {
+    expect(checkSettings('title: A\nlanguages: [es, en]\n').ok).toBe(true);
+    expect(checkSettings('').ok).toBe(true);
+    for (const bad of ['sources: []', 'encrypt: false', 'languages: [nonsense!]', 'timezone: Nowhere/Town', 'people_mode: some', '- a', 'a: [', `title: ${'x'.repeat(300 * 1024)}`]) {
+      expect(checkSettings(bad).ok, bad.slice(0, 40)).toBe(false);
+    }
+  });
+  it('a rules file is lists of items with an identifier', () => {
+    expect(checkRules('replace_defaults: true\nbadges: [{ id: a }]')).toEqual([]);
+    expect(checkRules('badges: [{}]')).toHaveLength(1);
+    expect(checkRules('other: 1')).toHaveLength(1);
+  });
+  it('the saved values win over the file, only for their keys, and names the ones that differ', () => {
+    const base = parse(CONFIG) as Record<string, unknown>;
+    const r = mergeSettings(base, { title: 'Saved', languages: ['es', 'en'], source_filters: { 'github::acme': { exclude: ['old-*'] } } });
+    expect(r.overridden).toEqual(['title', 'source_filters.github::acme']);
+    expect(r.raw).toMatchObject({ title: 'Saved', encrypt: true, sources: [{ org: 'acme', token_env: 'TOKEN', repos: { exclude: ['old-*'] } }, { type: 'local' }] });
+  });
+  it('a filter of a source that is not in the file does nothing', () => {
+    const base = parse(CONFIG) as Record<string, unknown>;
+    expect(mergeSettings(base, { source_filters: { 'github::other': { forks: true } } }).raw.sources).toEqual(base.sources);
+    expect(sourceId({ type: 'local', path: '.' })).toBeUndefined();
+  });
+  it('tells a change of who sees what from any other', () => {
+    const a = { admins: ['ana', 'Bo'], title: 'x', people: [{ id: 'ana', name: 'Ana', accounts: [{ platform: 'github', login: 'Ana' }] }] };
+    expect(identityOf({ ...a, title: 'y', admins: ['bo', 'ana'], people: [{ id: 'ana', name: 'Other', accounts: [{ platform: 'github', login: 'ana' }] }] })).toBe(identityOf(a));
+    expect(identityOf({ ...a, people: [{ ...a.people[0], aliases: ['email:bo@example.org'] }] })).not.toBe(identityOf(a));
+    expect(identityOf({ ...a, people: [{ id: 'ana', accounts: [{ platform: 'github', login: 'eve' }] }] })).not.toBe(identityOf(a));
+  });
+  it('operations keep the order of the languages as it is written', () => {
+    const current = { settings: 'title: Team\nlanguages: [es, en]\n', rules: null };
+    const r = applySettingsOps(current, [{ k: 'set', file: 'config', key: 'languages', value: ['es', 'en', 'fr'] }]);
+    expect(r).toMatchObject({ ok: true, files: { settings: 'title: Team\nlanguages: [es, en, fr]\n' } });
+  });
+  it('exports the editable keys as they are written and imports them back', () => {
+    const saved = exportSettings(CONFIG);
+    expect(saved).toBe('# My team\ntitle: Team\nlanguages: [es, en]\nadmins: [ana]\npeople:\n  - id: ana\n    accounts: [{ platform: github, login: ana, id: "1" }]\n');
+    expect(importSettings(CONFIG, saved)).toBe(CONFIG);
+    const back = importSettings(CONFIG, saved.replace('title: Team', 'title: Saved'));
+    expect(back).toBe(CONFIG.replace('title: Team', 'title: Saved'));
+  });
+});

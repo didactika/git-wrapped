@@ -33,7 +33,7 @@ auth:
   # Sign-in service. Turn it off if the site offers no sign-in.
   enabled: true
   image:
-    # Build and publish the image: docker build -t <registry>/git-wrapped-auth:1 auth/worker
+    # Build and publish the image: docker build -f auth/worker/Dockerfile -t <registry>/git-wrapped-auth:1 .
     repository: ""
     tag: "1"
     pullPolicy: IfNotPresent

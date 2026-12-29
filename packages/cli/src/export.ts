@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ANALYTICS_ENGINES, parseConfig, type AnalyticsEngine } from '@git-wrapped/core';
+import { ANALYTICS_ENGINES, type AnalyticsEngine } from '@git-wrapped/core';
 import { assemblePeople } from '@git-wrapped/collect/node';
-import { readLimited } from './harden';
+import { readEffective } from './settings-store';
 import { collectDataset, loadDataset, reportBots, reportDataset } from './pipeline';
 
 export interface ExportCommand {
@@ -19,7 +19,7 @@ export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promi
   const log = o.log ?? console.log;
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
-  const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'The configuration file'));
+  const cfg = readEffective(cfgPath).config;
   const section = cfg.analytics;
   if (!section) throw new Error('To export, add the “analytics” section with the name of the instance to the configuration, for example “analytics: { instance: my-team }”.');
   const engine = (o.to ?? section.engine) as AnalyticsEngine | undefined;

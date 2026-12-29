@@ -1,13 +1,24 @@
 # git-wrapped sign-in service as a small container.
-#   docker build -t git-wrapped-auth auth/worker
+#   docker build -f auth/worker/Dockerfile -t git-wrapped-auth .
 #   docker run --rm -p 8080:8080 --read-only --cap-drop ALL -e ALLOWED_ORIGINS=https://wrapped.example.org git-wrapped-auth
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /src
-# esbuild is installed from package-lock.json (fixed version and hash), without running install scripts.
+# The service checks what it saves with the same code as the build (packages/core): its two libraries are installed from the lock file
+# of the repository, and esbuild from that of the service (fixed versions and hashes), without running install scripts.
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY src ./src
-RUN ./node_modules/.bin/esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs
+COPY packages/analytics/package.json packages/analytics/
+COPY packages/cli/package.json packages/cli/
+COPY packages/collect/package.json packages/collect/
+COPY packages/core/package.json packages/core/
+COPY packages/module-api/package.json packages/module-api/
+COPY packages/web/package.json packages/web/
+RUN npm ci --ignore-scripts --no-audit --no-fund --omit=dev --workspace=@git-wrapped/core
+COPY auth/worker/package.json auth/worker/package-lock.json auth/worker/
+RUN npm ci --prefix auth/worker --ignore-scripts --no-audit --no-fund
+COPY packages/core/src packages/core/src
+COPY auth/worker/src auth/worker/src
+RUN ./auth/worker/node_modules/.bin/esbuild auth/worker/src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs \
+  --banner:js="import{createRequire}from'node:module';const require=createRequire(import.meta.url);"
 
 # No shell or package manager, unprivileged user (uid 65532).
 FROM gcr.io/distroless/nodejs22-debian12@sha256:8a3e96fe3345b5d83ecec2066e7c498139a02a6d1214e4f6c39f9ce359f3f5bc

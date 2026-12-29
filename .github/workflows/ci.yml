@@ -51,7 +51,7 @@ jobs:
           docker run --rm -v "$PWD/deploy/kubernetes:/k" "$kubeconform" -strict -summary -kubernetes-version 1.30.0 /k
       - name: Images
         run: |
-          docker build -t git-wrapped-auth auth/worker
+          docker build -f auth/worker/Dockerfile -t git-wrapped-auth .
           docker build --target sync -t git-wrapped-sync .
           docker build -t git-wrapped .
       - name: Modules in the images (unprivileged, read-only, no network)

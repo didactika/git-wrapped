@@ -18,7 +18,7 @@ Las tres se ejecutan con un usuario sin privilegios, con el sistema de archivos 
 Construya las imágenes desde un clon del repositorio y publíquelas en su registro:
 
 ```sh
-docker build -t registry.example.org/git-wrapped-auth:1 auth/worker
+docker build -f auth/worker/Dockerfile -t registry.example.org/git-wrapped-auth:1 .
 docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 ```
 

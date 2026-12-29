@@ -1,0 +1,8 @@
+# In the publication of the instance, after its own checkout and before the build. It brings the settings with a read-only deploy
+# key of the settings repository (secret SETTINGS_DEPLOY_KEY), and config/wrapped.yml says “settings: { dir: ../settings/config }”.
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    repository: owner/wrapped-settings
+    ssh-key: ${{ secrets.SETTINGS_DEPLOY_KEY }}
+    path: settings
+    persist-credentials: false
