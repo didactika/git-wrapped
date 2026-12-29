@@ -9,7 +9,7 @@
   "dependencies": {
     "@git-wrapped/collect": "*",
     "@git-wrapped/core": "*",
-    "mongodb": "7.10.0",
+    "mongodb": "8.0.0",
     "mysql2": "3.26.6",
     "neo4j-driver": "6.3.2",
     "pg": "8.23.1"
