@@ -740,7 +740,7 @@
   "jx.repos.summary": "Gráfico de barras apiladas con los commits de cada repositorio por año.",
   "jx.cmp.swap": "Intercambiar los años",
   "jx.cmp.hero": "Commits de los dos años",
-  "jx.cmp.same": "Elige dos años distintos para ver las diferencias.",
+  "jx.cmp.taken": "Está en el otro lado: al elegirlo se intercambian.",
   "jx.cmp.months": "Mes a mes",
   "jx.cmp.monthsSub": "Los dos años superpuestos y, debajo, la diferencia.",
   "jx.cmp.diff": "Diferencia por mes",

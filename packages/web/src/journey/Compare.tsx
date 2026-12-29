@@ -13,32 +13,40 @@ import { monthsOfYear } from './data';
 const PCT = new Set(['nightPct', 'weekendPct']);
 const LOWER_IS_BETTER = new Set(['deletions']);
 
-/** Two years laid over each other: the months, the hours and the days of the week of both, how each figure changed, and where the languages moved. */
+/** The two sides of a comparison, as year keys. */
+export type Pair = readonly [string, string];
+
+/** The pair after one side chooses a year. The two sides never show the same one: choosing the year of the other side swaps them. */
+export const choose = ([a, b]: Pair, side: 0 | 1, key: string): Pair => {
+  if (key === (side === 0 ? b : a)) return [b, a];
+  return side === 0 ? [key, b] : [a, key];
+};
+
+/** Each side has its own colour, whatever its year, from the choice down to the charts. */
+const SIDE_COLORS = [seriesColor(0), seriesColor(1)] as const;
+
+/** Two years laid over each other: the months, the hours and the days of the week of both, how each figure changed, and where the languages moved. It takes two years or more. */
 export function CompareYears({ list }: { list: YearSummary[] }) {
   const { t, locale } = useApp();
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  // The two last whole years; a year under way only when there are not two.
-  const whole = list.filter((y) => !y.running);
-  const first = whole.length > 1 ? whole : list;
-  const [a, setA] = useState((first[Math.max(0, first.length - 2)] as YearSummary).key);
-  const [b, setB] = useState((first[first.length - 1] as YearSummary).key);
+  // The two latest years with data.
+  const [[a, b], setPair] = useState<Pair>([(list[list.length - 2] as YearSummary).key, (list[list.length - 1] as YearSummary).key]);
   const ya = list.find((y) => y.key === a) as YearSummary; const yb = list.find((y) => y.key === b) as YearSummary;
-  const ca = seriesColor(list.indexOf(ya)); const cb = seriesColor(list.indexOf(yb));
-  const opts = list.map((y) => ({ value: y.key, label: y.year }));
+  const [ca, cb] = SIDE_COLORS;
+  const optionsFor = (other: string) => list.map((y) => ({ value: y.key, label: y.year, title: y.key === other ? t('jx.cmp.taken') : undefined }));
   const rows = useMemo(() => compare(ya, yb), [ya, yb]);
   // A year under way is compared with the same days of the other one, and only in what comes from the days.
-  const running = a !== b ? (yb.until ? yb : ya.until ? ya : undefined) : undefined;
+  const running = yb.until ? yb : ya.until ? ya : undefined;
   const va = running ? sameSpan(ya, running) : ya; const vb = running ? sameSpan(yb, running) : yb;
-  const same = a === b;
 
   const months: Cat[] = Array.from({ length: 12 }, (_, m) => ({ key: String(m), label: fmtMonthShort(m, locale), long: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, m, 1))) }));
   const ma = monthsOfYear(va); const mb = monthsOfYear(vb);
-  const mSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: ma }, { key: b === a ? `${b}-b` : b, name: yb.year, color: cb, values: mb }];
+  const mSeries: CatSeries[] = [{ key: 'a', name: ya.year, color: ca, values: ma }, { key: 'b', name: yb.year, color: cb, values: mb }];
   const diff: CatSeries[] = [{ key: 'delta', name: `${yb.year} − ${ya.year}`, color: 'var(--jx-up)', values: months.map((_, m) => (ma[m] === null && mb[m] === null ? null : (mb[m] ?? 0) - (ma[m] ?? 0))) }];
   const hours: Cat[] = Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: String(h).padStart(2, '0'), long: `${String(h).padStart(2, '0')}:00` }));
-  const hSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: ya.hours }, { key: `${b}-b`, name: yb.year, color: cb, values: yb.hours }];
+  const hSeries: CatSeries[] = [{ key: 'a', name: ya.year, color: ca, values: ya.hours }, { key: 'b', name: yb.year, color: cb, values: yb.hours }];
   const days: Cat[] = Array.from({ length: 7 }, (_, d) => ({ key: String(d), label: fmtWeekday(d, locale, 'short'), long: fmtWeekday(d, locale, 'long') }));
-  const dSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: va.weekdays }, { key: `${b}-b`, name: yb.year, color: cb, values: vb.weekdays }];
+  const dSeries: CatSeries[] = [{ key: 'a', name: ya.year, color: ca, values: va.weekdays }, { key: 'b', name: yb.year, color: cb, values: vb.weekdays }];
   const shift = useMemo(() => languageShift(ya, yb, 8), [ya, yb]);
   const lc: Cat[] = shift.map((s) => ({ key: s.name, label: s.name.length > 9 ? `${s.name.slice(0, 8)}…` : s.name, long: s.name }));
   const lSeries: CatSeries[] = [{ key: 'shift', name: t('jx.cmp.points'), color: 'var(--jx-up)', values: shift.map((s) => Math.round(s.delta * 10) / 10) }];
@@ -54,16 +62,15 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
   return (
     <div class="jx-compare">
       <div class="jx-cmp-pick card">
-        <div class="jx-cmp-who" style={{ '--c': ca }}><span class="eyebrow">{t('journey.compare.a')}</span><Seg label={t('journey.compare.a')} value={a} options={opts} onChange={setA} /></div>
-        <button type="button" class="btn btn-outline btn-icon" aria-label={t('jx.cmp.swap')} title={t('jx.cmp.swap')} onClick={() => { setA(b); setB(a); }}><JIcon name="swap" /></button>
-        <div class="jx-cmp-who" style={{ '--c': cb }}><span class="eyebrow">{t('journey.compare.b')}</span><Seg label={t('journey.compare.b')} value={b} options={opts} onChange={setB} /></div>
+        <div class="jx-cmp-who" style={{ '--c': ca }}><span class="eyebrow">{t('journey.compare.a')}</span><Seg label={t('journey.compare.a')} value={a} options={optionsFor(b)} onChange={(v) => setPair((p) => choose(p, 0, v))} /></div>
+        <button type="button" class="btn btn-outline btn-icon" aria-label={t('jx.cmp.swap')} title={t('jx.cmp.swap')} onClick={() => setPair([b, a])}><JIcon name="swap" /></button>
+        <div class="jx-cmp-who" style={{ '--c': cb }}><span class="eyebrow">{t('journey.compare.b')}</span><Seg label={t('journey.compare.b')} value={b} options={optionsFor(a)} onChange={(v) => setPair((p) => choose(p, 1, v))} /></div>
       </div>
       <section class="jx-cmp-hero card" aria-label={t('jx.cmp.hero')}>
         <div class="jx-cmp-num" style={{ '--c': ca }}><span>{ya.year}</span><b>{nf.format(head.a)}</b></div>
         <div class="jx-cmp-vs"><Delta from={head.a} to={head.b} nf={nf} /><small>{t('jx.tl.commits')}</small></div>
         <div class="jx-cmp-num" style={{ '--c': cb }}><span>{yb.year}</span><b>{nf.format(head.b)}</b></div>
       </section>
-      {same && <p class="jx-same muted">{t('jx.cmp.same')}</p>}
       {running && <p class="jx-same muted">{t('jx.cmp.running', { year: running.year })}</p>}
       <div class="jx-grid">
         <ChartCard title={t('jx.cmp.months')} sub={t('jx.cmp.monthsSub')} class="jx-span2" table={seriesTable(t('jx.col.month'), months.map((m) => m.long), mSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>

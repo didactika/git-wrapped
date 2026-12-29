@@ -740,7 +740,7 @@
   "jx.repos.summary": "Stacked bar chart of the commits of each repository by year.",
   "jx.cmp.swap": "Swap the years",
   "jx.cmp.hero": "Commits of both years",
-  "jx.cmp.same": "Choose two different years to see the differences.",
+  "jx.cmp.taken": "Shown on the other side: choosing it swaps the two.",
   "jx.cmp.months": "Month by month",
   "jx.cmp.monthsSub": "Both years over each other, and the difference below.",
   "jx.cmp.diff": "Difference per month",

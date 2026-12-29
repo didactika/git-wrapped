@@ -67,6 +67,9 @@ export function CatChart(p: CatChartProps) {
   const edge = p.edge ?? (p.mode === 'stream');
   const xc = (i: number): number => (edge && N > 1 ? padL + (i / (N - 1)) * plotW : padL + (i + 0.5) * bw);
   const y = linear(dom.min, dom.max, PAD.t + plotH, PAD.t);
+  // The axis takes the new data at once while the shapes are still on their way from the old one, which may have been many times
+  // larger: what is drawn never leaves the domain, so it never leaves the plot.
+  const inside = (v: number): number => y(Math.max(dom.min, Math.min(dom.max, v)));
   const catAt = (px: number): number => { if (N <= 1) return 0; const r = edge ? (px - padL) / plotW * (N - 1) : (px - padL) / bw - 0.5; return Math.max(0, Math.min(N - 1, Math.round(r))); };
 
   // Layout of the shapes.
@@ -140,7 +143,7 @@ export function CatChart(p: CatChartProps) {
       const inner = bw * (vis.length > 1 ? 0.8 : 0.66); const each = inner / vis.length;
       return vis.map((s, si) => p.cats.map((c, i) => {
         const v = val(s, i); if (v === null) return null;
-        const x0 = padL + i * bw + (bw - inner) / 2 + si * each; const w = Math.max(1, each - (vis.length > 1 ? 1.5 : 0)); const yy = y(v); const hh = Math.abs(base - yy);
+        const x0 = padL + i * bw + (bw - inner) / 2 + si * each; const w = Math.max(1, each - (vis.length > 1 ? 1.5 : 0)); const yy = inside(v); const hh = Math.abs(base - yy);
         const r = Math.min(4, w / 2, hh);
         const d = yy <= base ? `M${x0},${base}V${yy + r}Q${x0},${yy} ${x0 + r},${yy}H${x0 + w - r}Q${x0 + w},${yy} ${x0 + w},${yy + r}V${base}Z` : `M${x0},${base}V${yy - r}Q${x0},${yy} ${x0 + r},${yy}H${x0 + w - r}Q${x0 + w},${yy} ${x0 + w},${yy - r}V${base}Z`;
         const color = p.diverge ? (v < 0 ? 'var(--jx-down)' : 'var(--jx-up)') : s.color;
@@ -151,21 +154,21 @@ export function CatChart(p: CatChartProps) {
       return vis.map((s, si) => p.cats.map((c, i) => {
         const [a, b] = (stackPos[si] as [number, number][])[i] as [number, number]; if (b - a <= 0) return null;
         const inner = bw * 0.66; const x0 = padL + i * bw + (bw - inner) / 2; const top = !vis.slice(si + 1).some((o) => (stackPos[vis.indexOf(o)] as [number, number][])[i]![1] - (stackPos[vis.indexOf(o)] as [number, number][])[i]![0] > 0);
-        const yy = y(b); const hh = y(a) - yy; const r = top ? Math.min(4, inner / 2, hh) : 0;
-        const d = `M${x0},${y(a)}V${yy + r}${r ? `Q${x0},${yy} ${x0 + r},${yy}H${x0 + inner - r}Q${x0 + inner},${yy} ${x0 + inner},${yy + r}` : `H${x0 + inner}`}V${y(a)}Z`;
+        const yy = inside(b); const ya = inside(a); const hh = ya - yy; const r = top ? Math.min(4, inner / 2, hh) : 0;
+        const d = `M${x0},${ya}V${yy + r}${r ? `Q${x0},${yy} ${x0 + r},${yy}H${x0 + inner - r}Q${x0 + inner},${yy} ${x0 + inner},${yy + r}` : `H${x0 + inner}`}V${ya}Z`;
         return <path key={`${s.key}${c.key}`} d={d} class={cx('jx-bar is-stack', dimmed(s.key) && 'is-dim', active === i && 'is-on')} style={{ '--c': s.color }} />;
       }));
     }
     if (p.mode === 'stream' && stackPos) {
       return vis.map((s, si) => {
         const col = stackPos[si] as [number, number][];
-        const top: Pt[] = col.map((c, i) => [xc(i), y(c[1])]); const bot: Pt[] = col.map((c, i) => [xc(i), y(c[0])]);
+        const top: Pt[] = col.map((c, i) => [xc(i), inside(c[1])]); const bot: Pt[] = col.map((c, i) => [xc(i), inside(c[0])]);
         return <path key={s.key} d={bandPath(top, bot, p.curve ?? 'monotone')} class={cx('jx-area', dimmed(s.key) && 'is-dim', focusSeries === s.key && 'is-focus')} style={{ '--c': s.color }} />;
       });
     }
     // lines and areas
     return vis.map((s, si) => {
-      const pts: (Pt | null)[] = p.cats.map((_, i) => { const v = val(s, i); return v === null ? null : [xc(i), y(v)] as Pt; });
+      const pts: (Pt | null)[] = p.cats.map((_, i) => { const v = val(s, i); return v === null ? null : [xc(i), inside(v)] as Pt; });
       return (
         <g key={s.key} class={cx('jx-line', dimmed(s.key) && 'is-dim')} style={{ '--c': s.color }}>
           {p.mode === 'areas' && si === 0 && <path d={areaPath(pts, base, p.curve ?? 'monotone')} class="jx-area-fill" style={{ fill: `url(#${uid}-g${si})` }} />}
@@ -206,7 +209,7 @@ export function CatChart(p: CatChartProps) {
             {cursor !== null && (p.mode === 'bars' || p.mode === 'stack') && <rect class="jx-band" x={padL + cursor * bw} y={PAD.t} width={bw} height={plotH} />}
             {p.cats.map((c, i) => i % every === 0 && <text key={c.key} class={cx('jx-tick', 'is-x', active === i && 'is-on')} x={xc(i)} y={H - 8} text-anchor="middle">{c.label}</text>)}
             <g class="jx-shapes">{shapes()}</g>
-            {barLabels && p.cats.map((c, i) => { const v = barLabels.values[i]; return v === null || v === undefined ? null : <text key={c.key} class="jx-barlabel" x={padL + (i + 0.5) * bw} y={y(val(barLabels, i) ?? 0) - 6} text-anchor="middle">{p.fmt(v)}</text>; })}
+            {barLabels && p.cats.map((c, i) => { const v = barLabels.values[i]; return v === null || v === undefined ? null : <text key={c.key} class="jx-barlabel" x={padL + (i + 0.5) * bw} y={inside(val(barLabels, i) ?? 0) - 6} text-anchor="middle">{p.fmt(v)}</text>; })}
             {noteEls}
             {cursor !== null && p.mode !== 'bars' && p.mode !== 'stack' && <line class={cx('jx-cursor', hv === null && !!p.pin && 'is-pin')} x1={xc(cursor)} x2={xc(cursor)} y1={PAD.t} y2={PAD.t + plotH} />}
             {cursor !== null && (p.mode === 'lines' || p.mode === 'areas') && vis.map((s) => { const yy = dot(s.key, cursor); return yy === null ? null : <circle key={s.key} class="jx-cursor-dot" cx={xc(cursor)} cy={yy} r="5" style={{ '--c': s.color }} />; })}
