@@ -147,7 +147,6 @@ code,pre,kbd{font-family:var(--bs-font-mono);font-size:.8125rem}
 .switch:hover input:not(:disabled):not(:checked)+.switch-track{border-color:var(--ctl-on)}.switch:hover input:not(:disabled):not(:checked)+.switch-track::after{background:var(--ctl-on)}
 .switch input:checked+.switch-track{background:var(--ctl-on);border-color:var(--ctl-on)}.switch input:checked+.switch-track::after{transform:translateX(1.2rem);background:#fff}
 .switch:hover input:not(:disabled):checked+.switch-track{background:color-mix(in srgb,var(--ctl-on) 86%,var(--bs-body-color))}
-.switch input:disabled{cursor:default}.switch:has(input:disabled){opacity:.55;cursor:default}
 .switch input:active:not(:disabled)+.switch-track::after{width:1.15rem}.switch input:active:not(:disabled):checked+.switch-track::after{transform:translateX(1rem)}
 .switch input:focus-visible+.switch-track{outline:2px solid var(--bs-focus);outline-offset:2px}
 .switch input:disabled{cursor:not-allowed}.switch input:disabled+.switch-track,.switch input:disabled~span{opacity:.5}.switch:has(input:disabled){cursor:not-allowed}

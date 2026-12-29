@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { dayOf, opensOn, type YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type Mode, type YearsKey } from '../../admin/years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type Mode, type YearsKey } from '../../admin/years';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
@@ -57,6 +57,7 @@ export function YearsPage() {
   const autoChanged = (rule.automatic_from ?? null) !== (published.automatic_from ?? null) && mode !== 'all';
   const changed = a.ops.some((o) => o.file === 'config' && o.key === 'years');
   const list = (l: number[]) => [...l].sort((x, y) => x - y).join(', ');
+  const outside = years.some((y) => { const s = stateOf(rule, y, ctx); return s !== 'published' && s !== 'scheduled' && !canPublish(rule, y, ctx); });
 
   if (period.mode && period.mode !== 'calendar-year') {
     return <div class="adm-stack"><PageHead title={t('adm.nav.years')} lede={t('adm.years.lede')} /><Alert tone="info">{t('adm.years.notCalendar')}</Alert></div>;
@@ -94,7 +95,7 @@ export function YearsPage() {
         <Switch label={t('adm.years.auto')} checked={mode === 'all' || rule.automatic_from !== undefined} disabled={mode === 'all'}
           onChange={(v) => write(setAutomatic(rule, v ? published.automatic_from ?? firstAutomatic(ctx) : null))} />
         <p class="form-hint">{mode === 'all' ? t('adm.years.autoAll') : rule.automatic_from !== undefined ? t('adm.years.autoFrom', { year: rule.automatic_from }) : t('adm.years.autoOff')}</p>
-        {mode === 'chosen' && <div><Button variant="outline" size="sm" disabled={!(rule.open as number[]).length && rule.automatic_from === undefined} onClick={() => write(setAutomatic({ ...rule, open: [] }, null))}>{t('adm.years.none')}</Button></div>}
+        <div><Button variant="outline" size="sm" disabled={!years.some((y) => stateOf(rule, y, ctx) === 'published')} onClick={() => { setTyped(null); write(hideAll(rule, ctx)); }}>{t('adm.years.hideAll')}</Button></div>
       </Card>
       {changed && (
         <Alert tone="warning" title={t('adm.years.summary')} actions={<LinkButton variant="outline" size="sm" icon="pr" href={hrefs.admin('changes')}>{t('adm.years.review')}</LinkButton>}>
@@ -104,6 +105,8 @@ export function YearsPage() {
           {!gained.length && !lost.length && !autoChanged && <div>{t('adm.years.same')}</div>}
         </Alert>
       )}
+      {/* The reason of a disabled switch is said here too: a touch screen shows no tooltip. */}
+      {outside && <p class="muted small">{t('adm.years.outsideSome')}</p>}
       {a.data.status !== 'ready' ? <Skeleton lines={7} /> : (
         <div class="years-table"><DataTable columns={cols} rows={rows} rowId={(r) => String(r.year)} label={t('adm.nav.years')} sort={sort} onSort={setSort} rowLabel={(r) => String(r.year)} empty={<EmptyState icon="calendar" title={t('adm.nav.years')} />} /></div>
       )}

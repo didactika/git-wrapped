@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type YearsKey } from '../src/admin/years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type YearsKey } from '../src/admin/years';
 
 const c: YearsContext = { now: new Date('2027-03-10T12:00:00Z'), timezone: 'UTC', publishOn: '12-01' };
 const years = [2027, 2026, 2025, 2024, 2023];
@@ -61,6 +61,23 @@ describe('the published years in the administration', () => {
     expect(firstAutomatic({ ...c, now: new Date('2027-12-01T00:00:00Z') })).toBe(2028);
     expect(firstAutomatic({ ...c, publishOn: null })).toBe(2027);
     expect(setAutomatic({ open: [], automatic_from: 2027, closed: [2025] }, null)).toEqual({ open: [], closed: [2025] });
+  });
+
+  it('hides every published year and leaves the following ones as they were', () => {
+    // Automatic opening on: it starts again at the first year still to come, and the scheduled one is not withdrawn.
+    for (const r of [{ open: 'all' }, { open: [2024], automatic_from: 2024 }, { open: { from: 2023 }, automatic_from: 2027 }] as YearsKey[]) {
+      const off = hideAll(r, c);
+      expect(off).toEqual({ open: [], automatic_from: 2027 });
+      expect(published(off)).toEqual([]);
+      expect(stateOf(off, 2027, c)).toBe('scheduled');
+    }
+    // A year closed before its day stays closed.
+    expect(hideAll({ open: [2024], automatic_from: 2027, closed: [2025, 2028] }, c)).toEqual({ open: [], automatic_from: 2027, closed: [2028] });
+    // Automatic opening off: it stays off.
+    const off = hideAll({ open: { last: 3 }, closed: [2025] }, c);
+    expect(off).toEqual({ open: [] });
+    expect(published(off)).toEqual([]);
+    expect(off.automatic_from).toBeUndefined();
   });
 
   it('writes what the file had when nothing changes', () => {

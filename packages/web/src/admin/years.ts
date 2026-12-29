@@ -64,6 +64,16 @@ export function setAutomatic(r: YearsKey, from: number | null): YearsKey {
   return { open: r.open, ...(from !== null ? { automatic_from: from } : {}), ...(r.closed?.length ? { closed: r.closed } : {}) };
 }
 
+/**
+ * Every published year withdrawn. Whether the following ones open by themselves stays as it is: when it does, it starts again
+ * at the first year whose day has not come, so it does not publish anew what is being withdrawn. A scheduled year stays so.
+ */
+export function hideAll(r: YearsKey, c: YearsContext): YearsKey {
+  const first = firstAutomatic(c);
+  const from = modeOf(r) === 'all' || r.automatic_from !== undefined ? Math.max(r.automatic_from ?? first, first) : undefined;
+  return withClosed({ open: [], ...(from !== undefined ? { automatic_from: from } : {}) }, (r.closed ?? []).filter((y) => from !== undefined && y >= from));
+}
+
 const canonical = (r: YearsKey): string => JSON.stringify([r.open, r.automatic_from ?? null, sorted(r.closed ?? [])]);
 
 /** The value to write under `years`: that of the file when nothing changes, so that no change is left pending. */
