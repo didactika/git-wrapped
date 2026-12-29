@@ -8,6 +8,8 @@
  * - Los errores de descifrado son siempre el mismo mensaje: no distinguen clave errónea de datos alterados.
  */
 
+import { CodedError } from './messages';
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -24,7 +26,7 @@ function toB64Url(buf: ArrayBuffer | Uint8Array): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function fromB64Url(str: string): Uint8Array {
-  if (!B64URL.test(str) || str.length % 4 === 1) throw new Error('Valor base64url no válido.');
+  if (!B64URL.test(str) || str.length % 4 === 1) throw new CodedError('key.encoding', { what: '@key.theKey' });
   const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
   const s = atob(b64);
   const out = new Uint8Array(s.length);
@@ -38,30 +40,30 @@ export function randomKey(): string {
 }
 
 /** Comprueba que un secreto es base64url de al menos 256 bits. Lanza un error con un mensaje que no incluye el valor. */
-export function assertKey(value: string, what = 'La clave'): Uint8Array {
+export function assertKey(value: string, what = '@key.theKey'): Uint8Array {
   let bytes: Uint8Array;
-  try { bytes = fromB64Url(value); } catch { throw new Error(`${what} no es base64url válido.`); }
-  if (bytes.length < KEY_BYTES) throw new Error(`${what} debe tener al menos 256 bits (43 caracteres en base64url); tiene ${bytes.length * 8}.`);
+  try { bytes = fromB64Url(value); } catch { throw new CodedError('key.encoding', { what }); }
+  if (bytes.length < KEY_BYTES) throw new CodedError('key.short', { what, bits: bytes.length * 8 });
   return bytes;
 }
 
 /** La clave de una persona como `CryptoKey` no extraíble: sirve para cifrar y descifrar, pero no se puede volver a leer. */
 export async function importKey(key: string): Promise<CryptoKey> {
   const bytes = assertKey(key);
-  if (bytes.length !== KEY_BYTES) throw new Error('La clave de cifrado debe tener exactamente 256 bits (43 caracteres en base64url).');
+  if (bytes.length !== KEY_BYTES) throw new CodedError('key.exact');
   return crypto.subtle.importKey('raw', bytes as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
 /** Deriva una clave por persona a partir de un secreto maestro y un identificador (HKDF). */
 export async function deriveKey(master: string, id: string): Promise<string> {
-  if (!id) throw new Error('El identificador no puede estar vacío.');
-  const base = await crypto.subtle.importKey('raw', assertKey(master, 'La clave maestra') as BufferSource, 'HKDF', false, ['deriveBits']);
+  if (!id) throw new CodedError('key.noId');
+  const base = await crypto.subtle.importKey('raw', assertKey(master, '@key.master') as BufferSource, 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('git-wrapped'), info: enc.encode(id) }, base, KEY_BYTES * 8);
   return toB64Url(bits);
 }
 
 function algorithm(iv: Uint8Array, name: string): AesGcmParams {
-  if (!name) throw new Error('El nombre del archivo no puede estar vacío.');
+  if (!name) throw new CodedError('file.noName');
   return { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BYTES * 8, additionalData: enc.encode(`git-wrapped/enc/${VERSION}/${name}`) };
 }
 

@@ -1,5 +1,5 @@
 import { moduleBadges, moduleView } from '../modules';
-import { DEFAULT_PACK, condProgress, type BadgeRule, type CondPart, type MetricId, type Stats } from '@git-wrapped/core';
+import { DEFAULT_PACK, condProgress, dayOf, type BadgeRule, type CondPart, type MetricId, type Stats } from '@git-wrapped/core';
 
 // El avance hacia una condición vive en el núcleo (lo usa también la evaluación del perfil); se reexporta para la web.
 export { condProgress };
@@ -71,7 +71,9 @@ export function monthView(x: Ctx, ym: string): DetailView | null {
   });
   const top = [...inMonth].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
   const prev = months[months.indexOf(ym) - 1]; const pv = prev ? (by.get(prev) ?? 0) : 0;
-  const delta = pv > 0 ? Math.round(((c - pv) / pv) * 100) : null;
+  // Un mes a medias (el que está en curso, o el primero de un periodo que no empieza el día 1) no se enfrenta a uno entero.
+  const whole = dayOf(x.b.generatedAt, x.b.tz) >= `${ym}-${String(nDays).padStart(2, '0')}` && !(prev === months[0] && !x.b.period.start.endsWith('-01'));
+  const delta = whole && pv > 0 ? Math.round(((c - pv) / pv) * 100) : null;
   const mx = Math.max(...months.map((k) => by.get(k) ?? 0));
   const items: Metric[] = [{ label: x.t('u.commitsWord'), value: c }, { label: x.t('d.month.share'), value: pctOf(c, total), decimals: 1, suffix: ' %' }, { label: x.t('d.month.active'), value: inMonth.length, note: x.t('d.month.ofDays', { n: nDays }) }];
   if (delta !== null) items.push({ label: x.t('d.month.vsPrev'), value: delta, prefix: delta > 0 ? '+' : '', suffix: ' %' });
@@ -342,7 +344,7 @@ export function growthView(x: Ctx, id: string): DetailView | null {
   if (!sp || sp.a === null || sp.b === null) return null;
   const s = x.s; const blocks: DetailView['blocks'] = [];
   if (id === 'commits') {
-    const months = periodMonths(x.b); const by = new Map(s['volume.monthly'].map((m) => [m.month, m.commits]));
+    const months = periodMonths(x.b).filter((m) => !g.until || m <= g.until.slice(0, 7)); const by = new Map(s['volume.monthly'].map((m) => [m.month, m.commits]));
     const half = Math.ceil(months.length / 2);
     const pts: Point[] = months.map((k, i) => ({ label: monthName(x.locale, k).slice(0, 3), value: by.get(k) ?? 0, text: `${monthLong(x.locale, k)} · ${commitsWord(x, by.get(k) ?? 0)}`, to: (by.get(k) ?? 0) > 0 ? keyOf('month', k) : undefined, current: i >= half }));
     const best = (from: number, to: number) => { let bi = from; for (let i = from; i < to; i++) if ((by.get(months[i] as string) ?? 0) > (by.get(months[bi] as string) ?? 0)) bi = i; return bi; };
@@ -355,6 +357,7 @@ export function growthView(x: Ctx, id: string): DetailView | null {
     const langs = s['code.languages'].filter((l) => l.pct >= 3); const max = Math.max(1, ...langs.map((l) => l.lines));
     blocks.push(metrics({ label: x.t('d.growth.inPeriod'), value: s['code.langCount'] }), ranking(langs.map((l, k) => ({ label: l.name, value: `${x.d(l.pct)} %`, share: l.lines / max, to: keyOf('lang', l.name), lead: String(k + 1) })), x.t('d.lang.all')), text(x.t('d.growth.langsHow')));
   }
+  if (g.until) blocks.push(text(x.t('s.growth.running', { date: dayLabel(x.locale, g.until) })));
   return { key: keyOf('growth', id), kicker: x.t('s.growth.k'), title: sp.name, icon: 'star', blocks };
 }
 

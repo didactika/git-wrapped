@@ -26,7 +26,7 @@ Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuan
 | | Entrega | Las fuentes informan de pipelines |
 | Su gente | Red de colaboración | Al menos dos colaboradores |
 | | Revisiones | Hay revisiones dadas o recibidas |
-| Usted y el equipo | Su crecimiento | El periodo tiene dos mitades que comparar |
+| Usted y el equipo | Su crecimiento | El periodo tiene dos mitades que comparar. Mientras el periodo sigue en curso, las mitades son las de los días transcurridos y la pantalla lo indica |
 | | Su arquetipo | Al menos cinco commits |
 | | Insignias | Al menos cinco commits |
 | | Su huella | Al menos 20 commits |

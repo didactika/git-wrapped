@@ -79,6 +79,7 @@
   "adm.kpi.peopleOf": "of {n} · {past} inactive",
   "adm.kpi.commits": "Commits",
   "adm.kpi.vsPrev": "Compared with the previous period",
+  "adm.kpi.sameMonths": "{from}–{to}, vs the same months of {year}",
   "adm.kpi.prs": "Pull and merge requests",
   "adm.kpi.reviews": "Reviews",
   "adm.kpi.history": "whole history",

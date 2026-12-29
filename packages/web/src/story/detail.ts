@@ -1,5 +1,5 @@
 import type { TFn } from '@git-wrapped/core';
-import { IC } from './util';
+import { IC, breakParts } from './util';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
 import { roveKey, setupRove } from './rove';
 import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
@@ -193,7 +193,8 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     const med = h('span', 'dt-medal'); med.setAttribute('aria-hidden', 'true'); const ic = s('svg', { viewBox: '0 0 24 24' }); ic.innerHTML = (Object.hasOwn(IC, v.icon ?? 'star') ? IC[v.icon ?? 'star'] : IC.star) ?? ''; med.append(ic);
     const txt = h('div', 'dt-ht');
     if (v.kicker) txt.append(h('p', 'dt-kicker', v.kicker));
-    const title = h('h2', 'dt-title', v.title); title.id = `${id}-t`; title.tabIndex = -1;
+    const title = h('h2', 'dt-title'); title.id = `${id}-t`; title.tabIndex = -1;
+    breakParts(v.title).forEach((part, i) => title.append(...(i ? [h('wbr'), part] : [part])));
     txt.append(title); if (v.subtitle) txt.append(h('p', 'dt-sub', v.subtitle));
     head.append(med, txt); root2.append(head);
     v.blocks.forEach((b, k) => {

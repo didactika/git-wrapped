@@ -351,7 +351,7 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
   .heat-m{font-size:.5625rem;letter-spacing:-.04em}
   .runs .run-dur{min-width:0}
 }
-.kpi-spark{top:auto;bottom:.75rem}
+.kpi-spark{position:static;justify-self:end}
 @media (min-width:700px){.dash-grid>.span-6{grid-column:span 6}}
 .dtable td{white-space:nowrap}.dtable td.is-main{white-space:normal}
 @media (max-width:1000px) and (min-width:768px){.person-name b{white-space:normal;max-width:none}}

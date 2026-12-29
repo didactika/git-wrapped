@@ -91,7 +91,8 @@ export function offeredBundles(all: WrappedBundle[], main: ResolvedPeriod): { bu
 
 export function buildBundle(inp: BuildInput): WrappedBundle {
   const tz = inp.tz ?? 'UTC';
-  const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels });
+  const now = inp.now ?? new Date();
+  const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels, asOf: localTime(now.toISOString(), tz).date });
   const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK);
   const years = new Map<number, { commits: number; additions: number; deletions: number }>();
   for (const c of inp.events.commits) {
@@ -103,7 +104,7 @@ export function buildBundle(inp: BuildInput): WrappedBundle {
   return {
     v: 1,
     person: inp.person,
-    generatedAt: (inp.now ?? new Date()).toISOString(),
+    generatedAt: now.toISOString(),
     period: inp.period,
     tz,
     stats,

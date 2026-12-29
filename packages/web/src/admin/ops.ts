@@ -1,5 +1,5 @@
 import { Document, isMap, isNode, isSeq, parse, parseDocument, YAMLSeq, type Node } from 'yaml';
-import { ConfigSchema, accountKey } from '@git-wrapped/core';
+import { accountKey, checkConfig, renderMessage, messageLang, type ConfigIssue } from '@git-wrapped/core';
 
 /**
  * The common draft of the administration area. Every form writes small, named changes (operations) instead of whole files:
@@ -159,15 +159,17 @@ export function result(base: Partial<Record<FileId, string | null>>, ops: readon
   return out;
 }
 
-export interface Issue { path: string; message: string }
-const asIssues = (r: ReturnType<typeof ConfigSchema.safeParse>): Issue[] => (r.success ? [] : r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
+export type Issue = ConfigIssue;
+/** The text of a problem of the configuration in the language of the reader. */
+export const issueText = (i: Issue, locale: string): string => renderMessage(i.code, i.params, messageLang(locale));
 
 /** Checks the configuration with the same schema the command line uses. */
 export function validateConfig(text: string): Issue[] {
   let raw: unknown;
-  try { raw = parse(text) ?? {}; } catch (e) { return [{ path: '', message: (e as Error).message.split('\n')[0] ?? 'yaml' }]; }
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return [{ path: '', message: 'yaml' }];
-  return asIssues(ConfigSchema.safeParse(raw));
+  try { raw = parse(text) ?? {}; } catch (e) { return [{ path: '', code: 'config.yaml', params: { detail: (e as Error).message.split('\n')[0] ?? '' } }]; }
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return [{ path: '', code: 'type.object', params: {} }];
+  const r = checkConfig(raw);
+  return r.ok ? [] : r.issues;
 }
 
 /** A readable line-by-line comparison. Unchanged stretches far from a change are folded. */

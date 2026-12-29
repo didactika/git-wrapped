@@ -3,7 +3,8 @@ import { useMemo } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
 import { useApp } from '../ctx';
 import { hrefs } from '../route';
-import type { YearSummary } from '../stats/aggregate';
+import { sameSpan, type YearSummary } from '../stats/aggregate';
+import { breakParts } from '../story/util';
 import { archetypeName } from '../ui/labels';
 import { LinkButton } from '../ui/kit';
 import { bucketize, isoOf, ord, rangeStats, topStreaks, type DaySeries, type RangeStats } from './data';
@@ -25,7 +26,8 @@ const Big = ({ value, unit, delta, nf, note }: { value: string; unit?: string; d
 
 /** What the detail panel shows for the pinned item: a headline figure, how it compares, its shape around it and the way on to the next or previous one. */
 export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | null {
-  const { t, locale } = useApp();
+  const { t, locale, cfg } = useApp();
+  const compared = cfg.comparePrevious !== false;
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const ycol = (k: string) => `var(--jx-c${(Math.max(0, c.list.findIndex((y) => y.key === k)) % 8) + 1})`;
   const ysel = c.list.filter((y) => c.years.has(y.key));
@@ -42,7 +44,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
       eyebrow: t('jx.d.range'), title: fmtRange(c.sel.a, c.sel.b - 1, locale),
       body: (
         <>
-          <Big nf={nf} value={nf.format(s.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={before.days === len ? [before.commits, s.commits] : undefined} note={before.days === len ? t('jx.d.vsBefore') : undefined} />
+          <Big nf={nf} value={nf.format(s.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={compared && before.days === len ? [before.commits, s.commits] : undefined} note={compared && before.days === len ? t('jx.d.vsBefore') : undefined} />
           <Facts rows={[[t('jx.kpi.active'), `${nf.format(s.activeDays)} / ${nf.format(s.days)}`], [t('jx.kpi.perActive'), nf.format(Math.round(s.perActiveDay * 10) / 10)], [t('jx.kpi.streak'), s.streak ? t('jx.kpi.days', { n: s.streak.len }) : null], [t('jx.kpi.busiest'), s.busiest ? `${nf.format(s.busiest.n)} · ${fmtDate(s.busiest.o, locale, 'dayMonth')}` : null]]} />
           <h3 class="eyebrow">{t('journey.weekdays')}</h3>
           <ul class="jx-minibars">{s.weekdays.map((v, d) => <li key={d}><span>{fmtWeekday(d, locale, 'short')}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${(v / mx) * 100}%`, '--c': 'var(--jx-c3)' }} /></span><b>{nf.format(v)}</b></li>)}</ul>
@@ -92,13 +94,14 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
     }
     case 'year': {
       const i = ysel.findIndex((y) => y.key === pin.key); const y = ysel[i]; if (!y) return null; const p = ysel[i - 1];
+      const against = compared && p && (y.until || !y.running) ? (y.until ? sameSpan(p, y) : p) : null;
       const arch = c.bundles[y.key] ? archetypeName(t, locale, c.bundles[y.key] as WrappedBundle) : null;
       return {
         eyebrow: arch ?? t('jx.d.year'), title: y.year, position: `${i + 1} / ${ysel.length}`,
         prev: p ? { kind: 'year', key: p.key } : null, next: ysel[i + 1] ? { kind: 'year', key: (ysel[i + 1] as YearSummary).key } : null,
         body: (
           <>
-            <Big nf={nf} value={nf.format(y.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={p && !y.running ? [p.commits, y.commits] : undefined} note={p && !y.running ? t('jx.d.vsYear', { year: p.year }) : undefined} />
+            <Big nf={nf} value={nf.format(y.commits)} unit={t('jx.tl.commits').toLowerCase()} delta={against ? [against.commits, y.commits] : undefined} note={against ? t(y.until ? 'jx.d.vsSameDays' : 'jx.d.vsYear', { year: against.year }) : undefined} />
             <Spark values={ysel.map((x) => x.commits)} w={280} h={52} color={ycol(y.key)} label={t('jx.d.years')} />
             <Facts rows={[[t('jx.kpi.active'), nf.format(y.activeDays)], [t('jx.kpi.streak'), t('jx.kpi.days', { n: y.streak })], [t('jx.kpi.lines'), `+${nf.format(y.additions)}`], [t('home.sum.repos'), nf.format(y.repos)], [t('slide.badges'), nf.format(y.badges)], [t('jx.kpi.reviews'), y.reviewsGiven !== null ? nf.format(y.reviewsGiven) : null]]} />
             {y.langs.length > 0 && <><h3 class="eyebrow">{t('journey.languages')}</h3><ul class="jx-minibars">{y.langs.slice(0, 5).map((l, k) => <li key={l.name}><span title={l.name}>{l.name}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${l.pct}%`, '--c': `var(--jx-c${(k % 8) + 1})` }} /></span><b>{Math.round(l.pct)} %</b></li>)}</ul></>}
@@ -163,7 +166,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
         prev: pr ? { kind: 'lang', name: pin.name, year: pr.y.key } : null, next: per[k + 1] ? { kind: 'lang', name: pin.name, year: (per[k + 1] as { y: YearSummary }).y.key } : null,
         body: (
           <>
-            <Big nf={nf} value={`${Math.round(cur.pct * 10) / 10} %`} delta={pr && !cur.y.running ? [pr.pct, cur.pct] : undefined} note={pr && !cur.y.running ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
+            <Big nf={nf} value={`${Math.round(cur.pct * 10) / 10} %`} delta={compared && pr && !cur.y.running && !cur.y.until ? [pr.pct, cur.pct] : undefined} note={compared && pr && !cur.y.running && !cur.y.until ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
             <Spark values={per.map((r) => r.pct)} w={280} h={52} color="var(--jx-c1)" label={t('jx.d.years')} />
             <Facts rows={[[t('jx.d.lines'), cur.lines ? compact(cur.lines, locale) : null]]} />
             <ul class="jx-minibars">{per.map((r) => <li key={r.y.key} class={cx(r.y.key === cur.y.key && 'is-on')}><span>{r.y.year}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${r.pct}%`, '--c': ycol(r.y.key) }} /></span><b>{Math.round(r.pct * 10) / 10} %</b></li>)}</ul>
@@ -180,7 +183,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
         prev: cur && pr ? { kind: 'repo', name: pin.name, year: pr.y.key } : null, next: cur && per[k + 1] ? { kind: 'repo', name: pin.name, year: (per[k + 1] as { y: YearSummary }).y.key } : null,
         body: (
           <>
-            <Big nf={nf} value={nf.format(cur ? cur.n : tot)} unit={t('jx.tl.commits').toLowerCase()} delta={cur && pr && !cur.y.running ? [pr.n, cur.n] : undefined} note={cur && pr && !cur.y.running ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
+            <Big nf={nf} value={nf.format(cur ? cur.n : tot)} unit={t('jx.tl.commits').toLowerCase()} delta={compared && cur && pr && !cur.y.running && !cur.y.until ? [pr.n, cur.n] : undefined} note={compared && cur && pr && !cur.y.running && !cur.y.until ? t('jx.d.vsYear', { year: pr.y.year }) : undefined} />
             <Spark values={per.map((r) => r.n)} w={280} h={52} color="var(--jx-c2)" label={t('jx.d.years')} />
             <Facts rows={[[t('jx.d.lines'), cur ? `+${compact(cur.add, locale)}` : null]]} />
             <ul class="jx-minibars">{per.map((r) => <li key={r.y.key} class={cx(cur && r.y.key === cur.y.key && 'is-on')}><span>{r.y.year}</span><span class="jx-meter" aria-hidden="true"><i style={{ width: `${(r.n / Math.max(1, ...per.map((x) => x.n))) * 100}%`, '--c': ycol(r.y.key) }} /></span><b>{nf.format(r.n)}</b></li>)}</ul>
@@ -196,7 +199,7 @@ function Head({ m, onPin }: { m: DetailModel; onPin: (p: Pin | null) => void }) 
   return (
     <div class="jx-dhead">
       <p class="eyebrow">{m.eyebrow}</p>
-      <h2 class="jx-dtitle">{m.title}</h2>
+      <h2 class="jx-dtitle">{breakParts(m.title).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</h2>
       {(m.prev !== undefined || m.next !== undefined) && (
         <span class="jx-dnav">
           {m.position && <span class="muted small">{m.position}</span>}

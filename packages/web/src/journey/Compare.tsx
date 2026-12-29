@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
-import { compare, type YearSummary } from '../stats/aggregate';
+import { compare, sameSpan, type YearSummary } from '../stats/aggregate';
 import { seriesTable } from './a11y';
 import { CatChart, type Cat, type CatSeries } from './CatChart';
 import { JIcon } from './icons';
@@ -26,25 +26,29 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
   const ca = seriesColor(list.indexOf(ya)); const cb = seriesColor(list.indexOf(yb));
   const opts = list.map((y) => ({ value: y.key, label: y.year }));
   const rows = useMemo(() => compare(ya, yb), [ya, yb]);
+  // A year under way is compared with the same days of the other one, and only in what comes from the days.
+  const running = a !== b ? (yb.until ? yb : ya.until ? ya : undefined) : undefined;
+  const va = running ? sameSpan(ya, running) : ya; const vb = running ? sameSpan(yb, running) : yb;
   const same = a === b;
 
   const months: Cat[] = Array.from({ length: 12 }, (_, m) => ({ key: String(m), label: fmtMonthShort(m, locale), long: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, m, 1))) }));
-  const ma = monthsOfYear(ya); const mb = monthsOfYear(yb);
+  const ma = monthsOfYear(va); const mb = monthsOfYear(vb);
   const mSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: ma }, { key: b === a ? `${b}-b` : b, name: yb.year, color: cb, values: mb }];
   const diff: CatSeries[] = [{ key: 'delta', name: `${yb.year} − ${ya.year}`, color: 'var(--jx-up)', values: months.map((_, m) => (ma[m] === null && mb[m] === null ? null : (mb[m] ?? 0) - (ma[m] ?? 0))) }];
   const hours: Cat[] = Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: String(h).padStart(2, '0'), long: `${String(h).padStart(2, '0')}:00` }));
   const hSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: ya.hours }, { key: `${b}-b`, name: yb.year, color: cb, values: yb.hours }];
   const days: Cat[] = Array.from({ length: 7 }, (_, d) => ({ key: String(d), label: fmtWeekday(d, locale, 'short'), long: fmtWeekday(d, locale, 'long') }));
-  const dSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: ya.weekdays }, { key: `${b}-b`, name: yb.year, color: cb, values: yb.weekdays }];
+  const dSeries: CatSeries[] = [{ key: a, name: ya.year, color: ca, values: va.weekdays }, { key: `${b}-b`, name: yb.year, color: cb, values: vb.weekdays }];
   const shift = useMemo(() => languageShift(ya, yb, 8), [ya, yb]);
   const lc: Cat[] = shift.map((s) => ({ key: s.name, label: s.name.length > 9 ? `${s.name.slice(0, 8)}…` : s.name, long: s.name }));
   const lSeries: CatSeries[] = [{ key: 'shift', name: t('jx.cmp.points'), color: 'var(--jx-up)', values: shift.map((s) => Math.round(s.delta * 10) / 10) }];
   const maxRow = (r: { a: number; b: number }) => Math.max(1, r.a, r.b);
   const sep = (n: number) => `${nf.format(Math.round(n))}`;
 
+  const change = (r: (typeof rows)[number]): string => (Math.round(r.ch.abs) === 0 ? t('jx.same') : `${r.ch.abs > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(r.ch.abs)))}${r.ch.pct ? ` (${r.ch.pct > 0 ? '+' : '−'}${Math.abs(r.ch.pct)} %)` : ''}`);
   const table = {
     head: [t('journey.compare.figure'), ya.year, yb.year, t('journey.compare.change')],
-    rows: rows.map((r) => [t(`journey.cmp.${r.id}`), `${sep(r.a)}${PCT.has(r.id) ? ' %' : ''}`, `${sep(r.b)}${PCT.has(r.id) ? ' %' : ''}`, r.ch.abs === 0 ? '–' : `${r.ch.abs > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(r.ch.abs)))}${r.ch.pct === null ? '' : ` (${r.ch.pct > 0 ? '+' : '−'}${Math.abs(r.ch.pct)} %)`}`]),
+    rows: rows.map((r) => [t(`journey.cmp.${r.id}`), `${sep(r.a)}${PCT.has(r.id) ? ' %' : ''}`, `${sep(r.b)}${PCT.has(r.id) ? ' %' : ''}`, change(r)]),
   };
   const head = rows[0] as { a: number; b: number };
   return (
@@ -60,10 +64,11 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
         <div class="jx-cmp-num" style={{ '--c': cb }}><span>{yb.year}</span><b>{nf.format(head.b)}</b></div>
       </section>
       {same && <p class="jx-same muted">{t('jx.cmp.same')}</p>}
+      {running && <p class="jx-same muted">{t('jx.cmp.running', { year: running.year })}</p>}
       <div class="jx-grid">
         <ChartCard title={t('jx.cmp.months')} sub={t('jx.cmp.monthsSub')} class="jx-span2" table={seriesTable(t('jx.col.month'), months.map((m) => m.long), mSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('jx.cmp.months')} cats={months} series={mSeries} mode="lines" curve="monotone" h={240} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')}
-            rowSub={(c, s) => (s === mSeries[1] && ma[c] !== null && mb[c] !== null ? (() => { const d = (mb[c] as number) - (ma[c] as number); return { sub: `${d > 0 ? '+' : d < 0 ? '−' : ''}${nf.format(Math.abs(d))}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined } as const; })() : null)} />
+            rowSub={(c, s) => (s === mSeries[1] && ma[c] !== null && mb[c] !== null ? (() => { const d = (mb[c] as number) - (ma[c] as number); return { sub: d === 0 ? t('jx.same') : `${d > 0 ? '+' : '−'}${nf.format(Math.abs(d))}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined } as const; })() : null)} />
           <h3 class="jx-sub">{t('jx.cmp.diff')}</h3>
           <CatChart label={t('jx.cmp.diff')} cats={months} series={diff} mode="bars" diverge h={150} fmt={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nf.format(Math.abs(Math.round(n)))}`} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} legend={false} />
         </ChartCard>
@@ -76,21 +81,21 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
                   <th scope="row">{t(`journey.cmp.${r.id}`)}</th>
                   <td class="text-end">{sep(r.a)}{PCT.has(r.id) ? ' %' : ''}</td><td class="text-end">{sep(r.b)}{PCT.has(r.id) ? ' %' : ''}</td>
                   <td class="jx-cmp-bars" aria-hidden="true"><span class="jx-meter"><i style={{ width: `${(r.a / maxRow(r)) * 100}%`, '--c': ca }} /></span><span class="jx-meter"><i style={{ width: `${(r.b / maxRow(r)) * 100}%`, '--c': cb }} /></span></td>
-                  <td class="text-end">{r.ch.abs === 0 ? '–' : <Delta from={r.a} to={r.b} nf={nf} invert={LOWER_IS_BETTER.has(r.id)} />}</td>
+                  <td class="text-end"><Delta from={r.a} to={r.b} nf={nf} invert={LOWER_IS_BETTER.has(r.id)} /></td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
         </ChartCard>
-        <ChartCard title={t('journey.hours')} table={seriesTable(t('jx.col.hour'), hours.map((h) => h.label), hSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
+        {!running && <ChartCard title={t('journey.hours')} table={seriesTable(t('jx.col.hour'), hours.map((h) => h.label), hSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('journey.hours')} cats={hours} series={hSeries} mode="lines" curve="monotone" h={210} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} />
-        </ChartCard>
+        </ChartCard>}
         <ChartCard title={t('journey.weekdays')} table={seriesTable(t('jx.col.day'), days.map((d) => d.long), dSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('journey.weekdays')} cats={days} series={dSeries} mode="bars" h={210} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} />
         </ChartCard>
-        <ChartCard title={t('jx.cmp.langs')} sub={t('jx.cmp.langsSub')} class="jx-span2" table={{ head: [t('journey.languages'), ya.year, yb.year, t('jx.cmp.points')], rows: shift.map((s) => [s.name, `${Math.round(s.a * 10) / 10} %`, `${Math.round(s.b * 10) / 10} %`, `${s.delta > 0 ? '+' : ''}${Math.round(s.delta * 10) / 10}`]) }}>
+        {!running && <ChartCard title={t('jx.cmp.langs')} sub={t('jx.cmp.langsSub')} class="jx-span2" table={{ head: [t('journey.languages'), ya.year, yb.year, t('jx.cmp.points')], rows: shift.map((s) => [s.name, `${Math.round(s.a * 10) / 10} %`, `${Math.round(s.b * 10) / 10} %`, `${s.delta > 0 ? '+' : ''}${Math.round(s.delta * 10) / 10}`]) }}>
           {shift.length ? <CatChart label={t('jx.cmp.langs')} cats={lc} series={lSeries} mode="bars" diverge h={210} fmt={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} ${t('jx.cmp.pp')}`} axisFmt={(n) => `${n}`} idle={t('jx.idle')} legend={false} /> : <p class="muted">{t('jx.nodata')}</p>}
-        </ChartCard>
+        </ChartCard>}
       </div>
     </div>
   );

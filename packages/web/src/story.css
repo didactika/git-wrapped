@@ -372,11 +372,11 @@ button.b{cursor:pointer}
 .leg>span{padding:1.2cqw 2.2cqw;font-size:2.8cqw}
 /* rasgos */
 .trait{width:100%;padding:1.2cqw 0;border:0;background:none;color:inherit;font:inherit;font-size:3.1cqw;text-align:left;cursor:pointer}
-.trait>span:first-child::after{content:" \203A";opacity:.65}
+.trait>span:first-child::after{content:"\00a0\203A";opacity:.65}
 .trait:hover b,.trait:hover>span:first-child{color:var(--hi)}
 /* insignias */
 button.bd{border:0;padding:0;background:none;color:inherit;font-family:inherit;cursor:pointer}
-button.bd>span:last-child::after{content:" \203A";opacity:.65}
+button.bd>span:last-child::after{content:"\00a0\203A";opacity:.65}
 button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .bd .hx{transition:scale .2s cubic-bezier(.3,1.6,.5,1)}
 /* palabras, plugin, red, burbujas, terminal */
@@ -391,7 +391,7 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .gr li{display:block}
 .gr .grb{width:calc(100% + 4cqw)}
 .grb:hover{background:rgba(255,255,255,.08)}
-.gh .gp::after{content:" \203A";opacity:.6}
+.gh .gp::after{content:"\00a0\203A";opacity:.6}
 .gr .r{display:grid}
 /* botón de «ver más» */
 .dtl{display:inline-flex;align-items:center;gap:2cqw;align-self:flex-start;margin-top:4cqw;padding:2cqw 3.8cqw;border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;font:600 3.3cqw/1.2 var(--text);cursor:pointer;transition:background .2s,scale .2s cubic-bezier(.3,1.6,.5,1)}

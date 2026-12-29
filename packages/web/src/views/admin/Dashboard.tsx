@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
-import { PLATFORMS, type WrappedBundle } from '@git-wrapped/core';
+import { PLATFORMS, dayOf, type WrappedBundle } from '@git-wrapped/core';
 import { STATUSES, STATUS_LOOK, type Status } from '../../admin/status';
-import { change, healthNotes, heat, isDemo, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
+import { change, comparison, healthNotes, heat, isDemo, monthly, monthsOf, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
@@ -23,14 +23,14 @@ const FACES = 16;
 const rankOn = (): boolean => { try { return localStorage.getItem(RANK) === '1'; } catch { return false; } };
 
 function Kpi({ label, value, hint, delta, spark, deltaLabel }: { label: string; value: number | string; hint?: string; delta?: number | null; spark?: number[]; deltaLabel?: string }) {
-  const { locale } = useApp();
+  const { t, locale } = useApp();
   const [v, ref] = useCountUp(typeof value === 'number' ? value : 0);
   return (
     <div class="kpi">
       <span class="eyebrow">{label}</span>
       <b class="kpi-value" ref={ref as never}>{typeof value === 'number' ? numberFmt(locale).format(v) : value}</b>
       <span class="kpi-foot">
-        {delta !== undefined && delta !== null && <span class={cx('kpi-delta', delta >= 0 ? 'is-up' : 'is-down')} title={deltaLabel}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} %</span>}
+        {delta !== undefined && delta !== null && <span class={cx('kpi-delta', delta > 0 && 'is-up', delta < 0 && 'is-down')} title={deltaLabel}>{delta === 0 ? t('jx.same') : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} %`}</span>}
         {hint && <span class="muted">{hint}</span>}
       </span>
       {spark && <span class="kpi-spark"><Sparkline values={spark} width={88} height={30} /></span>}
@@ -54,11 +54,12 @@ export function Dashboard() {
 
   const view = useMemo(() => {
     if (!rows.length) return null;
-    const prev = previous(range, months);
-    const tt = totals(rows, range); const pt = prev ? totals(rows, prev) : null;
+    const against = cfg.comparePrevious === false ? null : comparison(range, months, dayOf(cfg.generatedAt, cfg.timezone).slice(0, 7));
+    const tt = totals(rows, range);
+    const delta = against ? change(totals(rows, against.current).commits, totals(rows, against.previous).commits) : null;
     const series = monthly(rows, range, months);
-    return { tt, pt, series, heat: heat(rows), repos: topRepos(rows, range, 6), rank: ranking(rows, range, 8), status: statusCounts(rows) };
-  }, [rows, range, months]);
+    return { tt, delta, against, series, heat: heat(rows), repos: topRepos(rows, range, 6), rank: ranking(rows, range, 8), status: statusCounts(rows) };
+  }, [rows, range, months, cfg]);
 
   const providers = visibleProviders(cfg.auth);
   const notes = healthNotes({ demo: isDemo(cfg), encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
@@ -121,7 +122,7 @@ export function Dashboard() {
           </div>
           <div class="kpis">
             <Kpi label={t('adm.kpi.people')} value={view.status.activa} hint={t('adm.kpi.peopleOf', { n: rows.length, past: view.status.pasada })} />
-            <Kpi label={t('adm.kpi.commits')} value={view.tt.commits} delta={change(view.tt.commits, view.pt?.commits ?? null)} deltaLabel={t('adm.kpi.vsPrev')} spark={view.series.map((x) => x.commits)} />
+            <Kpi label={t('adm.kpi.commits')} value={view.tt.commits} delta={view.delta} deltaLabel={t('adm.kpi.vsPrev')} hint={view.against?.partial && view.delta !== null ? t('adm.kpi.sameMonths', { from: monthText(locale, view.against.current.from as string), to: monthText(locale, view.against.current.to as string), year: (view.against.previous.to as string).slice(0, 4) }) : undefined} spark={view.series.map((x) => x.commits)} />
             <Kpi label={t('adm.kpi.prs')} value={view.tt.prs} hint={t('adm.kpi.history')} />
             <Kpi label={t('adm.kpi.reviews')} value={view.tt.reviews} hint={t('adm.kpi.history')} />
             <Kpi label={t('adm.kpi.repos')} value={view.tt.repos} hint={t('adm.kpi.reposHint', { n: view.tt.people })} />

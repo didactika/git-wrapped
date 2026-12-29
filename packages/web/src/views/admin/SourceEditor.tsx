@@ -23,7 +23,7 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
   const info = PLATFORMS[s.type as PlatformId];
   const listValues = (name: string): string[] => (Array.isArray(s[name]) ? (s[name] as string[]) : []);
   /** Why a value of a list is refused by the schema of the core, or null. */
-  const refused = (name: string) => (value: string): string | null => (sourceErrors(cleanSource({ ...s, [name]: [value] })).fields[name] ? t('adm.data.err.item', { value }) : null);
+  const refused = (name: string) => (value: string): string | null => (sourceErrors(cleanSource({ ...s, [name]: [value] }), locale).fields[name] ? t('adm.data.err.item', { value }) : null);
   const spaced = s.type === 'azure-devops';
   const withTyped = (name: string, values: string[], spaces: boolean, validate?: (v: string) => string | null): string[] => addTokens(typed[name] ?? '', values, spaces, validate).values;
   const repos = reposOf(s);
@@ -31,7 +31,7 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
   for (const f of info.fields) if (f.kind === 'list' && typed[f.name]?.trim()) full[f.name] = withTyped(f.name, listValues(f.name), !(spaced && f.name === 'projects'), refused(f.name));
   if (info.fields.some((f) => f.kind === 'filter') && (typed.include?.trim() || typed.exclude?.trim())) full.repos = { ...repos, include: withTyped('include', repos.include, !spaced), exclude: withTyped('exclude', repos.exclude, !spaced) };
   const clean = cleanSource(full);
-  const { fields: errors, other } = sourceErrors(clean);
+  const { fields: errors, other } = sourceErrors(clean, locale);
   const valid = !Object.keys(errors).length && !other.length;
   const setRepos = (p: Partial<Repos>) => setS({ ...s, repos: { ...s.repos, ...repos, ...p } });
 

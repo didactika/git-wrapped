@@ -101,7 +101,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   }, [configText, rulesText, ops, cfg, configKnown, paths, baseConfig]);
 
   const issues = useMemo<Issue[]>(() => {
-    if (built.error) return [{ path: '', message: 'yaml' }];
+    if (built.error) return [{ path: '', code: 'config.unreadable', params: {} }];
     const c = built.outputs.find((o) => o.file === 'config');
     return c ? validateConfig(c.after) : [];
   }, [built]);
