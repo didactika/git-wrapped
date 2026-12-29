@@ -44,7 +44,6 @@ const P: Record<string, string> = {
   pr: 'M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 8v8M18 16V9a3 3 0 0 0-3-3h-3m0 0l2-2m-2 2l2 2',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   panel: 'M3 4h18v16H3zM9 4v16',
-  chevron: 'M6 9l6 6 6-6',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0',
   sort: 'M8 9l4-4 4 4M8 15l4 4 4-4',
