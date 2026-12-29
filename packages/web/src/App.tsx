@@ -7,7 +7,7 @@ import { sealAccess, vault } from './auth/keystore';
 import { releaseToken, revokeToken } from './auth/tokens';
 import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
 import { Ctx, type AppCtx, type PersonState } from './ctx';
-import { load, loadPerson } from './data';
+import { load, loadPerson, loadSite } from './data';
 import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
 import { landing, recalledMode, rememberMode } from './admin/mode';
 import type { PersonFile, PublicConfig } from './types';
@@ -142,9 +142,19 @@ export function App() {
   }, [ready, cfg, session?.login, session?.provider, session?.host]);
 
   const linkAdmin = session?.provider === 'link' && adminFile !== null && adminFile === session.access?.file;
-  const roles: Role[] = useMemo(() => (cfg && session ? resolveRoles(cfg, session, linkAdmin) : []), [cfg, session, linkAdmin]);
-  /** A personal link whose file is still being read may turn out to administer. */
-  const roleUnknown = !!cfg?.encrypted && session?.provider === 'link' && !linkAdmin && person.status === 'loading';
+  // An encrypted instance draws the administration only once the administrator's entry has been decrypted.
+  const wanted = cfg?.encrypted && accessDone && session && session.provider !== 'demo' && (session.provider === 'link' ? linkAdmin : !!session.access?.admin) ? session.access?.file || null : null;
+  const [opened, setOpened] = useState<{ file: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!cfg || !session || !wanted) { setOpened(null); return; }
+    let live = true;
+    void loadSite(cfg, session).then((site) => { if (live) setOpened({ file: wanted, ok: !!site }); });
+    return () => { live = false; };
+  }, [wanted, session?.expiresAt]);
+  const adminOpened = !!wanted && opened?.file === wanted && opened.ok;
+  const roles: Role[] = useMemo(() => (cfg && session ? resolveRoles(cfg, session, { opened: adminOpened, link: linkAdmin }) : []), [cfg, session, adminOpened, linkAdmin]);
+  /** The entry of an administrator, or a personal link that may turn out to administer, is still being read. */
+  const roleUnknown = (!!wanted && opened?.file !== wanted) || (!!cfg?.encrypted && session?.provider === 'link' && !linkAdmin && person.status === 'loading');
 
   // 4. The Wrapped of the signed-in person.
   const [nonce, setNonce] = useState(0);
@@ -157,6 +167,8 @@ export function App() {
       // The key of this session is gone (signed out in another tab, or the browser dropped it): the access is asked for again.
       if (!r.ok && r.reason === 'nokey') { clearAll(session, cfg.auth); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); return; }
       if (session.provider === 'link') setAdminFile(r.ok && r.file.admin === true ? session.access?.file ?? null : null);
+      // An administrator without a Wrapped: their file only opens the administration.
+      if (r.ok && r.file.noWrapped) { const n = { ...session, denied: true }; saveSession(n); setSession(n); return; }
       if (r.ok) { setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'ready', file: r.file, live: false })); }
       else if (r.reason !== 'nokey') setPerson({ status: r.reason });
     });
@@ -181,7 +193,7 @@ export function App() {
       else if (route.name === 'root') go(hrefs.login, true);
       return;
     }
-    if (!roles.length || (route.name === 'admin' && roleUnknown)) return;
+    if (!roles.length || (roleUnknown && (route.name === 'admin' || route.name === 'root' || route.name === 'login'))) return;
     if (route.name === 'root' || route.name === 'login') { go(takeNext() ?? landing(roles, recalledMode()), true); return; }
     const access = routeAccess(route, roles);
     if (!access.ok) go(access.to, true);
@@ -228,7 +240,9 @@ export function App() {
       return <div class="container page"><div role="alert"><EmptyState icon="alert" title={t('linkbad.title')} actions={<><Button variant="primary" onClick={() => setBadLink(false)}>{t('linkbad.keep', { name })}</Button><Button variant="outline" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button></>}>{t('linkbad.text', { name })}</EmptyState></div></div>;
     }
     if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
-    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
+    if (!roles.length && roleUnknown) return <div class="container page"><Skeleton lines={5} /></div>;
+    // A key service that still holds the accounts of an older build gives an administrator the role and no key to read with.
+    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{c.encrypted && session.access?.admin && !session.access.file ? t('noaccess.oldAccounts') : t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
     if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;

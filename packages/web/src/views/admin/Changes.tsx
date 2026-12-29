@@ -53,7 +53,8 @@ export function Changes() {
   const [ask, setAsk] = useState<null | 'pr' | 'discard'>(null);
   const [pr, setPr] = useState<PrResult | 'working' | null>(null);
   const out: Output | undefined = a.outputs.find((o) => o.file === file) ?? a.outputs[0];
-  const canPr = session.provider === 'github' && !!cfg.repository && a.configKnown;
+  // A pull request is written over the file of the repository: not over the copy the site carries when that one cannot be read.
+  const canPr = session.provider === 'github' && !!cfg.repository && a.configKnown && !(a.files.config?.state === 'ready' && a.files.config.origin === 'site');
   const granted = canWriteRepo(session);
   const src = a.files.config;
   const download = (o: Output) => { const url = URL.createObjectURL(new Blob([o.after], { type: 'text/yaml' })); const l = document.createElement('a'); l.href = url; l.download = o.file === 'config' ? 'wrapped.yml' : 'rules.yml'; l.click(); setTimeout(() => URL.revokeObjectURL(url), 4000); };
@@ -61,7 +62,7 @@ export function Changes() {
     setAsk(null); setPr('working');
     setPr(await openChangesPr({ token: session.token, repository: cfg.repository as string, files: a.outputs.map((o) => ({ file: o.file, path: o.path })), ops: a.ops, title: t('adm.changes.prTitle'), body: t('cfg.pr.body', { login: session.login }), branch: `wrapped-config-${Date.now().toString(36)}` }));
   };
-  const sourceNote = src === null ? t('adm.loading') : src.state === 'ready' ? t(src.origin === 'demo' ? 'adm.changes.srcDemo' : 'adm.changes.srcRepo', { path: a.paths.config }) : src.state === 'missing' ? t('adm.changes.srcNew', { path: a.paths.config }) : t('adm.changes.srcNone');
+  const sourceNote = src === null ? t('adm.loading') : src.state === 'ready' ? t(src.origin === 'demo' ? 'adm.changes.srcDemo' : src.origin === 'site' ? 'adm.changes.srcSite' : 'adm.changes.srcRepo', { path: a.paths.config }) : src.state === 'missing' ? t('adm.changes.srcNew', { path: a.paths.config }) : t('adm.changes.srcNone');
   const ds = out ? diffStats(out.diff) : { added: 0, removed: 0 };
 
   if (!a.ops.length && pr === null) {
@@ -117,6 +118,7 @@ export function Changes() {
               {canPr && (granted
                 ? <Button variant="primary" icon="pr" busy={pr === 'working'} disabled={!a.valid} onClick={() => setAsk('pr')}>{t('cfg.pr.open')}</Button>
                 : <Button variant="primary" icon="lock" disabled={!a.valid} onClick={() => void signIn({ provider: 'github' }, { scope: GITHUB_PRIVATE_SCOPE, next: hrefs.admin('changes') })}>{t('cfg.pr.grant')}</Button>)}
+              {!canPr && session.provider !== 'demo' && cfg.repository && <a class="btn btn-outline" href={`https://github.com/${cfg.repository}`} target="_blank" rel="noopener noreferrer"><Icon name="external" />{t('adm.changes.openRepo')}</a>}
             </div>
             {!a.valid && <p class="form-hint">{t('cfg.fix')}</p>}
             {canPr && !granted && <p class="form-hint"><Icon name="lock" size={14} /> {t('cfg.pr.grantHint')}</p>}

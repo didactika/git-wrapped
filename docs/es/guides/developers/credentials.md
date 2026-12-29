@@ -42,7 +42,7 @@ La página **Selección de datos** del área de administración muestra, para ca
 | GitHub App | GitHub se lee con la App, también cuando GitHub Actions obtiene de ella el token. |
 | Sin comprobar | Ninguna sincronización ha informado todavía sobre esta fuente. |
 
-Los estados contienen nombres, estados y fechas, nunca un valor ni una parte de él. Una instancia sin cifrar los publica en `data/credentials.json`. Una instancia cifrada publica en `data/admin/` una copia para cada persona administradora que tiene un Wrapped, cifrada con la clave personal de esa persona. Cuando una sincronización autoalojada falla porque falta una credencial o se rechaza, los estados se actualizan en el sitio que sigue publicado; en una instancia cifrada esto requiere la clave maestra, y no se escribe nada cuando la clave maestra es lo que falta. En GitHub Actions y GitLab CI, una ejecución fallida se ve en el historial del flujo.
+Los estados contienen nombres, estados y fechas, nunca un valor ni una parte de él. Una instancia sin cifrar los publica en `data/credentials.json`. Una instancia cifrada los publica en el archivo de cada persona administradora en `data/admin/`, cifrado con su clave. Cuando una sincronización autoalojada falla porque falta una credencial o se rechaza, los estados se actualizan en el sitio que sigue publicado; en una instancia cifrada esto requiere la clave maestra, y no se escribe nada cuando la clave maestra es lo que falta. En GitHub Actions y GitLab CI, una ejecución fallida se ve en el historial del flujo.
 
 ## GitHub App
 

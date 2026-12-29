@@ -132,8 +132,11 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
       if (seq) seq.items = seq.items.filter((i) => lc(String((i as { value?: unknown })?.value ?? i)) !== lc(o.value));
     }
   }
-  return keepWriting(text, String(doc));
+  return keepWriting(text, writeYaml(doc));
 }
+
+/** The text of a document without folding: a long line the change does not touch stays one line. */
+export const writeYaml = (doc: Document): string => doc.toString({ lineWidth: 0 });
 
 /**
  * The YAML library rewrites the spacing of flow collections («[es, en]» becomes «[ es, en ]»). A line that only differs from the original

@@ -182,7 +182,7 @@ describe('identidades que no se pueden editar', () => {
     const s: Session = { provider: 'azure-devops', host: 'dev.azure.com', login: 'ana@contoso.com', name: 'Ana', token: 't', expiresAt: 1 };
     const admins = ['dev.azure.com/ana'];
     expect(resolveRoles({ admins, encrypted: true }, s)).toEqual(['person']);
-    expect(resolveRoles({ admins, encrypted: true }, { ...s, access: { file: 'f', key: 'k', admin: true } })).toEqual(['person', 'admin']);
+    expect(resolveRoles({ admins, encrypted: true }, { ...s, access: { file: 'f', key: 'k', admin: true } }, { opened: true })).toEqual(['person', 'admin']);
     expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person']);
     expect(resolveRoles({ admins, adminIds: { 'dev.azure.com/ana': ['h1'] }, encrypted: false }, { ...s, uid: 'h1' })).toEqual(['person', 'admin']);
   });
@@ -194,8 +194,10 @@ describe('admins en el sitio', () => {
     for (const x of [s('github', 'ana'), s('gitlab', 'ana', 'gitlab.com'), s('gitea', 'ana', 'codeberg.org')]) {
       const admins = ['ana', 'gitlab.com/ana', 'codeberg.org/ana'];
       expect(resolveRoles({ admins, encrypted: true }, x), x.provider).toEqual(['person']);
-      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, access: { file: 'f', key: 'k', admin: true } }), x.provider).toEqual(['person', 'admin']);
-      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, denied: true, access: { file: '', key: '', admin: true } }), x.provider).toEqual(['admin']);
+      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, access: { file: 'f', key: 'k', admin: true } }, { opened: true }), x.provider).toEqual(['person', 'admin']);
+      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, denied: true, access: { file: 'f', key: 'k', admin: true } }, { opened: true }), x.provider).toEqual(['admin']);
+      // What the browser stores is not enough: without the decrypted entry there is no administration.
+      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, access: { file: 'f', key: 'k', admin: true } }), x.provider).toEqual(['person']);
     }
   });
   it('un nombre suelto es solo de github.com y las formas documentadas valen', () => {

@@ -75,7 +75,8 @@ export function Dashboard() {
       </ul>
     );
   };
-  const admins = cfg.admins ?? [];
+  // An encrypted site names nobody: there the list is that of the configuration the administration carries.
+  const admins = (a.config.admins as string[] | undefined) ?? cfg.admins ?? [];
   const bundle = person.status === 'ready' ? (person.file.bundles[person.file.current] as WrappedBundle | undefined) : undefined;
   const synced = new Date(cfg.generatedAt);
   const cad = schedule.state === 'ready' && schedule.crons[0] ? cadenceOf(schedule.crons[0]) : null;

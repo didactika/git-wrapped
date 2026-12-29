@@ -38,7 +38,7 @@ La administración necesita saber quién forma parte de la instancia y cuánto s
 ## Precondiciones
 
 - La sesión tiene el rol de administración.
-- La instancia publica `data/summary.json` (no está cifrada).
+- La instancia publica `data/summary.json` o, si está cifrada, la sesión puede descifrar `data/admin/site.enc`, que lo contiene.
 
 ## Postcondiciones
 
@@ -49,7 +49,7 @@ La administración necesita saber quién forma parte de la instancia y cuánto s
 
 | Paso | Actor | Sistema |
 | --- | --- | --- |
-| 1 | Abre **Resumen**. | Lee `data/summary.json` y muestra los filtros, los botones de proyecto, los totales, el gráfico y la tabla. |
+| 1 | Abre **Resumen**. | Lee el resumen (`data/summary.json`, o `data/admin/site.enc` descifrado en una instancia cifrada) y muestra los filtros, los botones de proyecto, los totales, el gráfico y la tabla. |
 | 2 | Busca a una persona, fija el mes inicial o deja proyectos fuera. | Recalcula los totales, el gráfico mensual y la tabla, siempre por orden alfabético. |
 | 3 | Selecciona una persona o un mes. | Abre un panel con los detalles y flechas al elemento anterior y siguiente. |
 
@@ -57,7 +57,7 @@ La administración necesita saber quién forma parte de la instancia y cuánto s
 
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
-| A1 | 1 | La instancia está cifrada o no tiene resumen. | Muestra «Esta instancia no publica un resumen de personas». | Fin |
+| A1 | 1 | No hay resumen, o la sesión no puede descifrarlo. | Muestra «Esta instancia no publica un resumen de personas». | Fin |
 | A2 | 2 | Ninguna persona coincide con los filtros. | Muestra «Nadie coincide» y ofrece quitar los filtros. | Paso 2 |
 
 ## Reglas de negocio

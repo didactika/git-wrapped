@@ -42,7 +42,7 @@ The **Data selection** page of the administration area lists, for each source, t
 | GitHub App | GitHub is read with the App, also when GitHub Actions makes the token from it. |
 | Not checked | No synchronisation has reported on this source yet. |
 
-The states hold names, states and dates, never a value or a part of it. An instance without encryption publishes them in `data/credentials.json`. An encrypted instance publishes a copy for each administrator who has a Wrapped, in `data/admin/`, encrypted with the personal key of that administrator. When a self-hosted synchronisation fails because a credential is missing or rejected, the states are updated on the site that stays published; on an encrypted instance this needs the master key, and nothing is written when the master key is the missing value. In GitHub Actions and GitLab CI a failed run is seen in the history of the pipeline.
+The states hold names, states and dates, never a value or a part of it. An instance without encryption publishes them in `data/credentials.json`. An encrypted instance publishes them in the file of each administrator in `data/admin/`, encrypted with the key of that administrator. When a self-hosted synchronisation fails because a credential is missing or rejected, the states are updated on the site that stays published; on an encrypted instance this needs the master key, and nothing is written when the master key is the missing value. In GitHub Actions and GitLab CI a failed run is seen in the history of the pipeline.
 
 ## GitHub App
 

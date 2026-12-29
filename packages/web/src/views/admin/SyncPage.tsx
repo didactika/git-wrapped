@@ -64,7 +64,7 @@ export function SyncPage() {
     <div class="adm-stack">
       <PageHead title={t('adm.nav.sync')} lede={t('adm.sync.lede')} />
       {session.provider === 'demo' && <Alert tone="info" title={t('sync.demo.title')}>{t('sync.demo.text')}</Alert>}
-      {session.provider !== 'demo' && session.provider !== 'github' && <Alert tone="info" title={t('sync.github.title')}>{t('sync.github.text')}</Alert>}
+      {session.provider !== 'demo' && session.provider !== 'github' && <Alert tone="info" title={t('sync.github.title')}>{t(cfg.repository ? 'sync.github.text' : 'sync.github.textNoRepo')}</Alert>}
       {session.provider === 'github' && !cfg.repository && <Alert tone="warning" title={t('sync.norepo.title')}>{t('sync.norepo.text')}</Alert>}
 
       <div class="split-layout is-even">
@@ -85,8 +85,8 @@ export function SyncPage() {
               {real && (granted
                 ? <Button variant="primary" icon="refresh" busy={res === 'working' || tracking !== null} onClick={() => setAsk(true)}>{t('sync.now')}</Button>
                 : <Button variant="primary" icon="lock" onClick={() => void signIn({ provider: 'github' }, { scope: GITHUB_PRIVATE_SCOPE, next: hrefs.admin('sync') })}>{t('sync.grant')}</Button>)}
-              {!real && <Button variant="primary" icon="refresh" disabled>{t('sync.now')}</Button>}
-              {cfg.repository && <a class="btn btn-outline" href={`https://github.com/${cfg.repository}/actions`} target="_blank" rel="noopener noreferrer"><Icon name="external" />{t('sync.view')}</a>}
+              {session.provider === 'demo' && <Button variant="primary" icon="refresh" disabled>{t('sync.now')}</Button>}
+              {cfg.repository && <a class={`btn ${real || session.provider === 'demo' ? 'btn-outline' : 'btn-primary'}`} href={`https://github.com/${cfg.repository}/actions${real ? '' : `/workflows/${encodeURIComponent(workflow)}`}`} target="_blank" rel="noopener noreferrer"><Icon name="external" />{t(real || session.provider === 'demo' ? 'sync.view' : 'sync.openWorkflow')}</a>}
             </div>
             {real && !granted && <p class="form-hint">{t('sync.grantHint')}</p>}
             {tracking !== null && (

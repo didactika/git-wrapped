@@ -82,9 +82,15 @@ La sincronización no publica un sitio cifrado sin una clave maestra fija, y esc
 
 ## Personas administradoras
 
-Un sitio cifrado no publica ningún nombre, por lo que el rol procede únicamente del servicio de inicio de sesión: defina `key_proxy`, añada los inicios de sesión a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, y el registro de la compilación lo indica.
+Un sitio cifrado no publica nombres, así que el rol lo da el servicio de inicio de sesión: defina `key_proxy`, añada los usuarios a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, salvo que `admin_by_link` esté activado (véase [Administrar con un enlace personal](page:guides/administrators/configure-sign-in)), y el registro de la compilación lo indica.
 
-El rol pertenece a cada cuenta escrita: las demás cuentas de la misma persona reciben su clave sin él. No es necesario que una persona administradora tenga un Wrapped. Para un inicio de sesión que no pertenece a nadie de los datos, la cuenta se obtiene de `admins` y de los proveedores de acceso. Una persona administradora de Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de una persona administradora, incluya la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
+El rol pertenece a cada cuenta escrita: las demás cuentas de la misma persona reciben su clave sin él. Quien administra no necesita tener un Wrapped: `worker-accounts.json` da a esa cuenta un archivo y una clave propios, que solo abren la administración. Cargue el nuevo `worker-accounts.json` en el servicio después de actualizar; con uno anterior, esa cuenta recibe un aviso al iniciar sesión. Si un usuario no pertenece a ninguna persona de los datos, la cuenta se toma de `admins` y de los proveedores de inicio de sesión. Quien administra con Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de quien administra, escriba la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
+
+## Qué muestra el área de administración
+
+El panel, la lista de personas y las vistas previas muestran lo mismo que en una instancia abierta. La compilación escribe lo necesario en `data/admin/`, cifrado de modo que solo lo abre quien administra, junto con el texto de los archivos de configuración y de reglas; el área se dibuja una vez descifrado ese archivo. Estas cifras son las de la última publicación.
+
+Sin una sesión de GitHub, los cambios hechos en la administración no pueden abrir un pull request ni iniciar una sincronización: copie o descargue el archivo resultante en el repositorio e inicie la ejecución desde el repositorio.
 
 ## Qué muestra el área de administración
 

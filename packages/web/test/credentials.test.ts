@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEPLOYMENTS, encryptJSON, importKey } from '@git-wrapped/core';
 import { HOW, checkedAt, credentialRows, deploymentKind, secretName, steps } from '../src/admin/credentials';
-import { loadCredentials } from '../src/data';
+import { loadCredentials, loadSite } from '../src/data';
 import en from '../src/locales/admin/en.json';
 import es from '../src/locales/admin/es.json';
 
@@ -63,6 +63,24 @@ describe('estado', () => {
     expect([HOW.missing, HOW.present, HOW.expiring, HOW.rejected]).toEqual(['adm.cred.how', 'adm.cred.change', 'adm.cred.change', 'adm.cred.fix']);
     expect(checkedAt(report)).toBe(report.at);
     expect(checkedAt(null)).toBeNull();
+  });
+
+  it('reads the index of an encrypted instance from the administration area, and only with the key of an administrator', async () => {
+    const own = 'k'.repeat(43); const dataKey = 'd'.repeat(43);
+    const site = { index: [{ id: 'ana' }], summary: [], config: 'title: X', rules: null };
+    const files: Record<string, string> = {
+      './data/admin/f1.enc': await encryptJSON({ dataKey, pad: 'x' }, own, 'admin/f1'),
+      './data/admin/f2.enc': await encryptJSON({ pad: 'x' }, 'z'.repeat(43), 'admin/f2'),
+      './data/admin/site.enc': await encryptJSON(site, dataKey, 'admin/site'),
+    };
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => { asked.push(String(url)); return new Response(files[String(url)] ?? '', { status: files[String(url)] ? 200 : 404 }); });
+    const keys = { get: async () => importKey(own) };
+    expect(await loadSite({ encrypted: true }, { provider: 'link', access: { file: 'f1' } }, keys)).toEqual(site);
+    expect(await loadSite({ encrypted: true }, { provider: 'github', access: { file: 'f2' } }, keys)).toBeNull();
+    expect(await loadSite({ encrypted: true }, { provider: 'demo' }, keys)).toBeNull();
+    expect(asked.some((u) => /index\.json|summary\.json/.test(u))).toBe(false);
+    expect(await loadCredentials({ encrypted: true }, { access: { file: 'f1' } }, keys)).toBeNull();
   });
 
   it('en una instancia cifrada lee la copia de quien administra con su clave, y sin ella no pide nada', async () => {
