@@ -2,7 +2,7 @@ import type { RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 /** The width and height of an element, kept up to date. It is measured before the first paint, so a chart never shows at a wrong size. */
-export function useSize<T extends Element>(): [RefObject<T>, { w: number; h: number }] {
+export function useSize<T extends Element>(): [RefObject<T | null>, { w: number; h: number }] {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {

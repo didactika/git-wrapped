@@ -14,7 +14,7 @@ export function TextField(p: FieldBase & { value: string; onInput: (v: string) =
   return (
     <div class={cx('float-field', p.error && 'is-invalid', p.ok && !p.error && 'is-valid', p.mono && 'is-mono')}>
       <div class="float-box">
-        <input id={id} class="form-control" type={p.type ?? 'text'} value={p.value} placeholder={p.placeholder ?? ' '} min={p.min} max={p.max} disabled={p.disabled} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} inputMode={p.inputMode}
+        <input id={id} class="form-control" type={(p.type ?? 'text') as 'text'} value={p.value} placeholder={p.placeholder ?? ' '} min={p.min} max={p.max} disabled={p.disabled} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} inputMode={p.inputMode}
           aria-invalid={p.error ? true : undefined} aria-describedby={p.error || p.hint ? `${id}-m` : undefined} onInput={(e) => p.onInput((e.target as HTMLInputElement).value)} />
         <label for={id}>{p.label}</label>
         {p.ok && !p.error && <span class="float-state" aria-hidden="true"><Icon name="check" size={16} /></span>}
@@ -105,7 +105,7 @@ export function SearchBox(p: { label: string; value: string; onInput: (v: string
   return (
     <div class="search-box" ref={box}>
       <Icon name="search" size={16} class="search-icon" />
-      <input id={id} class="form-control" type="search" role="combobox" aria-expanded={open && list.length > 0} aria-controls={`${id}-l`} aria-autocomplete="list" aria-activedescendant={cur >= 0 ? `${id}-o${cur}` : undefined} aria-label={p.label} placeholder={p.label} value={p.value} autocomplete="off"
+      <input id={id} class="form-control" type="search" role="combobox" list={undefined} aria-expanded={open && list.length > 0} aria-controls={`${id}-l`} aria-autocomplete="list" aria-activedescendant={cur >= 0 ? `${id}-o${cur}` : undefined} aria-label={p.label} placeholder={p.label} value={p.value} autocomplete="off"
         onInput={(e) => { p.onInput((e.target as HTMLInputElement).value); setOpen(true); setCur(-1); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setCur((cur + 1) % Math.max(1, list.length)); }
