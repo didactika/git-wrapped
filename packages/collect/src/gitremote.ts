@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
 import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { isLoopbackHost, originOf, redact, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
+import { isLoopbackHost, originOf, redact, repoAllowed, trimSlashes, type RepoFilter, type SourceOf } from '@git-wrapped/core';
 import { ApiClient, basicAuth, emptyResult, type CollectContext, type CollectResult } from './common';
 import { collectLocalGit } from './git';
 
@@ -48,7 +48,8 @@ export function cleanGitEnv(home: string, o: { insecure?: boolean; url?: string;
 
 /** Nombre del repositorio a partir de su dirección: `https://h/g/app.git` pasa a `app`. */
 export function repoNameOf(url: string): string {
-  const clean = url.replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\.git$/, '');
+  const end = url.search(/[?#]/);
+  const clean = trimSlashes(end < 0 ? url : url.slice(0, end)).replace(/\.git$/, '');
   return clean.split(/[/:]/).pop() || 'repo';
 }
 

@@ -1,7 +1,7 @@
 import './zodcfg';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
+import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
 import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
 
 const account = z.object({
@@ -27,12 +27,6 @@ const source = z.discriminatedUnion('type', [
 ], { error: () => `tipo de fuente no válido; use uno de: ${Object.keys(SOURCE_SCHEMAS).join(', ')}` });
 
 const httpsUrl = z.string().url('debe ser una URL completa, por ejemplo https://wrapped-auth.example.org').refine((u) => /^https?:\/\//i.test(u), 'debe empezar por http:// o https://');
-/** Quita las barras finales sin expresiones regulares (evita retrocesos polinómicos). */
-export function trimSlashes(s: string): string {
-  let end = s.length;
-  while (end > 0 && s[end - 1] === '/') end--;
-  return s.slice(0, end);
-}
 
 const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
   .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), 'debe ser un nombre de servidor, por ejemplo gitlab.example.com');

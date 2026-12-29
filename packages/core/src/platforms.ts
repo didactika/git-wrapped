@@ -1,6 +1,6 @@
 import './zodcfg';
 import { z } from 'zod';
-import { ACCOUNT_NAME, ENV_NAME, HOSTNAME } from './security';
+import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, trimSlashes } from './security';
 
 /**
  * Catálogo de plataformas de git que el motor sabe leer. Cada entrada describe, en un solo sitio:
@@ -333,7 +333,7 @@ export const PLATFORM_LIST: PlatformInfo[] = Object.values(PLATFORMS);
 export function platformCatalog(): PlatformInfo[] { return PLATFORM_LIST; }
 
 /** Servidor de una cuenta o fuente, en minúsculas y sin esquema. */
-export const normalizeHost = (h: string): string => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+export const normalizeHost = (h: string): string => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, ''));
 
 /** Servidor por defecto de una plataforma (vacío si no tiene). */
 export const defaultHostOf = (platform: string): string => (isPlatformId(platform) ? PLATFORMS[platform].defaultHost ?? '' : '');

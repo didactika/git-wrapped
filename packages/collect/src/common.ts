@@ -1,4 +1,4 @@
-import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, type PersonEvents } from '@git-wrapped/core';
+import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, trimSlashes, type PersonEvents } from '@git-wrapped/core';
 import { HttpError, request, type Fetch, type RequestOptions } from './http';
 
 export type Progress = (msg: string) => void;
@@ -91,8 +91,8 @@ export function parseUnifiedDiff(diff: string): { path: string; additions: numbe
   let inHunk = false;
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
-      const m = / b\/(.+)$/.exec(line);
-      cur = { path: m?.[1] ?? line.slice(11), additions: 0, deletions: 0 };
+      const at = line.indexOf(' b/', 11);
+      cur = { path: at < 0 ? line.slice(11) : line.slice(at + 3), additions: 0, deletions: 0 };
       out.push(cur);
       inHunk = false;
     } else if (line.startsWith('@@')) inHunk = true;
@@ -138,7 +138,7 @@ export class ApiClient {
   readonly base: string;
   constructor(private o: ClientOptions) {
     assertSecureBase(o.base);
-    this.base = o.base.replace(/\/+$/, '');
+    this.base = trimSlashes(o.base);
     this.f = o.fetch ?? fetch;
     this.ro = { sleep: o.sleep };
   }

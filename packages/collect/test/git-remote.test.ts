@@ -90,7 +90,7 @@ describe('git-remote: seguridad', () => {
     writeFileSync(gc, `[core]\n\thooksPath = ${hooks}\n[protocol "file"]\n\tallow = always\n`);
     const env = { GIT_TEMPLATE_DIR: join(dir, 'tpl'), GIT_CONFIG_GLOBAL: gc };
     // Control: con esa configuración, un clonado corriente SÍ ejecuta los hooks (si no, esta prueba no demostraría nada).
-    execFileSync('git', ['clone', '-q', '--bare', url().replace('git://', 'git://'), join(dir, 'control.git')], { env: { ...process.env, ...env, GIT_ALLOW_PROTOCOL: 'git' } });
+    execFileSync('git', ['clone', '-q', '--bare', url(), join(dir, 'control.git')], { env: { ...process.env, ...env, GIT_ALLOW_PROTOCOL: 'git' } });
     expect(existsSync(marker)).toBe(true);
     rmSync(marker);
     const saved = { ...process.env };

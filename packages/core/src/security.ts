@@ -62,6 +62,13 @@ export function redact(text: string, secrets: Iterable<string | undefined> = [])
   return out;
 }
 
+/** Quita las barras finales sin expresiones regulares (evita retrocesos polinómicos). */
+export function trimSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+}
+
 /** Lo que se publica de un usuario: si es una dirección de correo (Azure DevOps identifica así las cuentas), solo su parte local. */
 export const publicLogin = (login: string): string => (/^[^\s@]+@[^\s@]+$/.test(login) ? login.slice(0, login.indexOf('@')) : login);
 
