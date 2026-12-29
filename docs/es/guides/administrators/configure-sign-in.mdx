@@ -1,6 +1,6 @@
 ---
 title: "Configurar el inicio de sesión"
-summary: "Active y desactive proveedores, ordénelos, añada GitHub o GitLab con un asistente guiado, compruebe conexiones, vea la pantalla de acceso y elija a las personas administradoras."
+summary: "Active y desactive proveedores, ordénelos, añada un proveedor con un asistente guiado, compruebe conexiones, vea la pantalla de acceso y elija a las personas administradoras."
 order: 40
 ---
 
@@ -23,9 +23,9 @@ La **vista previa** muestra los botones tal como los verán los visitantes: solo
 
 **Añadir un proveedor** abre un asistente:
 
-1. **Cuál**: GitHub, GitLab.com o su propio GitLab. Solo se admite un proveedor GitHub.
-2. **Crear la app**: los pasos en el proveedor, con la dirección de redirección para copiar y los permisos que conceder (solo lectura para GitHub, el ámbito `read_user` para GitLab).
-3. **Datos**: el identificador de cliente y la dirección del servicio de acceso (GitHub) o el servidor (GitLab), el texto opcional del botón y **Comprobar conexión**.
+1. **Cuál**: GitHub, GitLab, Bitbucket Cloud, Gitea, Forgejo, Codeberg o Azure DevOps. Solo se admite un proveedor GitHub.
+2. **Crear la app**: los pasos en el proveedor, con la dirección de redirección para copiar y los permisos que conceder.
+3. **Datos**: el identificador de cliente y, según la plataforma, el servidor, la dirección del servicio de acceso o el directorio (inquilino), con el texto opcional del botón y **Comprobar conexión**.
 4. **Revisión**: el botón tal como se verá.
 
 <Screenshot src="asset:es/admin-provider-wizard.webp" alt="El asistente para añadir un proveedor, en el paso que muestra la dirección de redirección que se debe registrar" caption="El asistente, en el paso de la aplicación." url="#/admin/signin/new" />
@@ -34,8 +34,6 @@ La comprobación puede fallar en un servidor nuevo: el sitio solo se conecta a l
 
 ## Administradores
 
-Los proveedores de Gitea, Forgejo, Codeberg, Bitbucket Cloud y Azure DevOps se escriben en el archivo de configuración (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)); el asistente añade GitHub y GitLab.
-
-La tarjeta enumera los usuarios con el rol de administración (`login` para GitHub, `host/login` para GitLab). Se puede añadir uno o quitar otro tras una confirmación; al quitar el propio usuario se advierte de que se perderá el acceso cuando se aplique el cambio. La tarjeta **Servicio de claves** muestra la dirección que entrega las claves personales en una instancia cifrada.
+La tarjeta enumera los usuarios con el rol de administración (`login` para GitHub, `host/login` para cualquier otra plataforma). Se puede añadir uno o quitar otro tras una confirmación; al quitar el propio usuario se advierte de que se perderá el acceso cuando se aplique el cambio. La tarjeta **Servicio de claves** muestra la dirección que entrega las claves personales en una instancia cifrada.
 
 Los cambios pasan a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).

@@ -15,7 +15,7 @@ const normHost = (h: string) => h.trim().toLowerCase().replace(/^https?:\/\//, '
 /** What a provider of this type needs, from the platform catalog: a host (required or not) and the address of the sign-in service. */
 const needs = (type: ProviderType): { host: boolean; hostRequired: boolean; proxy: 'required' | 'optional' | 'none' } => {
   const o = PLATFORMS[type].oauth;
-  return { host: (HOSTED as readonly string[]).includes(type), hostRequired: type !== 'codeberg' && !!o?.hostRequired || type === 'gitlab', proxy: o?.proxy ?? 'none' };
+  return { host: !!o?.host, hostRequired: !!o?.hostRequired || type === 'gitlab', proxy: o?.proxy ?? 'none' };
 };
 
 export function validateDrafts(list: Draft[]): DraftErrors[] {
@@ -32,7 +32,7 @@ export function validateDrafts(list: Draft[]): DraftErrors[] {
     } else if (seen.has(d.type) || (d.type === 'azure-devops' && seen.has(`azure-devops:${d.tenant ?? 'organizations'}`))) {
       e.clientId = e.clientId ?? 'duplicate';
     } else seen.add(d.type === 'azure-devops' ? `azure-devops:${d.tenant ?? 'organizations'}` : d.type);
-    if (d.type === 'azure-devops' && d.tenant && !TENANT.test(d.tenant.trim())) e.tenant = 'host';
+    if (PLATFORMS[d.type].oauth?.tenant && d.tenant && !TENANT.test(d.tenant.trim())) e.tenant = 'host';
     if (n.proxy === 'required' || (n.proxy === 'optional' && d.proxy.trim())) {
       if (!d.proxy.trim()) e.proxy = 'required';
       else { try { if (!/^https:\/\//i.test(d.proxy.trim())) e.proxy = 'url'; else new URL(d.proxy.trim()); } catch { e.proxy = 'url'; } }
@@ -51,7 +51,7 @@ export function authPatch(list: Draft[], keyProxy?: string): Record<string, unkn
       ...(d.label.trim() ? { label: d.label.trim() } : {}),
       ...(n.host && (d.host.trim() || d.type !== 'codeberg') ? { host: normHost(d.host) } : {}),
       ...(n.proxy !== 'none' && d.proxy.trim() ? { proxy: d.proxy.trim().replace(/\/+$/, '') } : {}),
-      ...(d.type === 'azure-devops' && d.tenant?.trim() ? { tenant: d.tenant.trim() } : {}),
+      ...(PLATFORMS[d.type].oauth?.tenant && d.tenant?.trim() ? { tenant: d.tenant.trim() } : {}),
       client_id: d.clientId.trim(), order: i + 1, visible: d.visible,
     };
   });

@@ -19,7 +19,10 @@ Design: [README](../../../design/use-cases/chooseData/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:33` |
+| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:30` |
+| SourceEditor | view | `packages/web/src/views/admin/SourceEditor.tsx:15` |
+| sourceErrors | service | `packages/web/src/admin/sources.ts:42` |
+| PLATFORMS | catalogue | `packages/core/src/platforms.ts:245` |
 | ConfigSchema | schema | `packages/core/src/config.ts:154` |
 
 ## Tests
@@ -27,4 +30,5 @@ Design: [README](../../../design/use-cases/chooseData/README.md)
 | Test | Covers | Location |
 | --- | --- | --- |
 | lee YAML y aplica valores por defecto | Step 1 | `packages/core/test/core.test.ts:175` |
+| what the source form of each platform writes is accepted by the core | Step 1 | `packages/web/test/adminplatforms.test.ts:86` |
 | rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:181` |

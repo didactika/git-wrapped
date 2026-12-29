@@ -1,3 +1,4 @@
+import { PLATFORMS, isPlatformId } from '@git-wrapped/core';
 /** Line icons on a 24 px grid. They take the colour of the text (currentColor), so they follow the theme. */
 const P: Record<string, string> = {
   github: 'M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21',
@@ -7,6 +8,11 @@ const P: Record<string, string> = {
   codeberg: 'M2.5 20 12 4l9.5 16zM8.5 20 12 14l3.5 6',
   bitbucket: 'M4 4h16l-2.2 15.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8zM9 9.5h6l-.8 5H9.8z',
   'azure-devops': 'M3 9l7-5v3.5l9 1V18l-9 2.5-7-3.5zM10 7.5v10',
+  azuredevops: 'M3 9l7-5v3.5l9 1V18l-9 2.5-7-3.5zM10 7.5v10',
+  gogs: 'M18 8a7.5 7.5 0 1 0 1.5 5H13',
+  sourcehut: 'M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14z',
+  gerrit: 'M4 4h16v16H4zM8 9h4M10 7v4M13 15h3',
+  git: 'M6 3v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4',
   play: 'M7 4.5v15l12-7.5z',
@@ -64,6 +70,12 @@ const P: Record<string, string> = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
 };
 export type IconName = keyof typeof P;
+
+/** The icon of a platform of the catalogue; the neutral git one for anything that has no icon here. Nothing is loaded from outside. */
+export function platformIcon(platform: string): IconName {
+  const name = isPlatformId(platform) ? PLATFORMS[platform].icon : 'git';
+  return Object.hasOwn(P, name) ? name : 'git';
+}
 
 export function Icon({ name, size = 18, class: cls }: { name: IconName; size?: number; class?: string }) {
   return (

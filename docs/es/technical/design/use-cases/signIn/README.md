@@ -25,7 +25,7 @@ Análisis: [README](../../../analysis/use-cases/signIn/README.md)
 | completeSignIn | servicio | `packages/web/src/auth/oauth.ts:103` |
 | resolveRoles | servicio | `packages/web/src/auth/roles.ts:21` |
 | saveSession, loadSession | servicio | `packages/web/src/auth/session.ts:50` |
-| visibleProviders | servicio | `packages/web/src/auth/providers.ts:26` |
+| visibleProviders | servicio | `packages/web/src/auth/providers.ts:27` |
 | githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:111` |
 
 ## Secuencia

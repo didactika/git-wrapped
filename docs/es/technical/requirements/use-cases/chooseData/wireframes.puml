@@ -3,8 +3,9 @@
   Selección de datos
   --
   { Periodo | ^Año natural^ | Se genera el | ^diciembre^ | Día | ^1^ }
-  { "Organización de GitHub" | "Servidor GitLab" }
-  { "Grupos de GitLab" | Repositorios | ^Solo públicos^ }
+  { Fuentes | [ Añadir una fuente ] }
+  { ^Plataforma^ | "Servidor" | "Organizaciones, grupos o repositorios" }
+  { "Variable del token" | Repositorios | ^Solo públicos^ }
   { "Incluir (patrones)" | "Excluir (patrones)" }
   { [ ] Incluir archivados | [ ] Incluir forks }
   --

@@ -9,7 +9,7 @@
     "Button text" | "Sign-in service address" | "Client ID"
     [ Check connection ]
   }
-  [ Add a GitLab ]
+  [ Add a provider ]
   --
   How the login looks
   [ Continue with GitHub ]

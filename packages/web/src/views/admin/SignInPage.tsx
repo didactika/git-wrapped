@@ -1,23 +1,39 @@
-import { PLATFORMS, isPlatformId, type PlatformId } from '@git-wrapped/core';
+import { PLATFORMS, isPlatformId, type AuthType, type PlatformId } from '@git-wrapped/core';
 import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
-import { authPatch, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
+import { authPatch, hasErrors, move, validateDrafts, type Draft, type DraftErrors } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
+import { SIGNIN_PLATFORM_LIST, knownHosts, localized } from '../../admin/platforms';
+import { HOSTED } from '../../auth/providers';
+import { providerLabel } from '../Login';
+import { HostField } from './AccountForm';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../../ui/kit';
-import { Icon, type IconName } from '../../ui/icons';
+import { Icon, platformIcon } from '../../ui/icons';
 import { TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
 import { CopyButton, PageHead, RadioCards, Stepper, cx } from './parts';
 import { useAdmin } from './state';
 
 type Probe = 'idle' | 'checking' | 'ok' | 'fail';
-const blank = (type: 'github' | 'gitlab', host = ''): Draft => ({ type, label: '', host, clientId: '', proxy: '', visible: true });
-const target = (d: Draft): string | null => { try { return d.type === 'gitlab' ? (d.host.trim() ? `https://${d.host.trim().replace(/^https?:\/\//, '')}/` : null) : (d.proxy.trim() ? new URL(d.proxy.trim()).origin + '/' : null); } catch { return null; } };
-const nameOf = (d: Draft) => d.label || (d.type === 'github' ? 'GitHub' : d.host || 'GitLab');
+const hosted = (type: AuthType): boolean => (HOSTED as readonly string[]).includes(type);
+const blank = (type: AuthType): Draft => ({ type, label: '', host: hosted(type) ? PLATFORMS[type].defaultHost ?? '' : '', clientId: '', proxy: '', visible: true });
+const oauthOf = (type: AuthType) => PLATFORMS[type].oauth as NonNullable<(typeof PLATFORMS)[AuthType]['oauth']>;
+/** A platform whose provider has no server and no directory to tell two apart can be configured once. */
+const onlyOnce = (type: AuthType): boolean => !oauthOf(type).host && !oauthOf(type).tenant;
+/** The address the «Check connection» button asks: the sign-in service when there is one, the server of the instance otherwise. */
+const target = (d: Draft): string | null => {
+  try {
+    if (d.proxy.trim() && oauthOf(d.type).proxy !== 'none') return new URL(d.proxy.trim()).origin + '/';
+    return hosted(d.type) && d.host.trim() ? `https://${d.host.trim().replace(/^https?:\/\//, '')}/` : null;
+  } catch { return null; }
+};
+const nameOf = (d: Draft) => d.label || (hosted(d.type) && d.host) || PLATFORMS[d.type].name;
+/** What tells one provider from another on its card. */
+const detailOf = (d: Draft) => (hosted(d.type) ? d.host : d.tenant || d.proxy) || '–';
 
 export function SignInPage({ sub }: { sub: string | null }) {
   const { t, cfg, session } = useApp(); const a = useAdmin();
@@ -41,7 +57,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
   const shown = slots(list.length, kept).flatMap((slot): { type: string; label: string }[] => {
     if ('kept' in slot) { const k = slot.kept; return k.visible === false ? [] : [{ type: String(k.type), label: String(k.label ?? k.host ?? (isPlatformId(String(k.type)) ? PLATFORMS[k.type as PlatformId].name : k.type)) }]; }
     const d = list[slot.known] as Draft;
-    return d.visible && !Object.keys(errors[slot.known] ?? {}).length ? [{ type: d.type, label: d.label || (d.type === 'github' ? t('login.github') : t('login.gitlab', { host: d.host })) }] : [];
+    return d.visible && !Object.keys(errors[slot.known] ?? {}).length ? [{ type: d.type, label: d.label || providerLabel({ type: d.type, host: d.host || undefined }, t) }] : [];
   });
   const adding = sub === 'new';
   const close = () => { location.hash = hrefs.admin('signin'); };
@@ -57,7 +73,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
           <Card title={t('signin.title')}>
             <p class="muted">{t('adm.signin.listLede')}</p>
             {list.length === 0 && kept.length === 0 ? (
-              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('signin.empty.text')}</EmptyState>
+              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('adm.signin.emptyText')}</EmptyState>
             ) : (
               <ol class="provider-cards">
                 {slots(list.length, kept).map((slot, at) => {
@@ -81,10 +97,10 @@ export function SignInPage({ sub }: { sub: string | null }) {
                       onDrop={(ev) => { ev.preventDefault(); if (drag !== null) reorder(drag, i); setDrag(null); setOver(null); }} onDragEnd={() => { setDrag(null); setOver(null); }}>
                       <span class="pcard-grip" aria-hidden="true" title={t('adm.signin.drag')}><Icon name="grip" size={18} /></span>
                       <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
-                      <span class="source-icon" aria-hidden="true"><Icon name={d.type} size={20} /></span>
+                      <span class="source-icon" aria-hidden="true"><Icon name={platformIcon(d.type)} size={20} /></span>
                       <div class="pcard-main">
                         <b>{nameOf(d)}</b>
-                        <span class="muted small" title={d.type === 'gitlab' ? d.host : d.proxy}>{d.type === 'gitlab' ? d.host || '–' : d.proxy || '–'}</span>
+                        <span class="muted small" title={`${PLATFORMS[d.type].name} · ${detailOf(d)}`}>{PLATFORMS[d.type].name} · {detailOf(d)}</span>
                         <span class="cell-badges">
                           {bad ? <Badge tone="danger">{t('adm.signin.incomplete')}</Badge> : d.visible ? <Badge tone="success">{t('adm.on')}</Badge> : <Badge>{t('signin.hidden')}</Badge>}
                           {p === 'ok' && <Badge tone="success">{t('signin.reachable')}</Badge>}{p === 'fail' && <Badge tone="danger">{t('signin.unreachable')}</Badge>}
@@ -112,7 +128,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
             <p class="muted">{t('signin.previewHint')}</p>
             <div class="login-preview" aria-hidden={shown.length ? undefined : true}>
               <span class="login-preview-title">{cfg.title}</span>
-              {shown.map((d, i) => <span key={i} class={`btn btn-lg ${i === 0 ? 'btn-primary' : 'btn-outline'}`}><Icon name={d.type as IconName} />{d.label}</span>)}
+              {shown.map((d, i) => <span key={i} class={`btn btn-lg ${i === 0 ? 'btn-primary' : 'btn-outline'}`}><Icon name={platformIcon(d.type)} />{d.label}</span>)}
               {!shown.length && <span class="muted">{t('signin.previewEmpty')}</span>}
             </div>
           </Card>
@@ -155,7 +171,7 @@ function AdminsCard() {
         {!admins.length && <li class="muted">{t(unpublished ? 'adm.admins.unpublished' : 'adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <TextField label={t('adm.admins.login')} value={text} onInput={setText} mono error={err} ok={!!text.trim() && !err} hint={t('adm.admins.hint')} />
+        <TextField label={t('adm.admins.loginAny')} value={text} onInput={setText} mono error={err} ok={!!text.trim() && !err} hint={t('adm.admins.hintAny')} />
         <Button type="submit" variant="outline" icon="plus" disabled={!text.trim() || !!err}>{t('adm.acct.add')}</Button>
       </form>
       {del && (
@@ -167,20 +183,47 @@ function AdminsCard() {
   );
 }
 
+/** The fields of a provider, those its platform needs, for the assistant and the editor. */
+function ProviderFields({ d, errs, onChange, strict }: { d: Draft; errs: DraftErrors; onChange: (d: Draft) => void; strict?: boolean }) {
+  const { t, locale } = useApp(); const a = useAdmin();
+  const o = oauthOf(d.type);
+  /** In the assistant an empty field is not yet wrong. */
+  const err = (f: 'label' | 'host' | 'clientId' | 'proxy' | 'tenant') => {
+    const e = errs[f];
+    if (!e || (!strict && !d[f])) return null;
+    return f === 'tenant' ? t('adm.signin.err.tenant') : t(`signin.err.${e}`);
+  };
+  const usual = PLATFORMS[d.type].defaultHost;
+  return (
+    <>
+      {hosted(d.type) && <HostField label={t('adm.acct.server')} value={d.host} onInput={(v) => onChange({ ...d, host: v })} error={err('host')} ok={!errs.host && !!d.host} placeholder={usual ?? undefined} hosts={knownHosts(d.type, a.config)} />}
+      {o.proxy !== 'none' && <TextField label={t('signin.proxy')} value={d.proxy} onInput={(v) => onChange({ ...d, proxy: v })} error={err('proxy')} ok={!errs.proxy && !!d.proxy} placeholder="https://auth.example.com" type="url" mono hint={t(o.proxy === 'optional' ? 'adm.signin.proxyOptional' : 'signin.proxyHint')} />}
+      {o.tenant && <TextField label={t('adm.signin.tenant')} value={d.tenant ?? ''} onInput={(v) => onChange({ ...d, tenant: v })} error={err('tenant')} hint={t('adm.signin.tenantHint')} mono />}
+      <TextField label={t('signin.clientId')} value={d.clientId} onInput={(v) => onChange({ ...d, clientId: v })} error={err('clientId')} ok={!errs.clientId && !!d.clientId} mono />
+      <TextField label={t('signin.label')} value={d.label} onInput={(v) => onChange({ ...d, label: v })} error={err('label')} hint={t('signin.labelHint')} />
+      <p class="muted small">{localized(o.app.settings, locale)}</p>
+    </>
+  );
+}
+
+function CheckLine({ d, probe, onCheck }: { d: Draft; probe: Probe; onCheck: () => void }) {
+  const { t } = useApp();
+  if (!hosted(d.type) && oauthOf(d.type).proxy === 'none') return null;
+  return (
+    <div class="provider-foot"><Button size="sm" variant="outline" icon="refresh" busy={probe === 'checking'} disabled={!target(d)} onClick={onCheck}>{t('signin.check')}</Button>
+      {probe === 'ok' && <Badge tone="success">{t('signin.reachable')}</Badge>}{probe === 'fail' && <Badge tone="danger">{t('signin.unreachable')}</Badge>}<span class="form-hint">{probe === 'fail' ? t('adm.signin.probeHint') : t('signin.checkHint')}</span></div>
+  );
+}
+
 function ProviderEditor({ value, others, onCheck, probe, onClose, onSave }: { value: Draft; others: Draft[]; onCheck: (d: Draft) => void; probe: Probe; onClose: () => void; onSave: (d: Draft) => void }) {
   const { t } = useApp(); const [d, setD] = useState(value);
   const errs = validateDrafts([...others, d])[others.length] ?? {};
-  const err = (f: 'label' | 'host' | 'clientId' | 'proxy') => { const e = errs[f]; return e ? t(`signin.err.${e}`) : null; };
   return (
-    <Modal title={t('adm.signin.editTitle', { name: nameOf(value) })} icon={d.type} closeLabel={t('ui.close')} onClose={onClose}
+    <Modal title={t('adm.signin.editTitle', { name: nameOf(value) })} icon={platformIcon(d.type)} closeLabel={t('ui.close')} onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="check" disabled={Object.keys(errs).length > 0} onClick={() => onSave(d)}>{t('adm.signin.keep')}</Button></>}>
       <div class="adm-stack">
-        <TextField label={t('signin.label')} value={d.label} onInput={(v) => setD({ ...d, label: v })} error={err('label')} hint={t('signin.labelHint')} />
-        {d.type === 'gitlab' ? <TextField label={t('signin.host')} value={d.host} onInput={(v) => setD({ ...d, host: v })} error={err('host')} ok={!errs.host && !!d.host} placeholder="gitlab.example.com" mono />
-          : <TextField label={t('signin.proxy')} value={d.proxy} onInput={(v) => setD({ ...d, proxy: v })} error={err('proxy')} ok={!errs.proxy && !!d.proxy} placeholder="https://auth.example.com" type="url" mono hint={t('signin.proxyHint')} />}
-        <TextField label={t('signin.clientId')} value={d.clientId} onInput={(v) => setD({ ...d, clientId: v })} error={err('clientId')} ok={!errs.clientId && !!d.clientId} mono />
-        <div class="provider-foot"><Button size="sm" variant="outline" icon="refresh" busy={probe === 'checking'} disabled={!target(d)} onClick={() => onCheck(d)}>{t('signin.check')}</Button>
-          {probe === 'ok' && <Badge tone="success">{t('signin.reachable')}</Badge>}{probe === 'fail' && <Badge tone="danger">{t('signin.unreachable')}</Badge>}<span class="form-hint">{probe === 'fail' ? t('adm.signin.probeHint') : t('signin.checkHint')}</span></div>
+        <ProviderFields d={d} errs={errs} onChange={setD} strict />
+        <CheckLine d={d} probe={probe} onCheck={() => onCheck(d)} />
       </div>
     </Modal>
   );
@@ -188,52 +231,51 @@ function ProviderEditor({ value, others, onCheck, probe, onClose, onSave }: { va
 
 /** Adds a provider with its application: which one, how to create it with the redirect address, the data it gives, and the proof that it answers. */
 function ProviderWizard({ existing, callback, onClose, onAdd }: { existing: Draft[]; callback: string; onClose: () => void; onAdd: (d: Draft) => void }) {
-  const { t } = useApp();
-  const hasGithub = existing.some((d) => d.type === 'github');
+  const { t, locale } = useApp();
+  const taken = (type: AuthType) => onlyOnce(type) && existing.some((d) => d.type === type);
   const [step, setStep] = useState(0);
-  const [kind, setKind] = useState<'github' | 'gitlab' | 'selfhosted'>(hasGithub ? 'gitlab' : 'github');
-  const [d, setD] = useState<Draft>(blank(hasGithub ? 'gitlab' : 'github', hasGithub ? 'gitlab.com' : ''));
+  const [d, setD] = useState<Draft>(() => blank((SIGNIN_PLATFORM_LIST.find((p) => !taken(p.id as AuthType)) ?? SIGNIN_PLATFORM_LIST[0])?.id as AuthType));
   const [probe, setProbe] = useState<Probe>('idle');
-  const pick = (k: 'github' | 'gitlab' | 'selfhosted') => { setKind(k); setD(k === 'github' ? blank('github') : blank('gitlab', k === 'gitlab' ? 'gitlab.com' : '')); setProbe('idle'); };
+  const o = oauthOf(d.type); const name = PLATFORMS[d.type].name;
   const errs = validateDrafts([...existing, d])[existing.length] ?? {};
-  const err = (f: 'label' | 'host' | 'clientId' | 'proxy') => (d[f] || f === 'clientId' ? (errs[f] ? t(`signin.err.${errs[f]}`) : null) : null);
   const steps = [t('adm.wiz.step.which'), t('adm.wiz.step.create'), t('adm.wiz.step.data'), t('adm.wiz.step.review')];
   const ready = Object.keys(errs).length === 0;
   const check = async () => { const url = target(d); if (!url) return; setProbe('checking'); try { await fetch(url, { mode: 'no-cors', cache: 'no-store' }); setProbe('ok'); } catch { setProbe('fail'); } };
+  const label = d.label || providerLabel({ type: d.type, host: d.host || undefined }, t);
   return (
     <Modal size="lg" title={t('adm.signin.wizTitle')} lede={t('adm.signin.wizLede')} icon="lock" closeLabel={t('ui.close')} onClose={onClose} eyebrow={<Stepper steps={steps} current={step} label={t('adm.wiz.steps')} />}
       footer={<><Button variant="outline" onClick={step === 0 ? onClose : () => setStep(step - 1)}>{step === 0 ? t('adm.cancel') : t('adm.back')}</Button>
         {step < 3 ? <Button variant="primary" disabled={step === 2 && !ready} onClick={() => setStep(step + 1)}>{t('adm.next')}</Button> : <Button variant="primary" icon="check" disabled={!ready} onClick={() => onAdd(d)}>{t('adm.wiz.toDraft')}</Button>}</>}>
       {step === 0 && (
         <div class="wiz-body">
-          <RadioCards label={t('adm.signin.which')} value={kind} onChange={pick} cols={3}
-            options={[{ value: 'github', label: 'GitHub', hint: hasGithub ? t('adm.signin.githubOnce') : t('adm.signin.githubHint'), icon: 'github' }, { value: 'gitlab', label: 'GitLab.com', hint: t('adm.signin.gitlabHint'), icon: 'gitlab' }, { value: 'selfhosted', label: t('adm.signin.selfHosted'), hint: t('adm.signin.selfHostedHint'), icon: 'gitlab' }]} />
-          {kind === 'github' && hasGithub && <Alert tone="warning">{t('adm.signin.githubOnce')}</Alert>}
+          <RadioCards label={t('adm.signin.which')} value={d.type} onChange={(v) => { setD(blank(v)); setProbe('idle'); }} cols={3}
+            options={SIGNIN_PLATFORM_LIST.map((p) => ({ value: p.id as AuthType, label: p.name, icon: platformIcon(p.id), hint: taken(p.id as AuthType) ? t('adm.signin.onlyOne') : t(p.oauth?.flow === 'proxy' ? 'adm.signin.needsService' : 'adm.signin.noService') }))} />
+          {taken(d.type) && <Alert tone="warning">{t('adm.signin.onlyOneNamed', { name })}</Alert>}
         </div>
       )}
       {step === 1 && (
         <ol class="howto wiz-body">
-          <li><b>{t(d.type === 'github' ? 'adm.signin.how.gh1' : 'adm.signin.how.gl1')}</b><span class="muted">{t(d.type === 'github' ? 'adm.signin.how.gh1b' : 'adm.signin.how.gl1b')}</span></li>
+          <li><b>{localized(o.app.create, locale)}</b><span class="muted">{localized(o.app.where, locale)}</span></li>
           <li><b>{t('adm.signin.how.callback')}</b><div class="copy-line"><code class="callback-url">{callback}</code><CopyButton size="sm" text={callback} label={t('adm.copy')} done={t('cfg.copied')} /></div></li>
-          <li><b>{t(d.type === 'github' ? 'adm.signin.how.gh3' : 'adm.signin.how.gl3')}</b><span class="muted">{t(d.type === 'github' ? 'adm.signin.how.gh3b' : 'adm.signin.how.gl3b')}</span></li>
-          <li><b>{t('adm.signin.how.copy')}</b><span class="muted">{t(d.type === 'github' ? 'adm.signin.how.copyGh' : 'adm.signin.how.copyGl')}</span></li>
+          <li><b>{t('adm.signin.how.gh3')}</b><span class="muted">{localized(o.app.settings, locale)}</span></li>
+          <li><b>{t('adm.signin.how.copy')}</b><span class="muted">{t(o.proxy === 'required' ? 'adm.signin.how.copyGh' : 'adm.signin.how.copyGl')}</span></li>
         </ol>
       )}
       {step === 2 && (
         <div class="wiz-body adm-stack">
-          {d.type === 'gitlab' && <TextField label={t('signin.host')} value={d.host} onInput={(v) => { setD({ ...d, host: v }); setProbe('idle'); }} error={err('host')} ok={!errs.host && !!d.host} placeholder="gitlab.example.com" mono disabled={kind === 'gitlab'} />}
-          {d.type === 'github' && <TextField label={t('signin.proxy')} value={d.proxy} onInput={(v) => { setD({ ...d, proxy: v }); setProbe('idle'); }} error={err('proxy')} ok={!errs.proxy && !!d.proxy} placeholder="https://auth.example.com" type="url" mono hint={t('signin.proxyHint')} />}
-          <TextField label={t('signin.clientId')} value={d.clientId} onInput={(v) => setD({ ...d, clientId: v })} error={d.clientId ? err('clientId') : null} ok={!errs.clientId && !!d.clientId} mono />
-          <TextField label={t('signin.label')} value={d.label} onInput={(v) => setD({ ...d, label: v })} error={err('label')} hint={t('signin.labelHint')} />
-          <div class="provider-foot"><Button size="sm" variant="outline" icon="refresh" busy={probe === 'checking'} disabled={!target(d)} onClick={() => void check()}>{t('signin.check')}</Button>
-            {probe === 'ok' && <Badge tone="success">{t('signin.reachable')}</Badge>}{probe === 'fail' && <Badge tone="danger">{t('signin.unreachable')}</Badge>}<span class="form-hint">{probe === 'fail' ? t('adm.signin.probeHint') : t('signin.checkHint')}</span></div>
+          <ProviderFields d={d} errs={errs} onChange={(x) => { setD(x); setProbe('idle'); }} />
+          <CheckLine d={d} probe={probe} onCheck={() => void check()} />
         </div>
       )}
       {step === 3 && (
         <div class="wiz-body adm-stack">
           <p class="muted">{t('adm.signin.reviewLede')}</p>
-          <div class="login-preview"><span class="login-preview-title">{t('signin.preview')}</span><span class="btn btn-lg btn-primary"><Icon name={d.type} />{d.label || (d.type === 'github' ? t('login.github') : t('login.gitlab', { host: d.host }))}</span></div>
-          <dl class="facts"><div><dt>{t('adm.signin.type')}</dt><dd>{d.type === 'github' ? 'GitHub' : 'GitLab'}</dd></div><div><dt>{d.type === 'github' ? t('signin.proxy') : t('signin.host')}</dt><dd><code>{d.type === 'github' ? d.proxy : d.host}</code></dd></div><div><dt>{t('signin.clientId')}</dt><dd><code>{d.clientId}</code></dd></div></dl>
+          <div class="login-preview"><span class="login-preview-title">{t('signin.preview')}</span><span class="btn btn-lg btn-primary"><Icon name={platformIcon(d.type)} />{label}</span></div>
+          <dl class="facts"><div><dt>{t('adm.signin.type')}</dt><dd>{name}</dd></div>
+            {hosted(d.type) && <div><dt>{t('adm.acct.server')}</dt><dd><code>{d.host}</code></dd></div>}
+            {d.proxy && o.proxy !== 'none' && <div><dt>{t('signin.proxy')}</dt><dd><code>{d.proxy}</code></dd></div>}
+            {d.tenant && o.tenant && <div><dt>{t('adm.signin.tenant')}</dt><dd><code>{d.tenant}</code></dd></div>}
+            <div><dt>{t('signin.clientId')}</dt><dd><code>{d.clientId}</code></dd></div></dl>
           <p class="form-hint">{t('adm.signin.noSecret')}</p>
         </div>
       )}
