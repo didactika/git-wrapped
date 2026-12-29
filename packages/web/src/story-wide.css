@@ -16,9 +16,6 @@
 .stage[data-mode="wide"] .foot{margin-top:0}
 .stage[data-mode="wide"] .bgfx i{width:60cqw;height:60cqw;filter:blur(8cqw)}
 
-/* detalle y compartir: panel lateral que empuja al escenario */
-.dt-layer.dt-side{position:relative;inset:auto;z-index:auto;width:var(--dt-w);align-self:stretch;min-height:22rem;overflow:hidden;border-radius:var(--r-card)}
-.dt-side .dt-sheet{position:absolute;inset:0;width:var(--dt-w);border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:var(--shadow-card);background:var(--dt-bg)}
 
 /* ───── cada pantalla en horizontal ───── */
 .ringc{display:none}
@@ -97,5 +94,9 @@
 .stage[data-mode="wide"] .duo b{font-size:10cqw}
 .stage[data-mode="wide"] .duo span{font-size:3.6cqw}
 .stage[data-mode="wide"] .pv .pillrow{margin-top:3.2cqw}
-.story-wrap.has-panel .dt-layer.dt-side{min-height:calc(var(--stage-h,560px) + 8.5rem)}
 .stage[data-mode="wide"] .sl-biggest .term{font-size:4.3cqw;padding:5cqw 6cqw 5cqw 5cqw;line-height:1.9}
+
+/* detalle y compartir en pantalla ancha: una hoja dentro del propio lienzo, sobre la pantalla (que sigue viva a su izquierda) */
+.stage .dt-layer.dt-side{position:absolute;inset:0;z-index:9;pointer-events:none}
+.dt-side .dt-sheet{position:absolute;top:.75rem;right:.75rem;bottom:.75rem;width:min(26rem,48%);pointer-events:auto;border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:0 1rem 3rem -.5rem rgba(0,0,0,.45);background:var(--dt-bg)}
+.stage .dt-layer :focus-visible{outline:2px solid var(--dt-primary);box-shadow:none}

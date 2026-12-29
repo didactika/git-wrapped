@@ -60,6 +60,8 @@ export interface Stats {
   'calendar.busiest': { date: string; commits: number } | null;
   'code.languages': { name: string; lines: number; pct: number }[];
   'code.languagesEstimated': boolean;
+  /** Por lenguaje: repositorios donde se escribió (con líneas) y líneas por mes. Ausente en paquetes anteriores. */
+  'code.langDetail'?: Record<string, LangDetail>;
   'code.langCount': number;
   'code.repos': { name: string; commits: number; additions: number }[];
   'code.biggest': { sha: string; repo: string; additions: number; deletions: number; files: number; date: string; message: string } | null;
@@ -195,6 +197,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   const monthly = new Map<string, number>();
   const repos = new Map<string, { commits: number; additions: number }>();
   const langs = new Map<string, number>();
+  const langRepo = new Map<string, Map<string, number>>(); const langMonth = new Map<string, Map<string, number>>();
   const words = new Map<string, number>();
   const types = { fix: 0, feat: 0, docs: 0, refactor: 0, other: 0 };
   let conv = 0; let msgLen = 0; let maxLen = 0; let wip = 0; let oneLineFix = false; let sameSecond = false;
@@ -210,7 +213,11 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     monthly.set(monthKey(t.date), (monthly.get(monthKey(t.date)) ?? 0) + 1);
     const r = repos.get(c.repo) ?? { commits: 0, additions: 0 };
     r.commits++; r.additions += c.additions; repos.set(c.repo, r);
-    for (const [k, v] of Object.entries(c.langs ?? {})) langs.set(k, (langs.get(k) ?? 0) + v);
+    for (const [k, v] of Object.entries(c.langs ?? {})) {
+      langs.set(k, (langs.get(k) ?? 0) + v);
+      const lr = langRepo.get(k) ?? new Map<string, number>(); lr.set(c.repo, (lr.get(c.repo) ?? 0) + v); langRepo.set(k, lr);
+      const lm = langMonth.get(k) ?? new Map<string, number>(); lm.set(monthKey(t.date), (lm.get(monthKey(t.date)) ?? 0) + v); langMonth.set(k, lm);
+    }
     if (t.hour >= 21 || t.hour < 5) night++;
     if (t.hour >= 5 && t.hour < 8) dawn++;
     if (t.weekday >= 5) weekend++;
@@ -314,6 +321,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'calendar.busiest': sortedDays[0] ? { date: sortedDays[0][0], commits: sortedDays[0][1] } : null,
     'code.languages': languages.slice(0, 8),
     'code.languagesEstimated': langEstimated,
+    'code.langDetail': languageDetail(languages.slice(0, 8).map((l) => l.name), langRepo, langMonth),
     'code.langCount': languages.filter((l) => l.pct >= 3).length,
     'code.repos': repoList.slice(0, 8),
     'code.biggest': biggest,
@@ -347,4 +355,17 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
 
 function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
+}
+
+export interface LangDetail { repos: { name: string; lines: number }[]; monthly: { month: string; lines: number }[] }
+
+function languageDetail(names: string[], byRepo: Map<string, Map<string, number>>, byMonth: Map<string, Map<string, number>>): Record<string, LangDetail> {
+  const out: Record<string, LangDetail> = {};
+  for (const n of names) {
+    out[n] = {
+      repos: [...(byRepo.get(n) ?? [])].map(([name, lines]) => ({ name, lines })).sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name)).slice(0, 8),
+      monthly: [...(byMonth.get(n) ?? [])].map(([month, lines]) => ({ month, lines })).sort((a, b) => a.month.localeCompare(b.month)),
+    };
+  }
+  return out;
 }

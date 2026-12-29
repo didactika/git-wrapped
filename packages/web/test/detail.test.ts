@@ -111,13 +111,13 @@ describe('vistas de detalle desde el paquete de datos', () => {
     expect(viewFor(x, `day:${empty}`)).toBeNull();
     expect(viewFor(x, 'day:no-es-fecha')).toBeNull();
   });
-  it('mes: suma de sus días y navegación a un día y a otro mes', () => {
+  it('mes: suma de sus días y navegación a un día (sin saltar de mes en mes)', () => {
     const mo = team.stats['volume.monthly'].find((m) => m.commits > 0) as { month: string; commits: number };
     const v = viewFor(x, `month:${mo.month}`) as DetailView;
     const series = v.blocks.find((b) => b.kind === 'series');
     expect(series && series.kind === 'series' ? series.points.reduce((t, p) => t + p.value, 0) : -1).toBe(mo.commits);
     const t = targets(v);
-    expect(t.some((k) => k.startsWith('day:'))).toBe(true); expect(t.some((k) => k.startsWith('month:'))).toBe(true);
+    expect(t.some((k) => k.startsWith('day:'))).toBe(true); expect(t.some((k) => k.startsWith('month:'))).toBe(false);
   });
   it('lenguaje, repositorio y compañero: orden y porcentaje coherentes con los datos', () => {
     const l0 = team.stats['code.languages'][0] as { name: string; pct: number; lines: number };
@@ -271,4 +271,28 @@ describe('entrega continua: el detalle sale de los datos reales del paquete', ()
     expect(html).not.toContain('data-d="pipes"');
   });
   function vals2(v: DetailView): number[] { return v.blocks.flatMap((b) => (b.kind === 'metrics' ? b.items.map((m) => m.value) : [])); }
+});
+
+describe('sin ciclos entre elementos del mismo tipo', () => {
+  const x = ctxFor(team);
+  /** Tipo de una clave: `day:…` → day. */
+  const kind = (k: string) => parseKey(k).kind;
+  it('ninguna vista enlaza a otra del mismo tipo que ella', () => {
+    const c = ctxFor(team); const starts = SLIDE_DEFS.filter((d) => team.slides.includes(d.id)).flatMap((d) => keysIn(d.html(c)));
+    const { seen } = reach(c, starts);
+    for (const v of seen.values()) for (const k of targets(v)) expect(kind(k), `${v.key} → ${k}`).not.toBe(kind(v.key));
+  });
+  it('lenguaje: repositorios donde se escribió, cada uno abre su detalle, y sin saltos entre lenguajes', () => {
+    const l0 = team.stats['code.languages'][0] as { name: string };
+    const v = viewFor(x, `lang:${l0.name}`) as DetailView;
+    const det = (team.stats['code.langDetail'] as NonNullable<Stats['code.langDetail']>)[l0.name] as NonNullable<Stats['code.langDetail']>[string];
+    const rk = v.blocks.find((b) => b.kind === 'ranking');
+    expect(rk && rk.kind === 'ranking' ? rk.rows.map((r) => r.label) : []).toEqual(det.repos.map((r) => r.name));
+    expect(targets(v).every((k) => k.startsWith('repo:'))).toBe(true); expect(targets(v).length).toBeGreaterThan(0);
+  });
+  it('lenguaje sin reparto por repositorio (paquetes anteriores): desglose sin enlaces', () => {
+    const old = structuredClone(team); delete old.stats['code.langDetail'];
+    const l0 = old.stats['code.languages'][0] as { name: string };
+    expect(targets(viewFor(ctxFor(old), `lang:${l0.name}`) as DetailView)).toEqual([]);
+  });
 });

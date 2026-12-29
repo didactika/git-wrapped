@@ -212,3 +212,16 @@ describe('entrega continua en detalle', () => {
     expect(deliveryDetail([p('a', '2026-03-01T00:00:00Z', 'failed')])['delivery.recovery']).toBeNull();
   });
 });
+
+describe('detalle de lenguajes', () => {
+  it('repositorios y líneas por mes de cada lenguaje, coherentes con el total', () => {
+    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', true);
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period: resolvePeriod({ mode: 'calendar-year', year: 2026 }, today), now: today });
+    const det = b.stats['code.langDetail'] as NonNullable<typeof b.stats['code.langDetail']>;
+    for (const l of b.stats['code.languages']) {
+      const d = det[l.name] as NonNullable<typeof det[string]>;
+      expect(d.monthly.reduce((t, m) => t + m.lines, 0)).toBe(l.lines);
+      expect(d.repos.length).toBeGreaterThan(0); expect(d.repos[0]!.lines).toBeGreaterThanOrEqual(d.repos[d.repos.length - 1]!.lines);
+    }
+  });
+});

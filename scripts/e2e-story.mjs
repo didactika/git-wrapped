@@ -125,8 +125,8 @@ for (const vp of vps) for (const scheme of schemes) {
       const open = await page.locator('.dt-layer').count();
       if (!open) { fail(cfg, `${name}: el detalle no se abrió`); continue; }
       await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
-      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, overlap: side && sh.left < st.right - 1 && sh.right > st.left && sh.top < st.bottom && sh.bottom > st.top, sx: document.documentElement.scrollWidth - innerWidth, stageW: Math.round(st.width) }; });
-      if (geo.side && geo.overlap) fail(cfg, `${name}: el panel de detalle tapa el escenario`);
+      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth, stageW: Math.round(st.width) }; });
+      if (geo.side && !geo.inside) fail(cfg, `${name}: la hoja de detalle se sale del escenario`);
       if (wide && !geo.side) fail(cfg, `${name}: en pantalla ancha el detalle debería ser un panel lateral`);
       if (!wide && geo.side) fail(cfg, `${name}: en el móvil el detalle debería ser una hoja inferior`);
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
@@ -161,8 +161,8 @@ for (const vp of vps) for (const scheme of schemes) {
           writeFileSync(join(dir, `img${String(i).padStart(2, '0')}-${name}-${f}.png`), Buffer.from(b64, 'base64'));
         }
       }
-      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, overlap: side && sh.left < st.right - 1, sx: document.documentElement.scrollWidth - innerWidth }; });
-      if (geo.overlap) fail(cfg, `${name}: la hoja de compartir tapa el escenario`);
+      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth }; });
+      if (geo.side && !geo.inside) fail(cfg, `${name}: la hoja de compartir se sale del escenario`);
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con la hoja de compartir`);
       if (i === shareIdx[0]) {
         // enlaces: llevan el sitio y nada personal

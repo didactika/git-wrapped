@@ -11,9 +11,8 @@
 .keys{display:grid;gap:.5rem}.keys li{display:flex;gap:.6rem;align-items:center;font-size:.8125rem}.keys li>span{display:flex;gap:.2rem;min-width:5.4rem}
 kbd{display:inline-block;min-width:1.6rem;padding:.1rem .4rem;margin-right:.2rem;text-align:center;border:1px solid var(--bs-border-color);border-bottom-width:2px;border-radius:.35rem;background:var(--bs-card-bg)}
 
-.player-slot{min-width:0;width:100%;display:grid;justify-items:center;--dt-w:min(26rem,34vw)}
+.player-slot{min-width:0;width:100%;display:grid;justify-items:center}
 .story-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;width:100%;padding:0}
-.story-wrap.has-panel{grid-template-columns:minmax(0,1fr) auto}
 .story-main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:.75rem;align-content:start}
 .player{position:relative;min-width:0;width:min(100%,calc(var(--stage-h,560px)*.5625));outline:none}
 .sdeck{display:block}

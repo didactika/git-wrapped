@@ -30,11 +30,11 @@ export function dayView(x: Ctx, iso: string): DetailView | null {
   const wd = weekdayOf(iso); const monday = addDays(iso, -wd);
   const week: Point[] = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(monday, i); const v = days[d] ?? 0;
-    return { label: weekdayShort(x.locale, d).slice(0, 2), value: v, text: `${dayLabel(x.locale, d)} · ${commitsWord(x, v)}`, to: v > 0 && d !== iso ? keyOf('day', d) : undefined, current: d === iso };
+    return { label: weekdayShort(x.locale, d).slice(0, 2), value: v, text: `${dayLabel(x.locale, d)} · ${commitsWord(x, v)}`, current: d === iso };
   });
   const tags = [
     ...(s['calendar.busiest']?.date === iso ? [{ label: x.t('d.day.busiest'), on: true }] : []),
-    ...(s['streak.start'] && s['streak.end'] && iso >= s['streak.start'] && iso <= s['streak.end'] ? [{ label: x.t('d.day.streak', { n: s['streak.longest'] }), to: 'streak' }] : []),
+    ...(s['streak.start'] && s['streak.end'] && iso >= s['streak.start'] && iso <= s['streak.end'] ? [{ label: x.t('d.day.streak', { n: s['streak.longest'] })}] : []),
     ...(wd >= 5 ? [{ label: x.t('d.day.weekend') }] : []),
     ...(c > avg * 1.5 ? [{ label: x.t('d.day.above') }] : []),
   ];
@@ -74,7 +74,6 @@ export function monthView(x: Ctx, ym: string): DetailView | null {
       ...(c === mx ? [chips([{ label: x.t('d.month.best'), on: true }])] : []),
       series(daily, x.t('d.month.daily')),
       ranking(top.map(([d, v], i) => ({ label: dayLabel(x.locale, d), value: commitsWord(x, v), share: v / (top[0]?.[1] ?? 1), to: keyOf('day', d), lead: String(i + 1) })), x.t('d.month.top')),
-      chips(months.map((k) => ({ label: monthName(x.locale, k), to: (by.get(k) ?? 0) > 0 ? keyOf('month', k) : undefined, on: k === ym })), x.t('d.month.others')),
     ],
   };
 }
@@ -85,7 +84,7 @@ export function hourView(x: Ctx, arg: string): DetailView | null {
   if (!Number.isInteger(h) || h < 0 || h > 23 || !((hours[h] ?? 0) > 0)) return null;
   const c = hours[h] as number; const total = hours.reduce((t, v) => t + v, 0); const max = Math.max(...hours);
   const part = h >= 21 || h < 5 ? 'night' : h < 8 ? 'dawn' : h < 13 ? 'morning' : h < 21 ? 'afternoon' : 'night';
-  const points: Point[] = hours.map((v, i) => ({ label: String(i).padStart(2, '0'), value: v, text: `${hh(i)} · ${commitsWord(x, v)}`, to: v > 0 && i !== h ? keyOf('hour', String(i)) : undefined, current: i === h }));
+  const points: Point[] = hours.map((v, i) => ({ label: String(i).padStart(2, '0'), value: v, text: `${hh(i)} · ${commitsWord(x, v)}`, current: i === h }));
   return {
     key: keyOf('hour', arg), kicker: x.t('d.kicker.hour'), title: `${hh(h)} – ${hh((h + 1) % 24)}`, subtitle: x.t('d.hour.' + part), icon: 'sun',
     blocks: [
@@ -104,15 +103,23 @@ export function langView(x: Ctx, name: string): DetailView | null {
   if (i < 0) return null;
   const l = langs[i] as (typeof langs)[number]; const max = Math.max(...langs.map((v) => v.lines), 1);
   const top = langs[0] as (typeof langs)[number];
-  return {
-    key: keyOf('lang', name), kicker: x.t('d.kicker.lang'), title: l.name, icon: 'triple',
-    blocks: [
-      metrics({ label: x.t('d.lang.lines'), value: l.lines }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.lang.ofLangs', { n: langs.length }) }, ...(i > 0 && l.lines > 0 ? [{ label: x.t('d.lang.vsTop', { name: top.name }), value: pctOf(l.lines, top.lines), decimals: 1, suffix: ' %' }] : [])),
-      ring(l.pct / 100, `${x.d(l.pct)} %`, x.t('d.lang.ofCode')),
-      ranking(langs.slice(0, 8).map((v, k) => ({ label: v.name, value: `${x.d(v.pct)} %`, sub: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, to: keyOf('lang', v.name), current: v.name === name, lead: String(k + 1) })), x.t('d.lang.all')),
-      ...(x.s['code.languagesEstimated'] ? [text(x.t('s.languages.estimated'))] : []),
-    ],
-  };
+  const det = x.s['code.langDetail']?.[name];
+  const blocks: DetailView['blocks'] = [
+    metrics({ label: x.t('d.lang.lines'), value: l.lines }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.lang.ofLangs', { n: langs.length }) }, ...(i > 0 && l.lines > 0 ? [{ label: x.t('d.lang.vsTop', { name: top.name }), value: pctOf(l.lines, top.lines), decimals: 1, suffix: ' %' }] : [])),
+    ring(l.pct / 100, `${x.d(l.pct)} %`, x.t('d.lang.ofCode')),
+  ];
+  if (det) {
+    // Evolución por mes y repositorios donde se escribió; cada repositorio abre su propio detalle.
+    const months = periodMonths(x.b); const by = new Map(det.monthly.map((m) => [m.month, m.lines]));
+    if (months.filter((m) => (by.get(m) ?? 0) > 0).length > 1) blocks.push(series(months.map((m) => ({ label: monthName(x.locale, m).slice(0, 3), value: by.get(m) ?? 0, text: `${monthLong(x.locale, m)} · ${x.t('d.lang.linesN', { n: x.n(by.get(m) ?? 0) })}` })), x.t('d.lang.byMonth')));
+    const rmax = Math.max(1, ...det.repos.map((r) => r.lines)); const known = new Set(x.s['code.repos'].map((r) => r.name));
+    if (det.repos.length) blocks.push(ranking(det.repos.map((r, k) => ({ label: r.name, value: x.t('d.lang.linesN', { n: x.n(r.lines) }), sub: `${x.d(pctOf(r.lines, l.lines))} %`, share: r.lines / rmax, to: known.has(r.name) ? keyOf('repo', r.name) : undefined, lead: String(k + 1) })), x.t('d.lang.repos')));
+  } else {
+    // Sin el reparto por repositorio (paquetes anteriores): cómo se compara con los lenguajes cercanos, sin enlaces entre lenguajes.
+    blocks.push(ranking(langs.slice(0, 8).map((v, k) => ({ label: v.name, value: `${x.d(v.pct)} %`, sub: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, current: v.name === name, lead: String(k + 1) })), x.t('d.lang.all')));
+  }
+  if (x.s['code.languagesEstimated']) blocks.push(text(x.t('s.languages.estimated')));
+  return { key: keyOf('lang', name), kicker: x.t('d.kicker.lang'), title: l.name, icon: 'triple', blocks };
 }
 
 export function otherLangsView(x: Ctx): DetailView | null {
@@ -135,13 +142,17 @@ export function repoView(x: Ctx, name: string): DetailView | null {
   const r = repos[i] as (typeof repos)[number]; const total = x.s['volume.commits']; const max = Math.max(...repos.map((v) => v.commits), 1);
   const big = x.s['code.biggest'];
   const rows: Row[] = [];
-  if (big && big.repo === name) rows.push({ label: big.message, sub: `${dayLabel(x.locale, big.date)} · +${x.n(big.additions)} −${x.n(big.deletions)}`, to: 'commit:biggest' });
+  const ld = x.s['code.langDetail'];
+  const inRepo = ld ? Object.entries(ld).map(([lang, d]) => ({ lang, lines: d.repos.find((q) => q.name === name)?.lines ?? 0 })).filter((v) => v.lines > 0).sort((a, b) => b.lines - a.lines) : [];
+  const imax = Math.max(1, ...inRepo.map((v) => v.lines));
+  if (big && big.repo === name) rows.push({ label: big.message, sub: `${dayLabel(x.locale, big.date)} · +${x.n(big.additions)} −${x.n(big.deletions)}`});
   return {
     key: keyOf('repo', name), kicker: x.t('d.kicker.repo'), title: r.name, icon: 'tag',
     blocks: [
       metrics({ label: x.t('d.repo.added'), value: r.additions, prefix: '+' }, { label: x.t('d.repo.avg'), value: r.commits ? Math.round(r.additions / r.commits) : 0, note: x.t('d.repo.perCommit') }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.repo.ofRepos', { n: repos.length }) }),
       ring(r.commits / Math.max(1, total), `${x.d(pctOf(r.commits, total))} %`, x.t('d.repo.ofCommits')),
-      ranking(repos.slice(0, 8).map((v, k) => ({ label: v.name, value: x.n(v.commits), share: v.commits / max, to: keyOf('repo', v.name), current: v.name === name, lead: String(k + 1) })), x.t('d.repo.all')),
+      ...(inRepo.length ? [ranking(inRepo.map((v, k) => ({ label: v.lang, value: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / imax, lead: String(k + 1) })), x.t('d.repo.langs'))] : []),
+      ranking(repos.slice(0, 8).map((v, k) => ({ label: v.name, value: x.n(v.commits), share: v.commits / max, current: v.name === name, lead: String(k + 1) })), x.t('d.repo.all')),
       ...(rows.length ? [list(rows, x.t('d.repo.biggest'))] : []),
     ],
   };
@@ -234,7 +245,7 @@ export function wordView(x: Ctx, word: string): DetailView | null {
     key: keyOf('word', word), kicker: x.t('d.kicker.word'), title: word, icon: 'book',
     blocks: [
       metrics({ label: x.t('d.word.times'), value: (w[i] as (typeof w)[number]).count }, { label: x.t('d.word.share'), value: pctOf((w[i] as (typeof w)[number]).count, total), decimals: 1, suffix: ' %' }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.word.ofWords', { n: w.length }) }),
-      ranking(w.slice(0, 8).map((v, k) => ({ label: v.word, value: x.n(v.count), share: v.count / max, to: keyOf('word', v.word), current: v.word === word, lead: String(k + 1) })), x.t('d.word.all')),
+      ranking(w.slice(0, 8).map((v, k) => ({ label: v.word, value: x.n(v.count), share: v.count / max, current: v.word === word, lead: String(k + 1) })), x.t('d.word.all')),
     ],
   };
 }
@@ -277,7 +288,6 @@ export function reachView(x: Ctx): DetailView | null {
     blocks: [
       metrics(...items.slice(0, 4)),
       ...(im.topPlugin ? [list([{ label: im.topPlugin.name, to: 'plugin' }], x.t('slide.plugin'))] : []),
-      ...(im.teachers || im.students ? [list([{ label: x.t('d.impact.title'), to: 'impact' }])] : []),
     ],
   };
 }
@@ -311,8 +321,8 @@ export function pluginMonthView(x: Ctx, arg: string): DetailView | null {
   const title = named ? monthLong(x.locale, months[i] as string) : `#${i + 1}`;
   const items: Metric[] = [{ label: x.t('d.impact.accounts'), value: v }, { label: x.t('d.pm.ofMax'), value: pctOf(v, Math.max(...m, 1)), decimals: 1, suffix: ' %' }];
   if (prev && prev > 0) items.push({ label: x.t('d.month.vsPrev'), value: Math.round(((v - prev) / prev) * 100), prefix: v >= prev ? '+' : '', suffix: ' %' });
-  const near: Row[] = [i - 1, i + 1].filter((k) => k >= 0 && k < m.length).map((k) => ({ label: named ? monthLong(x.locale, months[k] as string) : `#${k + 1}`, value: x.n(m[k] as number), to: keyOf('pm', String(k)) }));
-  return { key: keyOf('pm', arg), kicker: p.name, title, icon: 'bolt', blocks: [metrics(...items), list(near, x.t('d.pm.near')), list([{ label: p.name, to: 'plugin' }], x.t('d.pm.back'))] };
+  const near: Row[] = [i - 1, i + 1].filter((k) => k >= 0 && k < m.length).map((k) => ({ label: named ? monthLong(x.locale, months[k] as string) : `#${k + 1}`, value: x.n(m[k] as number) }));
+  return { key: keyOf('pm', arg), kicker: p.name, title, icon: 'bolt', blocks: [metrics(...items), list(near, x.t('d.pm.near'))] };
 }
 
 // ───────────────────────────── personas ─────────────────────────────
@@ -326,7 +336,7 @@ export function personView(x: Ctx, login: string): DetailView | null {
     blocks: [
       metrics({ label: x.t('d.person.shared'), value: n.count }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.person.ofPeople', { n: net.length }) }),
       ring(n.count / Math.max(1, total), `${x.d(pctOf(n.count, total))} %`, x.t('d.person.ofAll')),
-      ranking(net.slice(0, 8).map((v, k) => ({ label: v.login, value: x.n(v.count), share: v.count / max, to: keyOf('person', v.login), current: v.login === login, lead: String(k + 1) })), x.t('d.person.all')),
+      ranking(net.slice(0, 8).map((v, k) => ({ label: v.login, value: x.n(v.count), share: v.count / max, current: v.login === login, lead: String(k + 1) })), x.t('d.person.all')),
     ],
   };
 }
@@ -390,7 +400,6 @@ export function growthView(x: Ctx, id: string): DetailView | null {
   };
   const sp = spec[id];
   if (!sp || sp.a === null || sp.b === null) return null;
-  const others = list(Object.entries(spec).filter(([k, v]) => k !== id && v.a !== null && v.b !== null).map(([k, v]) => ({ label: v.name, to: keyOf('growth', k) })), x.t('d.growth.others'));
   const s = x.s; const blocks: DetailView['blocks'] = [];
   if (id === 'commits') {
     const months = periodMonths(x.b); const by = new Map(s['volume.monthly'].map((m) => [m.month, m.commits]));
@@ -406,7 +415,6 @@ export function growthView(x: Ctx, id: string): DetailView | null {
     const langs = s['code.languages'].filter((l) => l.pct >= 3); const max = Math.max(1, ...langs.map((l) => l.lines));
     blocks.push(metrics({ label: x.t('d.growth.inPeriod'), value: s['code.langCount'] }), ranking(langs.map((l, k) => ({ label: l.name, value: `${x.d(l.pct)} %`, share: l.lines / max, to: keyOf('lang', l.name), lead: String(k + 1) })), x.t('d.lang.all')), text(x.t('d.growth.langsHow')));
   }
-  blocks.push(others);
   return { key: keyOf('growth', id), kicker: x.t('s.growth.k'), title: sp.name, icon: 'star', blocks };
 }
 
@@ -427,7 +435,7 @@ export function traitView(x: Ctx, id: string): DetailView | null {
     blocks: [
       metrics({ label: x.t('d.trait.score'), value: cur[1], suffix: ' / 100' }, { label: x.t('d.trait.raw.' + id), value: cur[2], decimals: id === 'nocturnal' || id === 'scale' ? 1 : 0, suffix: id === 'nocturnal' ? ' %' : '' }),
       text(x.t('d.trait.how.' + id)),
-      ranking(all.map(([k, v]) => ({ label: x.t('trait.' + k), value: String(v), share: v / 100, to: keyOf('trait', k), current: k === id })), x.t('d.trait.all')),
+      ranking(all.map(([k, v]) => ({ label: x.t('trait.' + k), value: String(v), share: v / 100, current: k === id })), x.t('d.trait.all')),
     ],
   };
 }
@@ -457,9 +465,9 @@ export function badgeView(x: Ctx, id: string): DetailView | null {
   // Otras insignias al alcance: las que calcula el núcleo (`profile.near`), sin repetir la que se está viendo.
   const prog = x.b.profile.nearProgress ?? {};
   const near = (x.b.profile.near ?? []).filter((n) => n !== id && prog[n] !== undefined);
-  if (near.length) blocks.push(ranking(near.map((n) => ({ label: label(x, 'badge.' + n, n), value: `${Math.round((prog[n] as number) * 100)} %`, share: prog[n] as number, to: keyOf('badge', n) })), x.t('d.badge.near')));
+  if (near.length) blocks.push(ranking(near.map((n) => ({ label: label(x, 'badge.' + n, n), value: `${Math.round((prog[n] as number) * 100)} %`, share: prog[n] as number })), x.t('d.badge.near')));
   const mine = x.b.profile.badges.filter((e) => e.id !== id);
-  if (mine.length) blocks.push(chips(mine.map((e) => ({ label: label(x, 'badge.' + e.id, e.id), to: keyOf('badge', e.id) })), x.t('d.badge.others')));
+  if (mine.length) blocks.push(chips(mine.map((e) => ({ label: label(x, 'badge.' + e.id, e.id) })), x.t('d.badge.others')));
   return { key: keyOf('badge', id), kicker: x.t('d.kicker.badge'), title: name, subtitle: x.t(earned ? 'd.badge.earned' : 'd.badge.locked'), icon: earned?.icon ?? rule?.icon ?? 'key', blocks };
 }
 

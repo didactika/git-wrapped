@@ -72,12 +72,12 @@ export function openShell(o: ShellOptions): Shell {
   if (!side) layer.append(scrim);
   layer.append(sheet);
   host.append(layer);
-  host.classList.toggle('has-panel', side);
+
   let open = true;
   const behind = !side ? o.behind ?? null : null;
 
   const finish = (): void => {
-    layer.remove(); host.classList.remove('has-panel');
+    layer.remove();
     if (behind) { behind.inert = false; behind.classList.remove('dt-behind'); }
     document.removeEventListener('keydown', onKey, true);
     const og = o.origin; if (og && og.isConnected) og.focus({ preventScroll: true }); else o.fallbackFocus?.focus({ preventScroll: true });
@@ -92,11 +92,9 @@ export function openShell(o: ShellOptions): Shell {
     layer.classList.add('closing');
     if (reduce || typeof sheet.animate !== 'function') { done(); return; }
     if (side) {
-      // La columna se pliega: el escenario recupera el ancho poco a poco.
-      const w = layer.getBoundingClientRect().width;
-      layer.style.width = `${w}px`;
-      const a = layer.animate([{ width: `${w}px`, opacity: 1 }, { width: '0px', opacity: 0 }], { duration: 280, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
-      a.onfinish = done; a.oncancel = done; window.setTimeout(done, 460);
+      // La hoja sale por el borde del lienzo.
+      const a = sheet.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(110%)', opacity: 0.4 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+      a.onfinish = done; a.oncancel = done; window.setTimeout(done, 420);
       return;
     }
     const from = sheet.style.transform || 'none';
@@ -184,7 +182,7 @@ export function openShell(o: ShellOptions): Shell {
   // ───── entrada ─────
   if (behind) { behind.inert = true; behind.classList.add('dt-behind'); }
   if (!reduce && typeof sheet.animate === 'function') {
-    if (side) layer.animate([{ width: '0px', opacity: 0 }, { width: `${layer.getBoundingClientRect().width || 0}px`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.2,1)' });
+    if (side) sheet.animate([{ transform: 'translateX(48px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: EASE });
     else { sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 560, easing: EASE }); scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }); }
   }
 
@@ -192,9 +190,12 @@ export function openShell(o: ShellOptions): Shell {
     layer, sheet, scroll, back, backLabel, live, side, close,
     get isOpen() {
       // Si la página se vuelve a pintar con la hoja abierta (cambio de ruta), desaparece sin pasar por close(): se limpia aquí.
-      if (open && !layer.isConnected) { open = false; host.classList.remove('has-panel'); document.removeEventListener('keydown', onKey, true); o.onClose?.(); }
+      if (open && !layer.isConnected) { open = false; document.removeEventListener('keydown', onKey, true); o.onClose?.(); }
       return open;
     },
   };
   return shell;
 }
+
+/** Dónde se monta una hoja: dentro del lienzo del escenario en pantalla ancha (queda sobre la propia pantalla), y sobre toda la historia en el móvil. */
+export const hostFor = (root: HTMLElement, side: boolean): HTMLElement => (side ? root.querySelector<HTMLElement>('.stage') : root.querySelector<HTMLElement>('.story-wrap')) ?? root;

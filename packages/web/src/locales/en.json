@@ -955,5 +955,8 @@
   "share.textSlide": "{slide} · my {year} in code, with Git Wrapped",
   "share.subject": "My {year} in code",
   "share.brand": "Git Wrapped",
-  "share.alt": "Preview of the image: {slide}"
+  "share.alt": "Preview of the image: {slide}",
+  "d.lang.byMonth": "Lines written by month",
+  "d.lang.repos": "Where you wrote it",
+  "d.repo.langs": "Languages in this repository"
 }

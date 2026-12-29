@@ -4,7 +4,7 @@
  */
 import type { TFn } from '@git-wrapped/core';
 import { FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, capabilities, fileName, isCancel, networkLinks, siteUrl, type Caps, type Network, type ShareFormat } from './share';
-import { h, openShell, s, type Shell } from './sheet';
+import { h, hostFor, openShell, s, type Shell } from './sheet';
 import type { SnapInput } from './snapshot';
 
 export interface ShareOptions {
@@ -57,7 +57,7 @@ let lastFormat: ShareFormat = 'story';
 export function openShare(o: ShareOptions): ShareHandle {
   if (current?.isOpen) current.close();
   const { t } = o;
-  const host = o.root.querySelector<HTMLElement>('.story-wrap') ?? o.root;
+  const host = hostFor(o.root, o.side);
   const cache = new Map<ShareFormat, { blob: Blob; url: string }>();
   const pending = new Map<ShareFormat, Promise<{ blob: Blob; url: string }>>();
   let fmt: ShareFormat = lastFormat; let open = true; let stamp = 0;

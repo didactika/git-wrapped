@@ -54,12 +54,14 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const say = (text: string) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(hideToast, 2800); };
   // Detalle o compartir: una hoja que pausa la historia mientras está abierta (hoja inferior en el móvil, panel lateral en pantalla ancha).
   const setDet = (open: boolean) => { det = open; setPaused(); };
-  const closeSheets = (except?: 'detail' | 'share') => { if (except !== 'detail') openSheet()?.close(); if (except !== 'share' && share?.isOpen) share.close(); };
+  const closeSheets = (except?: 'detail' | 'share') => { if (except !== 'share') shareReq++; if (except !== 'detail') openSheet()?.close(); if (except !== 'share' && share?.isOpen) share.close(); };
   const open = (key: string, origin: HTMLElement | null = null): boolean => { closeSheets('detail'); return openKey(root, ctx, key, origin, { reduce, side: mode === 'wide', onToggle: setDet }); };
+  let shareReq = 0;
   const shareOpen = (origin: HTMLElement | null = null): void => {
     closeSheets('share');
     const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
-    void import('./sharesheet').then((m) => {
+    const req = ++shareReq; void import('./sharesheet').then((m) => {
+      if (req !== shareReq) return; /* se pidió otra cosa o se cerró mientras cargaba */
       share = m.openShare({ root, t, locale: o.locale, reduce, side: mode === 'wide', slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, personId: b.person.id, origin, grab: (_live, cv) => (cv.closest('.crys') ? snapshotCrystal(cv) : null), onClose: () => setDet(false) });
       setDet(true);
     }).catch(() => say(t('ui.shareError')));
@@ -152,6 +154,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   // Teclado: flechas, inicio y fin desde cualquier control del reproductor; espacio pausa con el foco en la pantalla. En el móvil, con la hoja abierta el teclado es solo de la hoja; en el panel lateral el escenario sigue vivo.
   on(root, 'keydown', (e: KeyboardEvent) => {
     const tg = e.target as HTMLElement;
+    if (e.key === 'Escape') shareReq++;
     if (tg.closest('select,input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (tg.closest('.dt-layer')) return;
     if ((openSheet() || share?.isOpen) && mode === 'narrow') return;

@@ -2,7 +2,7 @@ import type { TFn } from '@git-wrapped/core';
 import { IC } from './util';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
 import { roveKey, setupRove } from './rove';
-import { ICON, h, openShell, s, svgIcon, type Shell } from './sheet';
+import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
 
 /*
  * Hoja de detalle de la historia. En el móvil sube desde abajo (hoja inferior); en pantallas anchas es un panel lateral que
@@ -39,7 +39,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   const cache = new Map<string, DetailView>([[view.key, view]]);
   const cancels: (() => void)[] = [];
   let busy = false;
-  const host = root.querySelector<HTMLElement>('.story-wrap') ?? root;
+  const host = hostFor(root, side);
 
   const shell: Shell = openShell({
     host, behind: root.querySelector<HTMLElement>('.story-main'), side, reduce: o.reduce, origin: o.origin ?? null,
