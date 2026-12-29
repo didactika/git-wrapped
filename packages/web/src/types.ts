@@ -42,7 +42,7 @@ export interface PublicConfig {
 /** `uid`: the numeric id of the account (GitHub, GitLab, Gitea family) or a digest of its Microsoft Entra ids (Azure DevOps). */
 export interface IndexAccount { platform: string; host?: string; login: string; uid?: string }
 export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
-export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle>; /** The light file of the site it was read from (none after an update in the browser). */ light?: LightPerson; /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */ admin?: true; /** Only in an encrypted file: an administrator who has no Wrapped. */ noWrapped?: true }
+export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle>; /** The light file of the site it was read from (none after an update in the browser). */ light?: LightPerson; /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */ admin?: true; /** Only in an encrypted file: an administrator who has no Wrapped. */ noWrapped?: true; /** Opens one of the hidden years listed in `light.preview`. */ loadPreview?: (ref: { file: string }) => Promise<WrappedBundle> }
 export interface SummaryRow {
   id: string; name: string; login?: string; status: 'activa' | 'pasada' | 'puntual'; first: string | null; last: string | null; prs: number; reviews: number;
   repos: Record<string, { commits: number; additions: number; deletions: number; months: Record<string, number> }>;

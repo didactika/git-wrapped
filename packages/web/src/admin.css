@@ -152,6 +152,9 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .dtable tr.is-selected td{background:color-mix(in srgb,var(--bs-primary) 7%,var(--bs-card-bg))}
 .dtable tr.is-leaving td{opacity:.62}
 .dtable-empty{min-height:18rem}
+.year-actions{display:inline-flex;align-items:center;gap:.5rem}.year-actions .switch{min-width:9rem}
+/* The list of years has no selection, so its cards take the whole width; the switch sits at one end and the preview at the other. */
+@media (max-width:767px){.years-table .dtable .table tr{grid-template-columns:minmax(0,1fr)}.years-table .dtable .table tbody tr td[data-label]{grid-column:1}.years-table .year-actions{display:flex;flex:1;justify-content:space-between}}
 .person-cell{display:flex;align-items:center;gap:.65rem;text-decoration:none;color:inherit;min-width:0}.person-cell:hover b{color:var(--bs-link-color);text-decoration:underline}
 .person-name{display:grid;min-width:7.5rem;line-height:1.25}.person-name b,.person-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18rem}
 .avatar.sm{width:2rem;height:2rem;font-size:.75rem;display:grid}.avatar.lg{width:3.25rem;height:3.25rem;font-size:1.0625rem;display:grid}

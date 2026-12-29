@@ -1,0 +1,32 @@
+---
+title: "Choose the published years"
+summary: "Which years the site publishes, how the following ones open and how to preview a hidden year."
+order: 22
+---
+
+**Years** edits which years the site publishes (the `years` key of the configuration). It applies to instances whose period is the calendar year. See [Published years](page:reference/configuration#published-years) for the rule itself.
+
+<Screenshot src="asset:en/admin-years.webp" alt="The Years page with the rule that selects the published years and the list of years with their state" caption="The published years and the list of every year." url="#/admin/years" />
+
+## The rule
+
+| Which years | What is published |
+|---|---|
+| All years | Every year with activity, including the following ones. |
+| The most recent ones | The last number of years, counted from the current one. |
+| From a year on | The given year and every later one. |
+| Chosen one by one | The years whose switch is on in the list. |
+
+**Publish each following year by itself** opens each new year on its generation day.
+
+**Hide every published year** withdraws every year that is published now and leaves that switch as it is. A year that is scheduled to open stays scheduled.
+
+## The list
+
+Each row shows a year, its state (published, hidden, closed or the date on which it opens) and, on encrypted instances, the number of people with activity in it. An instance without encryption carries no information about hidden years, and offers **List five earlier years** to reach them.
+
+The switch of a row publishes or withdraws that year. A year that the rule does not reach cannot be switched on until the rule changes.
+
+On an encrypted instance, an administrator who has activity in a hidden year can open a preview of their own Wrapped for it with the eye button of the row.
+
+Changes are added to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)) and take effect with the next build of the site.

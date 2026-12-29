@@ -17,6 +17,7 @@ The site is a single page. Its screens are chosen by the part of the address aft
 | `#/admin/people` | Administration, People | Administrators |
 | `#/admin/people/<id>` | The panel of one person; `#/admin/people/new` opens the assistant to add a person | Administrators |
 | `#/admin/data` | Administration, Data selection | Administrators |
+| `#/admin/years` | Administration, Years | Administrators |
 | `#/admin/settings` | Administration, Settings and screens | Administrators |
 | `#/admin/studio` | Administration, Badges and archetypes; `#/admin/studio/new` and `#/admin/studio/new-archetype` open the editor | Administrators |
 | `#/admin/signin` | Administration, Sign-in; `#/admin/signin/new` opens the assistant to add a provider | Administrators |

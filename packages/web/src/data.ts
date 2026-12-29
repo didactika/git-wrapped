@@ -23,7 +23,7 @@ export type PersonResult =
   | { ok: false; reason: 'none' | 'denied' | 'error' | 'nokey' };
 
 /** What the administration reads besides the published configuration. `config` and `rules` only come from an encrypted instance. */
-export interface SiteData { index: IndexRow[] | null; summary: SummaryRow[] | null; config: string | null; rules: string | null }
+export interface SiteData { index: IndexRow[] | null; summary: SummaryRow[] | null; config: string | null; rules: string | null; /** Only from an encrypted instance: every year with something in it, published or not, and for how many people. */ years?: { year: number; people: number }[] }
 export interface PersonStats { id: string; name: string; stats: WrappedBundle['stats']; slides: WrappedBundle['slides']; commits: number }
 
 /**
@@ -94,6 +94,7 @@ export async function openPerson(stored: StoredPerson, key?: string | CryptoKey)
   return {
     v: 1, id: light.id, name: light.name, login: light.login, current: light.current ?? '', bundles: Object.fromEntries(bundles), light,
     ...(light.admin ? { admin: true as const } : {}), ...(light.noWrapped ? { noWrapped: true as const } : {}),
+    ...(light.preview ? { loadPreview: (ref: { file: string }) => loadYear(ref, key) } : {}),
   };
 }
 

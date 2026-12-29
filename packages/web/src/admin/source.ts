@@ -38,7 +38,8 @@ export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'languages' | '
 
 /** What the published configuration already says, when the file itself cannot be read. */
 export function publicObject(cfg: PublicConfig): Record<string, unknown> {
-  return { title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : {}), ...(cfg.admins?.length ? { admins: cfg.admins } : {}) };
+  const years = cfg.years ? { years: { open: cfg.years.open, ...(cfg.years.automaticFrom !== undefined ? { automatic_from: cfg.years.automaticFrom } : {}), ...(cfg.years.closed.length ? { closed: cfg.years.closed } : {}) } } : {};
+  return { title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : {}), ...(cfg.admins?.length ? { admins: cfg.admins } : {}), ...years };
 }
 
 export function parseObject(text: string | null | undefined): Record<string, unknown> {

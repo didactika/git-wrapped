@@ -93,5 +93,8 @@ describe('years of an encrypted site', () => {
       const text = JSON.stringify(await decryptJSON(readFileSync(join(out, 'data/admin', `${name}.enc`), 'utf8'), entry.dataKey, `admin/${name}`));
       expect(text).not.toMatch(/repo-of-202[45]|202[45]-03/);
     }
+    // It does say for how many people each year has something, so that one can be enabled knowingly.
+    const site = await decryptJSON<{ years: unknown }>(readFileSync(join(out, 'data/admin/site.enc'), 'utf8'), entry.dataKey, 'admin/site');
+    expect(site.years).toEqual([{ year: 2026, people: 1 }, { year: 2025, people: 2 }, { year: 2024, people: 2 }]);
   });
 });

@@ -7,7 +7,7 @@ import { useApp } from '../ctx';
 import { hrefs } from '../route';
 import { openSheet } from '../story/detail';
 import { mountStory, type StoryHandle } from '../story/engine';
-import { Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
+import { Badge, Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
 import { bundleYear, sortedKeys } from '../ui/labels';
 
 /** The story. On a phone it fills the screen; from 900 px it is a wide stage over an ambient background, with its screens below and a side panel that opens next to it. */
@@ -19,7 +19,18 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   const file = person.status === 'ready' ? person.file : null;
   const keys = useMemo(() => (file ? sortedKeys(file.bundles) : []), [file]);
   const key = file ? (year && file.bundles[year] ? year : (year && keys.find((k) => bundleYear(file.bundles[k] as WrappedBundle) === year)) || (keys.includes(file.current) ? file.current : keys[keys.length - 1])) : undefined;
-  const bundle = file && key ? (file.bundles[key] as WrappedBundle) : null;
+  // A year that is not published, which an administrator looks at before enabling it: only their own file lists it.
+  const preview = year && file && !file.bundles[year] ? file.light?.preview?.find((r) => r.key === year) : undefined;
+  const [seen, setSeen] = useState<{ file: string; bundle: WrappedBundle | null } | null>(null);
+  useEffect(() => {
+    if (!preview || !file?.loadPreview) return;
+    let live = true;
+    void file.loadPreview(preview).then((b) => live && setSeen({ file: preview.file, bundle: b }), () => live && setSeen({ file: preview.file, bundle: null }));
+    return () => { live = false; };
+  }, [preview?.file, file]);
+  const loading = !!preview && !!file?.loadPreview && seen?.file !== preview.file;
+  const bundle = preview ? (seen?.file === preview.file ? seen.bundle : null) : file && key ? (file.bundles[key] as WrappedBundle) : null;
+  const shownKey = preview ? preview.key : key;
   const usable = !!bundle && bundle.slides.length >= 2;
   const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
@@ -52,7 +63,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     slot.current.querySelector<HTMLElement>('.player')?.focus({ preventScroll: true });
     const slotEl = slot.current;
     return () => { slotEl.removeEventListener('click', click); soundtrack.leave(); handle.destroy(); mo?.disconnect(); document.removeEventListener('fullscreenchange', fs); };
-  }, [usable, key, locale, start, cfg.slideSeconds]);
+  }, [usable, shownKey, locale, start, cfg.slideSeconds]);
 
   const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => {}); };
   useEffect(() => {
@@ -67,7 +78,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (person.status === 'loading') return <div class="container page"><Skeleton lines={5} /></div>;
+  if (person.status === 'loading' || loading) return <div class="container page"><Skeleton lines={5} /></div>;
   if (!file || !bundle) return <div class="container page"><EmptyState icon="alert" title={t('view.empty')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>} /></div>;
   return (
     <div class={`stage-page${full ? ' is-full' : ''}`} ref={root}>
@@ -75,7 +86,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       <div class="container stage-bar">
         <LinkButton variant="outline" size="sm" icon="back" href={hrefs.home} class="stage-back">{t('view.back')}</LinkButton>
         <h1 class="stage-title">{t('view.title', { name: file.name, period: bundleYear(bundle) })}</h1>
-        {keys.length > 1 && <ChipGroup label={t('view.year')} value={key as string} onChange={(k) => { location.hash = hrefs.wrapped(k); }} options={keys.map((k) => ({ value: k, label: bundleYear(file.bundles[k] as WrappedBundle) }))} />}
+        {preview && <Badge tone="warning">{t('view.preview')}</Badge>}
+        {keys.length > 1 && !preview && <ChipGroup label={t('view.year')} value={key as string} onChange={(k) => { location.hash = hrefs.wrapped(k); }} options={keys.map((k) => ({ value: k, label: bundleYear(file.bundles[k] as WrappedBundle) }))} />}
         {canFull && <Button round variant="outline" icon={full ? 'shrink' : 'expand'} label={t(full ? 'wrapped.exitFull' : 'wrapped.full')} onClick={toggleFull} />}
       </div>
       {!usable && <EmptyState icon="info" title={t('view.empty')} />}
