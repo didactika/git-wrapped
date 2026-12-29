@@ -69,6 +69,8 @@ sync:
     pullPolicy: IfNotPresent
   # Expresión cron (UTC). Por defecto, cada lunes a las 05:00.
   schedule: "0 5 * * 1"
+  # Tiempo máximo de cada sincronización, en segundos (6 horas): incluye las esperas a los límites de uso, de hasta 65 minutos cada una.
+  activeDeadlineSeconds: 21600
   # Con un volumen ReadWriteOnce, la tarea se programa en el mismo nodo que el sitio.
   colocateWithWeb: true
   githubApp:

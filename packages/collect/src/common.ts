@@ -44,7 +44,7 @@ export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback?: 
 
 /** Si ningún repositorio deja leer sus commits, no es cosa de un repositorio sino de la credencial. */
 export function assertReadable(source: string, denied: number, total: number): void {
-  if (total && denied >= total) throw new CollectError(`${source}: la credencial no permite leer los commits de ninguno de los ${total} repositorios. Revisa tus permisos.`);
+  if (total && denied >= total) throw new CollectError(`${source}: la credencial no permite leer los commits de ninguno de los ${total} repositorios. Revisa los permisos de la credencial.`);
 }
 
 /** Aviso de que un límite propio ha dejado datos sin leer. */

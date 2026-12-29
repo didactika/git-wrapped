@@ -19,8 +19,8 @@ Design: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.m
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| masterKey | pipeline | `packages/cli/src/pipeline.ts:263` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:294` |
+| masterKey | pipeline | `packages/cli/src/pipeline.ts:274` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:305` |
 | deriveKey | core | `packages/core/src/crypto.ts:53` |
 | encryptJSON | core | `packages/core/src/crypto.ts:60` |
 | decryptJSON | core | `packages/core/src/crypto.ts:70` |

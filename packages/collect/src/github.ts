@@ -2,9 +2,11 @@ import { emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from 
 import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, shareOf, upstreamFirst, unique, type Step, type Warn } from './common';
 import { HttpError, request, retrier, waiting, type Fetch, type RequestOptions } from './http';
 import { mergeEvents } from './merge';
+import { renewableToken, type TokenProvider } from './token';
 
 export interface GitHubOptions extends RequestOptions {
-  token: string;
+  /** El token o, si caduca, la función que lo vuelve a pedir. */
+  token: string | TokenProvider;
   apiUrl?: string;
   graphqlUrl?: string;
   fetch?: Fetch;
@@ -62,23 +64,46 @@ type Issue = { number: number; createdAt: string; updatedAt?: string; closedAt: 
 
 const toRepo = (r: RawRepo): RepoInfo => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork });
 
+export const FIXED_APP_TOKEN = 'El token de instalación de una GitHub App vale una hora y este se ha recibido ya creado (por ejemplo, con «app-client-id» de la GitHub Action), así que no se puede renovar. Para recolecciones más largas, entrega a git-wrapped las credenciales de la App en GITHUB_APP_ID y GITHUB_APP_PRIVATE_KEY, sin token.';
+
 export class GitHub {
   private f: Fetch;
   private api: string;
   private gqlUrl: string;
+  private access: (rejected?: string) => Promise<string>;
   constructor(private o: GitHubOptions) {
     this.f = o.fetch ?? fetch;
     this.api = o.apiUrl ?? 'https://api.github.com';
     this.gqlUrl = o.graphqlUrl ?? 'https://api.github.com/graphql';
+    const { token, now } = o;
+    this.access = typeof token === 'string' ? async () => token : renewableToken(token, now);
+  }
+  /**
+   * La credencial se pone en cada intento, también en el que sigue a una espera larga. Un token que se puede renovar y es
+   * rechazado se pide de nuevo y la petición se repite una sola vez.
+   */
+  private authorized: Fetch = async (input, init) => {
+    const send = (token: string) => this.f(input, { ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+    const token = await this.access();
+    const res = await send(token);
+    if (res.status !== 401 || typeof this.o.token === 'string') return res;
+    return send(await this.access(token));
+  };
+  private async send(url: string, init: RequestInit): Promise<Response> {
+    try { return await request(this.authorized, url, init, 3, waiting(this.o)); } catch (e) {
+      // Un token de instalación que llega ya hecho (`ghs_`) no se puede renovar: se dice por qué ha dejado de valer.
+      if (e instanceof HttpError && e.status === 401 && typeof this.o.token === 'string' && this.o.token.startsWith('ghs_')) e.message += `. ${FIXED_APP_TOKEN}`;
+      throw e;
+    }
   }
   private headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this.o.token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped', 'Content-Type': 'application/json' };
+    return { Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped', 'Content-Type': 'application/json' };
   }
   /** GraphQL contesta 200 también cuando falla: un límite de uso o un fallo pasajero se reintentan y ningún error se toma por «sin datos». */
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const retry = retrier(3, this.o);
     for (;;) {
-      const res = await request(this.f, this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) }, 3, waiting(this.o));
+      const res = await this.send(this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) });
       const json = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
       const errors = json.errors ?? [];
       if (!errors.length) return json.data as T;
@@ -95,7 +120,7 @@ export class GitHub {
     }
   }
   async rest<T>(path: string): Promise<T> {
-    const res = await request(this.f, `${this.api}${path}`, { headers: this.headers() }, 3, waiting(this.o));
+    const res = await this.send(`${this.api}${path}`, { headers: this.headers() });
     return (await res.json()) as T;
   }
   async restPages<T>(path: string, max = 100, onLimit?: OnLimit): Promise<T[]> {
