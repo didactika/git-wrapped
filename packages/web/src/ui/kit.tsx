@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact';
+import type { ComponentChildren, HTMLAttributes, JSX } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 
@@ -20,7 +20,7 @@ export function Button(p: BtnProps & Omit<JSX.IntrinsicElements['button'], 'size
   );
 }
 
-export function LinkButton(p: BtnProps & Omit<JSX.IntrinsicElements['a'], 'size' | 'ref'> & { href: string; external?: boolean }) {
+export function LinkButton(p: BtnProps & Omit<JSX.IntrinsicElements['a'], 'size' | 'ref' | 'role'> & { href: string; external?: boolean }) {
   const { variant, size, icon, round, label, class: c, busy, external, children, ...rest } = p;
   return (
     <a {...rest} class={btnClass(p)} aria-label={round ? label : undefined} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
@@ -91,7 +91,7 @@ export function Tabs<T extends string>({ label, items, value, onSelect, idPrefix
 }
 export const tabPanelProps = (prefix: string, id: string) => ({ role: 'tabpanel' as const, id: `${prefix}-panel`, 'aria-labelledby': `${prefix}-tab-${id}`, tabIndex: -1 });
 
-export function Card({ title, actions, children, class: c, ...rest }: { title?: ComponentChildren; actions?: ComponentChildren; children?: ComponentChildren; class?: string } & Omit<JSX.HTMLAttributes<HTMLElement>, 'title'>) {
+export function Card({ title, actions, children, class: c, ...rest }: { title?: ComponentChildren; actions?: ComponentChildren; children?: ComponentChildren; class?: string } & Omit<HTMLAttributes<HTMLElement>, 'title'>) {
   return (
     <section {...rest} class={cx('card', c)}>
       {(title || actions) && <header class="card-header"><h2 class="card-title">{title}</h2>{actions && <div class="card-actions">{actions}</div>}</header>}

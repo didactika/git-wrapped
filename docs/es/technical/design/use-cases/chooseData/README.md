@@ -19,7 +19,10 @@ Análisis: [README](../../../analysis/use-cases/chooseData/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:33` |
+| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:30` |
+| SourceEditor | vista | `packages/web/src/views/admin/SourceEditor.tsx:15` |
+| sourceErrors, cleanSource | servicio | `packages/web/src/admin/sources.ts:42` |
+| PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
 | ConfigSchema | esquema | `packages/core/src/config.ts:154` |
 
 ## Secuencia

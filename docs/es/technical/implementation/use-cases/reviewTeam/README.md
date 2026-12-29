@@ -19,7 +19,7 @@ Diseño: [README](../../../design/use-cases/reviewTeam/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| Overview | vista | `packages/web/src/views/admin/People.tsx:19` |
+| Overview | vista | `packages/web/src/views/admin/People.tsx:20` |
 | AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:34` |
 | loadSummary | servicio | `packages/web/src/data.ts:18` |
 | summarize | compilación | `packages/cli/src/pipeline.ts:235` |

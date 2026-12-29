@@ -65,18 +65,18 @@ export function Modal({ title, onClose, closeLabel, children, footer, size = 'md
 
 /** A panel that slides in from the side (from the bottom on narrow screens). */
 export function Drawer({ title, onClose, closeLabel, children, footer, eyebrow, lede, wide }: Omit<OverlayProps, 'size' | 'icon'> & { wide?: boolean }) {
-  const box = useRef<HTMLElement>(null); const id = useId();
+  const box = useRef<HTMLDivElement>(null); const id = useId();
   const key = useDialogFocus(box, onClose);
   return (
     <div class="overlay is-drawer" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <aside class={cx('drawer', wide && 'is-wide')} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
+      <div class={cx('drawer', wide && 'is-wide')} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
         <header class="overlay-head">
           <div class="overlay-titles">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h2 id={`${id}-t`}>{title}</h2>{lede && <p class="muted">{lede}</p>}</div>
           <Button round variant="link" icon="close" label={closeLabel} onClick={onClose} class="overlay-close" />
         </header>
         <div class="overlay-body">{children}</div>
         {footer && <footer class="overlay-foot">{footer}</footer>}
-      </aside>
+      </div>
     </div>
   );
 }

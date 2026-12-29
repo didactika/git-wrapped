@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { buildRows, excludeOps, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountLabel, accountOwner, parseAccount, personOps, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey, type Status } from '../../admin/people';
+import { buildRows, excludeOps, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountKinds, accountLabel, accountTitle, partialAccount, personOps, writtenAccount, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey, type Status } from '../../admin/people';
 import { monthShift, monthsOf } from '../../admin/stats';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, EmptyState, LinkButton, Skeleton, Tabs } from '../../ui/kit';
-import { Icon } from '../../ui/icons';
-import { SearchBox, SelectField, TextField } from '../../ui/inputs';
+import { Icon, platformIcon } from '../../ui/icons';
+import { SearchBox, TextField } from '../../ui/inputs';
 import { Confirm, Drawer, Menu } from '../../ui/overlay';
 import { dateText, initialsOf, numberFmt } from './format';
 import { FilterMenu, HBars, PageHead, Sparkline, TokenInput, cx } from './parts';
+import { AccountLine, useAccountForm } from './AccountForm';
 import { AddPerson, MergeDialog } from './PeopleDialogs';
 import { useAdmin } from './state';
 import { DataTable, type Col, type Sort } from './table';
@@ -62,7 +63,7 @@ export function People({ sub }: { sub: string | null }) {
     { key: 'name', label: t('dash.th.person'), sortable: true, main: true, render: (p) => (
       <a class="person-cell" href={hrefs.admin('people', p.id)}><span class="avatar sm" aria-hidden="true">{initialsOf(p.name)}</span><span class="person-name"><b title={p.name}>{p.name}</b><small class="muted">{p.login ? `@${p.login}` : p.id}</small></span></a>) },
     { key: 'status', label: t('dash.th.status'), sortable: true, render: (p) => <span class="cell-badges"><Badge tone={tone(p.status)}>{t(`dash.status.${p.status}`)}</Badge>{isOut(p) && <Badge tone="warning">{t('adm.people.willLeave')}</Badge>}{touched.has(p.id) && !isOut(p) && <Badge tone="primary">{t('adm.people.changed')}</Badge>}</span> },
-    { key: 'accounts', label: t('adm.people.accounts'), sortable: true, from: 'md', render: (p) => <span class="acct-list">{p.accounts.length ? p.accounts.map((x) => <span key={x.platform + x.login} class="acct" title={accountLabel(x)}><Icon name={x.platform === 'gitlab' ? 'gitlab' : x.platform === 'github' ? 'github' : 'code'} size={14} />{accountLabel(x)}</span>) : <span class="muted">–</span>}</span> },
+    { key: 'accounts', label: t('adm.people.accounts'), sortable: true, from: 'md', render: (p) => <span class="acct-list">{p.accounts.length ? p.accounts.map((x) => <span key={x.platform + (x.host ?? '') + x.login} class="acct" title={accountTitle(x, locale)}><Icon name={platformIcon(x.platform)} size={14} /><span>{accountLabel(x)}</span></span>) : <span class="muted">–</span>}</span> },
     { key: 'repos', label: t('dash.th.projects'), sortable: true, align: 'end', from: 'lg', render: (p) => nf.format(p.repos.length) },
     { key: 'commits', label: t('adm.people.commits12'), sortable: true, align: 'end', render: (p) => <span class="cell-spark"><Sparkline values={p.spark} width={64} height={22} /><b>{nf.format(p.commits)}</b></span> },
     { key: 'last', label: t('dash.th.last'), sortable: true, from: 'sm', render: (p) => dateText(locale, p.last) },
@@ -96,7 +97,7 @@ export function People({ sub }: { sub: string | null }) {
               <button type="button" class="btn btn-outline filters-toggle" aria-expanded={fold} aria-controls="ppl-filters" onClick={() => setFold(!fold)}><Icon name="sliders" />{t('adm.filter.filters')}{activeFilters > 0 && <span class="badge badge-primary">{activeFilters}</span>}</button>
               <div id="ppl-filters" class={cx('filters-group', fold && 'is-open')}>
               <FilterMenu multi label={t('dash.th.status')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.status} onChange={(s: Set<Status>) => setF({ ...f, status: s })} options={STATUSES.map((s) => ({ value: s, label: t(`dash.status.${s}`), count: counts[s] }))} />
-              <FilterMenu label={t('adm.people.accounts')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.accounts} onChange={(v: AccountKind) => setF({ ...f, accounts: v })} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }, { value: 'several', label: t('adm.people.several') }]} />
+              <FilterMenu label={t('adm.people.accounts')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.accounts} onChange={(v: AccountKind) => setF({ ...f, accounts: v })} options={[...accountKinds(all, locale), { value: 'several', label: t('adm.people.several') }]} />
               <FilterMenu label={t('adm.people.activity')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.activity} onChange={(v: Activity) => setF({ ...f, activity: v })} options={[{ value: 'recent', label: t('adm.people.recent') }, { value: 'quiet', label: t('adm.people.quiet') }]} />
               {repoNames.length > 1 && <FilterMenu label={t('dash.th.projects')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.repo ?? 'any'} onChange={(v: string) => setF({ ...f, repo: v === 'any' ? null : v })} options={repoNames.map((r) => ({ value: r, label: r }))} />}
               {a.ops.length > 0 && <FilterMenu label={t('adm.people.draftFilter')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.pending} onChange={(v: 'any' | 'changed') => setF({ ...f, pending: v })} options={[{ value: 'changed', label: t('adm.people.onlyChanged') }]} />}
@@ -125,7 +126,7 @@ export function People({ sub }: { sub: string | null }) {
         )}
       </div>
 
-      {open && <PersonDrawer row={open} list={rows} onClose={close} configured={configured.has(open.id)} out={isOut(open)} onExclude={() => setAsk({ kind: 'exclude', ids: [open.id] })} onBring={() => bring(open)} onMerge={() => setMerge({ keep: open.id })} />}
+      {open && <PersonDrawer key={open.id} row={open} all={all} list={rows} onClose={close} configured={configured.has(open.id)} out={isOut(open)} onExclude={() => setAsk({ kind: 'exclude', ids: [open.id] })} onBring={() => bring(open)} onMerge={() => setMerge({ keep: open.id })} />}
       {sub && sub !== 'new' && !open && !loading && <Alert tone="warning" title={t('adm.people.gone')} actions={<Button size="sm" variant="outline" onClick={close}>{t('ui.close')}</Button>}>{t('adm.people.goneText')}</Alert>}
       {sub === 'new' && <AddPerson rows={all} onClose={close} />}
       {merge && <MergeDialog rows={all} configured={configured} initial={merge} onClose={() => setMerge(null)} />}
@@ -153,7 +154,7 @@ function ExcludedList({ list, pending, onBack }: { list: string[]; pending: Read
   );
 }
 
-function PersonDrawer({ row, list, onClose, configured, out, onExclude, onBring, onMerge }: { row: PersonRow; list: PersonRow[]; onClose: () => void; configured: boolean; out: boolean; onExclude: () => void; onBring: () => void; onMerge: () => void }) {
+function PersonDrawer({ row, all, list, onClose, configured, out, onExclude, onBring, onMerge }: { row: PersonRow; all: PersonRow[]; list: PersonRow[]; onClose: () => void; configured: boolean; out: boolean; onExclude: () => void; onBring: () => void; onMerge: () => void }) {
   const { t, locale } = useApp(); const a = useAdmin(); const nf = numberFmt(locale);
   const sum = a.data.summary?.find((s) => s.id === row.id);
   const i = list.findIndex((p) => p.id === row.id);
@@ -161,17 +162,17 @@ function PersonDrawer({ row, list, onClose, configured, out, onExclude, onBring,
   const [name, setName] = useState(entry?.name ?? row.name);
   useEffect(() => setName(entry?.name ?? row.name), [row.id, entry?.name]);
   const [adding, setAdding] = useState(false);
-  const [plat, setPlat] = useState<'github' | 'gitlab'>('github'); const [host, setHost] = useState(''); const [login, setLogin] = useState('');
-  const parsed = login.trim() ? parseAccount(login, plat, host) : null;
-  const owner = parsed?.ok ? accountOwner(list.concat([]), parsed.account) : null;
-  const err = parsed && !parsed.ok ? t(`adm.acct.err.${parsed.reason}`) : owner ? t('adm.acct.err.owner', { name: owner.name }) : null;
-  const base = () => ({ id: row.id, name, accounts: (entry?.accounts ?? row.accounts.map((x) => ({ platform: x.platform, ...(x.host && x.host !== 'gitlab.com' ? { host: x.host } : {}), login: x.login }))) });
+  const mine = entry?.accounts ?? row.accounts;
+  const others = useMemo(() => all.filter((p) => p.id !== row.id), [all, row.id]);
+  const form = useAccountForm(others, mine);
+  const base = () => ({ id: row.id, name, accounts: (entry?.accounts ?? row.accounts.map(writtenAccount)) });
+  const partial = entry ? [] : row.accounts.filter(partialAccount);
   const rename = (v: string) => { setName(v); if (v.trim()) a.put({ k: 'upsert', file: 'config', key: 'people', id: row.id, value: { ...base(), name: v.trim() } }, `name:${row.id}`); };
   const addAccount = () => {
-    if (!parsed?.ok || err) return;
-    const acc = { platform: parsed.account.platform, ...(parsed.account.host ? { host: parsed.account.host } : {}), login: parsed.account.login };
+    const acc = form.account;
+    if (!acc) return;
     a.put({ k: 'upsert', file: 'config', key: 'people', id: row.id, value: { ...base(), name, accounts: [...base().accounts, acc] } });
-    setLogin(''); setAdding(false); a.notify(t('adm.acct.added', { login: acc.login }), a.undo);
+    form.reset(); setAdding(false); a.notify(t('adm.acct.added', { login: acc.login }), a.undo);
   };
   const aliases = entry?.aliases ?? [];
   const years = Object.entries(row.byYear).sort((x, y) => y[0].localeCompare(x[0]));
@@ -192,13 +193,12 @@ function PersonDrawer({ row, list, onClose, configured, out, onExclude, onBring,
       <section class="drawer-sec"><h3>{t('adm.people.name')}</h3><TextField label={t('adm.people.displayName')} value={name} onInput={rename} error={name.trim() ? null : t('data.err.required')} hint={t('adm.people.nameHint')} /></section>
       <section class="drawer-sec">
         <div class="sec-head"><h3>{t('adm.people.accounts')}</h3><Button size="sm" variant="outline" icon="plus" onClick={() => setAdding(!adding)} aria-expanded={adding}>{t('adm.acct.add')}</Button></div>
-        <ul class="listing compact">{(entry?.accounts ?? row.accounts).map((x) => <li key={`${x.platform}:${x.login}`}><Icon name={x.platform === 'gitlab' ? 'gitlab' : x.platform === 'github' ? 'github' : 'code'} size={16} /><span class="grow">{accountLabel(x as never)}</span><span class="muted small">{x.platform}</span></li>)}{!(entry?.accounts ?? row.accounts).length && <li class="muted">{t('adm.acct.none')}</li>}</ul>
+        <ul class="listing compact">{mine.map((x) => <li key={`${x.platform}:${x.host ?? ''}:${x.login}`}><AccountLine account={x} /></li>)}{!mine.length && <li class="muted">{t('adm.acct.none')}</li>}</ul>
+        {partial.length > 0 && <Alert tone="warning">{t('adm.acct.partial', { accounts: partial.map((x) => x.login).join(', ') })}</Alert>}
         {adding && (
           <div class="acct-form">
-            <SelectField label={t('adm.acct.platform')} value={plat} onChange={setPlat} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }]} />
-            {plat === 'gitlab' && <TextField label={t('adm.acct.host')} value={host} onInput={setHost} placeholder="gitlab.example.com" mono />}
-            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={err} ok={!!parsed?.ok && !err} mono hint={t('adm.acct.loginHint')} />
-            <Button variant="primary" icon="plus" disabled={!parsed?.ok || !!err} onClick={addAccount}>{t('adm.acct.addDraft')}</Button>
+            {form.fields}
+            <Button variant="primary" icon="plus" disabled={!form.account} onClick={addAccount}>{t('adm.acct.addDraft')}</Button>
           </div>
         )}
       </section>

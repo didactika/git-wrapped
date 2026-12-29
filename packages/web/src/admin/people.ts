@@ -1,4 +1,5 @@
-import { ACCOUNT_NAME, HOSTNAME, SAFE_ID, isSafeId, safeId } from '@git-wrapped/core';
+import { HOSTNAME, PLATFORMS, SAFE_ID, accountKey as coreAccountKey, defaultHostOf, isPlatformId, isSafeId, normalizeHost, publicLogin, safeId } from '@git-wrapped/core';
+import { ACCOUNT_PLATFORM_LIST, accountPlatformName, hostOfAccount } from './platforms';
 import type { IndexAccount, IndexRow, SummaryRow } from '../types';
 import { inRange, type Range } from './stats';
 import type { Op } from './ops';
@@ -38,7 +39,8 @@ function row(id: string, name: string, login: string, accounts: IndexAccount[], 
   return { id, name, login, status: s?.status ?? 'puntual', first: s?.first ?? null, last: s?.last ?? null, prs: s?.prs ?? 0, reviews: s?.reviews ?? 0, commits: s ? commits : fallback, total: s ? total : fallback, accounts, repos, byYear, spark: spark.map((m) => month[m] ?? 0) };
 }
 
-export type AccountKind = 'any' | 'github' | 'gitlab' | 'git' | 'several';
+/** 'any', 'several', a platform, or a platform and its server (`gitea@git.example.com`). */
+export type AccountKind = string;
 export type Activity = 'any' | 'recent' | 'quiet';
 export interface Filters { q: string; status: ReadonlySet<Status>; accounts: AccountKind; activity: Activity; repo: string | null; pending: 'any' | 'changed' }
 export const noFilters = (): Filters => ({ q: '', status: new Set(), accounts: 'any', activity: 'any', repo: null, pending: 'any' });
@@ -55,7 +57,7 @@ export function filterRows(rows: readonly PersonRow[], f: Filters, now: Date, to
   return rows.filter((p) => {
     if (q && !fold(`${p.name} ${p.login} ${p.id} ${p.accounts.map((a) => a.login).join(' ')}`).includes(q)) return false;
     if (f.status.size && !f.status.has(p.status)) return false;
-    if (f.accounts === 'several' ? p.accounts.length < 2 : f.accounts !== 'any' && !p.accounts.some((a) => a.platform === f.accounts)) return false;
+    if (f.accounts === 'several' ? p.accounts.length < 2 : f.accounts !== 'any' && !hasKind(p.accounts, f.accounts)) return false;
     if (f.activity === 'recent' && !(p.last && p.last >= limit)) return false;
     if (f.activity === 'quiet' && p.last && p.last >= limit) return false;
     if (f.repo && !p.repos.some((x) => x.name === f.repo)) return false;
@@ -75,36 +77,71 @@ export function sortRows(rows: readonly PersonRow[], key: SortKey, dir: 1 | -1, 
 
 /* ----- accounts ----- */
 
-export type AccountInput = { ok: true; account: IndexAccount } | { ok: false; reason: 'empty' | 'format' | 'host' };
-const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+export type AccountInput = { ok: true; account: IndexAccount } | { ok: false; reason: 'empty' | 'format' | 'host' | 'hostRequired' };
+const PROFILE_URL = /^(?:https?:\/\/)?((?:(?:[a-z0-9-]+\.)+[a-z]{2,}|localhost)(?::\d{1,5})?)\/(.+)$/i;
 
-/** Reads an account as people write it: `octocat`, `@octocat`, a profile address or `host/user` for GitLab. */
-export function parseAccount(input: string, platform: 'github' | 'gitlab', host = ''): AccountInput {
-  let s = input.trim().replace(/^@/, '');
-  if (!s) return { ok: false, reason: 'empty' };
-  let h = host.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+/**
+ * Reads an account of any platform of the catalogue as people write it: `octocat`, `@octocat`, a profile address or `host/user`.
+ * A profile address of another platform with a server of its own changes the platform; an unknown server with GitHub means GitLab.
+ */
+export function parseAccount(input: string, platform: string, host = ''): AccountInput {
   let p = platform;
-  const url = /^(?:https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,}(?::\d{1,5})?)\/(.+)$/i.exec(s);
+  const info = () => (isPlatformId(p) ? PLATFORMS[p].account : null);
+  let acc = info();
+  if (!acc) return { ok: false, reason: 'format' };
+  let s = input.trim();
+  if (!acc.email) s = s.replace(/^@/, '');
+  if (!s) return { ok: false, reason: 'empty' };
+  let h = normalizeHost(host);
+  const url = acc.email ? null : PROFILE_URL.exec(s);
   if (url) {
-    const uh = (url[1] as string).toLowerCase(); s = (url[2] as string).split(/[?#]/)[0] as string;
-    s = s.replace(/\/+$/, '');
-    if (uh === 'github.com' || uh === 'www.github.com') { p = 'github'; s = s.split('/')[0] as string; } else { p = 'gitlab'; h = uh; }
+    const uh = (url[1] as string).toLowerCase().replace(/^www\./, '');
+    const path = ((url[2] as string).split(/[?#]/)[0] as string).replace(/\/+$/, '');
+    const owner = ACCOUNT_PLATFORM_LIST.find((x) => x.defaultHost === uh);
+    if (owner) { p = owner.id; h = ''; } else { if (acc.host === 'none' || (p === 'github' && h !== uh)) p = 'gitlab'; h = uh; }
+    acc = info() as NonNullable<typeof acc>;
+    s = p === 'github' ? (path.split('/')[0] as string) : path;
   }
-  if (p === 'github') return GITHUB_LOGIN.test(s) ? { ok: true, account: { platform: 'github', login: s } } : { ok: false, reason: 'format' };
-  if (!h) h = 'gitlab.com';
-  if (!HOSTNAME.test(h)) return { ok: false, reason: 'host' };
-  if (!ACCOUNT_NAME.test(s) || s.includes('/')) return { ok: false, reason: 'format' };
-  return { ok: true, account: { platform: 'gitlab', login: s, ...(h === 'gitlab.com' ? {} : { host: h }) } };
+  if (acc.prefix && !s.startsWith(acc.prefix)) s = acc.prefix + s;
+  if (acc.host === 'none') h = '';
+  else if (!h) { if (acc.host === 'required') return { ok: false, reason: 'hostRequired' }; }
+  else if (!HOSTNAME.test(h)) return { ok: false, reason: 'host' };
+  if (!new RegExp(acc.pattern).test(s)) return { ok: false, reason: 'format' };
+  if (h === defaultHostOf(p)) h = '';
+  return { ok: true, account: { platform: p, ...(h ? { host: h } : {}), login: s } };
 }
 
-export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : (a.host ?? '')}:${a.login}`.toLowerCase();
-export const accountLabel = (a: IndexAccount): string => (a.platform === 'gitlab' && a.host && a.host !== 'gitlab.com' ? `${a.host}/${a.login}` : a.login);
+/** The identity of an account: the same key the build uses, so Forgejo and Gitea accounts of one server are one. */
+export const accountKey = (a: IndexAccount): string => coreAccountKey(a.platform, a.login, a.host);
+/** The login, with its server in front when it is not the default one of the platform. */
+export const accountLabel = (a: IndexAccount): string => {
+  const h = hostOfAccount(a);
+  return h && h !== defaultHostOf(a.platform) ? `${h}/${a.login}` : a.login;
+};
+/** Platform, server and login, for a tooltip. */
+export const accountTitle = (a: IndexAccount, locale: string): string => [accountPlatformName(a.platform, locale), hostOfAccount(a), a.login].filter(Boolean).join(' · ');
+/** An account as the configuration file writes it: without the server the platform has by default. */
+export const writtenAccount = (a: IndexAccount): IndexAccount => ({ platform: a.platform, ...(a.host && normalizeHost(a.host) !== defaultHostOf(a.platform) ? { host: a.host } : {}), login: a.login });
+/** The published data carries only the part before «@» of an address: written like that, the account would match nothing. */
+export const partialAccount = (a: IndexAccount): boolean => !!(isPlatformId(a.platform) && PLATFORMS[a.platform].account?.email) && !/[@\\]/.test(a.login);
 
 /** Which person already holds this account, if any. */
-export function accountOwner(rows: readonly PersonRow[], a: IndexAccount): PersonRow | null {
-  const k = accountKey(a);
-  return rows.find((p) => p.accounts.some((x) => accountKey(x) === k)) ?? null;
+export function accountOwner(rows: readonly { accounts: IndexAccount[]; name: string; id: string }[], a: IndexAccount): { name: string; id: string } | null {
+  const keys = new Set([accountKey(a), accountKey({ ...a, login: publicLogin(a.login) })]);
+  return rows.find((p) => p.accounts.some((x) => keys.has(accountKey(x)))) ?? null;
 }
+
+/** The choices of the «Accounts» filter: the platforms present, one for each server when a platform is used on several. */
+export function accountKinds(rows: readonly PersonRow[], locale: string): { value: string; label: string }[] {
+  const seen = new Map<string, Set<string>>();
+  for (const a of rows.flatMap((r) => r.accounts)) seen.set(a.platform, (seen.get(a.platform) ?? new Set()).add(hostOfAccount(a)));
+  return [...seen].flatMap(([p, hosts]) => (hosts.size > 1 ? [...hosts].sort().map((h) => ({ value: `${p}@${h}`, label: `${accountPlatformName(p, locale)} · ${h}` })) : [{ value: p, label: accountPlatformName(p, locale) }]))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
+}
+const hasKind = (accounts: readonly IndexAccount[], kind: string): boolean => {
+  const [platform, host] = kind.split('@');
+  return accounts.some((a) => a.platform === platform && (host === undefined || hostOfAccount(a) === host));
+};
 
 /** A free identifier for a new person, safe as a file name and an address. */
 export function freshId(name: string, taken: Iterable<string>): string {
@@ -130,7 +167,7 @@ export function likelyDuplicates(rows: readonly PersonRow[]): [PersonRow, Person
 /* ----- the changes people actions write into the draft ----- */
 
 export type PersonEntry = { id: string; name: string; accounts: { platform: string; host?: string; login: string }[]; aliases?: string[]; lang?: string };
-const entry = (a: IndexAccount) => ({ platform: a.platform, ...(a.host && a.host !== 'gitlab.com' ? { host: a.host } : {}), login: a.login });
+const entry = writtenAccount;
 
 /** Leaves a person out of the Wrapped: their account goes to the `exclude` list. */
 export const excludeOps = (p: Pick<PersonRow, 'accounts' | 'login'>): Op[] => {

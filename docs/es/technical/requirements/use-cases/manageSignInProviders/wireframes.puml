@@ -9,7 +9,7 @@
     "Texto del botón" | "Dirección del servicio de acceso" | "Identificador de cliente"
     [ Comprobar conexión ]
   }
-  [ Añadir un GitLab ]
+  [ Añadir un proveedor ]
   --
   Así se verá el acceso
   [ Continuar con GitHub ]

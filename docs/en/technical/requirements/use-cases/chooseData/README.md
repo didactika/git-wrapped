@@ -48,7 +48,7 @@ The data an instance reads are configuration. The administration area lets an ad
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Opens **Data selection** and fills the period, the sources and the filters. | Validates each field as it is typed and the whole result with the same schema the build uses, and shows "Valid configuration" or "Configuration error". |
+| 1 | Opens **Data selection** and fills the period and the filters, and adds or edits sources of any platform of the catalogue, each one with the fields of its platform. | Validates each field as it is typed and the whole result with the same schema the build uses, and shows "Valid configuration" or "Configuration error". |
 | 2 | Applies the result. | Includes [applyConfiguration](../applyConfiguration/README.md). |
 
 ## Alternative flows
