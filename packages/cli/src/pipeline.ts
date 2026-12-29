@@ -326,8 +326,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const who = needsIdentity
     ? await identify(identifiable(o.assembled.filter((a) => a.person.id !== 'demo').flatMap((a) => a.person.accounts), cfg.admins, { known, providers }), cfg, {
       env: o.env, log, fetch: o.fetch, tokens, seen: o.ids,
-      // Con clave por persona, un archivo de cuentas al que le falta gente la dejaría sin acceso.
-      strict: cfg.encrypt,
+      // Con servicio de claves, un archivo de cuentas al que le falta gente la dejaría sin acceso; sin él nadie lo usa.
+      strict: cfg.encrypt && !!cfg.auth.key_proxy,
       wait: (source) => ({ maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) }),
     })
     : undefined;

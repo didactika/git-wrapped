@@ -71,7 +71,7 @@ export interface IdentifyOptions {
   seen?: ReadonlyMap<string, string>;
   /** Espera de cada servidor ante un límite de uso; las pruebas sustituyen la pausa. */
   wait?: (source: string) => RequestOptions;
-  /** Si el proveedor falla y la cuenta no tiene «id» fijado, se detiene en vez de dejarla fuera. */
+  /** Si el proveedor falla y la cuenta no tiene «id» fijado, se detiene en vez de dejarla fuera; a un servidor que ha fallado no se le pregunta más. */
   strict?: boolean;
 }
 
@@ -88,15 +88,26 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     if (!wanted.get(k)?.id) wanted.set(k, a);
   }
   const waits = new Map<string, RequestOptions>();
+  const sourceOf = (a: Account): string => `${family(a.platform)} ${hostOf(a)}`;
   const waitFor = (a: Account): RequestOptions => {
-    const source = `${family(a.platform)} ${hostOf(a)}`;
+    const source = sourceOf(a);
     let w = waits.get(source);
     if (!w) waits.set(source, (w = o.wait?.(source) ?? {}));
     return w;
   };
+  // Servidores que han fallado tras los reintentos: en modo estricto no se gasta más tiempo en ellos, porque la compilación se va a detener.
+  const down = new Map<string, string>();
+  const ask = async (a: Account): Promise<Answer> => {
+    const source = sourceOf(a);
+    const before = o.strict ? down.get(source) : undefined;
+    if (before) return { failed: before };
+    const answer = await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a));
+    if ('failed' in answer) down.set(source, answer.failed);
+    return answer;
+  };
   const answers = await mapLimit([...wanted], CONCURRENCY, async ([k, a]) => {
     const seen = o.seen?.get(k);
-    return [k, a, seen ? { id: seen } : await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a))] as const;
+    return [k, a, seen ? { id: seen } : await ask(a)] as const;
   });
   const known = new Map<string, Identity>();
   const failed: string[] = [];

@@ -82,6 +82,15 @@ describe('identificador numérico de las cuentas', () => {
     expect(open.who(ana)).toEqual({ problem: 'unresolved' });
     expect(open.logs).toMatch(/no se ha podido saber el identificador/);
   });
+  it('al primer fallo definitivo de un servidor deja de preguntarle, sin dejar de preguntar a los demás', async () => {
+    const many: Account[] = Array.from({ length: 20 }, (_, i) => ({ platform: 'github', login: `u${i}` }));
+    const gitlab: Account = { platform: 'gitlab', login: 'ana' };
+    const f = spy((url) => (url.includes('/api/v4/') ? reply([{ username: 'ana', id: 2 }]) : reply({}, 401)));
+    await expect(run([...many.slice(0, 10), gitlab, ...many.slice(10)], f, 'title: X\n', {}, { strict: true })).rejects.toThrow(/20 cuentas sin «id» fijado/);
+    // Las cuatro que ya estaban en curso y, después, solo las del otro servidor.
+    expect(f.mock.calls.filter(([u]) => u.includes('api.github.com'))).toHaveLength(4);
+    expect(f.mock.calls.filter(([u]) => u.includes('/api/v4/'))).toHaveLength(1);
+  });
   it('una cuenta que no existe se queda fuera con un aviso, también en una instancia cifrada', async () => {
     const { who, logs } = await run([ana], spy(() => reply({}, 404)), 'title: X\n', {}, { strict: true });
     expect(who(ana)).toEqual({ problem: 'unresolved' });
@@ -194,10 +203,17 @@ describe('compilación cifrada y sus consultas de identidad', () => {
     expect(asked(f, '/access_tokens')).toBe(1);
     expect(f.mock.calls.filter(([u]) => u.includes('/users/'))).toHaveLength(3);
   });
-  it('con el proveedor caído no escribe el archivo de cuentas', async () => {
-    const s = setup('admins: [ana]\nsources:\n  - { type: github, org: acme }\n');
-    const f = spy((url) => (url.includes('/users/') ? new Response('{}', { status: 502, headers: { 'retry-after': '0' } }) : reply([])));
-    await expect(build(s, f, { GITHUB_TOKEN: 'ghp_de_prueba' })).rejects.toThrow(/sin «id» fijado/);
+  const down = () => spy((url) => (url.includes('/users/') ? new Response('{}', { status: 502, headers: { 'retry-after': '0' } }) : reply([])));
+  it('con servicio de claves y el proveedor caído no escribe el archivo de cuentas', async () => {
+    const s = setup('admins: [ana]\nauth: { key_proxy: "https://keys.example.org" }\nsources:\n  - { type: github, org: acme }\n');
+    await expect(build(s, down(), { GITHUB_TOKEN: 'ghp_de_prueba' })).rejects.toThrow(/sin «id» fijado/);
     expect(() => readFileSync(s.accounts)).toThrow(/ENOENT/);
+  });
+  it('sin «auth.key_proxy» nadie usa ese archivo: avisa y sigue', async () => {
+    const s = setup('admins: [ana]\nsources:\n  - { type: github, org: acme }\n');
+    const logs: string[] = [];
+    await buildFromConfig(s.cfg, { out: s.out, keysOut: s.keysOut, now: new Date('2026-12-28T10:00:00Z'), env: { GITHUB_TOKEN: 'ghp_de_prueba' }, fetch: down() as unknown as typeof fetch, log: (m) => logs.push(m) });
+    expect(JSON.parse(readFileSync(s.accounts, 'utf8'))).toEqual({});
+    expect(logs.join('\n')).toMatch(/no se ha podido saber el identificador de la cuenta «ana»/);
   });
 });

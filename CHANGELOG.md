@@ -31,7 +31,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
 - **Breaking:** GitHub, GitLab, Gitea, Forgejo and Codeberg accounts receive a key only when their numeric identifier matches. Build the site again and load the new `worker-accounts.json` into the sign-in service, updating the service and the site together.
-- **Breaking:** an encrypted build with `--keys-out` stops when a provider keeps failing to give the identifier of an account without `id`.
+- **Breaking:** an encrypted build with `--keys-out` and `auth.key_proxy` stops when a provider keeps failing to give the identifier of an account without `id`.
 - **Breaking:** encrypted files have a new format bound to the file name; build the site again.
 - **Breaking:** an Azure DevOps account is recognised at sign-in only with `tenant` and `subject`, also on a site without encryption.
 - **Breaking:** the git-wrapped Action stops an encrypted instance that has no `WRAPPED_MASTER_KEY`, instead of using a random key.

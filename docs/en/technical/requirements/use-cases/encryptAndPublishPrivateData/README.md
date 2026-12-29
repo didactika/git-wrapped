@@ -63,7 +63,7 @@ When the data must not be readable by anyone who can reach the site, each person
 | A1 | 1 | The master secret is not base64url or has fewer than 256 bits. | Stops saying what is wrong, without the value. | End |
 | A2 | 5 | `--keys-out` lies inside the site folder. | Stops: the file would be published. | End |
 | A3 | 5 | `--keys-out` is not given. | No keys file and no accounts file are written; with a random master secret the keys are lost. | Step 6 |
-| A4 | 5 | A provider still fails to give the numeric identifier of an account without `id` after the retries. | Stops naming the accounts; no accounts file is written. | End |
+| A4 | 5 | A provider still fails to give the numeric identifier of an account without `id` after the retries, on an instance with `auth.key_proxy`. | Asks that server nothing more and stops naming the accounts; no accounts file is written. Without `auth.key_proxy` it leaves them out, names them in the log and continues. | End |
 | A5 | 5 | The provider does not find a user name. | The account is left out of `worker-accounts.json` and the log names it. | Step 6 |
 
 ## Business rules
