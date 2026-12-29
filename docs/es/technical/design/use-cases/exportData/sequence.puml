@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as u
+participant "cli / export" as c
+participant "runExport" as e
+participant "buildModel" as m
+participant "Writer" as w
+database "Base de datos" as d
+
+u -> c : export --to motor
+c -> c : parseConfig, comprobar la sección y el cifrado
+c -> e : runExport
+e -> e : parseConnection
+e -> c : load
+c --> e : personas reunidas
+e -> m : buildModel
+m --> e : modelo
+alt simulación (--dry-run)
+e --> u : recuentos
+else
+e -> w : write(model)
+w -> d : migrate
+w -> d : insertar, actualizar y borrar
+w --> e : recuentos
+e --> u : recuentos
+end
+@enduml

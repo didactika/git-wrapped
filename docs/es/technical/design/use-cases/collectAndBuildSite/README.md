@@ -26,7 +26,7 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | writeSite | canalización | `packages/cli/src/pipeline.ts:242` |
 | buildBundle | núcleo | `packages/core/src/bundle.ts:76` |
 | hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:168` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:23` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:26` |
 | Action | Action | `action.yml:30` |
 
 ## Secuencia

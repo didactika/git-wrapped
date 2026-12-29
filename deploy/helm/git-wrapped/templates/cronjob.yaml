@@ -56,6 +56,12 @@ spec:
                 {{- end }}
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
                 {{- end }}
+                {{- if .Values.sync.analyticsExport }}
+                {{- $_ := required "sync.existingSecret es obligatorio con sync.analyticsExport" .Values.sync.existingSecret }}
+                - { name: ANALYTICS_EXPORT, value: {{ .Values.sync.analyticsExport | quote }} }
+                - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
+                - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
+                {{- end }}
                 {{- if .Values.sync.keysOut }}
                 - { name: KEYS_OUT, value: {{ .Values.sync.keysOut | quote }} }
                 {{- end }}

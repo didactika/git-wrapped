@@ -10,3 +10,4 @@ export * from './config';
 export * from './platforms';
 export * from './synthetic';
 export * from './reminders';
+export * from './analyticscfg';

@@ -6,6 +6,8 @@ echo "--- tipos"
 npx tsc -p tsconfig.json --noEmit
 echo "--- pruebas"
 npx vitest run
+echo "--- sincronización programada"
+sh scripts/sync-test.sh
 echo "--- compilación"
 npm run build
 echo "--- política de seguridad del sitio"

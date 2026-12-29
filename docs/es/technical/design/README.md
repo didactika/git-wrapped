@@ -17,6 +17,7 @@ git-wrapped es un **sitio estático calculado por una compilación**. La compila
 | Dominio | `packages/core` | Tipos, esquema de configuración, periodos, estadísticas, reglas, paquetes, cifrado, recordatorios, utilidades de seguridad. |
 | Recogida | `packages/collect` | El catálogo de plataformas está en `packages/core`; un recolector por plataforma (GitHub, GitLab, Bitbucket, Gitea y sus derivados, Gogs, Azure DevOps, SourceHut, Gerrit, git) y la unión de identidades. |
 | Publicación | `packages/cli` | Órdenes, canalización, endurecimiento, token de GitHub App, archivos de claves. |
+| Exportación (opcional) | `packages/analytics` | Modelo neutro de los datos y un escritor para Neo4j, MongoDB, MySQL y PostgreSQL. |
 | Acceso | `auth/worker` | Intercambio de token y entrega de claves, como Worker de Cloudflare o contenedor. |
 | Operación | `deploy`, `Dockerfile`, `action.yml` | Compose, Kubernetes, Helm, el script de sincronización y la Action. |
 
@@ -68,6 +69,7 @@ La capa **pública** contiene las contribuciones a repositorios públicos y se c
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | [sequence](./use-cases/deliverPersonalKey/sequence.svg) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
 | UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
+| UC-015 | [Exportar los datos a una base de datos](./use-cases/exportData/README.md) | [sequence](./use-cases/exportData/sequence.svg) |
 
 ## Configuración del proyecto
 
