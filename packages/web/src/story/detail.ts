@@ -2,11 +2,11 @@ import type { TFn } from '@git-wrapped/core';
 import { IC } from './util';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
 import { roveKey, setupRove } from './rove';
+import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
 
 /*
- * Hoja de detalle de la historia. En el móvil sube desde abajo (hoja inferior); en pantallas anchas es un panel
- * lateral. Se cierra con la x, con Escape, tocando fuera o arrastrando; cada fila pulsable abre un nivel más y el
- * botón atrás (o un gesto hacia la derecha) vuelve. Mientras está abierta, el resto de la página es inerte.
+ * Hoja de detalle de la historia. En el móvil sube desde abajo (hoja inferior); en pantallas anchas es un panel lateral que
+ * va dentro del escenario mientras la pantalla se recompone a su lado. Cada fila pulsable abre un nivel más y el botón atrás (o un gesto hacia la derecha) vuelve.
  * Sin librerías: DOM puro. Todo texto entra con textContent.
  */
 
@@ -16,72 +16,63 @@ export interface DetailOptions {
   t: TFn;
   locale: string;
   reduce: boolean;
+  /** Panel lateral (pantalla ancha) en lugar de hoja inferior. */
+  side?: boolean;
   /** Elemento que la abrió: recupera el foco al cerrar. */
   origin?: HTMLElement | null;
+  /** Paleta de la pantalla desde la que se abrió (`data-tone`); una vista puede traer la suya. */
+  tone?: string;
+  onClosing?: () => void;
   onClose?: () => void;
 }
-export interface DetailHandle { close(): void; go(key: string): void; back(): void; readonly depth: number; readonly isOpen: boolean }
+export interface DetailHandle { close(): void; go(key: string): void; back(): void; /** Cambia a otra vista desde cero (en el panel lateral, sin cerrar y volver a abrir). */ replace(key: string): void; readonly depth: number; readonly isOpen: boolean }
 
-const NS = 'http://www.w3.org/2000/svg';
-const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (txt !== undefined) e.textContent = txt;
-  return e;
-}
-function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
-  const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-  return e;
-}
-const svgIcon = (html: string): HTMLSpanElement => { const e = h('span', 'dt-ic'); e.innerHTML = html; return e; };
-
-let uid = 0;
 let current: DetailHandle | null = null;
 /** La hoja abierta ahora mismo, si la hay. */
 export const openSheet = (): DetailHandle | null => (current?.isOpen ? current : null);
 
 export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions): DetailHandle {
-  if (current?.isOpen) current.close();
-  const { t } = o; const id = `dt${++uid}`;
-  const side = matchMedia('(min-width:900px)').matches;
-  const nav = new NavStack(view.key);
+  const side = !!o.side;
+  if (current?.isOpen) {
+    if (side && current.isOpen && (current as DetailHandle & { __side?: boolean }).__side) { current.replace(view.key); return current; }
+    current.close();
+  }
+  const { t } = o;
+  let nav = new NavStack(view.key);
   const cache = new Map<string, DetailView>([[view.key, view]]);
   const cancels: (() => void)[] = [];
-  let open = true; let busy = false;
-  const behind = root.querySelector<HTMLElement>('.story-wrap');
+  let busy = false;
+  const host = hostFor(root, side);
 
-  const layer = h('div', `dt-layer ${side ? 'dt-side' : 'dt-bottom'}${o.reduce ? ' dt-still' : ''}`);
-  const scrim = h('div', 'dt-scrim');
-  const sheet = h('div', 'dt-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.tabIndex = -1;
-  const grab = h('div', 'dt-grab');
-  const handle = h('span', 'dt-handle'); handle.setAttribute('aria-hidden', 'true');
-  const bar = h('div', 'dt-top');
-  const back = h('button', 'dt-back'); back.type = 'button'; back.append(svgIcon(BACK), h('span', 'dt-backl'));
-  back.setAttribute('aria-label', t('d.back'));
-  const x = h('button', 'dt-x'); x.type = 'button'; x.append(svgIcon(CLOSE)); x.setAttribute('aria-label', t('d.close'));
-  bar.append(back, x); grab.append(handle, bar);
-  const scroll = h('div', 'dt-scroll');
-  const live = h('p', 'dt-sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
-  sheet.append(grab, scroll, live); layer.append(scrim, sheet); root.append(layer);
+  const shell: Shell = openShell({
+    host, behind: root.querySelector<HTMLElement>('.story-main'), side, reduce: o.reduce, origin: o.origin ?? null,
+    fallbackFocus: root.querySelector<HTMLElement>('.player'), labels: { back: t('d.back'), close: t('d.close') },
+    canBack: () => nav.canBack, onBack: () => goBack(),
+    onKey: (e) => {
+      if (roveKey(e, '[data-to]')) { e.stopPropagation(); return true; }
+      if (e.key === 'ArrowLeft' && e.altKey) { e.preventDefault(); goBack(); return true; }
+      if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('g[data-to]')) { e.preventDefault(); go(((e.target as Element).closest('g[data-to]') as Element).getAttribute('data-to') as string); return true; }
+      return false;
+    },
+    onClosing: o.onClosing,
+    onClose: () => { cancels.splice(0).forEach((c) => c()); o.onClose?.(); },
+  });
+  const { sheet, scroll, back, live } = shell;
+  const id = sheet.id;
 
   const nf = new Map<number, Intl.NumberFormat>();
   const fmt = (v: number, dec = 0) => { let f = nf.get(dec); if (!f) { f = new Intl.NumberFormat(o.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec }); nf.set(dec, f); } return f.format(v); };
   const metricText = (m: Metric, v: number) => `${m.prefix ?? ''}${fmt(v, m.decimals ?? 0)}${m.suffix ?? ''}`;
+  const CHEVRON = ICON.chevron; const CHECK = ICON.check;
 
   const resolve = (key: string): DetailView | null => { let v = cache.get(key) ?? null; if (!v) { v = o.resolve(key); if (v) cache.set(key, v); } return v; };
 
   // ───── contenido ─────
   function metricBlock(items: Metric[], b: HTMLElement): void {
-    const box = h('div', `dt-metrics${items.length === 1 ? ' one' : ''}`);
+    const box = h('div', `dt-metrics${items.length > 3 ? ' grid' : ''}`);
     items.forEach((m, i) => {
       const cell = h('div', 'dt-m');
-      const num = h('b', metricText(m, m.value).length > 7 ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
+      const len = metricText(m, m.value).length; const num = h('b', len > 8 ? 'dt-num long xlong' : len > (i ? 7 : 5) ? 'dt-num long' : 'dt-num', metricText(m, m.value)); num.setAttribute('aria-hidden', 'true');
       const sr = h('span', 'dt-sr', `${metricText(m, m.value)} ${m.label}`);
       cell.append(num, h('span', 'dt-ml', m.label), sr);
       if (m.note) cell.append(h('small', 'dt-mn', m.note));
@@ -95,7 +86,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     let raf = 0; let timer = 0;
     const run = () => {
       const t0 = performance.now(); const dur = 900;
-      const step = (now: number) => { const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
+      const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)); /* el primer fotograma puede ser anterior a t0 */ const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
       raf = requestAnimationFrame(step);
     };
     timer = window.setTimeout(run, 160 + i * 90);
@@ -134,7 +125,10 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
       pts.forEach((p, i) => {
         const cx = i * step + step / 2; const hh = p.value > 0 ? Math.max(3, (p.value / max) * bh) : 1.5;
         const g = hit(p, i, cx, bw);
-        g.append(s('rect', { class: `dt-bar${p.value > 0 ? '' : ' zero'}`, x: (cx - bw / 2).toFixed(2), y: (top + bh - hh).toFixed(2), width: bw.toFixed(2), height: hh.toFixed(2), rx: Math.min(3, bw / 2) }));
+        const failH = p.fail && p.value > 0 ? Math.min(hh, Math.max(2, (p.fail / max) * bh)) : 0;
+        if (failH > 0 && failH < hh) {
+          g.append(s('rect', { class: 'dt-bar', x: (cx - bw / 2).toFixed(2), y: (top + bh - (hh - failH)).toFixed(2), width: bw.toFixed(2), height: (hh - failH).toFixed(2), rx: Math.min(3, bw / 2) }), s('rect', { class: 'dt-bar fail', x: (cx - bw / 2).toFixed(2), y: (top + bh - hh).toFixed(2), width: bw.toFixed(2), height: failH.toFixed(2), rx: Math.min(3, bw / 2) }));
+        } else g.append(s('rect', { class: `dt-bar${p.value > 0 ? '' : ' zero'}${failH > 0 ? ' fail' : ''}`, x: (cx - bw / 2).toFixed(2), y: (top + bh - hh).toFixed(2), width: bw.toFixed(2), height: hh.toFixed(2), rx: Math.min(3, bw / 2) }));
         svg.append(g);
       });
     } else {
@@ -152,7 +146,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     svg.addEventListener('pointerleave', () => show(null));
     svg.addEventListener('focusin', (e) => { const g = (e.target as Element).closest<SVGGElement>('.dt-pt'); const idx = g ? [...svg.querySelectorAll('.dt-pt')].indexOf(g) : -1; if (idx >= 0) show(pts[idx]); });
     svg.addEventListener('focusout', () => show(null));
-    wrap.append(svg, read); if (pts.some((p) => p.to)) { wrap.setAttribute('data-rove', ''); setupRove(wrap, '[data-to]'); }
+    wrap.append(svg, read); if (b.stack) { const lg = h('div', 'dt-legend'); lg.append(h('span', 'dt-lg', b.stack.rest), h('span', 'dt-lg fail', b.stack.part)); wrap.append(lg); } if (pts.some((p) => p.to)) { wrap.setAttribute('data-rove', ''); setupRove(wrap, '[data-to]'); }
     host.append(wrap);
   }
   function rowsBlock(rows: Row[], host: HTMLElement): void {
@@ -225,7 +219,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   function chrome(v: DetailView): void {
     sheet.setAttribute('aria-labelledby', `${id}-t`);
     back.hidden = !nav.canBack;
-    (back.querySelector('.dt-backl') as HTMLElement).textContent = nav.canBack ? prevTitle() : '';
+    shell.backLabel.textContent = nav.canBack ? prevTitle() : '';
     live.textContent = v.title;
   }
   function show(key: string, dir: 'in' | 'push' | 'pop', scrollTo = 0): void {
@@ -233,6 +227,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     cancels.splice(0).forEach((c) => c());
     const h0 = sheet.getBoundingClientRect().height;
     const el = render(v);
+    shell.layer.dataset.tone = v.tone ?? o.tone ?? 'blue';
     scroll.replaceChildren(el); scroll.scrollTop = scrollTo;
     chrome(v);
     const title = el.querySelector<HTMLElement>('.dt-title');
@@ -246,7 +241,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     }
   }
   function go(key: string): void {
-    if (!open || busy) return;
+    if (!shell.isOpen || busy) return;
     if (!resolve(key)) return;
     nav.remember(scroll.scrollTop);
     const ev = nav.go(key);
@@ -254,132 +249,32 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     show(key, ev === 'pop' ? 'pop' : 'push', ev === 'pop' ? (nav.top?.scroll ?? 0) : 0);
   }
   function goBack(): void {
-    if (!open || !nav.canBack) return;
+    if (!shell.isOpen || !nav.canBack) return;
     const prev = nav.back(); if (!prev) return;
     show(prev.key, 'pop', prev.scroll);
   }
-
-  // ───── abrir y cerrar ─────
-  const ease = 'cubic-bezier(.2,1.12,.3,1)';
-  function close(): void {
-    if (!open) return;
-    open = false; cancels.splice(0).forEach((c) => c());
-    let over = false;
-    const done = () => {
-      if (over) return; over = true;
-      layer.remove(); if (behind) { behind.inert = false; behind.classList.remove('dt-behind'); }
-      document.removeEventListener('keydown', onKey, true);
-      const og = o.origin; if (og && og.isConnected) og.focus({ preventScroll: true }); else root.querySelector<HTMLElement>('.player')?.focus({ preventScroll: true });
-      o.onClose?.();
-    };
-    layer.classList.add('closing');
-    if (o.reduce || typeof sheet.animate !== 'function') { done(); return; }
-    const from = sheet.style.transform || 'none'; const to = side ? 'translateX(110%)' : 'translateY(110%)';
-    const a = sheet.animate([{ transform: from }, { transform: to }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
-    scrim.animate([{ opacity: Number(scrim.style.opacity || 1) }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
-    a.onfinish = done; a.oncancel = done; window.setTimeout(done, 420);
+  function replace(key: string): void {
+    if (!shell.isOpen || !resolve(key)) return;
+    nav = new NavStack(key);
+    show(key, 'in');
+    scroll.scrollTop = 0;
+    requestAnimationFrame(() => sheet.querySelector<HTMLElement>('.dt-title')?.focus({ preventScroll: true }));
   }
 
-  function onKey(e: KeyboardEvent): void {
-    if (!open) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
-    if (e.key === 'ArrowLeft' && e.altKey) { e.preventDefault(); goBack(); return; }
-    if (e.key === 'Tab') {
-      const f = [...sheet.querySelectorAll<HTMLElement>('button:not([hidden]):not([disabled]),[tabindex="0"],[data-to][tabindex="0"]')].filter((n) => n.offsetParent !== null || n instanceof SVGElement);
-      if (!f.length) { e.preventDefault(); return; }
-      const first = f[0] as HTMLElement; const last = f[f.length - 1] as HTMLElement; const a = document.activeElement as HTMLElement | null;
-      if (!sheet.contains(a)) { e.preventDefault(); first.focus(); }
-      else if (e.shiftKey && (a === first || a === sheet || a?.classList.contains('dt-title'))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
-      return;
-    }
-    if (sheet.contains(e.target as Node)) {
-      if (roveKey(e, '[data-to]')) { e.stopPropagation(); return; }
-      if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('g[data-to]')) { e.preventDefault(); go(((e.target as Element).closest('g[data-to]') as Element).getAttribute('data-to') as string); }
-    }
-    // El reproductor de debajo no debe reaccionar a las flechas mientras la hoja está abierta.
-    if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === ' ') e.stopPropagation();
-  }
-  document.addEventListener('keydown', onKey, true);
-
-  layer.addEventListener('click', (e) => {
-    const tgt = e.target as Element;
-    if (tgt === scrim) { close(); return; }
-    const to = tgt.closest('[data-to]')?.getAttribute('data-to');
+  shell.layer.addEventListener('click', (e) => {
+    const to = (e.target as Element).closest('[data-to]')?.getAttribute('data-to');
     if (to) go(to);
   });
-  x.addEventListener('click', close);
-  back.addEventListener('click', goBack);
-  // la hoja no deja pasar los toques al avance y retroceso de la historia
-  for (const ev of ['pointerdown', 'pointerup', 'click'] as const) layer.addEventListener(ev, (e) => e.stopPropagation());
-
-  // ───── arrastrar para cerrar y gesto de volver ─────
-  let drag: { x0: number; y0: number; id: number; kind: 'close' | 'back' | null; last: number; lt: number; v: number; from: 'grab' | 'body' } | null = null;
-  const dist = () => (side ? sheet.offsetWidth : sheet.offsetHeight);
-  const onDown = (e: PointerEvent, from: 'grab' | 'body') => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if ((e.target as Element).closest('button,[data-to]') && from === 'grab') return;
-    drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, kind: null, last: 0, lt: e.timeStamp, v: 0, from };
-  };
-  const onMove = (e: PointerEvent) => {
-    const d = drag; if (!d || e.pointerId !== d.id) return;
-    const dx = e.clientX - d.x0; const dy = e.clientY - d.y0;
-    if (!d.kind) {
-      const main = side ? dx : dy; const cross = side ? dy : dx;
-      if (d.from === 'grab' && main > 6 && main > Math.abs(cross)) d.kind = 'close';
-      else if (d.from === 'body' && nav.canBack && dx > 14 && dx > Math.abs(dy) * 1.6) d.kind = 'back';
-      else if (d.from === 'body' && !side && scroll.scrollTop <= 0 && dy > 10 && dy > Math.abs(dx) * 1.6 && e.pointerType === 'mouse') d.kind = 'close';
-      else return;
-      try { sheet.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ }
-      sheet.style.transition = 'none';
-    }
-    if (d.kind === 'close') {
-      const m = Math.max(0, side ? dx : dy);
-      sheet.style.transform = side ? `translateX(${m}px)` : `translateY(${m}px)`;
-      scrim.style.opacity = String(Math.max(0, 1 - m / (dist() * 0.9)));
-      d.v = (m - d.last) / Math.max(1, e.timeStamp - d.lt); d.last = m; d.lt = e.timeStamp;
-    } else if (d.kind === 'back') {
-      scroll.style.transform = `translateX(${Math.max(0, Math.min(dx, 140))}px)`; scroll.style.opacity = String(Math.max(0.3, 1 - dx / 300));
-    }
-  };
-  const onUp = (e: PointerEvent) => {
-    const d = drag; if (!d || e.pointerId !== d.id) return; drag = null;
-    if (!d.kind) return;
-    const dx = e.clientX - d.x0;
-    if (d.kind === 'back') {
-      scroll.style.transform = ''; scroll.style.opacity = '';
-      if (dx > 70) goBack();
-      return;
-    }
-    const m = Math.max(0, side ? dx : e.clientY - d.y0);
-    if (m > Math.min(150, dist() * 0.28) || d.v > 0.55) { close(); return; }
-    // vuelve a su sitio con un resorte
-    const cur = sheet.style.transform; sheet.style.transform = ''; scrim.style.opacity = '';
-    if (!o.reduce && typeof sheet.animate === 'function') sheet.animate([{ transform: cur }, { transform: 'none' }], { duration: 480, easing: ease });
-    sheet.style.transition = '';
-  };
-  grab.addEventListener('pointerdown', (e) => onDown(e, 'grab'));
-  scroll.addEventListener('pointerdown', (e) => onDown(e, 'body'));
-  sheet.addEventListener('pointermove', onMove);
-  sheet.addEventListener('pointerup', onUp); sheet.addEventListener('pointercancel', onUp);
 
   // ───── entrada ─────
-  if (behind) { behind.inert = true; behind.classList.add('dt-behind'); }
   show(view.key, 'in');
   sheet.focus({ preventScroll: true });
-  if (!o.reduce && typeof sheet.animate === 'function') {
-    sheet.animate([{ transform: side ? 'translateX(100%)' : 'translateY(100%)' }, { transform: 'none' }], { duration: 560, easing: ease });
-    scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-  }
-  requestAnimationFrame(() => { if (open) sheet.querySelector<HTMLElement>('.dt-title')?.focus({ preventScroll: true }); });
+  requestAnimationFrame(() => { if (shell.isOpen) sheet.querySelector<HTMLElement>('.dt-title')?.focus({ preventScroll: true }); });
 
-  // Si la página se vuelve a pintar con la hoja abierta (cambio de ruta), la hoja desaparece sin pasar por close(): se limpia aquí.
-  const handleObj: DetailHandle = {
-    close, go, back: goBack, get depth() { return nav.depth; },
-    get isOpen() {
-      if (open && !layer.isConnected) { open = false; cancels.splice(0).forEach((c) => c()); document.removeEventListener('keydown', onKey, true); o.onClose?.(); }
-      return open;
-    },
+  const handleObj: DetailHandle & { __side?: boolean } = {
+    close: shell.close, go, back: goBack, replace, get depth() { return nav.depth; },
+    get isOpen() { return shell.isOpen; },
+    __side: side,
   };
   current = handleObj;
   return handleObj;

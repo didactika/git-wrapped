@@ -1,4 +1,4 @@
-import { openDetail, openSheet } from './detail';
+import { openDetail } from './detail';
 import type { Ctx } from './ctx';
 import { setupRove } from './rove';
 import { viewFor } from './views';
@@ -23,7 +23,13 @@ export function prepareDetail(stage: HTMLElement): void {
 }
 
 export interface DetailHooks {
+  /** Panel lateral (pantalla ancha) en lugar de hoja inferior. */
+  side?: boolean;
   reduce: boolean;
+  /** Paleta de la pantalla desde la que se abre. */
+  tone?: string;
+  /** La hoja empieza a cerrarse. */
+  onClosing?: () => void;
   /** Avisa de que se abre (true) o se cierra (false) una hoja: el reproductor se pausa mientras está abierta. */
   onToggle: (open: boolean) => void;
 }
@@ -32,9 +38,7 @@ export interface DetailHooks {
 export function openKey(root: HTMLElement, x: Ctx, key: string, origin: HTMLElement | null, hooks: DetailHooks): boolean {
   const v = viewFor(x, key);
   if (!v) return false;
-  openDetail(root, v, { resolve: (k) => viewFor(x, k), t: x.t, locale: x.locale, reduce: hooks.reduce, origin, onClose: () => hooks.onToggle(false) });
+  openDetail(root, v, { resolve: (k) => viewFor(x, k), t: x.t, locale: x.locale, reduce: hooks.reduce, side: hooks.side, tone: hooks.tone, origin, onClosing: hooks.onClosing, onClose: () => hooks.onToggle(false) });
   hooks.onToggle(true);
   return true;
 }
-
-export { openSheet };

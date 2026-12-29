@@ -48,3 +48,7 @@ With `--keys-out` the build also writes `worker-accounts.json` next to `keys.jso
 ## What is never published
 
 Email addresses, and anything from private repositories on a public instance. Commit messages are not published as text: only the most frequent words and the title of each person's biggest commit appear.
+
+## Sharing a screen
+
+Every screen of the story has a share button. The image is drawn in the browser when the button is pressed, from what that screen shows, plus a small mark with the name of the site; nothing is uploaded. It can be shared through the share sheet of the device (which includes Instagram on a phone), downloaded as a PNG in story (9:16), post (4:5) or square (1:1) format, or copied. The shortcuts to Facebook, X, LinkedIn, WhatsApp, Telegram and email carry only the address of the site, without a fragment or a query, and, except for LinkedIn, a short text, so they never include personal data.

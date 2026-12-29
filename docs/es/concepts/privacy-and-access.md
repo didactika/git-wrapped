@@ -48,3 +48,7 @@ Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a 
 ## Qué no se publica nunca
 
 Direcciones de correo, y nada de repositorios privados en una instancia pública. Los mensajes de commit no se publican como texto: solo aparecen las palabras más frecuentes y el título del commit más grande de cada persona.
+
+## Compartir una pantalla
+
+Cada pantalla de la historia tiene un botón de compartir. La imagen se dibuja en el navegador al pulsarlo, con lo que esa pantalla muestra y una marca pequeña con el nombre del sitio; no se sube nada. Se puede compartir con el selector del dispositivo (que en el móvil incluye Instagram), descargar como PNG en formato historia (9:16), publicación (4:5) o cuadrado (1:1), o copiar. Los accesos directos a Facebook, X, LinkedIn, WhatsApp, Telegram y correo llevan solo la dirección del sitio, sin fragmento ni consulta, y, salvo el de LinkedIn, un texto breve, así que nunca incluyen datos personales.

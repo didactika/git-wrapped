@@ -152,13 +152,29 @@ export function crystalFx(x: FxCtx): Stop {
       }
       host.classList.add('gl');
       const cc = c;
+      let size = '';
       stopLoop = loop(x.reduce, (t) => {
+        // La caja cambia cuando la pantalla se recompone (panel abierto o cerrado): el lienzo y la cámara la siguen.
+        const w = host.clientWidth; const h = host.clientHeight;
+        if (w > 1 && h > 1 && size !== `${w}x${h}`) { size = `${w}x${h}`; cc.rd.setSize(w, h, false); cc.cam.aspect = w / h; cc.cam.updateProjectionMatrix(); }
         if (!cc.drag) { cc.oy += cc.vy; cc.ox += cc.vx; cc.vy *= 0.95; cc.vx *= 0.95; if (!x.reduce) cc.oy += 0.012; }
         cc.boom *= 0.92; const s = 1 + cc.boom * 0.35; cc.grp.scale.set(s, s, s);
         cc.grp.rotation.y = cc.oy; cc.grp.rotation.x = 0.35 + cc.ox + Math.sin(t * 0.5) * 0.1; cc.inner.rotation.y = -t * 1.1;
         cc.rd.render(cc.sc, cc.cam);
       });
+      if (x.reduce) {
+        const again = new ResizeObserver(() => { if (stopped || host.clientWidth < 2) return; cc.rd.setSize(host.clientWidth, host.clientHeight, false); cc.cam.aspect = host.clientWidth / host.clientHeight; cc.cam.updateProjectionMatrix(); cc.rd.render(cc.sc, cc.cam); });
+        again.observe(host); const stop = stopLoop; stopLoop = () => { again.disconnect(); stop(); };
+      }
     } catch { /* sin WebGL se queda el cubo CSS */ }
   });
   return () => { stopped = true; stopLoop(); };
+}
+
+/** Imagen del cristal tal como está ahora: el lienzo WebGL no conserva su contenido entre cuadros, así que se dibuja y se lee en el acto. */
+export function snapshotCrystal(canvas: HTMLCanvasElement): string | null {
+  const host = canvas.closest<HTMLElement>('.crys'); const c = host ? crystals.get(host) : undefined;
+  if (!c) return null;
+  c.rd.render(c.sc, c.cam);
+  return c.rd.domElement.toDataURL('image/png');
 }

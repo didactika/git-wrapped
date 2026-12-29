@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availableSlides, buildBundle, createT, decryptJSON, deriveKey, detectLocale, encryptJSON, evalCond, missingKeys, parseConfig,
   randomKey, resolvePeriod, rng, syntheticEvents, DEMO_PERSONA, DEFAULT_PACK, computeStats, localTime, autoRarity, mergeRulePack,
-  evaluateProfile, condProgress, NEAR_MAX, NEAR_MIN_RATIO,
+  evaluateProfile, condProgress, NEAR_MAX, NEAR_MIN_RATIO, deliveryDetail,
 } from '../src';
 
 const today = new Date('2026-12-28T10:00:00Z');
@@ -190,5 +190,38 @@ describe('reglas propias', () => {
     expect(m.badges.length).toBe(DEFAULT_PACK.badges.length + 1);
     expect(m.badges.find((b) => b.id === 'palindrome')?.icon).toBe('star');
     expect(mergeRulePack(DEFAULT_PACK, { replace_defaults: true, badges: [] }).archetypes).toEqual([]);
+  });
+});
+describe('entrega continua en detalle', () => {
+  const p = (repo: string, date: string, status: 'success' | 'failed' | 'other', durationSec?: number) => ({ repo, date, status, durationSec });
+  it('sin pipelines no hay detalle', () => {
+    expect(deliveryDetail([])).toEqual({ 'delivery.monthly': null, 'delivery.repos': null, 'delivery.recovery': null, 'delivery.avgDurationSec': null });
+  });
+  it('cuenta por mes, ordena los repositorios por fallos y mide el tiempo hasta volver a verde', () => {
+    const d = deliveryDetail([
+      p('a', '2026-01-10T10:00:00Z', 'success', 100), p('a', '2026-01-11T10:00:00Z', 'failed', 300), p('a', '2026-01-11T12:00:00Z', 'failed'), p('a', '2026-01-11T16:00:00Z', 'success', 200),
+      p('b', '2026-02-01T00:00:00Z', 'failed'), p('b', '2026-02-02T00:00:00Z', 'success'), p('c', '2026-02-03T00:00:00Z', 'other'),
+    ]);
+    expect(d['delivery.monthly']).toEqual([{ month: '2026-01', ok: 2, failed: 2 }, { month: '2026-02', ok: 1, failed: 1 }]);
+    expect(d['delivery.repos']).toEqual([{ name: 'a', runs: 4, failed: 2 }, { name: 'b', runs: 2, failed: 1 }]);
+    // a: roto desde las 10:00 hasta las 16:00 del día 11 (6 h); b: 24 h
+    expect(d['delivery.recovery']).toEqual({ count: 2, avgHours: 15, medianHours: 15, fastestHours: 6, slowestHours: 24 });
+    expect(d['delivery.avgDurationSec']).toBe(200);
+  });
+  it('un fallo que no se arregla no cuenta como recuperación', () => {
+    expect(deliveryDetail([p('a', '2026-03-01T00:00:00Z', 'failed')])['delivery.recovery']).toBeNull();
+  });
+});
+
+describe('detalle de lenguajes', () => {
+  it('repositorios y líneas por mes de cada lenguaje, coherentes con el total', () => {
+    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', true);
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period: resolvePeriod({ mode: 'calendar-year', year: 2026 }, today), now: today });
+    const det = b.stats['code.langDetail'] as NonNullable<typeof b.stats['code.langDetail']>;
+    for (const l of b.stats['code.languages']) {
+      const d = det[l.name] as NonNullable<typeof det[string]>;
+      expect(d.monthly.reduce((t, m) => t + m.lines, 0)).toBe(l.lines);
+      expect(d.repos.length).toBeGreaterThan(0); expect(d.repos[0]!.lines).toBeGreaterThanOrEqual(d.repos[d.repos.length - 1]!.lines);
+    }
   });
 });

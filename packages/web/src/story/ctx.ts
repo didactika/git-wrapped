@@ -1,7 +1,7 @@
 import type { Stats, TFn, WrappedBundle } from '@git-wrapped/core';
 
 /** Todo lo que necesita una pantalla (o una vista de detalle) para hablar con la persona. */
-export interface Ctx { b: WrappedBundle; s: Stats; t: TFn; n: (v: number) => string; /** Decimal con un máximo de un decimal, según el idioma. */ d: (v: number) => string; locale: string; name: string }
+export interface Ctx { b: WrappedBundle; s: Stats; t: TFn; n: (v: number) => string; /** Decimal con un máximo de un decimal, según el idioma. */ d: (v: number) => string; locale: string; name: string; /** Puntero grueso (dedo). */ touch?: boolean }
 
 /** Nombre traducido si existe; si no, el nombre propio de la regla (por idioma) o el identificador. */
 export function label(x: Ctx, key: string, id: string, field: 'name' | 'description' = 'name'): string {
@@ -11,12 +11,6 @@ export function label(x: Ctx, key: string, id: string, field: 'name' | 'descript
   if (typeof c === 'string') return c;
   if (c) return c[x.locale] ?? c[x.locale.split('-')[0] as string] ?? c.en ?? Object.values(c)[0] ?? id;
   return id;
-}
-
-/** Texto de una clave que puede no existir: devuelve null en lugar de la propia clave. */
-export function maybe(x: Ctx, key: string, vars?: Record<string, string | number>): string | null {
-  const v = x.t(key, vars);
-  return v === key ? null : v;
 }
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);

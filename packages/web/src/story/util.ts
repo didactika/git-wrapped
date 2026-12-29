@@ -15,8 +15,10 @@ export function odo(value: number, fmt: (n: number) => string): string {
   for (const ch of s) {
     if (/\d/.test(ch)) {
       let st = '';
-      for (let q = 0; q < 20; q++) st += `<i>${q % 10}</i>`;
-      h += `<span class="col" aria-hidden="true" style="--d:${Number(ch) + 10};--c:${c++}"><span class="strip">${st}</span></span>`;
+      // La primera columna toma el ancho de su cifra final, para que un «1» no quede sangrado.
+      const lead = c === 0;
+      for (let q = 0; q < 20; q++) st += `<i${lead && q % 10 === Number(ch) ? ' class="f"' : ''}>${q % 10}</i>`;
+      h += `<span class="col${lead ? ' lead' : ''}" aria-hidden="true" style="--d:${Number(ch) + 10};--c:${c++}"><span class="strip">${st}</span></span>`;
     } else h += `<span class="sep">${esc(ch)}</span>`;
   }
   return h + '</span>';

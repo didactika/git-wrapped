@@ -95,24 +95,29 @@ describe('la web no ejecuta código dinámico ni carga recursos remotos', () => 
       expect(text, f).not.toMatch(/dangerouslySetInnerHTML/);
     }
   });
+  /** Las hojas se construyen con nodos y textContent; su único innerHTML recibe constantes de icono (SVG fijo), nunca datos. */
+  const DOM_BUILT = ['story/detail.ts', 'story/sheet.ts', 'story/sharesheet.ts'];
   it('cada innerHTML que interpola datos pasa por esc() o por una función propia que lo hace', () => {
     // Una interpolación `${...}` dentro de una plantilla asignada a innerHTML debe ser esc(...), t(...) con esc, un número o una función de este código.
     for (const [f, text] of code) {
       if (!/innerHTML\s*=/.test(text)) continue;
-      // La hoja de detalle construye todo con textContent y nodos; su único innerHTML recibe constantes de icono (SVG fijo), nunca datos.
-      if (f.replace(/\\/g, '/') === 'story/detail.ts') continue;
+      if (DOM_BUILT.includes(f.split('\\').join('/'))) continue;
       expect(text, `${f} importa esc`).toMatch(/\besc\b/);
     }
   });
-  it('la hoja de detalle solo inserta HTML de iconos constantes y nunca interpola datos', () => {
-    const text = (code.find(([f]) => f.replace(/\\/g, '/') === 'story/detail.ts') as readonly [string, string])[1];
-    const assigns = [...text.matchAll(/innerHTML\s*=\s*([^;]+);/g)].map((m) => (m[1] as string).trim());
-    expect(assigns.length).toBeGreaterThan(0);
-    for (const a of assigns) {
-      expect(a, a).not.toMatch(/`/);
-      expect(a, a).toMatch(/^(?:html|\(Object\.hasOwn\(IC, v\.icon \?\? 'star'\) \? IC\[v\.icon \?\? 'star'\] : IC\.star\) \?\? '')$/);
+  it('las hojas de detalle y de compartir solo insertan HTML de iconos constantes y nunca interpolan datos', () => {
+    const allowed = /^(?:html|ICONS\[name\] \?\? ''|ICONS\.share as string|\(Object\.hasOwn\(IC, v\.icon \?\? 'star'\) \? IC\[v\.icon \?\? 'star'\] : IC\.star\) \?\? '')$/;
+    for (const name of DOM_BUILT) {
+      const text = (code.find(([f]) => f.split('\\').join('/') === name) as readonly [string, string])[1];
+      const assigns = [...text.matchAll(/innerHTML\s*=\s*([^;]+);/g)].map((m) => (m[1] as string).trim());
+      expect(assigns.length, name).toBeGreaterThan(0);
+      for (const a of assigns) {
+        expect(a, `${name}: ${a}`).not.toMatch(/`/);
+        expect(a, `${name}: ${a}`).toMatch(allowed);
+      }
+      expect(text, name).not.toMatch(/svgIcon\((?!ICON\.|CHEVRON|CHECK|p\.met)/);
+      expect(text, name).not.toMatch(/insertAdjacentHTML|outerHTML|document\.write/);
     }
-    expect(text).not.toMatch(/svgIcon\((?!BACK|CHEVRON|CLOSE|p\.met)/);
   });
   it('las hojas de estilo no importan ni cargan nada remoto', () => {
     for (const f of files(src, /\.css$/)) {
