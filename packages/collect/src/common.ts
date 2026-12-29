@@ -1,5 +1,5 @@
 import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, trimSlashes, type PersonEvents } from '@git-wrapped/core';
-import { HttpError, request, type Fetch, type RequestOptions } from './http';
+import { HttpError, request, waiting, type Fetch, type RequestOptions } from './http';
 import { mergeEvents } from './merge';
 
 export type Progress = (msg: string) => void;
@@ -44,7 +44,7 @@ export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback?: 
 
 /** Si ningún repositorio deja leer sus commits, no es cosa de un repositorio sino de la credencial. */
 export function assertReadable(source: string, denied: number, total: number): void {
-  if (total && denied >= total) throw new CollectError(`${source}: la credencial no permite leer los commits de ninguno de los ${total} repositorios. Revise sus permisos.`);
+  if (total && denied >= total) throw new CollectError(`${source}: la credencial no permite leer los commits de ninguno de los ${total} repositorios. Revisa tus permisos.`);
 }
 
 /** Aviso de que un límite propio ha dejado datos sin leer. */
@@ -87,7 +87,7 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
 }
 
 /** Lo que cualquier colector recibe de la configuración general. */
-export interface CollectContext {
+export interface CollectContext extends RequestOptions {
   visibility: 'public' | 'all';
   /** Solo eventos desde esta fecha ISO (cuando `history: period`). */
   since?: string;
@@ -99,7 +99,6 @@ export interface CollectContext {
   /** Recibe lo que no se ha podido leer. */
   warn?: Warn;
   fetch?: Fetch;
-  sleep?: (ms: number) => Promise<void>;
 }
 
 /** Resultado normalizado de una fuente: eventos por clave de cuenta, nombres visibles y autores sin cuenta. */
@@ -196,12 +195,11 @@ export function parseUnifiedDiff(diff: string): { path: string; additions: numbe
   return out;
 }
 
-export interface ClientOptions {
+export interface ClientOptions extends RequestOptions {
   /** Dirección base de la API, por ejemplo `https://git.example.com/api/v1`. */
   base: string;
   headers: Record<string, string>;
   fetch?: Fetch;
-  sleep?: (ms: number) => Promise<void>;
 }
 
 /** Comprueba que una dirección absoluta que viene de una respuesta (paginación) es del mismo origen que la API. */
@@ -224,7 +222,7 @@ export class ApiClient {
     assertSecureBase(o.base);
     this.base = trimSlashes(o.base);
     this.f = o.fetch ?? fetch;
-    this.ro = { sleep: o.sleep };
+    this.ro = waiting(o);
   }
   /** Dirección absoluta de una ruta de la API. Una dirección completa solo vale si es del mismo origen. */
   url(path: string): string {
@@ -256,6 +254,16 @@ export function nextLink(res: Response): string | null {
     if (m) return m[1] as string;
   }
   return null;
+}
+
+/**
+ * Quita los repetidos de una lista paginada: si algo cambia mientras se pagina por fecha o por número de página, puede salir en
+ * dos páginas. Gana la última lectura y se conserva el orden de la primera. Sin clave, un elemento no se compara.
+ */
+export function unique<T>(items: readonly T[], key: (item: T) => string | number | undefined): T[] {
+  const seen = new Map<unknown, T>();
+  for (const item of items) seen.set(key(item) ?? item, item);
+  return [...seen.values()];
 }
 
 /** ISO 8601 a milisegundos para comparar fechas con y sin zona horaria. */

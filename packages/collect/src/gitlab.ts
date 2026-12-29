@@ -1,9 +1,9 @@
 import { HOSTNAME, emptyEvents, isBotAccount, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
-import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, upstreamFirst, type Step, type Warn } from './common';
-import { request, type Fetch } from './http';
+import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, upstreamFirst, type Step, type Warn, unique } from './common';
+import { request, waiting, type Fetch, type RequestOptions } from './http';
 import { mergeEvents } from './merge';
 
-export interface GitLabOptions { host: string; token: string; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface GitLabOptions extends RequestOptions { host: string; token: string; fetch?: Fetch }
 type Progress = (msg: string) => void;
 /** Llamada cuando un límite de páginas deja datos sin leer. */
 type OnLimit = () => void;
@@ -25,7 +25,7 @@ export class GitLab {
   get host(): string { return this.o.host; }
   private url(path: string) { return `https://${this.o.host}/api/v4${path}`; }
   private headers() { return { 'PRIVATE-TOKEN': this.o.token, 'User-Agent': 'git-wrapped' }; }
-  private send(path: string) { return request(this.f, this.url(path), { headers: this.headers() }, 3, { sleep: this.o.sleep }); }
+  private send(path: string) { return request(this.f, this.url(path), { headers: this.headers() }, 3, waiting(this.o)); }
   async get<T>(path: string): Promise<T> {
     return (await (await this.send(path)).json()) as T;
   }
@@ -132,7 +132,8 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
   // Por fecha de actualización: un MR antiguo revisado o fusionado en el periodo también cuenta.
   const updated = opts.since ? `&updated_after=${encodeURIComponent(opts.since)}` : '';
   const byUpdate = '&order_by=updated_at&sort=desc';
-  const mrs = await attempt(at('merge requests'), () => gl.pages<Mr>(`/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`, 500, limitNotice(at('merge requests'), '50 000 merge requests')), [] as Mr[]);
+  const mrsRead = await attempt(at('merge requests'), () => gl.pages<Mr>(`/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`, 500, limitNotice(at('merge requests'), '50 000 merge requests')), [] as Mr[]);
+  const mrs = unique(mrsRead, (m) => m.iid);
   for (const m of mrs) {
     const notes = await attempt(
       { ...at('revisiones'), warn: (n) => opts.warn?.({ ...n, reason: `${n.reason}: se cuentan los revisores asignados, con la fecha de creación del merge request` }) },
@@ -147,13 +148,14 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
     for (const r of reviews) get(r.who).reviews.push({ repo: pr.path, pr: m.iid, date: r.date, state: r.state, author: m.author.username });
   }
 
-  const issues = await attempt(at('incidencias'), () => gl.pages<Issue>(`/projects/${pr.id}/issues?scope=all${updated}${byUpdate}`, 500, limitNotice(at('incidencias'), '50 000 incidencias')), [] as Issue[]);
+  const issuesRead = await attempt(at('incidencias'), () => gl.pages<Issue>(`/projects/${pr.id}/issues?scope=all${updated}${byUpdate}`, 500, limitNotice(at('incidencias'), '50 000 incidencias')), [] as Issue[]);
+  const issues = unique(issuesRead, (i) => i.iid);
   for (const i of issues) get(i.author.username).issues.push({ repo: pr.path, number: i.iid, createdAt: i.created_at, closedAt: i.closed_at });
 
   // Del más nuevo al más antiguo, para que un límite deje fuera lo más antiguo; después se ordenan.
   const pipes = (await attempt(at('pipelines'), () => gl.pages<Pipe>(`/projects/${pr.id}/pipelines?order_by=id&sort=desc${updated}`, 200, limitNotice(at('pipelines'), '20 000 pipelines')), [] as Pipe[])).sort((a, b) => a.id - b.id);
   const lastByRef = new Map<string, string>();
-  for (const p of pipes) {
+  for (const p of unique(pipes, (x) => x.id)) {
     const owner = shaOwner.get(p.sha);
     const status = p.status === 'success' ? 'success' : p.status === 'failed' ? 'failed' : 'other';
     if (owner) get(owner).pipelines.push({ repo: pr.path, date: p.created_at, status, durationSec: p.duration, fixed: status === 'success' && lastByRef.get(p.ref) === 'failed' });
@@ -200,7 +202,7 @@ export async function collectGitLabGroups(
     for (const [k, v] of r.ambiguous) ambiguous.set(k, v);
   }
   for (const [name, logins] of [...ambiguous].sort()) {
-    opts.warn?.({ source, step: 'autores', reason: `el nombre «${name}» es de varias cuentas (${logins.join(', ')}) y sus commits quedan sin asignar: añada el correo en «aliases»` });
+    opts.warn?.({ source, step: 'autores', reason: `el nombre «${name}» es de varias cuentas (${logins.join(', ')}) y sus commits quedan sin asignar: añade el correo en «aliases»` });
   }
   return { people, unmatched };
 }

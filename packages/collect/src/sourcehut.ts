@@ -1,8 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
 import { ApiClient, MAX_REPOS, Sink, attempt, before, capRepos, langsFromFiles, limitNotice, parseUnifiedDiff, type CollectContext, type CollectResult, type Step } from './common';
-import { HttpError, type Fetch } from './http';
+import { HttpError, type Fetch, waiting, type RequestOptions } from './http';
 
-export interface SourceHutOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface SourceHutOptions extends RequestOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 interface ShRepo { rid: string; name: string; visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE' }
 interface ShSig { name: string; email: string; time: string }
@@ -16,7 +16,7 @@ export class SourceHut {
   readonly api: ApiClient;
   constructor(o: SourceHutOptions) {
     const origin = originOf(`git.${o.host}`, o.insecure);
-    this.api = new ApiClient({ base: origin, headers: { Authorization: `Bearer ${o.token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: origin, headers: { Authorization: `Bearer ${o.token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const r = await this.api.post<{ data?: T; errors?: { message: string }[] }>('/query', { query, variables });
@@ -60,7 +60,7 @@ export class SourceHut {
 export async function collectSourceHut(src: SourceOf<'sourcehut'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso personal de SourceHut.`);
-  return collectSourceHutWith(new SourceHut({ host: src.host, token, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.users, src.repos, ctx);
+  return collectSourceHutWith(new SourceHut({ host: src.host, token, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.users, src.repos, ctx);
 }
 
 /**

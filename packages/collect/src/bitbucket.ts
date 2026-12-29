@@ -1,10 +1,10 @@
 import { repoAllowed, originOf, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step } from './common';
-import type { Fetch } from './http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { type Fetch, waiting, type RequestOptions } from './http';
 
 // ------------------------------------------------------------------ Bitbucket Cloud (API 2.0)
 
-export interface BitbucketOptions { token: string; user?: string; apiUrl?: string; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface BitbucketOptions extends RequestOptions { token: string; user?: string; apiUrl?: string; fetch?: Fetch }
 
 interface Page<T> { values: T[]; next?: string }
 interface BbUser { nickname?: string; display_name?: string; account_id?: string; uuid?: string }
@@ -14,7 +14,7 @@ interface BbStat { lines_added: number; lines_removed: number; new?: { path: str
 interface BbParticipant { user: BbUser; role: string; approved: boolean; participated_on?: string | null }
 interface BbPull { id: number; state: 'OPEN' | 'MERGED' | 'DECLINED' | 'SUPERSEDED'; created_on: string; updated_on: string; author: BbUser; reviewers?: BbUser[]; participants?: BbParticipant[] }
 interface BbIssue { id: number; state: string; created_on: string; updated_on: string; reporter?: BbUser }
-interface BbPipeline { state: { name: string; result?: { name: string } }; created_on: string; completed_on?: string | null; build_seconds_used?: number; target?: { commit?: { hash: string }; ref_name?: string }; creator?: BbUser }
+interface BbPipeline { uuid?: string; state: { name: string; result?: { name: string } }; created_on: string; completed_on?: string | null; build_seconds_used?: number; target?: { commit?: { hash: string }; ref_name?: string }; creator?: BbUser }
 
 /** La identidad de una cuenta es su `account_id`: el apodo lo elige cada persona y no es único, así que solo sirve para mostrarlo. */
 export const bbLogin = (u?: BbUser | null): string | undefined => u?.account_id || undefined;
@@ -24,7 +24,7 @@ export class Bitbucket {
   readonly api: ApiClient;
   constructor(o: BitbucketOptions) {
     const auth = o.user ? basicAuth(o.user, o.token) : `Bearer ${o.token}`;
-    this.api = new ApiClient({ base: o.apiUrl ?? 'https://api.bitbucket.org/2.0', headers: { Authorization: auth, Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: o.apiUrl ?? 'https://api.bitbucket.org/2.0', headers: { Authorization: auth, Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Páginas enlazadas con `next` (que debe ser del mismo origen que la API). */
   async pages<T>(path: string, max = 100, done?: (page: T[]) => boolean, onLimit?: () => void): Promise<T[]> {
@@ -45,7 +45,7 @@ export async function collectBitbucket(src: SourceOf<'bitbucket'>, ctx: CollectC
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de Bitbucket Cloud.`);
   const user = src.user_env ? ctx.env[src.user_env] : undefined;
   if (src.user_env && !user) throw new Error(`Falta la variable ${src.user_env} con el usuario (correo de la cuenta Atlassian) de Bitbucket Cloud.`);
-  return collectBitbucketWith(new Bitbucket({ token, user, fetch: ctx.fetch, sleep: ctx.sleep }), src.workspace, src.repos, src.line_stats, ctx);
+  return collectBitbucketWith(new Bitbucket({ token, user, fetch: ctx.fetch, ...waiting(ctx) }), src.workspace, src.repos, src.line_stats, ctx);
 }
 
 export async function collectBitbucketWith(bb: Bitbucket, workspace: string, filter: RepoFilter, lineStats: boolean, ctx: CollectContext): Promise<CollectResult> {
@@ -87,7 +87,8 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
     }
     const states = ['OPEN', 'MERGED', 'DECLINED', 'SUPERSEDED'].map((s) => `state=${s}`).join('&');
     // Por fecha de actualización: un PR antiguo revisado o fusionado en el periodo también cuenta.
-    const pulls = await attempt(at('pull requests'), () => bb.pages<BbPull>(`${base}/pullrequests?${states}&sort=-updated_on&pagelen=50`, 400, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('pull requests'), '20 000 pull requests')), [] as BbPull[]);
+    const pullsRead = await attempt(at('pull requests'), () => bb.pages<BbPull>(`${base}/pullrequests?${states}&sort=-updated_on&pagelen=50`, 400, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('pull requests'), '20 000 pull requests')), [] as BbPull[]);
+    const pulls = unique(pullsRead, (p) => p.id);
     let np = 0;
     for (const p of pulls) {
       const author = bbLogin(p.author);
@@ -107,7 +108,8 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
       for (const x of revs) { part.name(bbLogin(x.user) as string, bbName(x.user)); part.get(bbLogin(x.user) as string).reviews.push({ repo: repo.slug, pr: p.id, date: x.participated_on ?? p.updated_on, state: x.approved ? 'APPROVED' : 'REVIEWER', author }); }
       np++;
     }
-    const issues = repo.has_issues === false ? [] : await attempt(at('incidencias'), () => bb.pages<BbIssue>(`${base}/issues?sort=-updated_on&pagelen=100`, 200, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('incidencias'), '20 000 incidencias')), [] as BbIssue[]);
+    const issuesRead = repo.has_issues === false ? [] : await attempt(at('incidencias'), () => bb.pages<BbIssue>(`${base}/issues?sort=-updated_on&pagelen=100`, 200, (pg) => before(pg[pg.length - 1]?.updated_on, ctx.since), limitNotice(at('incidencias'), '20 000 incidencias')), [] as BbIssue[]);
+    const issues = unique(issuesRead, (i) => i.id);
     for (const i of issues) {
       const login = bbLogin(i.reporter);
       if (!login || before(i.updated_on, ctx.since)) continue;
@@ -118,7 +120,7 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
       .filter((p) => !before(p.created_on, ctx.since) && p.state.name === 'COMPLETED')
       .sort((a, b) => (a.created_on < b.created_on ? -1 : 1));
     const lastByRef = new Map<string, string>();
-    for (const p of pipes) {
+    for (const p of unique(pipes, (x) => x.uuid)) {
       const who = (p.target?.commit?.hash && owner.get(p.target.commit.hash)) || bbLogin(p.creator);
       const res = p.state.result?.name;
       const status = res === 'SUCCESSFUL' ? 'success' : res === 'FAILED' || res === 'ERROR' ? 'failed' : 'other';
@@ -136,7 +138,7 @@ export async function collectBitbucketWith(bb: Bitbucket, workspace: string, fil
 
 // ------------------------------------------------------------------ Bitbucket Server / Data Center (REST 1.0)
 
-export interface BitbucketServerOptions { host: string; contextPath?: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface BitbucketServerOptions extends RequestOptions { host: string; contextPath?: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 interface SvPage<T> { values: T[]; isLastPage: boolean; nextPageStart?: number }
 interface SvUser { slug?: string; name?: string; displayName?: string }
@@ -147,7 +149,7 @@ interface SvPull { id: number; state: 'OPEN' | 'MERGED' | 'DECLINED'; createdDat
 export class BitbucketServer {
   readonly api: ApiClient;
   constructor(o: BitbucketServerOptions) {
-    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}/rest/api/1.0`, headers: { Authorization: `Bearer ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}/rest/api/1.0`, headers: { Authorization: `Bearer ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Páginas por `start` y `limit` hasta `isLastPage`. */
   async pages<T>(path: string, max = 1000, done?: (page: T[]) => boolean, onLimit?: () => void): Promise<T[]> {
@@ -170,7 +172,7 @@ const svLogin = (u?: { slug?: string } | null): string | undefined => u?.slug?.t
 export async function collectBitbucketServer(src: SourceOf<'bitbucket-server'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso HTTP de Bitbucket Server (${src.host}).`);
-  return collectBitbucketServerWith(new BitbucketServer({ host: src.host, contextPath: src.context_path, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.projects, src.repos, ctx);
+  return collectBitbucketServerWith(new BitbucketServer({ host: src.host, contextPath: src.context_path, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.projects, src.repos, ctx);
 }
 
 export async function collectBitbucketServerWith(bs: BitbucketServer, host: string, projects: string[], filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
@@ -204,7 +206,7 @@ export async function collectBitbucketServerWith(bs: BitbucketServer, host: stri
       }
       // La API solo ordena por creación: se leen todos y se descartan los que no se han tocado desde `since`.
       const pulls = await attempt(at('pull requests'), () => bs.pages<SvPull>(`${base}/pull-requests?state=ALL&order=NEWEST`, 200, undefined, limitNotice(at('pull requests'), '20 000 pull requests')), [] as SvPull[], [401, ...UNAVAILABLE]);
-      for (const p of pulls) {
+      for (const p of unique(pulls, (x) => x.id)) {
         const author = svLogin(p.author.user);
         const created = ms(p.createdDate) as string;
         if (!author || before(ms(p.updatedDate), ctx.since)) continue;

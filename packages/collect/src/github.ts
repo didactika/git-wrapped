@@ -1,14 +1,13 @@
 import { emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
-import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, shareOf, upstreamFirst, type Step, type Warn } from './common';
-import { HttpError, MAX_WAIT_SECONDS, request, waitSeconds, type Fetch } from './http';
+import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, shareOf, upstreamFirst, unique, type Step, type Warn } from './common';
+import { HttpError, request, retrier, waiting, type Fetch, type RequestOptions } from './http';
 import { mergeEvents } from './merge';
 
-export interface GitHubOptions {
+export interface GitHubOptions extends RequestOptions {
   token: string;
   apiUrl?: string;
   graphqlUrl?: string;
   fetch?: Fetch;
-  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface RepoInfo { owner: string; name: string; private: boolean; archived: boolean; fork: boolean }
@@ -77,18 +76,18 @@ export class GitHub {
   }
   /** GraphQL contesta 200 también cuando falla: un límite de uso o un fallo pasajero se reintentan y ningún error se toma por «sin datos». */
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-    const sleep = this.o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-    for (let n = 0; ; n++) {
-      const res = await request(this.f, this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) }, 3, { sleep: this.o.sleep });
+    const retry = retrier(3, this.o);
+    for (;;) {
+      const res = await request(this.f, this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) }, 3, waiting(this.o));
       const json = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
       const errors = json.errors ?? [];
       if (!errors.length) return json.data as T;
       const message = errors.map((e) => e.message).join('; ');
-      const limited = errors.some((e) => e.type === 'RATE_LIMITED' || /secondary rate limit|submitted too quickly/i.test(e.message));
-      if ((limited || /something went wrong|timeout|loading/i.test(message)) && n < 3) {
-        await sleep(Math.min(waitSeconds(res.headers, n), MAX_WAIT_SECONDS) * 1000);
-        continue;
-      }
+      const secondary = errors.some((e) => /secondary rate limit|submitted too quickly/i.test(e.message));
+      // RATE_LIMITED dice que el cupo no alcanza, aunque queden unos puntos: se espera a que se reponga.
+      const exhausted = !secondary && errors.some((e) => e.type === 'RATE_LIMITED');
+      const limited = secondary || exhausted;
+      if ((limited || /something went wrong|timeout|loading/i.test(message)) && await retry({ headers: res.headers, limited, secondary, exhausted })) continue;
       if (limited) throw new HttpError(429, this.gqlUrl, message, true);
       if (errors.every((e) => e.type === 'FORBIDDEN')) throw new HttpError(403, this.gqlUrl, message);
       if (errors.every((e) => e.type === 'NOT_FOUND')) throw new HttpError(404, this.gqlUrl, message);
@@ -96,7 +95,7 @@ export class GitHub {
     }
   }
   async rest<T>(path: string): Promise<T> {
-    const res = await request(this.f, `${this.api}${path}`, { headers: this.headers() }, 3, { sleep: this.o.sleep });
+    const res = await request(this.f, `${this.api}${path}`, { headers: this.headers() }, 3, waiting(this.o));
     return (await res.json()) as T;
   }
   async restPages<T>(path: string, max = 100, onLimit?: OnLimit): Promise<T[]> {
@@ -146,12 +145,13 @@ export class GitHub {
   async pulls(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Pull[]> {
     const out: Pull[] = [];
     let after: string | null = null;
+    const done = () => unique(out, (p) => p.number);
     for (let i = 0; i < 400; i++) {
       const d: { repository: { pullRequests: { pageInfo: Page; nodes: Pull[] } } | null } = await this.gql(PULLS_Q, { owner: repo.owner, name: repo.name, after });
       const prs = d.repository?.pullRequests;
-      if (!prs) return out;
+      if (!prs) return done();
       for (const p of prs.nodes) {
-        if (since && Date.parse(p.updatedAt ?? p.createdAt) < Date.parse(since)) return out;
+        if (since && Date.parse(p.updatedAt ?? p.createdAt) < Date.parse(since)) return done();
         let page = p.reviews.pageInfo;
         for (let n = 0; page?.hasNextPage; n++) {
           if (n >= 50) { onLimit?.(); break; }
@@ -164,28 +164,29 @@ export class GitHub {
         }
         out.push(p);
       }
-      if (!prs.pageInfo.hasNextPage) return out;
+      if (!prs.pageInfo.hasNextPage) return done();
       after = prs.pageInfo.endCursor;
     }
     onLimit?.();
-    return out;
+    return done();
   }
   async issues(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Issue[]> {
     const out: Issue[] = [];
     let after: string | null = null;
+    const done = () => unique(out, (n) => n.number);
     for (let i = 0; i < 200; i++) {
       const d: { repository: { issues: { pageInfo: Page; nodes: Issue[] } } | null } = await this.gql(ISSUES_Q, { owner: repo.owner, name: repo.name, after });
       const is = d.repository?.issues;
-      if (!is) return out;
+      if (!is) return done();
       for (const n of is.nodes) {
-        if (since && Date.parse(n.updatedAt ?? n.createdAt) < Date.parse(since)) return out;
+        if (since && Date.parse(n.updatedAt ?? n.createdAt) < Date.parse(since)) return done();
         out.push(n);
       }
-      if (!is.pageInfo.hasNextPage) return out;
+      if (!is.pageInfo.hasNextPage) return done();
       after = is.pageInfo.endCursor;
     }
     onLimit?.();
-    return out;
+    return done();
   }
 }
 

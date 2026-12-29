@@ -1,8 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, assertReadable, attempt, before, capRepos, langsFromPaths, limitNotice, mapLimit, nextLink, upstreamFirst, type CollectContext, type CollectResult, type Step } from './common';
-import type { Fetch } from './http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, assertReadable, attempt, before, capRepos, langsFromPaths, limitNotice, mapLimit, nextLink, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { type Fetch, waiting, type RequestOptions } from './http';
 
-export interface GiteaOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface GiteaOptions extends RequestOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 export interface GiteaRepo { name: string; full_name: string; owner: { login: string }; private: boolean; archived: boolean; fork: boolean; empty?: boolean; has_issues?: boolean; has_pull_requests?: boolean; clone_url?: string }
 interface GtUser { login: string; full_name?: string }
@@ -22,7 +22,7 @@ interface GtIssue { number: number; created_at: string; updated_at?: string; clo
 export class Gitea {
   readonly api: ApiClient;
   constructor(o: GiteaOptions) {
-    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}/api/v1`, headers: { Authorization: `token ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}/api/v1`, headers: { Authorization: `token ${o.token}`, Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Todas las páginas de una lista. Se avanza con la cabecera `Link`; sin ella, mientras la página venga llena. */
   async pages<T>(path: string, max = 100, size = 50, done?: (page: T[]) => boolean, onLimit?: () => void): Promise<T[]> {
@@ -56,7 +56,7 @@ export class Gitea {
 export async function collectGitea(src: SourceOf<'gitea' | 'forgejo' | 'codeberg'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de lectura de ${src.type === 'codeberg' ? 'Codeberg' : src.type === 'forgejo' ? 'Forgejo' : 'Gitea'} (${src.host}).`);
-  const gt = new Gitea({ host: src.host, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep });
+  const gt = new Gitea({ host: src.host, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) });
   return collectGiteaWith(gt, src.host, src.owners, src.repos, src.type, ctx);
 }
 
@@ -107,8 +107,9 @@ async function collectRepo(gt: Gitea, source: string, repo: GiteaRepo, sink: Sin
   }
   // Por fecha de actualización: un PR antiguo revisado o fusionado en el periodo también cuenta.
   const changed = (x: { updated_at?: string; created_at: string } | undefined) => x?.updated_at ?? x?.created_at;
-  const pulls = repo.has_pull_requests === false ? [] : await attempt(at('pull requests'), () => gt.pages<GtPull>(`${base}/pulls?state=all&sort=recentupdate`, 400, 50,
+  const pullsRead = repo.has_pull_requests === false ? [] : await attempt(at('pull requests'), () => gt.pages<GtPull>(`${base}/pulls?state=all&sort=recentupdate`, 400, 50,
     (pg) => before(changed(pg[pg.length - 1]), ctx.since), limitNotice(at('pull requests'), '20 000 pull requests')), [] as GtPull[]);
+  const pulls = unique(pullsRead, (p) => p.number);
   let np = 0;
   for (const p of pulls) {
     if (before(changed(p), ctx.since) || !p.user) continue;
@@ -125,7 +126,8 @@ async function collectRepo(gt: Gitea, source: string, repo: GiteaRepo, sink: Sin
     for (const r of reviews) { sink.name((r.user as GtUser).login, r.user?.full_name); sink.get((r.user as GtUser).login).reviews.push({ repo: repo.name, pr: p.number, date: r.submitted_at, state: r.state, author }); }
     np++;
   }
-  const issues = repo.has_issues === false ? [] : await attempt(at('incidencias'), () => gt.pages<GtIssue>(`${base}/issues?type=issues&state=all${since}`, 400, 50, undefined, limitNotice(at('incidencias'), '20 000 incidencias')), [] as GtIssue[]);
+  const issuesRead = repo.has_issues === false ? [] : await attempt(at('incidencias'), () => gt.pages<GtIssue>(`${base}/issues?type=issues&state=all${since}`, 400, 50, undefined, limitNotice(at('incidencias'), '20 000 incidencias')), [] as GtIssue[]);
+  const issues = unique(issuesRead, (i) => i.number);
   for (const i of issues) {
     if (i.pull_request || !i.user || before(changed(i), ctx.since)) continue;
     sink.get(i.user.login).issues.push({ repo: repo.name, number: i.number, createdAt: i.created_at, closedAt: i.closed_at });

@@ -19,8 +19,8 @@ Análisis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/REA
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| masterKey | canalización | `packages/cli/src/pipeline.ts:221` |
-| writeSite (encrypt branch) | canalización | `packages/cli/src/pipeline.ts:277` |
+| masterKey | canalización | `packages/cli/src/pipeline.ts:237` |
+| writeSite (encrypt branch) | canalización | `packages/cli/src/pipeline.ts:293` |
 | deriveKey, encryptJSON | núcleo | `packages/core/src/crypto.ts:53` |
 | assertKey | núcleo | `packages/core/src/crypto.ts:39` |
 | workerAccounts | compilación | `packages/cli/src/auth.ts:71` |

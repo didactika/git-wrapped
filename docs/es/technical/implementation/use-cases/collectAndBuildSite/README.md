@@ -20,20 +20,20 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:383` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:399` |
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:278` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:262` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:133` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:294` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:278` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:149` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:149` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:165` |
 | installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
-| collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:170` |
+| collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:172` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
-| collectGitHubOrg | recolector | `packages/collect/src/github.ts:239` |
+| collectGitHubOrg | recolector | `packages/collect/src/github.ts:240` |
 | attempt, mapLimit | recolector | `packages/collect/src/common.ts:31` |
-| noticeSummary | canalización | `packages/cli/src/pipeline.ts:106` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:421` |
+| noticeSummary | canalización | `packages/cli/src/pipeline.ts:122` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:437` |
 
 ## Pruebas
 
@@ -55,3 +55,5 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Paso 2, RN-032 | `packages/collect/test/completeness.test.ts:77` |
 | nunca por la parte local de un correo ajeno | A3, RN-029 | `packages/collect/test/completeness.test.ts:174` |
 | un fallo detiene la compilación y no escribe el sitio | A9, RN-030 | `packages/cli/test/collection.test.ts:16` |
+| espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Paso 2, RN-030 | `packages/collect/test/limits.test.ts:37` |
+| lo que sale en dos páginas se cuenta una vez | Paso 2, RN-030 | `packages/collect/test/limits.test.ts:100` |

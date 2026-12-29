@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { isLoopbackHost, originOf, redact, repoAllowed, trimSlashes, type RepoFilter, type SourceOf } from '@git-wrapped/core';
 import { ApiClient, MAX_REPOS, attempt, basicAuth, capRepos, emptyResult, upstreamFirst, type CollectContext, type CollectResult, type Step } from './common';
 import { collectLocalGit } from './git';
+import { waiting } from './http';
 import { mergeEvents } from './merge';
 
 const run = promisify(execFile);
@@ -124,7 +125,7 @@ export async function collectGogs(src: SourceOf<'gogs'>, ctx: CollectContext): P
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso de Gogs (${src.host}).`);
   const say = ctx.onProgress ?? (() => {});
   const origin = originOf(src.host, src.insecure);
-  const api = new ApiClient({ base: `${origin}/api/v1`, headers: { Authorization: `token ${token}`, Accept: 'application/json' }, fetch: ctx.fetch, sleep: ctx.sleep });
+  const api = new ApiClient({ base: `${origin}/api/v1`, headers: { Authorization: `token ${token}`, Accept: 'application/json' }, fetch: ctx.fetch, ...waiting(ctx) });
   const out = emptyResult();
   for (const owner of src.owners) {
     const o = encodeURIComponent(owner);

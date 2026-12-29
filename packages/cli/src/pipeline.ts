@@ -53,7 +53,7 @@ export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string, 
   return aliases;
 }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): Promise<Dataset> {
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number } = {}): Promise<Dataset> {
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
   // El periodo empieza a las 00:00 de la zona horaria configurada, no de UTC.
   const since = cfg.history === 'period' ? startOfDay(period.start, cfg.timezone) : undefined;
@@ -64,13 +64,15 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
   const unmatched: string[] = [];
   const add = (k: string, v: PersonEvents) => { const prev = events.get(k); events.set(k, prev ? mergeEvents(prev, v) : v); };
   for (const src of cfg.sources) {
+    const source = src.type === 'github' ? `GitHub ${src.org}` : 'host' in src && src.host ? `${src.type} ${src.host}` : src.type;
+    const wait = { sleep: opts.sleep, now: opts.now, maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) };
     if (src.type === 'github') {
       let token = env[src.token_env];
       // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
       const app = token || src.host ? null : appCredentials(env);
       if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
-      const gh = new GitHub({ token, fetch: opts.fetch, sleep: opts.sleep, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
+      const gh = new GitHub({ token, fetch: opts.fetch, ...wait, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
       const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log, warn });
       for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
       const logins = [...got.keys()].sort();
@@ -89,17 +91,31 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
       const token = env[src.token_env];
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
       const aliases = aliasesFor(cfg, 'gitlab', src.host, warn);
-      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch, sleep: opts.sleep }), src, { visibility: cfg.visibility, since, aliases, onProgress: log, warn });
+      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch, ...wait }), src, { visibility: cfg.visibility, since, aliases, onProgress: log, warn });
       for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
       for (const [k, n] of um) unmatched.push(`${k} (${n})`);
     } else {
-      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined, warn), fetch: opts.fetch, sleep: opts.sleep, warn });
+      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined, warn), fetch: opts.fetch, ...wait, warn });
       for (const [k, v] of got.events) add(k, v);
       for (const [k, v] of got.names) names.set(k, v);
       for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
     }
   }
   return { events, names, unmatched, notices };
+}
+
+/** La CLI puede esperar a que se reponga un límite de uso (el de GitHub tarda hasta una hora). */
+export const MAX_LIMIT_WAIT_SECONDS = 65 * 60;
+
+/** Avisa de que se espera a un límite de uso, una sola vez aunque varias lecturas a la vez esperen a la misma hora. */
+export function waitNotice(source: string, timezone: string, log: Log): (until: Date) => void {
+  const clock = new Intl.DateTimeFormat('es-ES', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  let announced = 0;
+  return (until) => {
+    if (until.getTime() - announced < 60_000) return;
+    announced = until.getTime();
+    log(`aviso: ${source}: límite de uso de la API; se espera hasta las ${clock.format(until)} (${timezone})`);
+  };
 }
 
 /** El resumen de lo que no se ha podido leer, agrupado por fuente, dato y motivo. */
@@ -126,7 +142,7 @@ export function reportDataset(d: Dataset, log: Log): void {
 
 /** Las cuentas que no reciben Wrapped por parecer automatizaciones. */
 export function reportBots(bots: readonly string[], log: Log): void {
-  if (bots.length) log(`cuentas tratadas como bots, sin Wrapped (si alguna es una persona, añádala en «people»): ${maskEmails([...bots].sort().join(', '))}`);
+  if (bots.length) log(`cuentas tratadas como bots, sin Wrapped (si alguna es una persona, añádela en «people»): ${maskEmails([...bots].sort().join(', '))}`);
 }
 
 /** Lee las reglas propias (YAML) y las une con las de serie. */

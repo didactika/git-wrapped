@@ -1,8 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step } from './common';
-import type { Fetch } from './http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { type Fetch, waiting, type RequestOptions } from './http';
 
-export interface AzureOptions { host: string; organization: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface AzureOptions extends RequestOptions { host: string; organization: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 const V = 'api-version=7.1';
 interface AzProject { id: string; name: string; visibility?: string; state?: string }
@@ -10,13 +10,13 @@ interface AzRepo { id: string; name: string; isDisabled?: boolean; isFork?: bool
 interface AzIdentity { displayName?: string; uniqueName?: string }
 interface AzCommit { commitId: string; author: { name: string; email: string; date: string }; committer?: { date: string }; comment: string; changeCounts?: { Add?: number; Edit?: number; Delete?: number } }
 interface AzPull { pullRequestId: number; status: 'active' | 'abandoned' | 'completed' | 'notSet'; createdBy: AzIdentity; creationDate: string; closedDate?: string; reviewers?: (AzIdentity & { vote: number; isContainer?: boolean })[] }
-interface AzBuild { status: string; result?: string; queueTime: string; finishTime?: string; startTime?: string; sourceVersion?: string; sourceBranch?: string; requestedFor?: AzIdentity }
+interface AzBuild { id?: number; status: string; result?: string; queueTime: string; finishTime?: string; startTime?: string; sourceVersion?: string; sourceBranch?: string; requestedFor?: AzIdentity }
 
 /** Cliente de Azure DevOps Services (dev.azure.com/{organización}) y de Azure DevOps Server (https://{host}/{colección}). */
 export class AzureDevOps {
   readonly api: ApiClient;
   constructor(o: AzureOptions) {
-    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}/${o.organization.split('/').map(encodeURIComponent).join("/")}`, headers: { Authorization: basicAuth('', o.token), Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${originOf(o.host, o.insecure)}/${o.organization.split('/').map(encodeURIComponent).join("/")}`, headers: { Authorization: basicAuth('', o.token), Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   /** Lista con testigo de continuación en la cabecera `x-ms-continuationtoken`. */
   async tokenPages<T>(path: string, max = 100, onLimit?: () => void): Promise<T[]> {
@@ -55,7 +55,7 @@ const isMergeComment = (m: string): boolean => /^(Merged PR \d+|Merge (branch|pu
 export async function collectAzure(src: SourceOf<'azure-devops'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
   if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso personal (PAT) de Azure DevOps.`);
-  return collectAzureWith(new AzureDevOps({ host: src.host, organization: src.organization, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.projects, src.repos, ctx);
+  return collectAzureWith(new AzureDevOps({ host: src.host, organization: src.organization, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.projects, src.repos, ctx);
 }
 
 export async function collectAzureWith(az: AzureDevOps, host: string, wanted: string[], filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
@@ -102,7 +102,8 @@ export async function collectAzureWith(az: AzureDevOps, host: string, wanted: st
         n++;
       }
       // La API solo ordena por creación: se leen todos y se descartan los que se cerraron antes de `since`.
-      const pulls = await attempt(at('pull requests'), () => az.skipPages<AzPull>(`${rp}/pullrequests?searchCriteria.status=all&$top={top}&$skip={skip}`, 200, 100, limitNotice(at('pull requests'), '20 000 pull requests')), [] as AzPull[], optionalStatuses);
+      const pullsRead = await attempt(at('pull requests'), () => az.skipPages<AzPull>(`${rp}/pullrequests?searchCriteria.status=all&$top={top}&$skip={skip}`, 200, 100, limitNotice(at('pull requests'), '20 000 pull requests')), [] as AzPull[], optionalStatuses);
+      const pulls = unique(pullsRead, (p) => p.pullRequestId);
       for (const p of pulls) {
         const author = azLogin(p.createdBy);
         if (!author || (p.status !== 'active' && before(p.closedDate ?? p.creationDate, ctx.since))) continue;
@@ -121,7 +122,7 @@ export async function collectAzureWith(az: AzureDevOps, host: string, wanted: st
         .filter((b) => b.status === 'completed' && !before(b.queueTime, ctx.since))
         .sort((a, b) => Date.parse(a.queueTime) - Date.parse(b.queueTime));
       const lastByRef = new Map<string, string>();
-      for (const b of builds) {
+      for (const b of unique(builds, (x) => x.id)) {
         const who = (b.sourceVersion && owner.get(b.sourceVersion)) || azLogin(b.requestedFor);
         const status = b.result === 'succeeded' ? 'success' : b.result === 'failed' ? 'failed' : 'other';
         const ref = b.sourceBranch ?? '';

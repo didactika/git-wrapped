@@ -1,8 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, MAX_REPOS, Sink, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, type CollectContext, type CollectResult, type Step } from './common';
-import { HttpError, type Fetch } from './http';
+import { ApiClient, MAX_REPOS, Sink, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, type CollectContext, type CollectResult, type Step, unique } from './common';
+import { HttpError, type Fetch, waiting, type RequestOptions } from './http';
 
-export interface GerritOptions { host: string; contextPath?: string; user: string; token: string; insecure?: boolean; fetch?: Fetch; sleep?: (ms: number) => Promise<void> }
+export interface GerritOptions extends RequestOptions { host: string; contextPath?: string; user: string; token: string; insecure?: boolean; fetch?: Fetch }
 
 interface GAccount { _account_id?: number; name?: string; email?: string; username?: string }
 interface GVote { value?: number; date?: string }
@@ -20,8 +20,8 @@ export class Gerrit {
   readonly anon: ApiClient;
   constructor(o: GerritOptions) {
     const root = `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}`;
-    this.api = new ApiClient({ base: `${root}/a`, headers: { Authorization: basicAuth(o.user, o.token), Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
-    this.anon = new ApiClient({ base: root, headers: { Accept: 'application/json' }, fetch: o.fetch, sleep: o.sleep });
+    this.api = new ApiClient({ base: `${root}/a`, headers: { Authorization: basicAuth(o.user, o.token), Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
+    this.anon = new ApiClient({ base: root, headers: { Accept: 'application/json' }, fetch: o.fetch, ...waiting(o) });
   }
   async get<T>(path: string, client: ApiClient = this.api): Promise<T> {
     const res = await client.fetch(path);
@@ -78,7 +78,7 @@ export async function collectGerrit(src: SourceOf<'gerrit'>, ctx: CollectContext
   const user = ctx.env[src.user_env]; const token = ctx.env[src.token_env];
   if (!user) throw new Error(`Falta la variable ${src.user_env} con el nombre de usuario de Gerrit.`);
   if (!token) throw new Error(`Falta la variable ${src.token_env} con la contraseña HTTP de Gerrit.`);
-  return collectGerritWith(new Gerrit({ host: src.host, contextPath: src.context_path, user, token, insecure: src.insecure, fetch: ctx.fetch, sleep: ctx.sleep }), src.host, src.repos, ctx);
+  return collectGerritWith(new Gerrit({ host: src.host, contextPath: src.context_path, user, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.repos, ctx);
 }
 
 /**
@@ -101,7 +101,8 @@ export async function collectGerritWith(g: Gerrit, host: string, filter: RepoFil
   for (const repo of repos) {
     const at: Step = { source, repo: repo.name, step: 'cambios', warn: ctx.warn };
     // `after:` de Gerrit filtra por la última actualización, así que incluye lo antiguo revisado o integrado después.
-    const changes = await attempt(at, () => g.changes(repo.name, ctx.since, limitNotice(at, '50 000 cambios')), [] as GChange[]);
+    const changesRead = await attempt(at, () => g.changes(repo.name, ctx.since, limitNotice(at, '50 000 cambios')), [] as GChange[]);
+    const changes = unique(changesRead, (c) => c._number);
     let n = 0; let c = 0;
     for (const ch of changes) {
       if (before(when(ch.updated ?? ch.created), ctx.since)) continue;

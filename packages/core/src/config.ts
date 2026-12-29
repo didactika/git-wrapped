@@ -193,7 +193,7 @@ export const ConfigSchema = z.object({
   analytics: AnalyticsSchema.optional(),
 }).superRefine((c, ctx) => {
   if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
-    ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Active «encrypt: true» o, si es lo que quiere, añada «publish_private_data_unencrypted: true»' });
+    ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»' });
   }
 });
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyEvents, parseConfig } from '@git-wrapped/core';
-import { aliasesFor, buildFromConfig, collectDataset, noticeSummary, summarize } from '../src/pipeline';
+import { aliasesFor, buildFromConfig, collectDataset, noticeSummary, summarize, waitNotice } from '../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-coll-'));
@@ -45,5 +45,27 @@ describe('alias y resumen de la administración', () => {
     expect(row.repos.a!.months).toEqual({ '2026-01': 1 });
     expect(row.first).toBe('2026-01-01');
     expect(row.prs).toBe(0);
+  });
+});
+
+describe('límite de uso en la línea de órdenes', () => {
+  it('avisa una sola vez, con la fuente y la hora, aunque esperen varias lecturas', () => {
+    const lines: string[] = [];
+    const wait = waitNotice('GitHub acme', 'Europe/Madrid', (l) => lines.push(l));
+    for (const s of [0, 1, 2, 3]) wait(new Date(Date.parse('2026-05-01T10:40:00Z') + s * 1000));
+    expect(lines).toEqual(['aviso: GitHub acme: límite de uso de la API; se espera hasta las 12:40 (Europe/Madrid)']);
+    wait(new Date('2026-05-01T11:40:00Z'));
+    expect(lines).toHaveLength(2);
+  });
+  it('la compilación espera lo que pide el servidor, hasta 65 minutos', async () => {
+    const sleeps: number[] = []; const lines: string[] = [];
+    let limited = false;
+    const fake = (async (u: string) => {
+      if (String(u).includes('/orgs/') && !limited) { limited = true; return new Response('{}', { status: 429, headers: { 'retry-after': '3000' } }); }
+      return reply(String(u).includes('/orgs/') ? [repo] : []);
+    }) as typeof fetch;
+    await collectDataset(parseConfig(YAML), { GITEA_TOKEN: 'tok-gitea-1234567' }, (l) => lines.push(l), now, { fetch: fake, sleep: async (ms) => { sleeps.push(ms); } });
+    expect(sleeps).toEqual([3_000_000]);
+    expect(lines.filter((l) => l.includes('límite de uso'))).toEqual([expect.stringContaining('gitea git.example.com')]);
   });
 });

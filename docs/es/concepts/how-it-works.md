@@ -43,6 +43,7 @@ Los pull requests y las incidencias se seleccionan por su última actualización
 Nunca se publica un Wrapped al que le falte parte de los datos sin avisar.
 
 - **Los fallos pasajeros** (límites de uso, errores del servidor y de la red) se reintentan, esperando lo que pida la plataforma, hasta dos minutos en cada intento.
+- **Un límite de uso agotado** no termina una compilación desde la línea de órdenes, la acción o los contenedores: se espera hasta la hora en que la plataforma repone el límite, hasta 65 minutos en cada espera, y esa hora queda escrita en el registro. Una petición se da por perdida tras cinco esperas de este tipo. La actualización desde el navegador espera como máximo dos minutos. El token de una GitHub App vale una hora, de modo que una espera que la supere termina la compilación.
 - **Una función desactivada o no permitida en un repositorio**, como las incidencias o los pipelines, o un repositorio vacío, se omite. La compilación continúa y su registro termina con un resumen de lo que no se ha leído y en qué repositorios.
 - **Cualquier otro fallo** detiene la compilación con un mensaje que indica el repositorio y lo que se estaba leyendo. No se publica nada y el sitio anterior se mantiene. La compilación también se detiene cuando la credencial no permite leer los commits de ningún repositorio de una fuente.
 
