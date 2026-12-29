@@ -16,7 +16,7 @@ s -> p : ¿quién es el propietario del token?
 p --> s : login, account_id o token aceptado
 s -> s : Azure DevOps: tid y oid del token
 alt cuenta en ACCOUNTS
-s --> a : { file, key, admin }
+s --> a : { file, key, admin } | { admin }
 a -> d : GET data/people/file.enc
 a -> a : decryptJSON(blob, key)
 else no encontrada, 401, 403, 429, 501 o 502

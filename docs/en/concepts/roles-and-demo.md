@@ -9,11 +9,11 @@ order: 30
 | Role | What it opens | How an account gets it |
 |---|---|---|
 | Person | Your cover, your story, your journey and **Update my data**. | Any account that is a member of the instance. |
-| Administration | The administration area: dashboard, people, data selection, edition and screens, badges and archetypes, sign-in, sync and pending changes. | The login is in `admins` of the configuration, or the key service says so. |
+| Administration | The administration area: dashboard, people, data selection, edition and screens, badges and archetypes, sign-in, sync and pending changes. | The login is in `admins` of the configuration (instances without encryption), or the key service says so. |
 
 An account can have both. Then a switch at the top, **Administration** and **My Wrapped**, moves between the two without signing in again, and the browser remembers the last one you chose: an administrator who also has a Wrapped lands on the dashboard unless the last choice was **My Wrapped**. The dashboard shows a card with the Wrapped of that administrator. On an encrypted instance, an administrator whose account is not a member of the data goes straight to the administration area.
 
-`admins` lists the logins: `login` for a GitHub account and `host/login` for an account of any other platform. On an encrypted instance the role is also part of each entry the key service holds. The list is public, because user names on GitHub and GitLab are public.
+`admins` lists the logins: `login` for a GitHub account and `host/login` for an account of any other platform. On an instance without encryption the list is public, because user names on GitHub and GitLab are public. An encrypted instance does not publish the list and only the key service gives the role.
 
 A member who is not an administrator never sees the administration area: its addresses lead back to the cover. An account that is neither a member nor an administrator sees "This account has no access here" and can sign out.
 

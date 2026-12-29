@@ -41,7 +41,7 @@ With `encrypt: true` each person's data is encrypted with AES-GCM using a key de
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` holds the personal links. Distribute them privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
+`keys.json` holds the file, the key and the personal link of each person, and not the master secret. Distribute the links privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
 
 With `--keys-out` the build also writes `worker-accounts.json` next to `keys.json`: the accounts of each person and their key, for the key service described in [Sign-in](page:reference/sign-in-configuration). Never publish it.
 

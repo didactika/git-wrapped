@@ -185,6 +185,14 @@ describe('identidades que no se pueden editar', () => {
 
 describe('admins en el sitio', () => {
   const s = (provider: Session['provider'], login: string, host?: string): Session => ({ provider, login, host, name: login, token: 't', expiresAt: 1 });
+  it('en una instancia cifrada solo el servicio de claves da la administración, sea cual sea la plataforma', () => {
+    for (const x of [s('github', 'ana'), s('gitlab', 'ana', 'gitlab.com'), s('gitea', 'ana', 'codeberg.org')]) {
+      const admins = ['ana', 'gitlab.com/ana', 'codeberg.org/ana'];
+      expect(resolveRoles({ admins, encrypted: true }, x), x.provider).toEqual(['person']);
+      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, access: { file: 'f', key: 'k', admin: true } }), x.provider).toEqual(['person', 'admin']);
+      expect(resolveRoles({ admins: [], encrypted: true }, { ...x, denied: true, access: { file: '', key: '', admin: true } }), x.provider).toEqual(['admin']);
+    }
+  });
   it('un nombre suelto es solo de github.com y las formas documentadas valen', () => {
     for (const other of [s('gitlab', 'ana', 'gitlab.com'), s('gitea', 'ana', 'git.example.com'), s('bitbucket', 'ana', 'bitbucket.org'), s('github', 'ana', 'ghe.example.com')]) {
       expect(isAdmin(['ana'], other), other.provider).toBe(false);

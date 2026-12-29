@@ -1,5 +1,5 @@
 import { repoInfo } from './repoinfo';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
 import { finishPwa, hardenOffline, preparePwa } from './pwa';
 import { createHash } from 'node:crypto';
@@ -160,10 +160,19 @@ export interface WriteOptions {
 }
 
 /** Secreto maestro: el de WRAPPED_MASTER_KEY (de al menos 256 bits) o uno nuevo aleatorio. */
-function masterKey(v: string | undefined): string {
-  if (!v) return randomKey();
+function masterKey(v: string | undefined, log: Log): string {
+  if (!v) {
+    log('aviso: falta WRAPPED_MASTER_KEY: se usa una clave maestra aleatoria que no se guarda, así que las claves y los enlaces personales cambian en cada compilación. Cree la variable una vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdela como secreto.');
+    return randomKey();
+  }
   assertKey(v, 'WRAPPED_MASTER_KEY');
   return v;
+}
+
+/** Un archivo con claves: solo su propietario puede leerlo (también si ya existía). */
+function writePrivate(path: string, value: unknown): void {
+  writeFileSync(path, JSON.stringify(value, null, 2), { mode: 0o600 });
+  chmodSync(path, 0o600);
 }
 
 function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack, labels?: ReadonlyMap<string, string>): PersonFile | null {
@@ -191,7 +200,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const data = join(out, 'data');
   mkdirSync(join(data, 'people'), { recursive: true });
   const demoMode = cfg.demo;
-  const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY) : '';
+  const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, log) : '';
   if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`El archivo de claves (${o.keysOut}) está dentro del sitio (${out}) y se publicaría. Escríbalo fuera de la carpeta de salida.`);
   const seenIds = new Set<string>();
   const keys: Record<string, { file: string; key: string; link: string }> = {};
@@ -225,7 +234,9 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
-  Object.assign(pub, { auth: publicAuth(cfg), admins: publicAdmins(cfg.admins) });
+  // Un sitio cifrado no nombra a nadie: allí el rol de administración lo da solo el servicio de claves.
+  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.encrypt ? [] : publicAdmins(cfg.admins) });
+  if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
@@ -247,10 +258,12 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   sec.warnings.forEach((w) => log(`aviso: ${w}`));
   if (cfg.encrypt && o.keysOut) {
     mkdirSync(dirname(o.keysOut), { recursive: true });
-    writeFileSync(o.keysOut, JSON.stringify({ master, people: keys }, null, 2));
+    writePrivate(o.keysOut, { people: keys });
     log(`claves personales escritas en ${o.keysOut} (no se publican)`);
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
-    writeFileSync(accountsFile, JSON.stringify(workerAccounts(workerPeople, cfg.admins), null, 2));
+    const { accounts, unresolved } = workerAccounts(workerPeople, cfg.admins, { known: cfg.people.flatMap((x) => x.accounts), providers: publicAuth(cfg).providers });
+    writePrivate(accountsFile, accounts);
+    for (const a of unresolved) log(`aviso: el servicio de claves no puede reconocer al administrador «${maskEmails(a)}»: añada en «people» su cuenta (en Azure DevOps, con «tenant» y «subject»)`);
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
     for (const p of workerPeople) {
       for (const a of p.accounts) {
