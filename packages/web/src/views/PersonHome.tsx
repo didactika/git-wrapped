@@ -8,6 +8,7 @@ import { CommitScene, monthlySeries } from './home/CommitScene';
 import { SummaryCards } from './home/SummaryCards';
 import { Timeline } from './home/Timeline';
 import { UpdateCard } from './home/UpdateCard';
+import { NoticeCard } from './home/NoticeCard';
 import { WrappedBanner } from './home/WrappedBanner';
 
 const firstName = (n: string) => n.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] ?? n;
@@ -50,6 +51,7 @@ export function PersonHome() {
         </section>
       )}
       {person.status !== 'loading' && <UpdateCard />}
+      <NoticeCard />
     </div>
   );
 }

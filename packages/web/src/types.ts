@@ -25,6 +25,8 @@ export interface PublicConfig {
   comparePrevious?: boolean;
   /** `false` on an encrypted instance without personal links; absent when it has them. */
   personalLinks?: false;
+  /** Where to subscribe to be told that a year is open; absent while the notices are off. */
+  notices?: { platform: 'github' | 'gitlab'; name: string; url: string }[];
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   /** Beside the example person (`demo_user`) there is real activity, and all of it is public. */
   publicData?: boolean;

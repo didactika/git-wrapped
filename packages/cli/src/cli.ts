@@ -6,6 +6,7 @@ import { parseRebuild } from './archive';
 import { restoreArchive } from './archive-branch';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
+import { notifyFromConfig } from './notify';
 import { secretValues } from './credentials';
 import { exportStore, importStore, readEffective } from './settings-store';
 
@@ -23,6 +24,7 @@ Usage:
   git-wrapped archive-restore --config <yml>        brings the archive from the branch of the repository (GitHub Actions)
   git-wrapped demo --out <dir> [--domain d] [--modules ./path]   site with synthetic data
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
+  git-wrapped notify --config <yml> [--dry-run]   posts, once, that a year is open (off unless the configuration turns it on)
   git-wrapped i18n new <code> [--dir packages/web/src/locales]
   git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copies the data to a database of your own (optional)
         [--cache f] [--from-cache] [--dry-run]
@@ -126,6 +128,10 @@ async function main(): Promise<void> {
       const list = (str(flags.remind) ?? DEFAULT_REMINDERS.join(',')).split(',').map((x) => x.trim()).filter(Boolean);
       const due = dueReminder(list, left);
       log(`left=${left}\ndue=${due ?? ''}\nnone=${due ? 'false' : 'true'}\npublish_on=${publishOn}`);
+      return;
+    }
+    case 'notify': {
+      await notifyFromConfig(str(flags.config, 'config/wrapped.yml') as string, { dryRun: flags['dry-run'] === true, log });
       return;
     }
     case 'i18n': {

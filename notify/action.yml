@@ -1,0 +1,32 @@
+name: git-wrapped notify
+description: Posts, once and only to those who subscribed, that the Wrapped of a year is open. Off unless the configuration turns it on.
+inputs:
+  config:
+    description: Path to the configuration file.
+    default: config/wrapped.yml
+  dry-run:
+    description: With “true”, prints what would be sent and contacts nobody.
+    default: 'false'
+  node-version:
+    description: Node.js version.
+    default: '^22.24.0'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with: { node-version: '${{ inputs.node-version }}' }
+    - name: Install and build git-wrapped
+      shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+        npm run build
+    - name: Send the notices that are due
+      shell: bash
+      env:
+        GW_CONFIG: ${{ inputs.config }}
+        GW_DRY_RUN: ${{ inputs.dry-run }}
+      run: |
+        args=(notify --config "$GW_CONFIG")
+        [ "$GW_DRY_RUN" = "true" ] && args+=(--dry-run)
+        node "$GITHUB_ACTION_PATH/../packages/cli/dist/cli.js" "${args[@]}"

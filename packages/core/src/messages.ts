@@ -70,6 +70,11 @@ export const MESSAGES = {
   // Personal links.
   'links.adminByLink': { es: '«admin_by_link» necesita los enlaces personales: quítalo o activa «personal_links»', en: '“admin_by_link” needs personal links: remove it or turn “personal_links” on' },
   'links.noSignIn': { es: 'sin enlaces personales, un sitio cifrado necesita un proveedor visible en «auth.providers» y «auth.key_proxy»: si no, nadie podría entrar', en: 'without personal links, an encrypted site needs a visible provider in “auth.providers” and “auth.key_proxy”: otherwise nobody could enter' },
+  // Notices.
+  'notify.siteUrl': { es: 'debe ser la dirección https del sitio, sin usuario, «?» ni «#»', en: 'must be the https address of the site, without a user, “?” or “#”' },
+  'notify.ledger': { es: 'el webhook necesita además un canal de incidencias, donde queda escrito lo ya enviado', en: 'the webhook also needs an issue channel, where what was sent is written down' },
+  'notify.duplicate': { es: 'cada tipo de canal solo puede estar una vez', en: 'each kind of channel can be there only once' },
+  'notify.mode': { es: 'los avisos necesitan «period.mode: calendar-year»', en: 'the notices need “period.mode: calendar-year”' },
 
   // Sign-in.
   'url.full': { es: 'debe ser una URL completa, por ejemplo https://wrapped-auth.example.org', en: 'must be a full URL, for example https://wrapped-auth.example.org' },

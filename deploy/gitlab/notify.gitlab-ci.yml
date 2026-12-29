@@ -1,0 +1,17 @@
+# The notices that a year is open. Add this job to the .gitlab-ci.yml of the instance, in a stage after the publication.
+# It needs “notifications” in config/wrapped.yml and the switch “notify: { enabled: true }”; without both it sends nothing.
+#
+# CI/CD variables, masked and protected: GITLAB_NOTIFY_TOKEN, a project access token (not a personal one) of the project of the
+# issues, with the role Guest and the scope “api”; and WRAPPED_WEBHOOK_URL if the webhook is configured.
+wrapped-notify:
+  stage: notify
+  image: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+  # Two runs never cross, so nothing is posted twice.
+  resource_group: wrapped-notify
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
+    - git clone -q --depth 1 https://github.com/didactika/git-wrapped /tmp/git-wrapped
+    - (cd /tmp/git-wrapped && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run build)
+    - node /tmp/git-wrapped/packages/cli/dist/cli.js notify --config config/wrapped.yml
