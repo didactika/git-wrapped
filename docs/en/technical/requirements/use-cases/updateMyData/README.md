@@ -49,7 +49,7 @@ The published Wrapped is as old as the last build, and it may not contain privat
 | Step | Actor | System |
 | --- | --- | --- |
 | 1 | Selects **Update my data**. | Reads the viewer, their repositories and the organizations written, with the GitHub token of the session, and reports progress. |
-| 2 | — | Computes a Wrapped for every calendar year with activity and for the current one, in the time zone of the browser. |
+| 2 | — | Computes a Wrapped for every calendar year with activity and chooses the current one by the date in the time zone of the configuration (RN-026). |
 | 3 | — | Replaces the Wrapped in memory, says how many periods were calculated and offers **Open**. |
 
 ## Alternative flows

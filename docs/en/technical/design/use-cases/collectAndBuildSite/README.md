@@ -20,11 +20,12 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | cli (`build`, `collect`, `demo`) | command | `packages/cli/src/cli.ts:49` |
-| collectDataset | pipeline | `packages/cli/src/pipeline.ts:37` |
+| collectDataset | pipeline | `packages/cli/src/pipeline.ts:41` |
 | collectGitHubOrg, collectGitLabGroups, collectApiSource | collector | `packages/collect/src/github.ts:126` |
 | assemblePeople | collector | `packages/collect/src/merge.ts:29` |
 | loadModules, runProviders, writeModuleAssets | pipeline | `packages/cli/src/modules.ts:174` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:194` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:95` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:220` |
 | buildBundle | core | `packages/core/src/bundle.ts:76` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:171` |
 | wrapped-sync (`publish`) | script | `deploy/sync.sh:30` |

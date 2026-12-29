@@ -662,5 +662,8 @@
   "adm.key.exclude": "the left-out accounts",
   "adm.key.badges": "the badges",
   "adm.key.archetypes": "the archetypes",
-  "cfg.pr.err.nochange": "These changes leave the files as they are, so there is nothing to propose."
+  "cfg.pr.err.nochange": "These changes leave the files as they are, so there is nothing to propose.",
+  "adm.data.rollover": "Change of year",
+  "adm.data.rolloverHint": "Until that day, the year that has just ended remains the current Wrapped. Choose 1 January to change on New Year’s Day.",
+  "adm.data.yearAutoHint": "Empty means that the year is chosen by the date."
 }

@@ -10,7 +10,7 @@ type State = { s: 'idle' } | { s: 'running' } | { s: 'done'; years: number; key:
 
 /** Recomputes the Wrapped in the browser from the sign-in token. GitHub only; nothing is stored. */
 export function UpdateCard() {
-  const { session, t, setLive, signIn } = useApp();
+  const { cfg, session, t, setLive, signIn } = useApp();
   const [st, setSt] = useState<State>({ s: 'idle' });
   const [log, setLog] = useState<string[]>([]);
   const [orgs, setOrgs] = useState('');
@@ -23,7 +23,7 @@ export function UpdateCard() {
     aborted.current = false; setLog([]); setSt({ s: 'running' });
     try {
       const list = orgs.split(',').map((x) => x.trim()).filter(Boolean);
-      const file = await buildLive(session.token, { orgs: list, onProgress: (m) => setLog((l) => [...l.slice(-5), m]) });
+      const file = await buildLive(session.token, { timezone: cfg.timezone, rollover: cfg.rollover, orgs: list, onProgress: (m) => setLog((l) => [...l.slice(-5), m]) });
       setLive(file);
       setSt({ s: 'done', years: Object.keys(file.bundles).length, key: file.current });
     } catch (e) {

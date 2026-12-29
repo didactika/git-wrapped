@@ -132,7 +132,7 @@ export function buildModel(o: ModelInput): Model {
     }
   }
 
-  const period = resolvePeriod(o.cfg.period, o.now);
+  const period = resolvePeriod(o.cfg.period, o.now, o.cfg.timezone);
   for (const { person, events } of published) rows.period_stats.push(periodRow(person.id, dated(events), person.accounts.map((a) => a.login), period, o.cfg.timezone));
 
   rows.repository = [...repositories].sort().map((n) => ({ name: n }));

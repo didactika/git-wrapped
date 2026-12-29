@@ -216,9 +216,14 @@ export function modulePack(c: CompiledModules | null): RulePack {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Reads the files that a module declared, runs its provider and returns data by person (and by module). */
-export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: string; people: PersonRef[]; period: { start: string; end: string; label: string }; log: Log }): Map<string, Record<string, unknown>> {
-  const out = new Map<string, Record<string, unknown>>();
+type Period = { start: string; end: string; label: string };
+
+/**
+ * Reads the files that a module declared once and runs its provider once for each period. Returns the data by period, person
+ * and module: what a provider returns for a period belongs to that period only.
+ */
+export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: string; people: PersonRef[]; periods: Period[]; log: Log }): Map<string, Map<string, Record<string, unknown>>> {
+  const out = new Map<string, Map<string, Record<string, unknown>>>(o.periods.map((p) => [p.label, new Map()]));
   const known = new Set(o.people.map((p) => p.id));
   c.modules.forEach((m, index) => {
     const data = m.def.data as { inputs?: Record<string, { path: string; option?: string; optional?: boolean; maxBytes?: number }>; provide?: unknown } | undefined;
@@ -234,22 +239,28 @@ export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: stri
       }
       inputs[name] = readLimited(full, spec.maxBytes ?? DEFAULT_INPUT_BYTES, `El archivo ${chosen}`);
     }
-    let res: unknown;
-    try { res = c.provide(index, { inputs, options: m.ref.options, people: o.people, period: o.period }); } catch (e) {
-      throw new Error(`El módulo «${m.id}» falló al preparar los datos: ${(e as Error).message}`);
+    // The same notice for every period is written once.
+    const said = new Set<string>();
+    const say = (line: string) => { if (!said.has(line)) { said.add(line); o.log(line); } };
+    for (const period of o.periods) {
+      let res: unknown;
+      try { res = c.provide(index, { inputs, options: m.ref.options, people: o.people, period }); } catch (e) {
+        throw new Error(`El módulo «${m.id}» falló al preparar los datos: ${(e as Error).message}`);
+      }
+      if (!isRecord(res) || !isRecord(res.data)) throw new Error(`El módulo «${m.id}» debe devolver { data: { <id de persona>: ... } }.`);
+      for (const w of Array.isArray(res.warnings) ? res.warnings : []) if (typeof w === 'string') say(`aviso: módulo «${m.id}»: ${w.slice(0, 300)}`);
+      let n = 0; let unknown = 0;
+      for (const [pid, value] of Object.entries(res.data)) {
+        if (value === null || value === undefined) continue;
+        if (!known.has(pid)) { unknown++; continue; }
+        const bytes = Buffer.byteLength(JSON.stringify(value));
+        if (bytes > MAX_PERSON_BYTES) throw new Error(`Los datos del módulo «${m.id}» para «${pid}» ocupan ${bytes} bytes; el máximo es ${MAX_PERSON_BYTES}.`);
+        const byPerson = out.get(period.label)!;
+        const cur = byPerson.get(pid) ?? {}; cur[m.id] = value; byPerson.set(pid, cur); n++;
+      }
+      if (unknown) say(`aviso: el módulo «${m.id}» incluye ${unknown} identificadores que no son personas de esta instancia`);
+      o.log(`módulo «${m.id}»: datos para ${n} personas en ${period.label}`);
     }
-    if (!isRecord(res) || !isRecord(res.data)) throw new Error(`El módulo «${m.id}» debe devolver { data: { <id de persona>: ... } }.`);
-    for (const w of Array.isArray(res.warnings) ? res.warnings : []) if (typeof w === 'string') o.log(`aviso: módulo «${m.id}»: ${w.slice(0, 300)}`);
-    let n = 0; let unknown = 0;
-    for (const [pid, value] of Object.entries(res.data)) {
-      if (value === null || value === undefined) continue;
-      if (!known.has(pid)) { unknown++; continue; }
-      const bytes = Buffer.byteLength(JSON.stringify(value));
-      if (bytes > MAX_PERSON_BYTES) throw new Error(`Los datos del módulo «${m.id}» para «${pid}» ocupan ${bytes} bytes; el máximo es ${MAX_PERSON_BYTES}.`);
-      const cur = out.get(pid) ?? {}; cur[m.id] = value; out.set(pid, cur); n++;
-    }
-    if (unknown) o.log(`aviso: el módulo «${m.id}» incluye ${unknown} identificadores que no son personas de esta instancia`);
-    o.log(`módulo «${m.id}»: datos para ${n} personas`);
   });
   return out;
 }

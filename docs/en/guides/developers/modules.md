@@ -81,6 +81,18 @@ An input that declares `option: 'file'` reads the path given in that option. The
 
 A screen without `cue` plays the music of the commits screen. A screen whose `when` is not met is left out for that person.
 
+## Data and periods
+
+`provide` runs once for each period the site offers: the current one and each year of the history. It receives `period` (`start`, `end` and `label`, with dates as `YYYY-MM-DD`) and what it returns reaches only the Wrapped of that period. Return the data that belong to it and no entry for a person who has none; the screens, badges and figures of the module then do not appear in that period. A file whose figures refer to particular dates has to say which ones:
+
+```ts
+provide: ({ inputs, period }) => {
+  // data/talks.json: { "from": "2026-01-01", "to": "2026-12-31", "people": { "ana": { "talks": 4 } } }
+  const file = inputs.talks ? JSON.parse(inputs.talks) : null;
+  return { data: file && file.from >= period.start && file.to <= period.end ? file.people : {} };
+},
+```
+
 ## Limits and safety
 
 - A module is code that is built into the site. Review it as any other dependency.

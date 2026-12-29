@@ -14,6 +14,7 @@ state "signIn" as signIn {
   [*] --> Screen
   Screen --> Redirect : Visitor chooses a provider
   Screen --> Opened : Visitor uses a personal link or a demo role
+  Screen --> Screen : Personal link not valid
   Redirect --> Verify : Provider returns with code and state
   Verify --> Screen : Refused, or state differs
   Verify --> Exchange : State accepted

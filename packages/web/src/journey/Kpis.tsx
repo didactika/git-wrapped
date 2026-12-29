@@ -35,7 +35,8 @@ export function Kpis({ list, years, ds, range, stats, ranged }: Props) {
     const p = rangeStats(ds, range.a - len, range.a - 1);
     return p.days === len ? p : null;
   }, [ds, range.a, range.b]);
-  const last = ys[ys.length - 1]; const prev = ys[ys.length - 2];
+  const whole = ys.filter((y) => !y.running);
+  const last = whole[whole.length - 1]; const prev = whole[whole.length - 2];
   const cards: { id: string; label: string; value: string; hint?: string; spark: (number | null)[]; delta?: [number, number]; scoped?: boolean; color: string }[] = [
     { id: 'commits', label: t('jx.kpi.commits'), value: nf.format(stats.commits), spark: spark.commits, delta: before ? [before.commits, stats.commits] : undefined, color: 'var(--jx-c1)', hint: t('jx.kpi.perDay', { n: nf.format(Math.round(stats.perActiveDay * 10) / 10) }) },
     { id: 'active', label: t('jx.kpi.active'), value: nf.format(stats.activeDays), spark: spark.active, delta: before ? [before.activeDays, stats.activeDays] : undefined, color: 'var(--jx-c3)', hint: stats.days ? t('jx.kpi.ofDays', { n: nf.format(stats.days) }) : undefined },

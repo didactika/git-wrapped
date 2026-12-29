@@ -49,7 +49,7 @@ El Wrapped publicado es tan antiguo como la última compilación y puede no incl
 | Paso | Actor | Sistema |
 | --- | --- | --- |
 | 1 | Selecciona **Actualizar mis datos**. | Lee a la persona, sus repositorios y las organizaciones escritas, con el token de GitHub de la sesión, e informa del avance. |
-| 2 | — | Calcula un Wrapped para cada año natural con actividad y para el actual, en la zona horaria del navegador. |
+| 2 | — | Calcula un Wrapped para cada año natural con actividad y elige el actual según la fecha en la zona horaria de la configuración (RN-026). |
 | 3 | — | Sustituye el Wrapped en memoria, indica cuántos periodos se calcularon y ofrece **Abrir**. |
 
 ## Flujos alternativos

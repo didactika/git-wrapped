@@ -17,8 +17,11 @@ const LOWER_IS_BETTER = new Set(['deletions']);
 export function CompareYears({ list }: { list: YearSummary[] }) {
   const { t, locale } = useApp();
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  const [a, setA] = useState((list[Math.max(0, list.length - 2)] as YearSummary).key);
-  const [b, setB] = useState((list[list.length - 1] as YearSummary).key);
+  // The two last whole years; a year under way only when there are not two.
+  const whole = list.filter((y) => !y.running);
+  const first = whole.length > 1 ? whole : list;
+  const [a, setA] = useState((first[Math.max(0, first.length - 2)] as YearSummary).key);
+  const [b, setB] = useState((first[first.length - 1] as YearSummary).key);
   const ya = list.find((y) => y.key === a) as YearSummary; const yb = list.find((y) => y.key === b) as YearSummary;
   const ca = seriesColor(list.indexOf(ya)); const cb = seriesColor(list.indexOf(yb));
   const opts = list.map((y) => ({ value: y.key, label: y.year }));

@@ -234,6 +234,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 [data-live] .scene-fallback{opacity:0;transition:opacity .8s}
 .hero-copy{position:relative;display:grid;gap:.6rem;padding:1.5rem;background:linear-gradient(0deg,color-mix(in srgb,var(--bs-card-bg) 85%,transparent),transparent);justify-items:start}
 .hero-copy h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700}
+/* En pantallas estrechas las barras no pasan por detrás del texto: tienen su franja encima. */
+@media (max-width:1100px){.hero-cover{display:flex;flex-direction:column;align-items:stretch}.hero-cover .scene{position:relative;inset:auto;height:9rem;overflow:hidden}.scene .scene-fallback{width:100%;height:100%}}
 .wrapped-banner{position:relative;overflow:hidden;border-radius:var(--r-card);display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr);padding:1.75rem;color:#fff;background:var(--hero-grad);isolation:isolate;box-shadow:var(--shadow-dropdown)}
 @media (min-width:760px){.wrapped-banner{grid-template-columns:minmax(0,1fr) 15rem;align-items:center;padding:2.25rem 2.5rem}}
 .ribbons{position:absolute;inset:-20%;z-index:-1;transform:rotate(-12deg);display:grid;grid-template-rows:repeat(5,1fr);opacity:.9}

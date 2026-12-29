@@ -73,6 +73,22 @@ export interface BuildInput {
   now?: Date;
 }
 
+/** Si un Wrapped tiene algo que contar: actividad en el periodo o alguna pantalla además de la portada y la de compartir. */
+export function hasActivity(b: WrappedBundle): boolean {
+  const s = b.stats;
+  return s['volume.commits'] > 0 || [s['collab.prsOpened'], s['collab.reviewsGiven'], s['collab.issuesOpened']].some((v) => (v ?? 0) > 0) || b.slides.some((id) => id !== 'open' && id !== 'share');
+}
+
+/**
+ * Los Wrapped que se ofrecen: un año sin nada no se ofrece. El actual es el del periodo configurado y, si ese está vacío, el
+ * último anterior con datos. Devuelve null si no queda ninguno.
+ */
+export function offeredBundles(all: WrappedBundle[], main: ResolvedPeriod): { bundles: Record<string, WrappedBundle>; current: string } | null {
+  const kept = all.filter(hasActivity).sort((a, b) => a.period.end.localeCompare(b.period.end));
+  const current = kept.find((b) => b.period.label === main.label) ?? kept.filter((b) => b.period.end <= main.end).pop() ?? kept[0];
+  return current ? { bundles: Object.fromEntries(kept.map((b) => [b.period.label, b])), current: current.period.label } : null;
+}
+
 export function buildBundle(inp: BuildInput): WrappedBundle {
   const tz = inp.tz ?? 'UTC';
   const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels });

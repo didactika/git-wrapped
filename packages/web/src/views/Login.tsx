@@ -24,6 +24,9 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const start = (p: Provider) => { setPending(p.id); void signIn(targetOf(p)).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
+  // Without providers, an encrypted site is entered with the personal link; a public one cannot be entered at all.
+  const linkOnly = none && cfg.encrypted;
+  const closed = none && !cfg.encrypted;
   const words = t('login.headline').split(' ');
   return (
     <div class="login">
@@ -49,7 +52,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
           <div class="card-body">
             <div class="login-head">
               <h2 id="login-h" class="card-title">{t('login.title')}</h2>
-              <p class="muted">{t(roles.length && providers.length ? 'login.subDemo' : 'login.sub')}</p>
+              {!closed && <p class="muted">{t(linkOnly ? 'login.linkOnly.sub' : roles.length && providers.length ? 'login.subDemo' : 'login.sub')}</p>}
             </div>
             {busy && <div class="login-busy" role="status"><span class="spinner" aria-hidden="true" /><span>{t('login.working')}</span></div>}
             {notice && (
@@ -82,10 +85,20 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
                     <p class="form-hint">{t('login.demo.note')}</p>
                   </div>
                 )}
-                {none && <Alert tone="warning" title={t('login.none.title')}>{t('login.none.text')}</Alert>}
+                {linkOnly && (
+                  <>
+                    <button type="button" class="btn btn-lg login-provider is-first" onClick={() => setLinkOpen(true)} aria-haspopup="dialog">
+                      <span class="lp-icon"><Icon name="link" size={20} /></span>
+                      <span class="lp-label">{t('login.link.open')}</span>
+                      <Icon name="arrow" size={18} class="lp-go" />
+                    </button>
+                    <p class="form-hint login-scope"><Icon name="lock" size={14} />{t('login.linkOnly.hint')}</p>
+                  </>
+                )}
+                {closed && <Alert tone="info" title={t('login.closed.title')}>{t('login.closed.text')}</Alert>}
               </div>
             )}
-            {!busy && (
+            {!busy && !none && (
               <button type="button" class="login-link" onClick={() => setLinkOpen(true)} aria-haspopup="dialog">
                 <Icon name="link" size={16} />{t('login.link.open')}
               </button>

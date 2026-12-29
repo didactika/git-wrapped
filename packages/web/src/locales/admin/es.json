@@ -662,5 +662,8 @@
   "adm.key.exclude": "las cuentas excluidas",
   "adm.key.badges": "las insignias",
   "adm.key.archetypes": "los arquetipos",
-  "cfg.pr.err.nochange": "Estos cambios dejan los archivos como están, así que no hay nada que proponer."
+  "cfg.pr.err.nochange": "Estos cambios dejan los archivos como están, así que no hay nada que proponer.",
+  "adm.data.rollover": "Cambio de año",
+  "adm.data.rolloverHint": "Hasta ese día, el año que acaba de terminar sigue siendo el Wrapped actual. Elige 1 de enero para cambiar en Año Nuevo.",
+  "adm.data.yearAutoHint": "Vacío significa que el año se elige según la fecha."
 }

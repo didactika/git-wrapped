@@ -14,6 +14,7 @@ state "signIn" as signIn {
   [*] --> Screen
   Screen --> Redirect : La persona elige un proveedor
   Screen --> Opened : La persona usa un enlace personal o un rol de demostración
+  Screen --> Screen : Enlace personal no válido
   Redirect --> Verify : El proveedor regresa con código y state
   Verify --> Screen : Rechazo o state distinto
   Verify --> Exchange : State aceptado

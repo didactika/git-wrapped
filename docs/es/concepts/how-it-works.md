@@ -49,6 +49,14 @@ Véase [Privacidad y acceso](page:concepts/privacy-and-access) para el significa
 
 Un Wrapped cubre un periodo: un año natural, los últimos 12 meses, un semestre, un trimestre, tres años o un intervalo personalizado que empieza en el día y el mes que usted elija. El Wrapped del periodo configurado es el actual de la persona. Con un periodo de año natural y `history: all` se publican también los años anteriores, y el sitio los ofrece como selector de año, línea de tiempo y trayectoria.
 
+### Cambio de año
+
+Con un periodo de año natural y sin año en la configuración, el año que acaba de terminar sigue siendo el Wrapped actual durante enero, y el año nuevo pasa a ser el actual el 1 de febrero. El día se cuenta en la zona horaria de la configuración y se cambia con `period.rollover`; con `01-01` el año nuevo es el actual desde su primer día.
+
+Mientras el año anterior es el actual, el año en curso aparece en el selector de años solo cuando tiene actividad. Un año sin actividad no se ofrece. La trayectoria no enfrenta el año en curso a un año completo salvo que usted elija compararlos.
+
+Los datos que añade un [módulo](page:guides/developers/modules) aparecen únicamente en el Wrapped del periodo al que pertenecen.
+
 ## Idiomas
 
 El sitio se muestra en español o en inglés de forma predeterminada y usa el idioma del navegador la primera vez. Los números, las fechas y los plurales siguen el idioma. Véase [Añadir un idioma](page:guides/developers/add-a-language).

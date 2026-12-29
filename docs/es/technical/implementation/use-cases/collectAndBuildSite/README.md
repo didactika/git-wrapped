@@ -20,16 +20,17 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:288` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:37` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:194` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:175` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:75` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:325` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:41` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:220` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:204` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:79` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:95` |
 | installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
 | collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:43` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:325` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:361` |
 
 ## Pruebas
 
@@ -38,6 +39,7 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | lee el repositorio, une alias y escribe el sitio | Flujo principal | `packages/cli/test/pipeline.test.ts:46` |
 | atribuye commits por miembros y alias y registra los que no encajan | A3 | `packages/collect/test/collect.test.ts:55` |
 | añade datos, pantallas, reglas y su propio código y estilos al sitio | Paso 3 | `packages/cli/test/modules.test.ts:50` |
+| da a cada periodo sus datos y a ningún otro | Paso 3, RN-027 | `packages/cli/test/modules.test.ts:101` |
 | aplica las insignias y arquetipos propios del archivo de reglas | Paso 1, paso 4 | `packages/cli/test/pipeline.test.ts:137` |
 | firma un JWT RS256 válido de 9 minutos con el identificador de la App | Paso 2 | `packages/cli/test/apptoken.test.ts:12` |
 | sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:47` |

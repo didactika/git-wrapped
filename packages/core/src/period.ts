@@ -12,10 +12,26 @@ function addMonths(d: Date, n: number): Date {
 }
 const addDays = (d: Date, n: number) => utc(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n);
 
-/** Convierte la configuración de periodo en fechas concretas. `today` permite probarlo. */
-export function resolvePeriod(cfg: PeriodConfig, today: Date = new Date()): ResolvedPeriod {
-  const t = utc(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const year = cfg.year ?? t.getUTCFullYear();
+/** Día en que el año nuevo pasa a ser el actual cuando la configuración no dice otro. */
+export const DEFAULT_ROLLOVER = '02-01';
+
+/** El día de calendario (a medianoche UTC, para operar con él) que es en una zona horaria en un instante dado. */
+function dayIn(tz: string, at: Date): Date {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
+  const of = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+  return utc(of('year'), of('month') - 1, of('day'));
+}
+
+/**
+ * Convierte la configuración de periodo en fechas concretas. `today` permite probarlo y `tz` es la zona horaria en la que se cuenta el día.
+ *
+ * Con «calendar-year» y sin «year», el año que acaba de terminar sigue siendo el actual hasta el día `rollover` (MM-DD) del año
+ * siguiente; con «01-01» el año nuevo es el actual desde su primer día.
+ */
+export function resolvePeriod(cfg: PeriodConfig, today: Date = new Date(), tz = 'UTC'): ResolvedPeriod {
+  const t = dayIn(tz, today);
+  const ended = cfg.mode === 'calendar-year' && iso(t).slice(5) < (cfg.rollover ?? DEFAULT_ROLLOVER);
+  const year = cfg.year ?? t.getUTCFullYear() - (ended ? 1 : 0);
   let start: Date;
   let end: Date;
   let months: number;

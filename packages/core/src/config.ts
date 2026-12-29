@@ -1,9 +1,18 @@
 import './zodcfg';
 import { parse } from 'yaml';
+import { DEFAULT_ROLLOVER } from './period';
 import { z } from 'zod';
 import { LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId, trimSlashes } from './security';
 import { ACCOUNT_PLATFORMS, ACCOUNT_PLATFORM_MESSAGE, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
 import { AnalyticsSchema } from './analyticscfg';
+
+/** Un día que existe todos los años, escrito MM-DD. */
+const isMonthDay = (v: string): boolean => {
+  const m = /^(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const month = Number(m[1]); const day = Number(m[2]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(2023, month, 0)).getUTCDate();
+};
 
 const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -155,6 +164,8 @@ export const ConfigSchema = z.object({
     start: z.string().regex(/^\d{2}-\d{2}$/).optional(),
     months: z.number().int().min(1).max(60).optional(),
     compare_previous: z.boolean().default(false),
+    /** MM-DD desde el que, con «calendar-year» y sin «year», el año nuevo es el actual. Hasta entonces lo es el que acaba de terminar. */
+    rollover: z.string().refine(isMonthDay, 'debe ser un día del año con la forma MM-DD, por ejemplo 02-01 (el 29 de febrero no vale)').default(DEFAULT_ROLLOVER),
   }).prefault({}),
   publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
   /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */

@@ -23,7 +23,7 @@ Design: [README](../../../design/use-cases/manageSignInProviders/README.md)
 | validateDrafts | service | `packages/web/src/auth/draft.ts:21` |
 | authPatch | service | `packages/web/src/auth/draft.ts:46` |
 | visibleProviders | service | `packages/web/src/auth/providers.ts:27` |
-| AuthSchema | schema | `packages/core/src/config.ts:96` |
+| AuthSchema | schema | `packages/core/src/config.ts:105` |
 | PLATFORMS | catalogue | `packages/core/src/platforms.ts:245` |
 
 ## Tests
