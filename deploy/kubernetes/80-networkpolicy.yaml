@@ -1,6 +1,6 @@
-# OPCIONAL: no forma parte de la instalación básica. Requiere un complemento de red que aplique NetworkPolicy.
-# Las salidas permitidas dependen de sus proveedores: añada los puertos que usen (por ejemplo, un GitLab en el 8443).
-# El sitio solo admite entrada: nada sale de él.
+# OPTIONAL: not part of the basic installation. It needs a network plugin that enforces NetworkPolicy.
+# The allowed egress depends on your providers: add the ports they use (for example, a GitLab on 8443).
+# The site only admits incoming traffic: nothing leaves it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -13,7 +13,7 @@ spec:
   ingress:
     - ports: [{ port: 8080, protocol: TCP }]
 ---
-# El servicio de autenticación admite entrada y solo sale hacia la resolución de nombres y los proveedores (HTTPS).
+# The sign-in service admits incoming traffic and only goes out to name resolution and the providers (HTTPS).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -29,7 +29,7 @@ spec:
     - ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
     - ports: [{ port: 443, protocol: TCP }]
 ---
-# La sincronización no admite ninguna entrada; la salida queda abierta (APIs, git por HTTPS o SSH, bases de datos).
+# The synchronisation admits no incoming traffic; egress stays open (APIs, git over HTTPS or SSH, databases).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

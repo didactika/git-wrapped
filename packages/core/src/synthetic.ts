@@ -1,6 +1,6 @@
 import type { CommitEvent, IssueEvent, PersonEvents, PipelineEvent, PullEvent, ReviewEvent } from './types';
 
-/** Generador pseudoaleatorio determinista (el mismo resultado con la misma semilla). */
+/** Deterministic pseudo-random generator (the same result with the same seed). */
 export function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
@@ -13,9 +13,9 @@ export interface Persona {
   id: string;
   name: string;
   login: string;
-  /** Commits aproximados por año. */
+  /** Approximate commits per year. */
   perYear: number;
-  /** De 0 a 1: tendencia a trabajar de noche. */
+  /** From 0 to 1: tendency to work at night. */
   night: number;
   repos: string[];
   peers: string[];
@@ -37,7 +37,7 @@ function isoAt(day: Date, hour: number, minute: number, second: number): string 
   return d.toISOString().replace('.000Z', 'Z');
 }
 
-/** Eventos sintéticos creíbles para una persona ficticia durante varios años. */
+/** Believable synthetic events for a fictional person over several years. */
 export function syntheticEvents(seed: number, persona: Persona, from: string, to: string): PersonEvents {
   const r = rng(seed);
   const commits: CommitEvent[] = [];
@@ -120,7 +120,7 @@ const STATUS = ['activa', 'activa', 'activa', 'activa', 'activa', 'activa', 'pas
 
 export interface OrgPerson { id: string; name: string; status: (typeof STATUS)[number]; events: PersonEvents }
 
-/** Una organización ficticia con personas activas, pasadas y puntuales para el panel de administración. */
+/** A fictional organisation with active, past and occasional people for the administration dashboard. */
 export function syntheticOrg(seed: number, from: string, to: string): OrgPerson[] {
   const r = rng(seed);
   return NAMES.map((n, i) => {

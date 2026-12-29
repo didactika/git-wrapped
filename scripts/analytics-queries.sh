@@ -1,7 +1,7 @@
 #!/bin/sh
-# Ejecuta las consultas de ejemplo de la documentación en el contenedor de un motor y falla si alguna da error o no devuelve nada.
-#   PASSWORD=... sh scripts/analytics-queries.sh neo4j|mongodb|mysql|postgresql <contenedor>
-# Lo usa scripts/analytics-integration.sh. SHOW=1 muestra los resultados.
+# Runs the example queries of the documentation in the container of an engine and fails if one errors or returns nothing.
+#   PASSWORD=... sh scripts/analytics-queries.sh neo4j|mongodb|mysql|postgresql <container>
+# Used by scripts/analytics-integration.sh. SHOW=1 prints the results.
 set -eu
 
 engine=$1
@@ -31,9 +31,9 @@ for doc in "$root"/docs/*/reference/analytics-queries.md; do
         rows=$([ "$result" = "[]" ] && echo 0 || echo 1) ;;
     esac
     total=$((total + 1))
-    if [ "$rows" -lt 1 ]; then echo "consulta sin resultados ($lang, $engine):" >&2; cat "$query" >&2; exit 1; fi
+    if [ "$rows" -lt 1 ]; then echo "query without results ($lang, $engine):" >&2; cat "$query" >&2; exit 1; fi
     if [ "${SHOW:-0}" = 1 ]; then cat "$query"; printf '%s\n' "$result" | head -8; fi
   done
-  [ "$total" -ge 8 ] || { echo "solo $total consultas de $engine en $doc" >&2; exit 1; }
-  echo "consultas de ejemplo ($lang): $total de $engine ejecutadas, todas con resultados"
+  [ "$total" -ge 8 ] || { echo "only $total queries of $engine in $doc" >&2; exit 1; }
+  echo "example queries ($lang): $total of $engine run, all with results"
 done

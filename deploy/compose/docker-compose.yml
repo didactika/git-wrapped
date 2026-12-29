@@ -1,8 +1,8 @@
-# git-wrapped autoalojado: sitio estático (nginx), servicio de autenticación y tarea de sincronización programada.
-#   cp .env.example .env   y complete los valores
-#   mkdir -p secrets       y cree los archivos que se indican en secrets/README.md
+# Self-hosted git-wrapped: static site (nginx), sign-in service and scheduled synchronisation task.
+#   cp .env.example .env   and fill in the values
+#   mkdir -p secrets       and create the files listed in secrets/README.md
 #   docker compose up -d --build
-# El servicio «web» escucha en el puerto 8080 sin TLS: ponga delante su proxy inverso (Caddy, Traefik, nginx...).
+# The “web” service listens on port 8080 without TLS: put your reverse proxy (Caddy, Traefik, nginx...) in front.
 name: git-wrapped
 
 x-hardening: &hardening
@@ -36,7 +36,7 @@ services:
     mem_limit: 128m
     cpus: 0.5
     environment:
-      ALLOWED_ORIGINS: ${SITE_URL:?Defina SITE_URL en .env, por ejemplo https://wrapped.example.org}
+      ALLOWED_ORIGINS: ${SITE_URL:?Set SITE_URL in .env, for example https://wrapped.example.org}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITLAB_HOSTS: ${GITLAB_HOSTS:-}
       GITEA_HOSTS: ${GITEA_HOSTS:-}
@@ -49,15 +49,15 @@ services:
       BITBUCKET_CLIENT_SECRET_FILE: /run/secrets/bitbucket_client_secret
       ACCOUNTS_FILE: /run/secrets/worker_accounts
     secrets: [github_client_secret, bitbucket_client_secret, worker_accounts]
-    # La imagen incluye su propia comprobación de salud (HEALTHCHECK).
+    # The image carries its own health check (HEALTHCHECK).
 
   sync:
     <<: *hardening
     build: { context: ../.., target: sync }
     mem_limit: 1g
     cpus: 1
-    # Cualquier credencial de una fuente se escribe en .env (NOMBRE=valor) o se guarda en secrets/sources/ y se señala en .env
-    # (NOMBRE_FILE=/run/credentials/archivo): no hace falta tocar este archivo. Lo de «environment» manda sobre .env.
+    # Any source credential is written in .env (NAME=value) or kept in secrets/sources/ and pointed to in .env
+    # (NAME_FILE=/run/credentials/file): this file needs no change. What is under “environment” takes precedence over .env.
     env_file: &sync-env-file
       - { path: .env, required: false }
     environment: &sync-environment
@@ -69,28 +69,28 @@ services:
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID:-}
       GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
-      # Un GITLAB_TOKEN_FILE de .env (un archivo de secrets/sources/) sustituye al del secreto.
+      # A GITLAB_TOKEN_FILE in .env (a file of secrets/sources/) replaces the one of the secret.
       GITLAB_TOKEN_FILE: ${GITLAB_TOKEN_FILE:-/run/secrets/gitlab_token}
-      # Instancias cifradas: la clave maestra (archivo vacío en una instancia pública) y las claves que escribe cada compilación.
+      # Encrypted instances: the master key (empty file on a public instance) and the keys every build writes.
       WRAPPED_MASTER_KEY_FILE: /run/secrets/master_key
       KEYS_OUT: /keys/keys.json
     volumes:
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
-      # Volumen privado: no lo monta ni el servidor web ni el servicio de autenticación.
+      # Private volume: neither the web server nor the sign-in service mounts it.
       - keys:/keys
       - ./secrets/sources:/run/credentials:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, master_key]
 
-  # Opcional (docker compose --profile analytics up -d): copia los datos a un Neo4j propio. Requiere la sección «analytics»
-  # en wrapped.yml y el archivo secrets/neo4j_password. Neo4j no publica ningún puerto.
+  # Optional (docker compose --profile analytics up -d): copies the data to your own Neo4j. It needs the “analytics” section
+  # in wrapped.yml and the file secrets/neo4j_password. Neo4j publishes no port.
   neo4j:
     profiles: [analytics]
     image: neo4j:5.26-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
     mem_limit: 2g
     cpus: 1
-    # La contraseña se lee del archivo de secreto; no queda en la configuración del contenedor.
+    # The password is read from the secret file; it does not stay in the container configuration.
     entrypoint: ["/bin/bash", "-c", "export NEO4J_AUTH=\"neo4j/$$(cat /run/secrets/neo4j_password)\" && exec tini -g -- /startup/docker-entrypoint.sh neo4j"]
     secrets: [neo4j_password]
     volumes: [neo4j-data:/data]
@@ -127,7 +127,7 @@ services:
     depends_on:
       neo4j: { condition: service_healthy }
 
-# La red de la base de datos no tiene salida ni entrada desde fuera.
+# The database network has no way out or in from outside.
 networks:
   analytics:
     internal: true

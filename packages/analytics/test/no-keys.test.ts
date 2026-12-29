@@ -7,17 +7,17 @@ import { buildFromConfig, saveDataset } from '../../cli/src/pipeline';
 import { counts, type Model } from '../src/schema';
 import { NOW, syntheticDataset } from './fixture';
 
-/** Lo que recibe un escritor: es todo lo que puede llegar a una base de datos. */
+/** What a writer receives: it is everything that can reach a database. */
 const written = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/writers/postgresql', () => ({
   postgresWriter: async () => ({ write: async (m: Model) => { written.push(m); return counts(m); }, close: async () => {} }),
 }));
 
-// El identificador de las cuentas se pide al proveedor: aquí responde uno simulado, para que la prueba no dependa de la red.
+// The identifier of the accounts is asked to the provider: here a fake one answers, so that the test does not depend on the network.
 const users = (async () => new Response('{"id":1}')) as typeof fetch;
 
-describe('git-wrapped export de una instancia cifrada', () => {
-  it('nunca escribe la clave maestra, las claves personales ni los enlaces', async () => {
+describe('git-wrapped export of an encrypted instance', () => {
+  it('never writes the master key, the personal keys or the links', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-nokeys-'));
     const cache = join(dir, 'dataset.json');
     const cfg = join(dir, 'wrapped.yml');

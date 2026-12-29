@@ -1,25 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { credentialValue, type AnalyticsConfig, type AnalyticsEngine } from '@git-wrapped/core';
 
-/** A dónde conectar y con qué. Nunca se registra entero: lleva credenciales. */
+/** Where to connect and with what. It is never logged whole: it carries credentials. */
 export interface Connection {
   engine: AnalyticsEngine;
-  /** La dirección sin usuario ni contraseña (MongoDB y Neo4j la usan tal cual). */
+  /** The address without user or password (MongoDB and Neo4j use it as it is). */
   url: string;
   host: string;
   port?: number;
   user?: string;
   password?: string;
   database?: string;
-  /** Cifrado con comprobación del certificado. */
+  /** Encryption with certificate verification. */
   tls: boolean;
-  /** Valores que no pueden aparecer en ningún mensaje. */
+  /** Values that cannot appear in any message. */
   secrets: string[];
 }
 
 type Env = Record<string, string | undefined>;
 
-/** El valor de `NOMBRE`; el archivo que señale `NOMBRE_FILE` (secretos montados) tiene prioridad. */
+/** The value of `NAME`; the file named by `NAME_FILE` (mounted secrets) takes precedence. */
 export const fromEnv = (env: Env, name: string): string | undefined => credentialValue(env, name, (f) => readFileSync(f, 'utf8'));
 
 const SCHEMES: Record<AnalyticsEngine, string[]> = {
@@ -33,59 +33,59 @@ export const isLoopback = (host: string): boolean => host === 'localhost' || hos
 
 const decode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
 
-/** `esquema://[usuario[:contraseña]@]servidores[/base][?parámetros]`. No se usa `URL`: MongoDB admite varios servidores. */
+/** `scheme://[user[:password]@]servers[/database][?parameters]`. `URL` is not used: MongoDB accepts several servers. */
 const ADDRESS = /^([a-z][a-z0-9+]*):\/\/(?:([^/?#]*)@)?([^/?#@]+)(?:\/([^?#]*))?(?:\?([^#]*))?$/i;
 
-/** Parámetros de una dirección de MongoDB que quitan el cifrado o la comprobación del certificado. */
+/** Parameters of a MongoDB address that remove encryption or certificate verification. */
 const UNSAFE_MONGO = ['tls=false', 'ssl=false', 'tlsinsecure=true', 'tlsallowinvalidcertificates=true', 'tlsallowinvalidhostnames=true'];
 
 /**
- * Comprueba la dirección y decide el cifrado: siempre TLS con el certificado comprobado, salvo en el propio equipo o en los
- * servidores que la configuración permite expresamente. Ningún mensaje repite la dirección, que puede llevar la contraseña.
+ * Checks the address and decides the encryption: always TLS with a verified certificate, except on this machine or on the
+ * servers the configuration expressly allows. No message repeats the address, which may carry the password.
  */
 export function parseConnection(engine: AnalyticsEngine, cfg: AnalyticsConfig, env: Env): Connection {
   const address = fromEnv(env, cfg.url_env);
-  if (!address) throw new Error(`Falta la variable ${cfg.url_env} con la dirección de ${engine} (por ejemplo ${EXAMPLE[engine]}).`);
-  const bad = (why: string): never => { throw new Error(`La dirección de ${cfg.url_env} no es válida para ${engine}: ${why}.`); };
-  const m = ADDRESS.exec(address.trim()) ?? bad(`se espera ${EXAMPLE[engine]}; los caracteres especiales de usuario y contraseña se escriben codificados (%40 en lugar de @)`);
+  if (!address) throw new Error(`The variable ${cfg.url_env} with the address of ${engine} is missing (for example ${EXAMPLE[engine]}).`);
+  const bad = (why: string): never => { throw new Error(`The address in ${cfg.url_env} is not valid for ${engine}: ${why}.`); };
+  const m = ADDRESS.exec(address.trim()) ?? bad(`${EXAMPLE[engine]} is expected; special characters of the user and the password are written encoded (%40 instead of @)`);
   const [, rawScheme, userinfo = '', authority, path = '', query = ''] = m as unknown as string[];
   const scheme = rawScheme!.toLowerCase();
-  if (!SCHEMES[engine].includes(scheme)) bad(`el esquema debe ser ${SCHEMES[engine].join(' o ')}`);
+  if (!SCHEMES[engine].includes(scheme)) bad(`the scheme must be ${SCHEMES[engine].join(' or ')}`);
   const hosts = authority!.split(',').map((h) => {
-    const p = /^(\[[0-9a-fA-F.:%]+\]|[\p{L}\p{N}._-]+)(?::(\d{1,5}))?$/u.exec(h) ?? bad('el nombre del servidor no es válido');
+    const p = /^(\[[0-9a-fA-F.:%]+\]|[\p{L}\p{N}._-]+)(?::(\d{1,5}))?$/u.exec(h) ?? bad('the server name is not valid');
     return { host: p[1]!.replace(/^\[|\]$/g, '').toLowerCase(), port: p[2] ? Number(p[2]) : undefined };
   });
-  if (hosts.length > 1 && engine !== 'mongodb') bad('solo admite un servidor');
+  if (hosts.length > 1 && engine !== 'mongodb') bad('it takes one server only');
   const colon = userinfo.indexOf(':');
   const urlUser = decode(colon < 0 ? userinfo : userinfo.slice(0, colon));
   const urlPassword = decode(colon < 0 ? '' : userinfo.slice(colon + 1));
   const user = fromEnv(env, cfg.user_env) ?? (urlUser || (engine === 'neo4j' ? 'neo4j' : undefined));
   const password = fromEnv(env, cfg.password_env) ?? (urlPassword || undefined);
   const database = decode(path) || undefined;
-  if (database?.includes('/')) bad('la base de datos no puede llevar «/»');
-  if (!database && engine !== 'neo4j') bad('falta el nombre de la base de datos al final (…/nombre)');
+  if (database?.includes('/')) bad('the database cannot contain “/”');
+  if (!database && engine !== 'neo4j') bad('the name of the database is missing at the end (…/name)');
 
   const allowed = new Set(cfg.allow_plaintext_to_hosts.map((h) => h.toLowerCase()));
   const exempt = hosts.every((h) => isLoopback(h.host) || allowed.has(h.host));
   const params = new URLSearchParams(query);
   let tls = !exempt;
   if (engine === 'neo4j') {
-    if (query) bad('no admite parámetros');
-    if (scheme.endsWith('+ssc') && !exempt) bad('«+ssc» no comprueba el certificado; usa «+s» o añade el servidor a «analytics.allow_plaintext_to_hosts»');
+    if (query) bad('it takes no parameters');
+    if (scheme.endsWith('+ssc') && !exempt) bad('“+ssc” does not verify the certificate; use “+s” or add the server to “analytics.allow_plaintext_to_hosts”');
     tls = scheme.includes('+') || !exempt;
   } else if (engine === 'mongodb') {
     const given = [...params].map(([k, v]) => `${k}=${v}`.toLowerCase());
-    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad('desactiva el cifrado o la comprobación del certificado; para admitirlo, añade el servidor a «analytics.allow_plaintext_to_hosts»');
+    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad('it turns off encryption or certificate verification; to accept it, add the server to “analytics.allow_plaintext_to_hosts”');
     const asked = given.find((p) => p.startsWith('tls=') || p.startsWith('ssl='));
     tls = asked ? asked.endsWith('=true') : scheme === 'mongodb+srv' || !exempt;
   } else {
-    // PostgreSQL y MySQL: la dirección solo se admite con parámetros que no rebajen la seguridad; los demás se rechazan para no ignorarlos en silencio.
+    // PostgreSQL and MySQL: the address is only accepted with parameters that do not lower security; the others are rejected rather than ignored in silence.
     for (const [k, v] of params) {
       if (engine === 'postgresql' && k === 'sslmode') {
         if (v === 'require' || v === 'verify-ca' || v === 'verify-full') tls = true;
-        else if (v !== 'disable' || !exempt) bad('«sslmode» solo admite require, verify-ca o verify-full (disable, en el propio equipo o en un servidor permitido)');
+        else if (v !== 'disable' || !exempt) bad('“sslmode” only takes require, verify-ca or verify-full (disable, on this machine or on an allowed server)');
       } else if (engine === 'mysql' && k === 'ssl' && v === 'true') tls = true;
-      else bad(`no admite el parámetro «${k.slice(0, 40)}»`);
+      else bad(`it does not take the parameter “${k.slice(0, 40)}”`);
     }
   }
   const where = `${authority}${path ? `/${path}` : ''}`;
@@ -100,5 +100,5 @@ export function parseConnection(engine: AnalyticsEngine, cfg: AnalyticsConfig, e
 }
 
 const EXAMPLE: Record<AnalyticsEngine, string> = {
-  neo4j: 'neo4j+s://servidor:7687', mongodb: 'mongodb://servidor:27017/git_wrapped', mysql: 'mysql://servidor:3306/git_wrapped', postgresql: 'postgresql://servidor:5432/git_wrapped',
+  neo4j: 'neo4j+s://server:7687', mongodb: 'mongodb://server:27017/git_wrapped', mysql: 'mysql://server:3306/git_wrapped', postgresql: 'postgresql://server:5432/git_wrapped',
 };

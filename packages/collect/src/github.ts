@@ -5,7 +5,7 @@ import { mergeEvents } from './merge';
 import { renewableToken, type TokenProvider } from './token';
 
 export interface GitHubOptions extends RequestOptions {
-  /** El token o, si caduca, la función que lo vuelve a pedir. */
+  /** The token or, if it expires, the function that asks for it again. */
   token: string | TokenProvider;
   apiUrl?: string;
   graphqlUrl?: string;
@@ -16,7 +16,7 @@ export interface RepoInfo { owner: string; name: string; private: boolean; archi
 type Progress = (msg: string) => void;
 type RawRepo = { name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } };
 type Page = { hasNextPage: boolean; endCursor: string };
-/** Llamada cuando un límite de páginas deja datos sin leer. */
+/** Called when a page limit leaves data unread. */
 type OnLimit = () => void;
 
 const COMMITS_Q = `query($owner:String!,$name:String!,$after:String,$since:GitTimestamp,$author:CommitAuthor){
@@ -28,7 +28,7 @@ const COMMITS_Q = `query($owner:String!,$name:String!,$after:String,$since:GitTi
   }
 }`;
 
-// Por fecha de actualización: un PR antiguo con una revisión o una fusión reciente está entre los primeros.
+// By update date: an old PR with a recent review or merge is among the first.
 const PULLS_Q = `query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
     pullRequests(first:50,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
@@ -64,7 +64,7 @@ type Issue = { number: number; createdAt: string; updatedAt?: string; closedAt: 
 
 const toRepo = (r: RawRepo): RepoInfo => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork });
 
-export const FIXED_APP_TOKEN = 'El token de instalación de una GitHub App vale una hora y este se ha recibido ya creado (por ejemplo, con «app-client-id» de la GitHub Action), así que no se puede renovar. Para recolecciones más largas, entrega a git-wrapped las credenciales de la App en GITHUB_APP_ID y GITHUB_APP_PRIVATE_KEY, sin token.';
+export const FIXED_APP_TOKEN = 'The installation token of a GitHub App lasts one hour and this one was received already made (for example, with “app-client-id” of the GitHub Action), so it cannot be renewed. For longer collections, hand git-wrapped the credentials of the App in GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY, without a token.';
 
 export class GitHub {
   private f: Fetch;
@@ -80,8 +80,8 @@ export class GitHub {
     this.access = typeof token === 'string' ? async () => token : renewableToken(token, now);
   }
   /**
-   * La credencial se pone en cada intento, también en el que sigue a una espera larga. Un token que se puede renovar y es
-   * rechazado se pide de nuevo y la petición se repite una sola vez.
+   * The credential is set on every attempt, also on the one after a long wait. A token that can be renewed and is
+   * rejected is asked for again and the request is repeated only once.
    */
   private authorized: Fetch = async (input, init) => {
     const send = (token: string) => this.f(input, { ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
@@ -92,7 +92,7 @@ export class GitHub {
   };
   private async send(url: string, init: RequestInit): Promise<Response> {
     try { return await request(this.authorized, url, init, 3, waiting(this.o)); } catch (e) {
-      // Un token de instalación que llega ya hecho (`ghs_`) no se puede renovar: se dice por qué ha dejado de valer.
+      // An installation token that arrives already made (`ghs_`) cannot be renewed: say why it stopped working.
       if (e instanceof HttpError && e.status === 401 && typeof this.o.token === 'string' && this.o.token.startsWith('ghs_')) e.message += `. ${FIXED_APP_TOKEN}`;
       throw e;
     }
@@ -100,7 +100,7 @@ export class GitHub {
   private headers(): Record<string, string> {
     return { Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped', 'Content-Type': 'application/json' };
   }
-  /** GraphQL contesta 200 también cuando falla: un límite de uso o un fallo pasajero se reintentan y ningún error se toma por «sin datos». */
+  /** GraphQL answers 200 even when it fails: a rate limit or a passing failure is retried and no error is taken for “no data”. */
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const retry = retrier(3, this.o);
     for (;;) {
@@ -110,7 +110,7 @@ export class GitHub {
       if (!errors.length) return json.data as T;
       const message = errors.map((e) => e.message).join('; ');
       const secondary = errors.some((e) => /secondary rate limit|submitted too quickly/i.test(e.message));
-      // RATE_LIMITED dice que el cupo no alcanza, aunque queden unos puntos: se espera a que se reponga.
+      // RATE_LIMITED says the quota is not enough, even with some points left: wait for it to reset.
       const exhausted = !secondary && errors.some((e) => e.type === 'RATE_LIMITED');
       const limited = secondary || exhausted;
       if ((limited || /something went wrong|timeout|loading/i.test(message)) && await retry({ headers: res.headers, limited, secondary, exhausted })) continue;
@@ -167,7 +167,7 @@ export class GitHub {
     opts.onLimit?.();
     return out;
   }
-  /** Los PR actualizados desde `since`, con todas sus revisiones. */
+  /** The PRs updated since `since`, with all their reviews. */
   async pulls(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Pull[]> {
     const out: Pull[] = [];
     let after: string | null = null;
@@ -218,7 +218,7 @@ export class GitHub {
 
 type Sink = (login: string) => PersonEvents;
 
-/** Un reparto de eventos por usuario. */
+/** Events split by user. */
 function bag(): { people: Map<string, PersonEvents>; get: Sink } {
   const people = new Map<string, PersonEvents>();
   return { people, get: (login) => { let p = people.get(login); if (!p) { p = emptyEvents(); p.langsEstimated = true; people.set(login, p); } return p; } };
@@ -229,12 +229,12 @@ function absorb(into: Map<string, PersonEvents>, part: Map<string, PersonEvents>
 
 interface RepoRead { commits: number; denied: boolean; people: Map<string, PersonEvents> }
 
-/** Lee un repositorio. `authorId` limita los commits a una persona (modo personal). */
+/** Reads a repository. `authorId` limits the commits to one person (personal mode). */
 async function readRepo(gh: GitHub, source: string, repo: RepoInfo, sink: ReturnType<typeof bag>, opts: { since?: string; warn?: Warn; authorId?: string; loginOf?: (c: CommitNode) => string | undefined }): Promise<RepoRead> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn: opts.warn });
-  const shares = shareOf(await attempt(at('lenguajes'), () => gh.languages(repo.owner, repo.name), {} as Record<string, number>));
+  const shares = shareOf(await attempt(at('languages'), () => gh.languages(repo.owner, repo.name), {} as Record<string, number>));
   let denied = false;
-  const commits = await attempt(at('commits'), () => gh.commits(repo, { since: opts.since, authorId: opts.authorId, onLimit: limitNotice(at('commits'), '100 000 commits') }), [] as CommitNode[], [403, 404, 409, 451], () => { denied = true; });
+  const commits = await attempt(at('commits'), () => gh.commits(repo, { since: opts.since, authorId: opts.authorId, onLimit: limitNotice(at('commits'), '100,000 commits') }), [] as CommitNode[], [403, 404, 409, 451], () => { denied = true; });
   const loginOf = opts.loginOf ?? ((c: CommitNode) => c.author?.user?.login);
   for (const c of commits) {
     const login = loginOf(c);
@@ -248,7 +248,7 @@ async function readRepo(gh: GitHub, source: string, repo: RepoInfo, sink: Return
 
 async function readCollaboration(gh: GitHub, source: string, repo: RepoInfo, sink: Sink, since?: string, warn?: Warn): Promise<void> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn });
-  const pulls = await attempt(at('pull requests y revisiones'), () => gh.pulls(repo, since, limitNotice(at('pull requests y revisiones'), '20 000 pull requests')), [] as Pull[]);
+  const pulls = await attempt(at('pull requests and reviews'), () => gh.pulls(repo, since, limitNotice(at('pull requests and reviews'), '20,000 pull requests')), [] as Pull[]);
   for (const p of pulls) {
     const author = p.author?.login;
     const rv = p.reviews.nodes.filter((r) => r.author && r.author.login !== author && r.submittedAt);
@@ -258,11 +258,11 @@ async function readCollaboration(gh: GitHub, source: string, repo: RepoInfo, sin
     }
     for (const r of rv) sink((r.author as { login: string }).login).reviews.push({ repo: repo.name, pr: p.number, date: r.submittedAt as string, state: r.state, author: author ?? '' });
   }
-  const issues = await attempt(at('incidencias'), () => gh.issues(repo, since, limitNotice(at('incidencias'), '20 000 incidencias')), [] as Issue[]);
+  const issues = await attempt(at('issues'), () => gh.issues(repo, since, limitNotice(at('issues'), '20,000 issues')), [] as Issue[]);
   for (const n of issues) if (n.author) sink(n.author.login).issues.push({ repo: repo.name, number: n.number, createdAt: n.createdAt, closedAt: n.closedAt });
 }
 
-/** Recolecta una organización completa y reparte los eventos por usuario de GitHub. */
+/** Collects a whole organisation and splits the events by GitHub user. */
 export async function collectGitHubOrg(
   gh: GitHub,
   src: Extract<WrappedConfig['sources'][number], { type: 'github' }>,
@@ -270,11 +270,11 @@ export async function collectGitHubOrg(
 ): Promise<Map<string, PersonEvents>> {
   const say = opts.onProgress ?? (() => {});
   const source = `GitHub ${src.org}`;
-  const at: Step = { source, step: 'repositorios', warn: opts.warn };
-  const all = await attempt(at, () => gh.listOrgRepos(src.org, limitNotice(at, '10 000 repositorios')));
+  const at: Step = { source, step: 'repositories', warn: opts.warn };
+  const all = await attempt(at, () => gh.listOrgRepos(src.org, limitNotice(at, '10,000 repositories')));
   const allowed = all.filter((r) => (opts.visibility === 'all' || !r.private) && repoAllowed(src.repos, r.name, { archived: r.archived, fork: r.fork }));
   const repos = capRepos(upstreamFirst(allowed, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? MAX_REPOS, (r) => r.name, at);
-  say(`${source}: ${repos.length} repositorios`);
+  say(`${source}: ${repos.length} repositories`);
   const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
     const sink = bag();
     const got = await readRepo(gh, source, repo, sink, { since: opts.since, warn: opts.warn });
@@ -289,23 +289,23 @@ export async function collectGitHubOrg(
 }
 
 /**
- * Modo personal, pensado para el navegador: calcula solo lo de quien tiene el token,
- * en todos los repositorios de las organizaciones indicadas (o los suyos si no se indica ninguna).
+ * Personal mode, meant for the browser: computes only what belongs to the token holder,
+ * in all the repositories of the given organisations (or their own if none is given).
  */
 export async function collectViewer(
   gh: GitHub,
   opts: { orgs?: string[]; since?: string; onProgress?: Progress; maxRepos?: number; warn?: Warn },
 ): Promise<{ login: string; name: string; events: PersonEvents }> {
   const say = opts.onProgress ?? (() => {});
-  const warn: Warn = opts.warn ?? ((n) => say(`aviso: ${n.repo ?? n.source}, ${n.step}: ${n.reason}`));
+  const warn: Warn = opts.warn ?? ((n) => say(`warning: ${n.repo ?? n.source}, ${n.step}: ${n.reason}`));
   const me = await gh.viewer();
   const source = 'GitHub';
-  const at: Step = { source, step: 'repositorios', warn };
+  const at: Step = { source, step: 'repositories', warn };
   const found: RepoInfo[] = [];
-  for (const org of opts.orgs ?? []) found.push(...(await gh.listOrgRepos(org, limitNotice(at, '10 000 repositorios'))));
-  if (!opts.orgs?.length) found.push(...(await gh.listViewerRepos(limitNotice(at, '10 000 repositorios'))));
+  for (const org of opts.orgs ?? []) found.push(...(await gh.listOrgRepos(org, limitNotice(at, '10,000 repositories'))));
+  if (!opts.orgs?.length) found.push(...(await gh.listViewerRepos(limitNotice(at, '10,000 repositories'))));
   const list = capRepos(upstreamFirst(found, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? 1000, (r) => r.name, at);
-  say(`${list.length} repositorios`);
+  say(`${list.length} repositories`);
   const mine = (login: string): boolean => login.toLowerCase() === me.login.toLowerCase();
   let n = 0;
   const read = await mapLimit(list, CONCURRENCY, async (repo) => {

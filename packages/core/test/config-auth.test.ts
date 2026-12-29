@@ -3,14 +3,14 @@ import { parseConfig, resolveProviders } from '../src';
 
 const PROXY = 'https://wrapped-auth.example.workers.dev';
 
-describe('configuración de inicio de sesión', () => {
-  it('por defecto no hay inicio de sesión ni administradores', () => {
+describe('sign-in configuration', () => {
+  it('by default there is no sign-in and no administrators', () => {
     const c = parseConfig('title: X\n');
     expect(c.auth).toEqual({ providers: [], gitlab: [] });
     expect(resolveProviders(c.auth)).toEqual([]);
     expect(c.admins).toEqual([]);
   });
-  it('lee las formas abreviadas, el servicio de claves y los administradores', () => {
+  it('reads the short forms, the key service and the administrators', () => {
     const c = parseConfig(`auth:
   github: { client_id: Iv1.abc, proxy: ${PROXY}/ }
   gitlab: [{ host: GitLab.Example.com, client_id: xyz }]
@@ -24,7 +24,7 @@ admins: [hector-ae21, e2rd0]
     expect(c.auth.key_proxy).toBe(PROXY);
     expect(c.admins).toEqual(['hector-ae21', 'e2rd0']);
   });
-  it('providers[]: etiqueta, orden, visibilidad y GitLab autoalojado', () => {
+  it('providers[]: label, order, visibility and self-hosted GitLab', () => {
     const c = parseConfig(`auth:
   providers:
     - { type: gitlab, host: https://git.intranet.example/, client_id: a, label: Intranet, order: 5 }
@@ -39,28 +39,28 @@ admins: [hector-ae21, e2rd0]
     ]);
   });
   const fails = (yaml: string, text: RegExp) => expect(() => parseConfig(yaml)).toThrow(text);
-  it('rechaza valores no válidos con mensajes que nombran el campo', () => {
+  it('rejects invalid values with messages that name the field', () => {
     fails('auth:\n  github: { client_id: a }\n', /auth\.github\.proxy/);
-    fails('auth:\n  github: { client_id: a, proxy: no-es-url }\n', /auth\.github\.proxy: debe ser una URL/);
+    fails('auth:\n  github: { client_id: a, proxy: not-a-url }\n', /auth\.github\.proxy: must be a full URL/);
     fails('auth:\n  key_proxy: ftp://x.org\n', /auth\.key_proxy/);
     fails('auth:\n  gitlab: [{ host: a.b }]\n', /auth\.gitlab\.0\.client_id/);
     fails('admins: [""]\n', /admins\.0/);
-    fails('auth:\n  providers: [{ type: svn, client_id: a }]\n', /auth\.providers\.0\.type: debe ser uno de: github, gitlab/);
-    fails('auth:\n  providers: [{ type: github, client_id: a }]\n', /auth\.providers\.0\.proxy: es obligatorio con GitHub/);
+    fails('auth:\n  providers: [{ type: svn, client_id: a }]\n', /auth\.providers\.0\.type: must be one of: github, gitlab/);
+    fails('auth:\n  providers: [{ type: github, client_id: a }]\n', /auth\.providers\.0\.proxy: is required with GitHub/);
     fails(`auth:\n  providers: [{ type: github, client_id: a, proxy: ${PROXY}, host: x.y }]\n`, /auth\.providers\.0\.host/);
-    fails(`auth:\n  providers: [{ type: gitlab, client_id: a, proxy: ${PROXY} }]\n`, /auth\.providers\.0\.proxy: GitLab usa PKCE/);
-    fails('auth:\n  providers: [{ type: gitlab, client_id: a, host: "no valido/x" }]\n', /auth\.providers\.0\.host/);
+    fails(`auth:\n  providers: [{ type: gitlab, client_id: a, proxy: ${PROXY} }]\n`, /auth\.providers\.0\.proxy: GitLab uses PKCE/);
+    fails('auth:\n  providers: [{ type: gitlab, client_id: a, host: "not valid/x" }]\n', /auth\.providers\.0\.host/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: "" }]\n', /auth\.providers\.0\.client_id/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: a, order: 1.5 }]\n', /auth\.providers\.0\.order/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: a, secret: s }]\n', /auth\.providers\.0/);
-    fails('auth:\n  proveedores: []\n', /auth/);
-    fails('auth:\n  providers: [{ type: gitlab, client_id: a }, { type: gitlab, client_id: b, host: GitLab.com }]\n', /repetido/);
-    fails('auth:\n  gitlab: [{ host: gitlab.com, client_id: a }]\n  providers: [{ type: gitlab, client_id: b }]\n', /repetido/);
+    fails('auth:\n  unknown_key: []\n', /auth/);
+    fails('auth:\n  providers: [{ type: gitlab, client_id: a }, { type: gitlab, client_id: b, host: GitLab.com }]\n', /repeated/);
+    fails('auth:\n  gitlab: [{ host: gitlab.com, client_id: a }]\n  providers: [{ type: gitlab, client_id: b }]\n', /repeated/);
   });
-  it('el mensaje de error empieza por un encabezado y lista un campo por línea', () => {
+  it('the error message starts with a heading and lists one field per line', () => {
     try { parseConfig('auth:\n  providers: [{ type: github }]\n'); expect.unreachable(); } catch (e) {
       const m = (e as Error).message.split('\n');
-      expect(m[0]).toBe('La configuración no es válida:');
+      expect(m[0]).toBe('The configuration is not valid:');
       expect(m.slice(1).every((l) => l.startsWith('  - auth.providers.0.'))).toBe(true);
       expect(m.length).toBeGreaterThanOrEqual(2);
     }

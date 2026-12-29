@@ -31,7 +31,7 @@ describe('Azure DevOps', () => {
     ] })],
   ] as [RegExp, Response][];
 
-  it('lista proyectos con testigo de continuación y normaliza commits, PR, revisiones y compilaciones', async () => {
+  it('lists projects with a continuation token and normalises commits, PRs, reviews and builds', async () => {
     const srv = mockServer(routes());
     const res = await collectAzure(az({ projects: ['web'] }), ctx({ env: { AZURE_DEVOPS_TOKEN: 'pat-secret-1234567890' }, fetch: srv.fetch }));
     expect(srv.calls[0]!.headers.authorization).toBe(basicAuth('', 'pat-secret-1234567890'));
@@ -49,27 +49,27 @@ describe('Azure DevOps', () => {
     expect(res.names.get('azure-devops:dev.azure.com:ana@contoso.com')).toBe('Ana');
   });
 
-  it('sin lista de proyectos lee todos, y con visibilidad pública solo los públicos', async () => {
+  it('without a project list it reads all, and with public visibility only the public ones', async () => {
     const srv = mockServer(routes());
     await collectAzure(az(), ctx({ env: { AZURE_DEVOPS_TOKEN: 'pat-secret-1234567890' }, fetch: srv.fetch, visibility: 'public' }));
     expect(srv.count(/Web\/_apis\/git/)).toBe(0);
     expect(srv.count(/Docs\/_apis\/git/)).toBe(1);
   });
 
-  it('atribuye por alias de nombre o correo cuando existen', async () => {
+  it('attributes by name or e-mail aliases when they exist', async () => {
     const srv = mockServer(routes());
     const res = await collectAzure(az({ projects: ['Web'] }), ctx({ env: { AZURE_DEVOPS_TOKEN: 'pat-secret-1234567890' }, fetch: srv.fetch, aliases: new Map([['ana@contoso.com', 'ana.p']]) }));
     expect(res.events.get('azure-devops:dev.azure.com:ana.p')!.commits).toHaveLength(2);
   });
 
-  it('errores: 401 sin mostrar el token, 203 y falta de variable', async () => {
+  it('errors: 401 without showing the token, 203 and missing variable', async () => {
     const bad = mockServer([[/./, new Response('Unauthorized pat-secret-1234567890', { status: 401 })]]);
     const err = await collectAzure(az(), ctx({ env: { AZURE_DEVOPS_TOKEN: 'pat-secret-1234567890' }, fetch: bad.fetch })).catch((e: Error) => e);
     expect(String((err as Error).message)).toMatch(/HTTP 401/);
     await expect(collectAzure(az(), ctx({ env: {} }))).rejects.toThrow(/AZURE_DEVOPS_TOKEN/);
   });
 
-  it('Azure DevOps Server usa su servidor y su colección', async () => {
+  it('Azure DevOps Server uses its server and its collection', async () => {
     const srv = mockServer([[/./, json({ value: [] })]]);
     await collectAzure(az({ host: 'tfs.example.com', organization: 'tfs/DefaultCollection' }), ctx({ env: { AZURE_DEVOPS_TOKEN: 'pat-secret-1234567890' }, fetch: srv.fetch }));
     expect(srv.calls[0]!.url).toMatch(/^https:\/\/tfs\.example\.com\/tfs\/DefaultCollection\/_apis\/projects/);

@@ -10,7 +10,7 @@ export const REGISTRY_KEY = '__gitWrappedModules';
  */
 export function defineModule<T extends ModuleDefinition>(def: T): T {
   const problems = validateModule(def);
-  if (problems.length) throw new Error(`El módulo «${String((def as { id?: unknown } | null)?.id ?? '?')}» no es válido:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+  if (problems.length) throw new Error(`The module “${String((def as { id?: unknown } | null)?.id ?? '?')}” is not valid:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   const g = globalThis as unknown as Record<string, unknown[] | undefined>;
   (g[REGISTRY_KEY] ??= []).push(def);
   return def;

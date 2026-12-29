@@ -16,7 +16,7 @@ export const MESSAGES = {
   'config.unreadable': { es: 'el archivo no se puede leer como YAML', en: 'the file cannot be read as YAML' },
   'config.yaml': { es: 'el archivo no es YAML válido: {detail}', en: 'the file is not valid YAML: {detail}' },
 
-  // Tipos y límites que comprueba el esquema.
+  // Types and limits the schema checks.
   required: { es: 'es obligatorio', en: 'is required' },
   'type.string': { es: 'debe ser un texto', en: 'must be a text' },
   'type.number': { es: 'debe ser un número', en: 'must be a number' },
@@ -36,7 +36,7 @@ export const MESSAGES = {
   integer: { es: 'debe ser un número entero', en: 'must be a whole number' },
   invalid: { es: 'no es válido', en: 'is not valid' },
 
-  // Personas y cuentas.
+  // People and accounts.
   'id.invalid': { es: 'identificador no válido: solo letras, cifras, punto, guion y guion bajo (máximo 64), sin empezar por punto ni guion', en: 'invalid identifier: only letters, digits, dots, hyphens and underscores (64 at most), not starting with a dot or a hyphen' },
   'id.dots': { es: 'no puede contener «..»', en: 'cannot contain “..”' },
   'account.platform': { es: 'debe ser una de: {platforms}', en: 'must be one of: {platforms}' },
@@ -48,7 +48,7 @@ export const MESSAGES = {
   'account.idNumber': { es: 'debe ser el identificador numérico de la cuenta', en: 'must be the numeric identifier of the account' },
   'account.idPlatforms': { es: 'solo se admite en cuentas de github, gitlab, gitea, forgejo y codeberg', en: 'is only accepted in github, gitlab, gitea, forgejo and codeberg accounts' },
 
-  // Identidad de las cuentas al compilar.
+  // Identity of the accounts at build time.
   'identity.changed': { es: 'aviso: la cuenta {who} tiene ahora otro identificador que el fijado en «id»: puede ser de otra persona. No se le entrega ninguna clave ni se la reconoce; comprueba la cuenta y corrige «login» o «id».', en: 'warning: the account {who} now has an identifier other than the one set in “id”: it may belong to someone else. It gets no key and is not recognised; check the account and correct “login” or “id”.' },
   'identity.unresolved': { es: 'aviso: no se ha podido saber el identificador de la cuenta {who} ({detail}): no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.', en: 'warning: the identifier of the account {who} could not be read ({detail}): it will not get a key when signing in. Check the name and the token of that platform, or set “id” on the account.' },
   'identity.notFound': { es: 'aviso: no se ha podido saber el identificador de la cuenta {who} porque el proveedor no la encuentra: no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.', en: 'warning: the identifier of the account {who} could not be read because the provider does not find it: it will not get a key when signing in. Check the name and the token of that platform, or set “id” on the account.' },
@@ -58,13 +58,13 @@ export const MESSAGES = {
   'identity.skipped': { es: 'aviso: no se ha podido saber el identificador de {count} cuentas. Sin «auth.key_proxy» ningún servicio usa el archivo de cuentas: se sigue sin ellas.\n{list}', en: 'warning: the identifier of some accounts could not be read ({count}). Without “auth.key_proxy” no service uses the accounts file: the build goes on without them.\n{list}' },
 
 
-  // Sitio y periodo.
+  // Site and period.
   'lang.code': { es: 'código de idioma no válido', en: 'invalid language code' },
   'period.start': { es: 'debe ser un día del año con la forma MM-DD, por ejemplo 09-01 (el 29 de febrero no vale)', en: 'must be a day of the year as MM-DD, for example 09-01 (29 February is not accepted)' },
   'period.rollover': { es: 'debe ser un día del año con la forma MM-DD, por ejemplo 02-01 (el 29 de febrero no vale)', en: 'must be a day of the year as MM-DD, for example 02-01 (29 February is not accepted)' },
   'visibility.publicData': { es: 'con «visibility: all» y sin «encrypt: true» el sitio publica en archivos legibles los nombres de los repositorios privados y sus mensajes de commit. Activa «encrypt: true» o, si es lo que quieres, añade «publish_private_data_unencrypted: true»', en: 'with “visibility: all” and without “encrypt: true” the site publishes the names of private repositories and their commit messages in readable files. Turn on “encrypt: true” or, if that is what you want, add “publish_private_data_unencrypted: true”' },
 
-  // Inicio de sesión.
+  // Sign-in.
   'url.full': { es: 'debe ser una URL completa, por ejemplo https://wrapped-auth.example.org', en: 'must be a full URL, for example https://wrapped-auth.example.org' },
   'url.protocol': { es: 'debe empezar por http:// o https://', en: 'must start with http:// or https://' },
   'hostname.example': { es: 'debe ser un nombre de servidor, por ejemplo gitlab.example.com', en: 'must be a server name, for example gitlab.example.com' },
@@ -78,7 +78,7 @@ export const MESSAGES = {
   'provider.tenantOnlyAzure': { es: '«tenant» solo existe con azure-devops', en: '“tenant” only exists with azure-devops' },
   'provider.duplicate': { es: 'el proveedor {provider} está repetido', en: 'the provider {provider} is repeated' },
 
-  // Fuentes de datos.
+  // Data sources.
   'source.type': { es: 'tipo de fuente no válido; usa uno de: {types}', en: 'invalid source type; use one of: {types}' },
   'server.name': { es: 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com', en: 'must be a server name without scheme or path, for example gitlab.example.com' },
   'server.required': { es: 'es obligatorio: nombre del servidor, por ejemplo git.example.com', en: 'is required: the server name, for example git.example.com' },
@@ -104,15 +104,15 @@ export const MESSAGES = {
   'remote.protocol': { es: 'solo se admiten los protocolos https y ssh (http y git, únicamente en localhost con insecure: true)', en: 'only the https and ssh protocols are accepted (http and git only on localhost with insecure: true)' },
   'remote.loopback': { es: 'http y git solo se admiten en localhost o 127.0.0.1; usa https', en: 'http and git are only accepted on localhost or 127.0.0.1; use https' },
 
-  // Exportación a una base de datos.
+  // Export to a database.
   'analytics.instance': { es: 'es obligatorio: un nombre propio de esta instancia, por ejemplo «mi-equipo»', en: 'is required: a name of its own for this instance, for example “my-team”' },
 
-  // Claves antiguas que se ignoran.
+  // Old keys that are ignored.
   'legacy.editionTeam': { es: 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Las pantallas de equipo se aportan con un módulo; añádelo en «modules», por ejemplo «modules: [./ruta/del/módulo]».', en: 'The “edition” key is obsolete and ignored: the engine has a single edition. Team screens come from a module; add it to “modules”, for example “modules: [./path/to/module]”.' },
   'legacy.edition': { es: 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Elimínala de la configuración.', en: 'The “edition” key is obsolete and ignored: the engine has a single edition. Remove it from the configuration.' },
   'legacy.impact': { es: 'La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Activa el módulo que los produce en «modules» y mueve allí la ruta del archivo (en «options») si hace falta.', en: 'The “impact” key is obsolete and ignored: a module reads the additional data of each person. Enable the module that produces it in “modules” and move the file path there (in “options”) if needed.' },
 
-  // Reglas, claves y avisos.
+  // Rules, keys and reminders.
   'metric.id': { es: 'Identificador de métrica no válido: «{id}».', en: 'Invalid metric identifier: “{id}”.' },
   'metric.exists': { es: 'La métrica «{id}» ya existe.', en: 'The metric “{id}” already exists.' },
   'metric.range': { es: 'La métrica «{id}» necesita un máximo mayor que el mínimo.', en: 'The metric “{id}” needs a maximum above its minimum.' },
@@ -134,7 +134,7 @@ export type MessageParams = Record<string, string | number>;
 export const messageLang = (tag: string | undefined): MessageLang => (/^es($|[-_.@])/i.test(tag ?? '') ? 'es' : 'en');
 
 /** The text of a code in a language. A parameter that starts with «@» is itself a code and is translated too. */
-export function renderMessage(code: MessageCode, params: MessageParams = {}, lang: MessageLang = 'es'): string {
+export function renderMessage(code: MessageCode, params: MessageParams = {}, lang: MessageLang = 'en'): string {
   return MESSAGES[code][lang].replace(/\{(\w+)\}/g, (_, name: string) => {
     const v = String(params[name] ?? `{${name}}`);
     return v.startsWith('@') && Object.hasOwn(MESSAGES, v.slice(1)) ? renderMessage(v.slice(1) as MessageCode, {}, lang) : v;
@@ -153,7 +153,7 @@ export function readMessage(message: string): { code: MessageCode; params: Messa
   return { code, params };
 }
 
-/** An error of the core. Its message is the Spanish text; `text` gives it in another language. */
+/** An error of the core. Its message is the English text; `text` gives it in another language. */
 export class CodedError extends Error {
   constructor(readonly code: MessageCode, readonly params: MessageParams = {}) { super(renderMessage(code, params)); }
   text(lang: MessageLang): string { return renderMessage(this.code, this.params, lang); }
@@ -162,7 +162,7 @@ export class CodedError extends Error {
 export interface ConfigIssue { path: string; code: MessageCode; params: MessageParams }
 
 export class ConfigError extends Error {
-  constructor(readonly issues: ConfigIssue[]) { super(formatIssues(issues, 'es')); }
+  constructor(readonly issues: ConfigIssue[]) { super(formatIssues(issues, 'en')); }
   text(lang: MessageLang): string { return formatIssues(this.issues, lang); }
 }
 

@@ -8,9 +8,9 @@ import { assemblePeople, collectGitea, collectGitRemote } from '../src/node';
 import { collectDataset } from '../../cli/src/pipeline';
 
 /**
- * Contra un Gitea real (véase scripts/integration.sh): se crean por la API de Gitea usuarios, una organización, repositorios,
- * commits, una rama con su pull request revisada e integrada, una incidencia, un repositorio archivado, uno vacío y uno privado;
- * después se recolectan con el motor y se comprueba el resultado.
+ * Against a real Gitea (see scripts/integration.sh): users, an organisation, repositories, commits, a branch with its reviewed
+ * and merged pull request, an issue, an archived repository, an empty one and a private one are created through the Gitea API;
+ * then they are collected with the engine and the result is checked.
  */
 const TOKEN = process.env.GW_IT_GITEA_TOKEN;
 const HOST = process.env.GW_IT_GITEA ?? 'localhost:3000';
@@ -43,7 +43,7 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
     await put('app', 'lib/c.ts', 'export const c = 3;\nexport const d = 4;\n', 'feat: ts from bob', 'feat', 'bob');
     const pr = await api<{ number: number }>('POST', '/repos/acme/app/pulls', { head: 'feat', base: 'main', title: 'Add c' }, 'bob');
     await api('POST', `/repos/acme/app/pulls/${pr.number}/reviews`, { event: 'APPROVED', body: 'ok' });
-    // Gitea calcula en segundo plano si la PR se puede integrar; mientras, responde 405 «try again later».
+    // Gitea computes in the background whether the PR can be merged; meanwhile it answers 405 “try again later”.
     for (let i = 0; ; i++) {
       try { await api('POST', `/repos/acme/app/pulls/${pr.number}/merge`, { Do: 'merge' }); break; } catch (e) {
         if (i >= 30 || !String(e).includes(': 405')) throw e;
@@ -56,7 +56,7 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
   const source = (over: object = {}) => ConfigSchema.parse({ sources: [{ type: 'gitea', host: HOST, owners: ['acme'], insecure: true, token_env: 'IT_TOKEN', ...over }] }).sources[0] as SourceOf<'gitea'>;
   const key = (u: string) => `gitea:${HOST}:${u}`;
 
-  it('recolecta commits, líneas por lenguaje, PR integrada con su revisión y la incidencia', async () => {
+  it('collects commits, lines per language, the merged PR with its review and the issue', async () => {
     const res = await collectGitea(source(), { visibility: 'public', env: { IT_TOKEN: TOKEN } });
     const root = res.events.get(key('root'))!; const bob = res.events.get(key('bob'))!;
     expect(root.commits.map((c) => c.message.trim()).sort()).toEqual(expect.arrayContaining(['feat: js', 'feat: php']));
@@ -75,7 +75,7 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
     expect(root.commits.some((c) => c.merge) || bob.commits.some((c) => c.merge)).toBe(true);
   });
 
-  it('con visibility all lee también el repositorio privado; el archivado queda fuera salvo que se pida', async () => {
+  it('with visibility all it also reads the private repository; the archived one is left out unless asked', async () => {
     const all = await collectGitea(source(), { visibility: 'all', env: { IT_TOKEN: TOKEN } });
     expect(all.events.get(key('root'))!.commits.some((c) => c.repo === 'hidden')).toBe(true);
     expect(all.events.get(key('root'))!.commits.some((c) => c.repo === 'old')).toBe(false);
@@ -83,13 +83,13 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
     expect(withArchived.events.get(key('root'))!.commits.some((c) => c.repo === 'old')).toBe(true);
   });
 
-  it('un token inválido da un error claro sin mostrar el token', async () => {
-    const err = await collectGitea(source(), { visibility: 'all', env: { IT_TOKEN: 'token-invalido-123456' } }).catch((e: Error) => e);
+  it('an invalid token gives a clear error without showing the token', async () => {
+    const err = await collectGitea(source(), { visibility: 'all', env: { IT_TOKEN: 'invalid-token-123456' } }).catch((e: Error) => e);
     expect(String((err as Error).message)).toMatch(/HTTP 401/);
-    expect(String((err as Error).message)).not.toContain('token-invalido-123456');
+    expect(String((err as Error).message)).not.toContain('invalid-token-123456');
   });
 
-  it('el motor completo: configuración, recolección y unión de cuentas por usuario', async () => {
+  it('the whole engine: configuration, collection and joining of accounts by user', async () => {
     const cfg = parseConfig(`sources:\n  - { type: gitea, host: "${HOST}", insecure: true, owners: [acme], token_env: IT_TOKEN }\npeople:\n  - { id: roberto, name: Roberto, accounts: [{ platform: gitea, host: "${HOST}", login: bob }] }\nvisibility: all\npublish_private_data_unencrypted: true\n`);
     const d = await collectDataset(cfg, { IT_TOKEN: TOKEN }, () => {});
     const people = assemblePeople(d.events, cfg.people, { mode: 'all-contributors', exclude: [], names: d.names });
@@ -98,7 +98,7 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
     expect(people.find((p) => p.person.id === 'roberto')!.sources).toEqual(['gitea']);
   });
 
-  it('git-remote clona un repositorio privado con el token (en una cabecera, no en la dirección) y lo borra después', async () => {
+  it('git-remote clones a private repository with the token (in a header, not in the address) and deletes it afterwards', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'gw-it-'));
     const url = `http://${HOST}/acme/hidden.git`;
     const got = await collectGitRemote({ url, name: 'hidden', insecure: true, tmpRoot: tmp, auth: { token: TOKEN, tokenUser: 'root' } });

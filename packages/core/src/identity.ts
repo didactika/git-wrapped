@@ -1,15 +1,15 @@
 /**
- * Identidad estable de una cuenta. El nombre de usuario de GitHub, GitLab, Gitea, Forgejo y Codeberg se puede cambiar y, una vez libre,
- * lo puede registrar otra persona; su identificador numérico, no. Bitbucket Cloud ya se identifica por `account_id` y Azure DevOps por
- * el inquilino y el objeto de Microsoft Entra.
+ * Stable identity of an account. The username of GitHub, GitLab, Gitea, Forgejo and Codeberg can be changed and, once free,
+ * registered by someone else; its numeric identifier cannot. Bitbucket Cloud is already identified by `account_id` and Azure DevOps by
+ * the tenant and object of Microsoft Entra.
  */
 
-/** Plataformas en las que la cuenta se comprueba además por su identificador numérico. */
+/** Platforms where the account is also checked by its numeric identifier. */
 export const usesNumericId = (platform: string): boolean => ['github', 'gitlab', 'gitea', 'forgejo', 'codeberg'].includes(platform);
 
 /**
- * Lo que un sitio sin cifrar publica para reconocer una cuenta de Azure DevOps sin publicar su correo, su inquilino ni su objeto:
- * el SHA-256 de `tid:oid`. Los dos son GUID aleatorios, así que no se pueden adivinar a partir de este valor.
+ * What an unencrypted site publishes to recognise an Azure DevOps account without publishing its e-mail address, tenant or object:
+ * the SHA-256 of `tid:oid`. Both are random GUIDs, so they cannot be guessed from this value.
  */
 export async function azureIdentity(tenant: string, subject: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`azure-devops:${tenant}:${subject}`.toLowerCase()));

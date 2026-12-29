@@ -1,6 +1,6 @@
 /**
- * Contra un servidor real, en `db` (véase scripts/analytics-integration.sh). Cada ejecución prueba un motor, el de GW_AN_ENGINE.
- * La base de datos es de usar y tirar: se vacía varias veces.
+ * Against a real server, at `db` (see scripts/analytics-integration.sh). Each run tests one engine, the one of GW_AN_ENGINE.
+ * The database is disposable: it is emptied several times.
  */
 import { execFile } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -25,13 +25,13 @@ const url = process.env.GW_AN_URL ?? '';
 const user = process.env.GW_AN_USER ?? '';
 const password = process.env.GW_AN_PASSWORD ?? '';
 const env = { ANALYTICS_URL: url, ANALYTICS_USER: user, ANALYTICS_PASSWORD: password };
-/** Para preparar y comprobar la base de datos. La exportación usa el usuario con los permisos mínimos documentados. */
+/** To prepare and check the database. The export uses the user with the documented minimum permissions. */
 const adminUrl = process.env.GW_AN_ADMIN_URL || url;
 const admin = { ANALYTICS_URL: adminUrl, ANALYTICS_USER: process.env.GW_AN_ADMIN_USER || user, ANALYTICS_PASSWORD: password };
 const section = (instance: string, extra: Record<string, unknown> = {}) => AnalyticsSchema.parse({ instance, allow_plaintext_to_hosts: ['db'], ...extra });
 const cfg = config();
 
-/** El conjunto de datos, y el mismo con una persona renombrada, otra quitada y un repositorio fuera del filtro. */
+/** The data set, and the same with one person renamed, another removed and a repository left out of the filter. */
 const full = syntheticDataset();
 function changed(): Dataset {
   const d = syntheticDataset();
@@ -51,14 +51,14 @@ const logs: string[] = [];
 const load = async (d: Dataset, instance = 'demo', extra: Record<string, unknown> = {}) =>
   runExport({ engine: engine!, section: section(instance, extra), cfg, env, load: async () => people(d), now: NOW, log: (l) => logs.push(l) });
 
-/** Lectura directa de la base de datos, para comprobar lo escrito. */
+/** Direct reading of the database, to check what was written. */
 interface Probe {
-  /** Todo lo que la herramienta guarda de una instancia, en un orden estable. */
+  /** Everything the tool keeps of an instance, in a stable order. */
   dump(instance: string): Promise<string[]>;
   wipe(): Promise<void>;
   foreignCreate(): Promise<void>;
   foreignRead(): Promise<unknown>;
-  /** Un escritor que se interrumpe (perdiendo la conexión) en la escritura número `after`. */
+  /** A writer that is interrupted (losing the connection) at write number `after`. */
   failing(after: number): Promise<Writer>;
   close(): Promise<void>;
 }
@@ -174,7 +174,7 @@ async function neo4jProbe(): Promise<Probe> {
   };
 }
 
-describe.skipIf(!engine)(`exportación a ${engine}`, () => {
+describe.skipIf(!engine)(`export to ${engine}`, () => {
   let probe: Probe;
   let first: string[];
   beforeAll(async () => {
@@ -182,14 +182,14 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
     await probe.wipe();
     await probe.foreignCreate();
   });
-  // Deja los datos de ejemplo cargados: scripts/analytics-integration.sh ejecuta sobre ellos las consultas de la documentación.
+  // Leaves the example data loaded: scripts/analytics-integration.sh runs the queries of the documentation on them.
   afterAll(async () => {
     await probe?.wipe();
     await load(full, 'my-team');
     await probe?.close();
   });
 
-  it('primera carga: todo el modelo', async () => {
+  it('first load: the whole model', async () => {
     const written = await load(full);
     first = await probe.dump('demo');
     const model = modelOf(full);
@@ -202,12 +202,12 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
     console.log(`[${engine}] filas ${TABLE_NAMES.map((t) => `${t}=${model.rows[t].length}`).join(' ')}`);
   });
 
-  it('segunda carga idéntica: mismo contenido', async () => {
+  it('identical second load: same content', async () => {
     await load(full);
     expect(await probe.dump('demo')).toEqual(first);
   });
 
-  it('una persona cambiada, otra quitada y un repositorio fuera: igual que cargar de cero, sin tocar lo demás', async () => {
+  it('one person changed, another removed and a repository left out: the same as loading from scratch, without touching the rest', async () => {
     await load(full, 'otra');
     const other = await probe.dump('otra');
     await load(changed());
@@ -223,7 +223,7 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
     expect(await probe.dump('demo')).toEqual(updated);
   });
 
-  it('los textos hostiles se guardan como texto', async () => {
+  it('hostile texts are stored as text', async () => {
     const assembled = hostilePeople();
     await runExport({ engine: engine!, section: section('hostil', { commit_messages: true }), cfg, env, load: async () => assembled, now: NOW, log: () => {} });
     const dump = await probe.dump('hostil');
@@ -238,7 +238,7 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
     expect(await probe.dump('hostil')).toEqual(dump);
   });
 
-  it('credenciales erróneas: falla sin mostrar el secreto', async () => {
+  it('wrong credentials: fails without showing the secret', async () => {
     const secret = 'Mala-contrasena-9Z';
     const file = join(mkdtempSync(join(tmpdir(), 'gw-an-')), 'x');
     saveDataset(`${file}.json`, full);
@@ -250,24 +250,24 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
       const bad = await run(extra);
       console.log(`[${engine}] ${bad.out.trim()}`);
       expect(bad.code).toBe(1);
-      expect(bad.out).toContain(`La exportación a ${engine} falló`);
+      expect(bad.out).toContain(`The export to ${engine} failed`);
       expect(bad.out).not.toContain(secret);
       expect(bad.out).not.toContain(password);
     }
-    // La misma orden, con la contraseña buena: la línea de órdenes empaquetada carga sus controladores y escribe.
+    // The same command, with the right password: the bundled command line loads its drivers and writes.
     const good = await run({});
-    expect(good.out).toContain(`exportado a ${engine}, instancia «demo»`);
+    expect(good.out).toContain(`exported to ${engine}, instance “demo”`);
     expect(good.code).toBe(0);
     expect(good.out).not.toContain(password);
   });
 
-  it('sin permiso expreso no conecta sin cifrado ni con un certificado que no se puede comprobar', async () => {
+  it('without express permission it connects neither unencrypted nor with a certificate that cannot be verified', async () => {
     const error = await runExport({ engine: engine!, section: section('demo', { allow_plaintext_to_hosts: [] }), cfg, env, load: async () => people(full), now: NOW, log: () => {} }).then(() => null, (e: Error) => e.message);
     console.log(`[${engine}] ${error}`);
-    expect(error).toContain('falló');
+    expect(error).toContain('failed');
   });
 
-  it('interrumpida a medias: la siguiente ejecución deja el estado completo', async () => {
+  it('interrupted half way: the next run leaves the complete state', async () => {
     await probe.wipe();
     await load(full);
     const before = await probe.dump('demo');
@@ -275,7 +275,7 @@ describe.skipIf(!engine)(`exportación a ${engine}`, () => {
       const writer = await probe.failing(after);
       await expect(writer.write(modelOf(changed()))).rejects.toThrow();
       await writer.close().catch(() => {});
-      // En SQL es una transacción: no queda rastro de lo interrumpido.
+      // In SQL it is a transaction: no trace of the interrupted one stays.
       if (engine === 'mysql' || engine === 'postgresql') expect(await probe.dump('demo')).toEqual(before);
     }
     await load(changed());

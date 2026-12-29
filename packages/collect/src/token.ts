@@ -1,22 +1,22 @@
-/** Un token que caduca y se vuelve a pedir: el de instalación de una GitHub App vale una hora. */
+/** A token that expires and is asked for again: a GitHub App installation token lasts one hour. */
 
 export interface AccessToken {
   token: string;
-  /** Momento en que deja de valer, en milisegundos. */
+  /** Moment it stops working, in milliseconds. */
   expiresAt: number;
 }
-/** Pide un token nuevo. Quien lo implementa guarda las credenciales; aquí solo se ve el token. */
+/** Asks for a new token. Whoever implements it keeps the credentials; only the token is seen here. */
 export type TokenProvider = () => Promise<AccessToken>;
 
-/** Se renueva cuando le queda menos que esto. */
+/** Renewed when it has less than this left. */
 export const RENEW_BEFORE_MS = 5 * 60_000;
 
-/** El token vigente de un proveedor. Varias lecturas a la vez comparten una sola renovación. */
+/** The current token of a provider. Several reads at once share a single renewal. */
 export function renewableToken(provider: TokenProvider, now: () => number = Date.now): (rejected?: string) => Promise<string> {
   let current: AccessToken | undefined;
   let pending: Promise<AccessToken> | undefined;
   return async (rejected) => {
-    // Si el rechazado ya no es el vigente, otra lectura lo ha renovado antes.
+    // If the rejected one is no longer current, another read has renewed it already.
     if (rejected && current?.token === rejected) current = undefined;
     if (current && current.expiresAt - now() >= RENEW_BEFORE_MS) return current.token;
     pending ??= provider().then((t) => (current = t)).finally(() => { pending = undefined; });

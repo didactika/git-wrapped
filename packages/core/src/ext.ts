@@ -1,9 +1,9 @@
 /**
- * Puntos de extensión genéricos del motor: datos adicionales por persona (`stats.ext`), pantallas adicionales y métricas
- * declarativas para las reglas. Los aporta un módulo (véase `@git-wrapped/module-api`); el motor no conoce a ningún módulo.
+ * Generic extension points of the engine: additional data per person (`stats.ext`), additional screens and declarative
+ * metrics for the rules. A module brings them (see `@git-wrapped/module-api`); the engine knows no module.
  */
 
-/** Lee un valor de un objeto JSON por ruta con puntos (`topPlugin.name`). Solo sigue claves propias. */
+/** Reads a value of a JSON object by dotted path (`topPlugin.name`). Follows own keys only. */
 export function getPath(root: unknown, path: string): unknown {
   let cur: unknown = root;
   for (const key of path.split('.')) {
@@ -14,8 +14,8 @@ export function getPath(root: unknown, path: string): unknown {
 }
 
 /**
- * Condición sobre los datos de un módulo. Una cadena es una ruta que debe existir y tener un valor verdadero (no vacío, no cero);
- * un objeto compara un número con `gt` o `gte`.
+ * Condition on the data of a module. A string is a path that must exist and have a truthy value (not empty, not zero);
+ * an object compares a number with `gt` or `gte`.
  */
 export type Requirement = string | { path: string; gt?: number; gte?: number };
 
@@ -31,23 +31,23 @@ export function meets(data: unknown, reqs: readonly Requirement[] | undefined): 
   return true;
 }
 
-/** Una pantalla aportada por un módulo, tal como la necesita el núcleo para decidir si existe y dónde va. */
+/** A screen brought by a module, as the core needs it to decide whether it exists and where it goes. */
 export interface ExtraSlide {
   id: string;
-  /** Acto numérico del núcleo o nombre de un acto propio del módulo. */
+  /** Numeric act of the core or name of an act of the module. */
   act: number | string;
-  /** Pantalla tras la que se coloca. Si no existe, va al final de su acto o, si no hay acto, antes de «share». */
+  /** Screen it is placed after. If that one does not exist, it goes at the end of its act or, with no act, before “share”. */
   after?: string;
-  /** Módulo que la aporta: sus datos son `stats.ext[module]`. */
+  /** Module that brings it: its data are `stats.ext[module]`. */
   module: string;
-  /** Datos que deben existir para que la pantalla se muestre. Sin datos del módulo, nunca se muestra. */
+  /** Data that must exist for the screen to be shown. Without data of the module it is never shown. */
   when?: Requirement[];
 }
 
 /**
- * Inserta las pantallas adicionales en la lista de las del núcleo. Una pantalla que ya está en la lista no se repite.
- * `order` es el orden completo de las pantallas del núcleo: si la pantalla indicada en `after` no tiene datos, la adicional
- * se coloca tras la anterior que sí los tenga.
+ * Inserts the additional screens into the list of those of the core. A screen already in the list is not repeated.
+ * `order` is the full order of the screens of the core: if the screen named in `after` has no data, the additional one
+ * is placed after the previous one that does.
  */
 export function placeSlides(base: { id: string; act: number | string }[], extra: ExtraSlide[], order: readonly string[] = []): string[] {
   const out = base.map((b) => ({ id: b.id, act: b.act as number | string }));
@@ -57,7 +57,7 @@ export function placeSlides(base: { id: string; act: number | string }[], extra:
     if (e.after) {
       const from = order.indexOf(e.after);
       for (const id of from >= 0 ? order.slice(0, from + 1).reverse() : [e.after]) { at = out.findIndex((s) => s.id === id) + 1; if (at > 0) break; }
-      // Lo que otro módulo ya puso detrás de esa pantalla con el mismo acto se respeta.
+      // What another module already put behind that screen with the same act is respected.
       while (at > 0 && from >= 0 && out[at] && out[at]!.act === e.act && !order.includes(out[at]!.id)) at++;
     }
     if (at <= 0) {

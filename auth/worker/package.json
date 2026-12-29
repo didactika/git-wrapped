@@ -2,7 +2,7 @@
   "name": "git-wrapped-auth",
   "private": true,
   "version": "0.0.0",
-  "description": "Servicio de autenticación de git-wrapped (solo se usa para fijar la versión de esbuild de la imagen).",
+  "description": "git-wrapped sign-in service (only used to pin the esbuild version of the image).",
   "type": "module",
   "devDependencies": {
     "esbuild": "0.28.2"

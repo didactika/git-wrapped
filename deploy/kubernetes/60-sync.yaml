@@ -1,5 +1,5 @@
-# Sincronización programada: compila el sitio y lo publica en el volumen. Cada lunes a las 05:00 (UTC).
-# Para una primera ejecución inmediata: kubectl -n git-wrapped create job --from=cronjob/wrapped-sync wrapped-sync-first
+# Scheduled synchronisation: builds the site and publishes it to the volume. Every Monday at 05:00 (UTC).
+# For an immediate first run: kubectl -n git-wrapped create job --from=cronjob/wrapped-sync wrapped-sync-first
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -13,7 +13,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
-      # Margen para esperar a los límites de uso: hasta 65 minutos por espera y cinco por petición.
+      # Room to wait on rate limits: up to 65 minutes per wait and five per request.
       activeDeadlineSeconds: 21600
       template:
         metadata:
@@ -26,7 +26,7 @@ spec:
             runAsUser: 1000
             fsGroup: 1000
             seccompProfile: { type: RuntimeDefault }
-          # Con un volumen ReadWriteOnce, la tarea debe ejecutarse en el mismo nodo que nginx.
+          # With a ReadWriteOnce volume, the task must run on the same node as nginx.
           affinity:
             podAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
@@ -45,15 +45,15 @@ spec:
                 - { name: GITHUB_APP_INSTALLATION_ID, value: "" }
                 - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
-                # Instancias cifradas: clave maestra del Secret «wrapped-sync» y claves personales en el volumen privado.
+                # Encrypted instances: master key from the “wrapped-sync” Secret and personal keys in the private volume.
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
                 - { name: KEYS_OUT, value: /keys/keys.json }
-                # Otras fuentes: añada su variable (por ejemplo GITEA_TOKEN) como clave del Secret «wrapped-credentials».
-                # Exportación opcional a una base de datos que ya exista (sección «analytics» de wrapped.yml y claves en el Secret):
+                # Other sources: add their variable (for example GITEA_TOKEN) as a key of the “wrapped-credentials” Secret.
+                # Optional export to a database that already exists (“analytics” section of wrapped.yml and keys in the Secret):
                 # - { name: ANALYTICS_EXPORT, value: postgresql }
                 # - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
                 # - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
-              # Cada clave de este Secret es una variable: cualquier credencial de una fuente, sin tocar este archivo.
+              # Each key of this Secret is a variable: any source credential, without touching this file.
               envFrom:
                 - secretRef: { name: wrapped-credentials, optional: true }
               resources:

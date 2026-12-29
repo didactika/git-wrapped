@@ -40,8 +40,8 @@ afterAll(() => { daemon?.kill(); rmSync(base, { recursive: true, force: true });
 
 const url = () => `git://127.0.0.1:${port}/fixture.git`;
 
-describe('git-remote: clonar, leer y borrar', () => {
-  it('lee las mismas métricas exactas que el colector local y borra la carpeta temporal', async () => {
+describe('git-remote: clone, read and delete', () => {
+  it('reads the same exact metrics as the local collector and deletes the temporary folder', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'gw-t-'));
     const got = await collectGitRemote({ url: url(), name: 'fixture', insecure: true, tmpRoot: tmp });
     expect(readdirSync(tmp)).toEqual([]);
@@ -54,31 +54,31 @@ describe('git-remote: clonar, leer y borrar', () => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
-  it('limita el historial con depth y con la fecha de inicio', async () => {
+  it('limits the history with depth and with the start date', async () => {
     const one = await collectGitRemote({ url: url(), name: 'f', insecure: true, depth: 1 });
     expect([...one.events.values()].flatMap((e) => e.commits)).toHaveLength(1);
     const since = await collectGitRemote({ url: url(), name: 'f', insecure: true, since: '2026-01-01T00:00:00Z' });
     expect([...since.events.keys()]).toEqual(['email:luis@x.io']);
   });
 
-  it('el origen de la configuración llega al motor con su nombre', async () => {
+  it('the origin of the configuration reaches the engine with its name', async () => {
     const src = ConfigSchema.parse({ sources: [{ type: 'git-remote', url: url(), insecure: true }] }).sources[0] as Parameters<typeof collectGitRemoteSource>[0];
     const res = await collectGitRemoteSource(src, ctx({ env: {} }));
     expect([...res.events.get('email:ana@x.io')!.commits.map((c) => c.repo)]).toEqual(['fixture']);
   });
 
-  it('un clonado fallido no deja archivos y no revela el token', async () => {
+  it('a failed clone leaves no files and does not reveal the token', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'gw-t-'));
-    const err = await collectGitRemote({ url: `git://127.0.0.1:${port}/no-existe.git`, name: 'x', insecure: true, tmpRoot: tmp, auth: { token: 'tok-super-secreto-123' } }).catch((e: Error) => e);
+    const err = await collectGitRemote({ url: `git://127.0.0.1:${port}/no-existe.git`, name: 'x', insecure: true, tmpRoot: tmp, auth: { token: 'tok-super-secret-123' } }).catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
-    expect((err as Error).message).not.toContain('tok-super-secreto-123');
+    expect((err as Error).message).not.toContain('tok-super-secret-123');
     expect(readdirSync(tmp)).toEqual([]);
     rmSync(tmp, { recursive: true, force: true });
   });
 });
 
-describe('git-remote: seguridad', () => {
-  it('no ejecuta hooks de plantillas ni de la configuración global del usuario', async () => {
+describe('git-remote: security', () => {
+  it('runs no hooks from templates or from the global configuration of the user', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-hook-'));
     const marker = join(dir, 'marker');
     const tpl = join(dir, 'tpl', 'hooks'); mkdirSync(tpl, { recursive: true });
@@ -89,7 +89,7 @@ describe('git-remote: seguridad', () => {
     const gc = join(dir, 'gitconfig');
     writeFileSync(gc, `[core]\n\thooksPath = ${hooks}\n[protocol "file"]\n\tallow = always\n`);
     const env = { GIT_TEMPLATE_DIR: join(dir, 'tpl'), GIT_CONFIG_GLOBAL: gc };
-    // Control: con esa configuración, un clonado corriente SÍ ejecuta los hooks (si no, esta prueba no demostraría nada).
+    // Control: with that configuration, an ordinary clone DOES run the hooks (otherwise this test would prove nothing).
     execFileSync('git', ['clone', '-q', '--bare', url(), join(dir, 'control.git')], { env: { ...process.env, ...env, GIT_ALLOW_PROTOCOL: 'git' } });
     expect(existsSync(marker)).toBe(true);
     rmSync(marker);
@@ -100,7 +100,7 @@ describe('git-remote: seguridad', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('el entorno de git es cerrado: sin variables del proceso, con el token solo en una cabecera de ámbito', () => {
+  it('the git environment is closed: no process variables, with the token only in a scoped header', () => {
     const saved = process.env.AWS_SECRET_ACCESS_KEY; process.env.AWS_SECRET_ACCESS_KEY = 'no-debe-heredarse';
     try {
       const env = cleanGitEnv('/tmp/h', { url: 'https://git.example.com/a/b.git', auth: { token: 'tok-123456789', tokenUser: 'oauth2' } });
@@ -112,7 +112,7 @@ describe('git-remote: seguridad', () => {
     } finally { if (saved === undefined) delete process.env.AWS_SECRET_ACCESS_KEY; else process.env.AWS_SECRET_ACCESS_KEY = saved; }
   });
 
-  it('no sigue una redirección a otro origen ni le envía las credenciales', async () => {
+  it('does not follow a redirect to another origin or send it the credentials', async () => {
     const seen: string[] = [];
     const other: Server = createServer((req, res) => { seen.push(`${req.url} ${req.headers.authorization ?? ''}`); res.writeHead(200).end('x'); });
     await new Promise<void>((r) => other.listen(0, '127.0.0.1', r));
@@ -127,13 +127,13 @@ describe('git-remote: seguridad', () => {
     } finally { first.close(); other.close(); }
   });
 
-  it('valida las direcciones: sin credenciales, sin protocolos peligrosos y sin opciones disfrazadas', () => {
+  it('validates the addresses: no credentials, no dangerous protocols and no options in disguise', () => {
     for (const ok of ['https://git.example.com/team/app.git', 'ssh://git@git.example.com/team/app.git', 'git@git.example.com:team/app.git']) expect(checkRemoteUrl(ok), ok).toBeNull();
     for (const bad of ['https://user:pw@git.example.com/a.git', 'https://tok@git.example.com/a.git', 'file:///etc', '/srv/repo', 'ext::sh -c touch /tmp/x', 'ext::sh', '--upload-pack=touch x', '-oProxyCommand=x', 'git@-oProxyCommand=x:a', 'http://git.example.com/a.git', 'git://git.example.com/a.git', 'ssh://-oProxyCommand=x@h/a', 'ftp://h/a', 'https://h/a b'])
       expect(checkRemoteUrl(bad), bad).not.toBeNull();
   });
 
-  it('la configuración exige insecure para http y known_hosts para ssh, y nombra el campo', () => {
+  it('the configuration demands insecure for http and known_hosts for ssh, and names the field', () => {
     const parse = (s: object) => () => ConfigSchema.parse({ sources: [{ type: 'git-remote', ...s }] });
     expect(parse({ url: 'http://localhost:9/a.git' })).toThrow(/insecure/);
     expect(parse({ url: 'http://localhost:9/a.git', insecure: true })).not.toThrow();
@@ -144,20 +144,20 @@ describe('git-remote: seguridad', () => {
     expect(parse({ url: 'https://h.example/a.git', branch: '--x' })).toThrow(/branch/);
   });
 
-  it('con ssh exige known_hosts y no escribe la clave fuera de la carpeta temporal', async () => {
+  it('with ssh it demands known_hosts and does not write the key outside the temporary folder', async () => {
     const err = await collectGitRemote({ url: 'git@127.0.0.1:x/y.git', name: 'x', auth: { sshKey: '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----' } }).catch((e: Error) => e);
     expect(String((err as Error).message)).toMatch(/known_hosts/);
   });
 
-  it('el nombre del repositorio sale de la dirección y los secretos se redactan', () => {
+  it('the name of the repository comes from the address and the secrets are redacted', () => {
     expect(repoNameOf('https://h/g/app.git')).toBe('app');
     expect(repoNameOf('git@h:g/app.git')).toBe('app');
     expect(redact('fatal: https://x:tok@h/a.git', ['tok-123456789'])).not.toContain('tok@');
   });
 });
 
-describe('lectura de git log', () => {
-  it('un mensaje con «@@» o un autor con «|» no inventan commits ni cambian de autor', async () => {
+describe('reading git log', () => {
+  it('a message with “@@” or an author with “|” do not invent commits or change the author', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-sep-'));
     execFileSync('git', ['init', '-q', '-b', 'main', dir]);
     writeFileSync(join(dir, 'a.js'), 'a\n');

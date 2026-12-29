@@ -1,7 +1,7 @@
 /**
- * Servidor Node del servicio de autenticación: la misma lógica que el Worker de Cloudflare, para ejecutarla en un
- * contenedor (Docker, Kubernetes). Los secretos se leen solo del entorno, o de archivos con el sufijo `_FILE`
- * (secretos de Docker y de Kubernetes montados como archivo).
+ * Node server of the sign-in service: the same logic as the Cloudflare Worker, to run it in a
+ * container (Docker, Kubernetes). Secrets are read only from the environment, or from files with the `_FILE` suffix
+ * (Docker and Kubernetes secrets mounted as files).
  */
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
@@ -12,8 +12,8 @@ const MAX_BODY = 8 * 1024;
 const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'RATE_LIMIT_PER_MINUTE'] as const;
 
 /**
- * Construye el entorno del servicio. `NOMBRE_FILE` (ruta de un archivo) tiene prioridad sobre `NOMBRE`; uno que no existe o está vacío
- * no cuenta, y uno que no se puede leer detiene el arranque nombrando la variable.
+ * Builds the environment of the service. `NAME_FILE` (path of a file) takes precedence over `NAME`; one that does not exist or is empty
+ * does not count, and one that cannot be read stops the start naming the variable.
  */
 export function envFromProcess(p: Record<string, string | undefined>, read: (path: string) => string = (f) => readFileSync(f, 'utf8')): Env {
   const env: Record<string, string | undefined> = {};
@@ -22,7 +22,7 @@ export function envFromProcess(p: Record<string, string | undefined>, read: (pat
     let text = '';
     if (file) {
       try { text = read(file).replace(/[\r\n]+$/, ''); } catch (e) {
-        if ((e as { code?: string }).code !== 'ENOENT') throw new Error(`No se puede leer el archivo que señala ${n}_FILE: comprueba sus permisos.`);
+        if ((e as { code?: string }).code !== 'ENOENT') throw new Error(`The file named by ${n}_FILE cannot be read: check its permissions.`);
       }
     }
     env[n] = text || p[n];
@@ -30,7 +30,7 @@ export function envFromProcess(p: Record<string, string | undefined>, read: (pat
   return { ALLOWED_ORIGINS: '', ...env } as Env;
 }
 
-/** Dirección del cliente. Detrás de un proxy de confianza se toma la entrada que añadió el proxy, nunca la que escribió el cliente. */
+/** Address of the client. Behind a trusted proxy the entry the proxy added is taken, never the one the client wrote. */
 export function clientIp(req: IncomingMessage, trustedProxies: number): string {
   if (trustedProxies > 0) {
     const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -53,10 +53,10 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
 
 const ROUTES = ['/github/token', '/github/revoke', '/oauth/token', '/key', '/health'];
 
-/** Línea de registro de un fallo inesperado, sin nada que haya escrito el cliente fuera de las rutas conocidas. */
+/** Log line of an unexpected failure, with nothing the client wrote outside the known routes. */
 function errorLine(req: IncomingMessage, e: unknown): string {
   const path = (req.url ?? '').split('?')[0] as string;
-  return `error interno: ${req.method} ${ROUTES.includes(path) ? path : '(otra ruta)'} ${e instanceof Error ? e.name : typeof e}`;
+  return `internal error: ${req.method} ${ROUTES.includes(path) ? path : '(other route)'} ${e instanceof Error ? e.name : typeof e}`;
 }
 
 export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch } = {}): Server {
@@ -73,7 +73,7 @@ export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?:
       );
       res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     } catch (e) {
-      // Solo el método, la ruta conocida y el tipo de error: la petición y el mensaje pueden incluir tokens o datos personales.
+      // Only the method, the known route and the kind of error: the request and the message may hold tokens or personal data.
       console.error(errorLine(req, e));
       if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end('{"error":"internal_error"}');
@@ -86,7 +86,7 @@ export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?:
   return server;
 }
 
-/** Comprobación de salud para HEALTHCHECK: sale con 0 si el servicio local responde. */
+/** Health check for HEALTHCHECK: exits with 0 if the local service answers. */
 export async function healthcheck(port: number, f: typeof fetch = fetch): Promise<boolean> {
   try { return (await f(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; }
 }
@@ -95,9 +95,9 @@ async function main(): Promise<void> {
   const port = Number(process.env.PORT ?? 8080);
   if (process.argv.includes('--healthcheck')) process.exit((await healthcheck(port)) ? 0 : 1);
   const env = envFromProcess(process.env);
-  if (!env.ALLOWED_ORIGINS) { console.error('Falta ALLOWED_ORIGINS: el servicio no aceptaría ningún origen.'); process.exit(1); }
+  if (!env.ALLOWED_ORIGINS) { console.error('ALLOWED_ORIGINS is missing: the service would accept no origin.'); process.exit(1); }
   const server = createAuthServer(env, { trustedProxies: Number(process.env.TRUSTED_PROXIES ?? 0) || 0 });
-  server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`git-wrapped auth escuchando en el puerto ${port}`));
+  server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`git-wrapped auth listening on port ${port}`));
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);

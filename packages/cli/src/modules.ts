@@ -47,7 +47,7 @@ export interface CompiledModules {
 export function moduleApiEntry(): string {
   const here = dirname(fileURLToPath(import.meta.url));
   for (const c of [join(here, 'module-api.js'), join(here, '../../module-api/src/index.ts')]) if (existsSync(c)) return c;
-  throw new Error('No encuentro @git-wrapped/module-api junto a la herramienta de línea de órdenes.');
+  throw new Error('@git-wrapped/module-api is not found next to the command-line tool.');
 }
 
 function realInside(path: string, root: string): boolean {
@@ -56,16 +56,16 @@ function realInside(path: string, root: string): boolean {
 
 /** Entry file of a module given as a path (folder or file) or as the name of a package. */
 export function resolveModuleEntry(ref: string, cwd: string): string {
-  if (!ref.trim()) throw new Error('Un módulo de la configuración no tiene ruta.');
+  if (!ref.trim()) throw new Error('A module of the configuration has no path.');
   const pathLike = ref.startsWith('.') || isAbsolute(ref);
   if (!pathLike) {
     try { return createRequire(join(cwd, 'noop.js')).resolve(ref); } catch {
-      throw new Error(`No encuentro el paquete de módulo «${ref}». Instálalo en el repositorio o usa la ruta de una carpeta, por ejemplo «./modules/${ref}».`);
+      throw new Error(`The module package “${ref}” is not found. Install it in the repository or use the path of a folder, for example “./modules/${ref}”.`);
     }
   }
-  const full = resolveInside(cwd, ref, [cwd], 'El módulo');
-  if (!existsSync(full)) throw new Error(`No existe el módulo «${ref}» (buscado en ${full}).`);
-  if (!realInside(full, cwd)) throw new Error(`El módulo «${ref}» apunta fuera del directorio de trabajo.`);
+  const full = resolveInside(cwd, ref, [cwd], 'The module');
+  if (!existsSync(full)) throw new Error(`The module “${ref}” does not exist (looked for in ${full}).`);
+  if (!realInside(full, cwd)) throw new Error(`The module “${ref}” points outside the working directory.`);
   if (!statSync(full).isDirectory()) return full;
   const pkg = join(full, 'package.json');
   if (existsSync(pkg)) {
@@ -73,10 +73,10 @@ export function resolveModuleEntry(ref: string, cwd: string): string {
       const j = JSON.parse(readFileSync(pkg, 'utf8')) as { module?: unknown; main?: unknown };
       const main = typeof j.module === 'string' ? j.module : typeof j.main === 'string' ? j.main : '';
       if (main && existsSync(resolve(full, main))) return resolve(full, main);
-    } catch { /* package.json ilegible: se prueba con index */ }
+    } catch { /* unreadable package.json: try index */ }
   }
   for (const n of ['index.ts', 'index.mts', 'index.js', 'index.mjs']) if (existsSync(join(full, n))) return join(full, n);
-  throw new Error(`La carpeta del módulo «${ref}» no tiene index.ts ni index.js (ni «main» en su package.json).`);
+  throw new Error(`The folder of the module “${ref}” has no index.ts or index.js (nor “main” in its package.json).`);
 }
 
 /**
@@ -109,7 +109,7 @@ async function bundle(entry: string, cwd: string): Promise<{ js: string; inputs:
   } catch (e) {
     const errs = (e as { errors?: { text: string; location?: { file: string; line: number } | null }[] }).errors;
     const detail = errs?.length ? errs.map((x) => `${x.text}${x.location ? ` (${x.location.file}:${x.location.line})` : ''}`).join('\n  - ') : (e as Error).message;
-    throw new Error(`No se pudo compilar el módulo:\n  - ${detail}`);
+    throw new Error(`The module could not be compiled:\n  - ${detail}`);
   }
   return { js: r.outputFiles[0]?.text ?? '', inputs: Object.keys(r.metafile.inputs) };
 }
@@ -121,15 +121,15 @@ function open(parts: string[]): { defs: unknown[]; owner: number[]; call: (expr:
   const owner: number[] = [];
   parts.forEach((js, k) => {
     try { vm.runInContext(js, ctx, { filename: `modules-${k}.js`, timeout: PROVIDER_TIMEOUT_MS }); } catch (e) {
-      throw new Error(`El módulo falló al cargarse: ${(e as Error).message}`);
+      throw new Error(`The module failed to load: ${(e as Error).message}`);
     }
     const total = Number(vm.runInContext('(globalThis.__gitWrappedModules ?? []).length', ctx));
     while (owner.length < total) owner.push(k);
   });
   const dump = vm.runInContext(`JSON.stringify(globalThis.__gitWrappedModules ?? [], function (k, v) { return typeof v === 'function' ? ${JSON.stringify(FUNCTION_MARK)} : v; })`, ctx, { timeout: PROVIDER_TIMEOUT_MS }) as string;
   let defs: unknown;
-  try { defs = JSON.parse(dump); } catch { throw new Error('Un módulo declaró algo que no se puede copiar como JSON.'); }
-  if (!Array.isArray(defs)) throw new Error('Los módulos no se registraron con defineModule().');
+  try { defs = JSON.parse(dump); } catch { throw new Error('A module declared something that cannot be copied as JSON.'); }
+  if (!Array.isArray(defs)) throw new Error('The modules did not register with defineModule().');
   vm.runInContext(`globalThis.__gwCall = function (i, kind) { var m = globalThis.__gitWrappedModules[i]; var a = JSON.parse(globalThis.__gwIn); var r = kind === 'demo' ? m.data.demo(a.id, a.year) : m.data.provide(a); return JSON.stringify(r === undefined ? null : r); };`, ctx);
   return {
     defs, owner,
@@ -146,27 +146,27 @@ function crossCheck(mods: LoadedModule[]): void {
   const rules = new Set<string>([...DEFAULT_PACK.archetypes.map((a) => `a:${a.id}`), ...DEFAULT_PACK.modifiers.map((m) => `m:${m.id}`), ...DEFAULT_PACK.badges.map((b) => `b:${b.id}`)]);
   const coreKinds = new Set(['day', 'month', 'hour', 'lang', 'langs', 'repo', 'commit', 'commits', 'lines', 'streak', 'word', 'person', 'reviews', 'pipes', 'growth', 'trait', 'badge']);
   for (const { id, def } of mods) {
-    if (ids.has(id)) throw new Error(`El módulo «${id}» está cargado dos veces.`);
+    if (ids.has(id)) throw new Error(`The module “${id}” is loaded twice.`);
     ids.add(id);
     for (const s of def.slides ?? []) {
-      if (slides.has(s.id)) throw new Error(`El módulo «${id}»: la pantalla «${s.id}» ya existe (en el motor o en otro módulo).`);
+      if (slides.has(s.id)) throw new Error(`Module “${id}”: the screen “${s.id}” already exists (in the engine or in another module).`);
       slides.add(s.id);
     }
     for (const k of Object.keys(def.details ?? {})) {
-      if (coreKinds.has(k) || kinds.has(k)) throw new Error(`El módulo «${id}»: el tipo de vista «${k}» ya existe.`);
+      if (coreKinds.has(k) || kinds.has(k)) throw new Error(`Module “${id}”: the view kind “${k}” already exists.`);
       kinds.add(k);
     }
     for (const k of Object.keys(def.rules?.metrics ?? {})) {
-      if (metrics.has(k)) throw new Error(`El módulo «${id}»: la métrica «${k}» ya existe en otro módulo.`);
+      if (metrics.has(k)) throw new Error(`Module “${id}”: the metric “${k}” already exists in another module.`);
       metrics.add(k);
     }
     const take = (prefix: string, list: { id: string }[] | undefined, what: string) => {
       for (const r of list ?? []) {
-        if (rules.has(`${prefix}:${r.id}`)) throw new Error(`El módulo «${id}»: ${what} «${r.id}» ya existe (en el motor o en otro módulo).`);
+        if (rules.has(`${prefix}:${r.id}`)) throw new Error(`Module “${id}”: ${what} “${r.id}” already exists (in the engine or in another module).`);
         rules.add(`${prefix}:${r.id}`);
       }
     };
-    take('a', def.rules?.archetypes, 'el arquetipo'); take('m', def.rules?.modifiers, 'el modificador'); take('b', def.rules?.badges, 'la insignia');
+    take('a', def.rules?.archetypes, 'the archetype'); take('m', def.rules?.modifiers, 'the modifier'); take('b', def.rules?.badges, 'the badge');
   }
 }
 
@@ -179,15 +179,15 @@ export async function loadModules(refs: ModuleRef[], o: { cwd?: string; baseDir?
   for (const e of entries) { const b = await bundle(e, cwd); parts.push(b.js); inputs.push(...b.inputs); }
   const js = parts.join(';\n');
   const bad = forbiddenApis(js);
-  if (bad.length) throw new Error(`Los módulos usan APIs que no están permitidas: ${bad.join(', ')}. Un módulo recibe datos y devuelve texto; no accede al almacenamiento, a la red ni ejecuta código dinámico.`);
-  for (const f of inputs) if (/node_modules[\\/](?:esbuild|@esbuild)[\\/]/.test(f)) throw new Error('Un módulo no puede importar esbuild.');
+  if (bad.length) throw new Error(`The modules use APIs that are not allowed: ${bad.join(', ')}. A module receives data and returns text; it has no access to storage or the network and runs no dynamic code.`);
+  for (const f of inputs) if (/node_modules[\\/](?:esbuild|@esbuild)[\\/]/.test(f)) throw new Error('A module cannot import esbuild.');
   const { defs, owner, call } = open(parts);
-  if (defs.length === 0) throw new Error('Los módulos configurados no registraron nada: cada uno debe terminar con defineModule({ id, ... }).');
+  if (defs.length === 0) throw new Error('The configured modules registered nothing: each one must end with defineModule({ id, ... }).');
   const modules: LoadedModule[] = defs.map((d, i) => {
     const problems = validateModule(d);
-    if (problems.length) throw new Error(`El módulo «${(d as { id?: string } | null)?.id ?? i}» no es válido:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    if (problems.length) throw new Error(`The module “${(d as { id?: string } | null)?.id ?? i}” is not valid:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     const def = d as LoadedModule['def'];
-    if (!MODULE_ID.test(def.id)) throw new Error(`Identificador de módulo no válido: «${def.id}».`);
+    if (!MODULE_ID.test(def.id)) throw new Error(`Invalid module identifier: “${def.id}”.`);
     return { id: def.id, def, ref: refs[owner[i] as number] as ModuleRef };
   });
   crossCheck(modules);
@@ -200,7 +200,7 @@ export async function loadModules(refs: ModuleRef[], o: { cwd?: string; baseDir?
   };
   clearExtMetrics();
   for (const m of modules) for (const [id, def] of Object.entries(m.def.rules?.metrics ?? {})) registerExtMetric({ id, module: m.id, ...def });
-  log(`módulos cargados: ${modules.map((m) => m.id).join(', ')}`);
+  log(`modules loaded: ${modules.map((m) => m.id).join(', ')}`);
   return {
     js, css, modules, extraSlides, rules,
     provide: (index, input) => JSON.parse(call(`globalThis.__gwCall(${index}, 'provide')`, { __gwIn: JSON.stringify(input) })),
@@ -231,13 +231,13 @@ export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: stri
     const inputs: Record<string, string | null> = {};
     for (const [name, spec] of Object.entries(data.inputs ?? {})) {
       const chosen = spec.option && typeof m.ref.options[spec.option] === 'string' ? (m.ref.options[spec.option] as string) : spec.path;
-      const full = resolveInside(o.cwd, chosen, [o.cwd, o.baseDir], `El archivo «${name}» del módulo ${m.id}`);
+      const full = resolveInside(o.cwd, chosen, [o.cwd, o.baseDir], `The file “${name}” of the module ${m.id}`);
       if (!existsSync(full)) {
-        if (!spec.optional) throw new Error(`Al módulo «${m.id}» le falta el archivo ${chosen}.`);
-        o.log(`aviso: el módulo «${m.id}» no encuentra ${chosen}; se omiten sus datos`);
+        if (!spec.optional) throw new Error(`The module “${m.id}” is missing the file ${chosen}.`);
+        o.log(`warning: the module “${m.id}” does not find ${chosen}; its data are left out`);
         inputs[name] = null; continue;
       }
-      inputs[name] = readLimited(full, spec.maxBytes ?? DEFAULT_INPUT_BYTES, `El archivo ${chosen}`);
+      inputs[name] = readLimited(full, spec.maxBytes ?? DEFAULT_INPUT_BYTES, `The file ${chosen}`);
     }
     // The same notice for every period is written once.
     const said = new Set<string>();
@@ -245,21 +245,21 @@ export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: stri
     for (const period of o.periods) {
       let res: unknown;
       try { res = c.provide(index, { inputs, options: m.ref.options, people: o.people, period }); } catch (e) {
-        throw new Error(`El módulo «${m.id}» falló al preparar los datos: ${(e as Error).message}`);
+        throw new Error(`The module “${m.id}” failed while preparing the data: ${(e as Error).message}`);
       }
-      if (!isRecord(res) || !isRecord(res.data)) throw new Error(`El módulo «${m.id}» debe devolver { data: { <id de persona>: ... } }.`);
-      for (const w of Array.isArray(res.warnings) ? res.warnings : []) if (typeof w === 'string') say(`aviso: módulo «${m.id}»: ${w.slice(0, 300)}`);
+      if (!isRecord(res) || !isRecord(res.data)) throw new Error(`The module “${m.id}” must return { data: { <person id>: ... } }.`);
+      for (const w of Array.isArray(res.warnings) ? res.warnings : []) if (typeof w === 'string') say(`warning: module “${m.id}”: ${w.slice(0, 300)}`);
       let n = 0; let unknown = 0;
       for (const [pid, value] of Object.entries(res.data)) {
         if (value === null || value === undefined) continue;
         if (!known.has(pid)) { unknown++; continue; }
         const bytes = Buffer.byteLength(JSON.stringify(value));
-        if (bytes > MAX_PERSON_BYTES) throw new Error(`Los datos del módulo «${m.id}» para «${pid}» ocupan ${bytes} bytes; el máximo es ${MAX_PERSON_BYTES}.`);
+        if (bytes > MAX_PERSON_BYTES) throw new Error(`The data of the module “${m.id}” for “${pid}” take ${bytes} bytes; the maximum is ${MAX_PERSON_BYTES}.`);
         const byPerson = out.get(period.label)!;
         const cur = byPerson.get(pid) ?? {}; cur[m.id] = value; byPerson.set(pid, cur); n++;
       }
-      if (unknown) say(`aviso: el módulo «${m.id}» incluye ${unknown} identificadores que no son personas de esta instancia`);
-      o.log(`módulo «${m.id}»: datos para ${n} personas en ${period.label}`);
+      if (unknown) say(`warning: the module “${m.id}” includes ${unknown} identifiers that are not people of this instance`);
+      o.log(`module “${m.id}”: data for ${n} people in ${period.label}`);
     }
   });
   return out;
@@ -272,7 +272,7 @@ export function demoData(c: CompiledModules, id: string, year: number): Record<s
     if (!(m.def.data as { demo?: unknown } | undefined)?.demo) return;
     const v = c.demo(index, id, year);
     if (v !== null && v !== undefined) {
-      if (Buffer.byteLength(JSON.stringify(v)) > MAX_PERSON_BYTES) throw new Error(`Los datos de demostración del módulo «${m.id}» son demasiado grandes.`);
+      if (Buffer.byteLength(JSON.stringify(v)) > MAX_PERSON_BYTES) throw new Error(`The demonstration data of the module “${m.id}” are too large.`);
       out[m.id] = v;
     }
   });
@@ -286,7 +286,7 @@ export function writeModuleAssets(out: string, c: CompiledModules): void {
   const page = join(out, 'index.html');
   let html = readFileSync(page, 'utf8');
   const tags = `${c.css ? '    <link rel="stylesheet" href="./modules.css" />\n' : ''}    <script src="./modules.js"></script>\n`;
-  if (!/<\/head>/i.test(html)) throw new Error('El index.html del sitio no tiene </head>: no se pueden enlazar los módulos.');
+  if (!/<\/head>/i.test(html)) throw new Error('The index.html of the site has no </head>: the modules cannot be linked.');
   html = html.replace(/<\/head>/i, `${tags}  </head>`);
   writeFileSync(page, html);
 }

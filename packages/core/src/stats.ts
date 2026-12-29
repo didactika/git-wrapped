@@ -3,7 +3,7 @@ import { publicLogin } from './security';
 import type { PersonEvents, PipelineEvent, ResolvedPeriod } from './types';
 
 export interface LocalTime {
-  date: string; // YYYY-MM-DD en la zona horaria elegida
+  date: string; // YYYY-MM-DD in the chosen time zone
   hour: number;
   minute: number;
   second: number;
@@ -61,7 +61,7 @@ export interface Stats {
   'calendar.busiest': { date: string; commits: number } | null;
   'code.languages': { name: string; lines: number; pct: number }[];
   'code.languagesEstimated': boolean;
-  /** Por lenguaje: repositorios donde se escribió (con líneas) y líneas por mes. Ausente en paquetes anteriores. */
+  /** Per language: repositories where it was written (with lines) and lines per month. Absent in earlier bundles. */
   'code.langDetail'?: Record<string, LangDetail>;
   'code.langCount': number;
   'code.repos': { name: string; commits: number; additions: number }[];
@@ -77,7 +77,7 @@ export interface Stats {
   'text.wip': number;
   'collab.prsOpened': number | null;
   'collab.prsMerged': number | null;
-  /** De los PR abiertos en el periodo, cuántos están fusionados. Ausente en paquetes generados con versiones anteriores. */
+  /** Of the PRs opened in the period, how many are merged. Absent in bundles generated with earlier versions. */
   'collab.prsOpenedMerged'?: number | null;
   'collab.reviewsGiven': number | null;
   'collab.reviewsReceived': number | null;
@@ -88,26 +88,26 @@ export interface Stats {
   'delivery.pipelines': number | null;
   'delivery.successPct': number | null;
   'delivery.fixed': number | null;
-  /** Pipelines por mes (verdes y fallidos). Ausente en paquetes generados con versiones anteriores. */
+  /** Pipelines per month (green and failed). Absent in bundles generated with earlier versions. */
   'delivery.monthly'?: DeliveryMonth[] | null;
-  /** Repositorios con más pipelines fallidos (hasta 6). */
+  /** Repositories with the most failed pipelines (up to 6). */
   'delivery.repos'?: DeliveryRepo[] | null;
-  /** Tiempo que tardó un pipeline en volver a verde tras uno roto, en horas. */
+  /** Time a pipeline took to go back to green after a broken one, in hours. */
   'delivery.recovery'?: DeliveryRecovery | null;
-  /** Duración media de un pipeline, en segundos. */
+  /** Average duration of a pipeline, in seconds. */
   'delivery.avgDurationSec'?: number | null;
-  /** Primera mitad frente a la segunda del periodo; con el periodo en curso, de los días transcurridos hasta `until`. */
+  /** First half against the second of the period; with the period in progress, of the days elapsed until `until`. */
   'growth': { first: HalfStats; second: HalfStats; until?: string } | null;
   'burst.top20Share': number;
   'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
-  /** Datos de los módulos por identificador de módulo (JSON plano). */
+  /** Data of the modules by module identifier (plain JSON). */
   'ext': Record<string, unknown>;
 }
 export interface DeliveryMonth { month: string; ok: number; failed: number }
 export interface DeliveryRepo { name: string; runs: number; failed: number }
 export interface DeliveryRecovery { count: number; avgHours: number; medianHours: number; fastestHours: number; slowestHours: number }
 
-/** Detalle de la entrega continua a partir de los pipelines del periodo (cada uno con repositorio, fecha y estado). */
+/** Detail of continuous delivery from the pipelines of the period (each with repository, date and state). */
 export function deliveryDetail(pipes: readonly PipelineEvent[], tz = 'UTC'): Pick<Stats, 'delivery.monthly' | 'delivery.repos' | 'delivery.recovery' | 'delivery.avgDurationSec'> {
   if (!pipes.length) return { 'delivery.monthly': null, 'delivery.repos': null, 'delivery.recovery': null, 'delivery.avgDurationSec': null };
   const months = new Map<string, DeliveryMonth>();
@@ -119,7 +119,7 @@ export function deliveryDetail(pipes: readonly PipelineEvent[], tz = 'UTC'): Pic
     r.runs++;
     if (p.status === 'success') m.ok++; else if (p.status === 'failed') { m.failed++; r.failed++; }
   }
-  // Tiempo hasta volver a verde: desde el primer fallo de una racha hasta el siguiente verde, repositorio a repositorio.
+  // Time back to green: from the first failure of a run to the next green, repository by repository.
   const hours: number[] = [];
   const byRepo = new Map<string, PipelineEvent[]>();
   for (const p of pipes) { const l = byRepo.get(p.repo) ?? []; l.push(p); byRepo.set(p.repo, l); }
@@ -185,16 +185,16 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
 
 export interface ComputeOptions {
   tz?: string; me?: string[];
-  /** Día de la compilación (AAAA-MM-DD, en `tz`): un periodo que aún no ha terminado se parte por los días transcurridos. */
+  /** Day of the build (YYYY-MM-DD, in `tz`): a period not yet over is split by the days elapsed. */
   asOf?: string;
-  /** Nombre que se muestra en lugar de un usuario (en minúsculas) cuando este es un identificador opaco, como el account_id de Bitbucket. */
+  /** Name shown instead of a user (in lower case) when that one is an opaque identifier, such as the Bitbucket account_id. */
   labels?: ReadonlyMap<string, string>;
 }
 
-/** Calcula todas las estadísticas de una persona para un periodo. Devuelve null en lo que no tenga datos. */
+/** Computes all the statistics of a person for a period. Returns null where there are no data. */
 export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts: ComputeOptions = {}): Stats {
   const tz = opts.tz ?? 'UTC';
-  // Se compara y se publica sin dominio: algunas plataformas identifican las cuentas por el correo, que nunca se publica.
+  // Compared and published without the domain: some platforms identify accounts by the e-mail address, which is never published.
   const me = new Set((opts.me ?? []).map((s) => publicLogin(s).toLowerCase()));
   const commits = events.commits
     .map((c) => ({ c, t: localTime(c.date, tz) }))
@@ -277,10 +277,10 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   const monthsWith20 = [...monthly.values()].filter((n) => n >= 20).length;
   const n = commits.length;
 
-  // Colaboración
+  // Collaboration
   const hasCollab = events.pulls.length > 0 || events.reviews.length > 0;
   const within = (d: string): boolean => inPeriod(d, period.start, period.end, tz);
-  // Cada cosa se cuenta por su propia fecha: abiertos por la de creación, fusionados por la de fusión y revisiones por la de revisión.
+  // Each thing is counted by its own date: opened by the creation date, merged by the merge date and reviews by the review date.
   const pulls = events.pulls.filter((p) => within(p.createdAt));
   const merged = events.pulls.filter((p) => p.state === 'merged' && within(p.mergedAt ?? p.createdAt));
   const reviews = events.reviews.filter((r) => within(r.date));
@@ -298,7 +298,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
   const pipes = events.pipelines.filter((p) => within(p.date));
   const ok = pipes.filter((p) => p.status === 'success').length;
 
-  // Crecimiento: primera mitad frente a la segunda. Con el periodo en curso, una segunda mitad a medias no se enfrenta a una primera entera.
+  // Growth: first half against the second. With the period in progress, a half-done second half is not compared with a whole first one.
   let growth: Stats['growth'] = null;
   if (n >= 20) {
     const until = opts.asOf && opts.asOf < period.end ? opts.asOf : undefined;

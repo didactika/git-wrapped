@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Prueba de humo del sitio ya servido: abre cada pantalla en un navegador sin cabeza (Edge o Chrome) y falla si la consola
-// registra errores o si la aplicación no llega a pintarse. No necesita dependencias, y la integración continua no lo ejecuta.
+// Smoke test of a served site: opens every screen in a headless browser (Edge or Chrome) and fails if the console
+// logs errors or the application never renders. No dependencies, and continuous integration does not run it.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
 //   npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin/sync"
 //
-// Sin direcciones, prueba el acceso, la portada de la persona demo, su historia y la administración demo.
-// Con BROWSER=<ruta> se elige el navegador; si no, se busca Edge o Chrome en los sitios habituales.
+// Without addresses it tries sign-in, the home of the demo person, their story and the demo administration.
+// BROWSER=<path> picks the browser; otherwise Edge or Chrome are looked for in the usual places.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 const DEFAULT_HASHES = ['#/', '#/demo/person', '#/demo/person/wrapped/2026', '#/demo/admin', '#/demo/admin/signin'];
 const BAD = /Uncaught|TypeError|ReferenceError|SyntaxError|RangeError|Refused to|Failed to load resource|net::ERR_/;
 
-/** Mensajes de consola de la página que indican un fallo (se ignoran los de extensiones del navegador). */
+/** Console messages of the page that mean a failure (those of browser extensions are ignored). */
 export function consoleErrors(stderr) {
   const out = [];
   for (const line of stderr.split(/\r?\n/)) {
@@ -27,7 +27,7 @@ export function consoleErrors(stderr) {
   return out;
 }
 
-/** La aplicación se pintó (hay un <main>) y no se quedó en el aviso de carga o de error. */
+/** The application rendered (there is a <main>) and did not stay on the loading or error notice. */
 export function rendered(dom) {
   return /<main id="main"/.test(dom) && !/class="loading"/.test(dom);
 }
@@ -54,20 +54,20 @@ export function check(browser, base, hash) {
     const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--force-prefers-reduced-motion', `--user-data-dir=${dir}`,
       '--enable-logging=stderr', '--v=0', '--virtual-time-budget=8000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 64 * 1024 * 1024 });
     const problems = consoleErrors(r.stderr ?? '');
-    if (!rendered(r.stdout ?? '')) problems.push('la aplicación no se pintó');
+    if (!rendered(r.stdout ?? '')) problems.push('the application did not render');
     return problems;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 function main() {
   const [base, ...rest] = process.argv.slice(2);
-  if (!base || !/^https?:\/\//.test(base)) { console.error('Uso: npm run smoke -- <url> [#/ruta ...]'); process.exit(2); }
+  if (!base || !/^https?:\/\//.test(base)) { console.error('Usage: npm run smoke -- <url> [#/route ...]'); process.exit(2); }
   const browser = findBrowser();
-  if (!browser) { console.error('No encuentro Edge ni Chrome. Indique uno con BROWSER=<ruta>.'); process.exit(2); }
+  if (!browser) { console.error('Neither Edge nor Chrome found. Give one with BROWSER=<path>.'); process.exit(2); }
   let failed = 0;
   for (const h of rest.length ? rest : DEFAULT_HASHES) {
     const problems = check(browser, base, h);
-    console.log(`${problems.length ? 'FALLA' : 'ok   '} ${h}`);
+    console.log(`${problems.length ? 'FAIL ' : 'ok   '} ${h}`);
     for (const p of problems) console.log(`       ${p}`);
     if (problems.length) failed++;
   }

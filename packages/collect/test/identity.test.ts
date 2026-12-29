@@ -4,8 +4,8 @@ import { accountKey, assemblePeople } from '../src';
 
 const ev = (sha: string, date = '2026-03-01T00:00:00Z') => { const e = emptyEvents(); e.commits.push({ repo: 'r', sha, date, additions: 1, deletions: 0, files: 1, message: 'm', langs: {} }); return e; };
 
-describe('identidad entre plataformas', () => {
-  it('une las cuentas de una persona en cualquier plataforma y servidor, por usuario', () => {
+describe('identity across platforms', () => {
+  it('joins the accounts of one person on any platform and server, by user', () => {
     const data = new Map([
       [accountKey('github', 'ana'), ev('1')], [accountKey('codeberg', 'ana'), ev('2')], [accountKey('gitea', 'ana', 'git.example.com'), ev('3')],
       [accountKey('bitbucket', 'ana.p'), ev('4')], [accountKey('azure-devops', 'ana@contoso.com'), ev('5')], [accountKey('gerrit', 'ana', 'g.example.com'), ev('6')],
@@ -24,7 +24,7 @@ describe('identidad entre plataformas', () => {
     expect(out[1]!.person.accounts).toEqual([{ platform: 'gitea', host: 'git.example.com', login: 'otro' }]);
   });
 
-  it('descarta las cuentas de automatización de cada plataforma', () => {
+  it('drops the automation accounts of each platform', () => {
     const data = new Map([
       [accountKey('gitea', 'gitea-actions', 'g.example.com'), ev('1')], [accountKey('gitlab', 'project_5_bot_x', 'gl.example.com'), ev('2')],
       [accountKey('azure-devops', 'Project Collection Build Service (contoso)'), ev('3')], [accountKey('gerrit', 'jenkins', 'g.example.com'), ev('4')],
@@ -33,7 +33,7 @@ describe('identidad entre plataformas', () => {
     expect(assemblePeople(data, [], { mode: 'all-contributors', exclude: [] }).map((a) => a.person.id)).toEqual(['persona']);
   });
 
-  it('un git sin plataforma solo publica la parte local del correo y las cuentas son seguras como identificador', () => {
+  it('a git without a platform only publishes the local part of the e-mail and the accounts are safe as identifiers', () => {
     const data = new Map([[accountKey('git', 'Ana.Dev@empresa.io'), ev('1')], [accountKey('azure-devops', 'luis@contoso.com'), ev('2')]]);
     const out = assemblePeople(data, [], { mode: 'all-contributors', exclude: [] });
     expect(JSON.stringify(out.map((o) => o.person))).not.toMatch(/@|empresa|contoso/);
@@ -41,7 +41,7 @@ describe('identidad entre plataformas', () => {
     expect(out.find((o) => o.person.id === 'ana.dev')!.person.accounts[0]!.platform).toBe('git');
   });
 
-  it('una persona se puede declarar con alias de correo de un git local', () => {
+  it('a person can be declared with an e-mail alias of a local git', () => {
     const data = new Map([['email:ana@x.io', ev('1')]]);
     const out = assemblePeople(data, [{ id: 'ana', name: 'Ana', accounts: [{ platform: 'github', login: 'ana' }], aliases: ['email:ana@x.io'] }], { mode: 'list', exclude: [] });
     expect(out[0]!.events.commits).toHaveLength(1);
@@ -49,8 +49,8 @@ describe('identidad entre plataformas', () => {
   });
 });
 
-describe('lo que se publica de una cuenta', () => {
-  it('una cuenta que es un correo se publica sin dominio, también si el nombre visible es el correo', () => {
+describe('what is published of an account', () => {
+  it('an account that is an e-mail is published without domain, also if the visible name is the e-mail', () => {
     const ev = emptyEvents();
     ev.commits.push({ repo: 'r', sha: '1', date: '2026-01-01T00:00:00Z', additions: 1, deletions: 0, files: 1, message: 'm' });
     const out = assemblePeople(new Map([['azure-devops:dev.azure.com:ana@contoso.com', ev]]), [], { mode: 'all-contributors', exclude: [], names: new Map([['azure-devops:dev.azure.com:ana@contoso.com', 'ana@contoso.com']]) });

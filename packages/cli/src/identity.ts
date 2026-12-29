@@ -1,6 +1,6 @@
 /**
- * Identificador numérico de las cuentas con las que se inicia sesión. El nombre de usuario se puede cambiar y lo puede registrar otra
- * persona: lo que se publica para el servicio de claves y para la web lleva el identificador, que no cambia.
+ * Numeric identifier of the accounts used to sign in. The username can be changed and registered by another
+ * person: what is published for the key service and the web carries the identifier, which does not change.
  */
 import { accountKey, defaultHostOf, maskEmails, normalizeHost, renderMessage, usesNumericId, CodedError, PLATFORMS, isPlatformId, type Account, type MessageLang, type WrappedConfig } from '@git-wrapped/core';
 import { CONCURRENCY, HttpError, mapLimit, request, type RequestOptions } from '@git-wrapped/collect';
@@ -8,38 +8,38 @@ import type { AppTokens } from './apptoken';
 
 export interface Identity {
   id?: string;
-  /** `changed`: el nombre de usuario tiene ahora otro identificador que el fijado. `unresolved`: no se ha podido saber. */
+  /** `changed`: the username now has an identifier other than the fixed one. `unresolved`: it could not be known. */
   problem?: 'changed' | 'unresolved';
 }
 export type Identify = (a: Account) => Identity;
 
-/** Sin consultar a nadie: solo vale el identificador fijado en la configuración. */
+/** Without asking anyone: only the identifier fixed in the configuration counts. */
 export const pinnedOnly: Identify = (a) => (a.id ? { id: a.id } : { problem: 'unresolved' });
 
 const family = (platform: string): string => (isPlatformId(platform) ? PLATFORMS[platform].family : platform);
 const hostOf = (a: { platform: string; host?: string }): string => normalizeHost(a.host ?? '') || defaultHostOf(a.platform) || (a.platform === 'gitlab' ? 'gitlab.com' : 'github.com');
 
-/** El token con el que ya se lee ese servidor, si la configuración tiene una fuente en él. Nunca se envía a otro servidor. */
+/** The token that server is already read with, if the configuration has a source on it. Never sent to another server. */
 async function tokenFor(a: Account, cfg: WrappedConfig, env: Record<string, string | undefined>, tokens: AppTokens): Promise<string | undefined> {
   for (const s of cfg.sources) {
     const src = s as { type: string; host?: string; org?: string; token_env?: string };
     if (family(src.type) !== family(a.platform) || hostOf({ platform: src.type, host: src.host }) !== hostOf(a)) continue;
     const token = src.token_env ? env[src.token_env] : undefined;
     if (token) return token;
-    // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
+    // The GitHub App belongs to github.com: it is never used with a GitHub Enterprise Server.
     const app = src.type === 'github' && !src.host && src.org ? await tokens.current(src.org) : undefined;
     if (app) return app;
   }
   return undefined;
 }
 
-/** El identificador que da un proveedor, como cadena; `undefined` si no es un entero positivo. */
+/** The identifier a provider gives, as a string; `undefined` if it is not a positive integer. */
 export const numericId = (id: unknown): string | undefined => (typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? String(id) : undefined);
 
-/** `missing`: el proveedor responde que no existe. `failed`: no ha respondido como se esperaba, tras los reintentos. */
+/** `missing`: the provider answers that it does not exist. `failed`: it did not answer as expected, after the retries. */
 type Answer = { id: string } | { missing: true } | { failed: string };
 
-/** Una petición por cuenta a la API pública de usuarios, con los reintentos y las esperas de la recolección. */
+/** One request per account to the public users API, with the retries and waits of the collection. */
 async function lookUp(a: Account, token: () => Promise<string | undefined>, f: typeof fetch, wait: RequestOptions, lang: MessageLang): Promise<Answer> {
   const host = hostOf(a);
   const fam = family(a.platform);
@@ -50,7 +50,7 @@ async function lookUp(a: Account, token: () => Promise<string | undefined>, f: t
   try {
     const secret = await token();
     const headers: Record<string, string> = { Accept: 'application/json', 'User-Agent': 'git-wrapped', ...(secret ? { Authorization: `${fam === 'gitea' ? 'token' : 'Bearer'} ${secret}` } : {}) };
-    // «request» no sigue una redirección a otro servidor: el token no sale del suyo.
+    // “request” follows no redirect to another server: the token does not leave its own.
     const body = (await (await request(f, url, { headers }, 3, wait)).json()) as unknown;
     const user = (Array.isArray(body) ? body.find((u: { username?: unknown }) => String(u?.username).toLowerCase() === a.login.toLowerCase()) : body) as { id?: unknown } | undefined;
     if (Array.isArray(body) && !user) return { missing: true };
@@ -67,25 +67,25 @@ export interface IdentifyOptions {
   log: (m: string) => void;
   tokens: AppTokens;
   fetch?: typeof fetch;
-  /** Identificadores ya leídos en esta compilación, por cuenta: no se vuelven a pedir. */
+  /** Identifiers already read in this build, by account: not asked for again. */
   seen?: ReadonlyMap<string, string>;
-  /** Espera de cada servidor ante un límite de uso; las pruebas sustituyen la pausa. */
+  /** Wait of each server on a rate limit; tests replace the pause. */
   wait?: (source: string) => RequestOptions;
-  /** Si el proveedor falla y la cuenta no tiene «id» fijado, se detiene en vez de dejarla fuera; a un servidor que ha fallado no se le pregunta más. */
+  /** If the provider fails and the account has no fixed “id”, stop instead of leaving it out; a server that failed is not asked again. */
   strict?: boolean;
-  /** Idioma de los avisos; en español si no se dice. */
+  /** Language of the warnings; English if none is given. */
   lang?: MessageLang;
-  /** Ningún servicio lee el archivo de cuentas: los fallos del proveedor se cuentan en un solo aviso y no se insiste. */
+  /** No service reads the accounts file: provider failures are counted in one warning and not insisted on. */
   unused?: boolean;
 }
 
 /**
- * Identidad de cada cuenta de `accounts`. El identificador fijado manda: si el proveedor da otro, la cuenta queda como `changed` y no se
- * adopta el nuevo; si el proveedor no responde, vale el fijado, porque el servicio de claves exigirá ese mismo.
+ * Identity of each account of `accounts`. The fixed identifier rules: if the provider gives another, the account stays `changed` and the
+ * new one is not adopted; if the provider does not answer, the fixed one counts, because the key service will demand that same one.
  */
 export async function identify(accounts: Account[], cfg: WrappedConfig, o: IdentifyOptions): Promise<Identify> {
   const f = o.fetch ?? fetch;
-  const lang = o.lang ?? 'es';
+  const lang = o.lang ?? 'en';
   const wanted = new Map<string, Account>();
   for (const a of accounts) {
     if (!usesNumericId(a.platform)) continue;
@@ -100,7 +100,7 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     if (!w) waits.set(source, (w = o.wait?.(source) ?? {}));
     return w;
   };
-  // Servidores que han fallado tras los reintentos: no se gasta más tiempo en ellos si la compilación se va a detener o nadie usa el dato.
+  // Servers that failed after the retries: no more time is spent on them if the build is going to stop or nobody uses the data.
   const down = new Map<string, string>();
   const ask = async (a: Account): Promise<Answer> => {
     const source = sourceOf(a);

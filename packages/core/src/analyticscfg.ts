@@ -2,26 +2,26 @@ import { z } from 'zod';
 import { ENV_NAME, SAFE_ID, isSafeId } from './security';
 import { msg } from './messages';
 
-/** Motores a los que se pueden exportar los datos. El primero es el recomendado. */
+/** Engines the data can be exported to. The first one is the recommended one. */
 export const ANALYTICS_ENGINES = ['neo4j', 'mongodb', 'mysql', 'postgresql'] as const;
 export type AnalyticsEngine = (typeof ANALYTICS_ENGINES)[number];
 
 const env = z.string().regex(ENV_NAME, msg('name.env'));
 
-/** Exportación opcional a una base de datos (`git-wrapped export`). Aquí solo van nombres de variables, nunca credenciales. */
+/** Optional export to a database (`git-wrapped export`). Only variable names go here, never credentials. */
 export const AnalyticsSchema = z.object({
-  /** Motor por defecto; `--to` lo sustituye. */
+  /** Default engine; `--to` replaces it. */
   engine: z.enum(ANALYTICS_ENGINES).optional(),
-  /** Nombre de esta instancia dentro de la base de datos: solo se cambian o borran los datos que llevan este nombre. */
+  /** Name of this instance inside the database: only the data that carry this name are changed or deleted. */
   instance: z.string({ error: msg('analytics.instance') }).regex(SAFE_ID, msg('id.invalid')).refine(isSafeId, msg('id.dots')),
   url_env: env.default('ANALYTICS_URL'),
   user_env: env.default('ANALYTICS_USER'),
   password_env: env.default('ANALYTICS_PASSWORD'),
-  /** Guarda también el texto de los mensajes de commit. */
+  /** Also stores the text of the commit messages. */
   commit_messages: z.boolean().default(false),
-  /** Servidores (además del propio equipo) a los que se permite conectar sin cifrado o sin comprobar el certificado. */
+  /** Servers (besides this machine) that may be reached without encryption or without checking the certificate. */
   allow_plaintext_to_hosts: z.array(z.string().min(1).max(253)).default([]),
-  /** Con `encrypt: true`, la base de datos guarda los datos legibles: hay que pedirlo aquí. */
+  /** With `encrypt: true` the database keeps the data readable: it has to be asked for here. */
   export_readable_data_of_encrypted_instance: z.boolean().default(false),
 }).strict();
 

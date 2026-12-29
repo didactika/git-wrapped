@@ -16,7 +16,7 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'gw-sec-'));
 
 const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? '';
 
-/** Página como la deja Vite, más lo que el código fuente de la web trae para el desarrollo. */
+/** A page as Vite leaves it, plus what the source of the web carries for development. */
 const PAGE = `<!doctype html>
 <html lang="en">
   <head>
@@ -32,8 +32,8 @@ const PAGE = `<!doctype html>
   <body><div id="app"></div></body>
 </html>`;
 
-describe('política de seguridad de contenido', () => {
-  it('es estricta por defecto', () => {
+describe('content security policy', () => {
+  it('is strict by default', () => {
     const csp = buildCsp();
     expect(directive(csp, 'default-src')).toBe("default-src 'self'");
     expect(directive(csp, 'script-src')).toBe("script-src 'self'");
@@ -42,17 +42,17 @@ describe('política de seguridad de contenido', () => {
     expect(directive(csp, 'font-src')).toBe("font-src 'self'");
     for (const d of ['object-src', 'base-uri', 'form-action', 'frame-src', 'media-src']) expect(directive(csp, d)).toBe(`${d} 'none'`);
     expect(csp).not.toMatch(/unsafe-eval|\*|https:(?!\/\/)/);
-    expect(csp).not.toContain('frame-ancestors'); // solo vale como cabecera
+    expect(csp).not.toContain('frame-ancestors'); // only works as a header
     expect(buildCsp({ header: true })).toContain("frame-ancestors 'none'");
   });
-  it('acepta orígenes de conexión y los normaliza, pero nunca un comodín total ni http', () => {
+  it('accepts connection origins and normalises them, but never a full wildcard or http', () => {
     expect(directive(buildCsp({ connect: ['auth.example.org', 'https://keys.example.org/path?x=1', 'https://api.github.com'] }), 'connect-src'))
       .toBe("connect-src 'self' https://api.github.com https://auth.example.org https://keys.example.org");
     expect(normalizeOrigin('https://*.example.org')).toBe('https://*.example.org');
     for (const bad of ['*', 'https:', 'https://*', 'http://x.org', '', 'javascript:alert(1)', 'https://a b']) expect(() => normalizeOrigin(bad), bad).toThrow();
     expect(directive(buildCsp({ styleInline: true }), 'style-src')).toBe("style-src 'self' 'unsafe-inline'");
   });
-  it('deriva los orígenes de conexión de la sección auth, si existe', () => {
+  it('derives the connection origins from the auth section, if present', () => {
     expect(connectOrigins({})).toEqual([]);
     expect(connectOrigins(parseConfig('title: x'))).toEqual([]);
     const more = parseConfig([
@@ -71,8 +71,8 @@ describe('política de seguridad de contenido', () => {
   });
 });
 
-describe('index.html generado', () => {
-  it('sustituye cualquier política anterior y quita lo remoto', () => {
+describe('generated index.html', () => {
+  it('replaces any previous policy and removes what is remote', () => {
     const r = hardenHtml(PAGE);
     expect(r.html.match(/Content-Security-Policy/gi)).toHaveLength(1);
     expect(r.html).not.toContain('unsafe-eval');
@@ -84,28 +84,28 @@ describe('index.html generado', () => {
     expect(r.html.indexOf('Content-Security-Policy')).toBeLessThan(r.html.indexOf('<script'));
     expect(r.html.indexOf('charset')).toBeLessThan(r.html.indexOf('Content-Security-Policy'));
   });
-  it('un script en línea se autoriza por su hash, no con unsafe-inline', () => {
+  it('an inline script is authorised by its hash, not with unsafe-inline', () => {
     const body = 'window.__x = 1;';
     const r = hardenHtml(PAGE.replace('</head>', `<script>${body}</script><style>a{color:red}</style></head>`));
     expect(directive(r.csp, 'script-src')).toBe(`script-src 'self' 'sha256-${createHash('sha256').update(body).digest('base64')}'`);
     expect(directive(r.csp, 'style-src')).toContain("'sha256-");
     expect(directive(r.csp, 'script-src')).not.toContain('unsafe-inline');
   });
-  it('rechaza lo que la política bloquearía: script remoto, manejadores en línea, javascript: y recursos remotos', () => {
-    expect(() => hardenHtml(PAGE.replace('./assets/index-abc.js', 'https://cdn.example/x.js'))).toThrow(/script remoto/);
-    expect(() => hardenHtml(PAGE.replace('./assets/index-abc.js', '//cdn.example/x.js'))).toThrow(/script remoto/);
-    expect(() => hardenHtml(PAGE.replace('<div id="app">', '<div id="app" onclick="x()">'))).toThrow(/manejador/);
+  it('rejects what the policy would block: remote script, inline handlers, javascript: and remote resources', () => {
+    expect(() => hardenHtml(PAGE.replace('./assets/index-abc.js', 'https://cdn.example/x.js'))).toThrow(/remote script/);
+    expect(() => hardenHtml(PAGE.replace('./assets/index-abc.js', '//cdn.example/x.js'))).toThrow(/remote script/);
+    expect(() => hardenHtml(PAGE.replace('<div id="app">', '<div id="app" onclick="x()">'))).toThrow(/event handler/);
     expect(() => hardenHtml(PAGE.replace('<div id="app">', '<a href="javascript:alert(1)">'))).toThrow(/javascript/);
-    expect(() => hardenHtml(PAGE.replace('<div id="app">', '<img src="https://t.example/p.gif">'))).toThrow(/remoto/);
-    expect(() => hardenHtml('<p>sin cabecera</p>')).toThrow(/head/);
+    expect(() => hardenHtml(PAGE.replace('<div id="app">', '<img src="https://t.example/p.gif">'))).toThrow(/remote resource/);
+    expect(() => hardenHtml('<p>no head</p>')).toThrow(/head/);
   });
-  it('el HTML de partida de la web se endurece sin errores y queda sin recursos remotos', () => {
+  it('the starting HTML of the web hardens without errors and keeps no remote resources', () => {
     const src = readFileSync(fileURLToPath(new URL('../../web/index.html', import.meta.url)), 'utf8');
     const r = hardenHtml(src);
     expect(r.html).not.toMatch(/(?:src|href)\s*=\s*["']https?:/);
     expect(directive(r.csp, 'script-src')).toBe("script-src 'self'");
   });
-  it('hardenSite escribe index.html y _headers, y avisa de recursos remotos en las hojas de estilo', () => {
+  it('hardenSite writes index.html and _headers, and warns about remote resources in the style sheets', () => {
     const out = tmp(); mkdirSync(join(out, 'assets'));
     writeFileSync(join(out, 'index.html'), PAGE);
     writeFileSync(join(out, 'assets', 'a.css'), '@font-face{src:url(https://fonts.gstatic.com/x.woff2)}');
@@ -119,24 +119,24 @@ describe('index.html generado', () => {
   });
 });
 
-describe('rutas y tamaños', () => {
-  it('las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo', () => {
+describe('paths and sizes', () => {
+  it('the paths of rules and modules do not leave the configuration or working directory', () => {
     const base = tmp();
     expect(resolveInside(base, 'rules.yml')).toBe(join(base, 'rules.yml'));
-    expect(() => resolveInside(base, '../../../../etc/passwd', [base])).toThrow(/fuera/);
-    expect(() => resolveInside(base, process.platform === 'win32' ? 'C:\\Windows\\win.ini' : '/etc/passwd', [base])).toThrow(/fuera/);
+    expect(() => resolveInside(base, '../../../../etc/passwd', [base])).toThrow(/outside/);
+    expect(() => resolveInside(base, process.platform === 'win32' ? 'C:\\Windows\\win.ini' : '/etc/passwd', [base])).toThrow(/outside/);
     expect(isInside(join(base, 'a', 'b'), base)).toBe(true);
     expect(isInside(base + '-otro', base)).toBe(false);
     expect(isInside(join(base, '..data', 'x'), base)).toBe(true);
     expect(isInside(join(base, '..'), base)).toBe(false);
     expect(isInside(join(base, '..', 'x'), base)).toBe(false);
   });
-  it('limita el tamaño de los archivos leídos', () => {
+  it('limits the size of the files read', () => {
     const f = join(tmp(), 'big.txt'); writeFileSync(f, 'x'.repeat(100));
     expect(readLimited(f, 100)).toHaveLength(100);
-    expect(() => readLimited(f, 99, 'El archivo de prueba')).toThrow(/máximo/);
+    expect(() => readLimited(f, 99, 'The test file')).toThrow(/maximum/);
   });
-  it('detecta un secreto escrito en la salida sin repetirlo en el mensaje', () => {
+  it('detects a secret written in the output without repeating it in the message', () => {
     const d = tmp(); mkdirSync(join(d, 'data')); const secret = 'ghp_' + 'Q'.repeat(30);
     writeFileSync(join(d, 'data', 'x.json'), '{"ok":1}');
     expect(() => assertNoSecrets(d, [secret, 'corto'])).not.toThrow();
@@ -147,9 +147,9 @@ describe('rutas y tamaños', () => {
   });
 });
 
-describe('sitio completo', () => {
+describe('whole site', () => {
   const web = () => { const w = tmp(); writeFileSync(join(w, 'index.html'), PAGE); return w; };
-  it('un sitio de demostración lleva la política en el HTML y en _headers', async () => {
+  it('a demo site carries the policy in the HTML and in _headers', async () => {
     const out = tmp();
     await buildDemo({ out, webDir: web(), now, log: () => {} });
     const html = readFileSync(join(out, 'index.html'), 'utf8');
@@ -157,23 +157,23 @@ describe('sitio completo', () => {
     expect(html).not.toContain('googleapis');
     expect(existsSync(join(out, '_headers'))).toBe(true);
   });
-  it('el id de una persona no puede escribir fuera de data/people', async () => {
+  it('the id of a person cannot write outside data/people', async () => {
     const cfg = parseConfig('demo: true');
     const ev = (await import('@git-wrapped/core')).emptyEvents();
     ev.commits.push({ repo: 'r', sha: 'a', date: '2026-02-01T10:00:00Z', additions: 1, deletions: 0, files: 1, message: 'm', langs: {}, merge: false });
     const out = tmp();
     const mk = (id: string) => ({ person: { id, name: 'X', accounts: [] }, events: ev, sources: [] as string[] });
-    await expect(writeSite({ cfg, assembled: [mk('../../escape')], out, now, env: {}, log: () => {}, webDir: web() })).rejects.toThrow(/Identificador/);
-    await expect(writeSite({ cfg, assembled: [mk('a'), mk('A')], out: tmp(), now, env: {}, log: () => {}, webDir: web() })).rejects.toThrow(/repetido/);
+    await expect(writeSite({ cfg, assembled: [mk('../../escape')], out, now, env: {}, log: () => {}, webDir: web() })).rejects.toThrow(/person identifier/);
+    await expect(writeSite({ cfg, assembled: [mk('a'), mk('A')], out: tmp(), now, env: {}, log: () => {}, webDir: web() })).rejects.toThrow(/Repeated person/);
     expect(existsSync(join(out, '..', 'escape.json'))).toBe(false);
   });
-  it('el archivo de claves y la caché no pueden quedar dentro del sitio', async () => {
+  it('the keys file and the cache cannot be inside the site', async () => {
     const out = tmp(); const cfg = parseConfig('encrypt: true\ndemo: true');
-    await expect(writeSite({ cfg, assembled: [], out, now, env: {}, log: () => {}, keysOut: join(out, 'keys.json'), webDir: web() })).rejects.toThrow(/dentro del sitio/);
+    await expect(writeSite({ cfg, assembled: [], out, now, env: {}, log: () => {}, keysOut: join(out, 'keys.json'), webDir: web() })).rejects.toThrow(/inside the site/);
     const dir = tmp(); const f = join(dir, 'wrapped.yml'); writeFileSync(f, 'people_mode: list\n');
-    await expect(buildFromConfig(f, { out, cache: join(out, '.wrapped', 'd.json'), now, log: () => {}, env: {} })).rejects.toThrow(/dentro del sitio/);
+    await expect(buildFromConfig(f, { out, cache: join(out, '.wrapped', 'd.json'), now, log: () => {}, env: {} })).rejects.toThrow(/inside the site/);
   });
-  it('una clave maestra corta o mal formada se rechaza sin mostrarla', async () => {
+  it('a short or malformed master key is rejected without showing it', async () => {
     const cfg = parseConfig('encrypt: true');
     for (const bad of ['corta', Buffer.alloc(16).toString('base64url'), '***'.repeat(20)]) {
       const err = await writeSite({ cfg, assembled: [], out: tmp(), now, env: { WRAPPED_MASTER_KEY: bad }, log: () => {}, webDir: web() }).catch((e: Error) => e);
@@ -181,17 +181,17 @@ describe('sitio completo', () => {
       expect((err as Error).message).not.toContain(bad);
     }
   });
-  it('un token que acaba en los datos detiene la publicación', async () => {
+  it('a token that ends up in the data stops the publication', async () => {
     const token = 'ghp_' + 'T'.repeat(30);
     const cfg = parseConfig('demo: true');
     const out = tmp();
     const ev = (await import('@git-wrapped/core')).emptyEvents();
     ev.commits.push({ repo: 'r', sha: 'a', date: '2026-02-01T10:00:00Z', additions: 1, deletions: 0, files: 1, message: 'm', langs: {}, merge: false });
-    // el nombre de una persona (dato de la fuente) contiene el token del entorno
+    // the name of a person (a datum of the source) contains the token of the environment
     const a = { person: { id: 'ana', name: `Ana ${token}`, accounts: [] }, events: ev, sources: [] as string[] };
-    await expect(writeSite({ cfg, assembled: [a], out, now, env: { GITHUB_TOKEN: token }, log: () => {}, webDir: web() })).rejects.toThrow(/secreto/);
+    await expect(writeSite({ cfg, assembled: [a], out, now, env: { GITHUB_TOKEN: token }, log: () => {}, webDir: web() })).rejects.toThrow(/secret/);
   });
-  it('en modo cifrado, ni la clave maestra ni las personales aparecen en la salida', async () => {
+  it('in encrypted mode, neither the master key nor the personal ones show in the output', async () => {
     const out = tmp(); const keys = join(tmp(), 'keys.json'); const cfgDir = tmp();
     const repo = tmp();
     const g = { ...process.env, GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@x.io' };
@@ -212,11 +212,11 @@ describe('sitio completo', () => {
   });
 });
 
-// El identificador de las cuentas se pide al proveedor: aquí responde uno simulado, para que la prueba no dependa de la red.
+// The identifier of the accounts is asked to the provider: here a fake one answers, so that the test does not depend on the network.
 const users = (async () => new Response('{"id":1}')) as typeof fetch;
 
-describe('privacidad del sitio público', () => {
-  it('ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local', async () => {
+describe('privacy of the public site', () => {
+  it('no e-mail reaches the site, not even with all contributors of a local repository', async () => {
     const repo = tmp(); const out = tmp(); const cfgDir = tmp();
     const g = { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana.secreta@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana.secreta@x.io' };
     execFileSync('git', ['init', '-q', '-b', 'main', repo]);
@@ -239,15 +239,15 @@ describe('privacidad del sitio público', () => {
   });
 });
 
-describe('comprobación del sitio en integración continua', () => {
+describe('check of the site in continuous integration', () => {
   const script = fileURLToPath(new URL('../../../scripts/check-site.mjs', import.meta.url));
   const run = (dir: string) => { try { execFileSync(process.execPath, [script, dir], { stdio: 'pipe' }); return ''; } catch (e) { return String((e as { stderr: Buffer }).stderr); } };
-  it('acepta un sitio endurecido y rechaza uno sin política o con scripts en línea', () => {
+  it('accepts a hardened site and rejects one without policy or with inline scripts', () => {
     const ok = fakeWeb(); writeFileSync(join(ok, 'index.html'), PAGE); preparePwa(ok, { title: 'x', languages: ['en'] }); hardenSite(ok); hardenOffline(ok, {}); finishPwa(ok);
     expect(run(ok)).toBe('');
     const bare = tmp(); writeFileSync(join(bare, 'index.html'), PAGE.replace(/<meta http-equiv[^>]*>/, '')); writeFileSync(join(bare, '_headers'), '');
-    expect(run(bare)).toMatch(/política CSP/);
+    expect(run(bare)).toMatch(/CSP policy/);
     const inline = tmp(); writeFileSync(join(inline, 'index.html'), PAGE.replace('</head>', '<script>x()</script></head>')); hardenSite(inline);
-    expect(run(inline)).toMatch(/script en línea/);
+    expect(run(inline)).toMatch(/inline script/);
   });
 });

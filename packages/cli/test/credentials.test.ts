@@ -1,4 +1,4 @@
-/** Las credenciales: de dónde se leen, qué se dice de ellas y que su valor no sale por ninguna parte. */
+/** Credentials: where they are read from, what is said about them and that their value shows nowhere. */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +9,7 @@ import { buildFromConfig } from '../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-cred-'));
-/** Sin forma de token conocido: si no sale es porque se trata como secreto, no porque un patrón lo reconozca. */
+/** No known token shape: if it does not show it is because it is treated as a secret, not because a pattern recognises it. */
 const MARKER = 'marker-credential-7f3a9c2e51';
 const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 const YAML = 'timezone: UTC\nperiod: { year: 2026 }\nsources:\n  - type: gitea\n    host: git.example.com\n    owners: [acme]\n    token_env: ACME_TOKEN\n';
@@ -27,34 +27,34 @@ async function withFetch<T>(fake: (url: string) => Response, run: () => Promise<
   try { return await run(); } finally { globalThis.fetch = real; }
 }
 
-describe('NOMBRE y NOMBRE_FILE', () => {
+describe('NAME and NAME_FILE', () => {
   const dir = tmp(); const file = join(dir, 'token'); writeFileSync(file, 'from-file\r\n');
   const empty = join(dir, 'empty'); writeFileSync(empty, '\n');
-  it('el archivo tiene prioridad y no arrastra el salto de línea', () => {
+  it('the file takes precedence and does not drag the line break', () => {
     expect(credentialValue({ X: 'direct', X_FILE: file }, 'X', readSecretFile)).toBe('from-file');
   });
-  it('el error del archivo ilegible tiene código y texto en las dos lenguas', () => {
+  it('the unreadable file error has a code and text in both languages', () => {
     const error = new CredentialFileError('ACME_TOKEN');
     expect(error).toMatchObject({ code: 'credential.unreadable', params: { variable: 'ACME_TOKEN' } });
     expect(error.text('es')).toMatch(/No se puede leer el archivo que señala ACME_TOKEN_FILE/);
     expect(error.text('en')).toBe('The file named by ACME_TOKEN_FILE cannot be read: check its permissions.');
   });
 
-  it('un archivo vacío o que no existe no cuenta', () => {
+  it('an empty or missing file does not count', () => {
     for (const f of [empty, join(dir, 'missing')]) {
       expect(credentialValue({ X: 'direct', X_FILE: f }, 'X', readSecretFile)).toBe('direct');
       expect(credentialValue({ X_FILE: f }, 'X', readSecretFile)).toBeUndefined();
     }
   });
-  it('un archivo ilegible es un error que nombra la variable y nada más', () => {
+  it('an unreadable file is an error that names the variable and nothing else', () => {
     const read = () => { throw Object.assign(new Error(`EACCES: ${MARKER}`), { code: 'EACCES' }); };
     expect(() => credentialValue({ X: 'direct', X_FILE: '/run/x' }, 'X', read)).toThrow(CredentialFileError);
-    expect(() => credentialValue({ X_FILE: '/run/x' }, 'X', read)).toThrow(/^No se puede leer el archivo que señala X_FILE: comprueba sus permisos\.$/);
+    expect(() => credentialValue({ X_FILE: '/run/x' }, 'X', read)).toThrow(/^The file named by X_FILE cannot be read: check its permissions\.$/);
   });
 });
 
-describe('despliegue', () => {
-  it('lo dice GW_DEPLOYMENT o se reconoce; nada más sale del entorno', () => {
+describe('deployment', () => {
+  it('GW_DEPLOYMENT says it or it is recognised; nothing else leaves the environment', () => {
     expect(deploymentOf({ GW_DEPLOYMENT: 'compose', GITHUB_ACTIONS: 'true' })).toBe('compose');
     expect(deploymentOf({ GITHUB_ACTIONS: 'true' })).toBe('github-actions');
     expect(deploymentOf({ GITLAB_CI: 'true' })).toBe('gitlab-ci');
@@ -63,10 +63,10 @@ describe('despliegue', () => {
   });
 });
 
-describe('estado de las credenciales', () => {
+describe('state of the credentials', () => {
   const site = (url: string) => (url.includes('/orgs/') ? reply([]) : reply([]));
 
-  it('presente: se publica con la compilación, con la palabra del despliegue y sin el valor', async () => {
+  it('present: published with the build, with the word of the deployment and without the value', async () => {
     const { dir, cfg, out } = setup();
     const token = join(dir, 'token'); writeFileSync(token, `${MARKER}\n`);
     const logs: string[] = [];
@@ -76,36 +76,36 @@ describe('estado de las credenciales', () => {
     expect([...logs, ...everyFile(out)].join('\n')).not.toContain(MARKER);
   });
 
-  it('falta: la compilación se detiene y el informe queda en el sitio que sigue publicado', async () => {
+  it('missing: the build stops and the report stays in the site that is still published', async () => {
     const { cfg, out, status } = setup();
     await expect(withFetch(site, () => buildFromConfig(cfg, { out, now, env: {}, statusFile: status, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
     expect(report(status).sources[0]!.credentials).toEqual([{ field: 'token_env', name: 'ACME_TOKEN', state: 'missing' }]);
     expect(existsSync(out)).toBe(false);
   });
 
-  it('rechazada: ni el informe ni el registro ni el error que se imprime llevan el valor, aunque el servidor lo devuelva', async () => {
+  it('rejected: neither the report, the log nor the printed error carry the value, even if the server returns it', async () => {
     const { cfg, out, status } = setup();
     const env = { ACME_TOKEN: MARKER };
     const logs: string[] = [];
     const error = await withFetch(() => reply({ message: `bad token ${MARKER}` }, 401), () => buildFromConfig(cfg, { out, now, env, statusFile: status, log: (m) => logs.push(m) })).catch((e: Error) => e);
     expect(report(status).sources[0]!.credentials[0]!.state).toBe('rejected');
-    // Así imprime la línea de órdenes los errores.
+    // This is how the command line prints errors.
     const printed = redact((error as Error).message, secretsFromEnv(env, ['ACME_TOKEN']));
     expect([...logs, printed, readFileSync(status, 'utf8')].join('\n')).not.toContain(MARKER);
   });
 
-  it('un archivo ilegible detiene la compilación sin mostrar su contenido', async () => {
+  it('an unreadable file stops the build without showing its contents', async () => {
     const { dir, cfg, out, status } = setup();
     await expect(buildFromConfig(cfg, { out, now, env: { ACME_TOKEN_FILE: dir }, statusFile: status, log: () => {} })).rejects.toThrow(/ACME_TOKEN_FILE/);
     expect(report(status).sources[0]!.credentials[0]!.state).toBe('missing');
   });
 
-  it('un sitio cifrado no nombra las organizaciones', () => {
+  it('an encrypted site does not name the organisations', () => {
     const cfg = parseConfig(`encrypt: true\n${YAML}`);
     expect(sourceStatuses(cfg, {})[0]).not.toHaveProperty('label');
   });
 
-  it('avisa de la caducidad que dice el proveedor', async () => {
+  it('warns about the expiry the provider says', async () => {
     const { cfg, out } = setup('timezone: UTC\nperiod: { year: 2026 }\nsources:\n  - type: github\n    org: acme\n');
     const fake = (url: string) => (url.includes('/graphql') ? reply({ data: {} }) : reply([], 200, { 'github-authentication-token-expiration': '2027-01-03 10:00:00 UTC' }));
     await withFetch(fake, () => buildFromConfig(cfg, { out, now, env: { GITHUB_TOKEN: MARKER }, log: () => {} }));
@@ -115,20 +115,20 @@ describe('estado de las credenciales', () => {
     expect(far.credentials[0]).toMatchObject({ state: 'present', expires: '2027-06-01' });
   });
 
-  it('el token que la Action hace con la App se cuenta como de la App', () => {
+  it('the token the Action makes with the App counts as of the App', () => {
     const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
     expect(sourceStatuses(cfg, { GITHUB_TOKEN: MARKER, GW_APP_TOKEN: MARKER })[0]!.credentials[0]!.state).toBe('app');
     expect(sourceStatuses(cfg, { GITHUB_TOKEN: MARKER, GW_APP_TOKEN: '' })[0]!.credentials[0]!.state).toBe('present');
   });
 
-  it('con la GitHub App y sin token, la fuente lo dice', () => {
+  it('with the GitHub App and without token, the source says so', () => {
     const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
     expect(sourceStatuses(cfg, { GITHUB_APP_ID: '1' })[0]!.credentials[0]!.state).toBe('app');
   });
 });
 
-describe('mensajes', () => {
-  it('tampoco repiten lo de la base de datos ni la clave de la App, lleguen por variable o por archivo', () => {
+describe('messages', () => {
+  it('neither do they repeat those of the database or the App key, whether given by variable or file', () => {
     const dir = tmp();
     const file = (name: string, value: string) => { const p = join(dir, name); writeFileSync(p, `${value}\n`); return p; };
     const env = {
@@ -141,7 +141,7 @@ describe('mensajes', () => {
   });
 });
 
-describe('instancia cifrada', () => {
+describe('encrypted instance', () => {
   const MASTER = 'm'.repeat(43);
   const ENCRYPTED = `encrypt: true\npeople_mode: list\n${YAML}people:\n  - { id: ana, name: Ana, accounts: [{ platform: gitea, host: git.example.com, login: ana, id: "7" }] }\n  - { id: bea, name: Bea, accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }] }\nadmins: [git.example.com/ana]\n`;
   const date = '2026-03-02T10:00:00Z';
@@ -159,7 +159,7 @@ describe('instancia cifrada', () => {
     return { ...s, keysOut, published, keys, read };
   }
 
-  it('no publica el informe en claro: solo quien administra puede abrirlo', async () => {
+  it('does not publish the report in clear: only an administrator can open it', async () => {
     const { published, keys, read } = await built();
     expect(existsSync(join(published, 'data/credentials.json'))).toBe(false);
     expect(readdirSync(join(published, 'data/admin'))).toEqual([`${keys.ana!.file}.enc`]);
@@ -168,8 +168,8 @@ describe('instancia cifrada', () => {
     expect(everyFile(published).join('\n')).not.toContain('ACME_TOKEN');
   });
 
-  it('el rol es de la cuenta escrita en admins: solo se cifra una copia para el Wrapped que abre esa cuenta', async () => {
-    // Bea tiene dos cuentas y «admins» nombra la de un servidor en el que no está Ana: la otra cuenta de Bea no da el rol a nadie más.
+  it('the role belongs to the account written in admins: only a copy is encrypted for the Wrapped that account opens', async () => {
+    // Bea has two accounts and “admins” names the one of a server where Ana is not: the other account of Bea gives the role to nobody else.
     const yaml = ENCRYPTED.replace('accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }]', 'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }, { platform: gitlab, host: gitlab.com, login: bea, id: "9" }]')
       .replace('admins: [git.example.com/ana]', 'admins: [gitlab.com/bea]');
     const s = setup(yaml);
@@ -183,7 +183,7 @@ describe('instancia cifrada', () => {
     expect(readdirSync(join(published, 'data/admin'))).toEqual([`${people.bea!.file}.enc`]);
   });
 
-  it('una compilación fallida rehace la copia cifrada; sin la clave maestra no escribe nada', async () => {
+  it('a failed build redoes the encrypted copy; without the master key it writes nothing', async () => {
     const { cfg, out, published, keysOut, keys, read } = await built();
     const statusFile = join(published, 'data/credentials.json');
     const file = join(published, 'data/admin', `${keys.ana!.file}.enc`);

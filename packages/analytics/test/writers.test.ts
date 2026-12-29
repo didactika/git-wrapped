@@ -10,7 +10,7 @@ import { config, hostilePeople, NOW, assemble, syntheticDataset } from './fixtur
 
 const hostile = buildModel({ cfg: config(), assembled: hostilePeople(), instance: 'i', commitMessages: true, now: NOW });
 const synthetic = buildModel({ cfg: config(), assembled: assemble(syntheticDataset(), config()), instance: 'i', commitMessages: false, now: NOW });
-/** Trozos de los textos hostiles que no pueden aparecer en ninguna orden. */
+/** Pieces of the hostile texts that cannot appear in any statement. */
 const MARKS = ['DROP TABLE', 'DETACH DELETE n //', '$where', 'emoji', 'xxxxxxxxxx', 'surrogate'];
 const clean = (statements: string[]) => { for (const s of statements) for (const m of MARKS) expect(s).not.toContain(m); };
 
@@ -28,7 +28,7 @@ function fakeSql(failAt?: RegExp) {
 }
 
 describe.each([['postgresql', postgresDialect], ['mysql', mysqlDialect]] as [string, Dialect][])('escritor SQL: %s', (_name, dialect) => {
-  it('crea las tablas y escribe en una transacción, con los datos siempre como parámetros', async () => {
+  it('creates the tables and writes in a transaction, with the data always as parameters', async () => {
     const client = fakeSql();
     await new SqlWriter(client, dialect).write(hostile);
     const sql = client.log.map((l) => l.sql);
@@ -42,7 +42,7 @@ describe.each([['postgresql', postgresDialect], ['mysql', mysqlDialect]] as [str
     expect(client.log.some((l) => l.params?.some((p) => typeof p === 'string' && p.includes('DROP TABLE')))).toBe(true);
   });
 
-  it('deshace la transacción y suelta el bloqueo si algo falla', async () => {
+  it('rolls the transaction back and releases the lock if something fails', async () => {
     const client = fakeSql(/^INSERT INTO gw_commit /);
     await expect(new SqlWriter(client, dialect).write(hostile)).rejects.toThrow('boom');
     const sql = client.log.map((l) => l.sql);
@@ -51,21 +51,21 @@ describe.each([['postgresql', postgresDialect], ['mysql', mysqlDialect]] as [str
     expect(sql.at(-1)).toMatch(/unlock|RELEASE_LOCK/);
   });
 
-  it('no toca tablas «gw_» ajenas ni un esquema posterior', async () => {
+  it('does not touch foreign “gw_” tables or a later schema', async () => {
     const foreign = { ...fakeSql(), query: async (s: string) => (s.includes('information_schema') ? [{ name: 'gw_person' }] : s.startsWith('SELECT GET_LOCK') ? [{ ok: 1 }] : []) };
-    await expect(new SqlWriter(foreign, dialect).write(hostile)).rejects.toThrow(/no consta que los haya creado/);
+    await expect(new SqlWriter(foreign, dialect).write(hostile)).rejects.toThrow(/no record that git-wrapped created them/);
     const newer = { ...fakeSql(), query: async (s: string) => (s.startsWith('SELECT version') ? [{ version: 99 }] : s.startsWith('SELECT GET_LOCK') ? [{ ok: 1 }] : []) };
-    await expect(new SqlWriter(newer, dialect).write(hostile)).rejects.toThrow(/posterior/);
+    await expect(new SqlWriter(newer, dialect).write(hostile)).rejects.toThrow(/later than the one/);
   });
 
-  it('pone claves primarias y foráneas', () => {
+  it('sets primary and foreign keys', () => {
     expect(ddl(dialect, 'commit')[0]).toContain('PRIMARY KEY (instance_id, repository, sha)');
     expect(ddl(dialect, 'review')[0]).toContain('FOREIGN KEY (instance_id, repository, pull_request_number) REFERENCES gw_pull_request (instance_id, repository, number)');
   });
 });
 
-describe('escritor de MongoDB', () => {
-  it('genera documentos que cumplen el validador, con los lenguajes dentro', () => {
+describe('MongoDB writer', () => {
+  it('generates documents that meet the validator, with the languages inside', () => {
     for (const t of COLLECTIONS) {
       const schema = validator(t).$jsonSchema as { required: string[]; properties: Record<string, unknown> };
       for (const d of documents(synthetic, t)) expect(Object.keys(d).sort()).toEqual([...schema.required].sort());
@@ -74,7 +74,7 @@ describe('escritor de MongoDB', () => {
     expect((documents(synthetic, 'repository')[0]!.languages as unknown[]).length).toBeGreaterThan(0);
   });
 
-  it('borra solo lo sobrante de su instancia y sustituye el resto', async () => {
+  it('deletes only what is left over of its instance and replaces the rest', async () => {
     const calls: [string, string, unknown][] = [];
     const db = {
       listCollections: () => ({ toArray: async () => [] }),
@@ -100,8 +100,8 @@ describe('escritor de MongoDB', () => {
   });
 });
 
-describe('escritor de Neo4j', () => {
-  it('deriva quién trabaja en qué, quién revisa a quién y los lenguajes de cada repositorio', () => {
+describe('Neo4j writer', () => {
+  it('derives who works on what, who reviews whom and the languages of each repository', () => {
     const { nodes, rels } = graph(synthetic);
     const uids = new Set(nodes.map((n) => n.uid));
     expect(uids.size).toBe(nodes.length);
@@ -113,7 +113,7 @@ describe('escritor de Neo4j', () => {
     expect(total('REVIEWED', 'reviews')).toBe(synthetic.rows.review.filter((r) => r.author_id && r.author_id !== r.reviewer_id).length);
   });
 
-  it('manda los datos como parámetros y solo borra nodos marcados de su instancia', async () => {
+  it('sends the data as parameters and only deletes marked nodes of its instance', async () => {
     const log: { query: string; params?: Record<string, unknown> }[] = [];
     const session = { run: async (query: string, params?: Record<string, unknown>) => { log.push({ query, params }); return query.includes('RETURN n.uid AS uid') ? [{ uid: 'old' }] : []; }, close: async () => {} };
     await new Neo4jWriter(session).write(hostile);

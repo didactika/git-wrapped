@@ -11,7 +11,7 @@ interface ShCommit { id: string; author: ShSig; committer: ShSig; message: strin
 const REPOS_Q = `query($username:String!,$cursor:Cursor){ user(username:$username){ repositories(cursor:$cursor){ results{ rid name visibility } cursor } } }`;
 const LOG_Q = `query($rid:ID!,$cursor:Cursor){ repository(rid:$rid){ log(cursor:$cursor){ results{ id author{ name email time } committer{ name email time } message parents{ id } diff } cursor } } }`;
 
-/** Cliente de la API GraphQL de git.sr.ht. */
+/** Client of the git.sr.ht GraphQL API. */
 export class SourceHut {
   readonly api: ApiClient;
   constructor(o: SourceHutOptions) {
@@ -22,7 +22,7 @@ export class SourceHut {
     const r = await this.api.post<{ data?: T; errors?: { message: string }[] }>('/query', { query, variables });
     if (r.errors?.length) {
       const message = r.errors.map((e) => e.message).join('; ').slice(0, 300);
-      // Un repositorio sin commits no tiene rama que recorrer.
+      // A repository without commits has no branch to walk.
       if (/reference not found|empty repository/i.test(message)) throw new HttpError(404, `${this.api.base}/query`, message);
       throw new Error(`SourceHut GraphQL: ${message}`);
     }
@@ -33,7 +33,7 @@ export class SourceHut {
     let cursor: string | null = null;
     for (let i = 0; i < 200; i++) {
       const d: { user: { repositories: { results: ShRepo[]; cursor: string | null } } | null } = await this.gql(REPOS_Q, { username: username.replace(/^~/, ''), cursor });
-      if (!d.user) throw new Error(`SourceHut: no existe el usuario «${username}» o el token no lo ve.`);
+      if (!d.user) throw new Error(`SourceHut: the user “${username}” does not exist or the token cannot see it.`);
       out.push(...d.user.repositories.results);
       cursor = d.user.repositories.cursor;
       if (!cursor) return out;
@@ -59,13 +59,13 @@ export class SourceHut {
 
 export async function collectSourceHut(src: SourceOf<'sourcehut'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
-  if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso personal de SourceHut.`);
+  if (!token) throw new Error(`The variable ${src.token_env} with a SourceHut personal access token is missing.`);
   return collectSourceHutWith(new SourceHut({ host: src.host, token, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.users, src.repos, ctx);
 }
 
 /**
- * Los commits de SourceHut solo llevan nombre y correo, no un usuario. Se atribuyen con los alias de `people` (correo o nombre) y,
- * si no hay alias, a una cuenta de git identificada por la parte local del correo, que no se publica.
+ * SourceHut commits carry only name and e-mail, not a user. They are assigned with the aliases of `people` (e-mail or name) and,
+ * without an alias, to a git account identified by the local part of the e-mail, which is not published.
  */
 export async function collectSourceHutWith(sh: SourceHut, host: string, users: string[], filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
   const say = ctx.onProgress ?? (() => {});
@@ -73,13 +73,13 @@ export async function collectSourceHutWith(sh: SourceHut, host: string, users: s
   const mail = new Sink('git', undefined, false);
   for (const user of users) {
     const source = `SourceHut ${host}/${user}`;
-    const top: Step = { source, step: 'repositorios', warn: ctx.warn };
-    const repos = capRepos((await attempt(top, () => sh.repos(user, limitNotice(top, 'páginas de repositorios'))))
+    const top: Step = { source, step: 'repositories', warn: ctx.warn };
+    const repos = capRepos((await attempt(top, () => sh.repos(user, limitNotice(top, 'pages of repositories'))))
       .filter((r) => (ctx.visibility === 'all' || r.visibility === 'PUBLIC') && repoAllowed(filter, r.name, {})), ctx.maxRepos ?? MAX_REPOS, (r) => r.name, top);
-    say(`SourceHut ${host}/${user}: ${repos.length} repositorios`);
+    say(`SourceHut ${host}/${user}: ${repos.length} repositories`);
     for (const repo of repos) {
       const at: Step = { source, repo: repo.name, step: 'commits', warn: ctx.warn };
-      const commits = await attempt(at, () => sh.log(repo.rid, ctx.since, 4000, limitNotice(at, '4 000 páginas de commits')), [] as ShCommit[], [404]);
+      const commits = await attempt(at, () => sh.log(repo.rid, ctx.since, 4000, limitNotice(at, '4,000 pages of commits')), [] as ShCommit[], [404]);
       let n = 0;
       for (const c of commits) {
         if (before(c.committer.time, ctx.since)) continue;

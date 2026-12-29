@@ -1,13 +1,13 @@
-git-wrapped instalado.
+git-wrapped installed.
 
-Primera sincronización (el sitio queda vacío hasta que se ejecute):
+First synchronisation (the site stays empty until it runs):
   kubectl -n {{ .Release.Namespace }} create job --from=cronjob/{{ include "gw.fullname" . }}-sync {{ include "gw.fullname" . }}-sync-first
   kubectl -n {{ .Release.Namespace }} logs -f job/{{ include "gw.fullname" . }}-sync-first
 
 {{- if .Values.ingress.enabled }}
 
-Sitio: http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/
+Site: http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/
 {{- else }}
 
-Sin Ingress. Para probar: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "gw.fullname" . }}-web 8080:80
+No Ingress. To try it: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "gw.fullname" . }}-web 8080:80
 {{- end }}

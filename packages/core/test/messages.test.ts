@@ -14,7 +14,7 @@ describe('validation messages', () => {
     }
   });
 
-  it('speaks to the reader as "tú" in Spanish', () => {
+  it('speaks to the reader as “tú” in Spanish', () => {
     const formal = /(\busted(es)?\b|(^|[.:;]\s*)(active|añada|elimine|indique|configure|use|ponga|revise|escriba)\b|\bañádalo\b)/i;
     for (const code of codes) expect(MESSAGES[code].es, code).not.toMatch(formal);
   });
@@ -38,16 +38,16 @@ describe('validation messages', () => {
     }
   });
 
-  it('renders the whole list in either language', () => {
+  it('renders the whole list in either language, English by default', () => {
     let error: ConfigError | undefined;
     try { parseConfig('visibility: all\n'); } catch (e) { error = e as ConfigError; }
     expect(error).toBeInstanceOf(ConfigError);
-    expect(error!.message).toMatch(/^La configuración no es válida:\n {2}- publish_private_data_unencrypted: .*Activa «encrypt: true»/);
-    expect(error!.text('en')).toMatch(/^The configuration is not valid:\n {2}- publish_private_data_unencrypted: .*Turn on “encrypt: true”/);
+    expect(error!.text('es')).toMatch(/^La configuración no es válida:\n {2}- publish_private_data_unencrypted: .*Activa «encrypt: true»/);
+    expect(error!.message).toMatch(/^The configuration is not valid:\n {2}- publish_private_data_unencrypted: .*Turn on “encrypt: true”/);
   });
 
   it('reports a file that is not YAML', () => {
-    expect(() => parseConfig('a: [1')).toThrow(/no es YAML válido/);
+    expect(() => parseConfig('a: [1')).toThrow(/not valid YAML/);
   });
 
   it('codes the notes about obsolete keys and the errors of keys', () => {

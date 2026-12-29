@@ -4,9 +4,9 @@ import type { Dataset } from '../../cli/src/pipeline';
 
 export const NOW = new Date('2026-12-15T12:00:00Z');
 
-export const config = (extra = ''): WrappedConfig => parseConfig(`title: Equipo de ejemplo\nperiod: { mode: calendar-year, year: 2026 }\n${extra}`);
+export const config = (extra = ''): WrappedConfig => parseConfig(`title: Example team\nperiod: { mode: calendar-year, year: 2026 }\n${extra}`);
 
-/** Un año de la organización sintética. Los cambios se numeran sin repetirse y cada revisión apunta a un cambio de su autor. */
+/** A year of the synthetic organisation. Changes are numbered without repeating and every review points to a change of its author. */
 export function syntheticDataset(): Dataset {
   const people = [
     { login: DEMO_PERSONA.login, name: DEMO_PERSONA.name, events: syntheticEvents(7, DEMO_PERSONA, '2026-01-01', '2026-12-31') },
@@ -36,7 +36,7 @@ export const person = (id: string, events: Partial<PersonEvents>, name = id): As
 
 export const commit = (repo: string, sha: string, message = 'fix: x', langs: Record<string, number> = { TypeScript: 3 }) => ({ repo, sha, date: '2026-03-01T10:00:00Z', additions: 3, deletions: 1, files: 1, message, langs });
 
-/** Textos pensados para romper una consulta, el almacenamiento o la privacidad. */
+/** Texts meant to break a query, the storage or the privacy. */
 export const HOSTILE = [
   `x'); DROP TABLE gw_person; --`,
   `"}) MATCH (n) DETACH DELETE n //`,
