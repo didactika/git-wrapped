@@ -68,7 +68,7 @@ runs:
         GW_EXPORT: ${{ inputs.export-to }}
       run: |
         [ -n "$GW_APP_TOKEN" ] && export GITHUB_TOKEN="$GW_APP_TOKEN"
-        args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json)
+        args=(build --config "$GW_CONFIG" --out "$GW_OUT" --cache .wrapped/dataset.json --require-master-key)
         [ -n "$GW_KEYS" ] && args+=(--keys-out "$GW_KEYS")
         [ -n "$GW_MODULES" ] && args+=(--modules "$GW_MODULES")
         [ "$GW_CACHE" = "true" ] && args+=(--from-cache)

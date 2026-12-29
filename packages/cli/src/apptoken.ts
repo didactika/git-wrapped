@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { HttpError, request, type AccessToken } from '@git-wrapped/collect';
+import { HttpError, RENEW_BEFORE_MS, request, type AccessToken, type TokenProvider } from '@git-wrapped/collect';
 
 type Fetch = typeof fetch;
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
@@ -70,4 +70,53 @@ export async function installationAccess(c: AppCredentials, owner: string, o: Ap
 /** Solo el token, para quien lo usa una vez. */
 export async function installationToken(c: AppCredentials, owner: string, o: AppRequest = {}): Promise<string> {
   return (await installationAccess(c, owner, o)).token;
+}
+
+/** El acceso de la GitHub App durante una compilación: la recolección renueva el token y el resto usa el que haya vigente. */
+export interface AppTokens {
+  /** Todos los tokens pedidos: ninguno puede aparecer en el sitio. */
+  minted: Set<string>;
+  /** Para un cliente que renueva: cada llamada pide un token nuevo. `null` si no hay credenciales de App. */
+  provider(owner: string): TokenProvider | null;
+  /** El token vigente de la organización; solo se pide otro si no lo hay o está por caducar. */
+  current(owner: string): Promise<string | undefined>;
+}
+
+export function appTokens(env: Record<string, string | undefined>, o: { fetch?: Fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; log: (m: string) => void }): AppTokens {
+  const minted = o.minted ?? new Set<string>();
+  const now = o.now ?? Date.now;
+  const latest = new Map<string, AccessToken>();
+  const pending = new Map<string, Promise<AccessToken>>();
+  const provider = (owner: string): TokenProvider | null => {
+    const app = appCredentials(env);
+    if (!app) return null;
+    // La clave privada se queda aquí: el cliente solo recibe cómo pedir otro token.
+    return async () => {
+      const k = owner.toLowerCase();
+      const first = !latest.has(k);
+      const got = await installationAccess(app, owner, { fetch: o.fetch, sleep: o.sleep, now: o.now?.() });
+      minted.add(got.token);
+      latest.set(k, got);
+      if (first && got.missing.length) o.log(`aviso: a la GitHub App de «${owner}» le falta el permiso de lectura de ${got.missing.map((p) => `«${p}»`).join(' y ')}: esos datos pueden quedar sin leer`);
+      o.log(`token de instalación de la GitHub App ${first ? 'obtenido' : 'renovado'}`);
+      return got;
+    };
+  };
+  return {
+    minted,
+    provider,
+    async current(owner) {
+      const k = owner.toLowerCase();
+      const have = latest.get(k);
+      if (have && have.expiresAt - now() >= RENEW_BEFORE_MS) return have.token;
+      let asked = pending.get(k);
+      if (!asked) {
+        const ask = provider(owner);
+        if (!ask) return undefined;
+        asked = ask().finally(() => pending.delete(k));
+        pending.set(k, asked);
+      }
+      return (await asked).token;
+    },
+  };
 }

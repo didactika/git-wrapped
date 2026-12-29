@@ -140,7 +140,7 @@ With `encrypt: true` the synchronisation needs a **master key that never changes
 node -p "require('crypto').randomBytes(32).toString('base64url')"
 ```
 
-Each build writes `keys.json` (personal links) and `worker-accounts.json` (accounts for the sign-in service) to a private volume that neither the site nor the sign-in service mounts. After the first build, and whenever people or administrators change, copy `worker-accounts.json` to the sign-in service. The format of both files and the two ways to deliver the keys are described in [Encrypted instance](page:guides/developers/encrypted-instance).
+Each build writes `keys.json` (personal links) and `worker-accounts.json` (accounts for the sign-in service) to a private volume that neither the site nor the sign-in service mounts. After the first build, and whenever people or administrators change or an account changes its user name, copy `worker-accounts.json` to the sign-in service. The format of both files and the two ways to deliver the keys are described in [Encrypted instance](page:guides/developers/encrypted-instance).
 
 ### With Docker Compose
 

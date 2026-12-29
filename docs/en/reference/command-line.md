@@ -39,7 +39,7 @@ git-wrapped <command> [options]
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |
 | `--modules` | Extra [modules](page:guides/developers/modules), separated by commas, added to those of the configuration. |
-| `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation always uses it. |
+| `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation and the git-wrapped Action always use it. |
 
 ## Environment variables
 

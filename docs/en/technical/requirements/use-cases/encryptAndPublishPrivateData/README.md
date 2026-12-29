@@ -51,9 +51,9 @@ When the data must not be readable by anyone who can reach the site, each person
 | --- | --- | --- |
 | 1 | — | Reads the master secret from the environment (or from a file) and checks that it has at least 256 bits; without it, creates a random one. |
 | 2 | — | For each person derives a 256-bit key with HKDF-SHA-256 from the master secret and the identifier, and names the file with a hash of the identifier and the master secret. |
-| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, and writes it as `data/people/<file>.enc`. |
+| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, bound to the file name, and writes it as `data/people/<file>.enc`. |
 | 4 | — | Does not write `index.json` or `summary.json`, and writes an empty list of administrators in `config.json`; warns when `admins` is set without `auth.key_proxy`. |
-| 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key and administrator flag, or only the flag for an administrator without a Wrapped), both outside the site and readable only by their owner. The master secret is written to neither. |
+| 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key, administrator flag and numeric identifier, or only the flag and the identifier for an administrator without a Wrapped; an account whose identifier is unknown or has changed is left out), both outside the site and readable only by their owner. The master secret is written to neither. |
 | 6 | — | Searches the output for the master secret and the personal keys as well as for the other secrets. |
 
 ## Alternative flows
@@ -63,13 +63,15 @@ When the data must not be readable by anyone who can reach the site, each person
 | A1 | 1 | The master secret is not base64url or has fewer than 256 bits. | Stops saying what is wrong, without the value. | End |
 | A2 | 5 | `--keys-out` lies inside the site folder. | Stops: the file would be published. | End |
 | A3 | 5 | `--keys-out` is not given. | No keys file and no accounts file are written; with a random master secret the keys are lost. | Step 6 |
+| A4 | 5 | A provider still fails to give the numeric identifier of an account without `id` after the retries, on an instance with `auth.key_proxy`. | Asks that server nothing more and stops naming the accounts; no accounts file is written. Without `auth.key_proxy` it leaves them out, names them in the log and continues. | End |
+| A5 | 5 | The provider does not find a user name. | The account is left out of `worker-accounts.json` and the log names it. | Step 6 |
 
 ## Business rules
 
 | ID | Rule |
 | --- | --- |
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
-| RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector; any failure shows the same message. |
+| RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector and is bound to its name; any failure shows the same message. |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
 
 ## Specification

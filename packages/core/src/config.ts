@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { LANG_CODE, SAFE_ID, isSafeId, trimSlashes } from './security';
 import { ACCOUNT_PLATFORMS, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverHost, type RepoFilter } from './platforms';
 import { ConfigError, issueOf, msg, type ConfigIssue, type MessageCode, type MessageParams } from './messages';
+import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 
 /** Un día que existe todos los años, escrito MM-DD. */
@@ -30,6 +31,11 @@ const account = z.object({
   host: serverHost.optional(),
   login: z.string().min(1).max(200),
   /**
+   * GitHub, GitLab y la familia de Gitea: identificador numérico de la cuenta. Fijado aquí, la cuenta solo se reconoce mientras el
+   * proveedor dé ese mismo identificador, aunque otra persona registre después el nombre de usuario.
+   */
+  id: z.union([z.number().int().positive().max(Number.MAX_SAFE_INTEGER), z.string().regex(/^[1-9]\d{0,19}$/)], msg('account.idNumber')).transform(String).optional(),
+  /**
    * Solo Azure DevOps y solo para iniciar sesión en una instancia cifrada: inquilino (`tid`) e identificador de objeto (`oid`) de la
    * persona en Microsoft Entra ID. Son los únicos datos con los que el servicio de claves la reconoce y nunca se publican.
    */
@@ -38,6 +44,7 @@ const account = z.object({
 }).superRefine((a, ctx) => {
   const issue = accountHostIssue(a.platform, a.host);
   if (issue) ctx.addIssue({ code: 'custom', path: ['host'], message: msg(issue.code, issue.params) });
+  if (a.id !== undefined && !usesNumericId(a.platform)) ctx.addIssue({ code: 'custom', path: ['id'], message: msg('account.idPlatforms') });
   for (const f of ['tenant', 'subject'] as const) {
     if (a[f] !== undefined && a.platform !== 'azure-devops') ctx.addIssue({ code: 'custom', path: [f], message: msg('account.onlyAzure') });
   }

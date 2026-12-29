@@ -14,9 +14,10 @@ alt too short or badly formed
 c --> p : error without the value
 else accepted
 p -> c : deriveKey(master, id) for each person
-p -> c : encryptJSON(file, key)
+p -> c : encryptJSON(file, key, name)
 p -> f : data/people/file.enc
 p -> f : data/config.json without administrators
+p -> p : identify: numeric id of each account
 p -> k : keys.json (people), worker-accounts.json
 p -> h : assertNoSecrets(out, master, keys)
 end

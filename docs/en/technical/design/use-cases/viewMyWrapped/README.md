@@ -23,7 +23,7 @@ Analysis: [README](../../../analysis/use-cases/viewMyWrapped/README.md)
 | WrappedBanner | view | `packages/web/src/views/home/WrappedBanner.tsx:8` |
 | SummaryCards | view | `packages/web/src/views/home/SummaryCards.tsx:22` |
 | WrappedView | view | `packages/web/src/views/WrappedView.tsx:14` |
-| loadPerson | service | `packages/web/src/data.ts:25` |
+| loadPerson | service | `packages/web/src/data.ts:26` |
 | mountStory | player | `packages/web/src/story/engine.ts:20` |
 | openDetail | player | `packages/web/src/story/detail.ts:34` |
 | soundtrack | service | `packages/web/src/audio/soundtrack.ts:115` |

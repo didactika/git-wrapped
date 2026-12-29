@@ -39,7 +39,7 @@ git-wrapped <orden> [opciones]
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
 | `--modules` | [Módulos](page:guides/developers/modules) adicionales, separados por comas, que se suman a los de la configuración. |
-| `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada la usa siempre. |
+| `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada y la Action de git-wrapped la usan siempre. |
 
 ## Variables de entorno
 

@@ -1,9 +1,10 @@
 /**
  * Cifrado AES-GCM con WebCrypto. Funciona igual en Node 22 y en el navegador.
  *
- * Formato de un archivo: base64url( IV de 12 bytes || texto cifrado || etiqueta de 16 bytes ).
+ * Formato de un archivo (versión 2): base64url( versión (1 byte) || IV de 12 bytes || texto cifrado || etiqueta de 16 bytes ).
  * - Cada cifrado usa un IV aleatorio nuevo de 96 bits (nunca se reutiliza con la misma clave).
  * - La clave de cada persona (256 bits) se deriva con HKDF-SHA-256 del secreto maestro y su identificador.
+ * - La versión y el nombre del archivo van como datos autenticados: un archivo colocado con el nombre de otro no se descifra.
  * - Los errores de descifrado son siempre el mismo mensaje: no distinguen clave errónea de datos alterados.
  */
 
@@ -12,6 +13,7 @@ import { CodedError } from './messages';
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+const VERSION = 2;
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
@@ -45,7 +47,8 @@ export function assertKey(value: string, what = '@key.theKey'): Uint8Array {
   return bytes;
 }
 
-async function importKey(key: string): Promise<CryptoKey> {
+/** La clave de una persona como `CryptoKey` no extraíble: sirve para cifrar y descifrar, pero no se puede volver a leer. */
+export async function importKey(key: string): Promise<CryptoKey> {
   const bytes = assertKey(key);
   if (bytes.length !== KEY_BYTES) throw new CodedError('key.exact');
   return crypto.subtle.importKey('raw', bytes as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -59,21 +62,27 @@ export async function deriveKey(master: string, id: string): Promise<string> {
   return toB64Url(bits);
 }
 
-export async function encryptJSON(value: unknown, key: string): Promise<string> {
+function algorithm(iv: Uint8Array, name: string): AesGcmParams {
+  if (!name) throw new CodedError('file.noName');
+  return { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BYTES * 8, additionalData: enc.encode(`git-wrapped/enc/${VERSION}/${name}`) };
+}
+
+/** Cifra un valor para el archivo `name` (el nombre público, sin extensión). */
+export async function encryptJSON(value: unknown, key: string, name: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BYTES * 8 }, await importKey(key), enc.encode(JSON.stringify(value)));
-  const out = new Uint8Array(iv.length + ct.byteLength);
-  out.set(iv, 0); out.set(new Uint8Array(ct), iv.length);
+  const ct = await crypto.subtle.encrypt(algorithm(iv, name), await importKey(key), enc.encode(JSON.stringify(value)));
+  const out = new Uint8Array(1 + iv.length + ct.byteLength);
+  out[0] = VERSION; out.set(iv, 1); out.set(new Uint8Array(ct), 1 + iv.length);
   return toB64Url(out);
 }
 
 export const DECRYPT_ERROR = 'No se pudo descifrar: la clave no es correcta o los datos están alterados.';
 
-export async function decryptJSON<T = unknown>(blob: string, key: string): Promise<T> {
+export async function decryptJSON<T = unknown>(blob: string, key: string | CryptoKey, name: string): Promise<T> {
   try {
     const all = fromB64Url(blob.trim());
-    if (all.length < IV_BYTES + TAG_BYTES) throw new Error('corto');
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, IV_BYTES) as BufferSource, tagLength: TAG_BYTES * 8 }, await importKey(key), all.slice(IV_BYTES) as BufferSource);
+    if (all.length < 1 + IV_BYTES + TAG_BYTES || all[0] !== VERSION) throw new Error('formato');
+    const pt = await crypto.subtle.decrypt(algorithm(all.slice(1, 1 + IV_BYTES), name), typeof key === 'string' ? await importKey(key) : key, all.slice(1 + IV_BYTES) as BufferSource);
     return JSON.parse(dec.decode(pt)) as T;
   } catch {
     throw new Error(DECRYPT_ERROR);

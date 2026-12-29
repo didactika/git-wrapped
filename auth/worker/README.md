@@ -7,13 +7,14 @@ Este servicio permite que una persona inicie sesión con GitHub o GitLab en un s
 | `POST /github/token` | Intercambia el código de OAuth de GitHub por un token. GitHub exige el secreto de la aplicación, que no puede estar en el navegador. |
 | `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. Con GitHub solo acepta tokens emitidos a la GitHub App configurada (se comprueban con su client ID y su secreto) y rechaza los demás con `401`. |
 | `POST /oauth/token` | Canjea el código de Gitea, Forgejo y Codeberg (PKCE, solo en los servidores de `GITEA_HOSTS`) o de Bitbucket Cloud (`BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET`). Para entregar claves de Azure DevOps, `/key` exige `AZURE_CLIENT_ID` y `AZURE_TENANTS` (GUID) e identifica a la persona por `tid` y `oid`; las de GitLab y Gitea exigen escribir el servidor como `host=client_id`. |
+| `POST /github/revoke` | Revoca un token de la GitHub App al cerrar la sesión. Solo revoca los emitidos a ella. |
 | `GET /health` | Devuelve `{"ok":true}`. |
 
 GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
 
-La misma lógica se ejecuta de dos maneras: como Worker de Cloudflare (esta guía) o como contenedor Docker pequeño, sin shell, con usuario sin privilegios y comprobación de salud (véase el último apartado y la guía de despliegue: <https://github.com/didactika/git-wrapped/blob/main/docs/es/deployment.md>).
+La misma lógica se ejecuta de dos maneras: como Worker de Cloudflare (esta guía) o como contenedor Docker pequeño, sin shell, con usuario sin privilegios y comprobación de salud (véase el último apartado y la guía de despliegue: <https://github.com/didactika/git-wrapped/blob/main/docs/es/guides/developers/self-hosted-deployment.md>).
 
-Todas las respuestas son JSON. Los errores tienen la forma `{"error": "..."}`. El servicio solo responde a los orígenes de `ALLOWED_ORIGINS`, limita las peticiones POST por dirección (`RATE_LIMIT_PER_MINUTE`, 30 por defecto; `429` con `Retry-After`), añade cabeceras de seguridad, no registra tokens y no usa ningún almacenamiento. Si la aplicación usa PKCE con GitHub, `POST /github/token` acepta también `code_verifier`.
+Todas las respuestas son JSON. Los errores tienen la forma `{"error": "..."}`. El servicio solo responde a los orígenes de `ALLOWED_ORIGINS`, limita las peticiones POST por dirección (`RATE_LIMIT_PER_MINUTE`, 30 por defecto; `429` con `Retry-After`), añade cabeceras de seguridad, no registra tokens y no usa ningún almacenamiento. El sitio usa PKCE con GitHub y `POST /github/token` reenvía el `code_verifier`.
 
 ## Qué necesita
 
@@ -25,7 +26,7 @@ Los comandos de esta guía se ejecutan en la carpeta `auth/worker` del repositor
 
 ## 1. Crear la GitHub App
 
-Una sola GitHub App sirve para iniciar sesión y para que la sincronización lea la organización sin tokens personales. Los pasos, los permisos mínimos (solo lectura de Contents, Pull requests e Issues) y la rotación están en la guía de credenciales: <https://github.com/didactika/git-wrapped/blob/main/docs/es/credentials.md>.
+Una sola GitHub App sirve para iniciar sesión y para que la sincronización lea la organización sin tokens personales. Los pasos, los permisos mínimos (solo lectura de Contents, Pull requests e Issues) y la rotación están en la guía de credenciales: <https://github.com/didactika/git-wrapped/blob/main/docs/es/guides/developers/credentials.md>.
 
 Para este servicio necesita dos valores de la App:
 
@@ -146,6 +147,7 @@ Códigos de error: `400` petición no válida o instancia no permitida; `429` de
 - Solo atiende a los orígenes de `ALLOWED_ORIGINS`, y la `redirect_uri` de GitHub debe pertenecer a uno de ellos.
 - En `/key`, el token se verifica con la API del proveedor (`https://api.github.com/user` o `https://<instancia>/api/v4/user`) y solo se aceptan las instancias de `GITLAB_HOSTS`. En GitLab, además, `https://<instancia>/oauth/token/info` debe indicar que el token se emitió a la aplicación configurada; un token personal se rechaza. La respuesta contiene únicamente la entrada de esa cuenta.
 - El token identifica a su dueño y solo da acceso a la clave de esa persona. Debe haberse emitido a la aplicación configurada.
+- En GitHub, GitLab, Gitea, Forgejo y Codeberg, además del nombre de usuario debe coincidir el identificador numérico (`id`) de la cuenta: un nombre que ha pasado a otra persona no entrega nada.
 - No se guardan tokens ni se escriben en registros.
 
 ## Ejecutarlo como contenedor

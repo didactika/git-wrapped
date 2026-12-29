@@ -45,6 +45,17 @@ export const MESSAGES = {
   'account.subjectGuid': { es: 'debe ser el identificador de objeto (GUID) de la persona en Microsoft Entra ID', en: 'must be the object identifier (GUID) of the person in Microsoft Entra ID' },
   'account.onlyAzure': { es: 'solo se admite en cuentas de azure-devops', en: 'is only accepted in azure-devops accounts' },
   'account.tenantSubject': { es: '«tenant» y «subject» van juntos', en: '“tenant” and “subject” go together' },
+  'account.idNumber': { es: 'debe ser el identificador numérico de la cuenta', en: 'must be the numeric identifier of the account' },
+  'account.idPlatforms': { es: 'solo se admite en cuentas de github, gitlab, gitea, forgejo y codeberg', en: 'is only accepted in github, gitlab, gitea, forgejo and codeberg accounts' },
+
+  // Identidad de las cuentas al compilar.
+  'identity.changed': { es: 'aviso: la cuenta {who} tiene ahora otro identificador que el fijado en «id»: puede ser de otra persona. No se le entrega ninguna clave ni se la reconoce; comprueba la cuenta y corrige «login» o «id».', en: 'warning: the account {who} now has an identifier other than the one set in “id”: it may belong to someone else. It gets no key and is not recognised; check the account and correct “login” or “id”.' },
+  'identity.unresolved': { es: 'aviso: no se ha podido saber el identificador de la cuenta {who} ({detail}): no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.', en: 'warning: the identifier of the account {who} could not be read ({detail}): it will not get a key when signing in. Check the name and the token of that platform, or set “id” on the account.' },
+  'identity.notFound': { es: 'aviso: no se ha podido saber el identificador de la cuenta {who} porque el proveedor no la encuentra: no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.', en: 'warning: the identifier of the account {who} could not be read because the provider does not find it: it will not get a key when signing in. Check the name and the token of that platform, or set “id” on the account.' },
+  'identity.noId': { es: 'la respuesta no trae un identificador', en: 'the answer carries no identifier' },
+  'identity.unpinned': { es: 'aviso: {count} cuentas sin «id» fijado: cada compilación toma el de quien tiene en ese momento el nombre de usuario. Fíjalo en «people» para que un nombre reutilizado no cambie de persona.', en: 'warning: accounts without a fixed “id”: {count}. Each build takes the one of whoever holds the username at that moment. Set it in “people” so that a reused name does not change who it is.' },
+  'identity.failed': { es: 'No se ha podido preguntar el identificador de {count} cuentas sin «id» fijado, y publicar el archivo de cuentas sin ellas las dejaría sin clave. No se compila: vuelve a intentarlo, comprueba el token de la plataforma o fija «id» en esas cuentas.\n{list}', en: 'Accounts without a fixed “id” whose identifier could not be read: {count}. Publishing the accounts file without them would leave them without a key. Nothing is built: try again, check the token of the platform or set “id” on those accounts.\n{list}' },
+
 
   // Sitio y periodo.
   'lang.code': { es: 'código de idioma no válido', en: 'invalid language code' },
@@ -110,6 +121,7 @@ export const MESSAGES = {
   'key.short': { es: '{what} debe tener al menos 256 bits (43 caracteres en base64url); tiene {bits}.', en: '{what} must be at least 256 bits (43 base64url characters); it has {bits}.' },
   'key.exact': { es: 'La clave de cifrado debe tener exactamente 256 bits (43 caracteres en base64url).', en: 'The encryption key must be exactly 256 bits (43 base64url characters).' },
   'key.noId': { es: 'El identificador no puede estar vacío.', en: 'The identifier cannot be empty.' },
+  'file.noName': { es: 'El nombre del archivo no puede estar vacío.', en: 'The name of the file cannot be empty.' },
   'reminder.invalid': { es: 'Aviso no válido: {token}', en: 'Invalid reminder: {token}' },
 } satisfies Record<string, Record<MessageLang, string>>;
 

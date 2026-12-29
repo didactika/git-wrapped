@@ -20,21 +20,21 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:412` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:305` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:289` |
-| loadPack | canalización | `packages/cli/src/pipeline.ts:158` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:418` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:59` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:307` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:291` |
+| loadPack | canalización | `packages/cli/src/pipeline.ts:154` |
 | loadModules, runProviders | canalización | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:174` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:170` |
 | installationAccess | credenciales | `packages/cli/src/apptoken.ts:41` |
 | renewableToken | credenciales | `packages/collect/src/token.ts:15` |
 | collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:172` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
 | collectGitHubOrg | recolector | `packages/collect/src/github.ts:265` |
 | attempt, mapLimit | recolector | `packages/collect/src/common.ts:31` |
-| noticeSummary | canalización | `packages/cli/src/pipeline.ts:131` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:453` |
+| noticeSummary | canalización | `packages/cli/src/pipeline.ts:127` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:480` |
 
 ## Pruebas
 

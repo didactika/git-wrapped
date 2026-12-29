@@ -13,12 +13,13 @@ s -> s : origen, ritmo, tamaño del cuerpo, ACCOUNTS
 s -> s : Gitea, Bitbucket: comprobar la firma del canje
 s -> p : GitLab: ¿emitido a la aplicación configurada?
 s -> p : ¿quién es el propietario del token?
-p --> s : login, account_id o token aceptado
+p --> s : login e id, account_id o token aceptado
 s -> s : Azure DevOps: tid y oid del token
-alt cuenta en ACCOUNTS
+alt cuenta en ACCOUNTS con el mismo id
 s --> a : { file, key, admin } | { admin }
 a -> d : GET data/people/file.enc
-a -> a : decryptJSON(blob, key)
+a -> a : sealAccess: clave no extraíble
+a -> a : decryptJSON(blob, key, file)
 else no encontrada, 401, 403, 429, 501 o 502
 s --> a : error sin otras entradas
 end

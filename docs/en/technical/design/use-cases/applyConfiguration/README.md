@@ -20,9 +20,9 @@ Analysis: [README](../../../analysis/use-cases/applyConfiguration/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | Changes | view | `packages/web/src/views/admin/Changes.tsx:50` |
-| openConfigPr | service | `packages/web/src/configpr.ts:18` |
-| mergeConfig | service | `packages/web/src/configpr.ts:4` |
-| canWriteRepo | service | `packages/web/src/auth/session.ts:81` |
+| openConfigPr | service | `packages/web/src/configpr.ts:15` |
+| mergeConfig | service | `packages/web/src/configpr.ts:5` |
+| canWriteRepo | service | `packages/web/src/auth/session.ts:89` |
 
 ## Sequence
 

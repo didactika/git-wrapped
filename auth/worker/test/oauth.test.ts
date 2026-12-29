@@ -10,12 +10,12 @@ const env: Env = {
   AZURE_CLIENT_ID: AZ_APP, AZURE_TENANTS: 'AAAAAAAA-0000-0000-0000-000000000001',
   GITLAB_HOSTS: 'gitlab.example.com=gl-app, gl.example.org',
   ACCOUNTS: JSON.stringify({
-    'gitea:git.example.com:ana': { file: 'f-ana', key: 'k-ana', admin: true },
-    'gitea:codeberg.org:bo': { file: 'f-bo', key: 'k-bo' },
+    'gitea:git.example.com:ana': { file: 'f-ana', key: 'k-ana', admin: true, id: '201' },
+    'gitea:codeberg.org:bo': { file: 'f-bo', key: 'k-bo', id: '202' },
     'bitbucket:bitbucket.org:557058:ana-id': { file: 'f-ana', key: 'k-ana' },
     'azure-devops:aaaaaaaa-0000-0000-0000-000000000001:bbbbbbbb-0000-0000-0000-000000000002': { file: 'f-ana', key: 'k-ana', admin: true },
-    'gitlab:gitlab.example.com:ana': { file: 'f-ana', key: 'k-ana' },
-    'gitlab:gl.example.org:ana': { file: 'f-ana', key: 'k-ana' },
+    'gitlab:gitlab.example.com:ana': { file: 'f-ana', key: 'k-ana', id: '203' },
+    'gitlab:gl.example.org:ana': { file: 'f-ana', key: 'k-ana', id: '204' },
   }),
 };
 const post = (path: string, body: unknown, headers: Record<string, string> = {}, origin: string | null = SITE) =>
@@ -102,14 +102,14 @@ describe('POST /key con los proveedores nuevos', () => {
   const key = (body: object, ff: typeof fetch, e: Env = env, token = 't') => handle(post('/key', body, { Authorization: `Bearer ${token}` }), e, ff);
   const never = vi.fn() as unknown as typeof fetch;
   it('Gitea, Forgejo y Codeberg comparten clave y solo se consultan los servidores permitidos', async () => {
-    const ff = f(() => reply({ login: 'Ana', email: 'private@x.io' }));
+    const ff = f(() => reply({ login: 'Ana', id: 201, email: 'private@x.io' }));
     const proof = await proofOf('gitea', 't', 'git.example.com', 'cid');
     for (const provider of ['gitea', 'forgejo']) {
       const r = await key({ provider, host: 'git.example.com', proof }, ff);
       expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: true });
     }
     expect((ff as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![0]).toBe('https://git.example.com/api/v1/user');
-    const cb = f(() => reply({ login: 'bo' }));
+    const cb = f(() => reply({ login: 'bo', id: 202 }));
     const r = await key({ provider: 'codeberg', proof: await proofOf('gitea', 't', 'codeberg.org', 'app-cb') }, cb);
     expect(await r.json()).toEqual({ file: 'f-bo', key: 'k-bo', admin: false });
     expect((cb as unknown as { mock: { calls: [string][] } }).mock.calls[0]![0]).toBe('https://codeberg.org/api/v1/user');
@@ -153,6 +153,23 @@ describe('POST /key con los proveedores nuevos', () => {
     }
     expect((await key({ provider: 'bitbucket', proof }, f(() => reply({ nickname: '557058:ana-id' })))).status).toBe(502);
   });
+  it('Gitea: un nombre de usuario que ahora es de otra persona no entrega la clave', async () => {
+    const proof = await proofOf('gitea', 't', 'git.example.com', 'cid');
+    for (const user of [{ login: 'ana', id: 999 }, { login: 'ana' }]) {
+      expect((await key({ provider: 'gitea', host: 'git.example.com', proof }, f(() => reply(user)))).status).toBe(404);
+    }
+  });
+  it('la firma del canje no usa ACCOUNTS como clave directamente', async () => {
+    const [exp] = (await proofOf('gitea', 't', 'git.example.com', 'cid')).split('.') as [string];
+    const enc = new TextEncoder();
+    const b64url = (b: ArrayBuffer): string => Buffer.from(b).toString('base64url');
+    const direct = await crypto.subtle.importKey('raw', enc.encode(env.ACCOUNTS as string), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const digest = b64url(await crypto.subtle.digest('SHA-256', enc.encode('t')));
+    const forged = b64url(await crypto.subtle.sign('HMAC', direct, enc.encode(`key-proof|gitea|git.example.com|cid|${digest}|${exp}`)));
+    const never = vi.fn() as unknown as typeof fetch;
+    expect((await key({ provider: 'gitea', host: 'git.example.com', proof: `${exp}.${forged}` }, never)).status).toBe(401);
+    expect(never).not.toHaveBeenCalled();
+  });
   const TID = 'aaaaaaaa-0000-0000-0000-000000000001';
   const good = { appid: AZ_APP, aud: '499b84ac-1321-427f-aa17-267ca6975798', exp: Math.floor(Date.now() / 1000) + 3600, tid: TID, oid: 'BBBBBBBB-0000-0000-0000-000000000002', preferred_username: 'ana@contoso.com' };
   const azure = (claims: object, ff: typeof fetch, e: Env = env) => key({ provider: 'azure-devops' }, ff, e, jwt(claims));
@@ -176,7 +193,7 @@ describe('POST /key con los proveedores nuevos', () => {
     // Una respuesta 203 (la página de inicio de sesión de Azure DevOps) no es un token aceptado.
     expect((await azure(good, f(() => new Response('<html>', { status: 203 })))).status).toBe(401);
   });
-  const gitlab = (info: (token: string) => Response) => f((url) => (url.endsWith('/oauth/token/info') ? info(url) : reply({ username: 'Ana' })));
+  const gitlab = (info: (token: string) => Response) => f((url) => (url.endsWith('/oauth/token/info') ? info(url) : reply({ username: 'Ana', id: 203 })));
   it('GitLab: solo entrega la clave a un token emitido a la aplicación configurada', async () => {
     const good = gitlab(() => reply({ resource_owner_id: 1, application: { uid: 'gl-app' } }));
     const r = await key({ provider: 'gitlab', host: 'gitlab.example.com' }, good);

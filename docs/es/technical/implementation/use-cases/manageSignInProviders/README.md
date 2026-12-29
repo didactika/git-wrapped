@@ -23,7 +23,7 @@ Diseño: [README](../../../design/use-cases/manageSignInProviders/README.md)
 | validateDrafts | servicio | `packages/web/src/auth/draft.ts:21` |
 | authPatch | servicio | `packages/web/src/auth/draft.ts:46` |
 | visibleProviders | servicio | `packages/web/src/auth/providers.ts:27` |
-| AuthSchema | esquema | `packages/core/src/config.ts:105` |
+| AuthSchema | esquema | `packages/core/src/config.ts:112` |
 | PLATFORMS | catálogo | `packages/core/src/platforms.ts:245` |
 
 ## Pruebas
@@ -34,5 +34,5 @@ Diseño: [README](../../../design/use-cases/manageSignInProviders/README.md)
 | lo que escribe el formulario de proveedor de cada plataforma lo acepta el núcleo | Paso 3 | `packages/web/test/adminplatforms.test.ts:119` |
 | writes the auth section in snake case, with order and no secrets | Paso 5 | `packages/web/test/admin.test.ts:17` |
 | reads the configuration back into drafts and moves items | Pasos 1 y 2 | `packages/web/test/admin.test.ts:22` |
-| reads the older keys and the providers list, in order, hiding what is switched off or incomplete | RN-014 | `packages/web/test/auth.test.ts:124` |
+| reads the older keys and the providers list, in order, hiding what is switched off or incomplete | RN-014 | `packages/web/test/auth.test.ts:126` |
 | rechaza valores no válidos con mensajes que nombran el campo | A1 | `packages/core/test/config-auth.test.ts:42` |

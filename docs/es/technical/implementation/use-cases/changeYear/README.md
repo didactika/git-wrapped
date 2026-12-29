@@ -20,7 +20,7 @@ Diseño: [README](../../../design/use-cases/changeYear/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | resolvePeriod | núcleo | `packages/core/src/period.ts:31` |
-| periodsFor | servicio | `packages/cli/src/pipeline.ts:174` |
+| periodsFor | servicio | `packages/cli/src/pipeline.ts:170` |
 | offeredBundles | núcleo | `packages/core/src/bundle.ts:86` |
 | buildLive | servicio | `packages/web/src/live.ts:9` |
 

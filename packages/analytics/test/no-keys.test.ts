@@ -13,6 +13,9 @@ vi.mock('../src/writers/postgresql', () => ({
   postgresWriter: async () => ({ write: async (m: Model) => { written.push(m); return counts(m); }, close: async () => {} }),
 }));
 
+// El identificador de las cuentas se pide al proveedor: aquí responde uno simulado, para que la prueba no dependa de la red.
+const users = (async () => new Response('{"id":1}')) as typeof fetch;
+
 describe('git-wrapped export de una instancia cifrada', () => {
   it('nunca escribe la clave maestra, las claves personales ni los enlaces', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-nokeys-'));
@@ -22,7 +25,7 @@ describe('git-wrapped export de una instancia cifrada', () => {
     saveDataset(cache, syntheticDataset());
     writeFileSync(cfg, 'encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\nanalytics: { instance: t, commit_messages: true, export_readable_data_of_encrypted_instance: true }\n');
     const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43), ANALYTICS_URL: 'postgresql://db.example.com/wrapped', ANALYTICS_USER: 'u', ANALYTICS_PASSWORD: 'contrasena-larga' };
-    await buildFromConfig(cfg, { out: join(dir, 'site'), cache, fromCache: true, keysOut, env, now: NOW, log: () => {} });
+    await buildFromConfig(cfg, { out: join(dir, 'site'), cache, fromCache: true, keysOut, env, now: NOW, log: () => {}, fetch: users });
     const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string; link: string }> };
     const secrets = [env.WRAPPED_MASTER_KEY, ...Object.values(keys.people).flatMap((p) => [p.key, p.file, p.link])];
     expect(secrets.length).toBeGreaterThan(30);

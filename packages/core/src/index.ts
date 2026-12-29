@@ -14,3 +14,4 @@ export * from './reminders';
 export * from './analyticscfg';
 export * from './messages';
 export * from './until';
+export * from './identity';

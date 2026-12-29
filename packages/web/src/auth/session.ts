@@ -3,13 +3,16 @@
 export type Provider = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops' | 'demo' | 'link';
 export type Role = 'person' | 'admin';
 
-export interface Access { file: string; key: string; admin?: boolean }
+/** `key` travels only from where it is read to the key store (`keystore.ts`): a stored session never carries it. */
+export interface Access { file: string; key?: string; admin?: boolean }
 export interface Session {
   provider: Provider;
   host?: string;
   login: string;
   name: string;
-  /** OAuth token. Empty for the demo and for personal links. */
+  /** The stable identity of the account, compared with the one the site publishes (see `IndexAccount.uid`). */
+  uid?: string;
+  /** OAuth token. Empty for the demo, for personal links and once nothing needs it any more. */
   token: string;
   /** Milliseconds since the epoch. */
   expiresAt: number;
@@ -52,6 +55,11 @@ export function loadSession(now = Date.now(), store: Store | null = defaultStore
   if (!s || typeof s.login !== 'string' || typeof s.expiresAt !== 'number') return null;
   if (s.expiresAt <= now) { clearSession(store); return null; }
   return s;
+}
+/** The stored session when it has already ended, so that its token can still be revoked. */
+export function expiredSession(now = Date.now(), store: Store | null = defaultStore()): Session | null {
+  const s = read<Session>(SESSION, store);
+  return s && typeof s.expiresAt === 'number' && s.expiresAt <= now ? s : null;
 }
 export function saveSession(s: Session, store: Store | null = defaultStore()): void { memory = s; write(SESSION, s, store); }
 export function clearSession(store: Store | null = defaultStore()): void { memory = null; try { store?.removeItem(SESSION); } catch { /* nothing to clear */ } }

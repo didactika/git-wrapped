@@ -29,20 +29,28 @@ El archivo de configuración es una entrada de confianza: quien puede modificarl
 | Commits, pull requests, revisiones e incidencias | API de la plataforma, o un repositorio git | El entorno de compilación | Se leen con un token de solo lectura. Se rechazan las redirecciones a otro servidor, de modo que un token nunca se envía fuera del servidor configurado. |
 | Resultados por persona | La compilación | La carpeta `data` del sitio | JSON en claro en instancias públicas, archivos cifrados en las privadas. |
 | Mensajes de commit | La compilación | No se publican como texto | Solo aparecen las palabras más frecuentes y el título del mayor commit de cada persona. |
-| Token de inicio de sesión | GitHub o GitLab, mediante el inicio de sesión | El navegador de la persona y, después, `api.github.com`, el servidor de GitLab o el servicio de inicio de sesión | Se conserva en el almacenamiento de sesión de la pestaña hasta que se cierra o la persona cierra sesión. Nunca en la barra de direcciones, nunca en el almacenamiento local, nunca en otro servidor. |
-| Clave personal | El enlace `#u=<archivo>&k=<clave>` | El navegador de la persona | La parte posterior a `#` nunca se envía al servidor ni se incluye en la cabecera `Referer`. |
+| Token de inicio de sesión | El proveedor, mediante el inicio de sesión | El navegador de la persona y, después, el proveedor y el servicio de inicio de sesión | Un token de GitHub permanece en el almacenamiento de sesión de la pestaña mientras dura la sesión, porque lo usan la actualización de datos y el área de administración. El token de cualquier otro proveedor se descarta en cuanto se confirma la identidad. Nunca en la barra de direcciones, nunca en el almacenamiento local, nunca en otro servidor. |
+| Clave personal | El enlace `#u=<archivo>&k=<clave>` | El navegador de la persona | La parte posterior a `#` nunca se envía al servidor ni se incluye en la cabecera `Referer`. Mientras dura la sesión, la clave se conserva en IndexedDB como clave no extraíble: la página puede descifrar con ella, pero ningún script puede leer sus bytes. |
 
 ## Cifrado
 
 Con `encrypt: true`, el archivo de cada persona se cifra con AES-GCM y una clave de 256 bits.
 
 - La clave de cada persona se deriva con HKDF-SHA-256 del secreto maestro y del identificador de la persona. Las claves de personas distintas, y las de secretos maestros distintos, son independientes.
-- Cada archivo usa un vector de inicialización aleatorio nuevo de 96 bits, por lo que un vector no se reutiliza con la misma clave. El archivo contiene el vector, el texto cifrado y la etiqueta de autenticación de 16 bytes.
+- Cada archivo usa un vector de inicialización aleatorio nuevo de 96 bits, por lo que un vector no se reutiliza con la misma clave. El archivo contiene el vector, el texto cifrado y la etiqueta de autenticación de 16 bytes. Comienza con el número de su formato, el 2.
+- Cada archivo queda ligado a su nombre (datos autenticados adicionales), de modo que un archivo colocado con el nombre de otro no se abre, ni siquiera con su propia clave.
 - Un archivo alterado, truncado o abierto con una clave incorrecta no supera la autenticación. El error es siempre el mismo mensaje, de modo que no revela si falló la clave o los datos.
 - Una clave debe tener exactamente 256 bits (43 caracteres en base64url). `WRAPPED_MASTER_KEY` debe tener al menos 256 bits; un valor más corto detiene la compilación. Si no se define, se genera un secreto maestro aleatorio nuevo en cada compilación. La sincronización autoalojada no publica un sitio cifrado sin él.
 - Los nombres de archivo se derivan del identificador y del secreto maestro, por lo que no revelan a quién pertenece cada archivo.
 
 Quien dispone de un enlace personal puede abrir el archivo de esa persona. Distribuya los enlaces de forma privada. Para revocarlos todos, compile con un secreto maestro nuevo.
+
+## Identidad y sesión
+
+- **Identidad estable.** Un nombre de usuario de GitHub, GitLab, Gitea, Forgejo o Codeberg puede quedar libre y registrarlo otra persona. El sitio y el servicio de inicio de sesión comparan además esas cuentas por su identificador numérico. Las cuentas de Azure DevOps se comparan por los identificadores del directorio y del objeto, y las de Bitbucket Cloud por el `account_id`. Un nombre de inicio de sesión que es un correo nunca se compara por la parte anterior a `@`.
+- **Identificadores publicados.** Un sitio sin cifrar publica el identificador numérico de cada cuenta, que las plataformas ya muestran públicamente, y, en Azure DevOps, un resumen SHA-256 de los identificadores del directorio y del objeto. Un sitio cifrado no publica ninguno.
+- **Fin de la sesión.** La sesión dura hasta ocho horas. Cerrar sesión elimina del navegador la sesión y todas las claves guardadas y revoca el token: el de GitHub mediante el servicio de inicio de sesión y el de GitLab directamente. Gitea, Forgejo, Codeberg, Bitbucket Cloud y Azure DevOps no ofrecen revocación; sus tokens caducan por sí solos.
+- **Sin IndexedDB.** Cuando el navegador lo rechaza, la clave solo dura mientras la página permanece abierta, y al recargar se vuelve a pedir el enlace o el inicio de sesión.
 
 ## Política de seguridad de contenido
 
