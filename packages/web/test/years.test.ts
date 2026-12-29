@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { encryptJSON, randomKey, type LightPerson } from '@git-wrapped/core';
+import { encryptJSON, randomKey, type StoredPerson } from '@git-wrapped/core';
 import { loadYear, openPerson } from '../src/data';
 
 const bundle = (year: number) => ({ period: { label: String(year) } });
@@ -37,11 +37,13 @@ describe('a year is a file of its own', () => {
 
   it('puts the whole file together for the screens that still read it', async () => {
     serve({ 'data/people/ana/2025.json': JSON.stringify(bundle(2025)), 'data/people/ana/2026.json': JSON.stringify(bundle(2026)) });
-    const light = { v: 2, id: 'ana', name: 'Ana', current: '2026', years: [{ key: '2025', file: 'ana/2025.json' }, { key: '2026', file: 'ana/2026.json' }] } as unknown as LightPerson;
+    const year = (y: number) => ({ key: String(y), file: `ana/${y}.json`, summary: { start: `${y}-01-01`, days: [0, 3] } });
+    const light = { v: 2, id: 'ana', name: 'Ana', current: '2026', years: [year(2025), year(2026)] } as unknown as StoredPerson;
     const file = await openPerson(light);
     expect(file.current).toBe('2026');
     expect(Object.keys(file.bundles)).toEqual(['2025', '2026']);
-    expect(file.light).toBe(light);
+    // The days of the calendar come with their dates again.
+    expect(file.light?.years.map((y) => y.summary.days)).toEqual([{ '2025-01-02': 3 }, { '2026-01-02': 3 }]);
     expect((await openPerson({ ...light, current: null, years: [] })).bundles).toEqual({});
   });
 });

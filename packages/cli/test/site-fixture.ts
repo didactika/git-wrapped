@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LightPerson, WrappedBundle } from '@git-wrapped/core';
+import type { StoredPerson, WrappedBundle } from '@git-wrapped/core';
 import type { PersonFile } from '../src/pipeline';
 
 /** A site like the one the web build produces: page, hashed assets, icons, offline page and the worker with its placeholder. */
@@ -18,12 +18,12 @@ const json = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
 
 /** A person of an open site with the Wrapped of every published year loaded: the light file and its year files. */
 export function readPerson(out: string, id: string): PersonFile {
-  const light = json<LightPerson>(join(out, 'data/people', `${id}.json`));
+  const light = json<StoredPerson>(join(out, 'data/people', `${id}.json`));
   return { v: 1, id: light.id, name: light.name, login: light.login, current: light.current ?? '', bundles: Object.fromEntries(light.years.map((y) => [y.key, json<WrappedBundle>(join(out, 'data/people', y.file))])) };
 }
 
 /** The text of the files of a person of an open site: the light one and every year. */
 export function personText(out: string, id: string): string {
-  const light = json<LightPerson>(join(out, 'data/people', `${id}.json`));
+  const light = json<StoredPerson>(join(out, 'data/people', `${id}.json`));
   return [`${id}.json`, ...light.years.map((y) => y.file)].map((f) => readFileSync(join(out, 'data/people', f), 'utf8')).join('\n');
 }

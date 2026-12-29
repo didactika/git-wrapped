@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decryptJSON, emptyEvents, parseConfig, type LightPerson, type WrappedBundle } from '@git-wrapped/core';
+import { decryptJSON, emptyEvents, parseConfig, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect/node';
 import { writeSite } from '../src/pipeline';
 import { fakeWeb } from './site-fixture';
@@ -34,13 +34,13 @@ async function build(yaml: string, out = tmp()) {
 describe('years of an open site', () => {
   it('without “years” publishes every year and says so', async () => {
     const { read, logs } = await build('');
-    expect(read<LightPerson>('people/ana.json').years.map((y) => y.year)).toEqual([2024, 2025, 2026]);
+    expect(read<StoredPerson>('people/ana.json').years.map((y) => y.year)).toEqual([2024, 2025, 2026]);
     expect(logs).toContain('no “years” key');
   });
 
   it('one file per year, a light one with their summaries, and totals that name the years they cover', async () => {
     const { read, out } = await build('years: { open: [2024, 2026] }');
-    const ana = read<LightPerson>('people/ana.json');
+    const ana = read<StoredPerson>('people/ana.json');
     expect(ana).toMatchObject({ v: 2, current: '2026', next: null });
     expect(ana.years.map((y) => [y.key, y.file, y.summary.commits])).toEqual([['2024', 'ana/2024.json', 10], ['2026', 'ana/2026.json', 10]]);
     expect(ana.totals).toMatchObject({ over: [2024, 2026], commits: 20, repos: 2 });
@@ -49,13 +49,13 @@ describe('years of an open site', () => {
     expect(existsSync(join(out, 'data/people/ana/2025.json'))).toBe(false);
     for (const f of everyFile(join(out, 'data'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/repo-of-2025|2025-03/);
     // Bea only has activity in the hidden year: she is there, with nothing.
-    expect(read<LightPerson>('people/bea.json')).toMatchObject({ current: null, years: [], totals: { over: [], commits: 0 } });
+    expect(read<StoredPerson>('people/bea.json')).toMatchObject({ current: null, years: [], totals: { over: [], commits: 0 } });
     expect(read<{ id: string; years: number[] }[]>('index.json').map((r) => [r.id, r.years])).toEqual([['ana', [2024, 2026]], ['bea', []], ['cai', [2024]]]);
   });
 
   it('a new instance that only opens the following years publishes none and says when the next one comes', async () => {
     const { read } = await build('years: { open: [], automatic_from: 2027 }');
-    expect(read<LightPerson>('people/ana.json')).toMatchObject({ current: null, years: [], next: { year: 2027, date: '2027-12-01' } });
+    expect(read<StoredPerson>('people/ana.json')).toMatchObject({ current: null, years: [], next: { year: 2027, date: '2027-12-01' } });
     expect(read<{ years?: unknown }>('config.json').years).toEqual({ open: [], automaticFrom: 2027, closed: [] });
   });
 
@@ -75,7 +75,7 @@ describe('years of an encrypted site', () => {
   it('opaque files per person and year, and a preview of the hidden years only for an administrator', async () => {
     const { out, keysOut } = await build(YAML);
     const { people: keys } = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
-    const ana = await open<LightPerson>(out, `${keys.ana!.file}.enc`, keys.ana!.key);
+    const ana = await open<StoredPerson>(out, `${keys.ana!.file}.enc`, keys.ana!.key);
     expect(ana.years.map((y) => y.year)).toEqual([2026]);
     expect(ana.preview?.map((y) => y.year)).toEqual([2024, 2025]);
     const files = readdirSync(join(out, 'data/people'));
@@ -86,7 +86,7 @@ describe('years of an encrypted site', () => {
     expect(preview.stats['volume.commits']).toBe(10);
     // Nobody else's key opens it, and others have no preview.
     await expect(open(out, ana.preview![0]!.file, keys.bea!.key)).rejects.toThrow();
-    expect(await open<LightPerson>(out, `${keys.bea!.file}.enc`, keys.bea!.key)).not.toHaveProperty('preview');
+    expect(await open<StoredPerson>(out, `${keys.bea!.file}.enc`, keys.bea!.key)).not.toHaveProperty('preview');
     // What the administration reads holds nothing of the hidden years either.
     const entry = await decryptJSON<{ dataKey: string }>(readFileSync(join(out, 'data/admin', `${keys.ana!.file}.enc`), 'utf8'), keys.ana!.key, `admin/${keys.ana!.file}`);
     for (const name of ['site', 'stats']) {

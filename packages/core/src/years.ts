@@ -95,14 +95,43 @@ export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
   };
 }
 
+/**
+ * The summary as the light file holds it: the days of the calendar are the commits of each day counted from `start`, without
+ * dates and without the zeros at the end. The commits of each month are not written: they are the sum of those days.
+ */
+export type StoredSummary = Omit<YearSummary, 'days' | 'monthly'> & { days: number[] };
+
+const DAY_MS = 86_400_000;
+const dayIndex = (start: string, date: string): number => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS);
+
+export function packSummary(s: YearSummary): StoredSummary {
+  const counts: number[] = [];
+  for (const [date, n] of Object.entries(s.days)) if (n) counts[dayIndex(s.start, date)] = n;
+  const { monthly: _monthly, ...rest } = s;
+  return { ...rest, days: Array.from(counts, (n) => n ?? 0) };
+}
+
+export function unpackSummary(s: StoredSummary): YearSummary {
+  const first = Date.parse(`${s.start}T00:00:00Z`);
+  const days: Record<string, number> = {};
+  const months = new Map<string, number>();
+  s.days.forEach((n, i) => {
+    if (!n) return;
+    const date = new Date(first + i * DAY_MS).toISOString().slice(0, 10);
+    days[date] = n;
+    months.set(date.slice(0, 7), (months.get(date.slice(0, 7)) ?? 0) + n);
+  });
+  return { ...s, days, monthly: [...months].map(([month, commits]) => ({ month, commits })) };
+}
+
 /** A year in the light file. `file` is relative to data/people: «<id>/<year>.json», or an opaque «<name>.enc» on an encrypted site. */
-export interface YearRef { key: string; year: number; start: string; end: string; file: string; summary: YearSummary }
+export interface YearRef<S = YearSummary> { key: string; year: number; start: string; end: string; file: string; summary: S }
 
 /** Totals of the published years only, which `over` names: they are not those of a whole career. */
 export interface Totals { over: number[]; commits: number; additions: number; deletions: number; activeDays: number; reviewsGiven: number; prsMerged: number; repos: number }
 
-export function totalsOf(years: readonly YearRef[]): Totals {
-  const sum = (of: (s: YearSummary) => number | null) => years.reduce((n, y) => n + (of(y.summary) ?? 0), 0);
+export function totalsOf(years: readonly YearRef<Omit<YearSummary, 'days' | 'monthly'>>[]): Totals {
+  const sum = (of: (s: Omit<YearSummary, 'days' | 'monthly'>) => number | null) => years.reduce((n, y) => n + (of(y.summary) ?? 0), 0);
   return {
     over: years.map((y) => y.year), commits: sum((s) => s.commits), additions: sum((s) => s.additions), deletions: sum((s) => s.deletions), activeDays: sum((s) => s.activeDays),
     reviewsGiven: sum((s) => s.reviewsGiven), prsMerged: sum((s) => s.prsMerged), repos: new Set(years.flatMap((y) => y.summary.repoList.map((r) => r.name))).size,
@@ -110,18 +139,27 @@ export function totalsOf(years: readonly YearRef[]): Totals {
 }
 
 /** The file of a person in the site: everything about their years but the Wrapped of each one. */
-export interface LightPerson {
+export interface LightPerson<S = YearSummary> {
   v: 2; id: string; name: string; login?: string;
   /** Key of the current Wrapped among `years`; null when there is none. */
   current: string | null;
-  years: YearRef[];
+  years: YearRef<S>[];
   /** The next year that will be published by itself. */
   next: { year: number; date: string } | null;
   totals: Totals;
   /** Only for an administrator of an encrypted instance: their own years that are not published yet. */
-  preview?: YearRef[];
+  preview?: YearRef<S>[];
   /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */
   admin?: true;
   /** Only in an encrypted file: an administrator who has no Wrapped. */
   noWrapped?: true;
+}
+
+/** A light file as it is in the site. */
+export type StoredPerson = LightPerson<StoredSummary>;
+
+export function unpackPerson(p: StoredPerson): LightPerson {
+  const unpack = (y: YearRef<StoredSummary>): YearRef => ({ ...y, summary: unpackSummary(y.summary) });
+  const { years, preview, ...rest } = p;
+  return { ...rest, years: years.map(unpack), ...(preview ? { preview: preview.map(unpack) } : {}) };
 }

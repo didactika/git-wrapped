@@ -28,7 +28,8 @@ function scaled(value, f) {
 
 /** The light file of the person with the five years listed. */
 function fiveYears(light, only) {
-  const years = Object.keys(YEARS).filter((y) => !only || only.includes(y)).map((y) => ({ key: y, year: Number(y), start: `${y}-01-01`, end: `${y}-12-31`, file: `demo/${y}.json` }));
+  const { summary } = light.years[light.years.length - 1];
+  const years = Object.keys(YEARS).filter((y) => !only || only.includes(y)).map((y) => ({ key: y, year: Number(y), start: `${y}-01-01`, end: `${y}-12-31`, file: `demo/${y}.json`, summary: { ...summary, key: y, year: y, start: `${y}-01-01`, end: `${y}-12-31` } }));
   return { ...light, current: years[years.length - 1].key, years };
 }
 

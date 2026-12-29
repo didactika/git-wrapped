@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decryptJSON, type LightPerson, type WrappedBundle } from '@git-wrapped/core';
+import { decryptJSON, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import { readPerson } from './site-fixture';
 import { buildDemo, buildFromConfig, type PersonFile } from '../src/pipeline';
 import { shareableText } from '../src/admin-area';
@@ -67,7 +67,7 @@ describe('build from local git', () => {
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
     const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
     const { key, file } = k.people.ana as { key: string; file: string };
-    const pf = await decryptJSON<LightPerson>(readFileSync(join(out, 'data/people', `${file}.enc`), 'utf8'), key, file);
+    const pf = await decryptJSON<StoredPerson>(readFileSync(join(out, 'data/people', `${file}.enc`), 'utf8'), key, file);
     expect(pf.name).toBe('Ana Dev');
     const year = pf.years[0]!.file;
     expect(files.sort()).toEqual([`${file}.enc`, year].sort());
