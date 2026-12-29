@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Scheduler" as a
+participant "build job" as b
+participant "archive" as s
+database "branch wrapped-archive" as g
+participant "keep-archive job" as k
+
+a -> b : runs
+b -> g : read branch
+g --> b : files and commit
+b -> s : openArchive
+s --> b : checked entries
+b -> s : syncArchive
+s --> b : what to publish
+b -> s : save
+b -> k : artifact
+k -> k : check names and size
+k -> g : push one commit over the one read
+@enduml

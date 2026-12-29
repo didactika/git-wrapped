@@ -36,6 +36,8 @@ sourceOfTruth: code
 | UC-016 | [Diseñar insignias y arquetipos](./use-cases/designBadges/README.md) | Administrador | Administración | RF-016, RF-008 | [ficha](../analysis/use-cases/designBadges/README.md) | [ficha](../design/use-cases/designBadges/README.md) | [ficha](../implementation/use-cases/designBadges/README.md) |
 | UC-017 | [Ampliar el sitio con un módulo](./use-cases/extendWithModules/README.md) | Administrador | Publicación | RF-017 | [ficha](../analysis/use-cases/extendWithModules/README.md) | [ficha](../design/use-cases/extendWithModules/README.md) | [ficha](../implementation/use-cases/extendWithModules/README.md) |
 | UC-018 | [Pasar al año nuevo](./use-cases/changeYear/README.md) | Planificador | Publicación | RF-018 | [ficha](../analysis/use-cases/changeYear/README.md) | [ficha](../design/use-cases/changeYear/README.md) | [ficha](../implementation/use-cases/changeYear/README.md) |
+| UC-019 | [Elegir los años publicados](./use-cases/chooseYears/README.md) | Administrador | Administración | RF-020 | [ficha](../analysis/use-cases/chooseYears/README.md) | [ficha](../design/use-cases/chooseYears/README.md) | [ficha](../implementation/use-cases/chooseYears/README.md) |
+| UC-020 | [Conservar los años cerrados](./use-cases/keepClosedYears/README.md) | Planificador | Publicación | RF-021 | [ficha](../analysis/use-cases/keepClosedYears/README.md) | [ficha](../design/use-cases/keepClosedYears/README.md) | [ficha](../implementation/use-cases/keepClosedYears/README.md) |
 
 ### Diagrama de casos de uso
 

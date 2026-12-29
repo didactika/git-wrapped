@@ -183,6 +183,12 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
   return { commits: cs.length, avgFirstReviewHours: avg === null ? null : Math.round(avg * 10) / 10, langCount: langs.size };
 }
 
+/**
+ * Version of what the statistics mean. Raise it when a change makes the same activity give other figures: the years archived with
+ * an earlier one are reported, and rebuilt on request. `stats-version.test.ts` fails until it is raised.
+ */
+export const STATS_VERSION = 1;
+
 export interface ComputeOptions {
   tz?: string; me?: string[];
   /** Day of the build (YYYY-MM-DD, in `tz`): a period not yet over is split by the days elapsed. */

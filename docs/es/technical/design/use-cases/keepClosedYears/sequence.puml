@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Planificador" as a
+participant "trabajo build" as b
+participant "archivo" as s
+database "rama wrapped-archive" as g
+participant "trabajo keep-archive" as k
+
+a -> b : ejecuta
+b -> g : lee la rama
+g --> b : ficheros y commit
+b -> s : openArchive
+s --> b : entradas comprobadas
+b -> s : syncArchive
+s --> b : qué publicar
+b -> s : save
+b -> k : artefacto
+k -> k : comprueba nombres y tamaño
+k -> g : envía un commit sobre el leído
+@enduml

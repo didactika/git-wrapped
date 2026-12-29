@@ -2,6 +2,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, join, resolve } from 'node:path';
 import { CodedError, ConfigError, DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, messageLang, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
+import { parseRebuild } from './archive';
+import { restoreArchive } from './archive-branch';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
 import { secretValues } from './credentials';
@@ -16,6 +18,8 @@ Usage:
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
         [--csp-connect https://host,...] [--csp-style-inline]
         [--modules ./path,package] [--require-master-key] [--status-file f]
+        [--rebuild-years all|2024,2025] [--force] [--forget <person>]   the archive of closed years (“archive”)
+  git-wrapped archive-restore --config <yml>        brings the archive from the branch of the repository (GitHub Actions)
   git-wrapped demo --out <dir> [--domain d] [--modules ./path]   site with synthetic data
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <code> [--dir packages/web/src/locales]
@@ -97,8 +101,13 @@ async function main(): Promise<void> {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
         fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, lang, modules: names(flags.modules),
         requireMasterKey: flags['require-master-key'] === true, statusFile: str(flags['status-file']),
+        rebuild: typeof flags['rebuild-years'] === 'string' ? parseRebuild(flags['rebuild-years']) : undefined, force: flags.force === true, forget: str(flags.forget),
         csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
+      return;
+    }
+    case 'archive-restore': {
+      restoreArchive(str(flags.config, 'config/wrapped.yml') as string, process.env, log);
       return;
     }
     case 'demo': {

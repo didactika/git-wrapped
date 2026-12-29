@@ -24,7 +24,7 @@ Design: [README](../../../design/use-cases/extendWithModules/README.md)
 | loadModules | service | `packages/cli/src/modules.ts:174` |
 | forbiddenApis | service | `packages/cli/src/modules.ts:93` |
 | runProviders | service | `packages/cli/src/modules.ts:225` |
-| attachModuleData | service | `packages/cli/src/pipeline.ts:183` |
+| attachModuleData | service | `packages/cli/src/pipeline.ts:184` |
 
 ## Tests
 

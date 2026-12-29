@@ -19,13 +19,13 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| cli (`build`, `collect`, `demo`) | command | `packages/cli/src/cli.ts:49` |
-| collectDataset | pipeline | `packages/cli/src/pipeline.ts:59` |
+| cli (`build`, `collect`, `demo`) | command | `packages/cli/src/cli.ts:53` |
+| collectDataset | pipeline | `packages/cli/src/pipeline.ts:60` |
 | collectGitHubOrg, collectGitLabGroups, collectApiSource | collector | `packages/collect/src/github.ts:265` |
 | assemblePeople | collector | `packages/collect/src/merge.ts:30` |
 | loadModules, runProviders, writeModuleAssets | pipeline | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:170` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:307` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:171` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:308` |
 | buildBundle | core | `packages/core/src/bundle.ts:92` |
 | hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:171` |
 | wrapped-sync (`publish`) | script | `deploy/sync.sh:39` |

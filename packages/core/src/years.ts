@@ -9,6 +9,9 @@ import type { PersonEvents } from './types';
 /** `open`: the years an administrator has enabled. `automaticFrom`: from this year on, each one opens by itself on its day. */
 export interface YearsRule { open: 'all' | number[] | { last: number } | { from: number }; automaticFrom?: number; closed: number[] }
 
+/** What the archive holds of a year. `older`: entries of an earlier statistics version; `changed`: computed with other inputs; `incomplete`: computed when not everything could be read. */
+export interface ArchivedYear { year: number; people: number; older: number; changed: number; incomplete: number }
+
 export interface YearsContext { now: Date; timezone: string; publishOn?: string | null; rollover?: string }
 
 /**

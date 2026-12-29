@@ -13,6 +13,8 @@ export interface Notice {
   /** What was being read: “commits”, “issues”… */
   step: string;
   reason: string;
+  /** Leaves no figure out: an empty repository, a disabled feature, a name or an alias. */
+  harmless?: boolean;
 }
 export type Warn = (n: Notice) => void;
 
@@ -34,7 +36,7 @@ export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback?: 
   try { return await run(); } catch (e) {
     if (e instanceof CollectError) throw e;
     if (fallback !== undefined && e instanceof HttpError && !e.limited && statuses.includes(e.status)) {
-      at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `empty, disabled or no permission (HTTP ${e.status})` });
+      at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `empty, disabled or no permission (HTTP ${e.status})`, ...(e.status === 409 || e.status === 410 ? { harmless: true } : {}) });
       if (e.status === 401 || e.status === 403) denied?.();
       return fallback;
     }

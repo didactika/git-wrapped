@@ -22,6 +22,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `visibility` | `public` | `public` lee solo repositorios públicos. `all` lee todo lo que el token pueda leer. |
 | `publish_private_data_unencrypted` | `false` | Obligatoria con `visibility: all` y `encrypt: false`: confirma que el sitio publica, en archivos legibles, nombres de repositorios privados y mensajes de commit (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |
+| `archive` | desactivado | `{ dir }`: conserva lo calculado sobre cada año cerrado en esa carpeta, relativa al archivo de configuración (véase [Conservar los años cerrados](page:guides/administrators/keep-the-years)). Solo con `calendar-year` e `history: all`. |
 | `history` | `all` | `all` carga todo el historial para ver varios años. `period` carga solo el periodo elegido. |
 | `years` | ninguno (todos los años) | Qué años se publican (véase [Años publicados](#años-publicados)). Solo con `calendar-year`. |
 | `people` | `[]` | Personas con varias cuentas o alias (véase más abajo). |

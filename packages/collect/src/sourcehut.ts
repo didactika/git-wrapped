@@ -23,7 +23,7 @@ export class SourceHut {
     if (r.errors?.length) {
       const message = r.errors.map((e) => e.message).join('; ').slice(0, 300);
       // A repository without commits has no branch to walk.
-      if (/reference not found|empty repository/i.test(message)) throw new HttpError(404, `${this.api.base}/query`, message);
+      if (/reference not found|empty repository/i.test(message)) throw new HttpError(/empty repository|reference not found/i.test(message) ? 409 : 404, `${this.api.base}/query`, message);
       throw new Error(`SourceHut GraphQL: ${message}`);
     }
     return r.data as T;
@@ -79,7 +79,7 @@ export async function collectSourceHutWith(sh: SourceHut, host: string, users: s
     say(`SourceHut ${host}/${user}: ${repos.length} repositories`);
     for (const repo of repos) {
       const at: Step = { source, repo: repo.name, step: 'commits', warn: ctx.warn };
-      const commits = await attempt(at, () => sh.log(repo.rid, ctx.since, 4000, limitNotice(at, '4,000 pages of commits')), [] as ShCommit[], [404]);
+      const commits = await attempt(at, () => sh.log(repo.rid, ctx.since, 4000, limitNotice(at, '4,000 pages of commits')), [] as ShCommit[], [404, 409]);
       let n = 0;
       for (const c of commits) {
         if (before(c.committer.time, ctx.since)) continue;

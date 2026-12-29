@@ -170,7 +170,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 /* tables */
 .table-box{background:var(--bs-card-bg);border:1px solid var(--bs-border-color);border-radius:var(--r-card);box-shadow:var(--shadow-card);overflow:hidden}
 .tablewrap{--table-h:26rem;max-height:var(--table-h);overflow:auto;scrollbar-gutter:stable}.tablewrap.is-empty{min-height:12rem;display:grid;place-items:center;border:1px solid var(--bs-border-color);border-radius:var(--r-card);background:var(--bs-card-bg)}
-.table{width:100%;border-collapse:collapse;font-size:.9375rem}
+/* Separate borders: with collapsed ones, the sticky first column paints over the row lines once the page scrolls. */
+.table{width:100%;border-collapse:separate;border-spacing:0;font-size:.9375rem}
 .table th{position:sticky;top:0;z-index:1;background:var(--bs-tertiary-bg);text-align:left;font-size:.75rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:.6rem .75rem;white-space:nowrap;color:var(--bs-secondary-color)}
 .table td{padding:.5rem .75rem;border-bottom:1px solid var(--bs-border-color);vertical-align:middle}
 .table tbody tr:last-child td{border-bottom:0}.table tbody tr:hover td{background:var(--bs-tertiary-bg)}

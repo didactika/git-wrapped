@@ -39,13 +39,13 @@ sourceOfTruth: code
 | ModuleData | entity | `packages/module-api/src/types.ts:105` |
 | Source | entity | `packages/core/src/config.ts:60` |
 | PersonalKey | entity | `packages/cli/src/auth.ts:13` |
-| Configuration | entity | `packages/core/src/config.ts:207` |
+| Configuration | entity | `packages/core/src/config.ts:212` |
 | SignInProvider | entity | `packages/web/src/types.ts:4` |
 | Session | entity | `packages/web/src/auth/session.ts:8` |
 | Reminder | entity | `packages/core/src/reminders.ts:27` |
-| PersonFile | file format | `packages/web/src/types.ts:37` |
+| PersonFile | file format | `packages/web/src/types.ts:39` |
 | PublicConfig | file format | `packages/web/src/types.ts:16` |
-| SummaryRow | file format | `packages/cli/src/pipeline.ts:211` |
+| SummaryRow | file format | `packages/cli/src/pipeline.ts:212` |
 
 ## Use cases
 
@@ -60,15 +60,17 @@ sourceOfTruth: code
 | UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInPage.tsx:38` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
-| UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:84` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:307` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:88` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
+| UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:308` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
-| UC-013 Send reminders | `packages/cli/src/cli.ts:97` | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-013 Send reminders | `packages/cli/src/cli.ts:101` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
 | UC-015 Export the data to a database | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
 | UC-016 Design badges and archetypes | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |
 | UC-017 Extend the site with a module | `packages/module-api/src/define.ts:11` | [extendWithModules](./use-cases/extendWithModules/README.md) |
 | UC-018 Move to the new year | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
+| UC-019 Choose the published years | `packages/web/src/views/admin/YearsPage.tsx:16` | [chooseYears](./use-cases/chooseYears/README.md) |
+| UC-020 Keep the closed years | `packages/cli/src/archive.ts:212` | [keepClosedYears](./use-cases/keepClosedYears/README.md) |
 
 ## Business rules
 

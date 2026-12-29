@@ -19,24 +19,24 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| cli | command | `packages/cli/src/cli.ts:49` |
+| cli | command | `packages/cli/src/cli.ts:53` |
 | credentialValue | service | `packages/core/src/credentials.ts:30` |
 | credentialReport | service | `packages/cli/src/credentials.ts` |
-| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:418` |
-| collectDataset | pipeline | `packages/cli/src/pipeline.ts:59` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:307` |
-| bundlesFor | pipeline | `packages/cli/src/pipeline.ts:291` |
-| loadPack | pipeline | `packages/cli/src/pipeline.ts:154` |
+| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:449` |
+| collectDataset | pipeline | `packages/cli/src/pipeline.ts:60` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:308` |
+| bundlesFor | pipeline | `packages/cli/src/pipeline.ts:292` |
+| loadPack | pipeline | `packages/cli/src/pipeline.ts:155` |
 | loadModules, runProviders | pipeline | `packages/cli/src/modules.ts:174` |
-| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:170` |
+| periodsFor, attachModuleData | pipeline | `packages/cli/src/pipeline.ts:171` |
 | installationAccess | credentials | `packages/cli/src/apptoken.ts:41` |
 | renewableToken | credentials | `packages/collect/src/token.ts:15` |
 | collectGitLabGroups | collector | `packages/collect/src/gitlab.ts:172` |
 | collectLocalGit | collector | `packages/collect/src/git.ts:16` |
 | collectGitHubOrg | collector | `packages/collect/src/github.ts:265` |
-| attempt, mapLimit | collector | `packages/collect/src/common.ts:31` |
-| noticeSummary | pipeline | `packages/cli/src/pipeline.ts:127` |
-| buildDemo | pipeline | `packages/cli/src/pipeline.ts:480` |
+| attempt, mapLimit | collector | `packages/collect/src/common.ts:33` |
+| noticeSummary | pipeline | `packages/cli/src/pipeline.ts:128` |
+| buildDemo | pipeline | `packages/cli/src/pipeline.ts:518` |
 
 ## Tests
 

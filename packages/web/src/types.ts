@@ -1,4 +1,4 @@
-import type { LightPerson, WrappedBundle, YearsRule } from '@git-wrapped/core';
+import type { ArchivedYear, LightPerson, WrappedBundle, YearsRule } from '@git-wrapped/core';
 
 /** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
 export interface AuthProvider { type: 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops'; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
@@ -17,6 +17,8 @@ export interface PublicConfig {
   v: 1; title: string; languages: string[]; timezone: string; period: string; publishOn: string | null;
   /** Which years are published, when the instance chooses them. */
   years?: YearsRule;
+  /** Only where closed years are archived and the instance is open: what is kept of each published one. */
+  archive?: ArchivedYear[];
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
   /** `false` when the site compares nothing with the previous period; absent when it does. */

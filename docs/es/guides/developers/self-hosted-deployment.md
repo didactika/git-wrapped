@@ -89,6 +89,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `sync.activeDeadlineSeconds` | Tiempo máximo de cada sincronización, en segundos (21600: seis horas). Incluye las esperas a los límites de uso. |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | La GitHub App que lee la organización. |
 | `sync.existingSecret` | Secret con las claves `github-app-private-key`, `gitlab-token` y, en instancias cifradas, `master-key`. |
+| `sync.archive.enabled`, `sync.archive.size`, `sync.archive.existingClaim` | Volumen privado para el [archivo de años cerrados](page:guides/administrators/keep-the-years), montado en `/archive`. |
 | `sync.keys.enabled`, `sync.keys.size`, `sync.keys.existingClaim` | Volumen privado para las claves personales de una instancia cifrada (véase [Instancias cifradas](#instancias-cifradas)). |
 | `sync.analyticsExport` | Exportación a una base de datos tras cada compilación (véase [Exportación a base de datos](page:reference/analytics)). |
 | `networkPolicy.enabled`, `networkPolicy.ingressFrom`, `networkPolicy.authEgressPorts` | Políticas de red (véase [Políticas de red](#políticas-de-red)). |
@@ -247,6 +248,7 @@ La clave maestra no cambia al volver atrás, por lo que los enlaces personales s
 | Configuración y secretos, incluida la clave maestra | Su carpeta `config`, `secrets/` o los Secrets del clúster | Sí. Sin la clave maestra cambian todos los enlaces personales. |
 | Sitio | Volumen `site` (`wrapped-site` en Kubernetes) | No: la siguiente compilación lo crea de nuevo a partir de las fuentes. Guárdelo para conservar cifras de repositorios que puedan eliminarse. |
 | Claves | Volumen `keys` (`wrapped-keys` en Kubernetes) | No: una compilación con la misma clave maestra y configuración escribe las mismas claves. |
+| [Archivo de años cerrados](page:guides/administrators/keep-the-years), si está activado | Volumen `archive` (`wrapped-archive` en Kubernetes) | Sí, para los años cuyas fuentes ya no existen. |
 | Exportación a base de datos | Volumen `neo4j-data` (perfil `analytics`) | No: `git-wrapped export` lo llena de nuevo. |
 
 Con Docker Compose los volúmenes se llaman `git-wrapped_<volumen>`. Para guardar uno y restaurarlo, con los servicios detenidos (`docker compose stop`):

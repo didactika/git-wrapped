@@ -91,6 +91,12 @@ sync:
     # Use an existing PersistentVolumeClaim instead of creating one.
     existingClaim: ""
   # Optional export to a database that already exists (the chart installs none): neo4j, mongodb, mysql or postgresql.
+  # Closed years, with “archive: { dir: /archive }” in config: a private volume that only the synchronisation mounts.
+  archive:
+    enabled: false
+    size: 1Gi
+    # Use an existing PersistentVolumeClaim instead of creating one.
+    existingClaim: ""
   # It needs the “analytics” section in config and the keys “analytics-url” and “analytics-password” in existingSecret.
   analyticsExport: ""
   resources:

@@ -66,12 +66,14 @@ spec:
               volumeMounts:
                 - { name: site, mountPath: /site }
                 - { name: keys, mountPath: /keys }
+                - { name: archive, mountPath: /archive }
                 - { name: config, mountPath: /config, readOnly: true }
                 - { name: secrets, mountPath: /secrets, readOnly: true }
                 - { name: tmp, mountPath: /tmp }
           volumes:
             - { name: site, persistentVolumeClaim: { claimName: wrapped-site } }
             - { name: keys, persistentVolumeClaim: { claimName: wrapped-keys } }
+            - { name: archive, persistentVolumeClaim: { claimName: wrapped-archive } }
             - { name: config, configMap: { name: wrapped-config, items: [{ key: wrapped.yml, path: wrapped.yml }] } }
             - { name: secrets, secret: { secretName: wrapped-sync, defaultMode: 0440 } }
             - { name: tmp, emptyDir: {} }

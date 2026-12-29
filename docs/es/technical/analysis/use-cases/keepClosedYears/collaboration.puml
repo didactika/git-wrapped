@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Planificador" as actor <<actor>>
+class "Build" as build <<boundary>>
+class "ArchiveStore" as store <<boundary>>
+class "ArchiveReconciler" as rec <<control>>
+class "ArchivedYear" as year <<entity>>
+class "Configuration" as config <<entity>>
+
+actor --> build : 1: ejecuta
+build --> store : 2: trae y abre
+build --> rec : 3: concilia
+rec --> year : 4: conserva o añade
+rec --> config : 5: lee
+build --> store : 6: escribe
+@enduml

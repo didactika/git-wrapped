@@ -19,7 +19,7 @@ Análisis: [README](../../../analysis/use-cases/exportData/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| export (orden) | command | `packages/cli/src/cli.ts:120` |
+| export (orden) | command | `packages/cli/src/cli.ts:129` |
 | exportFromConfig | application | `packages/cli/src/export.ts:18` |
 | AnalyticsSchema | core | `packages/core/src/analyticscfg.ts:11` |
 | runExport | application | `packages/analytics/src/index.ts:40` |

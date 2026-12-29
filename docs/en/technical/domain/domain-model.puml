@@ -53,6 +53,12 @@ package "Level 3 - Detail" <<level3>> {
   class ReviewEvent
   class IssueEvent
   class PipelineEvent
+  class ArchivedYear {
+    year
+    statsVersion
+    digest
+    incomplete
+  }
   class Statistics
   class RulePack
   class ModuleData
@@ -100,4 +106,6 @@ Statistics -[hidden]right- RulePack
 RulePack -[hidden]right- Source
 Source -[hidden]right- ModuleData
 Configuration "1" -down-> "0..1" DataExport : analytics
+Person "1" -down- "0..*" ArchivedYear
+ArchivedYear "0..1" -up- "1" Period
 @enduml

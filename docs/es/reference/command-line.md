@@ -20,6 +20,7 @@ git-wrapped <orden> [opciones]
 | `init [--dir .] [--platform github]` | Crea un `config/wrapped.yml` de ejemplo con una fuente de la [plataforma](page:reference/platforms) elegida. Nunca sobrescribe un archivo existente. |
 | `sources list [--json]` | Muestra las plataformas: campos, variable del token, permisos mínimos y cifras que aporta cada una. |
 | `collect --config <yml> [--cache f]` | Lee las fuentes y guarda los datos en un archivo de caché (por defecto `.wrapped/dataset.json`). |
+| `archive-restore --config <yml>` | Solo en GitHub Actions: trae el [archivo de años cerrados](page:guides/administrators/keep-the-years) de la rama `wrapped-archive`. La Action lo ejecuta. |
 | `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
 | `demo --out <dir> [--modules list] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
 | `export --to <motor> [--config <yml>] [--from-cache] [--dry-run]` | Copia los datos a una base de datos propia. Opcional. Véase [Exportación a base de datos](page:reference/analytics). |
@@ -40,6 +41,9 @@ git-wrapped <orden> [opciones]
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
 | `--modules` | [Módulos](page:guides/developers/modules) adicionales, separados por comas, que se suman a los de la configuración. |
 | `--status-file` | Archivo en el que una compilación que falla escribe el estado de las credenciales, cuando falta una o se rechaza. Su carpeta debe existir. En una instancia cifrada este archivo no se escribe: se vuelven a cifrar las copias para las personas administradoras de la carpeta `admin` situada junto a él, lo que requiere la clave maestra y `--keys-out`. |
+| `--rebuild-years` | `all` o años separados por comas: calcula de nuevo esos [años archivados](page:guides/administrators/keep-the-years). |
+| `--force` | Con `--rebuild-years`, reemplaza un año también cuando las fuentes dan menos que el archivo. |
+| `--forget` | Identificador de una persona cuyos años archivados se borran. |
 | `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada y la Action de git-wrapped la usan siempre. |
 
 ## Variables de entorno
@@ -49,6 +53,7 @@ git-wrapped <orden> [opciones]
 | `GITHUB_TOKEN`, `GITLAB_TOKEN` y similares | Tokens de solo lectura. Cada [plataforma](page:reference/platforms) tiene su propio nombre, que puede cambiarse con `token_env` en cada fuente. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` o `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Leer GitHub con una GitHub App en lugar de un token. Véase [Credenciales](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Secreto maestro de una instancia cifrada (al menos 256 bits, base64url). |
+| `WRAPPED_MASTER_KEY_PREVIOUS` | La clave maestra anterior, para la única compilación que cambia la clave del [archivo](page:guides/administrators/keep-the-years#cambiar-la-clave-maestra). |
 | `WRAPPED_MASTER_KEY_FILE` | Solo en la sincronización autoalojada: archivo que contiene `WRAPPED_MASTER_KEY`. La orden lee la variable, no el archivo. |
 | `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la página **Sincronización**. |
 | `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la página **Sincronización**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
