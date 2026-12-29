@@ -19,12 +19,12 @@ Design: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.m
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| masterKey | pipeline | `packages/cli/src/pipeline.ts:189` |
+| masterKey | pipeline | `packages/cli/src/pipeline.ts:192` |
 | writeSite | pipeline | `packages/cli/src/pipeline.ts:220` |
-| deriveKey | core | `packages/core/src/crypto.ts:53` |
+| deriveKey | core | `packages/core/src/crypto.ts:56` |
 | encryptJSON | core | `packages/core/src/crypto.ts:60` |
 | decryptJSON | core | `packages/core/src/crypto.ts:70` |
-| workerAccounts, workerKey | build | `packages/cli/src/auth.ts:71` |
+| workerAccounts, workerKey | build | `packages/cli/src/auth.ts:110` |
 
 ## Tests
 

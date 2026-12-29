@@ -51,7 +51,7 @@ sourceOfTruth: code
 
 | Caso de uso | Entrada principal | Ficha |
 | --- | --- | --- |
-| UC-001 Iniciar sesión | `packages/web/src/App.tsx:38` | [signIn](./use-cases/signIn/README.md) |
+| UC-001 Iniciar sesión | `packages/web/src/App.tsx:43` | [signIn](./use-cases/signIn/README.md) |
 | UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
 | UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:12` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Actualizar mis datos | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |

@@ -19,11 +19,12 @@ Analysis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/READ
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| masterKey | pipeline | `packages/cli/src/pipeline.ts:189` |
-| writeSite (encrypt branch) | pipeline | `packages/cli/src/pipeline.ts:242` |
-| deriveKey, encryptJSON | core | `packages/core/src/crypto.ts:53` |
-| assertKey | core | `packages/core/src/crypto.ts:39` |
-| workerAccounts | build | `packages/cli/src/auth.ts:71` |
+| masterKey | pipeline | `packages/cli/src/pipeline.ts:192` |
+| writeSite (encrypt branch) | pipeline | `packages/cli/src/pipeline.ts:223` |
+| deriveKey, encryptJSON | core | `packages/core/src/crypto.ts:56` |
+| assertKey | core | `packages/core/src/crypto.ts:41` |
+| identify | build | `packages/cli/src/identity.ts:59` |
+| workerAccounts | build | `packages/cli/src/auth.ts:110` |
 | assertNoSecrets | security | `packages/cli/src/harden.ts:225` |
 
 ## Sequence
@@ -35,7 +36,7 @@ Analysis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/READ
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
 | deriveKey | master secret, identifier | Key of 256 bits in base64url | Empty identifier, short or bad master |
-| encryptJSON / decryptJSON | value, key / blob, key | base64url (IV, ciphertext, tag) / value | Always the same message on failure |
+| encryptJSON / decryptJSON | value, key, file name / blob, key, file name | base64url (format, IV, ciphertext, tag) / value | Always the same message on failure |
 
 ## Data touched
 

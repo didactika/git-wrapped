@@ -51,9 +51,9 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 | --- | --- | --- |
 | 1 | — | Lee el secreto maestro del entorno (o de un archivo) y comprueba que tiene al menos 256 bits; sin él, crea uno aleatorio. |
 | 2 | — | Para cada persona deriva una clave de 256 bits con HKDF-SHA-256 a partir del secreto maestro y del identificador, y nombra el archivo con un hash del identificador y del secreto maestro. |
-| 3 | — | Cifra el archivo de Wrapped con AES-GCM y un vector aleatorio nuevo de 96 bits, y lo escribe como `data/people/<archivo>.enc`. |
+| 3 | — | Cifra el archivo de Wrapped con AES-GCM y un vector aleatorio nuevo de 96 bits, ligado al nombre del archivo, y lo escribe como `data/people/<archivo>.enc`. |
 | 4 | — | No escribe `index.json` ni `summary.json`, y escribe una lista vacía de administradores en `config.json`; avisa cuando hay `admins` sin `auth.key_proxy`. |
-| 5 | — | Con `--keys-out`, escribe `keys.json` (archivo, clave y enlace personal de cada persona) y, junto a él, `worker-accounts.json` (clave de cuenta a archivo, clave e indicador de administración, o solo el indicador para una persona administradora sin Wrapped), ambos fuera del sitio y legibles solo por su propietario. El secreto maestro no se escribe en ninguno. |
+| 5 | — | Con `--keys-out`, escribe `keys.json` (archivo, clave y enlace personal de cada persona) y, junto a él, `worker-accounts.json` (clave de cuenta a archivo, clave, indicador de administración e identificador numérico, o solo el indicador y el identificador para una persona administradora sin Wrapped; una cuenta cuyo identificador se desconoce o ha cambiado queda fuera), ambos fuera del sitio y legibles solo por su propietario. El secreto maestro no se escribe en ninguno. |
 | 6 | — | Busca en la salida el secreto maestro y las claves personales, además de los demás secretos. |
 
 ## Flujos alternativos
@@ -69,7 +69,7 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 | ID | Regla |
 | --- | --- |
 | RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
-| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. |
+| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits y queda ligado a su nombre; cualquier fallo muestra el mismo mensaje. |
 | RN-010 | El archivo de claves, el de cuentas y la caché deben estar fuera de la carpeta del sitio, y la compilación falla cuando el sitio terminado contiene el valor de un secreto. |
 
 ## Especificación

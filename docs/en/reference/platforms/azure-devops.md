@@ -49,7 +49,7 @@ people:
       - { platform: azure-devops, login: ana@example.com }
 ```
 
-The `login` assigns the activity to the person. It does not identify them when they sign in, because it can change. To receive the personal key of an encrypted instance, the account also needs `tenant`, the identifier of the Microsoft Entra ID directory, and `subject`, the object identifier of the person in that directory. Both are GUIDs, shown in the Microsoft Entra admin centre (**Overview** of the directory, and the profile of the user). Neither is published.
+The `login` assigns the activity to the person. It does not identify them when they sign in, because it can change. To be recognised when they sign in, on any instance, the account also needs `tenant`, the identifier of the Microsoft Entra ID directory, and `subject`, the object identifier of the person in that directory. Both are GUIDs, shown in the Microsoft Entra admin centre (**Overview** of the directory, and the profile of the user). Neither is published; a site without encryption publishes only a SHA-256 digest of the two.
 
 ```yaml
       - platform: azure-devops
@@ -58,7 +58,7 @@ The `login` assigns the activity to the person. It does not identify them when t
         subject: 11111111-1111-1111-1111-111111111111
 ```
 
-An account without these two values has no entry in `worker-accounts.json`, and the build log says so.
+Without these two values the person is not recognised at sign-in: an encrypted instance has no entry for the account in `worker-accounts.json`, and the build log says so.
 
 ## Sign-in
 

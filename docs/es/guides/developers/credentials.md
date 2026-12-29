@@ -74,7 +74,7 @@ Si la variable indicada en `token_env` (`GITHUB_TOKEN` por defecto) está defini
 
 - **Clave privada**: genere una segunda clave en la página de la App, actualice el secreto, ejecute la sincronización y elimine después la primera.
 - **Client secret**: genere un segundo secreto, actualice `GITHUB_CLIENT_SECRET` en el servicio de autenticación y elimine después el primero.
-- Los tokens de instalación y de usuario caducan por sí mismos y no requieren rotación.
+- Los tokens de instalación y de usuario caducan por sí mismos y no requieren rotación. Cerrar la sesión en el sitio revoca además el token de usuario mediante el servicio de inicio de sesión.
 
 ## Demostración pública o repositorios públicos
 

@@ -26,6 +26,7 @@ package "Level 2 - Structural" <<level2>> {
     login
     tenant
     subject
+    id
   }
   class Period {
     start

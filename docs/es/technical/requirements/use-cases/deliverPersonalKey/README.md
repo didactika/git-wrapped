@@ -42,7 +42,7 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 
 ## Postcondiciones
 
-- Éxito: La sesión guarda el archivo y la clave (y la marca de administración), y el archivo cifrado se descarga y se descifra en el navegador.
+- Éxito: El navegador guarda el archivo y la clave (y la marca de administración), y el archivo cifrado se descarga y se descifra en el navegador.
 - Fallo: No se entrega nada; la persona ve que la cuenta no es miembro, o que no se pudo comprobar su acceso.
 
 ## Flujo principal
@@ -52,14 +52,14 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 | 1 | — | Tras el inicio de sesión, pide al servicio `POST /key` con el token del proveedor en la cabecera `Authorization` y, en el cuerpo, el proveedor (y su servidor, cuando lo tiene) y, en Gitea, Forgejo, Codeberg y Bitbucket Cloud, la firma recibida en el canje. |
 | 2 | — | El servicio comprueba el origen, el límite de ritmo y el tamaño del cuerpo, y lee `ACCOUNTS`. |
 | 3 | — | Pregunta al proveedor quién es el propietario del token: GitHub, aceptando solo tokens emitidos a su propia App; GitLab, solo para los servidores que permite y solo tokens emitidos a la aplicación configurada para el servidor; Azure DevOps, solo tokens emitidos a su aplicación en un directorio permitido; Gitea, Forgejo, Codeberg y Bitbucket Cloud, solo tokens con la firma de un canje hecho por el servicio. |
-| 4 | — | Busca la cuenta (`github:<login>` o `<plataforma>:<servidor>:<login>`, en minúsculas; Forgejo y Codeberg cuentan como Gitea; Bitbucket Cloud usa el `account_id` como login y Azure DevOps usa `azure-devops:<tid>:<oid>`) y responde `{ file, key, admin }`, o `{ admin: true }` a una persona administradora sin Wrapped. |
-| 5 | — | Para una persona administradora sin Wrapped, conserva solo el rol y abre el área de administración. En otro caso, comprueba que el nombre de archivo es seguro, guarda el acceso en la sesión, descarga `data/people/<archivo>.enc` y lo descifra con la clave. |
+| 4 | — | Busca la cuenta (`github:<login>` o `<plataforma>:<servidor>:<login>`, en minúsculas; Forgejo y Codeberg cuentan como Gitea; Bitbucket Cloud usa el `account_id` como login y Azure DevOps usa `azure-devops:<tid>:<oid>`); en GitHub, GitLab y la familia de Gitea exige además que coincida el identificador numérico de la cuenta; y responde `{ file, key, admin }`, o `{ admin: true }` a una persona administradora sin Wrapped. |
+| 5 | — | Para una persona administradora sin Wrapped, conserva solo el rol y abre el área de administración. En otro caso, comprueba que el nombre de archivo es seguro, guarda la clave como clave no extraíble en IndexedDB y el resto del acceso en la sesión, descarga `data/people/<archivo>.enc` y lo descifra con la clave y el nombre del archivo. |
 
 ## Flujos alternativos
 
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
-| A1 | 4 | La cuenta no está en `ACCOUNTS`. | Responde 404 sin revelar otras entradas; el sitio muestra «Esta cuenta no es miembro». | Fin |
+| A1 | 4 | La cuenta no está en `ACCOUNTS`, o su identificador difiere o falta. | Responde 404 sin revelar otras entradas; el sitio muestra «Esta cuenta no es miembro». | Fin |
 | A2 | 3 | El token falta, se rechaza o es de otra aplicación. | Responde 401 sin llamar al proveedor cuando la cabecera está mal formada. | Fin |
 | A3 | 2 | El origen no está permitido. | Responde 403 antes que nada. | Fin |
 | A4 | 2 | Demasiadas peticiones desde una dirección. | Responde 429 con `Retry-After`. | Fin |
@@ -70,7 +70,7 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 
 | ID | Regla |
 | --- | --- |
-| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits; cualquier fallo muestra el mismo mensaje. |
+| RN-009 | Datos cifrados: la clave de cada persona se deriva con HKDF-SHA-256 de un secreto maestro de al menos 256 bits y del identificador de la persona; cada archivo usa AES-GCM con un vector aleatorio nuevo de 96 bits y queda ligado a su nombre; cualquier fallo muestra el mismo mensaje. |
 | RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos, con un límite de ritmo por dirección y solo para tokens emitidos a la aplicación configurada. Una persona nunca se identifica por un valor que pueda editar libremente, como un apodo o una dirección de correo. |
 
 ## Especificación

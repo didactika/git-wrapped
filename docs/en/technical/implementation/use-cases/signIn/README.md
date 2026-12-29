@@ -19,14 +19,14 @@ Design: [README](../../../design/use-cases/signIn/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| App (routing and callback) | view | `packages/web/src/App.tsx:38` |
+| App (routing and callback) | view | `packages/web/src/App.tsx:43` |
 | Login | view | `packages/web/src/views/Login.tsx:21` |
-| prepareSignIn | service | `packages/web/src/auth/oauth.ts:59` |
-| completeSignIn | service | `packages/web/src/auth/oauth.ts:103` |
+| prepareSignIn | service | `packages/web/src/auth/oauth.ts:60` |
+| completeSignIn | service | `packages/web/src/auth/oauth.ts:108` |
 | parseCallback | service | `packages/web/src/auth/oauth.ts:49` |
-| resolveRoles, isAdmin | service | `packages/web/src/auth/roles.ts:21` |
-| session store | service | `packages/web/src/auth/session.ts:50` |
-| githubToken | endpoint | `auth/worker/src/index.ts:111` |
+| resolveRoles, isAdmin | service | `packages/web/src/auth/roles.ts:31` |
+| session store | service | `packages/web/src/auth/session.ts:64` |
+| githubToken | endpoint | `auth/worker/src/index.ts:115` |
 
 ## Tests
 

@@ -139,7 +139,7 @@ Con `encrypt: true`, la sincronización necesita una **clave maestra que no camb
 node -p "require('crypto').randomBytes(32).toString('base64url')"
 ```
 
-Cada compilación escribe `keys.json` (enlaces personales) y `worker-accounts.json` (cuentas del servicio de inicio de sesión) en un volumen privado que no montan ni el sitio ni el servicio de inicio de sesión. Después de la primera compilación, y cuando cambien las personas o las personas administradoras, copie `worker-accounts.json` al servicio de inicio de sesión. El formato de ambos archivos y las dos formas de entregar las claves se describen en [Instancia cifrada](page:guides/developers/encrypted-instance).
+Cada compilación escribe `keys.json` (enlaces personales) y `worker-accounts.json` (cuentas del servicio de inicio de sesión) en un volumen privado que no montan ni el sitio ni el servicio de inicio de sesión. Después de la primera compilación, y cuando cambien las personas o las personas administradoras o una cuenta cambie de nombre de usuario, copie `worker-accounts.json` al servicio de inicio de sesión. El formato de ambos archivos y las dos formas de entregar las claves se describen en [Instancia cifrada](page:guides/developers/encrypted-instance).
 
 ### Con Docker Compose
 

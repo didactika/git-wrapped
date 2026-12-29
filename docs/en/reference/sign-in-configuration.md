@@ -8,7 +8,7 @@ Visitors sign in with GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud 
 
 ## What signing in does
 
-- It tells the site who the visitor is, by their user name on the platform and server used. The site matches that user name with the accounts of each person (see [People and accounts](page:reference/configuration#people-and-accounts)).
+- It tells the site who the visitor is, by their account on the platform and server used. The site matches that account, by its numeric identifier where the platform has one, with the accounts of each person (see [People and accounts](page:reference/configuration#people-and-accounts)).
 - On a public instance, it opens the visitor's own Wrapped and lets them add the data that the public build does not contain (see [Update your data](page:guides/update-your-data)).
 - On an encrypted instance, it delivers the visitor's personal key, so they do not need a personal link.
 - It gives the administration role to the logins listed in `admins`.
@@ -25,7 +25,7 @@ Only the providers listed in `auth.providers` that are visible are offered, in t
 
 The set-up of each application is in the page of its [platform](page:reference/platforms).
 
-The access token is kept in the session storage of the tab. It is not sent to any server other than the provider of the sign-in and the sign-in service described below, and it disappears when the tab is closed or the person signs out.
+A GitHub access token is kept in the session storage of the tab; the token of any other provider is dropped as soon as the identity is confirmed. A token is not sent to any server other than the provider of the sign-in and the sign-in service described below, and signing out revokes it where the provider allows it.
 
 ## Providers
 
@@ -83,4 +83,4 @@ An instance without providers still opens personal links of an encrypted instanc
 
 ## Administrators
 
-`admins` lists the logins that receive the administration role after signing in. A name without a server matches only a github.com account: the same user name on GitLab, Gitea, Codeberg, a GitHub Enterprise Server or any other platform needs its `host/login` entry. On an instance without encryption the list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published. An encrypted instance publishes an empty list: the role comes only from the sign-in service, through `worker-accounts.json`, so `key_proxy` is required to use the administration area (see [Encrypted instance](page:guides/developers/encrypted-instance)).
+`admins` lists the logins that receive the administration role after signing in. A name without a server matches only a github.com account: the same user name on GitLab, Gitea, Codeberg, a GitHub Enterprise Server or any other platform needs its `host/login` entry. On an instance without encryption the list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published. The site also publishes the identifiers of those accounts (`adminIds`), and recognises an administrator by identifier rather than by name. An e-mail sign-in name, as in Azure DevOps, is recognised only that way, so the account needs `tenant` and `subject` in `people`. An encrypted instance publishes an empty list: the role comes only from the sign-in service, through `worker-accounts.json`, so `key_proxy` is required to use the administration area (see [Encrypted instance](page:guides/developers/encrypted-instance)).

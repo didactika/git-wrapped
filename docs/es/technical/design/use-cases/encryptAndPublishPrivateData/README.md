@@ -19,11 +19,12 @@ Análisis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/REA
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| masterKey | canalización | `packages/cli/src/pipeline.ts:189` |
-| writeSite (encrypt branch) | canalización | `packages/cli/src/pipeline.ts:242` |
-| deriveKey, encryptJSON | núcleo | `packages/core/src/crypto.ts:53` |
-| assertKey | núcleo | `packages/core/src/crypto.ts:39` |
-| workerAccounts | compilación | `packages/cli/src/auth.ts:71` |
+| masterKey | canalización | `packages/cli/src/pipeline.ts:192` |
+| writeSite (encrypt branch) | canalización | `packages/cli/src/pipeline.ts:223` |
+| deriveKey, encryptJSON | núcleo | `packages/core/src/crypto.ts:56` |
+| assertKey | núcleo | `packages/core/src/crypto.ts:41` |
+| identify | compilación | `packages/cli/src/identity.ts:59` |
+| workerAccounts | compilación | `packages/cli/src/auth.ts:110` |
 | assertNoSecrets | seguridad | `packages/cli/src/harden.ts:225` |
 
 ## Secuencia
@@ -35,7 +36,7 @@ Análisis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/REA
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
 | deriveKey | secreto maestro, identificador | Clave de 256 bits en base64url | Identificador vacío, maestro corto o malo |
-| encryptJSON / decryptJSON | valor, clave / blob, clave | base64url (IV, texto cifrado, etiqueta) / valor | Siempre el mismo mensaje al fallar |
+| encryptJSON / decryptJSON | valor, clave, nombre del archivo / blob, clave, nombre del archivo | base64url (formato, IV, texto cifrado, etiqueta) / valor | Siempre el mismo mensaje al fallar |
 
 ## Datos que toca
 

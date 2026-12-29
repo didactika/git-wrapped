@@ -21,11 +21,16 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Engine, collectors for GitHub, GitLab and local git, story player, reusable GitHub Action, Dockerfile, custom rules and demo (#1, #2, #3, #4, #5, #6).
 - User and technical documentation in English and Spanish (#29).
 - Optional network policies, private keys volume for encrypted self-hosted instances, contributing guide and issue forms (#51).
+- Optional `id` of an account, and `POST /github/revoke` in the sign-in service.
 
 ### Changed
 
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
+- **Breaking:** GitHub, GitLab, Gitea, Forgejo and Codeberg accounts receive a key only when their numeric identifier matches. Build the site again and load the new `worker-accounts.json` into the sign-in service, updating the service and the site together.
+- **Breaking:** encrypted files have a new format bound to the file name; build the site again.
+- **Breaking:** an Azure DevOps account is recognised at sign-in only with `tenant` and `subject`, also on a site without encryption.
+- **Breaking:** the git-wrapped Action stops an encrypted instance that has no `WRAPPED_MASTER_KEY`, instead of using a random key.
 - The interface in Spanish addresses people as "tú" (#47).
 - The cover banner no longer shows the number of screens (#35).
 
@@ -38,6 +43,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Security
 
+- Accounts are matched by stable identifier and never by the part before `@`; the token and the key kept in the browser are reduced, the token is revoked on sign-out and a GitHub token that names no application is rejected.
 - The master key is not written to the keys file and an encrypted site names nobody (#45).
 - Content Security Policy, cryptography checks, safe identifiers and paths, secret guards, hardened workflows and images, and a security baseline (#8, #19).
 

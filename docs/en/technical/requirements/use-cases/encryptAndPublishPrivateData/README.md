@@ -51,9 +51,9 @@ When the data must not be readable by anyone who can reach the site, each person
 | --- | --- | --- |
 | 1 | — | Reads the master secret from the environment (or from a file) and checks that it has at least 256 bits; without it, creates a random one. |
 | 2 | — | For each person derives a 256-bit key with HKDF-SHA-256 from the master secret and the identifier, and names the file with a hash of the identifier and the master secret. |
-| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, and writes it as `data/people/<file>.enc`. |
+| 3 | — | Encrypts the Wrapped file with AES-GCM and a new random 96-bit vector, bound to the file name, and writes it as `data/people/<file>.enc`. |
 | 4 | — | Does not write `index.json` or `summary.json`, and writes an empty list of administrators in `config.json`; warns when `admins` is set without `auth.key_proxy`. |
-| 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key and administrator flag, or only the flag for an administrator without a Wrapped), both outside the site and readable only by their owner. The master secret is written to neither. |
+| 5 | — | With `--keys-out`, writes `keys.json` (file, key and personal link of each person) and, next to it, `worker-accounts.json` (account key to file, key, administrator flag and numeric identifier, or only the flag and the identifier for an administrator without a Wrapped; an account whose identifier is unknown or has changed is left out), both outside the site and readable only by their owner. The master secret is written to neither. |
 | 6 | — | Searches the output for the master secret and the personal keys as well as for the other secrets. |
 
 ## Alternative flows
@@ -69,7 +69,7 @@ When the data must not be readable by anyone who can reach the site, each person
 | ID | Rule |
 | --- | --- |
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
-| RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector; any failure shows the same message. |
+| RN-009 | Encrypted data: the key of each person is derived with HKDF-SHA-256 from a master secret of at least 256 bits and the identifier of the person; each file uses AES-GCM with a new random 96-bit vector and is bound to its name; any failure shows the same message. |
 | RN-010 | The keys file, the accounts file and the cache must lie outside the site folder, and the build fails when the finished site contains the value of a secret. |
 
 ## Specification

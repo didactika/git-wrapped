@@ -29,20 +29,28 @@ The configuration file is trusted input: whoever can change it decides which ser
 | Commits, pull requests, reviews, issues | API of the platform, or a git repository | The build environment | Read with a read-only token. Redirects to another server are refused, so a token is never sent outside the server that was configured. |
 | Per-person results | The build | The `data` folder of the site | Plain JSON on public instances, encrypted files on private ones. |
 | Commit messages | The build | Not published as text | Only the most frequent words and the title of each person's biggest commit appear. |
-| Sign-in token | GitHub or GitLab, through the sign-in | The visitor's browser, then `api.github.com`, the GitLab host or the sign-in service | Kept in the session storage of the tab until it is closed or the visitor signs out. Never in the address bar, never in local storage, never in any other server. |
-| Personal key | The link `#u=<file>&k=<key>` | The visitor's browser | The part after `#` is never sent to the server and is not included in the `Referer` header. |
+| Sign-in token | The provider, through the sign-in | The visitor's browser, then the provider and the sign-in service | A GitHub token stays in the session storage of the tab while the session lasts, because updating data and the administration area use it. The token of any other provider is dropped as soon as the identity is confirmed. Never in the address bar, never in local storage, never in any other server. |
+| Personal key | The link `#u=<file>&k=<key>` | The visitor's browser | The part after `#` is never sent to the server and is not included in the `Referer` header. While the session lasts, the key is kept in IndexedDB as a non-extractable key: the page can decrypt with it, but no script can read its bytes. |
 
 ## Encryption
 
 With `encrypt: true`, each person's file is encrypted with AES-GCM and a 256-bit key.
 
 - The key of each person is derived with HKDF-SHA-256 from the master secret and the person's identifier. Keys of different people, and of different master secrets, are independent.
-- Each file uses a new random 96-bit initialisation vector, so a vector is never reused with the same key. The file holds the vector, the ciphertext and the 16-byte authentication tag.
+- Each file uses a new random 96-bit initialisation vector, so a vector is never reused with the same key. The file holds the vector, the ciphertext and the 16-byte authentication tag. It begins with the number of its format, 2.
+- Each file is bound to its name (additional authenticated data), so a file placed under the name of another does not open, not even with its own key.
 - A file that has been altered, truncated or opened with a wrong key fails authentication. The error is always the same message, so it does not reveal whether the key or the data was at fault.
 - A key must be exactly 256 bits (43 characters in base64url). `WRAPPED_MASTER_KEY` must be at least 256 bits; a shorter value stops the build. Without it, a new random master secret is generated on every build; the self-hosted synchronisation does not publish an encrypted site in that case.
 - File names are derived from the identifier and the master secret, so they do not reveal who a file belongs to.
 
 Anyone who holds a personal link can open that person's file. Distribute the links privately. To revoke every link, build with a new master secret.
+
+## Identity and session
+
+- **Stable identity.** A user name on GitHub, GitLab, Gitea, Forgejo or Codeberg can be released and registered by somebody else. The site and the sign-in service match those accounts by numeric identifier as well. Azure DevOps accounts are matched by directory and object identifiers, and Bitbucket Cloud accounts by `account_id`. An e-mail sign-in name is never matched by the part before `@`.
+- **Published identifiers.** A site without encryption publishes the numeric identifier of each account, which the platforms already show publicly, and, for Azure DevOps, a SHA-256 digest of the directory and object identifiers. An encrypted site publishes none.
+- **End of a session.** A session lasts up to eight hours. Signing out removes the session and every stored key from the browser and revokes the token: GitHub through the sign-in service, GitLab directly. Gitea, Forgejo, Codeberg, Bitbucket Cloud and Azure DevOps offer no revocation; their tokens expire on their own.
+- **Without IndexedDB.** When the browser refuses it, the key lasts only while the page stays open, and reloading asks for the link or the sign-in again.
 
 ## Content Security Policy
 

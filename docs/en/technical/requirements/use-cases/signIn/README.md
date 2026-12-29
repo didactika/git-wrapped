@@ -52,7 +52,7 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 | 2 | Chooses a provider. | Creates a random `state` (and a PKCE challenge where the provider offers it), keeps them in the session storage and sends the visitor to the provider. |
 | 3 | Authorises the application at the provider. | Receives the one-time code and the `state` in the address, removes them from the address bar and checks that the `state` is the one it stored. |
 | 4 | — | Exchanges the code for a token (GitHub and Bitbucket Cloud through the sign-in service; GitLab, Azure DevOps and Gitea with the PKCE verifier; an encrypted instance with Gitea exchanges through the service) and reads the profile. |
-| 5 | — | Creates the session (at most eight hours), works out the roles and opens the cover, the administration area or the address the visitor asked for. |
+| 5 | — | Creates the session (at most eight hours) with the stable identifier of the account, drops and revokes the token when nothing else needs it, works out the roles and opens the cover, the administration area or the address the visitor asked for. |
 
 ## Alternative flows
 
@@ -72,9 +72,9 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 
 | ID | Rule |
 | --- | --- |
-| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; every provider except GitHub and Bitbucket Cloud also uses a PKCE challenge. The one-time code never stays in the address bar. |
-| RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
-| RN-013 | An account is an administrator when the key service says so or, on an instance without encryption, when its login is in `admins` (`login` for github.com, `host/login` for any other). Demo visitors get exactly the role they chose. |
+| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; every provider except Bitbucket Cloud also uses a PKCE challenge. The one-time code never stays in the address bar. |
+| RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab; only a GitHub token is kept after the identity is confirmed, the personal key is a non-extractable key in IndexedDB, and signing out clears both and revokes the token where the provider allows it. |
+| RN-013 | An account is an administrator when the key service says so or, on an instance without encryption, when its account is in `admins` (`login` for github.com, `host/login` for any other), matched by the published identifier of the account. Demo visitors get exactly the role they chose. |
 | RN-014 | Only providers that are switched on and complete are offered and published. GitHub and Bitbucket Cloud providers need the address of the sign-in service; GitLab and Azure DevOps providers must not have one; Gitea, Forgejo and Codeberg providers may have it. |
 | RN-028 | A personal link that cannot be opened never replaces the session that is open, and the visitor is told that nothing was opened with it. |
 

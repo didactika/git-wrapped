@@ -49,7 +49,7 @@ people:
       - { platform: azure-devops, login: ana@example.com }
 ```
 
-El `login` asigna la actividad a la persona. No la identifica cuando inicia sesión, porque puede cambiar. Para recibir la clave personal de una instancia cifrada, la cuenta necesita además `tenant`, el identificador del directorio de Microsoft Entra ID, y `subject`, el identificador de objeto de la persona en ese directorio. Ambos son GUID y se muestran en el centro de administración de Microsoft Entra (**Información general** del directorio y el perfil del usuario). Ninguno se publica.
+El `login` asigna la actividad a la persona. No la identifica cuando inicia sesión, porque puede cambiar. Para que se la reconozca al iniciar sesión, en cualquier instancia, la cuenta necesita además `tenant`, el identificador del directorio de Microsoft Entra ID, y `subject`, el identificador de objeto de la persona en ese directorio. Ambos son GUID y se muestran en el centro de administración de Microsoft Entra (**Información general** del directorio y el perfil del usuario). Ninguno se publica; un sitio sin cifrar publica solo un resumen SHA-256 de ambos.
 
 ```yaml
       - platform: azure-devops
@@ -58,7 +58,7 @@ El `login` asigna la actividad a la persona. No la identifica cuando inicia sesi
         subject: 11111111-1111-1111-1111-111111111111
 ```
 
-Una cuenta sin estos dos valores no tiene entrada en `worker-accounts.json`, y el registro de la compilación lo indica.
+Sin estos dos valores no se reconoce a la persona al iniciar sesión: una instancia cifrada no tiene entrada para la cuenta en `worker-accounts.json`, y el registro de la compilación lo indica.
 
 ## Inicio de sesión
 
