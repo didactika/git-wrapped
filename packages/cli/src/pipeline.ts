@@ -6,12 +6,13 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
+  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
 } from '@git-wrapped/core';
 import { accountsWithoutRole, adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
+import type { PersonActivity } from '@git-wrapped/module-api';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
 import {
@@ -196,6 +197,20 @@ export function periodsFor(events: PersonEvents, cfg: WrappedConfig, now: Date):
   return [main, ...others.filter((p) => p.label !== main.label)];
 }
 
+/** The totals of each person in a period, for the modules: what was done until `now`, and only of the people who did something. */
+function activityOf(assembled: Assembled[], period: ResolvedPeriod, tz: string, now: Date): Record<string, PersonActivity> {
+  const out: Record<string, PersonActivity> = {};
+  for (const a of assembled) {
+    const s = computeStats(eventsUntil(a.events, now).events, period, { tz, me: a.person.accounts.map((x) => x.login) });
+    const totals = {
+      commits: s['volume.commits'], reviews: s['collab.reviewsGiven'] ?? 0, pullRequests: s['collab.prsOpened'] ?? 0,
+      activeDays: s['volume.activeDays'], longestStreak: s['streak.longest'], repositories: s['volume.repos'], languages: s['code.langCount'],
+    };
+    if (totals.commits || totals.reviews || totals.pullRequests) out[a.person.id] = { ...totals, monthly: s['volume.monthly'] };
+  }
+  return out;
+}
+
 /**
  * Runs the data providers of the modules once per period and stores each person's result in `ext`, by period:
  * the data of one period never reach the Wrapped of another.
@@ -208,7 +223,8 @@ export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfi
   const periods = new Map<string, ResolvedPeriod>();
   for (const a of assembled) for (const p of periodsFor(a.events, cfg, now)) periods.set(p.label, p);
   const list = [...periods.values()].sort((a, b) => a.end.localeCompare(b.end));
-  const data = runProviders(mods, { ...dirs, people, periods: list.map((p) => ({ start: p.start, end: p.end, label: p.label })), log });
+  const activity = new Map(mods.modules.some((m) => m.def.data?.provide) ? list.map((p) => [p.label, activityOf(assembled, p, cfg.timezone, now)] as const) : []);
+  const data = runProviders(mods, { ...dirs, people, periods: list.map((p) => ({ start: p.start, end: p.end, label: p.label })), activity, log });
   for (const [label, byPerson] of data) for (const [id, d] of byPerson) out.set(id, (out.get(id) ?? new Map()).set(label, d));
   return out;
 }

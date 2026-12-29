@@ -93,6 +93,31 @@ provide: ({ inputs, period }) => {
 },
 ```
 
+## Activity of the team
+
+`provide` also receives `activity`: what each person did in that period, keyed by the identifier in `people`. It serves to compare a person with the team, for example to tell where they stand. People without commits, reviews or pull requests in the period have no entry.
+
+**A module receives the activity of every person.** Whatever it returns for a person is published in the file of that person, so it must not return the values of other people, nor a list from which they can be read.
+
+| Field | Content |
+|---|---|
+| `commits` | Commits, merges excluded. |
+| `reviews` | Reviews given to others. |
+| `pullRequests` | Pull and merge requests opened. |
+| `activeDays`, `longestStreak` | Days with commits and the longest run of consecutive ones. |
+| `repositories`, `languages` | Repositories worked on, and languages with at least 3 % of the changed lines. |
+| `monthly` | Commits by month: `[{ month: 'YYYY-MM', commits }]`. |
+
+It holds the totals each person's own Wrapped shows, with no repository names, messages or collaborators, and it is a copy: changing it has no effect on the build. For example, each person gets their own figure and the average of the team:
+
+```ts
+provide: ({ activity }) => {
+  const all = Object.values(activity);
+  const average = all.reduce((sum, a) => sum + a.commits, 0) / (all.length || 1);
+  return { data: Object.fromEntries(Object.entries(activity).map(([id, a]) => [id, { commits: a.commits, average }])) };
+},
+```
+
 ## Limits and safety
 
 - A module is code that is built into the site. Review it as any other dependency.

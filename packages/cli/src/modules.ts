@@ -7,7 +7,7 @@ import {
   DEFAULT_PACK, SLIDES, clearExtMetrics, mergeRulePack, registerExtMetric,
   type ExtraSlide, type ModuleRef, type RulePack, type Requirement,
 } from '@git-wrapped/core';
-import { FUNCTION_MARK, MODULE_ID, validateModule, type ModuleDefinition, type PersonRef } from '@git-wrapped/module-api';
+import { FUNCTION_MARK, MODULE_ID, validateModule, type ModuleDefinition, type PersonActivity, type PersonRef } from '@git-wrapped/module-api';
 import { isInside, readLimited, resolveInside } from './harden';
 
 /*
@@ -222,7 +222,7 @@ type Period = { start: string; end: string; label: string };
  * Reads the files that a module declared once and runs its provider once for each period. Returns the data by period, person
  * and module: what a provider returns for a period belongs to that period only.
  */
-export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: string; people: PersonRef[]; periods: Period[]; log: Log }): Map<string, Map<string, Record<string, unknown>>> {
+export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: string; people: PersonRef[]; periods: Period[]; log: Log; activity?: ReadonlyMap<string, Record<string, PersonActivity>> }): Map<string, Map<string, Record<string, unknown>>> {
   const out = new Map<string, Map<string, Record<string, unknown>>>(o.periods.map((p) => [p.label, new Map()]));
   const known = new Set(o.people.map((p) => p.id));
   c.modules.forEach((m, index) => {
@@ -244,7 +244,7 @@ export function runProviders(c: CompiledModules, o: { cwd: string; baseDir: stri
     const say = (line: string) => { if (!said.has(line)) { said.add(line); o.log(line); } };
     for (const period of o.periods) {
       let res: unknown;
-      try { res = c.provide(index, { inputs, options: m.ref.options, people: o.people, period }); } catch (e) {
+      try { res = c.provide(index, { inputs, options: m.ref.options, people: o.people, period, activity: o.activity?.get(period.label) ?? {} }); } catch (e) {
         throw new Error(`The module “${m.id}” failed while preparing the data: ${(e as Error).message}`);
       }
       if (!isRecord(res) || !isRecord(res.data)) throw new Error(`The module “${m.id}” must return { data: { <person id>: ... } }.`);

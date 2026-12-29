@@ -70,6 +70,28 @@ export interface ModuleSlide {
   cue?: Cue;
 }
 
+/**
+ * What one person did in one period: the same totals their own Wrapped shows. Numbers and months only; it carries no names of
+ * repositories, messages or collaborators.
+ */
+export interface PersonActivity {
+  /** Commits of the period, merges excluded. */
+  commits: number;
+  /** Reviews given to others. */
+  reviews: number;
+  /** Pull and merge requests opened. */
+  pullRequests: number;
+  /** Days with at least one commit. */
+  activeDays: number;
+  /** Longest run of consecutive days with commits. */
+  longestStreak: number;
+  repositories: number;
+  /** Languages that make up at least 3 % of the changed lines. */
+  languages: number;
+  /** Commits by month (`YYYY-MM`), only the months that have any. */
+  monthly: { month: string; commits: number }[];
+}
+
 /** What a module needs from the files of the repository, read by the engine and handed to `provide` as text. */
 export interface ModuleInput {
   /** Path relative to the working directory. */
@@ -89,6 +111,11 @@ export interface ProvideInput {
   /** Options of the module in the configuration. */
   options: Record<string, unknown>;
   people: PersonRef[];
+  /**
+   * Activity in this period, by person identifier. People without commits, reviews or pull requests in it have no entry.
+   * It is a copy: changing it has no effect on the build.
+   */
+  activity: Record<string, PersonActivity>;
   /**
    * The period this call is for. `provide` runs once for each period the site offers (the current one and each year of the history),
    * and what it returns reaches only the Wrapped of this period: return the data that belongs to it, and no entry for the people who have none.
