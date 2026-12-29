@@ -72,7 +72,7 @@ When the site loads it reads `data/config.json`: the title, the languages, the p
 | Signed in with GitHub or GitLab | Finds the file of the person that owns that account and shows the cover. If the account is an administrator it also shows the administration area. |
 | Signed in on an encrypted instance | Asks the sign-in service for the personal file and key, downloads the encrypted file and decrypts it in the browser. |
 | With a personal link | Downloads the encrypted file named in the link and decrypts it with the key in the link. |
-| Demo role | Opens the fictional person or the administration of a synthetic organization. |
+| Demo role | Opens the fictional person or the administration, of a synthetic organization on a demo site and of the team on an instance with `demo_user: true`. |
 
 ## Three layers of data
 

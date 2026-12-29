@@ -61,6 +61,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- A site with an example person beside real people no longer says that its data is fictional.
+- At 1440 pixels and wider the people list shows full names.
 - A floating menu near the edge of a narrow screen stays whole.
 - A built-in badge or archetype opens in its editor with its names, and saving it unchanged writes nothing.
 - The emblems of an archetype have names, and the head of the «Sign-in providers» card stays on one line.

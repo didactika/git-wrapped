@@ -177,6 +177,8 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 /* what varies from row to row asks for the same room on every page, so the first widths serve them all */
 .dtable .cell-badges{min-width:8.75rem}.dtable .cell-date{display:inline-block;min-width:6.75rem}.dtable td .acct-list{width:12rem;max-width:100%}.dtable td .account{max-width:100%}
 @media (min-width:768px) and (max-width:1439px){.dtable td .acct-list{width:10rem}}
+/* From this width a full name of some 24 characters shows whole: the column of the names asks for the room before the rest. */
+@media (min-width:1440px){.dtable .person-name{min-width:13.5rem}.dtable td .acct-list{width:9rem}.dtable .cell-badges{min-width:7.5rem}.dtable .table th{white-space:normal}.dtable .table th,.dtable .table td{padding-inline:.45rem}}
 @media (min-width:768px) and (max-width:1199px){.dtable .cell-spark svg{display:none}.dtable .acct-list{max-width:10.5rem}.dtable .account{max-width:10.5rem}.dtable .person-name b,.dtable .person-name small{max-width:10rem}.dtable .table th{white-space:normal}}
 /* row actions: round icon buttons; the one that takes something away is tinted */
 .row-icons{display:inline-flex;gap:var(--gap-icons);align-items:center}.row-icons .btn.is-danger{color:var(--err-ink)}.row-icons .btn.is-danger:hover{background:color-mix(in srgb,var(--bs-danger) 14%,transparent)}

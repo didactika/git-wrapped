@@ -19,6 +19,8 @@ interface Props { cfg: PublicConfig; t: TFn; locale: string; setLocale: (l: stri
 export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn, onLink }: Props) {
   const providers = visibleProviders(cfg.auth);
   const roles = demoRoles(cfg);
+  // «demo» says the whole site is invented; «demoId» alone, that one example person sits beside real people.
+  const mixed = !cfg.demo && !!cfg.demoId;
   const [pending, setPending] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const start = (p: Provider) => { setPending(p.id); void signIn(targetOf(p)).finally(() => setPending(null)); };
@@ -52,7 +54,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
           <div class="card-body">
             <div class="login-head">
               <h2 id="login-h" class="card-title">{t('login.title')}</h2>
-              {!closed && <p class="muted">{t(linkOnly ? 'login.linkOnly.sub' : roles.length && providers.length ? 'login.subDemo' : 'login.sub')}</p>}
+              {!closed && <p class="muted">{t(linkOnly ? 'login.linkOnly.sub' : roles.length && providers.length ? (mixed ? 'login.subMixed' : 'login.subDemo') : 'login.sub')}</p>}
             </div>
             {busy && <div class="login-busy" role="status"><span class="spinner" aria-hidden="true" /><span>{t('login.working')}</span></div>}
             {notice && (
@@ -82,7 +84,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
                         </button>
                       ))}
                     </div>
-                    <p class="form-hint">{t('login.demo.note')}</p>
+                    <p class="form-hint">{t(!mixed ? 'login.demo.note' : cfg.publicData ? 'login.demo.notePublic' : 'login.demo.noteMixed')}</p>
                   </div>
                 )}
                 {linkOnly && (
