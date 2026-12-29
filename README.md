@@ -7,6 +7,7 @@ A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub
 - A demo with fictional data and two roles, Spanish and English (more languages are one file away), community and team editions.
 - Your own archetypes and badges as YAML rules.
 - Public build, personal data computed in the browser with a read-only token, or encrypted personal links with a sign-in service that delivers the keys.
+- Installable as an app on phones and computers, with the static shell available offline and nothing personal ever stored by the service worker.
 - Self-hosting with Docker Compose, Kubernetes and Helm.
 
 ```sh
@@ -42,4 +43,11 @@ Smoke test of a served site (needs Edge or Chrome; CI does not run it):
 ```sh
 node scripts/serve.mjs dist-demo 8080 &
 npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin"
+```
+
+End-to-end test of the site as an app (manifest, service worker, offline shell, no personal data in Cache Storage, update and install flows). It needs a browser, so CI does not run it; it runs in the Playwright image on a site already built with `scripts/ci.sh`:
+
+```sh
+# once: docker run --rm -v wrapped-pw:/pw -w /pw mcr.microsoft.com/playwright:v1.49.0-noble npm install playwright@1.49.0
+docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/pwa-e2e.mjs dist-demo
 ```

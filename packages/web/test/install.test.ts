@@ -58,7 +58,7 @@ describe('qué se ofrece en cada navegador', () => {
     expect(installMode(env(UA.macChrome), false)).toBe('none');
     expect(installMode(env(UA.androidChrome), false)).toBe('none');
   });
-  it('ya instalada: no se ofrece nada, ni siquiera con el aviso pendiente', () => {
+  it('ya instalada: no se ofrece nada, ni siquiera con el aviso del navegador guardado', () => {
     for (const ua of Object.values(UA)) expect(installMode(env(ua, { standalone: true, touchPoints: 5 }), true)).toBe('installed');
     expect(offersEntry('installed')).toBe(false); expect(offersCard('installed')).toBe(false);
   });
