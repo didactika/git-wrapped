@@ -9,5 +9,6 @@ npx vitest run
 echo "--- compilación"
 npm run build
 echo "--- política de seguridad del sitio"
+rm -rf dist-demo
 node packages/cli/dist/cli.js demo --out dist-demo
 node scripts/check-site.mjs dist-demo

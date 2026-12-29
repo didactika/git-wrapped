@@ -3,6 +3,7 @@ import { hrefs, type Route } from '../route';
 import { BrandMark } from '../ui/Brand';
 import { LangMenu, ThemeMenu } from '../ui/Pickers';
 import { Button, Segmented } from '../ui/kit';
+import { InstallEntry } from '../pwa/Layer';
 
 export function TopBar({ route }: { route: Route }) {
   const { cfg, t, locale, setLocale, session, roles, signOut } = useApp();
@@ -21,6 +22,7 @@ export function TopBar({ route }: { route: Route }) {
         <LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} />
         <span class="avatar" aria-hidden="true">{initials}</span>
         <span class="user-meta"><b>{session.name}</b><small>{session.provider === 'demo' ? t('nav.demoRole') : session.provider === 'link' ? t('nav.link') : `@${session.login}`}</small></span>
+        <InstallEntry t={t} />
         <Button round variant="link" icon="logout" label={t('nav.signOut')} onClick={signOut} />
       </div>
     </header>

@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
 import { assertNoSecrets, buildCsp, connectOrigins, hardenHtml, hardenSite, headersFile, isInside, normalizeOrigin, readLimited, resolveInside } from '../src/harden';
 import { buildDemo, buildFromConfig, writeSite } from '../src/pipeline';
+import { finishPwa, hardenOffline, preparePwa } from '../src/pwa';
+import { fakeWeb } from './site-fixture';
 
 const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-sec-'));
@@ -225,7 +227,7 @@ describe('comprobación del sitio en integración continua', () => {
   const script = fileURLToPath(new URL('../../../scripts/check-site.mjs', import.meta.url));
   const run = (dir: string) => { try { execFileSync(process.execPath, [script, dir], { stdio: 'pipe' }); return ''; } catch (e) { return String((e as { stderr: Buffer }).stderr); } };
   it('acepta un sitio endurecido y rechaza uno sin política o con scripts en línea', () => {
-    const ok = tmp(); writeFileSync(join(ok, 'index.html'), PAGE); hardenSite(ok);
+    const ok = fakeWeb(); writeFileSync(join(ok, 'index.html'), PAGE); preparePwa(ok, { title: 'x', languages: ['en'] }); hardenSite(ok); hardenOffline(ok, {}); finishPwa(ok);
     expect(run(ok)).toBe('');
     const bare = tmp(); writeFileSync(join(bare, 'index.html'), PAGE.replace(/<meta http-equiv[^>]*>/, '')); writeFileSync(join(bare, '_headers'), '');
     expect(run(bare)).toMatch(/política CSP/);

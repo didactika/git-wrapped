@@ -50,7 +50,7 @@ Cada sitio generado incluye una política de seguridad de contenido estricta en 
 ```
 default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline';
 img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com;
-media-src 'none'; manifest-src 'self'; object-src 'none'; frame-src 'none';
+media-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none';
 base-uri 'none'; form-action 'none'
 ```
 
@@ -66,6 +66,23 @@ git-wrapped build --config config/wrapped.yml --out dist --csp-connect https://a
 Se rechaza un comodín que abarque todos los servidores y cualquier dirección que no use `https`. `--csp-style-inline` permite además elementos de estilo; úselo solo si una personalización lo exige.
 
 La compilación escribe también un archivo `_headers` con las cabeceras que una etiqueta `<meta>` no puede expresar: `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (cámara, micrófono, geolocalización y funciones similares desactivadas), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y cabeceras de aislamiento entre orígenes. Netlify y Cloudflare Pages aplican este archivo tal cual. GitHub Pages no admite cabeceras propias; allí la protección es la política de la etiqueta `<meta>`. En otros servidores, copie los valores de `_headers` a la configuración del servidor.
+
+## Service worker y uso sin conexión
+
+El sitio registra un service worker (`sw.js`, un script del propio sitio y nunca en línea; la política lo permite con `worker-src 'self'`) para poder instalarse como aplicación y abrirse sin conexión. El worker es deliberadamente estrecho.
+
+| Qué conserva | Qué no conserva ni toca nunca |
+|---|---|
+| La página, los scripts y los estilos compilados (sus nombres llevan un hash), las fuentes, los iconos, el manifiesto y la página sin conexión. | `data/people/*` (el Wrapped de cada persona, en texto plano o cifrado), todos los archivos `.enc`, `data/index.json` y `data/summary.json`. |
+| `data/config.json`, la configuración pública. Se consulta primero la red; la copia guardada se usa solo cuando no hay conexión o la red es lenta. | Las respuestas del servicio de acceso, del servicio de claves, de la API de GitHub y de los servidores de GitLab; cualquier otro origen; cualquier petición con cabecera `Authorization`; cualquier método distinto de GET. |
+
+- Solo se guardan los archivos enumerados cuando se compiló el sitio. Todo lo demás se deja al navegador, como si no hubiera worker. El worker vuelve a leer la lista y descarta lo que parezca privado.
+- Una carga de página se responde siempre con la página guardada. La dirección que se pidió, por ejemplo aquella a la que vuelve un inicio de sesión con su código de un solo uso, no se guarda nunca.
+- Una respuesta solo se guarda si está completa, procede del mismo origen y no pide que no se conserve (`no-store`, `private`).
+- Cada versión del sitio tiene su propia caché, con un nombre derivado de un hash de sus archivos. Cuando una versión nueva toma el relevo, se borran las cachés de la anterior. Dos sitios del mismo origen conservan cachés separadas.
+- Una versión nueva espera hasta que la persona decide actualizar. La página nunca se recarga por sí sola.
+- Al cerrar sesión se elimina la sesión de la pestaña y, como segunda salvaguarda, se borran de las cachés del sitio las respuestas guardadas que contengan datos personales.
+- En una instancia cifrada, los archivos cifrados y las claves viajan como antes y el worker no los guarda nunca.
 
 ## Protecciones durante la compilación
 

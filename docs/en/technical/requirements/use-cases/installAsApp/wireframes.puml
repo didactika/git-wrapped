@@ -1,0 +1,12 @@
+@startsalt
+{
+  Install git-wrapped and open it like an app
+  It opens in a flash, full screen and without the browser bar.
+  { [ Install ] | [ Not now ] }
+  Don't show this again
+  ==
+  There is a new version
+  Update to get the latest improvements.
+  { [ Update ] | [ Later ] }
+}
+@endsalt

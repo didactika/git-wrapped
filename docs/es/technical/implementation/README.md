@@ -24,3 +24,4 @@ Esta carpeta enlaza el modelo con el código. Véase [code-map.md](./code-map.md
 | UC-011 | Cifrar y publicar datos privados | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 | Entregar mi clave personal | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 | Enviar recordatorios | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-014 | Instalar como app | [installAsApp](./use-cases/installAsApp/README.md) |

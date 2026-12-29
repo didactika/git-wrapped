@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Person" as v
+participant "Browser" as b
+participant "state (pwa)" as s
+participant "Layer (InstallCard)" as c
+participant "sw.js" as w
+database "Cache Storage" as k
+
+b -> s : beforeinstallprompt (kept)
+s -> w : register ./sw.js
+w -> k : precache the shell of this build
+v -> c : first touch on the cover
+c -> c : shouldShowCard(mode, cover, nag)
+c --> v : invitation
+alt Install
+v -> c : Install
+c -> s : promptInstall()
+s -> b : prompt()
+b --> s : accepted
+s --> c : installed, controls hidden
+else Not now / Don't show again
+v -> c : dismiss / dismissForever
+c -> s : save the answer (localStorage)
+end
+v -> b : opens the app
+b -> w : navigate
+w -> k : stored page
+k --> w : index.html
+w --> b : the shell, with the public configuration network first
+@enduml

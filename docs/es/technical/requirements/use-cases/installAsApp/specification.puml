@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "installAsApp" as installAsApp {
+  state " " as Browsing
+  state " " as Invited
+  state " " as Steps
+  state " " as Installed
+  state " " as Hidden
+  state " " as End
+
+  [*] --> Browsing
+  Browsing --> Invited : Toca la portada y el navegador puede instalar
+  Browsing --> Steps : Sin aviso (Safari, Firefox en Android) y selecciona Instalar app
+  Invited --> Installed : Selecciona Instalar y confirma
+  Invited --> Hidden : Ahora no o No volver a mostrar
+  Hidden --> Browsing : Pasan siete días
+  Steps --> Installed : Sigue los pasos del navegador
+  Installed --> End : Abre la aplicación
+  End --> [*]
+}
+@enduml

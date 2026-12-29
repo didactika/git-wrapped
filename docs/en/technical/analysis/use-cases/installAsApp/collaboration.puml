@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Person" as actor <<actor>>
+class "InstallCard" as InstallCard <<boundary>>
+class "InstallEntry" as InstallEntry <<boundary>>
+class "InstallPolicy" as InstallPolicy <<control>>
+class "ShellKeeper" as ShellKeeper <<control>>
+class "Configuration" as Configuration <<entity>>
+class "Session" as Session <<entity>>
+
+actor --> InstallCard : 1: is invited
+actor --> InstallEntry : 2: installs
+InstallCard --> InstallPolicy : 3: asks when to show
+InstallEntry --> InstallPolicy : 4: asks what to offer
+InstallPolicy --> Session : 5: only on the cover
+ShellKeeper --> Configuration : 6: keeps the public one
+actor --> ShellKeeper : 7: opens the app
+@enduml

@@ -71,6 +71,9 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-016 | A reminder is due when the days left until `publish_on` equal one of the offsets of the list (default 30, 14, 7, 3, 2 and 1 days). | Reminder | `packages/core/src/reminders.ts:23` |
 | RN-017 | A live update is computed in the browser from the GitHub token of the session and is never stored or sent anywhere else. | Wrapped, Session | `packages/web/src/live.ts:6` |
 | RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. | Configuration | `deploy/sync.sh:19` |
+| RN-019 | The service worker stores only the static files listed when the site was built and the public configuration. Personal data, encrypted files, the index and summary, sign-in and key answers, other origins and requests with an `Authorization` header are never stored. | Configuration, Session | `packages/core/src/pwa.ts:60` |
+| RN-020 | The invitation to install appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. | Session | `packages/web/src/pwa/install.ts:104` |
+| RN-021 | A new version of the site never replaces the running one by itself: it waits until the person chooses to update. | Configuration | `packages/web/src/pwa/sw.ts:114` |
 
 ## Lifecycles
 

@@ -1,6 +1,7 @@
 import { repoInfo } from './repoinfo';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
+import { finishPwa, hardenOffline, preparePwa } from './pwa';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
@@ -204,7 +205,14 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   else log(`aviso: no encuentro la web en ${web}; solo se han escrito los datos`);
   if (cfg.domain) writeFileSync(join(out, 'CNAME'), cfg.domain + '\n');
   writeFileSync(join(out, '.nojekyll'), '');
-  const sec = hardenSite(out, { ...o.csp, connect: [...(o.csp?.connect ?? []), ...connectOrigins(cfg)] });
+  // The site as an app: manifest and links first, then the security policy over the final pages, then the worker with the content of the shell.
+  const csp: CspOptions = { ...o.csp, connect: [...(o.csp?.connect ?? []), ...connectOrigins(cfg)] };
+  const app = preparePwa(out, { title: cfg.title, languages: cfg.languages });
+  app.warnings.forEach((w) => log(`aviso: ${w}`));
+  const sec = hardenSite(out, csp);
+  hardenOffline(out, csp);
+  const shell = finishPwa(out);
+  if (shell) log(`app instalable: ${shell.files.length} archivos del esqueleto en la caché sin conexión (versión ${shell.version})`);
   sec.warnings.forEach((w) => log(`aviso: ${w}`));
   if (cfg.encrypt && o.keysOut) {
     mkdirSync(dirname(o.keysOut), { recursive: true });

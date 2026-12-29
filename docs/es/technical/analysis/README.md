@@ -30,3 +30,4 @@ Estereotipos: `<<boundary>>` interfaz, `<<control>>` coordinación, `<<entity>>`
 | UC-011 | [Cifrar y publicar datos privados](./use-cases/encryptAndPublishPrivateData/README.md) | [collaboration](./use-cases/encryptAndPublishPrivateData/collaboration.svg) |
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | [collaboration](./use-cases/deliverPersonalKey/collaboration.svg) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | [collaboration](./use-cases/sendReminders/collaboration.svg) |
+| UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | [collaboration](./use-cases/installAsApp/collaboration.svg) |

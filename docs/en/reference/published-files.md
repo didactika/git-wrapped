@@ -9,6 +9,9 @@ order: 70
 | File | What it holds |
 |---|---|
 | `index.html` and the compiled application | The static site, with its content security policy in a `<meta>` tag |
+| `manifest.webmanifest` | The manifest of the app: name, language, icons and the two shortcuts. Every address in it is relative. |
+| `sw.js` | The service worker. It lists the static files to keep on the device and carries a version derived from their content. |
+| `offline.html`, `offline.css`, `offline.js` | The page the browser shows when a page is requested without a connection and nothing is stored |
 | `_headers` | The HTTP headers a `<meta>` tag cannot express, for hosts that apply the file |
 | `CNAME` | Only when `domain` is set (custom domain on GitHub Pages) |
 | `.nojekyll` | Tells GitHub Pages not to process the folder |

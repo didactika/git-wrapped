@@ -67,6 +67,7 @@ The **public** layer holds contributions to public repositories and is computed 
 | UC-011 | [Encrypt and publish private data](./use-cases/encryptAndPublishPrivateData/README.md) | [sequence](./use-cases/encryptAndPublishPrivateData/sequence.svg) |
 | UC-012 | [Deliver my personal key](./use-cases/deliverPersonalKey/README.md) | [sequence](./use-cases/deliverPersonalKey/sequence.svg) |
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
+| UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
 
 ## Project configuration
 

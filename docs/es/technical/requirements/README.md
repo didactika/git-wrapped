@@ -31,6 +31,7 @@ sourceOfTruth: code
 | UC-011 | [Cifrar y publicar datos privados](./use-cases/encryptAndPublishPrivateData/README.md) | Planificador | Publicación | RF-011 | [ficha](../analysis/use-cases/encryptAndPublishPrivateData/README.md) | [ficha](../design/use-cases/encryptAndPublishPrivateData/README.md) | [ficha](../implementation/use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | Persona | Acceso | RF-013 | [ficha](../analysis/use-cases/deliverPersonalKey/README.md) | [ficha](../design/use-cases/deliverPersonalKey/README.md) | [ficha](../implementation/use-cases/deliverPersonalKey/README.md) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | Planificador | Publicación | RF-012 | [ficha](../analysis/use-cases/sendReminders/README.md) | [ficha](../design/use-cases/sendReminders/README.md) | [ficha](../implementation/use-cases/sendReminders/README.md) |
+| UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | Persona | Acceso | RF-014 | [ficha](../analysis/use-cases/installAsApp/README.md) | [ficha](../design/use-cases/installAsApp/README.md) | [ficha](../implementation/use-cases/installAsApp/README.md) |
 
 ### Diagrama de casos de uso
 
