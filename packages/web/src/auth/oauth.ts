@@ -129,14 +129,14 @@ async function finishGithub(code: string, p: Pending, auth: AuthConfig | undefin
   if (!proxy) return { ok: false, reason: 'config' };
   const res = await f(`${proxy.replace(/\/+$/, '')}/github/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ code, redirect_uri: p.redirectUri, ...(p.verifier ? { code_verifier: p.verifier } : {}) }) });
   if (!res.ok) return { ok: false, reason: 'exchange' };
-  const tok = (await res.json()) as { access_token?: string; scope?: string };
+  const tok = (await res.json()) as { access_token?: string; scope?: string; signin_proof?: string };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   const me = await f('https://api.github.com/user', { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/vnd.github+json' } });
   if (!me.ok) return { ok: false, reason: 'profile' };
   const u = (await me.json()) as { login?: string; name?: string | null; id?: number };
   if (!u.login) return { ok: false, reason: 'profile' };
   const scope = (tok.scope ?? p.scope).replace(/,/g, ' ');
-  return { ok: true, next: p.next, session: { provider: 'github', login: u.login, name: u.name || u.login, ...uidOf(u.id), token: tok.access_token, expiresAt: now + SESSION_MS, scope } };
+  return { ok: true, next: p.next, session: { provider: 'github', login: u.login, name: u.name || u.login, ...uidOf(u.id), token: tok.access_token, expiresAt: now + SESSION_MS, scope, ...(tok.signin_proof ? { signinProof: tok.signin_proof } : {}) } };
 }
 
 async function finishGitlab(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {

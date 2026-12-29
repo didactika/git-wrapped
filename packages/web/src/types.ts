@@ -19,6 +19,8 @@ export interface PublicConfig {
   years?: YearsRule;
   /** Only where closed years are archived and the instance is open: what is kept of each published one. */
   archive?: ArchivedYear[];
+  /** The administration saves by itself, in the store of settings behind the sign-in service. */
+  settingsStore?: boolean;
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
   /** `false` when the site compares nothing with the previous period; absent when it does. */

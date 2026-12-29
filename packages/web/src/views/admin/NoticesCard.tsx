@@ -10,7 +10,7 @@ export function NoticesCard() {
   const except = new Set(value?.except_years ?? []);
   const current = Number(cfg.generatedAt.slice(0, 4));
   const years = [...new Set([current, current + 1, ...except])].sort();
-  const save = (enabled: boolean, left: number[]) => a.setKey('notify', !enabled && !left.length ? undefined : { enabled, ...(left.length ? { except_years: left.sort() } : {}) });
+  const save = (enabled: boolean, left: number[]) => a.setKey('notify', !enabled && !left.length && !a.saving ? undefined : { enabled, ...(left.length ? { except_years: left.sort() } : {}) });
   return (
     <Card title={t('adm.notice.title')}>
       {!channels?.length ? <p class="muted">{t('adm.notice.none')}</p> : (

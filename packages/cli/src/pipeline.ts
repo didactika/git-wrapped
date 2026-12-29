@@ -571,6 +571,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     slideSeconds: cfg.story.slide_seconds,
     demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
+    // The store is behind the sign-in service, which knows the administrators of encrypted instances.
+    ...(cfg.settings && cfg.encrypt && cfg.auth.key_proxy ? { settingsStore: true } : {}),
     // Next to the example person there is real activity: it can only be called “public” if nothing private was read.
     ...(cfg.demo_user && !demoMode && onlyPublic(cfg) ? { publicData: true } : {}),
     ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
@@ -603,6 +605,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   else if (linkAdmins.length) log(`warning: “admin_by_link” is on: the personal link also opens the administration area for: ${linkAdmins.map((x) => `“${x.id}”`).join(', ')}. Whoever holds one of these links is an administrator`);
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy && !linkAdmins.length) log('warning: there are “admins” in an encrypted instance without “auth.key_proxy”: nobody will be able to enter the administration');
   if (cfg.encrypt && !cfg.personal_links) log('“personal_links” is off: no personal link exists, and the keys are not those of a site with links, so the key service needs the worker-accounts.json of a build with this setting');
+  if (cfg.settings && !(cfg.encrypt && cfg.auth.key_proxy)) log('warning: saving from the administration needs “encrypt: true” and “auth.key_proxy”: with “settings” alone the saved values are only read by the build');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;

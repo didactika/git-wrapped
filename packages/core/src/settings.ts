@@ -55,6 +55,12 @@ const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 const EMAIL = /[^\s"'@,:]@[^\s"'@,]+\.[a-z]{2}/i;
 const hasEmail = (v: unknown): boolean => typeof v === 'string' && EMAIL.test(v);
 const withoutEmails = (list: unknown[]): unknown[] => list.filter((v) => !hasEmail(v));
+/** A value of the configuration as the settings may hold it: without its e-mail addresses, which go on applying from the file. */
+export function withoutAddresses(key: string, value: unknown): unknown {
+  if (key === 'exclude' && Array.isArray(value)) return withoutEmails(value);
+  if (key !== 'people' || !Array.isArray(value)) return value;
+  return value.map((p: unknown) => (isMap(p) && Array.isArray(p.aliases) ? { ...p, aliases: withoutEmails(p.aliases) } : p));
+}
 /** A saved list with the addresses of the file; the list of the file itself when that is all that differs. */
 function withEmails(saved: unknown, base: unknown): unknown {
   if (!Array.isArray(base) || !base.some(hasEmail)) return saved;

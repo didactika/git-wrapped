@@ -15,7 +15,7 @@ const firstName = (n: string) => n.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0
 
 /** The cover after sign-in: a greeting over a scene of the year, the Wrapped banner, the year in cards and the live update. */
 export function PersonHome() {
-  const { t, person, session } = useApp();
+  const { t, cfg, person, session } = useApp();
   const file = person.status === 'ready' ? person.file : null;
   const keys = useMemo(() => (file ? sortedKeys(file.bundles) : []), [file]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -50,7 +50,8 @@ export function PersonHome() {
           <Timeline file={file} />
         </section>
       )}
-      {person.status !== 'loading' && <UpdateCard />}
+      {/* Updating in the browser reads public data with an open site in view: an encrypted one has its own publication. */}
+      {person.status !== 'loading' && !cfg.encrypted && <UpdateCard />}
       <NoticeCard />
     </div>
   );

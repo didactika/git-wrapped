@@ -14,7 +14,7 @@ import { CredentialSteps } from './Credentials';
 import { TokenInput } from './parts';
 import { useAdmin } from './state';
 
-export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceEntry; isNew: boolean; onClose: () => void; onSave: (s: SourceEntry) => void }) {
+export function SourceEditor({ value, isNew, filtersOnly, onClose, onSave }: { value: SourceEntry; isNew: boolean; filtersOnly?: boolean; onClose: () => void; onSave: (s: SourceEntry) => void }) {
   const { t, locale } = useApp(); const a = useAdmin();
   const [s, setS] = useState<SourceEntry>(value);
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set(isNew ? [] : Object.keys(value)));
@@ -87,12 +87,12 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
 
   return (
     <Modal size="lg" title={isNew ? t('adm.data.newSource') : t('adm.data.editSourceTitle')} icon="code" closeLabel={t('ui.close')} onClose={onClose}
-      footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="check" disabled={!valid} onClick={() => onSave(clean)}>{t('adm.data.saveSource')}</Button></>}>
+      footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="check" disabled={!filtersOnly && !valid} onClick={() => onSave(clean)}>{t('adm.data.saveSource')}</Button></>}>
       <div class="adm-stack">
         {isNew && <SelectField label={t('adm.data.platform')} value={s.type} onChange={(type) => { setS({ ...newSource(type), ...(s.repos ? { repos: s.repos } : {}) }); setTouched(new Set()); setTyped({}); }}
           options={PLATFORM_LIST.map((p) => ({ value: p.id as string, label: p.name, icon: platformIcon(p.id) }))} />}
         <p class="muted small">{localized(info.help, locale)}</p>
-        {info.fields.map(field)}
+        {!filtersOnly && info.fields.map(field)}
         {info.fields.some((f) => f.kind === 'filter') && (
           <>
             <TokenInput label={t('admin.include')} values={repos.include} onChange={(v) => setRepos({ include: v })} placeholder="*" hint={t('adm.data.patternHint')} spaces={!spaced} onText={(x) => setTyped((p) => ({ ...p, include: x }))} removeLabel={(v) => t('adm.remove', { name: v })} />

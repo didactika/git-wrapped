@@ -6,6 +6,14 @@ import { useMounted } from '../../ui/hooks';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** Controls that are only changed in the repository where the administration saves: they are shown, and cannot be used. */
+export function Fixed({ when, children }: { when: boolean; children: ComponentChildren }) {
+  return when ? <fieldset class="fixed-set" disabled>{children}</fieldset> : <>{children}</>;
+}
+export function FixedNote({ text }: { text: string }) {
+  return <p class="form-hint"><Icon name="lock" size={14} /> {text}</p>;
+}
+
 export function PageHead({ title, lede, actions, eyebrow }: { title: string; lede?: ComponentChildren; actions?: ComponentChildren; eyebrow?: string }) {
   return (
     <header class="adm-head">

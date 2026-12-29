@@ -22,6 +22,7 @@ export interface PersonDrawerProps {
 }
 
 export function PersonDrawer({ row, all, list, onClose, configured, out, changed, onExclude, onBring, onMerge }: PersonDrawerProps) {
+  const a = useAdmin();
   const { t } = useApp();
   const i = list.findIndex((p) => p.id === row.id);
   const go = (p: PersonRow | undefined) => { if (p) location.hash = hrefs.admin('people', p.id); };
@@ -38,7 +39,7 @@ export function PersonDrawer({ row, all, list, onClose, configured, out, changed
         <span class="cell-badges">
           {row.status && <StatusBadge status={row.status} facts={{ last: row.last, commits: row.total }} />}
           {out && <Badge tone="warning">{t('adm.people.willLeave')}</Badge>}
-          {changed && !out && <a class="badge badge-primary" href={hrefs.admin('changes')}>{t('adm.people.changed')}</a>}
+          {changed && !out && !a.saving && <a class="badge badge-primary" href={hrefs.admin('changes')}>{t('adm.people.changed')}</a>}
         </span>
         {row.accounts.length > 0 && <span class="acct-list">{row.accounts.map((x) => <AccountChip key={`${x.platform}:${x.host ?? ''}:${x.login}`} account={x} />)}</span>}
       </div>}
