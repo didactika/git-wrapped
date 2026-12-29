@@ -1,8 +1,9 @@
+import { AUTH_TYPES, PLATFORMS } from '@git-wrapped/core';
 import type { AuthConfig, AuthProvider } from '../types';
 
 export type ProviderType = AuthProvider['type'];
 /** Platforms whose sign-in lives on a server the visitor's organization runs (the host is part of the address). */
-export const HOSTED: readonly ProviderType[] = ['gitlab', 'gitea', 'forgejo', 'codeberg'];
+export const HOSTED: readonly ProviderType[] = AUTH_TYPES.filter((t) => PLATFORMS[t].oauth?.host);
 const GITEA: readonly ProviderType[] = ['gitea', 'forgejo', 'codeberg'];
 export const isGiteaFamily = (t: string): boolean => (GITEA as readonly string[]).includes(t);
 

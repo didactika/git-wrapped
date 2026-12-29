@@ -1,12 +1,13 @@
+import { PLATFORMS, isPlatformId } from '@git-wrapped/core';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import { accountLabel, accountOwner, freshId, mergeOps, parseAccount, personOps, type PersonRow } from '../../admin/people';
+import { accountKey, accountLabel, freshId, mergeOps, partialAccount, personOps, type PersonRow } from '../../admin/people';
 import { applyOps } from '../../admin/ops';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button } from '../../ui/kit';
-import { Icon } from '../../ui/icons';
 import { SelectField, TextField } from '../../ui/inputs';
+import { AccountLine, useAccountForm, type NewAccount } from './AccountForm';
 import { Modal } from '../../ui/overlay';
 import { Stepper, TokenInput } from './parts';
 import { useAdmin } from './state';
@@ -25,7 +26,9 @@ async function checkGithub(login: string): Promise<{ state: Check; name?: string
   } catch { return { state: 'offline' }; }
 }
 
-interface Entry { account: IndexAccount; check: Check; name?: string }
+interface Entry { account: NewAccount; check: Check; name?: string }
+/** Only an account of the platform's own public server can be asked about from the browser. */
+const canCheck = (a: IndexAccount): boolean => isPlatformId(a.platform) && !!PLATFORMS[a.platform].account?.lookup && !a.host;
 
 /** Adds a person step by step: who they are, which accounts they have (each one checked), what else identifies them, and a last look. */
 export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () => void }) {
@@ -33,24 +36,20 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
   const [step, setStep] = useState(0);
   const [name, setName] = useState(''); const [id, setId] = useState(''); const [idTouched, setIdTouched] = useState(false); const [lang, setLang] = useState('');
   const [list, setList] = useState<Entry[]>([]);
-  const [plat, setPlat] = useState<'github' | 'gitlab'>('github'); const [host, setHost] = useState(''); const [login, setLogin] = useState('');
   const [aliases, setAliases] = useState<string[]>([]);
   const taken = useMemo(() => [...rows.map((r) => r.id), ...(((a.config.people as { id?: string }[] | undefined) ?? []).map((p) => String(p?.id)))], [rows, a.config.people]);
   const suggested = useMemo(() => freshId(name, taken), [name, taken]);
   const finalId = idTouched ? id : suggested;
   const idOk = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/.test(finalId) && !finalId.includes('..'); const idFree = !taken.some((x) => x.toLowerCase() === finalId.toLowerCase());
-  const parsed = login.trim() ? parseAccount(login, plat, host) : null;
-  const dupe = parsed?.ok ? list.some((e) => accountLabel(e.account).toLowerCase() === accountLabel(parsed.account).toLowerCase() && e.account.platform === parsed.account.platform) : false;
-  const owner = parsed?.ok ? accountOwner(rows, parsed.account) : null;
-  const accErr = parsed && !parsed.ok ? t(`adm.acct.err.${parsed.reason}`) : dupe ? t('adm.acct.err.dupe') : owner ? t('adm.acct.err.owner', { name: owner.name }) : null;
+  const form = useAccountForm(rows, list.map((e) => e.account));
 
   useEffect(() => {
-    // Every GitHub account that was added is checked once.
-    list.forEach((e, i) => { if (e.check === 'idle' && e.account.platform === 'github') { setList((l) => l.map((x, k) => (k === i ? { ...x, check: 'checking' } : x))); void checkGithub(e.account.login).then((r) => setList((l) => l.map((x) => (x.account === e.account ? { ...x, check: r.state, name: r.name } : x)))); } });
+    // Every account whose platform can be asked is checked once.
+    list.forEach((e, i) => { if (e.check === 'idle' && canCheck(e.account)) { setList((l) => l.map((x, k) => (k === i ? { ...x, check: 'checking' } : x))); void checkGithub(e.account.login).then((r) => setList((l) => l.map((x) => (x.account === e.account ? { ...x, check: r.state, name: r.name } : x)))); } });
   }, [list]);
 
-  const add = () => { if (parsed?.ok && !accErr) { setList([...list, { account: parsed.account, check: 'idle' }]); setLogin(''); } };
-  const entry = { id: finalId, name: name.trim(), accounts: list.map((e) => ({ platform: e.account.platform, ...(e.account.host ? { host: e.account.host } : {}), login: e.account.login })), ...(aliases.length ? { aliases } : {}), ...(lang ? { lang } : {}) };
+  const add = () => { if (form.account) { setList([...list, { account: form.account, check: 'idle' }]); form.reset(); } };
+  const entry = { id: finalId, name: name.trim(), accounts: list.map((e) => ({ ...e.account })), ...(aliases.length ? { aliases } : {}), ...(lang ? { lang } : {}) };
   const ops = personOps(entry);
   const snippet = useMemo(() => { try { return applyOps(null, ops, 'config'); } catch { return stringify({ people: [entry] }); } }, [JSON.stringify(entry)]);
   const steps = [t('adm.wiz.step.who'), t('adm.wiz.step.accounts'), t('adm.wiz.step.more'), t('adm.wiz.step.review')];
@@ -74,18 +73,16 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
       )}
       {step === 1 && (
         <div class="wiz-body">
-          <p class="muted">{t('adm.wiz.accountsLede')}</p>
+          <p class="muted">{t('adm.wiz.accountsAny')}</p>
           <div class="acct-form">
-            <SelectField label={t('adm.acct.platform')} value={plat} onChange={setPlat} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }]} />
-            {plat === 'gitlab' && <TextField label={t('adm.acct.host')} value={host} onInput={setHost} placeholder="gitlab.example.com" mono hint={t('adm.acct.hostHint')} />}
-            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={accErr} ok={!!parsed?.ok && !accErr} mono hint={t('adm.acct.loginHint')} />
-            <Button variant="outline" icon="plus" disabled={!parsed?.ok || !!accErr} onClick={add}>{t('adm.acct.add')}</Button>
+            {form.fields}
+            <Button variant="outline" icon="plus" disabled={!form.account} onClick={add}>{t('adm.acct.add')}</Button>
           </div>
           {list.length > 0 ? (
             <ul class="listing">
               {list.map((e, i) => (
-                <li key={e.account.platform + e.account.login + i}>
-                  <Icon name={e.account.platform === 'gitlab' ? 'gitlab' : 'github'} size={18} /><span class="grow"><b>{accountLabel(e.account)}</b>{e.name && <span class="muted"> · {e.name}</span>}</span>
+                <li key={accountKey(e.account) + i}>
+                  <AccountLine account={e.account} extra={e.name && <span class="muted"> · {e.name}</span>} />
                   {e.check !== 'idle' && <Badge tone={e.check === 'found' ? 'success' : e.check === 'missing' ? 'danger' : e.check === 'checking' ? 'secondary' : 'warning'}>{mark[e.check]}</Badge>}
                   <Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: accountLabel(e.account) })} onClick={() => setList(list.filter((_, k) => k !== i))} />
                 </li>
@@ -129,6 +126,7 @@ export function MergeDialog({ rows, configured, initial, onClose }: { rows: Pers
   const name = nameFrom === 'keep' ? keep?.name : other?.name;
   const merged = keep && other && !same ? mergeOps(keep, other, configured, name) : [];
   const accounts = merged[0] && merged[0].k === 'upsert' ? ((merged[0].value.accounts as { platform: string; host?: string; login: string }[]) ?? []) : [];
+  const partial = [keep, other].flatMap((p) => (p && !same && !configured.has(p.id) ? p.accounts.filter(partialAccount) : []));
   return (
     <Modal title={t('adm.merge.title')} lede={t('adm.merge.lede')} icon="merge" closeLabel={t('ui.close')} onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="merge" disabled={!keep || !other || same} onClick={() => { a.putMany(merged); a.notify(t('adm.merge.done', { a: keep?.name ?? '', b: other?.name ?? '' }), a.undo); onClose(); }}>{t('adm.merge.confirm')}</Button></>}>
@@ -143,7 +141,8 @@ export function MergeDialog({ rows, configured, initial, onClose }: { rows: Pers
             </fieldset>
             <div class="merge-preview" aria-live="polite">
               <p><b>{name}</b> · <code>{keep.id}</code></p>
-              <ul class="listing compact">{accounts.map((x) => <li key={x.platform + x.login}><Icon name={x.platform === 'gitlab' ? 'gitlab' : 'github'} size={16} /><span class="grow">{accountLabel(x as IndexAccount)}</span></li>)}</ul>
+              <ul class="listing compact">{accounts.map((x) => <li key={accountKey(x)}><AccountLine account={x} /></li>)}</ul>
+              {partial.length > 0 && <Alert tone="warning">{t('adm.acct.partial', { accounts: partial.map((x) => x.login).join(', ') })}</Alert>}
               <p class="muted small">{t('adm.merge.effect', { other: other.name })}</p>
             </div>
           </>

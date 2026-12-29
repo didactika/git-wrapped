@@ -2,13 +2,14 @@
  * Sources and sign-in providers of a type the forms of this version do not know. The administration shows them read-only and
  * writes them back exactly as they were, in their place: editing something else must never turn them into another type.
  */
+import { AUTH_TYPES, PLATFORMS } from '@git-wrapped/core';
 import { allProviders } from '../auth/providers';
 import type { AuthConfig } from '../types';
 
 type Entry = Record<string, unknown>;
 
-const SOURCE_TYPES = new Set(['github', 'gitlab', 'git']);
-const PROVIDER_TYPES = new Set(['github', 'gitlab']);
+const SOURCE_TYPES = new Set<string>(Object.keys(PLATFORMS));
+const PROVIDER_TYPES = new Set<string>(AUTH_TYPES);
 const typeOf = (e: unknown): string => String((e as Entry | null)?.type ?? '');
 
 export const knownSource = (s: unknown): boolean => SOURCE_TYPES.has(typeOf(s));

@@ -25,7 +25,7 @@ sourceOfTruth: code
 | --- | --- |
 | Actor | Administrador |
 | Paquete | Administración |
-| Objetivo | Decidir qué botones de acceso muestra la pantalla de inicio de sesión, renombrarlos y ordenarlos, añadir un proveedor de GitHub o GitLab, comprobar direcciones y obtener el YAML de la sección `auth`. |
+| Objetivo | Decidir qué botones de acceso muestra la pantalla de inicio de sesión, renombrarlos y ordenarlos, añadir un proveedor de cualquier plataforma del catálogo que ofrezca inicio de sesión, comprobar direcciones y obtener el YAML de la sección `auth`. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Requisito | RF-007, RF-008 |
@@ -50,7 +50,7 @@ Quién puede iniciar sesión depende de proveedores que solo define la configura
 | --- | --- | --- |
 | 1 | Abre **Inicio de sesión**. | Lee los proveedores de la configuración publicada y muestra la dirección de redirección que debe registrarse en cada proveedor. |
 | 2 | Activa o desactiva un proveedor, lo mueve, renombra su botón o lo quita. | Actualiza la vista previa de los botones de acceso y el YAML. |
-| 3 | Añade un GitLab o GitHub y rellena su identificador de cliente y su dirección. | Valida cada campo (obligatorio, servidor, dirección https, longitud, duplicados). |
+| 3 | Añade un proveedor, elige su plataforma y rellena los campos que esa plataforma necesita: el identificador de cliente y, cuando corresponde, el servidor, la dirección del servicio de acceso o el directorio. | Valida cada campo (obligatorio, servidor, dirección https, longitud, duplicados). |
 | 4 | Selecciona **Comprobar conexión**. | Consulta la dirección sin iniciar sesión y dice si es accesible. |
 | 5 | Aplica el resultado. | Incluye [applyConfiguration](../applyConfiguration/README.md). |
 

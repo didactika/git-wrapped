@@ -7,6 +7,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Added
 
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
+- Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
 - Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
 - Every git-based platform as a source, with sign-in where it is safe (#39).
 - A wide story player on large screens, details that fit each screen and sharing of every screen (#38).
@@ -57,3 +58,4 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Dependencies
 
 - Updates of actions, images and packages (#10, #12, #13, #16, #25, #28, #41), and major upgrades of the toolchain kept out of Dependabot (#18).
+- Preact 11.3.0 (#49).

@@ -48,7 +48,7 @@ Los datos que lee una instancia son configuración. El área de administración 
 
 | Paso | Actor | Sistema |
 | --- | --- | --- |
-| 1 | Abre **Selección de datos** y rellena el periodo, las fuentes y los filtros. | Valida cada campo mientras se escribe y el resultado completo con el mismo esquema que usa la compilación, y muestra «Configuración válida» o «Error de configuración». |
+| 1 | Abre **Selección de datos** y rellena el periodo y los filtros, y añade o edita fuentes de cualquier plataforma del catálogo, cada una con los campos de su plataforma. | Valida cada campo mientras se escribe y el resultado completo con el mismo esquema que usa la compilación, y muestra «Configuración válida» o «Error de configuración». |
 | 2 | Aplica el resultado. | Incluye [applyConfiguration](../applyConfiguration/README.md). |
 
 ## Flujos alternativos

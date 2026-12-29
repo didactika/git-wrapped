@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Button } from './kit';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -14,7 +14,7 @@ export function TextField(p: FieldBase & { value: string; onInput: (v: string) =
   return (
     <div class={cx('float-field', p.error && 'is-invalid', p.ok && !p.error && 'is-valid', p.mono && 'is-mono')}>
       <div class="float-box">
-        <input id={id} class="form-control" type={p.type ?? 'text'} value={p.value} placeholder={p.placeholder ?? ' '} min={p.min} max={p.max} disabled={p.disabled} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} inputMode={p.inputMode}
+        <input id={id} class="form-control" type={(p.type ?? 'text') as 'text'} value={p.value} placeholder={p.placeholder ?? ' '} min={p.min} max={p.max} disabled={p.disabled} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} inputMode={p.inputMode}
           aria-invalid={p.error ? true : undefined} aria-describedby={p.error || p.hint ? `${id}-m` : undefined} onInput={(e) => p.onInput((e.target as HTMLInputElement).value)} />
         <label for={id}>{p.label}</label>
         {p.ok && !p.error && <span class="float-state" aria-hidden="true"><Icon name="check" size={16} /></span>}
@@ -24,20 +24,27 @@ export function TextField(p: FieldBase & { value: string; onInput: (v: string) =
   );
 }
 
-export interface Option<T extends string> { value: T; label: string; hint?: string }
+export interface Option<T extends string> { value: T; label: string; hint?: string; icon?: IconName }
 
 /** A select that opens its own menu: full keyboard support (arrows, Home, End, Enter, Escape, type to jump). */
 export function SelectField<T extends string>(p: FieldBase & { value: T; options: Option<T>[]; onChange: (v: T) => void; disabled?: boolean }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState(0);
-  const [up, setUp] = useState(false);
+  const [place, setPlace] = useState<'' | 'is-up' | 'is-flow'>('');
   const box = useRef<HTMLDivElement>(null);
   const selected = Math.max(0, p.options.findIndex((o) => o.value === p.value));
   const openMenu = () => {
     if (p.disabled) return;
     const r = box.current?.getBoundingClientRect();
-    setUp(!!r && window.innerHeight - r.bottom < Math.min(280, p.options.length * 40 + 16) && r.top > window.innerHeight - r.bottom);
+    if (r) {
+      /* A dialog or a drawer clips what leaves its body: when the menu fits neither below nor above, it takes its own room. */
+      const clip = box.current?.closest('.overlay-body')?.getBoundingClientRect();
+      const below = (clip?.bottom ?? window.innerHeight) - r.bottom;
+      const above = r.top - (clip?.top ?? 0);
+      const need = Math.min(280, p.options.length * 40 + 16);
+      setPlace(below >= need ? '' : clip && above < need ? 'is-flow' : above > below ? 'is-up' : '');
+    }
     setCur(selected); setOpen(true);
   };
   useEffect(() => {
@@ -64,14 +71,14 @@ export function SelectField<T extends string>(p: FieldBase & { value: T; options
     <div class={cx('float-field select-field', p.error && 'is-invalid', p.ok && !p.error && 'is-valid')} ref={box}>
       <div class="float-box">
         <button type="button" id={id} class="form-control select-btn" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-l`} aria-labelledby={`${id}-lb ${id}`} aria-activedescendant={open ? `${id}-o${cur}` : undefined} disabled={p.disabled} onClick={() => (open ? setOpen(false) : openMenu())} onKeyDown={key}>
-          <span class="select-value">{p.options[selected]?.label}</span><Icon name="sort" size={16} class="select-caret" />
+          <span class="select-value">{p.options[selected]?.icon && <Icon name={p.options[selected].icon} size={16} />}{p.options[selected]?.label}</span><Icon name="sort" size={16} class="select-caret" />
         </button>
         <span id={`${id}-lb`} class="float-label is-up">{p.label}</span>
         {open && (
-          <ul class={cx('dropdown-menu', up && 'is-up')} id={`${id}-l`} role="listbox" aria-labelledby={`${id}-lb`}>
+          <ul class={cx('dropdown-menu', place)} id={`${id}-l`} role="listbox" aria-labelledby={`${id}-lb`}>
             {p.options.map((o, i) => (
               <li key={o.value} id={`${id}-o${i}`} role="option" aria-selected={i === selected} class={cx('dropdown-item', i === cur && 'is-active', i === selected && 'is-selected')} onPointerMove={() => setCur(i)} onClick={() => pick(i)}>
-                <span>{o.label}{o.hint && <small>{o.hint}</small>}</span>{i === selected && <Icon name="check" size={16} />}
+                <span class={o.icon && 'opt-icon'}>{o.icon && <Icon name={o.icon} size={16} />}<span>{o.label}{o.hint && <small>{o.hint}</small>}</span></span>{i === selected && <Icon name="check" size={16} />}
               </li>
             ))}
           </ul>
@@ -98,7 +105,7 @@ export function SearchBox(p: { label: string; value: string; onInput: (v: string
   return (
     <div class="search-box" ref={box}>
       <Icon name="search" size={16} class="search-icon" />
-      <input id={id} class="form-control" type="search" role="combobox" aria-expanded={open && list.length > 0} aria-controls={`${id}-l`} aria-autocomplete="list" aria-activedescendant={cur >= 0 ? `${id}-o${cur}` : undefined} aria-label={p.label} placeholder={p.label} value={p.value} autocomplete="off"
+      <input id={id} class="form-control" type="search" role="combobox" list={undefined} aria-expanded={open && list.length > 0} aria-controls={`${id}-l`} aria-autocomplete="list" aria-activedescendant={cur >= 0 ? `${id}-o${cur}` : undefined} aria-label={p.label} placeholder={p.label} value={p.value} autocomplete="off"
         onInput={(e) => { p.onInput((e.target as HTMLInputElement).value); setOpen(true); setCur(-1); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setCur((cur + 1) % Math.max(1, list.length)); }

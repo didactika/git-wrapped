@@ -1,4 +1,4 @@
-import { AUTH_TYPES } from '@git-wrapped/core';
+import { AUTH_TYPES, PLATFORMS } from '@git-wrapped/core';
 import type { Draft } from '../auth/draft';
 import { HOSTED } from '../auth/providers';
 import { isAdmin } from '../auth/roles';
@@ -19,9 +19,9 @@ export function draftsFromRaw(auth: unknown): Draft[] {
   if (Array.isArray(a.providers)) {
     for (const p of a.providers as Record<string, unknown>[]) {
       const type = (AUTH_TYPES as readonly string[]).includes(str(p?.type)) ? (str(p.type) as Draft['type']) : 'github';
-      const fallback = type === 'gitlab' ? 'gitlab.com' : type === 'codeberg' ? 'codeberg.org' : '';
+      const fallback = PLATFORMS[type].defaultHost ?? '';
       const hosted = (HOSTED as readonly string[]).includes(type);
-      push({ type, label: str(p?.label), host: hosted ? host(str(p?.host) || fallback) : '', clientId: str(p?.client_id), proxy: type === 'gitlab' ? '' : str(p?.proxy), visible: p?.visible !== false, ...(str(p?.tenant) ? { tenant: str(p.tenant) } : {}) }, typeof p?.order === 'number' ? p.order : undefined);
+      push({ type, label: str(p?.label), host: hosted ? host(str(p?.host) || fallback) : '', clientId: str(p?.client_id), proxy: PLATFORMS[type].oauth?.proxy === 'none' ? '' : str(p?.proxy), visible: p?.visible !== false, ...(str(p?.tenant) ? { tenant: str(p.tenant) } : {}) }, typeof p?.order === 'number' ? p.order : undefined);
     }
   }
   return out.sort((x, y) => x.order - y.order || x.i - y.i).map((x) => x.d);
