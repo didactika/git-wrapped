@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyEvents, type Person } from '@git-wrapped/core';
+import { emptyEvents, publicLogin, type Person } from '@git-wrapped/core';
 import { accountKey, assemblePeople } from '../src';
 
 const ev = (sha: string, date = '2026-03-01T00:00:00Z') => { const e = emptyEvents(); e.commits.push({ repo: 'r', sha, date, additions: 1, deletions: 0, files: 1, message: 'm', langs: {} }); return e; };
@@ -46,5 +46,16 @@ describe('identidad entre plataformas', () => {
     const out = assemblePeople(data, [{ id: 'ana', name: 'Ana', accounts: [{ platform: 'github', login: 'ana' }], aliases: ['email:ana@x.io'] }], { mode: 'list', exclude: [] });
     expect(out[0]!.events.commits).toHaveLength(1);
     expect(out[0]!.sources).toEqual(['git']);
+  });
+});
+
+describe('lo que se publica de una cuenta', () => {
+  it('una cuenta que es un correo se publica sin dominio, también si el nombre visible es el correo', () => {
+    const ev = emptyEvents();
+    ev.commits.push({ repo: 'r', sha: '1', date: '2026-01-01T00:00:00Z', additions: 1, deletions: 0, files: 1, message: 'm' });
+    const out = assemblePeople(new Map([['azure-devops:dev.azure.com:ana@contoso.com', ev]]), [], { mode: 'all-contributors', exclude: [], names: new Map([['azure-devops:dev.azure.com:ana@contoso.com', 'ana@contoso.com']]) });
+    expect(JSON.stringify(out.map((a) => a.person))).not.toContain('contoso');
+    expect(publicLogin('ana@contoso.com')).toBe('ana');
+    expect(publicLogin('ana')).toBe('ana');
   });
 });

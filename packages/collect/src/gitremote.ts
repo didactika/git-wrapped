@@ -73,6 +73,8 @@ export async function collectGitRemote(o: CloneOptions): Promise<{ events: Await
       extra.GIT_SSH_COMMAND = `ssh -F ${ssh(devNull)} -i ${ssh(keyFile)} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${ssh(kh)} -o ProxyCommand=none -o PermitLocalCommand=no`;
       extra.GIT_SSH_VARIANT = 'ssh';
     }
+    // Sin clave propia, ssh tampoco pregunta nada ni acepta servidores desconocidos.
+    else extra.GIT_SSH_COMMAND = 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes';
     const env = cleanGitEnv(home, { insecure: o.insecure, url: o.url, auth: o.auth, extra });
     const shallow = o.depth ? ['--depth', String(o.depth)] : o.since ? [`--shallow-since=${o.since}`] : [];
     const args = [

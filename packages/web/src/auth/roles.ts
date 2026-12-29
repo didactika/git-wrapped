@@ -1,4 +1,4 @@
-import { PLATFORMS, defaultHostOf, isPlatformId } from '@git-wrapped/core';
+import { PLATFORMS, defaultHostOf, isPlatformId, publicLogin } from '@git-wrapped/core';
 import type { IndexRow, PublicConfig } from '../types';
 import type { Role, Session } from './session';
 
@@ -34,9 +34,11 @@ export function findRow(rows: readonly IndexRow[], s: Pick<Session, 'provider' |
   const fam = family(s.provider);
   const host = s.host ?? defaultHost(s.provider);
   const hasAccounts = rows.some((r) => r.accounts?.length);
-  for (const r of rows) {
-    if (r.accounts?.some((a) => family(a.platform) === fam && same(a.login, s.login) && same(a.host ?? defaultHost(a.platform), host))) return r;
-  }
+  // The data publishes no e-mail addresses: an account that is one (Azure DevOps) is listed by its local part.
+  const mine = publicLogin(s.login);
+  const found = rows.filter((r) => r.accounts?.some((a) => family(a.platform) === fam && same(publicLogin(a.login), mine) && same(a.host ?? defaultHost(a.platform), host)));
+  // Two addresses with the same local part cannot be told apart: neither is shown.
+  if (found.length) return found.length === 1 || mine === s.login ? (found[0] as IndexRow) : null;
   // Data built before the accounts field existed: match the first login (GitHub only, to avoid mixing platforms).
   if (!hasAccounts && s.provider === 'github') return rows.find((r) => same(r.login, s.login)) ?? null;
   return null;

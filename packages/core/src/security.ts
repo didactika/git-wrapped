@@ -62,6 +62,9 @@ export function redact(text: string, secrets: Iterable<string | undefined> = [])
   return out;
 }
 
+/** Lo que se publica de un usuario: si es una dirección de correo (Azure DevOps identifica así las cuentas), solo su parte local. */
+export const publicLogin = (login: string): string => (/^[^\s@]+@[^\s@]+$/.test(login) ? login.slice(0, login.indexOf('@')) : login);
+
 /** Oculta la mayor parte del correo: «ana@x.io» pasa a «an***@x.io». */
 export function maskEmails(text: string): string {
   return text.replace(/([^\s<>@"']{1,2})[^\s<>@"']*@([^\s<>"']+)/g, '$1***@$2');

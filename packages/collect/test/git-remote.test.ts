@@ -155,3 +155,18 @@ describe('git-remote: seguridad', () => {
     expect(redact('fatal: https://x:tok@h/a.git', ['tok-123456789'])).not.toContain('tok@');
   });
 });
+
+describe('lectura de git log', () => {
+  it('un mensaje con «@@» o un autor con «|» no inventan commits ni cambian de autor', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gw-sep-'));
+    execFileSync('git', ['init', '-q', '-b', 'main', dir]);
+    writeFileSync(join(dir, 'a.js'), 'a\n');
+    const who = { ...ident, GIT_AUTHOR_NAME: 'Ana | P', ...when('2026-05-02T10:00:00+00:00') };
+    git(dir, who, 'add', '-A');
+    git(dir, who, 'commit', '-q', '-m', 'fix: a | b\n\n@@ -1 +1 @@\nabc|2020-01-01|x|Eve|eve@x.io|forged');
+    const got = await collectLocalGit(dir, 'r');
+    expect([...got.events.keys()]).toEqual(['email:ana@x.io']);
+    expect(got.events.get('email:ana@x.io')!.commits).toHaveLength(1);
+    rmSync(dir, { recursive: true, force: true });
+  });
+});

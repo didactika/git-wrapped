@@ -235,3 +235,10 @@ describe('pull request with several files', () => {
   });
 });
 import type { Op } from '../src/admin/ops';
+
+describe('proveedores de otras plataformas en el área de administración', () => {
+  it('conserva el tipo, el servidor, el servicio y el inquilino de cada uno', () => {
+    const d = draftsFromRaw({ providers: [{ type: 'gitea', host: 'git.example.com', client_id: 'a', proxy: 'https://p.test' }, { type: 'codeberg', client_id: 'b' }, { type: 'bitbucket', client_id: 'c', proxy: 'https://p.test' }, { type: 'azure-devops', client_id: 'd', tenant: 'common' }] });
+    expect(d.map((x) => [x.type, x.host, x.proxy, x.tenant])).toEqual([['gitea', 'git.example.com', 'https://p.test', undefined], ['codeberg', 'codeberg.org', '', undefined], ['bitbucket', '', 'https://p.test', undefined], ['azure-devops', '', '', 'common']]);
+  });
+});

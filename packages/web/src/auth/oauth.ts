@@ -154,14 +154,16 @@ async function finishGitlab(code: string, p: Pending, auth: AuthConfig | undefin
 async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
   const cfg = findProvider(auth, p.provider as 'gitea', p.host);
   if (!cfg || !p.host || !p.verifier) return { ok: false, reason: 'config' };
-  const res = cfg.proxy
-    ? await f(`${cfg.proxy}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ provider: 'gitea', host: p.host, client_id: cfg.clientId, code, redirect_uri: p.redirectUri, code_verifier: p.verifier }) })
+  // Encrypted instances exchange through the key service: it only gives a key for a token it saw issued to this application.
+  const proxy = cfg.proxy ?? auth?.keyProxy?.replace(/\/+$/, '');
+  const res = proxy
+    ? await f(`${proxy}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ provider: 'gitea', host: p.host, client_id: cfg.clientId, code, redirect_uri: p.redirectUri, code_verifier: p.verifier }) })
     : await f(`https://${p.host}/login/oauth/access_token`, {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: new URLSearchParams({ client_id: cfg.clientId, code, grant_type: 'authorization_code', redirect_uri: p.redirectUri, code_verifier: p.verifier }),
     });
   if (!res.ok) return { ok: false, reason: 'exchange' };
-  const tok = (await res.json()) as { access_token?: string; expires_in?: number; user?: { login?: string; name?: string } };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number; user?: { login?: string; name?: string }; key_proof?: string };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   // Through the sign-in service the profile already comes back; otherwise the server must allow this site (CORS) for its API.
   let u: { login?: string; full_name?: string | null } = tok.user ? { login: tok.user.login, full_name: tok.user.name } : {};
@@ -172,16 +174,17 @@ async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefine
   }
   if (!u.login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+  return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
 }
 
 /** Bitbucket Cloud has no PKCE: the sign-in service holds the consumer secret and exchanges the code. */
 async function finishBitbucket(code: string, p: Pending, auth: AuthConfig | undefined, f: typeof fetch, now: number): Promise<SignInResult> {
   const proxy = findProvider(auth, 'bitbucket')?.proxy;
   if (!proxy) return { ok: false, reason: 'config' };
+  // For an encrypted instance this must be the service that gives the keys, so that its signature holds there.
   const res = await f(`${proxy}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ provider: 'bitbucket', code, redirect_uri: p.redirectUri }) });
   if (!res.ok) return { ok: false, reason: 'exchange' };
-  const tok = (await res.json()) as { access_token?: string; expires_in?: number };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number; key_proof?: string };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
   const me = await f('https://api.bitbucket.org/2.0/user', { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
   if (!me.ok) return { ok: false, reason: 'profile' };
@@ -189,7 +192,7 @@ async function finishBitbucket(code: string, p: Pending, auth: AuthConfig | unde
   const login = u.nickname || u.account_id;
   if (!login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
-  return { ok: true, next: p.next, session: { provider: 'bitbucket', host: BITBUCKET_HOST, login, name: u.display_name || login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };
+  return { ok: true, next: p.next, session: { provider: 'bitbucket', host: BITBUCKET_HOST, login, name: u.display_name || login, token: tok.access_token, expiresAt: now + life, scope: p.scope, ...(tok.key_proof ? { proof: tok.key_proof } : {}) } };
 }
 
 /** The claims of a JWT payload (the id token comes straight from the token endpoint over TLS, as OpenID Connect allows for the code flow). */

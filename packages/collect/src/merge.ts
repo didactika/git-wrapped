@@ -1,4 +1,4 @@
-import { accountKey, emptyEvents, isBotAccount, parseAccountKey, safeId, type Person, type PersonEvents } from '@git-wrapped/core';
+import { accountKey, emptyEvents, isBotAccount, parseAccountKey, publicLogin, safeId, type Person, type PersonEvents } from '@git-wrapped/core';
 
 /**
  * Clave de cuenta: `github:login`, `gitlab:host:login`, `gitea:host:login`, `email:correo`… Siempre en minúsculas.
@@ -54,8 +54,8 @@ export function assemblePeople(
       if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = acc.platform === 'email' ? 'git' : acc.platform;
       // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.
-      const shown = acc.login.includes('@') ? (acc.login.split('@')[0] || 'user') : acc.login;
-      out.push({ person: { id: uniqueId(shown, taken), name: opts.names?.get(k) ?? shown, accounts: [{ platform, ...(acc.host ? { host: acc.host } : {}), login: shown }] }, events: ev, sources: [platform] });
+      const shown = publicLogin(acc.login) || 'user';
+      out.push({ person: { id: uniqueId(shown, taken), name: publicLogin(opts.names?.get(k) ?? shown), accounts: [{ platform, ...(acc.host ? { host: acc.host } : {}), login: shown }] }, events: ev, sources: [platform] });
     }
   }
   return out;

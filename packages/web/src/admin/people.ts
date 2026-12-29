@@ -95,7 +95,7 @@ export function parseAccount(input: string, platform: 'github' | 'gitlab', host 
   return { ok: true, account: { platform: 'gitlab', login: s, ...(h === 'gitlab.com' ? {} : { host: h }) } };
 }
 
-export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : ''}:${a.login}`.toLowerCase();
+export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : (a.host ?? '')}:${a.login}`.toLowerCase();
 export const accountLabel = (a: IndexAccount): string => (a.platform === 'gitlab' && a.host && a.host !== 'gitlab.com' ? `${a.host}/${a.login}` : a.login);
 
 /** Which person already holds this account, if any. */

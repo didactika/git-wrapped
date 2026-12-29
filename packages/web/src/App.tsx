@@ -105,7 +105,7 @@ export function App() {
     if (!ready || !cfg) return;
     setAccessDone(false);
     const s = session;
-    if (!s || (s.provider !== 'github' && s.provider !== 'gitlab') || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
+    if (!s || s.provider === 'demo' || s.provider === 'link' || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
     let live = true;
     fetchAccess(cfg.auth.keyProxy, s).then((a) => {
       if (!live) return;

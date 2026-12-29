@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
+  buildBundle, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
@@ -43,7 +43,8 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
   for (const src of cfg.sources) {
     if (src.type === 'github') {
       let token = env[src.token_env];
-      const app = token ? null : appCredentials(env);
+      // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
+      const app = token || src.host ? null : appCredentials(env);
       if (app) { token = await installationToken(app, src.org); log('token de instalación de la GitHub App obtenido'); }
       if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
       const gh = new GitHub({ token, fetch: opts.fetch, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
@@ -125,7 +126,7 @@ export function summarize(a: Assembled, now: Date): SummaryRow {
   const total = a.events.commits.length;
   const idleDays = last ? (now.getTime() - Date.parse(last)) / 86400000 : 9999;
   const status = total <= 30 ? 'puntual' : idleDays > 120 ? 'pasada' : 'activa';
-  return { id: a.person.id, name: a.person.name, login: a.person.accounts[0]?.login, status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
+  return { id: a.person.id, name: a.person.name, login: a.person.accounts[0] && publicLogin(a.person.accounts[0].login), status, first, last, prs: a.events.pulls.length, reviews: a.events.reviews.length, repos };
 }
 
 const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -146,7 +147,7 @@ function masterKey(v: string | undefined): string {
 
 function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack): PersonFile | null {
   demo = demo || a.person.id === 'demo';
-  const login = a.person.accounts[0]?.login;
+  const login = a.person.accounts[0] && publicLogin(a.person.accounts[0].login);
   const me = a.person.accounts.map((x) => x.login);
   const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo, pack };
   const bundles: Record<string, WrappedBundle> = {};
@@ -184,7 +185,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
-    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: x.login })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login) })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);

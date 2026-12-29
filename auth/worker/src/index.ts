@@ -178,6 +178,37 @@ function giteaHosts(env: Env): Map<string, string | undefined> {
 const GITEA_FAMILY = new Set(['gitea', 'forgejo', 'codeberg']);
 const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
 
+/*
+ * Gitea y Bitbucket no dicen a qué aplicación se emitió un token. Como el canje lo hace este servicio con la aplicación configurada,
+ * firma ahí el token (HMAC) y /key exige esa firma: un token de otra aplicación, o personal, no obtiene ninguna clave. No guarda nada;
+ * la clave de firma sale del secreto ACCOUNTS.
+ */
+const b64url = (b: ArrayBuffer): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const hmacKey = async (secret: string): Promise<CryptoKey> => crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function mac(env: Env, app: string, token: string, exp: number): Promise<string> {
+  const digest = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  return b64url(await crypto.subtle.sign('HMAC', await hmacKey(env.ACCOUNTS ?? ''), new TextEncoder().encode(`key-proof|${app}|${digest}|${exp}`)));
+}
+/** La aplicación que se exige para una plataforma, o `undefined` si no está fijada en la configuración del servicio. */
+function pinnedApp(env: Env, provider: string, host: string): string | undefined {
+  if (provider === 'bitbucket') return env.BITBUCKET_CLIENT_ID ? `bitbucket|${env.BITBUCKET_CLIENT_ID}` : undefined;
+  const id = giteaHosts(env).get(host);
+  return id ? `gitea|${host}|${id}` : undefined;
+}
+async function signProof(env: Env, app: string, token: string, seconds: number): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + seconds;
+  return `${exp}.${await mac(env, app, token, exp)}`;
+}
+async function proofHolds(env: Env, app: string, token: string, proof: string): Promise<boolean> {
+  const [e = '', sig = ''] = proof.split('.');
+  const exp = Number(e);
+  if (!Number.isInteger(exp) || exp * 1000 < Date.now()) return false;
+  const want = await mac(env, app, token, exp);
+  let diff = sig.length ^ want.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (sig.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
 /** Contenido de un JWT (sin comprobar la firma): solo sirve para leer a qué aplicación se emitió después de que la propia API haya aceptado el token. */
 function jwtPayload(token: string): Record<string, unknown> | null {
   const part = token.split('.')[1];
@@ -250,7 +281,10 @@ async function oauthToken(req: Request, env: Env, f: Fetch, cors: Record<string,
       if (login) user = { login, ...(str(u.full_name) ? { name: str(u.full_name) as string } : {}) };
     } catch { /* el navegador lo intentará por su cuenta */ }
   }
-  return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}), ...(user ? { user } : {}) }, 200, cors);
+  const app = env.ACCOUNTS ? pinnedApp(env, provider, normHost(str(body?.host) ?? '')) : undefined;
+  const life = Math.min(8 * 3600, typeof data.expires_in === 'number' ? data.expires_in : 8 * 3600);
+  const proof = app ? await signProof(env, app, token, life) : undefined;
+  return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}), ...(user ? { user } : {}), ...(proof ? { key_proof: proof } : {}) }, 200, cors);
 }
 
 /**
@@ -348,6 +382,11 @@ async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string
     accounts = parsed as Record<string, AccountEntry>;
   } catch {
     return json({ error: 'accounts_not_configured' }, 501, cors);
+  }
+  if (provider === 'bitbucket' || GITEA_FAMILY.has(provider)) {
+    const host = str(body?.host) ? normHost(str(body?.host) as string) : provider === 'codeberg' ? 'codeberg.org' : '';
+    const app = pinnedApp(env, provider === 'bitbucket' ? 'bitbucket' : 'gitea', host);
+    if (!app || !(await proofHolds(env, app, m[1] as string, str(body?.proof) ?? ''))) return json({ error: 'invalid_token' }, 401, cors);
   }
   const who = await providerLogin(provider, str(body?.host), m[1] as string, env, f);
   if ('error' in who) return json({ error: who.error }, who.status, cors);
