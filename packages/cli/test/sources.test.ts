@@ -9,30 +9,30 @@ import { accountLabels, aliasesFor, collectDataset, writeSite } from '../src/pip
 import { exampleConfig, formatCatalog, sourceExample } from '../src/sources';
 import { json, mockServer } from '../../collect/test/helpers';
 
-describe('git-wrapped init y sources list', () => {
-  it('cada plataforma tiene una configuración de ejemplo válida', () => {
+describe('git-wrapped init and sources list', () => {
+  it('every platform has a valid example configuration', () => {
     for (const p of PLATFORM_LIST) {
       const cfg = parseConfig(exampleConfig(p.id));
       expect(cfg.sources[0]!.type, p.id).toBe(p.id);
     }
-    expect(() => exampleConfig('svn')).toThrow(/Plataforma desconocida: «svn»/);
+    expect(() => exampleConfig('svn')).toThrow(/Unknown platform: “svn”/);
     expect(sourceExample('nada')).toBeNull();
   });
-  it('el catálogo impreso nombra campos, variable de entorno, permisos y datos de cada plataforma', () => {
+  it('the printed catalogue names fields, environment variable, permissions and data of each platform', () => {
     const text = formatCatalog();
     for (const p of PLATFORM_LIST) expect(text).toContain(p.id);
     expect(text).toContain('token: variable GITEA_TOKEN');
-    expect(text).toContain('token: variable BITBUCKET_TOKEN (y BITBUCKET_USER con el usuario)');
-    expect(text).toContain('servidor por defecto: codeberg.org');
-    expect(text).toMatch(/azure-devops[\s\S]*líneas solo archivos/);
-    expect(text).toMatch(/sourcehut[\s\S]*PR no, revisiones no, incidencias no/);
-    expect(text).toContain('permisos mínimos: Code: Read');
+    expect(text).toContain('token: variable BITBUCKET_TOKEN (and BITBUCKET_USER with the user)');
+    expect(text).toContain('default server: codeberg.org');
+    expect(text).toMatch(/azure-devops[\s\S]*lines files only/);
+    expect(text).toMatch(/sourcehut[\s\S]*PR no, reviews no, issues no/);
+    expect(text).toContain('minimum permissions: Code: Read');
     expect(formatCatalog(PLATFORM_LIST, 'en')).toContain('A fine-grained token');
   });
 });
 
-describe('recolección con varias plataformas a la vez', () => {
-  it('une en una persona las cuentas de Gitea, Bitbucket y Gerrit y avisa de los autores sin cuenta', async () => {
+describe('collection with several platforms at once', () => {
+  it('joins in one person the Gitea, Bitbucket and Gerrit accounts and warns of authors without account', async () => {
     const cfg = parseConfig(`
 sources:
   - { type: gitea, host: git.example.com, owners: [acme] }
@@ -75,8 +75,8 @@ publish_private_data_unencrypted: true
   });
 });
 
-describe('lo que se publica de las identidades', () => {
-  it('ni el inquilino, ni el objeto, ni el apodo de Bitbucket: el nombre se muestra y el account_id solo sirve para reconocer', async () => {
+describe('what is published of the identities', () => {
+  it('neither the tenant, the object nor the Bitbucket nickname: the name shows and the account_id only serves to recognise', async () => {
     const out = mkdtempSync(join(tmpdir(), 'gw-id-'));
     try {
       const cfg = parseConfig('encrypt: false\n');
@@ -93,15 +93,15 @@ describe('lo que se publica de las identidades', () => {
       expect(JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8'))[0].login).toBeUndefined();
     } finally { rmSync(out, { recursive: true, force: true }); }
   });
-  it('el nombre de la carpeta de un repositorio local vale con rutas de Windows y de Unix', () => {
+  it('the name of the folder of a local repository works with Windows and Unix paths', () => {
     expect(folderName('C:\\code\\mi-app')).toBe('mi-app');
     expect(folderName('/srv/git/app/')).toBe('app');
     expect(folderName('.\\repos/x\\app\\')).toBe('app');
   });
 });
 
-describe('admins y exclude con direcciones de correo', () => {
-  it('un correo suelto en admins no se publica como un usuario de GitHub', async () => {
+describe('admins and exclude with e-mail addresses', () => {
+  it('a bare e-mail in admins is not published as a GitHub user', async () => {
     const out = mkdtempSync(join(tmpdir(), 'gw-adm-'));
     try {
       const cfg = parseConfig('encrypt: false\nadmins: [ana@example.com, dev.azure.com/eve@example.com, bo]\n');
@@ -109,7 +109,7 @@ describe('admins y exclude con direcciones de correo', () => {
       expect(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')).admins).toEqual(['dev.azure.com/eve', 'bo']);
     } finally { rmSync(out, { recursive: true, force: true }); }
   });
-  it('exclude vale en todas las plataformas, también con la parte publicada de una cuenta que es un correo', () => {
+  it('exclude applies on every platform, also with the published part of an account that is an e-mail', () => {
     const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
     const data = new Map([['github:ana', d], ['gitlab:gitlab.com:ana', d], ['azure-devops:dev.azure.com:eve@example.com', d], ['github:bo', d]]);
     const out = assemblePeople(data, [], { mode: 'all-contributors', exclude: ['ana', 'eve'] });

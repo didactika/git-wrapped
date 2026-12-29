@@ -1,11 +1,11 @@
 /**
- * Cifrado AES-GCM con WebCrypto. Funciona igual en Node 22 y en el navegador.
+ * AES-GCM encryption with WebCrypto. It works the same in Node 22 and in the browser.
  *
- * Formato de un archivo (versión 2): base64url( versión (1 byte) || IV de 12 bytes || texto cifrado || etiqueta de 16 bytes ).
- * - Cada cifrado usa un IV aleatorio nuevo de 96 bits (nunca se reutiliza con la misma clave).
- * - La clave de cada persona (256 bits) se deriva con HKDF-SHA-256 del secreto maestro y su identificador.
- * - La versión y el nombre del archivo van como datos autenticados: un archivo colocado con el nombre de otro no se descifra.
- * - Los errores de descifrado son siempre el mismo mensaje: no distinguen clave errónea de datos alterados.
+ * Format of a file (version 2): base64url( version (1 byte) || 12-byte IV || ciphertext || 16-byte tag ).
+ * - Each encryption uses a new random 96-bit IV (never reused with the same key).
+ * - The key of each person (256 bits) is derived with HKDF-SHA-256 from the master secret and their identifier.
+ * - The version and the name of the file go as authenticated data: a file placed under the name of another is not decrypted.
+ * - Decryption errors always carry the same message: they do not tell a wrong key from altered data.
  */
 
 import { CodedError } from './messages';
@@ -34,12 +34,12 @@ function fromB64Url(str: string): Uint8Array {
   return out;
 }
 
-/** Clave aleatoria de 256 bits en base64url. */
+/** Random 256-bit key in base64url. */
 export function randomKey(): string {
   return toB64Url(crypto.getRandomValues(new Uint8Array(KEY_BYTES)));
 }
 
-/** Comprueba que un secreto es base64url de al menos 256 bits. Lanza un error con un mensaje que no incluye el valor. */
+/** Checks that a secret is base64url of at least 256 bits. Throws an error whose message does not include the value. */
 export function assertKey(value: string, what = '@key.theKey'): Uint8Array {
   let bytes: Uint8Array;
   try { bytes = fromB64Url(value); } catch { throw new CodedError('key.encoding', { what }); }
@@ -47,14 +47,14 @@ export function assertKey(value: string, what = '@key.theKey'): Uint8Array {
   return bytes;
 }
 
-/** La clave de una persona como `CryptoKey` no extraíble: sirve para cifrar y descifrar, pero no se puede volver a leer. */
+/** The key of a person as a non-extractable `CryptoKey`: it encrypts and decrypts, but cannot be read back. */
 export async function importKey(key: string): Promise<CryptoKey> {
   const bytes = assertKey(key);
   if (bytes.length !== KEY_BYTES) throw new CodedError('key.exact');
   return crypto.subtle.importKey('raw', bytes as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-/** Deriva una clave por persona a partir de un secreto maestro y un identificador (HKDF). */
+/** Derives a key per person from a master secret and an identifier (HKDF). */
 export async function deriveKey(master: string, id: string): Promise<string> {
   if (!id) throw new CodedError('key.noId');
   const base = await crypto.subtle.importKey('raw', assertKey(master, '@key.master') as BufferSource, 'HKDF', false, ['deriveBits']);
@@ -67,7 +67,7 @@ function algorithm(iv: Uint8Array, name: string): AesGcmParams {
   return { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BYTES * 8, additionalData: enc.encode(`git-wrapped/enc/${VERSION}/${name}`) };
 }
 
-/** Cifra un valor para el archivo `name` (el nombre público, sin extensión). */
+/** Encrypts a value for the file `name` (the public name, without extension). */
 export async function encryptJSON(value: unknown, key: string, name: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const ct = await crypto.subtle.encrypt(algorithm(iv, name), await importKey(key), enc.encode(JSON.stringify(value)));
@@ -76,7 +76,7 @@ export async function encryptJSON(value: unknown, key: string, name: string): Pr
   return toB64Url(out);
 }
 
-export const DECRYPT_ERROR = 'No se pudo descifrar: la clave no es correcta o los datos están alterados.';
+export const DECRYPT_ERROR = 'Could not decrypt: the key is wrong or the data have been altered.';
 
 export async function decryptJSON<T = unknown>(blob: string, key: string | CryptoKey, name: string): Promise<T> {
   try {

@@ -10,8 +10,8 @@ const reply = (d: unknown, status = 200) => new Response(JSON.stringify(d), { st
 
 const ALL = { contents: 'read', pull_requests: 'read', issues: 'read', metadata: 'read' };
 
-describe('token de instalación de la GitHub App', () => {
-  it('firma un JWT RS256 válido de 9 minutos con el identificador de la App', () => {
+describe('GitHub App installation token', () => {
+  it('signs a valid 9-minute RS256 JWT with the App identifier', () => {
     const now = Date.UTC(2026, 11, 28);
     const [h, b, s] = appJwt('12345', privateKey, now).split('.') as [string, string, string];
     expect(JSON.parse(Buffer.from(h, 'base64url').toString())).toEqual({ alg: 'RS256', typ: 'JWT' });
@@ -19,31 +19,31 @@ describe('token de instalación de la GitHub App', () => {
     expect(claims.iss).toBe('12345'); expect(claims.exp - claims.iat).toBe(540); expect(claims.iat).toBeLessThanOrEqual(now / 1000);
     expect(createVerify('RSA-SHA256').update(`${h}.${b}`).verify(publicKey, Buffer.from(s, 'base64url'))).toBe(true);
   });
-  it('busca la instalación de la organización y pide el token', async () => {
+  it('looks up the installation of the organisation and asks for the token', async () => {
     const f = vi.fn(async (url: string) => (url.endsWith('/orgs/acme/installation') ? reply({ id: 77, permissions: ALL }) : reply({ token: 'ghs_x' }, 201)));
     const t = await installationToken({ appId: '1', privateKey }, 'acme', { fetch: f as unknown as typeof fetch });
     expect(t).toBe('ghs_x');
     expect(f.mock.calls.map((c) => c[0])).toEqual(['https://api.github.com/orgs/acme/installation', 'https://api.github.com/app/installations/77/access_tokens']);
   });
-  it('si no es una organización, prueba con la cuenta de usuario', async () => {
+  it('if it is not an organisation, tries the user account', async () => {
     const f = vi.fn(async (url: string) => (url.includes('/orgs/') ? reply({}, 404) : url.endsWith('/installation') ? reply({ id: 5, permissions: ALL }) : reply({ token: 'ghs_u' }, 201)));
     expect(await installationToken({ appId: '1', privateKey }, 'ana', { fetch: f as unknown as typeof fetch })).toBe('ghs_u');
   });
-  it('con un identificador de instalación no busca nada y los errores no filtran la clave', async () => {
+  it('with an installation identifier it looks up nothing and errors do not leak the key', async () => {
     const f = vi.fn(async (url: string) => (url.endsWith('/installations/9') ? reply({ id: 9, permissions: ALL }) : reply({ token: 'ghs_i' }, 201)));
     await installationToken({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: f as unknown as typeof fetch });
     expect(f.mock.calls.map((c) => c[0])).toEqual(['https://api.github.com/app/installations/9', 'https://api.github.com/app/installations/9/access_tokens']);
     const bad = vi.fn(async () => reply({ message: 'x' }, 401));
-    await expect(installationToken({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: bad as unknown as typeof fetch })).rejects.toThrow(/401.*instalada en «acme»/);
+    await expect(installationToken({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: bad as unknown as typeof fetch })).rejects.toThrow(/401.*installed in “acme”/);
   });
-  it('dice cuándo caduca el token y reintenta un fallo pasajero', async () => {
+  it('says when the token expires and retries a passing failure', async () => {
     let n = 0;
     const f = vi.fn(async (url: string) => (url.endsWith('/installations/9') ? reply({ id: 9, permissions: ALL }) : n++ ? reply({ token: 'ghs_t', expires_at: '2026-05-01T11:00:00Z' }, 201) : reply({}, 502)));
     const got = await installationAccess({ appId: '1', privateKey, installationId: '9' }, 'acme', { fetch: f as unknown as typeof fetch, sleep: async () => {} });
     expect(got).toEqual({ token: 'ghs_t', expiresAt: Date.parse('2026-05-01T11:00:00Z'), missing: [] });
     expect(f).toHaveBeenCalledTimes(3);
   });
-  it('lee las credenciales del entorno o de un archivo', () => {
+  it('reads the credentials from the environment or from a file', () => {
     expect(appCredentials({})).toBeNull();
     expect(() => appCredentials({ GITHUB_APP_ID: '1' })).toThrow(/GITHUB_APP_PRIVATE_KEY/);
     expect(appCredentials({ GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: 'a\\nb', GITHUB_APP_INSTALLATION_ID: '3' })).toEqual({ appId: '1', privateKey: 'a\nb', installationId: '3' });
@@ -52,8 +52,8 @@ describe('token de instalación de la GitHub App', () => {
   });
 });
 
-describe('integración con la compilación', () => {
-  it('sin token ni App, el error lo explica; con App, la lectura usa el token de instalación', async () => {
+describe('integration with the build', () => {
+  it('without token or App, the error explains it; with App, reading uses the installation token', async () => {
     const { collectDataset } = await import('../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
@@ -72,7 +72,7 @@ describe('integración con la compilación', () => {
     } finally { globalThis.fetch = real; }
     const repoCall = calls.find((c) => c.url.includes('/orgs/acme/repos'));
     expect(repoCall?.auth).toMatch(/ghs_app/);
-    // un token explícito tiene prioridad y no se consulta la App
+    // an explicit token takes precedence and the App is not asked
     calls.length = 0;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({ url: String(url), auth: new Headers(init?.headers).get('Authorization') }); return reply([]); }) as typeof fetch;
     try { await collectDataset(cfg, { GITHUB_TOKEN: 'explicit', GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, () => {}); } finally { globalThis.fetch = real; }
@@ -80,8 +80,8 @@ describe('integración con la compilación', () => {
   });
 });
 
-describe('compilación larga', () => {
-  it('renueva el token sin escribirlo en el registro y lo apunta para buscarlo en el sitio', async () => {
+describe('long build', () => {
+  it('renews the token without writing it to the log and notes it to search for it in the site', async () => {
     const { collectDataset } = await import('../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const lines: string[] = []; const minted = new Set<string>();
@@ -96,13 +96,13 @@ describe('compilación larga', () => {
     await collectDataset(parseConfig('sources:\n  - type: github\n    org: acme\n'), { GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, (l) => lines.push(l), new Date(), { fetch: fake, minted });
     expect(issued).toBe(2);
     expect(minted.size).toBe(2);
-    expect(lines.join('\n')).toContain('renovado');
+    expect(lines.join('\n')).toContain('renewed');
     expect(lines.join('\n')).not.toContain('ghs_');
   });
 });
 
-describe('permisos del token de la App', () => {
-  /** Una instalación con esos permisos; devuelve lo que se pide al crear el token. */
+describe('permissions of the App token', () => {
+  /** An installation with those permissions; returns what is asked for when creating the token. */
   const app = (permissions: Record<string, string>) => {
     const asked: unknown[] = [];
     const f = (async (url: string, init?: RequestInit) => {
@@ -112,23 +112,23 @@ describe('permisos del token de la App', () => {
     }) as typeof fetch;
     return { asked, f };
   };
-  it('de una App con escritura y más permisos pide solo lectura de lo que usa', async () => {
+  it('of an App with write and more permissions it asks only read access to what it uses', async () => {
     const { asked, f } = app({ contents: 'write', pull_requests: 'write', issues: 'write', metadata: 'read', administration: 'write', members: 'read' });
     await installationToken({ appId: '1', privateKey }, 'acme', { fetch: f });
     expect(asked).toEqual([{ permissions: { contents: 'read', pull_requests: 'read', issues: 'read', metadata: 'read' } }]);
   });
-  it('sin «issues» avisa en el registro y sigue', async () => {
+  it('without “issues” it warns in the log and goes on', async () => {
     const { collectDataset } = await import('../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const { asked, f } = app({ contents: 'read', pull_requests: 'read', metadata: 'read' });
     const lines: string[] = [];
     await collectDataset(parseConfig('sources:\n  - type: github\n    org: acme\n'), { GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, (l) => lines.push(l), new Date(), { fetch: f });
     expect(asked).toEqual([{ permissions: { contents: 'read', pull_requests: 'read', metadata: 'read' } }]);
-    expect(lines.filter((l) => l.includes('permiso'))).toEqual([expect.stringMatching(/«acme» le falta el permiso de lectura de «issues»:/)]);
+    expect(lines.filter((l) => l.includes('permission'))).toEqual([expect.stringMatching(/“acme” lacks the read permission for “issues”:/)]);
   });
-  it('sin «contents» falla y dice qué permiso dar, sin pedir el token', async () => {
+  it('without “contents” it fails and says which permission to grant, without asking for the token', async () => {
     const { asked, f } = app({ issues: 'read', metadata: 'read' });
-    await expect(installationToken({ appId: '1', privateKey }, 'acme', { fetch: f })).rejects.toThrow(/«acme» le falta el permiso de repositorio «Contents»/);
+    await expect(installationToken({ appId: '1', privateKey }, 'acme', { fetch: f })).rejects.toThrow(/“acme” lacks the repository permission “Contents”/);
     expect(asked).toEqual([]);
   });
 });

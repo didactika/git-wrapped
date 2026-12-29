@@ -12,25 +12,25 @@ import { mergeEvents } from './merge';
 const run = promisify(execFile);
 
 export interface CloneAuth {
-  /** Usuario y token para https: se envían en una cabecera, nunca en la dirección. */
+  /** User and token for https: sent in a header, never in the address. */
   token?: string; tokenUser?: string;
-  /** Clave privada de despliegue (ssh) y línea known_hosts del servidor. */
+  /** Private deploy key (ssh) and known_hosts line of the server. */
   sshKey?: string; knownHosts?: string;
 }
 
 export interface CloneOptions {
   url: string; name: string; branch?: string; depth?: number; since?: string; auth?: CloneAuth;
-  /** Permite http y git en servidores locales (pruebas). */
+  /** Allows http and git on local servers (tests). */
   insecure?: boolean;
-  /** Directorio donde crear la carpeta temporal. Por defecto, el del sistema. */
+  /** Directory where the temporary folder is created. By default, the system one. */
   tmpRoot?: string;
-  /** Tiempo máximo del clonado, en milisegundos. */
+  /** Longest the clone may take, in milliseconds. */
   timeoutMs?: number;
 }
 
 const ssh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 
-/** Entorno mínimo y cerrado para git: nada de la configuración del sistema, del usuario ni de las variables del proceso. */
+/** Minimal closed environment for git: nothing from the system or user configuration or from the process variables. */
 export function cleanGitEnv(home: string, o: { insecure?: boolean; url?: string; auth?: CloneAuth; extra?: Record<string, string> } = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin', HOME: home, LANG: 'C', LC_ALL: 'C',
@@ -48,7 +48,7 @@ export function cleanGitEnv(home: string, o: { insecure?: boolean; url?: string;
   return env;
 }
 
-/** Nombre del repositorio a partir de su dirección: `https://h/g/app.git` pasa a `app`. */
+/** Name of the repository from its address: `https://h/g/app.git` becomes `app`. */
 export function repoNameOf(url: string): string {
   const end = url.search(/[?#]/);
   const clean = trimSlashes(end < 0 ? url : url.slice(0, end)).replace(/\.git$/, '');
@@ -56,9 +56,9 @@ export function repoNameOf(url: string): string {
 }
 
 /**
- * Clona un repositorio en una carpeta temporal, lo lee con `git log` y borra la carpeta, ocurra lo que ocurra.
- * El clonado es desnudo (sin archivos de trabajo), sin plantillas, sin hooks, sin submódulos, sin redirecciones, solo con los protocolos
- * permitidos y sin leer ninguna configuración del sistema ni del usuario. El token viaja en una cabecera de entorno, no en la línea de comandos.
+ * Clones a repository into a temporary folder, reads it with `git log` and deletes the folder, whatever happens.
+ * The clone is bare (no working files), without templates, hooks, submodules or redirects, with the allowed protocols only
+ * and reading no system or user configuration. The token travels in an environment header, not on the command line.
  */
 export async function collectGitRemote(o: CloneOptions): Promise<{ events: Awaited<ReturnType<typeof collectLocalGit>>['events']; names: Awaited<ReturnType<typeof collectLocalGit>>['names'] }> {
   const root = await mkdtemp(join(o.tmpRoot ?? tmpdir(), 'gw-clone-'));
@@ -68,7 +68,7 @@ export async function collectGitRemote(o: CloneOptions): Promise<{ events: Await
     const dest = join(root, 'repo.git');
     const extra: Record<string, string> = {};
     if (o.auth?.sshKey) {
-      if (!o.auth.knownHosts) throw new Error('Con ssh es obligatorio indicar known_hosts_env: la línea known_hosts del servidor, para comprobar su identidad.');
+      if (!o.auth.knownHosts) throw new Error('With ssh, known_hosts_env is required: the known_hosts line of the server, to check its identity.');
       const keyFile = join(root, 'key'); const kh = join(root, 'known_hosts');
       const pem = o.auth.sshKey.includes('\n') ? o.auth.sshKey : o.auth.sshKey.replace(/\\n/g, '\n');
       await writeFile(keyFile, pem.endsWith('\n') ? pem : `${pem}\n`, { mode: 0o600 });
@@ -76,7 +76,7 @@ export async function collectGitRemote(o: CloneOptions): Promise<{ events: Await
       extra.GIT_SSH_COMMAND = `ssh -F ${ssh(devNull)} -i ${ssh(keyFile)} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${ssh(kh)} -o ProxyCommand=none -o PermitLocalCommand=no`;
       extra.GIT_SSH_VARIANT = 'ssh';
     }
-    // Sin clave propia, ssh tampoco pregunta nada ni acepta servidores desconocidos.
+    // Without a key of its own, ssh asks nothing either and accepts no unknown servers.
     else extra.GIT_SSH_COMMAND = 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes';
     const env = cleanGitEnv(home, { insecure: o.insecure, url: o.url, auth: o.auth, extra });
     const shallow = o.depth ? ['--depth', String(o.depth)] : o.since ? [`--shallow-since=${o.since}`] : [];
@@ -89,7 +89,7 @@ export async function collectGitRemote(o: CloneOptions): Promise<{ events: Await
       await run('git', args, { env, timeout: o.timeoutMs ?? 30 * 60_000, maxBuffer: 16 * 1024 * 1024 });
     } catch (e) {
       const err = e as { stderr?: string; message: string };
-      throw new Error(redact(`No se pudo clonar ${o.name}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`, secrets));
+      throw new Error(redact(`Could not clone ${o.name}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`, secrets));
     }
     return await collectLocalGit(dest, o.name, o.since, { env: cleanGitEnv(home) });
   } finally {
@@ -102,13 +102,13 @@ export async function collectGitRemoteSource(src: SourceOf<'git-remote'>, ctx: C
   const auth: CloneAuth = { tokenUser: src.token_user };
   if (src.token_env) {
     auth.token = ctx.env[src.token_env];
-    if (!auth.token) throw new Error(`Falta la variable ${src.token_env} con el token del repositorio.`);
+    if (!auth.token) throw new Error(`The variable ${src.token_env} with the token of the repository is missing.`);
   }
   if (src.ssh_key_env) {
     auth.sshKey = ctx.env[src.ssh_key_env];
-    if (!auth.sshKey) throw new Error(`Falta la variable ${src.ssh_key_env} con la clave de despliegue.`);
+    if (!auth.sshKey) throw new Error(`The variable ${src.ssh_key_env} with the deploy key is missing.`);
     auth.knownHosts = src.known_hosts_env ? ctx.env[src.known_hosts_env] : undefined;
-    if (!auth.knownHosts) throw new Error(`Falta known_hosts_env (o su variable ${src.known_hosts_env ?? ''}): la línea known_hosts del servidor ssh.`.replace('  ', ' '));
+    if (!auth.knownHosts) throw new Error(`known_hosts_env (or its variable ${src.known_hosts_env ?? ''}) is missing: the known_hosts line of the ssh server.`.replace('  ', ' '));
   }
   const name = src.name ?? repoNameOf(src.url);
   const { events, names } = await collectGitRemote({ url: src.url, name, branch: src.branch, depth: src.depth, since: ctx.since, auth, insecure: src.insecure });
@@ -116,21 +116,21 @@ export async function collectGitRemoteSource(src: SourceOf<'git-remote'>, ctx: C
   return { events, names, unmatched: new Map() };
 }
 
-// ------------------------------------------------------------------ Gogs: lista por la API y lee clonando
+// ------------------------------------------------------------------ Gogs: lists through the API and reads by cloning
 
 interface GogsRepo { name: string; full_name: string; private: boolean; fork: boolean; empty?: boolean; owner?: { username?: string; login?: string } }
 
 export async function collectGogs(src: SourceOf<'gogs'>, ctx: CollectContext): Promise<CollectResult> {
   const token = ctx.env[src.token_env];
-  if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de acceso de Gogs (${src.host}).`);
+  if (!token) throw new Error(`The variable ${src.token_env} with a Gogs access token (${src.host}) is missing.`);
   const say = ctx.onProgress ?? (() => {});
   const origin = originOf(src.host, src.insecure);
   const api = new ApiClient({ base: `${origin}/api/v1`, headers: { Authorization: `token ${token}`, Accept: 'application/json' }, fetch: ctx.fetch, ...waiting(ctx) });
   const out = emptyResult();
   for (const owner of src.owners) {
     const o = encodeURIComponent(owner);
-    // Gogs devuelve todos los repositorios de una vez y no admite paginación.
-    const top: Step = { source: `Gogs ${src.host}/${owner}`, step: 'repositorios', warn: ctx.warn };
+    // Gogs returns all the repositories at once and supports no pagination.
+    const top: Step = { source: `Gogs ${src.host}/${owner}`, step: 'repositories', warn: ctx.warn };
     const list = await attempt(top, async () => {
       try { return await api.json<GogsRepo[]>(`/orgs/${o}/repos`); } catch (e) {
         if ((e as { status?: number }).status !== 404) throw e;
@@ -138,7 +138,7 @@ export async function collectGogs(src: SourceOf<'gogs'>, ctx: CollectContext): P
       }
     });
     const repos = capRepos(upstreamFirst(filterRepos(list, src.repos, ctx), (r) => r.fork, (r) => r.full_name), ctx.maxRepos ?? MAX_REPOS, (r) => r.name, top);
-    say(`Gogs ${src.host}/${owner}: ${repos.length} repositorios`);
+    say(`Gogs ${src.host}/${owner}: ${repos.length} repositories`);
     for (const r of repos) {
       const url = `${origin}/${encodeURIComponent(owner)}/${encodeURIComponent(r.name)}.git`;
       const got = await collectGitRemote({ url, name: r.name, depth: src.depth, since: ctx.since, auth: { token, tokenUser: 'x-access-token' }, insecure: src.insecure && isLoopbackHost(src.host) });

@@ -8,24 +8,24 @@ import { collectDataset, loadDataset, reportBots, reportDataset } from './pipeli
 export interface ExportCommand {
   to?: string; cache: string; fromCache?: boolean; dryRun?: boolean;
   env?: Record<string, string | undefined>; now?: Date; log?: (m: string) => void;
-  /** Para las pruebas. Por defecto, el paquete empaquetado junto a la línea de órdenes, que solo se carga aquí. */
+  /** For tests. By default, the package bundled next to the command line, loaded only here. */
   load?: () => Promise<typeof import('@git-wrapped/analytics')>;
 }
 
 const bundled = () => import(new URL('./analytics.js', import.meta.url).href) as Promise<typeof import('@git-wrapped/analytics')>;
 
-/** `git-wrapped export`: los mismos datos que `build`, escritos en una base de datos. */
+/** `git-wrapped export`: the same data as `build`, written to a database. */
 export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promise<void> {
   const log = o.log ?? console.log;
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
-  const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
+  const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'The configuration file'));
   const section = cfg.analytics;
-  if (!section) throw new Error('Para exportar, añade a la configuración la sección «analytics» con el nombre de la instancia, por ejemplo «analytics: { instance: mi-equipo }».');
+  if (!section) throw new Error('To export, add the “analytics” section with the name of the instance to the configuration, for example “analytics: { instance: my-team }”.');
   const engine = (o.to ?? section.engine) as AnalyticsEngine | undefined;
-  if (!engine || !ANALYTICS_ENGINES.includes(engine)) throw new Error(`Indica el motor con «--to» (o «analytics.engine»): ${ANALYTICS_ENGINES.join(', ')}.`);
+  if (!engine || !ANALYTICS_ENGINES.includes(engine)) throw new Error(`Name the engine with “--to” (or “analytics.engine”): ${ANALYTICS_ENGINES.join(', ')}.`);
   if (cfg.encrypt && !section.export_readable_data_of_encrypted_instance) {
-    throw new Error('Esta instancia está cifrada («encrypt: true») y la base de datos guardaría sus datos legibles. Si es lo que quiere, añade «export_readable_data_of_encrypted_instance: true» en «analytics».');
+    throw new Error('This instance is encrypted (“encrypt: true”) and the database would keep its data readable. If that is what you want, add “export_readable_data_of_encrypted_instance: true” in “analytics”.');
   }
   const { runExport } = await (o.load ?? bundled)();
   await runExport({

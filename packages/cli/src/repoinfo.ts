@@ -1,9 +1,9 @@
-/** Datos del repositorio que publica el sitio, para el botón «Sincronizar ahora» de la web. */
+/** Data of the repository that publishes the site, for the “Sync now” button of the web. */
 export interface RepoInfo { repository: string | null; workflow: string }
 
 /**
- * `repository` sale de GITHUB_REPOSITORY (propietario/nombre) y es null fuera de GitHub Actions.
- * `workflow` es el archivo del flujo: GW_WORKFLOW si se indica; si no, el que ejecuta la compilación (GITHUB_WORKFLOW_REF); si no, wrapped.yml.
+ * `repository` comes from GITHUB_REPOSITORY (owner/name) and is null outside GitHub Actions.
+ * `workflow` is the workflow file: GW_WORKFLOW if given; otherwise the one running the build (GITHUB_WORKFLOW_REF); otherwise wrapped.yml.
  */
 export function repoInfo(env: Record<string, string | undefined>): RepoInfo {
   const repo = (env.GITHUB_REPOSITORY ?? '').trim();

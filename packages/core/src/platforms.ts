@@ -4,12 +4,12 @@ import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, trimSlashes } from './security';
 
 /**
- * Catálogo de plataformas de git que el motor sabe leer. Cada entrada describe, en un solo sitio:
- *  - el esquema de configuración de su fuente (`sources[]`),
- *  - los datos que la interfaz necesita para ofrecerla (nombre, icono, campos, ayuda, variable de entorno, permisos),
- *  - qué métricas aporta, para que las pantallas sin datos se omitan,
- *  - cómo se reconocen sus cuentas (familia, servidor por defecto, bots) y si admite inicio de sesión.
- * El colector de cada plataforma vive en `@git-wrapped/collect`; aquí no hay nada que dependa de Node.
+ * Catalogue of the git platforms the engine can read. Each entry describes, in one place:
+ *  - the configuration schema of its source (`sources[]`),
+ *  - the data the interface needs to offer it (name, icon, fields, help, environment variable, permissions),
+ *  - which metrics it brings, so that screens without data are left out,
+ *  - how its accounts are recognised (family, default server, bots) and whether it supports sign-in.
+ * The collector of each platform lives in `@git-wrapped/collect`; nothing here depends on Node.
  */
 
 export type PlatformId =
@@ -20,7 +20,7 @@ export interface Localized { en: string; es: string }
 
 export interface PlatformField {
   name: string;
-  /** Nombre del campo en los formularios. */
+  /** Name of the field in forms. */
   label: Localized;
   required: boolean;
   kind: 'text' | 'list' | 'number' | 'boolean' | 'env' | 'host' | 'choice' | 'filter';
@@ -32,9 +32,9 @@ export type LineSupport = 'exact' | 'estimated' | 'files' | 'none';
 
 export interface Capabilities {
   commits: boolean;
-  /** Líneas añadidas y borradas por commit. */
+  /** Lines added and deleted per commit. */
   lines: LineSupport;
-  /** Líneas por lenguaje: exactas (por archivo), estimadas (según los lenguajes del repositorio) o ninguna. */
+  /** Lines per language: exact (per file), estimated (from the languages of the repository) or none. */
   languages: 'exact' | 'estimated' | 'none';
   pulls: boolean;
   reviews: boolean;
@@ -43,40 +43,40 @@ export interface Capabilities {
 }
 
 export interface OAuthInfo {
-  /** `pkce`: el navegador intercambia el código sin secreto. `proxy`: el servicio de autenticación guarda el secreto. */
+  /** `pkce`: the browser exchanges the code without a secret. `proxy`: the sign-in service keeps the secret. */
   flow: 'pkce' | 'proxy';
   scope: string;
   hostRequired: boolean;
-  /** Si el inicio de sesión necesita la dirección del servicio de autenticación (`required`), la admite (`optional`) o no la usa (`none`). */
+  /** Whether sign-in needs the address of the sign-in service (`required`), accepts it (`optional`) or does not use it (`none`). */
   proxy: 'required' | 'optional' | 'none';
-  /** Con `true`, la plataforma tiene inquilinos (Azure DevOps usa Microsoft Entra). */
+  /** With `true`, the platform has tenants (Azure DevOps uses Microsoft Entra). */
   tenant?: boolean;
-  /** Si el proveedor lleva el servidor de la instancia (`auth.providers[].host`). */
+  /** Whether the provider carries the server of the instance (`auth.providers[].host`). */
   host: boolean;
-  /** Cómo crear la aplicación de inicio de sesión: qué se crea, dónde y con qué permisos. */
+  /** How to create the sign-in application: what is created, where and with which permissions. */
   app: { create: Localized; where: Localized; settings: Localized };
 }
 
-/** Un identificador adicional de una cuenta (Azure DevOps: inquilino y objeto de Microsoft Entra). Van todos o ninguno. */
+/** An additional identifier of an account (Azure DevOps: Microsoft Entra tenant and object). All of them or none. */
 export interface AccountIdentity { name: 'tenant' | 'subject'; label: Localized; pattern: string }
 
-/** Cómo se escribe una cuenta de la plataforma en `people[].accounts`, para ofrecerla y comprobarla en un formulario. */
+/** How an account of the platform is written in `people[].accounts`, to offer and check it in a form. */
 export interface AccountFormat {
-  /** Nombre con el que se ofrece la cuenta, si no es el de la plataforma. */
+  /** Name the account is offered under, if it is not that of the platform. */
   name?: Localized;
-  /** Qué es el `login`. */
+  /** What the `login` is. */
   label: Localized;
   placeholder: string;
   hint: Localized;
-  /** Expresión que debe cumplir el `login`. Solo la aplican los formularios: el esquema admite cualquier texto. */
+  /** Expression the `login` must match. Only forms apply it: the schema accepts any text. */
   pattern: string;
-  /** Si la cuenta lleva `host`. */
+  /** Whether the account carries `host`. */
   host: 'required' | 'optional' | 'none';
-  /** Signo que antecede al `login` y se añade si falta (SourceHut, «~»). */
+  /** Sign that precedes the `login` and is added if missing (SourceHut, “~”). */
   prefix?: string;
-  /** El `login` es una dirección de correo de la que solo se publica la parte anterior a «@». */
+  /** The `login` is an e-mail address of which only the part before “@” is published. */
   email?: boolean;
-  /** El navegador puede preguntar a la plataforma si la cuenta existe (solo en su servidor por defecto). */
+  /** The browser can ask the platform whether the account exists (on its default server only). */
   lookup?: boolean;
   identity?: AccountIdentity[];
   identityHint?: Localized;
@@ -85,40 +85,40 @@ export interface AccountFormat {
 export interface PlatformInfo {
   id: PlatformId;
   name: string;
-  /** Identificador de icono (nombre en Simple Icons, o «git»). */
+  /** Icon identifier (name in Simple Icons, or “git”). */
   icon: string;
-  /** Plataformas que comparten cuentas y colector: «forgejo» y «codeberg» son «gitea». */
+  /** Platforms that share accounts and collector: “forgejo” and “codeberg” are “gitea”. */
   family: string;
-  /** `api`: se lee por la API web. `git`: se lee con git. */
+  /** `api`: read through the web API. `git`: read with git. */
   kind: 'api' | 'git';
   defaultHost?: string;
   hostRequired: boolean;
-  /** Variable de entorno del token por defecto. */
+  /** Default environment variable of the token. */
   tokenEnv?: string;
-  /** Variable de entorno del usuario, cuando la autenticación necesita usuario y contraseña. */
+  /** Environment variable of the user, when authentication needs a user and a password. */
   userEnv?: string;
-  /** Permisos mínimos del token, tal como los nombra la plataforma. */
+  /** Minimum permissions of the token, as the platform names them. */
   permissions: string[];
-  /** Nota de credenciales. */
+  /** Note about credentials. */
   help: Localized;
   capabilities: Capabilities;
-  /** Con `null`, la plataforma no ofrece inicio de sesión web con la que construir un botón. */
+  /** With `null`, the platform offers no web sign-in to build a button with. */
   oauth: OAuthInfo | null;
-  /** Con `null`, sus autores se identifican solo por el correo: se escriben como cuentas de `git`. */
+  /** With `null`, its authors are identified by e-mail only: they are written as `git` accounts. */
   account: AccountFormat | null;
   fields: PlatformField[];
-  /** Expresión que reconoce cuentas de automatización (el nombre ya está en minúsculas). */
+  /** Expression that recognises automation accounts (the name is already in lower case). */
   botPattern: string;
-  /** Fragmento YAML de una fuente de ejemplo. */
+  /** YAML fragment of an example source. */
   example: string;
 }
 
-/** «gitlab.example.com» o «localhost:3000». */
+/** “gitlab.example.com” or “localhost:3000”. */
 export const serverHost = z.string().regex(HOSTNAME, msg('server.name'));
 export const accountName = z.string().max(200).regex(ACCOUNT_NAME, msg('name.account'));
 export const envName = z.string().regex(ENV_NAME, msg('name.env'));
-/** Proyecto de Bitbucket Server (`PRJ`, `~usuario`), de Azure DevOps (con espacios) o de SourceHut (`~usuario`). */
-/** Organización o colección de Azure DevOps: admite una ruta (`tfs/DefaultCollection`) en Azure DevOps Server. */
+/** Project of Bitbucket Server (`PRJ`, `~user`), of Azure DevOps (with spaces) or of SourceHut (`~user`). */
+/** Azure DevOps organisation or collection: accepts a path (`tfs/DefaultCollection`) on Azure DevOps Server. */
 const orgPath = z.string().min(1).max(200).regex(/^[A-Za-z0-9_][A-Za-z0-9_. -]*(\/[A-Za-z0-9_][A-Za-z0-9_. -]*)*$/, msg('name.orgPath'));
 const ownerName = z.string().min(1).max(200).regex(/^~?[A-Za-z0-9_][A-Za-z0-9_. -]*$/, msg('name.owner'));
 const contextPath = z.string().max(100).regex(/^(\/[A-Za-z0-9._~-]+)*$/, msg('name.contextPath'));
@@ -131,10 +131,10 @@ export const repoFilter = z.object({
 }).prefault({});
 export type RepoFilter = z.infer<typeof repoFilter>;
 
-/** Servidores de este equipo: el único caso en que se admite http (para pruebas y laboratorios locales). */
+/** Servers on this machine: the only case where http is accepted (for tests and local labs). */
 export const isLoopbackHost = (host: string): boolean => /^(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d{1,5})?$/i.test(host);
 
-/** `https` salvo con `insecure: true` en un servidor local: nunca se envía un token sin cifrar por la red. */
+/** `https` except with `insecure: true` on a local server: a token is never sent unencrypted over the network. */
 export function originOf(host: string, insecure = false): string {
   return `${insecure && isLoopbackHost(host) ? 'http' : 'https'}://${host}`;
 }
@@ -157,10 +157,10 @@ const userField = (def: string): PlatformField => ({ name: 'user_env', label: L(
 const hostField = (required: boolean, def?: string): PlatformField => ({ name: 'host', label: L('Server', 'Servidor'), required, kind: 'host', ...(def ? { default: def } : {}), help: L('Server name without scheme or path, for example git.example.com.', 'Nombre del servidor, sin esquema ni ruta, por ejemplo git.example.com.') });
 const insecureField: PlatformField = { name: 'insecure', label: L('Allow http on this computer', 'Permitir http en este equipo'), required: false, kind: 'boolean', default: false, help: L('Allows http on a local server (localhost, 127.0.0.1) for tests. Never on a network.', 'Permite http en un servidor local (localhost, 127.0.0.1) para pruebas. Nunca en una red.') };
 const ownersField = (name: string, label: Localized, help: Localized): PlatformField => ({ name, label, required: true, kind: 'list', help });
-/** Un único propietario (organización o espacio de trabajo), no una lista. */
+/** A single owner (organisation or workspace), not a list. */
 const ownerField = (name: string, label: Localized, help: Localized): PlatformField => ({ name, label, required: true, kind: 'text', help });
 
-// ---------------------------------------------------------------- esquemas de las fuentes
+// ---------------------------------------------------------------- source schemas
 
 const giteaLike = <T extends 'gitea' | 'forgejo' | 'codeberg'>(type: T, env: string) =>
   z.object({
@@ -221,12 +221,12 @@ export const SOURCE_SCHEMAS = {
   }),
 } as const;
 
-/** Comprueba la URL de un repositorio remoto. Devuelve el código del problema o `null`. */
+/** Checks the URL of a remote repository. Returns the code of the problem or `null`. */
 export function checkRemoteUrl(u: string): MessageCode | null {
   if (/[\s\0]/.test(u)) return 'remote.spaces';
   if (u.startsWith('-')) return 'remote.dash';
   const scp = /^[A-Za-z0-9_][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*:.+$/.exec(u);
-  if (scp) return null; // git@host:grupo/repo.git
+  if (scp) return null; // git@host:group/repo.git
   let parsed: URL;
   try { parsed = new URL(u); } catch { return 'remote.format'; }
   if (parsed.password || (parsed.username && parsed.protocol !== 'ssh:')) return 'remote.credentials';
@@ -241,7 +241,7 @@ export function checkRemoteUrl(u: string): MessageCode | null {
 export type SourceType = keyof typeof SOURCE_SCHEMAS;
 export const SOURCE_TYPES = Object.keys(SOURCE_SCHEMAS) as SourceType[];
 
-// ---------------------------------------------------------------- el catálogo
+// ---------------------------------------------------------------- the catalogue
 
 export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
   github: {
@@ -375,28 +375,28 @@ function giteaInfo(id: 'gitea' | 'forgejo' | 'codeberg', name: string, env: stri
 
 export const isPlatformId = (s: string): s is PlatformId => Object.hasOwn(PLATFORMS, s);
 
-/** Plataformas ordenadas como se ofrecen: las de API, luego las de git. */
+/** Platforms in the order they are offered: the API ones, then the git ones. */
 export const PLATFORM_LIST: PlatformInfo[] = Object.values(PLATFORMS);
 
-/** Catálogo que lee la interfaz (se puede serializar a JSON). */
+/** Catalogue the interface reads (can be serialised to JSON). */
 export function platformCatalog(): PlatformInfo[] { return PLATFORM_LIST; }
 
-/** Servidor de una cuenta o fuente, en minúsculas y sin esquema. */
+/** Server of an account or source, in lower case and without scheme. */
 export const normalizeHost = (h: string): string => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, ''));
 
-/** Servidor por defecto de una plataforma (vacío si no tiene). */
+/** Default server of a platform (empty if it has none). */
 export const defaultHostOf = (platform: string): string => (isPlatformId(platform) ? PLATFORMS[platform].defaultHost ?? '' : '');
 
-/** Cuentas de este tipo exigen `host` (no tienen servidor propio por defecto). */
+/** Accounts of this type require `host` (they have no default server). */
 export const platformNeedsHost = (platform: string): boolean => isPlatformId(platform) && PLATFORMS[platform].hostRequired;
 
-/** Cuenta una plataforma que se identifica solo por el correo (git local o remoto). */
+/** A platform identified by e-mail only (local or remote git). */
 const isEmailPlatform = (platform: string): boolean => platform === 'git' || platform === 'git-remote';
 
 /**
- * Clave de cuenta, siempre en minúsculas: `github:login`, `gitlab:host:login`, `gitea:host:login`, `email:correo`.
- * GitHub solo lleva servidor si no es github.com. Las plataformas de la misma familia comparten clave
- * (`forgejo` y `codeberg` son `gitea`), de modo que una cuenta se reconoce con cualquiera de sus nombres.
+ * Account key, always in lower case: `github:login`, `gitlab:host:login`, `gitea:host:login`, `email:address`.
+ * GitHub only carries a server if it is not github.com. Platforms of the same family share the key
+ * (`forgejo` and `codeberg` are `gitea`), so that an account is recognised under any of its names.
  */
 export function accountKey(platform: string, login: string, host?: string): string {
   if (isEmailPlatform(platform)) return `email:${login}`.toLowerCase();
@@ -407,32 +407,32 @@ export function accountKey(platform: string, login: string, host?: string): stri
   return (h ? `${family}:${h}:${login}` : `${family}:${login}`).toLowerCase();
 }
 
-/** Parte una clave de cuenta en sus componentes. El login es lo que sigue al último «:» de la parte del servidor. */
+/** Splits an account key into its parts. The login is what follows the last “:” of the server part. */
 export function parseAccountKey(key: string): { platform: string; host?: string; login: string } {
   const first = key.indexOf(':');
   const platform = first < 0 ? key : key.slice(0, first);
   const rest = first < 0 ? '' : key.slice(first + 1);
   if (platform === 'email' || platform === 'github') {
-    // github:login o github:host:login; el login nunca lleva «:» ni «/» y el host puede llevar puerto.
+    // github:login or github:host:login; the login never has “:” or “/” and the host may have a port.
     if (platform === 'github') {
       const m = /^(?:([^/]+?):)?([^:]+)$/.exec(rest);
       if (m && m[1] && /\.|localhost/.test(m[1])) return { platform, host: m[1], login: m[2] as string };
     }
     return { platform, login: rest };
   }
-  // Un account_id de Bitbucket Cloud puede llevar «:»; su servidor (bitbucket.org) no, así que se parte por el primero.
+  // A Bitbucket Cloud account_id may contain “:”; its server (bitbucket.org) does not, so it splits at the first one.
   const idx = platform === 'bitbucket' ? rest.indexOf(':') : rest.lastIndexOf(':');
   if (idx < 0) return { platform, login: rest };
   return { platform, host: rest.slice(0, idx), login: rest.slice(idx + 1) };
 }
 
 /**
- * Automatizaciones comunes a todas las plataformas. Todo va anclado al nombre entero, a «[bot]» o a un prefijo o sufijo «bot»
- * separado: un nombre de persona que contenga esas letras («julesperez», «talbot») no es un bot.
+ * Automations common to all platforms. Everything is anchored to the whole name, to “[bot]” or to a separate “bot” prefix or
+ * suffix: a person's name that contains those letters (“julesperez”, “talbot”) is not a bot.
  */
 const COMMON_BOTS = /\[bot\]$|^bot[-_]|[-_]bot$|^(dependabot|renovate)([-_].*)?$|^github-actions$|^\d+\+copilot$/;
 
-/** Si una cuenta es de automatización y no de una persona (en minúsculas). */
+/** Whether an account is an automation rather than a person (lower case). */
 export function isBotAccount(platform: string, login: string): boolean {
   const l = login.toLowerCase();
   if (COMMON_BOTS.test(l)) return true;
@@ -441,11 +441,11 @@ export function isBotAccount(platform: string, login: string): boolean {
   try { return new RegExp(info.botPattern, 'i').test(l); } catch { return false; }
 }
 
-/** Problema de validación de una cuenta: las plataformas con servidor propio obligatorio exigen `host`. */
+/** Validation problem of an account: platforms that need their own server require `host`. */
 export function accountHostIssue(platform: string, host: string | undefined): { code: MessageCode; params: MessageParams } | null {
   if (platformNeedsHost(platform) && !host) return { code: 'account.hostNeeded', params: { platform } };
   return null;
 }
 
-/** Tipos de plataforma que admiten cuentas en `people[].accounts`. */
+/** Platform types that accept accounts in `people[].accounts`. */
 export const ACCOUNT_PLATFORMS: string[] = [...Object.keys(PLATFORMS)];

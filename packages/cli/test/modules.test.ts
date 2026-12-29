@@ -54,8 +54,8 @@ describe('modules', () => {
     expect(b.stats.ext.coffee).toMatchObject({ cups: 700 });
     expect(b.slides).toEqual(expect.arrayContaining(['coffee', 'mugs']));
     expect(b.profile.badges.map((x) => x.id)).toContain('barista');
-    expect(log).toContain('módulo «coffee»: datos para 1 personas');
-    expect(log).toContain('1 identificadores');
+    expect(log).toContain('module “coffee”: data for 1 people');
+    expect(log).toContain('1 identifiers');
     const html = readFileSync(join(out, 'index.html'), 'utf8');
     expect(html).toContain('<script src="./modules.js"></script>');
     expect(html).toContain('href="./modules.css"');
@@ -78,7 +78,7 @@ describe('modules', () => {
   it('builds without a module when none is configured', async () => {
     const { cwd, cfg } = repository();
     const { out, ana, log } = await build(cwd, cfg);
-    expect(log).toContain('nadie podrá entrar en el sitio');
+    expect(log).toContain('nobody will be able to');
     expect(ana().slides).not.toContain('coffee');
     expect(existsSync(join(out, 'modules.js'))).toBe(false);
   });
@@ -87,7 +87,7 @@ describe('modules', () => {
     const { cwd, cfg } = repository('modules: [./modules/coffee]\n');
     rmSync(join(cwd, 'data/coffee.json'));
     const { log, ana } = await build(cwd, cfg);
-    expect(log).toContain('no encuentra data/coffee.json');
+    expect(log).toContain('does not find data/coffee.json');
     expect(ana().slides).not.toContain('coffee');
   });
 
@@ -127,14 +127,14 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
       expect(b.slides.includes('mine'), label).toBe(own);
       expect(b.profile.badges.some((x) => x.id === 'many'), label).toBe(own);
     }
-    expect(logs.join('\n')).toContain('módulo «mine»: datos para 0 personas en 2025');
+    expect(logs.join('\n')).toContain('module “mine”: data for 0 people in 2025');
   });
 
   it('old keys give a clear notice and the build goes on', async () => {
     const { cwd, cfg } = repository('edition: team\nimpact: data/impact.json\n');
     const { log, ana } = await build(cwd, cfg);
-    expect(log).toMatch(/«edition» está obsoleta.*módulo/s);
-    expect(log).toMatch(/«impact» está obsoleta.*módulo/s);
+    expect(log).toMatch(/“edition” .*module/s);
+    expect(log).toMatch(/“impact” .*module/s);
     expect(ana().slides).toContain('commits');
   });
 
@@ -142,7 +142,7 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
     const { cwd, cfg } = repository('rules: rules.yml\n');
     writeFileSync(join(cwd, 'config/rules.yml'), 'badges:\n  - { id: far, icon: star, rarity: 1, when: { metric: reach, gte: 1 } }\n');
     const { log } = await build(cwd, cfg);
-    expect(log).toMatch(/métrica «reach».*módulo/);
+    expect(log).toMatch(/metric “reach”.*module/);
   });
 
   const bad = async (source: string): Promise<string> => {
@@ -154,16 +154,16 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
 
   it('rejects paths outside the repository and modules that do not exist', async () => {
     const cwd = tmp();
-    await expect(loadModules([{ path: '../elsewhere', options: {} }], { cwd })).rejects.toThrow(/fuera/);
-    await expect(loadModules([{ path: './nothing', options: {} }], { cwd })).rejects.toThrow(/No existe el módulo/);
-    await expect(loadModules([{ path: 'no-such-package', options: {} }], { cwd })).rejects.toThrow(/No encuentro el paquete/);
+    await expect(loadModules([{ path: '../elsewhere', options: {} }], { cwd })).rejects.toThrow(/outside/);
+    await expect(loadModules([{ path: './nothing', options: {} }], { cwd })).rejects.toThrow(/does not exist/);
+    await expect(loadModules([{ path: 'no-such-package', options: {} }], { cwd })).rejects.toThrow(/is not found/);
   });
 
   it('rejects invalid definitions with the reason', async () => {
     expect(await bad(define('surprise: 1'))).toMatch(/surprise/);
     expect(await bad(define('styles: "a{background:url(x.png)}"'))).toMatch(/url\(\)/);
-    expect(await bad(define('slides: [{ id: "commits", act: 1, colors: ["ink","white","mint","blue"], html: () => "" }], texts: { en: { "slide.commits": "x" } }'))).toMatch(/ya existe/);
-    expect(await bad('export const nothing = 1;')).toMatch(/no registraron nada/);
+    expect(await bad(define('slides: [{ id: "commits", act: 1, colors: ["ink","white","mint","blue"], html: () => "" }], texts: { en: { "slide.commits": "x" } }'))).toMatch(/already exists/);
+    expect(await bad('export const nothing = 1;')).toMatch(/registered nothing/);
   });
 
   it('rejects storage, network and dynamic code', async () => {

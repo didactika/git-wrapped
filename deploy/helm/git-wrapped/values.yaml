@@ -1,22 +1,22 @@
-# Valores de git-wrapped. Los secretos nunca van aquí: se referencian por el nombre de un Secret existente.
+# git-wrapped values. Secrets never go here: they are referenced by the name of an existing Secret.
 
 nameOverride: ""
 fullnameOverride: ""
 
 site:
-  # Dirección pública del sitio, sin barra final. Obligatoria. Es el único origen que acepta el servicio de autenticación.
+  # Public address of the site, without a trailing slash. Required. It is the only origin the sign-in service accepts.
   url: ""
 
-# Contenido de config/wrapped.yml (véase la documentación de configuración).
+# Contents of config/wrapped.yml (see the configuration documentation).
 config: |
   title: Wrapped
   sources: []
 
-# Archivos que acompañan a la configuración (módulos y sus datos), por ruta relativa a wrapped.yml. Por ejemplo:
+# Files that go with the configuration (modules and their data), by path relative to wrapped.yml. For example:
 #   files:
 #     modules/talks/index.ts: |
 #       import { defineModule } from '@git-wrapped/module-api';
-# y en config: modules: [./modules/talks]. O con --set-file "files.modules/talks/index\.ts=modules/talks/index.ts".
+# and in config: modules: [./modules/talks]. Or with --set-file "files.modules/talks/index\.ts=modules/talks/index.ts".
 files: {}
 
 web:
@@ -30,31 +30,31 @@ web:
     limits: { memory: 128Mi }
 
 auth:
-  # Servicio de inicio de sesión. Desactívelo si el sitio no ofrece inicio de sesión.
+  # Sign-in service. Turn it off if the site offers no sign-in.
   enabled: true
   image:
-    # Construya y publique la imagen: docker build -t <registro>/git-wrapped-auth:1 auth/worker
+    # Build and publish the image: docker build -t <registry>/git-wrapped-auth:1 auth/worker
     repository: ""
     tag: "1"
     pullPolicy: IfNotPresent
   replicas: 1
-  # Client ID (público) de la GitHub App usada para iniciar sesión.
+  # Client ID (public) of the GitHub App used to sign in.
   githubClientId: ""
-  # Instancias de GitLab permitidas para entregar claves (instancias cifradas), como host=client_id.
+  # GitLab instances allowed to be handed keys (encrypted instances), as host=client_id.
   gitlabHosts: []
-  # Servidores de Gitea, Forgejo y Codeberg permitidos para iniciar sesión (host o host=client_id; las instancias cifradas exigen host=client_id).
+  # Gitea, Forgejo and Codeberg servers allowed to sign in (host or host=client_id; encrypted instances demand host=client_id).
   giteaHosts: []
-  # Consumidor OAuth de Bitbucket Cloud (Client ID público; el secreto va en la clave «bitbucket-client-secret»).
+  # Bitbucket Cloud OAuth consumer (public Client ID; the secret goes in the “bitbucket-client-secret” key).
   bitbucketClientId: ""
-  # Aplicación de Microsoft Entra para Azure DevOps y, si se desea, los inquilinos (tid) permitidos.
+  # Microsoft Entra application for Azure DevOps and, if wanted, the allowed tenants (tid).
   azureClientId: ""
   azureTenants: []
-  # Orígenes permitidos. Por defecto, solo site.url.
+  # Allowed origins. By default, only site.url.
   allowedOrigins: []
   rateLimitPerMinute: 30
-  # Número de proxies de confianza delante del servicio (el Ingress cuenta como uno).
+  # Number of trusted proxies in front of the service (the Ingress counts as one).
   trustedProxies: 1
-  # Secret existente con las claves «github-client-secret», «bitbucket-client-secret» (opcional) y «accounts» (JSON; {} en instancias públicas).
+  # Existing Secret with the keys “github-client-secret”, “bitbucket-client-secret” (optional) and “accounts” (JSON; {} on public instances).
   existingSecret: ""
   resources:
     requests: { cpu: 10m, memory: 32Mi }
@@ -63,35 +63,35 @@ auth:
 sync:
   enabled: true
   image:
-    # docker build --target sync -t <registro>/git-wrapped-sync:1 .
+    # docker build --target sync -t <registry>/git-wrapped-sync:1 .
     repository: ""
     tag: "1"
     pullPolicy: IfNotPresent
-  # Expresión cron (UTC). Por defecto, cada lunes a las 05:00.
+  # Cron expression (UTC). By default, every Monday at 05:00.
   schedule: "0 5 * * 1"
-  # Tiempo máximo de cada sincronización, en segundos (6 horas): incluye las esperas a los límites de uso, de hasta 65 minutos cada una.
+  # Longest time of each synchronisation, in seconds (6 hours): it includes the waits on rate limits, up to 65 minutes each.
   activeDeadlineSeconds: 21600
-  # Con un volumen ReadWriteOnce, la tarea se programa en el mismo nodo que el sitio.
+  # With a ReadWriteOnce volume, the task is scheduled on the same node as the site.
   colocateWithWeb: true
   githubApp:
     id: ""
     installationId: ""
-  # Secret existente con las claves opcionales «github-app-private-key», «gitlab-token» y «master-key», más las de tokens.
-  # tokenFiles: variable de entorno de una fuente (sin el sufijo _FILE) y clave del Secret que la contiene, por ejemplo GITEA_TOKEN: gitea-token.
+  # Existing Secret with the optional keys “github-app-private-key”, “gitlab-token” and “master-key”, plus those of the tokens.
+  # tokenFiles: environment variable of a source (without the _FILE suffix) and key of the Secret that holds it, for example GITEA_TOKEN: gitea-token.
   existingSecret: ""
   tokenFiles: {}
-  # Credenciales de las fuentes: un Secret cuyas claves son los nombres de las variables (por ejemplo GITEA_TOKEN). Es opcional;
-  # sin este valor se usa «<nombre de la versión>-credentials» si existe.
+  # Credentials of the sources: a Secret whose keys are the names of the variables (for example GITEA_TOKEN). It is optional;
+  # without this value “<release name>-credentials” is used if it exists.
   credentialsSecret: ""
-  # Con encrypt: true, escribe las claves personales (keys.json) y worker-accounts.json en un volumen privado que
-  # solo monta la sincronización. Requiere la clave «master-key» en existingSecret.
+  # With encrypt: true, writes the personal keys (keys.json) and worker-accounts.json to a private volume that
+  # only the synchronisation mounts. It needs the “master-key” key in existingSecret.
   keys:
     enabled: false
     size: 100Mi
-    # Use un PersistentVolumeClaim existente en lugar de crear uno.
+    # Use an existing PersistentVolumeClaim instead of creating one.
     existingClaim: ""
-  # Exportación opcional a una base de datos que ya exista (el chart no instala ninguna): neo4j, mongodb, mysql o postgresql.
-  # Requiere la sección «analytics» en config y las claves «analytics-url» y «analytics-password» en existingSecret.
+  # Optional export to a database that already exists (the chart installs none): neo4j, mongodb, mysql or postgresql.
+  # It needs the “analytics” section in config and the keys “analytics-url” and “analytics-password” in existingSecret.
   analyticsExport: ""
   resources:
     requests: { cpu: 100m, memory: 256Mi }
@@ -101,17 +101,17 @@ persistence:
   size: 1Gi
   storageClass: ""
   accessMode: ReadWriteOnce
-  # Use un PersistentVolumeClaim existente en lugar de crear uno.
+  # Use an existing PersistentVolumeClaim instead of creating one.
   existingClaim: ""
 
-# Desactivado por defecto: solo tiene efecto con un complemento de red que aplique NetworkPolicy, y las salidas
-# permitidas dependen de sus proveedores (una instancia propia puede usar otros puertos).
+# Off by default: it only has effect with a network plugin that enforces NetworkPolicy, and the allowed
+# egress depends on your providers (a self-hosted instance may use other ports).
 networkPolicy:
   enabled: false
-  # Orígenes admitidos en el sitio y en el servicio de autenticación (por ejemplo, el espacio de nombres del controlador
-  # de Ingress), como lista «from» de Kubernetes. Vacío: cualquier origen.
+  # Sources admitted to the site and the sign-in service (for example, the namespace of the Ingress
+  # controller), as a Kubernetes “from” list. Empty: any source.
   ingressFrom: []
-  # Puertos TCP de los proveedores a los que sale el servicio de autenticación.
+  # TCP ports of the providers the sign-in service connects out to.
   authEgressPorts: [443]
 
 ingress:

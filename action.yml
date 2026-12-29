@@ -7,7 +7,7 @@ inputs:
     description: Path to the configuration file.
     default: config/wrapped.yml
   modules:
-    description: Extra modules to build into the site, one per line or separated by commas. Paths are relative to the repository that runs the action. Added to the «modules» of the configuration.
+    description: Extra modules to build into the site, one per line or separated by commas. Paths are relative to the repository that runs the action. Added to the “modules” of the configuration.
     default: ''
   out:
     description: Output directory for the static site.
@@ -19,7 +19,7 @@ inputs:
     description: Reuse the dataset collected in a previous step.
     default: 'false'
   export-to:
-    description: 'Also copy the data to your own database: neo4j, mongodb, mysql or postgresql. Needs the «analytics» section of the configuration and, in the environment, the address and password of the database.'
+    description: 'Also copy the data to your own database: neo4j, mongodb, mysql or postgresql. Needs the “analytics” section of the configuration and, in the environment, the address and password of the database.'
     default: ''
   app-client-id:
     description: Client ID of the GitHub App that reads the organization. When set, a short-lived installation token is created and used as GITHUB_TOKEN, so no personal token is needed.

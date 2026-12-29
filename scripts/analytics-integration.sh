@@ -1,9 +1,9 @@
 #!/bin/sh
-# Pruebas de `git-wrapped export` contra servidores reales, solo con Docker y de uno en uno.
-# Uso, desde la raíz del repositorio, con las dependencias instaladas y compilado (npm install && npm run build):
+# Tests of `git-wrapped export` against real servers, with Docker only and one at a time.
+# Usage, from the root of the repository, with dependencies installed and built (npm install && npm run build):
 #   sh scripts/analytics-integration.sh [neo4j mongodb mysql postgresql]
-# En Windows (Git Bash): GW_ROOT=D:/ruta MSYS_NO_PATHCONV=1 sh scripts/analytics-integration.sh
-# NM_VOLUME=<volumen> usa un volumen con node_modules en lugar de la carpeta del repositorio.
+# On Windows (Git Bash): GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/analytics-integration.sh
+# NM_VOLUME=<volume> uses a volume with node_modules instead of the folder of the repository.
 set -eu
 
 ROOT=${GW_ROOT:-$(pwd)}
@@ -13,7 +13,7 @@ NEO4J_IMAGE=${NEO4J_IMAGE:-neo4j:5.26-community@sha256:1d8d184679210c332c1ce719b
 MONGO_IMAGE=${MONGO_IMAGE:-mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c}
 MYSQL_IMAGE=${MYSQL_IMAGE:-mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea}
 POSTGRES_IMAGE=${POSTGRES_IMAGE:-postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325}
-PASSWORD='Contrasena-de-prueba-1'
+PASSWORD='Test-password-1'
 NET="$PREFIX-net"
 DB="$PREFIX-db"
 NM=${NM_VOLUME:+-v $NM_VOLUME:/w/node_modules}
@@ -25,7 +25,7 @@ docker network create "$NET" >/dev/null
 wait_for() {
   i=0
   until docker exec "$DB" sh -c "$1" >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -gt 120 ] && { docker logs "$DB" | tail -30; echo "el servidor no arrancó" >&2; exit 1; }
+    i=$((i + 1)); [ "$i" -gt 120 ] && { docker logs "$DB" | tail -30; echo "the server did not start" >&2; exit 1; }
     sleep 2
   done
 }
@@ -42,7 +42,7 @@ for engine in ${*:-neo4j mongodb mysql postgresql}; do
     mongodb)
       docker run -d --name "$DB" --network "$NET" --network-alias db --memory 1g \
         -e MONGO_INITDB_ROOT_USERNAME=wrapped -e MONGO_INITDB_ROOT_PASSWORD="$PASSWORD" "$MONGO_IMAGE" >/dev/null
-      # El servidor provisional del arranque solo escucha en 127.0.0.1: se comprueba por la dirección de la red.
+      # The temporary server of the start only listens on 127.0.0.1: the check goes through the network address.
       wait_for "mongosh --quiet \"mongodb://wrapped:$PASSWORD@\$(hostname -i):27017/admin\" --eval 'db.runCommand({ping:1})'"
       docker exec "$DB" mongosh --quiet "mongodb://wrapped:$PASSWORD@127.0.0.1:27017/admin" --eval \
         "db.getSiblingDB('git_wrapped').createUser({user:'exporter',pwd:'$PASSWORD',roles:[{role:'readWrite',db:'git_wrapped'}]})" >/dev/null
@@ -59,14 +59,14 @@ for engine in ${*:-neo4j mongodb mysql postgresql}; do
       wait_for "pg_isready -h 127.0.0.1 -U admin -d git_wrapped"
       docker exec "$DB" psql -q -v ON_ERROR_STOP=1 -U admin -d git_wrapped -c "CREATE ROLE wrapped LOGIN PASSWORD '$PASSWORD'; GRANT USAGE, CREATE ON SCHEMA public TO wrapped;"
       URL=postgresql://db:5432/git_wrapped; USER_NAME=wrapped; ADMIN_URL=$URL; ADMIN_USER=admin ;;
-    *) echo "motor desconocido: $engine" >&2; exit 1 ;;
+    *) echo "unknown engine: $engine" >&2; exit 1 ;;
   esac
-  echo "=== $engine: servidor listo en $(($(date +%s) - started)) s"
+  echo "=== $engine: server ready in $(($(date +%s) - started)) s"
   # shellcheck disable=SC2086
   docker run --rm --network "$NET" -v "$ROOT:/w" $NM -w /w \
     -e GW_AN_ENGINE="$engine" -e GW_AN_URL="$URL" -e GW_AN_USER="$USER_NAME" -e GW_AN_PASSWORD="$PASSWORD" -e GW_AN_ADMIN_URL="$ADMIN_URL" -e GW_AN_ADMIN_USER="$ADMIN_USER" \
     "$NODE_IMAGE" npx vitest run --config vitest.integration.config.ts engines.it
-  # Las consultas de ejemplo de la documentación, en las dos lenguas, con el cliente de cada motor y sobre los datos sintéticos.
+  # The example queries of the documentation, in both languages, with the client of each engine on the synthetic data.
   PASSWORD="$PASSWORD" sh "$ROOT/scripts/analytics-queries.sh" "$engine" "$DB"
-  echo "=== $engine: $(($(date +%s) - started)) s en total"
+  echo "=== $engine: $(($(date +%s) - started)) s in total"
 done

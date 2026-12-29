@@ -46,7 +46,7 @@ describe('SourceHut (git.sr.ht, GraphQL)', () => {
     }],
   ]);
 
-  it('lee repositorios y registro por GraphQL, con líneas por lenguaje a partir del diff', async () => {
+  it('reads repositories and log through GraphQL, with lines per language from the diff', async () => {
     const srv = server();
     const res = await collectSourceHut(sh(), ctx({ env: { SOURCEHUT_TOKEN: 'srht-token-123456' }, fetch: srv.fetch, visibility: 'public', aliases: new Map([['ana@x.io', 'ana'], ['ana', 'ana']]) }));
     expect(srv.calls.every((c) => c.headers.authorization === 'Bearer srht-token-123456')).toBe(true);
@@ -54,25 +54,25 @@ describe('SourceHut (git.sr.ht, GraphQL)', () => {
     expect(ana.commits).toHaveLength(1);
     expect(ana.commits[0]).toMatchObject({ sha: 'h1', additions: 5, deletions: 1, files: 2, repo: 'app', merge: false });
     expect(ana.commits[0]!.langs).toEqual({ PHP: 3, JavaScript: 2 });
-    // Sin alias, el autor se identifica por la parte local del correo y no se publica el correo.
+    // Without an alias, the author is identified by the local part of the e-mail and the e-mail is not published.
     const pau = res.events.get('email:pau@x.io')!;
     expect(pau.commits[0]!.merge).toBe(true);
     expect(res.names.get('email:pau@x.io')).toBe('Pau');
     expect(srv.calls.some((c) => (c.body ?? '').includes('r2'))).toBe(false);
   });
 
-  it('un usuario inexistente da un error claro y el token se exige', async () => {
+  it('a user that does not exist gives a clear error and the token is demanded', async () => {
     const srv = mockServer([[/./, json({ data: { user: null } })]]);
-    await expect(collectSourceHut(sh(), ctx({ env: { SOURCEHUT_TOKEN: 'srht-token-123456' }, fetch: srv.fetch }))).rejects.toThrow(/no existe el usuario/);
+    await expect(collectSourceHut(sh(), ctx({ env: { SOURCEHUT_TOKEN: 'srht-token-123456' }, fetch: srv.fetch }))).rejects.toThrow(/does not exist or the token cannot see it/);
     await expect(collectSourceHut(sh(), ctx({ env: {} }))).rejects.toThrow(/SOURCEHUT_TOKEN/);
   });
 
-  it('los errores GraphQL se muestran sin datos sensibles', async () => {
+  it('GraphQL errors are shown without sensitive data', async () => {
     const srv = mockServer([[/./, json({ errors: [{ message: 'access denied' }] })]]);
     await expect(collectSourceHut(sh(), ctx({ env: { SOURCEHUT_TOKEN: 'srht-token-123456' }, fetch: srv.fetch }))).rejects.toThrow(/access denied/);
   });
 
-  it('usa el servidor de una instancia propia', async () => {
+  it('uses the server of its own instance', async () => {
     const srv = mockServer([[/./, json({ data: { user: { repositories: { results: [], cursor: null } } } })]]);
     await collectSourceHut(sh({ host: 'srht.example.com' }), ctx({ env: { SOURCEHUT_TOKEN: 'srht-token-123456' }, fetch: srv.fetch }));
     expect(srv.calls[0]!.url).toBe('https://git.srht.example.com/query');
@@ -104,7 +104,7 @@ describe('Gerrit (REST)', () => {
     [/GET .*\/a\/changes\/\?q=project%3A(priv|tools%2Fold)/, g([])],
   ] as [RegExp, Response][];
 
-  it('convierte los cambios en pull requests, los votos en revisiones y los cambios integrados en commits con líneas exactas', async () => {
+  it('turns changes into pull requests, votes into reviews and merged changes into commits with exact lines', async () => {
     const srv = mockServer(routes());
     const res = await collectGerrit(ge(), ctx({ env: { GERRIT_USER: 'bot', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: srv.fetch, visibility: 'all' }));
     expect(srv.calls[0]!.headers.authorization).toBe(basicAuth('bot', 'http-pass-1234567'));
@@ -120,7 +120,7 @@ describe('Gerrit (REST)', () => {
     expect(luis.commits.map((c) => c.sha)).toEqual(['rev4']);
   });
 
-  it('con visibilidad pública solo lee los proyectos que un anónimo puede ver y con since filtra por fecha', async () => {
+  it('with public visibility it only reads the projects an anonymous user can see and with since filters by date', async () => {
     const srv = mockServer(routes());
     const res = await collectGerrit(ge(), ctx({ env: { GERRIT_USER: 'bot', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: srv.fetch, visibility: 'public', since: '2026-01-01T00:00:00Z' }));
     expect(srv.count(/changes\/\?q=project%3Apriv/)).toBe(0);
@@ -128,14 +128,14 @@ describe('Gerrit (REST)', () => {
     const anon = srv.calls.filter((c) => /gerrit\.example\.com\/projects\//.test(c.url));
     expect(anon.length).toBeGreaterThan(0);
     expect(anon.every((c) => !c.headers.authorization)).toBe(true);
-    // El cambio 4 se creó en 2025 y se integró en 2026: su commit es del periodo.
+    // Change 4 was created in 2025 and merged in 2026: its commit belongs to the period.
     expect(res.events.get('gerrit:gerrit.example.com:luis')!.commits.map((c) => c.sha)).toEqual(['rev4']);
     const later = await collectGerrit(ge(), ctx({ env: { GERRIT_USER: 'bot', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: mockServer(routes()).fetch, visibility: 'public', since: '2026-03-03T00:00:00Z' }));
     expect(later.events.size).toBe(0);
     expect(srv.calls.find((c) => c.url.includes('changes'))!.url).toContain('after%3A2026-01-01');
   });
 
-  it('exige usuario y contraseña, y un 401 no muestra la contraseña', async () => {
+  it('demands user and password, and a 401 does not show the password', async () => {
     await expect(collectGerrit(ge(), ctx({ env: { GERRIT_TOKEN: 'x'.repeat(10) } }))).rejects.toThrow(/GERRIT_USER/);
     await expect(collectGerrit(ge(), ctx({ env: { GERRIT_USER: 'u' } }))).rejects.toThrow(/GERRIT_TOKEN/);
     const bad = mockServer([[/./, new Response('Unauthorized http-pass-1234567', { status: 401 })]]);
@@ -143,22 +143,22 @@ describe('Gerrit (REST)', () => {
     expect(String((err as Error).message)).toMatch(/HTTP 401/);
   });
 
-  it('convierte las fechas de Gerrit a ISO', () => {
+  it('turns Gerrit dates into ISO', () => {
     expect(when('2026-03-01 09:00:00.000000000')).toBe('2026-03-01T09:00:00.000Z');
     expect(when('2026-03-01 09:00:00')).toBe('2026-03-01T09:00:00.000Z');
     expect(when(undefined)).toBeNull();
-    expect(when('no es fecha')).toBeNull();
+    expect(when('not a date')).toBeNull();
   });
 
-  it('con una ruta de contexto la API cuelga de ella', async () => {
+  it('with a context path the API hangs from it', async () => {
     const srv = mockServer([[/./, g({})]]);
     await collectGerrit(ge({ context_path: '/r' }), ctx({ env: { GERRIT_USER: 'u', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: srv.fetch }));
     expect(srv.calls[0]!.url).toBe('https://gerrit.example.com/r/a/projects/?type=CODE&n=500&S=0');
   });
 });
 
-describe('Gerrit: identidad', () => {
-  it('sin username se usa el número de cuenta, nunca la parte local del correo', () => {
+describe('Gerrit: identity', () => {
+  it('without username the account number is used, never the local part of the e-mail', () => {
     expect(gerritLogin({ _account_id: 7, email: 'ana@x.io' })).toBe('7');
     expect(gerritLogin({ email: 'ana@x.io' })).toBeUndefined();
   });

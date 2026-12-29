@@ -1,9 +1,9 @@
-/** Limitador de ritmo en memoria, por ventana fija. Sin dependencias: sirve igual en Workers, Deno y Node. */
+/** In-memory rate limiter with a fixed window. No dependencies: it works the same in Workers, Deno and Node. */
 export class RateLimiter {
   private hits = new Map<string, { count: number; reset: number }>();
   constructor(private max: number, private windowMs = 60_000) {}
 
-  /** Registra una petición. Devuelve los segundos que faltan para poder volver a intentarlo, o 0 si pasa. */
+  /** Records a request. Returns the seconds left before trying again, or 0 if it passes. */
   check(key: string, now = Date.now()): number {
     if (this.max <= 0) return 0;
     if (this.hits.size > 10_000) for (const [k, v] of this.hits) if (v.reset <= now) this.hits.delete(k);

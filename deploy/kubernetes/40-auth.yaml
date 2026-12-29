@@ -18,13 +18,13 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: auth
-          # Construya y publique la imagen: docker build -t registry.example.org/git-wrapped-auth:1 auth/worker
+          # Build and publish the image: docker build -t registry.example.org/git-wrapped-auth:1 auth/worker
           image: registry.example.org/git-wrapped-auth:1
           ports: [{ name: http, containerPort: 8080 }]
           env:
             - { name: ALLOWED_ORIGINS, value: "https://wrapped.example.org" }
             - { name: GITHUB_CLIENT_ID, value: "Iv1.xxxx" }
-            # host=client_id, por ejemplo "gitlab.com=abc123"; sin el client id no se entregan claves.
+            # host=client_id, for example "gitlab.com=abc123"; without the client id no keys are handed out.
             - { name: GITLAB_HOSTS, value: "" }
             - { name: GITEA_HOSTS, value: "" }
             - { name: BITBUCKET_CLIENT_ID, value: "" }

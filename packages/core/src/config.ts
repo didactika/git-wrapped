@@ -8,7 +8,7 @@ import { ConfigError, issueOf, msg, type ConfigIssue, type MessageCode, type Mes
 import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 
-/** Un día que existe todos los años, escrito MM-DD. */
+/** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
   const m = /^(\d{2})-(\d{2})$/.exec(v);
   if (!m) return false;
@@ -18,26 +18,26 @@ const isMonthDay = (v: string): boolean => {
 
 const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
-/** Un módulo: «ruta-o-paquete» o `{ path, options }`. */
+/** A module: “path-or-package” or `{ path, options }`. */
 const moduleSpec = z.union([
   z.string().trim().min(1).max(300),
   z.object({ path: z.string().trim().min(1).max(300), options: z.record(z.string(), z.unknown()).default({}) }).strict(),
 ]);
 
 const account = z.object({
-  /** Cualquier plataforma del catálogo (véase `platformCatalog()`). */
+  /** Any platform of the catalogue (see `platformCatalog()`). */
   platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), { message: msg('account.platform', { platforms: ACCOUNT_PLATFORMS.join(', ') }) }),
-  /** Servidor de la cuenta. Obligatorio en las plataformas que no tienen uno propio (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
+  /** Server of the account. Required on the platforms that have none of their own (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
   host: serverHost.optional(),
   login: z.string().min(1).max(200),
   /**
-   * GitHub, GitLab y la familia de Gitea: identificador numérico de la cuenta. Fijado aquí, la cuenta solo se reconoce mientras el
-   * proveedor dé ese mismo identificador, aunque otra persona registre después el nombre de usuario.
+    * GitHub, GitLab and the Gitea family: numeric identifier of the account. Set here, the account is only recognised while the
+    * provider gives that same identifier, even if someone else later registers the username.
    */
   id: z.union([z.number().int().positive().max(Number.MAX_SAFE_INTEGER), z.string().regex(/^[1-9]\d{0,19}$/)], msg('account.idNumber')).transform(String).optional(),
   /**
-   * Solo Azure DevOps y solo para iniciar sesión en una instancia cifrada: inquilino (`tid`) e identificador de objeto (`oid`) de la
-   * persona en Microsoft Entra ID. Son los únicos datos con los que el servicio de claves la reconoce y nunca se publican.
+    * Azure DevOps only and only to sign in to an encrypted instance: tenant (`tid`) and object identifier (`oid`) of the
+    * person in Microsoft Entra ID. They are the only data the key service recognises them by, and they are never published.
    */
   tenant: z.string().regex(GUID, msg('account.tenantGuid')).optional(),
   subject: z.string().regex(GUID, msg('account.subjectGuid')).optional(),
@@ -57,7 +57,7 @@ const person = z.object({
   name: z.string().min(1).max(200), accounts: z.array(account), aliases: z.array(z.string().max(200)).optional(), lang: z.string().regex(LANG_CODE).optional(),
 });
 
-/** Una fuente de datos: el tipo decide el resto de campos (véase `PLATFORMS`). */
+/** A data source: the type decides the rest of the fields (see `PLATFORMS`). */
 const source = z.discriminatedUnion('type', [
   SOURCE_SCHEMAS.github, SOURCE_SCHEMAS.gitlab, SOURCE_SCHEMAS.bitbucket, SOURCE_SCHEMAS['bitbucket-server'], SOURCE_SCHEMAS.gitea,
   SOURCE_SCHEMAS.forgejo, SOURCE_SCHEMAS.codeberg, SOURCE_SCHEMAS.gogs, SOURCE_SCHEMAS['azure-devops'], SOURCE_SCHEMAS.sourcehut,
@@ -69,31 +69,31 @@ const httpsUrl = z.string().url(msg('url.full')).refine((u) => /^https?:\/\//i.t
 const hostname = z.string().min(1).transform((h) => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, '')))
   .refine((h) => /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(h), msg('hostname.example'));
 
-/** Tipos de proveedor de inicio de sesión: las plataformas del catálogo que ofrecen un flujo web. */
+/** Types of sign-in provider: the platforms of the catalogue that offer a web flow. */
 export const AUTH_TYPES = ['github', 'gitlab', 'gitea', 'forgejo', 'codeberg', 'bitbucket', 'azure-devops'] as const;
 export type AuthType = (typeof AUTH_TYPES)[number];
 const tenant = z.string().regex(/^(organizations|common|consumers|[0-9a-fA-F-]{36}|[A-Za-z0-9][A-Za-z0-9.-]{0,100})$/, msg('tenant.value'));
 const GITEA_FAMILY = ['gitea', 'forgejo', 'codeberg'];
 
 /**
- * Un proveedor de inicio de sesión. GitHub y Bitbucket Cloud necesitan el servicio de autenticación (`proxy`), que guarda el secreto de la
- * aplicación. GitLab, Gitea, Forgejo, Codeberg y Azure DevOps usan PKCE, sin secreto; el servicio solo se usa en Gitea, Forgejo y
- * Codeberg cuando la instancia no permite CORS.
+ * A sign-in provider. GitHub and Bitbucket Cloud need the sign-in service (`proxy`), which keeps the secret of the
+ * application. GitLab, Gitea, Forgejo, Codeberg and Azure DevOps use PKCE, without a secret; the service is only used with Gitea, Forgejo and
+ * Codeberg when the instance does not allow CORS.
  */
 const provider = z.object({
   type: z.enum(AUTH_TYPES, { message: msg('provider.type', { types: AUTH_TYPES.join(', ') }) }),
-  /** Texto del botón. Por defecto, el nombre de la plataforma o la dirección de la instancia. */
+  /** Text of the button. By default, the name of the platform or the address of the instance. */
   label: z.string().trim().min(1).max(40).optional(),
   /** GitLab, Gitea, Forgejo y Codeberg (incluye instancias autoalojadas). */
   host: hostname.optional(),
   client_id: z.string().trim().min(1, msg('empty')),
-  /** Dirección del servicio de autenticación. */
+  /** Address of the sign-in service. */
   proxy: httpsUrl.optional(),
-  /** Solo Azure DevOps: inquilino de Microsoft Entra. Por defecto «organizations». */
+  /** Azure DevOps only: Microsoft Entra tenant. “organizations” by default. */
   tenant: tenant.optional(),
-  /** Posición del botón: de menor a mayor. Por defecto, el orden de la lista. */
+  /** Position of the button: from low to high. By default, the order of the list. */
   order: z.number().int().optional(),
-  /** Con `false` el proveedor se configura pero no se publica ni se ofrece. */
+  /** With `false` the provider is configured but neither published nor offered. */
   visible: z.boolean().default(true),
 }).strict().superRefine((p, ctx) => {
   const bad = (path: string, code: MessageCode, params?: MessageParams) => ctx.addIssue({ code: 'custom', path: [path], message: msg(code, params) });
@@ -109,15 +109,15 @@ const provider = z.object({
   if (p.tenant && p.type !== 'azure-devops') bad('tenant', 'provider.tenantOnlyAzure');
 });
 
-/** Inicio de sesión del navegador. Solo datos públicos: nunca secretos. */
+/** Sign-in in the browser. Public data only: never secrets. */
 export const AuthSchema = z.object({
-  /** Proveedores de inicio de sesión, en el orden en que se ofrecen. */
+  /** Sign-in providers, in the order they are offered. */
   providers: z.array(provider).default([]),
-  /** Forma abreviada de un proveedor GitHub (equivale a un elemento de `providers`). */
+  /** Short form of a GitHub provider (the same as an item of `providers`). */
   github: z.object({ client_id: z.string().trim().min(1), proxy: httpsUrl }).strict().optional(),
-  /** Forma abreviada de proveedores GitLab (equivale a elementos de `providers`). */
+  /** Short form of GitLab providers (the same as items of `providers`). */
   gitlab: z.array(z.object({ host: hostname, client_id: z.string().trim().min(1) }).strict()).default([]),
-  /** Servicio que entrega las claves personales, solo para instancias cifradas. */
+  /** Service that hands out the personal keys, for encrypted instances only. */
   key_proxy: httpsUrl.optional(),
 }).strict().superRefine((a, ctx) => {
   const seen = new Set<string>();
@@ -137,7 +137,7 @@ export interface ResolvedProvider {
   type: AuthType; label: string; host?: string; tenant?: string; clientId: string; proxy?: string; order: number;
 }
 
-/** Proveedores visibles, con las formas abreviadas incluidas, ordenados y con valores por defecto. */
+/** Visible providers, short forms included, sorted and with default values. */
 export function resolveProviders(a: AuthInput): ResolvedProvider[] {
   const all: z.infer<typeof provider>[] = [
     ...(a.github ? [{ type: 'github' as const, client_id: a.github.client_id, proxy: a.github.proxy, visible: true }] : []),
@@ -161,44 +161,44 @@ export function resolveProviders(a: AuthInput): ResolvedProvider[] {
 
 export const ConfigSchema = z.object({
   auth: AuthSchema,
-  /** Usuarios (login de GitHub o GitLab) con rol de administración. */
+  /** Users (GitHub or GitLab login) with the administrator role. */
   admins: z.array(z.string().min(1)).default([]),
   title: z.string().max(200).default('Wrapped'),
-  languages: z.array(z.string().regex(LANG_CODE, msg('lang.code'))).default(['es', 'en']),
+  languages: z.array(z.string().regex(LANG_CODE, msg('lang.code'))).default(['en', 'es']),
   timezone: z.string().default('UTC'),
   period: z.object({
     mode: z.enum(['calendar-year', 'rolling-12-months', 'half-year', 'quarter', 'three-years', 'custom']).default('calendar-year'),
     year: z.number().int().optional(),
     start: z.string().refine(isMonthDay, msg('period.start')).optional(),
     months: z.number().int().min(1).max(60).optional(),
-    /** Con `false`, el sitio no compara nada con el periodo anterior. */
+    /** With `false`, the site compares nothing with the previous period. */
     compare_previous: z.boolean().default(true),
-    /** MM-DD desde el que, con «calendar-year» y sin «year», el año nuevo es el actual. Hasta entonces lo es el que acaba de terminar. */
+    /** MM-DD from which, with “calendar-year” and no “year”, the new year is the current one. Until then it is the one that has just ended. */
     rollover: z.string().refine(isMonthDay, msg('period.rollover')).default(DEFAULT_ROLLOVER),
   }).prefault({}),
   publish_on: z.string().regex(/^\d{2}-\d{2}$/).optional(),
-  /** public: solo repositorios públicos. all: todo lo que el token pueda leer. */
+  /** public: public repositories only. all: everything the token can read. */
   visibility: z.enum(['public', 'all']).default('public'),
-  /** Confirmación de que un sitio sin cifrar puede publicar lo leído de repositorios privados (nombres y mensajes de commit). */
+  /** Confirmation that an unencrypted site may publish what was read from private repositories (names and commit messages). */
   publish_private_data_unencrypted: z.boolean().default(false),
   people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
-  /** all: todo el historial (varios años). period: solo el periodo elegido. */
+  /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
-  /** Dominio propio para GitHub Pages (genera el archivo CNAME). */
+  /** Own domain for GitHub Pages (writes the CNAME file). */
   domain: serverHost.optional(),
   sources: z.array(source).default([]),
   people: z.array(person).default([]),
   exclude: z.array(z.string()).default([]),
-  /** Archivo YAML con insignias, arquetipos y modificadores propios. */
+  /** YAML file with badges, archetypes and modifiers of your own. */
   rules: z.string().optional(),
-  /** Módulos que amplían el motor: ruta de una carpeta o archivo del repositorio, o nombre de un paquete. Con opciones propias del módulo si hace falta. */
+  /** Modules that extend the engine: path of a folder or file of the repository, or name of a package. With options of the module if needed. */
   modules: z.array(moduleSpec).max(16).default([]),
   encrypt: z.boolean().default(false),
-  /** Todo el sitio es sintético (banner de demostración). */
+  /** The whole site is synthetic (demonstration banner). */
   demo: z.boolean().default(false),
-  /** Añade una persona ficticia («usuario demo») a una instancia con datos reales. */
+  /** Adds a fictional person (“demo user”) to an instance with real data. */
   demo_user: z.boolean().default(false),
-  /** Exportación opcional a una base de datos (véase `git-wrapped export`). El sitio no la usa. */
+  /** Optional export to a database (see `git-wrapped export`). The site does not use it. */
   analytics: AnalyticsSchema.optional(),
 }).superRefine((c, ctx) => {
   if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
@@ -207,14 +207,14 @@ export const ConfigSchema = z.object({
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;
-/** Una fuente de datos de la configuración, y la de un tipo concreto. */
+/** A data source of the configuration, and that of a given type. */
 export type Source = WrappedConfig['sources'][number];
 export type SourceOf<T extends Source["type"]> = Extract<Source, { type: T }>;
 
-/** Resultado de leer la configuración: los valores y los avisos sobre claves que el motor ya no usa. */
+/** Result of reading the configuration: the values and the notices about keys the engine no longer uses. */
 export interface ParsedConfig { config: WrappedConfig; notes: ConfigIssue[] }
 
-/** Avisos sobre claves de versiones anteriores. Nunca son errores: la configuración antigua sigue leyéndose. */
+/** Notices about keys of earlier versions. They are never errors: the old configuration is still read. */
 export function legacyNotes(raw: unknown): ConfigIssue[] {
   const notes: ConfigIssue[] = [];
   if (!raw || typeof raw !== 'object') return notes;
@@ -225,7 +225,7 @@ export function legacyNotes(raw: unknown): ConfigIssue[] {
   return notes;
 }
 
-/** Comprueba una configuración ya leída del YAML. Los problemas llegan como códigos, para mostrarlos en el idioma de quien lee. */
+/** Checks a configuration already read from the YAML. Problems arrive as codes, to be shown in the reader's language. */
 export function checkConfig(raw: unknown): { ok: true; config: WrappedConfig } | { ok: false; issues: ConfigIssue[] } {
   const r = ConfigSchema.safeParse(raw, { reportInput: true });
   return r.success ? { ok: true, config: r.data } : { ok: false, issues: r.error.issues.map(issueOf) };
@@ -243,12 +243,12 @@ export function parseConfig(yamlText: string): WrappedConfig {
   return parseConfigDetailed(yamlText).config;
 }
 
-/** Módulo de la configuración con su forma completa. */
+/** Module of the configuration in its full form. */
 export interface ModuleRef { path: string; options: Record<string, unknown> }
 export function moduleRefs(cfg: Pick<WrappedConfig, 'modules'>): ModuleRef[] {
   return cfg.modules.map((m) => (typeof m === 'string' ? { path: m, options: {} } : { path: m.path, options: m.options }));
 }
-/** Coincidencia sencilla con comodines * para nombres de repositorio. */
+/** Simple match with * wildcards for repository names. */
 export function matchGlob(pattern: string, name: string): boolean {
   const re = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*') + '$', 'i');
   return re.test(name);

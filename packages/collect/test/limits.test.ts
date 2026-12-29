@@ -1,4 +1,4 @@
-/** Esperas ante un límite de uso y listas paginadas con repetidos. Reloj y pausas son falsos. */
+/** Waits on a rate limit and paginated lists with repeats. Clock and pauses are fake. */
 import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { AzureDevOps, collectAzureWith } from '../src/azure';
@@ -15,7 +15,7 @@ import { json } from './helpers';
 const START = Date.parse('2026-05-01T10:00:00Z');
 const HOUR = 3900;
 
-/** Un reloj que solo avanza cuando se pide una pausa. */
+/** A clock that only moves when a pause is asked for. */
 function clock(maxWaitSeconds?: number) {
   let t = START;
   const sleeps: number[] = [];
@@ -33,31 +33,31 @@ const boom = () => json({}, { status: 500 });
 const ok = () => json([]);
 const get = (f: typeof fetch, o: RequestOptions) => request(f, 'https://api.example.com/x', {}, 3, o);
 
-describe('límite de uso', () => {
-  it('espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros', async () => {
+describe('rate limit', () => {
+  it('waits until the reset time without using up the retries of passing failures', async () => {
     const c = clock(HOUR);
     await get(script(exhausted(2400), boom, boom, boom, ok), c.opts);
     expect(c.sleeps).toEqual([2401, 2, 4, 8]);
     expect(c.until).toEqual(['10:40:01']);
   });
-  it('sin espera máxima propia (el navegador) se queda en 120 s y tres intentos', async () => {
+  it('without its own maximum wait (the browser) it stays at 120 s and three attempts', async () => {
     const c = clock();
-    await expect(get(script(exhausted(2400)), c.opts)).rejects.toThrow(/límite de uso/);
+    await expect(get(script(exhausted(2400)), c.opts)).rejects.toThrow(/rate limit/);
     expect(c.sleeps).toEqual([120, 120, 120]);
     expect(c.until).toEqual([]);
   });
-  it('cada espera tiene el tope pedido y no se repite sin fin', async () => {
+  it('each wait has the cap asked for and does not repeat endlessly', async () => {
     const c = clock(HOUR);
-    await expect(get(script(retryAfter(7200)), c.opts)).rejects.toThrow(/límite de uso/);
+    await expect(get(script(retryAfter(7200)), c.opts)).rejects.toThrow(/rate limit/);
     expect(c.sleeps).toEqual(Array(MAX_LONG_WAITS).fill(HOUR));
   });
-  it('la hora de reposición de GitHub no alarga la espera si queda cupo', async () => {
+  it('the GitHub reset time does not lengthen the wait if quota is left', async () => {
     const c = clock(HOUR);
     const left = () => json({}, { status: 502, headers: { 'x-ratelimit-remaining': '4999', 'x-ratelimit-reset': String(START / 1000 + 3000) } });
     await get(script(left, ok), c.opts);
     expect(c.sleeps).toEqual([2]);
   });
-  it('GraphQL: RATE_LIMITED con HTTP 200 espera a la reposición de las cabeceras', async () => {
+  it('GraphQL: RATE_LIMITED with HTTP 200 waits for the reset of the headers', async () => {
     const c = clock(HOUR);
     const limited = () => json({ errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }, { headers: { 'x-ratelimit-remaining': '3', 'x-ratelimit-reset': String(START / 1000 + 1800) } });
     const gh = new GitHub({ token: 't', fetch: script(limited, () => json({ data: { ok: 1 } })), ...c.opts });
@@ -65,7 +65,7 @@ describe('límite de uso', () => {
     expect(c.sleeps).toEqual([1801]);
     expect(c.until).toEqual(['10:30:01']);
   });
-  it('todos los clientes reciben la espera', async () => {
+  it('all clients get the wait', async () => {
     const calls: Record<string, (f: typeof fetch, o: RequestOptions) => Promise<unknown>> = {
       github: (fetch, o) => new GitHub({ token: 't', fetch, ...o }).rest('/x'),
       gitlab: (fetch, o) => new GitLab({ host: 'gitlab.example.com', token: 't', fetch, ...o }).get('/x'),
@@ -87,7 +87,7 @@ describe('límite de uso', () => {
 
 // ---------------------------------------------------------------- repetidos
 
-/** Un servidor que contesta por dirección; lo no previsto es una lista vacía. */
+/** A server that answers by address; anything unforeseen is an empty list. */
 const routes = (table: [RegExp, (url: URL, body: string) => Response][]) => (async (u: string, i?: RequestInit) => {
   const url = new URL(u);
   return table.find(([re]) => re.test(url.pathname + url.search))?.[1](url, String(i?.body ?? '')) ?? json([]);
@@ -97,7 +97,7 @@ const ctx = { visibility: 'all' as const, env: {} };
 const filter = ConfigSchema.parse({ sources: [{ type: 'github', org: 'acme' }] }).sources[0]!;
 const repos = (filter as SourceOf<'github'>).repos;
 
-describe('lo que sale en dos páginas se cuenta una vez', () => {
+describe('what comes out in two pages is counted once', () => {
   it('GitHub: pull requests e incidencias', async () => {
     const page = (field: string, node: object) => (body: string) => {
       const { variables } = JSON.parse(body) as { variables: { after: string | null } };
@@ -178,7 +178,7 @@ describe('lo que sale en dos páginas se cuenta una vez', () => {
     const ana = [...res.events.values()][0]!;
     expect([ana.pulls.length, ana.pipelines.length]).toEqual([1, 1]);
   });
-  it('Gerrit: cambios', async () => {
+  it('Gerrit: changes', async () => {
     const change = { _number: 1, status: 'NEW', created: '2026-04-01 10:00:00.000000000', updated: '2026-04-01 10:00:00.000000000', owner: { username: 'ana' } };
     const fetch = routes([
       [/changes/, (u) => json([{ ...change, _more_changes: u.searchParams.get('S') === '0' }])],

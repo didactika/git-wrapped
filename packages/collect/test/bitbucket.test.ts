@@ -45,7 +45,7 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     [/GET .*\/repositories\/acme\/lib\/pipelines/, json({ error: { message: 'forbidden' } }, { status: 403 })],
   ] as [RegExp, Response][];
 
-  it('normaliza commits con líneas exactas, PR con revisiones, incidencias y pipelines', async () => {
+  it('normalises commits with exact lines, PRs with reviews, issues and pipelines', async () => {
     const srv = mockServer(routes());
     const c = ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' }, fetch: srv.fetch, visibility: 'public' });
     const res = await collectBitbucket(cloud(), c);
@@ -68,7 +68,7 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     expect(srv.count(/lib\/issues/)).toBe(0);
   });
 
-  it('con usuario y token usa Basic y sin estadísticas de líneas no pide diffstat', async () => {
+  it('with user and token it uses Basic and without line statistics asks for no diffstat', async () => {
     const srv = mockServer(routes());
     const c = ctx({ env: { BITBUCKET_TOKEN: 'atatt-secret-12345678', BITBUCKET_USER: 'ana@example.org' }, fetch: srv.fetch, visibility: 'public' });
     const res = await collectBitbucket(cloud({ user_env: 'BITBUCKET_USER', line_stats: false }), c);
@@ -77,16 +77,16 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     expect(res.events.get('bitbucket:bitbucket.org:acc-ana')!.commits[0]).toMatchObject({ additions: 0, files: 0 });
   });
 
-  it('no sigue una paginación que apunta a otro servidor', async () => {
+  it('does not follow a pagination that points to another server', async () => {
     const srv = mockServer([[/GET .*\/repositories\/acme\?/, json({ values: [], next: 'https://evil.example/2.0/repositories/acme?page=2' })], [/./, json({ values: [] })]]);
-    // Sin valores no hay siguiente página: se comprueba con una lista que sí tiene elementos.
+    // Without values there is no next page: it is checked with a list that does have items.
     const bad = mockServer([[/GET .*\/repositories\/acme\?/, json({ values: [{ slug: 'a', full_name: 'acme/a', is_private: false }], next: 'https://evil.example/2.0/repositories/acme?page=2' })], [/./, json({ values: [] })]]);
-    await expect(collectBitbucket(cloud(), ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' }, fetch: bad.fetch }))).rejects.toThrow(/otro servidor/);
+    await expect(collectBitbucket(cloud(), ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' }, fetch: bad.fetch }))).rejects.toThrow(/another server/);
     expect(bad.calls.some((x) => x.url.includes('evil.example'))).toBe(false);
     void srv;
   });
 
-  it('401, 404 y límite de uso con Retry-After', async () => {
+  it('401, 404 and rate limit with Retry-After', async () => {
     const e401 = mockServer([[/./, json({ error: { message: 'Token is invalid or expired bb-token-12345678' } }, { status: 401 })]]);
     await expect(collectBitbucket(cloud(), ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' }, fetch: e401.fetch }))).rejects.toThrow(/HTTP 401/);
     const e404 = mockServer([[/./, json({ error: { message: 'No workspace' } }, { status: 404 })]]);
@@ -97,7 +97,7 @@ describe('Bitbucket Cloud (API 2.0)', () => {
     expect(c.slept).toEqual([3000]);
   });
 
-  it('exige el token y, con user_env, también el usuario', async () => {
+  it('demands the token and, with user_env, also the user', async () => {
     await expect(collectBitbucket(cloud(), ctx({ env: {} }))).rejects.toThrow(/BITBUCKET_TOKEN/);
     await expect(collectBitbucket(cloud({ user_env: 'BITBUCKET_USER' }), ctx({ env: { BITBUCKET_TOKEN: 'bb-token-12345678' } }))).rejects.toThrow(/BITBUCKET_USER/);
   });
@@ -108,7 +108,7 @@ describe('Bitbucket Server / Data Center (REST 1.0)', () => {
   const su = (slug: string, displayName = slug) => ({ slug, name: slug, displayName });
   const B = 'https://bitbucket.example.com/bb/rest/api/1.0';
 
-  it('pagina con start y limit y normaliza commits y pull requests', async () => {
+  it('paginates with start and limit and normalises commits and pull requests', async () => {
     const srv = mockServer([
       [/GET .*\/projects\/PRJ\/repos\?limit=100&start=0$/, json({ values: [{ slug: 'app', name: 'app', project: { key: 'PRJ' }, public: true }, { slug: 'priv', name: 'priv', project: { key: 'PRJ' }, public: false }], isLastPage: false, nextPageStart: 2 })],
       [/GET .*\/projects\/PRJ\/repos\?limit=100&start=2$/, json({ values: [{ slug: 'arch', name: 'arch', project: { key: 'PRJ' }, public: true, archived: true }], isLastPage: true })],
@@ -133,15 +133,15 @@ describe('Bitbucket Server / Data Center (REST 1.0)', () => {
     expect([...res.unmatched.keys()]).toEqual(['Externo <e@x.io>']);
   });
 
-  it('valida el servidor y la ruta de contexto', () => {
+  it('validates the server and the context path', () => {
     expect(() => server({ context_path: '/a/../b?x=1' })).toThrow(/context_path/);
     expect(() => server({ host: 'https://x.com' })).toThrow(/host/);
     expect(() => ConfigSchema.parse({ sources: [{ type: 'bitbucket-server', projects: ['A'] }] })).toThrow(/host/);
   });
 });
 
-describe('Bitbucket Cloud: la identidad es account_id', () => {
-  it('un apodo copiado no se mezcla con la cuenta de otra persona, y sin account_id no hay identidad', async () => {
+describe('Bitbucket Cloud: the identity is account_id', () => {
+  it('a copied nickname does not mix with another person’s account, and without account_id there is no identity', async () => {
     const author = (user: object) => ({ raw: 'X <x@x.io>', user });
     const commit = (hash: string, user: object) => ({ hash, date: '2026-03-01T10:00:00Z', message: 'x', author: author(user), parents: [] });
     const srv = mockServer([

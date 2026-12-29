@@ -1,4 +1,4 @@
-# El sitio y el servicio de autenticación comparten dirección: /github/token y /key van al servicio, el resto al sitio.
+# The site and the sign-in service share an address: /github/token and /key go to the service, the rest to the site.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

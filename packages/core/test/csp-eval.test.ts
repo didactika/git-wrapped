@@ -6,8 +6,8 @@ import { z } from 'zod';
  * (a caught `new Function('')`); a browser reports even the caught probe as a policy violation in every visitor's console.
  * Loading the configuration module must switch that off and must not build any code from strings.
  */
-describe('sin eval ni new Function en el navegador', () => {
-  it('cargar y usar los esquemas de la configuración no construye código con Function', async () => {
+describe('without eval or new Function in the browser', () => {
+  it('loading and using the configuration schemas builds no code with Function', async () => {
     vi.resetModules();
     const calls: string[] = [];
     const Real = globalThis.Function;
@@ -17,13 +17,13 @@ describe('sin eval ni new Function en el navegador', () => {
     });
     try {
       const core = await import('../src/index');
-      core.parseConfig('title: Equipo\nlanguages: [es, en]\nsources: []\npeople: []\n');
+      core.parseConfig('title: Team\nlanguages: [es, en]\nsources: []\npeople: []\n');
       expect(() => core.parseConfig('title: 3\nsources: nope')).toThrow();
     } finally { globalThis.Function = Real; }
     expect(calls).toEqual([]);
   });
 
-  it('zod queda sin compilación en línea', async () => {
+  it('zod stays without inline compilation', async () => {
     await import('../src/config');
     expect(z.core.globalConfig.jitless).toBe(true);
   });

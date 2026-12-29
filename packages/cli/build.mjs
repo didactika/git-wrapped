@@ -22,7 +22,7 @@ const web = resolve(here, '../web/dist');
 if (existsSync(web)) {
   mkdirSync(resolve(here, 'dist/web'), { recursive: true });
   cpSync(web, resolve(here, 'dist/web'), { recursive: true });
-  console.log('web copiada en dist/web');
+  console.log('web copied to dist/web');
 } else {
-  console.log('aviso: no hay packages/web/dist; compila la web antes para incluirla');
+  console.log('warning: there is no packages/web/dist; build the web first to include it');
 }

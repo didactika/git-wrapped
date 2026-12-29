@@ -1,16 +1,16 @@
-/** Tipos compartidos por todos los paquetes. Todo son datos planos serializables a JSON. */
+/** Types shared by all the packages. It is all plain data, serialisable to JSON. */
 
-/** Plataforma de una cuenta: cualquiera del catálogo (véase `PLATFORMS`). */
+/** Platform of an account: any of the catalogue (see `PLATFORMS`). */
 export type Platform = string;
 
 export interface Account {
   platform: Platform;
-  /** Instancia, por ejemplo gitlab.fbr.group. Vacío para github.com. */
+  /** Instance, for example gitlab.fbr.group. Empty for github.com. */
   host?: string;
   login: string;
-  /** GitHub, GitLab y la familia de Gitea: identificador numérico de la cuenta. Fijado aquí, no cambia entre compilaciones. */
+  /** GitHub, GitLab and the Gitea family: numeric identifier of the account. Set here, it does not change between builds. */
   id?: string;
-  /** Solo Azure DevOps: inquilino (`tid`) y objeto (`oid`) de Microsoft Entra ID, con los que se inicia sesión. No se publican. */
+  /** Azure DevOps only: tenant (`tid`) and object (`oid`) of Microsoft Entra ID, used to sign in. They are not published. */
   tenant?: string;
   subject?: string;
 }
@@ -19,22 +19,22 @@ export interface Person {
   id: string;
   name: string;
   accounts: Account[];
-  /** Nombres o usuarios alternativos con los que aparece en commits sin cuenta. */
+  /** Alternative names or users they appear with in commits without an account. */
   aliases?: string[];
-  /** Idioma preferido, por ejemplo "es". */
+  /** Preferred language, for example "es". */
   lang?: string;
 }
 
 export interface CommitEvent {
   repo: string;
   sha: string;
-  /** ISO 8601 en UTC. */
+  /** ISO 8601 in UTC. */
   date: string;
   additions: number;
   deletions: number;
   files: number;
   message: string;
-  /** Líneas añadidas por lenguaje, cuando se conocen con exactitud. */
+  /** Lines added per language, when known exactly. */
   langs?: Record<string, number>;
   merge?: boolean;
 }
@@ -48,7 +48,7 @@ export interface PullEvent {
   state: 'open' | 'merged' | 'closed';
   additions: number;
   deletions: number;
-  /** Usuarios que revisaron este cambio. */
+  /** Users who reviewed this change. */
   reviewers: string[];
   firstReviewAt?: string | null;
 }
@@ -58,7 +58,7 @@ export interface ReviewEvent {
   pr: number;
   date: string;
   state: string;
-  /** Usuario autor del cambio revisado. */
+  /** User who authored the reviewed change. */
   author: string;
 }
 
@@ -74,7 +74,7 @@ export interface PipelineEvent {
   date: string;
   status: 'success' | 'failed' | 'other';
   durationSec?: number;
-  /** Verdadero si este pipeline devolvió el verde tras uno roto. */
+  /** True if this pipeline brought back green after a broken one. */
   fixed?: boolean;
 }
 
@@ -84,9 +84,9 @@ export interface PersonEvents {
   reviews: ReviewEvent[];
   issues: IssueEvent[];
   pipelines: PipelineEvent[];
-  /** Datos adicionales aportados por los módulos, por identificador de módulo. Son JSON plano. */
+  /** Additional data brought by the modules, by module identifier. Plain JSON. */
   ext?: Record<string, unknown>;
-  /** Indica que las líneas por lenguaje son una estimación. */
+  /** Says that the lines per language are an estimate. */
   langsEstimated?: boolean;
 }
 
@@ -110,11 +110,11 @@ export type PeriodMode =
 export interface PeriodConfig {
   mode: PeriodMode;
   year?: number;
-  /** MM-DD, solo con mode custom. */
+  /** MM-DD, only with mode custom. */
   start?: string;
   months?: number;
   compare_previous?: boolean;
-  /** MM-DD desde el que el año nuevo es el actual («calendar-year» sin «year»). Por defecto, 02-01. */
+  /** MM-DD from which the new year is the current one (“calendar-year” without “year”). 02-01 by default. */
   rollover?: string;
 }
 

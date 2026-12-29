@@ -6,12 +6,12 @@ import type { PersonEvents, ResolvedPeriod } from './types';
 export interface SlideMeta {
   id: string;
   act: number;
-  /** Estadísticas que debe tener (no nulas) para mostrarse. */
+  /** Statistics it must have (not null) to be shown. */
   requires?: string[];
   check?: (s: Stats) => boolean;
 }
 
-/** Registro de pantallas. Una pantalla solo existe si hay datos para ella. */
+/** Register of screens. A screen only exists if there are data for it. */
 export const SLIDES: SlideMeta[] = [
   { id: 'open', act: 0 },
   { id: 'commits', act: 0, check: (s) => s['volume.commits'] > 0 },
@@ -34,7 +34,7 @@ export const SLIDES: SlideMeta[] = [
   { id: 'share', act: 5 },
 ];
 
-/** Identificadores de las pantallas que tienen datos, en orden. Las pantallas de los módulos se colocan según su ficha. */
+/** Identifiers of the screens that have data, in order. The screens of modules are placed according to their sheet. */
 export function availableSlides(s: Stats, extra: ExtraSlide[] = []): string[] {
   const core = SLIDES.filter((m) => {
     for (const k of m.requires ?? []) { if ((s as unknown as Record<string, unknown>)[k] === null || (s as unknown as Record<string, unknown>)[k] === undefined) return false; }
@@ -63,25 +63,25 @@ export interface BuildInput {
   period: ResolvedPeriod;
   tz?: string;
   me?: string[];
-  /** Véase `ComputeOptions.labels`. */
+  /** See `ComputeOptions.labels`. */
   labels?: ReadonlyMap<string, string>;
   pack?: RulePack;
-  /** Pantallas que aportan los módulos. */
+  /** Screens that modules bring. */
   extraSlides?: ExtraSlide[];
   sources?: string[];
   demo?: boolean;
   now?: Date;
 }
 
-/** Si un Wrapped tiene algo que contar: actividad en el periodo o alguna pantalla además de la portada y la de compartir. */
+/** Whether a Wrapped has something to tell: activity in the period or some screen besides the cover and the sharing one. */
 export function hasActivity(b: WrappedBundle): boolean {
   const s = b.stats;
   return s['volume.commits'] > 0 || [s['collab.prsOpened'], s['collab.prsMerged'], s['collab.reviewsGiven'], s['collab.issuesOpened']].some((v) => (v ?? 0) > 0) || b.slides.some((id) => id !== 'open' && id !== 'share');
 }
 
 /**
- * Los Wrapped que se ofrecen: un año sin nada no se ofrece. El actual es el del periodo configurado y, si ese está vacío, el
- * último anterior con datos. Devuelve null si no queda ninguno.
+ * The Wrapped that are offered: a year with nothing is not offered. The current one is that of the configured period and, if that one is empty, the
+ * last earlier one with data. Returns null if none is left.
  */
 export function offeredBundles(all: WrappedBundle[], main: ResolvedPeriod): { bundles: Record<string, WrappedBundle>; current: string } | null {
   const kept = all.filter(hasActivity).sort((a, b) => a.period.end.localeCompare(b.period.end));

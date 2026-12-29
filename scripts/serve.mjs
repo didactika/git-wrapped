@@ -1,4 +1,4 @@
-// Servidor estático mínimo para probar el sitio generado: node scripts/serve.mjs <carpeta> [puerto]
+// Minimal static server to try the generated site: node scripts/serve.mjs <folder> [port]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -16,4 +16,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`sirviendo ${root} en http://localhost:${port}`));
+}).listen(port, () => console.log(`serving ${root} on http://localhost:${port}`));

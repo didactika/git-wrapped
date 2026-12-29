@@ -20,7 +20,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/part-of: git-wrapped
 {{- end -}}
 
-{{/* Etiquetas de selección de un componente: web, auth o sync. */}}
+{{/* Selector labels of a component: web, auth or sync. */}}
 {{- define "gw.selector" -}}
 app.kubernetes.io/name: {{ include "gw.name" .ctx }}
 app.kubernetes.io/instance: {{ .ctx.Release.Name }}
@@ -33,7 +33,7 @@ app.kubernetes.io/component: {{ .component }}
 
 {{- define "gw.origins" -}}
 {{- $o := .Values.auth.allowedOrigins -}}
-{{- if $o -}}{{ join "," $o }}{{- else -}}{{ required "site.url es obligatorio (dirección pública del sitio)" .Values.site.url | trimSuffix "/" }}{{- end -}}
+{{- if $o -}}{{ join "," $o }}{{- else -}}{{ required "site.url is required (public address of the site)" .Values.site.url | trimSuffix "/" }}{{- end -}}
 {{- end -}}
 
 {{- define "gw.containerSecurity" -}}

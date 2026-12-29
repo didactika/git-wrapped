@@ -11,7 +11,7 @@ function jsonRes(body: unknown, headers: Record<string, string> = {}) {
 }
 
 describe('GitHub', () => {
-  it('atribuye commits, PR y revisiones por usuario y filtra repositorios privados', async () => {
+  it('attributes commits, PRs and reviews by user and filters private repositories', async () => {
     const calls: string[] = [];
     const fake = (async (url: string, init?: RequestInit) => {
       calls.push(String(url));
@@ -52,7 +52,7 @@ describe('GitHub', () => {
 });
 
 describe('GitLab', () => {
-  it('atribuye commits por miembros y alias y registra los que no encajan', async () => {
+  it('attributes commits by members and aliases and records those that do not fit', async () => {
     const fake = (async (url: string) => {
       const u = String(url);
       if (u.includes('/groups/team/projects')) return jsonRes([{ id: 1, path_with_namespace: 'team/app', path: 'app', visibility: 'private', archived: false }]);
@@ -80,8 +80,8 @@ describe('GitLab', () => {
   });
 });
 
-describe('git local', () => {
-  it('lee commits con líneas por lenguaje exactas', async () => {
+describe('local git', () => {
+  it('reads commits with exact lines per language', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-'));
     const sh = (...a: string[]) => execFileSync('git', ['-C', dir, ...a], { env: { ...process.env, GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@x.io', GIT_AUTHOR_DATE: '2026-05-01T10:00:00+02:00', GIT_COMMITTER_DATE: '2026-05-01T10:00:00+02:00' } });
     execFileSync('git', ['init', '-q', '-b', 'main', dir]);
@@ -98,8 +98,8 @@ describe('git local', () => {
   });
 });
 
-describe('identidades', () => {
-  it('une cuentas de varias plataformas y crea personas automáticas', () => {
+describe('identities', () => {
+  it('joins accounts of several platforms and creates automatic people', () => {
     const a = emptyEvents(); a.commits.push({ repo: 'r', sha: '1', date: '2026-01-01T00:00:00Z', additions: 1, deletions: 0, files: 1, message: 'x' });
     const b = emptyEvents(); b.commits.push({ repo: 'r', sha: '2', date: '2026-01-02T00:00:00Z', additions: 2, deletions: 0, files: 1, message: 'y' });
     const c = emptyEvents(); c.commits.push({ repo: 'r', sha: '3', date: '2026-01-03T00:00:00Z', additions: 3, deletions: 0, files: 1, message: 'z' });
@@ -112,19 +112,19 @@ describe('identidades', () => {
     const only = assemblePeople(ds, [], { mode: 'list', exclude: [] });
     expect(only).toHaveLength(0);
   });
-  it('ignora las cuentas que solo revisan, como las aplicaciones', () => {
+  it('ignores accounts that only review, such as applications', () => {
     const rev = emptyEvents(); rev.reviews.push({ repo: 'r', pr: 1, date: '2026-01-01T00:00:00Z', state: 'COMMENTED', author: 'x' });
     const out = assemblePeople(new Map([[accountKey('github', 'copilot-pull-request-reviewer'), rev], [accountKey('github', 'solo-revisa'), rev]]), [], { mode: 'all-contributors', exclude: [] });
     expect(out).toHaveLength(0);
-  });  it('respeta las exclusiones', () => {
+  });  it('respects the exclusions', () => {
     const a = emptyEvents();
     const out = assemblePeople(new Map([[accountKey('github', 'quien'), a]]), [], { mode: 'all-contributors', exclude: ['quien'] });
     expect(out).toHaveLength(0);
   });
 });
 
-describe('avisos', () => {
-  it('calcula la cuenta atrás y qué aviso toca', () => {
+describe('notices', () => {
+  it('computes the countdown and which notice is due', () => {
     const today = new Date('2026-11-17T08:00:00Z');
     expect(daysUntil('12-01', today)).toBe(14);
     expect(dueReminder(DEFAULT_REMINDERS, 14)).toBe('14d');

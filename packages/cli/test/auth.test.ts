@@ -9,9 +9,9 @@ import type { Identify } from '../src/identity';
 import { buildFromConfig } from '../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
-/** Todas las cuentas tienen identificador «1». */
+/** All accounts have identifier “1”. */
 const identify: Identify = () => ({ id: '1' });
-/** La API de usuarios de GitHub y GitLab: Ana-Dev es la 11 y Ana-GL la 12. */
+/** The GitHub and GitLab users API: Ana-Dev is 11 and Ana-GL is 12. */
 const users = (async (url: string) => new Response(JSON.stringify(url.includes('/api/v4/users') ? [{ username: 'ana-gl', id: 12 }] : { id: 11 }))) as unknown as typeof fetch;
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-auth-'));
 
@@ -41,8 +41,8 @@ people:
     aliases: ["email:ana@x.io"]
 `;
 
-describe('auth: datos públicos y cuentas del Worker', () => {
-  it('publicAuth solo contiene datos públicos, normaliza y respeta visible', () => {
+describe('auth: public data and Worker accounts', () => {
+  it('publicAuth holds only public data, normalises and respects visible', () => {
     const cfg = parseConfig(AUTH);
     expect(publicAuth(cfg)).toEqual({
       providers: [
@@ -57,12 +57,12 @@ describe('auth: datos públicos y cuentas del Worker', () => {
     const hidden = parseConfig('auth:\n  providers: [{ type: gitlab, client_id: a, visible: false }]\n');
     expect(publicAuth(hidden)).toEqual({});
   });
-  it('workerKey usa minúsculas y gitlab.com por defecto', () => {
+  it('workerKey uses lower case and gitlab.com by default', () => {
     expect(workerKey({ platform: 'github', login: 'Ana-Dev' })).toBe('github:ana-dev');
     expect(workerKey({ platform: 'gitlab', login: 'Ana' })).toBe('gitlab:gitlab.com:ana');
     expect(workerKey({ platform: 'gitlab', host: 'GitLab.X.org', login: 'Ana' })).toBe('gitlab:gitlab.x.org:ana');
   });
-  it('workerAccounts ignora cuentas git y marca a los administradores', () => {
+  it('workerAccounts ignores git accounts and marks the administrators', () => {
     const { accounts: m } = workerAccounts([
       { accounts: [{ platform: 'git', login: 'x' }, { platform: 'github', login: 'Bo' }], file: 'f1', key: 'k1' },
       { accounts: [{ platform: 'gitlab', host: 'g.org', login: 'cy' }], file: 'f2', key: 'k2' },
@@ -71,8 +71,8 @@ describe('auth: datos públicos y cuentas del Worker', () => {
   });
 });
 
-describe('auth: sitio generado', () => {
-  it('escribe auth, admins y las cuentas de cada persona en el índice', async () => {
+describe('auth: generated site', () => {
+  it('writes auth, admins and the accounts of each person in the index', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
@@ -87,20 +87,20 @@ describe('auth: sitio generado', () => {
     expect(conf.adminIds).toEqual({ 'gitlab.example.com/Ana-GL': ['12'] });
     expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
   });
-  it('sin configuración, auth queda vacío', async () => {
+  it('without configuration, auth stays empty', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.auth).toEqual({}); expect(conf.admins).toEqual([]);
   });
-  it('una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica', async () => {
+  it('an encrypted instance writes worker-accounts.json next to the keys and does not publish it', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     const logs: string[] = [];
     await buildFromConfig(cfg, { fetch: users, out, keysOut, now, log: (m) => logs.push(m), env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
-    expect(logs.filter((m) => m.includes('el rol de administración es de cada cuenta'))).toEqual([expect.stringContaining('«ana-dev»')]);
+    expect(logs.filter((m) => m.includes('the administrator role belongs to each account'))).toEqual([expect.stringContaining('“ana-dev”')]);
     const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
     const acc = JSON.parse(readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')) as Record<string, { file: string; key: string; admin: boolean }>;
     const ana = keys.people.ana as { file: string; key: string };
@@ -113,7 +113,7 @@ describe('auth: sitio generado', () => {
     const conf = JSON.stringify(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')));
     expect(conf).not.toContain(ana.key);
   });
-  it('sin --keys-out no se escribe ningún archivo de cuentas', async () => {
+  it('without --keys-out no accounts file is written', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
@@ -121,7 +121,7 @@ describe('auth: sitio generado', () => {
   });
 });
 
-describe('auth: proveedores y cuentas de las plataformas nuevas', () => {
+describe('auth: providers and accounts of the new platforms', () => {
   const cfg = parseConfig(`auth:
   key_proxy: https://auth.example.org
   providers:
@@ -131,7 +131,7 @@ describe('auth: proveedores y cuentas de las plataformas nuevas', () => {
     - { type: azure-devops, client_id: a, tenant: contoso.onmicrosoft.com }
 admins: []
 `);
-  it('publica los proveedores con servidor, inquilino y servicio, nunca secretos', () => {
+  it('publishes the providers with server, tenant and service, never secrets', () => {
     const pub = publicAuth(cfg);
     expect(pub.providers).toEqual([
       { type: 'gitea', label: 'git.example.com', host: 'git.example.com', clientId: 'g', order: 0 },
@@ -141,7 +141,7 @@ admins: []
     ]);
     expect(pub.github).toBeUndefined();
   });
-  it('las cuentas de cada plataforma tienen su clave de búsqueda y se comparten entre Gitea, Forgejo y Codeberg', () => {
+  it('the accounts of each platform have their lookup key and are shared among Gitea, Forgejo and Codeberg', () => {
     expect(workerKey({ platform: 'codeberg', login: 'Ana' })).toBe('gitea:codeberg.org:ana');
     expect(workerKey({ platform: 'forgejo', host: 'git.example.com', login: 'Ana' })).toBe('gitea:git.example.com:ana');
     expect(workerKey({ platform: 'bitbucket', login: 'AnaP' })).toBe('bitbucket:bitbucket.org:anap');
@@ -158,42 +158,42 @@ admins: []
   });
 });
 
-describe('administración en plataformas con servidor', () => {
-  it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
+describe('administration on platforms with a server', () => {
+  it('“server/user” marks the account as administrator in the key service', () => {
     const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana'], { identify }).accounts;
     expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
   });
 });
 
-describe('admins: el rol es de la cuenta, no de la persona', () => {
+describe('admins: the role belongs to the account, not the person', () => {
   const identify = () => ({ id: '7' });
   const ana = { file: 'f', key: 'k', accounts: [{ platform: 'github' as const, login: 'Ana' }, { platform: 'gitlab' as const, login: 'ana-old' }, { platform: 'git' as const, login: 'ana@x.io' }] };
   const roles = (list: string[]) => Object.fromEntries(Object.entries(workerAccounts([ana], list, { identify }).accounts).map(([k, v]) => [k, [v.file, v.admin]]));
 
-  it('las otras cuentas de quien administra abren su Wrapped sin el rol', () => {
+  it('the other accounts of an administrator open their Wrapped without the role', () => {
     expect(roles(['ana'])).toEqual({ 'github:ana': ['f', true], 'gitlab:gitlab.com:ana-old': ['f', false] });
     expect(roles(['gitlab.com/ana-old'])).toEqual({ 'github:ana': ['f', false], 'gitlab:gitlab.com:ana-old': ['f', true] });
     expect(roles(['ana', 'gitlab.com/ana-old'])).toEqual({ 'github:ana': ['f', true], 'gitlab:gitlab.com:ana-old': ['f', true] });
   });
 
-  it('nombra las cuentas de quien administra que no tienen el rol', () => {
+  it('names the accounts of an administrator that do not have the role', () => {
     const bo = { accounts: [{ platform: 'github' as const, login: 'bo' }, { platform: 'gitlab' as const, login: 'bo' }] };
     expect(accountsWithoutRole([ana, bo], ['ANA'])).toEqual(['gitlab.com/ana-old']);
     expect(accountsWithoutRole([ana, bo], ['ana', 'gitlab.com/ana-old'])).toEqual([]);
     expect(accountsWithoutRole([ana, bo], [])).toEqual([]);
   });
 
-  it('un sitio sin cifrar publica solo el identificador de la cuenta escrita', async () => {
+  it('an unencrypted site publishes only the identifier of the account written', async () => {
     const ids = await adminIdentities(['ana'], (a) => ({ id: a.platform === 'github' ? '1' : '2' }), { known: ana.accounts });
     expect(ids).toEqual({ ana: ['1'] });
   });
 });
 
-describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
+describe('admins: a bare name is only a github.com account', () => {
   const G = 'aaaaaaaa-0000-0000-0000-000000000001';
   const person = (file: string, account: Parameters<typeof workerAccounts>[0][number]['accounts'][number]) => ({ file, key: 'k', accounts: [account] });
   const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list, { identify }).accounts).filter(([, v]) => v.file).map(([k, v]) => [k, v.admin]));
-  it('la misma «ana» en otra plataforma o en GitHub Enterprise no administra', () => {
+  it('the same “ana” on another platform or on GitHub Enterprise does not administer', () => {
     expect(admins(['ana'], [
       person('a', { platform: 'github', login: 'Ana' }),
       person('b', { platform: 'gitlab', login: 'ana' }),
@@ -207,14 +207,14 @@ describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
       'gitea:codeberg.org:ana': false, 'github:ghe.example.com:ana': false, [`azure-devops:${G}:${G}`]: false,
     });
   });
-  it('«servidor/usuario» vale solo en ese servidor', () => {
+  it('“server/user” only counts on that server', () => {
     expect(admins(['GitLab.example.com/Ana'], [
       person('a', { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana' }),
       person('b', { platform: 'gitlab', login: 'ana' }),
       person('c', { platform: 'github', login: 'ana' }),
     ])).toEqual({ 'gitlab:gitlab.example.com:ana': true, 'gitlab:gitlab.com:ana': false, 'github:ana': false });
   });
-  it('las formas documentadas de cada plataforma', () => {
+  it('the documented forms of each platform', () => {
     expect(admins(['gitlab.com/ana', 'codeberg.org/bo', 'git.example.com/cy', 'bitbucket.org/557058:dee', 'dev.azure.com/eve@example.com', 'ghe.example.com/fay'], [
       person('a', { platform: 'gitlab', login: 'ana' }),
       person('b', { platform: 'codeberg', login: 'bo' }),
@@ -229,7 +229,7 @@ describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
   });
 });
 
-describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en el sitio', () => {
+describe('encrypted instance: neither the master key in the files nor names in the site', () => {
   const build = async (yaml: string, env: Record<string, string>, keys = true) => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json'); const logs: string[] = [];
@@ -239,48 +239,48 @@ describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en e
   };
   const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43) };
 
-  it('el archivo de claves contiene solo las personas, nunca la clave maestra', async () => {
+  it('the keys file holds only the people, never the master key', async () => {
     const { keysDir, keysOut } = await build(AUTH, env);
     const text = readFileSync(keysOut, 'utf8');
     expect(Object.keys(JSON.parse(text))).toEqual(['people']);
     expect(text + readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')).not.toContain(env.WRAPPED_MASTER_KEY);
   });
-  it.skipIf(process.platform === 'win32')('los archivos de claves solo los puede leer su propietario', async () => {
+  it.skipIf(process.platform === 'win32')('only their owner can read the key files', async () => {
     const { keysDir, keysOut } = await build(AUTH, env);
     for (const f of [keysOut, join(keysDir, 'worker-accounts.json')]) expect(statSync(f).mode & 0o777).toBe(0o600);
   });
-  it('con requireMasterKey, una instancia cifrada sin clave maestra no se compila ni escribe claves', async () => {
+  it('with requireMasterKey, an encrypted instance without a master key is not built and writes no keys', async () => {
     const dir = tmp(); const cfg = join(dir, 'wrapped.yml'); writeFileSync(cfg, 'encrypt: true\nsources:\n  - { type: git, path: ./no-se-lee }\n');
     const out = tmp(); const keysOut = join(tmp(), 'keys.json');
     for (const env of [{}, { WRAPPED_MASTER_KEY: '' }]) {
-      await expect(buildFromConfig(cfg, { out, keysOut, now, env, log: () => {}, requireMasterKey: true })).rejects.toThrow(/falta WRAPPED_MASTER_KEY/);
+      await expect(buildFromConfig(cfg, { out, keysOut, now, env, log: () => {}, requireMasterKey: true })).rejects.toThrow(/WRAPPED_MASTER_KEY is missing/);
     }
     expect(existsSync(keysOut)).toBe(false);
     expect(readdirSync(out)).toEqual([]);
   });
-  it('sin WRAPPED_MASTER_KEY avisa de cómo crearla y no escribe ninguna clave en el registro', async () => {
+  it('without WRAPPED_MASTER_KEY it says how to create it and writes no key to the log', async () => {
     const { keysOut, logs } = await build(AUTH, {});
     expect(logs).toMatch(/WRAPPED_MASTER_KEY.*randomBytes\(32\)/);
     const ana = (JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { key: string }> }).people.ana!;
     expect(logs).not.toContain(ana.key);
   });
-  it('config.json no publica a quien administra', async () => {
+  it('config.json does not publish who administers', async () => {
     const { out } = await build(AUTH, env);
     const text = readFileSync(join(out, 'data/config.json'), 'utf8');
     expect(JSON.parse(text).admins).toEqual([]);
     expect(text.toLowerCase()).not.toContain('ana-gl');
   });
-  it('avisa si hay administradores y no hay servicio de claves', async () => {
-    expect((await build('admins: [ana-dev]\n', env)).logs).toMatch(/nadie podrá entrar en la administración/);
-    expect((await build(AUTH, env)).logs).not.toMatch(/nadie podrá entrar/);
+  it('warns if there are administrators and no key service', async () => {
+    expect((await build('admins: [ana-dev]\n', env)).logs).toMatch(/nobody will be able to enter the administration/);
+    expect((await build(AUTH, env)).logs).not.toMatch(/nobody will be able to enter/);
   });
 });
 
-describe('quien administra sin tener Wrapped', () => {
+describe('an administrator without a Wrapped', () => {
   const providers = publicAuth(parseConfig('auth:\n  gitlab: [{ host: gitlab.example.com, client_id: x }]\n  providers: [{ type: gitea, host: git.example.com, client_id: g }]\n')).providers;
   const G = 'aaaaaaaa-0000-0000-0000-000000000001';
 
-  it('recibe en el servicio de claves una entrada solo con el rol', () => {
+  it('gets in the key service an entry with the role only', () => {
     const { accounts, unresolved } = workerAccounts([], ['Boss', 'gitlab.example.com/Lead', 'git.example.com/cy', 'codeberg.org/bo', 'dev.azure.com/eve@example.com'], {
       providers, identify, known: [{ platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }],
     });
@@ -290,7 +290,7 @@ describe('quien administra sin tener Wrapped', () => {
     });
     expect(unresolved).toEqual([]);
   });
-  it('señala las entradas cuya cuenta no se puede saber', () => {
+  it('points out the entries whose account cannot be known', () => {
     expect(workerAccounts([], ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'], { providers }))
       .toEqual({ accounts: {}, unresolved: ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'] });
   });

@@ -1,4 +1,4 @@
-/** Que la recolección no publique datos a medias: fallos, límites, periodo, revisiones y atribución. */
+/** That collection does not publish half-done data: failures, limits, period, reviews and attribution. */
 import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { GitHub, collectGitHubOrg } from '../src/github';
@@ -44,37 +44,37 @@ const runGitHub = (f: Fake, o: { since?: string; repos?: object } = {}) => {
   return { srv, notices, people };
 };
 
-describe('GitHub: nunca datos a medias', () => {
-  it('un 500 que persiste al leer los PR detiene la recolección y dice qué repositorio y qué paso', async () => {
+describe('GitHub: never half data', () => {
+  it('a persistent 500 when reading the PRs stops the collection and says which repository and step', async () => {
     const { people } = runGitHub({ commits: () => [ghCommit('a')], pulls: () => json({ message: 'boom' }, { status: 500 }) });
-    await expect(people).rejects.toThrow(/pull requests y revisiones» de acme\/app \(GitHub acme\).*HTTP 500.*incompleto/s);
+    await expect(people).rejects.toThrow(/pull requests and reviews” of acme\/app \(GitHub acme\).*HTTP 500.*incomplete/s);
   });
-  it('un error de GraphQL con datos parciales no se toma por «sin incidencias»', async () => {
+  it('a GraphQL error with partial data is not taken as “no issues”', async () => {
     const { people } = runGitHub({ issues: () => json({ data: { repository: null }, errors: [{ message: 'Something else failed' }] }) });
-    await expect(people).rejects.toThrow(/incidencias.*acme\/app/);
+    await expect(people).rejects.toThrow(/issues.*acme\/app/);
   });
-  it('un límite de uso de GraphQL (200 con RATE_LIMITED) se reintenta', async () => {
+  it('a GraphQL rate limit (200 with RATE_LIMITED) is retried', async () => {
     let n = 0;
     const { people } = runGitHub({ commits: () => (n++ ? [ghCommit('a')] : json({ errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }, { headers: { 'retry-after': '1' } })) });
     expect((await people).get('ana')!.commits).toHaveLength(1);
   });
-  it('un fallo de red se reintenta', async () => {
+  it('a network failure is retried', async () => {
     const srv = github({ commits: () => [ghCommit('a')] });
     let failed = false;
     const flaky = ((u: string, i?: RequestInit) => { if (!failed) { failed = true; return Promise.reject(new TypeError('fetch failed')); } return srv.fetch(u, i); }) as typeof fetch;
     const people = await collectGitHubOrg(new GitHub({ token: 't', fetch: flaky, sleep: noSleep }), ghSrc(), { visibility: 'all' });
     expect(people.get('ana')!.commits).toHaveLength(1);
   });
-  it('sin permiso o desactivado en un repositorio: aviso y sigue', async () => {
+  it('without permission or disabled in a repository: warns and goes on', async () => {
     const { people, notices } = runGitHub({ commits: () => [ghCommit('a')], issues: () => json({ errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible' }] }) });
     expect((await people).get('ana')!.commits).toHaveLength(1);
-    expect(notices).toEqual([expect.objectContaining({ repo: 'acme/app', step: 'incidencias', reason: expect.stringContaining('403') })]);
+    expect(notices).toEqual([expect.objectContaining({ repo: 'acme/app', step: 'issues', reason: expect.stringContaining('403') })]);
   });
-  it('si ningún repositorio deja leer los commits, falla', async () => {
+  it('if no repository lets the commits be read, it fails', async () => {
     const { people } = runGitHub({ repos: [ghRepo('a'), ghRepo('b')], commits: () => json({ errors: [{ type: 'FORBIDDEN', message: 'no' }] }) });
-    await expect(people).rejects.toThrow(/ninguno de los 2 repositorios/);
+    await expect(people).rejects.toThrow(/commits of any of the 2 repositories/);
   });
-  it('pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones', async () => {
+  it('asks for PRs by update and picks up the review of the period in an old PR, with all its review pages', async () => {
     const { people, srv } = runGitHub({
       pulls: () => [ghPull(1, '2024-01-01T00:00:00Z', '2026-05-01T00:00:00Z', [review('luis', '2026-05-01T00:00:00Z')], true), ghPull(2, '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z')],
       reviews: [review('pau', '2026-05-02T00:00:00Z')],
@@ -85,12 +85,12 @@ describe('GitHub: nunca datos a medias', () => {
     expect(got.get('pau')!.reviews).toHaveLength(1);
     expect(got.get('ana')!.pulls).toHaveLength(1);
   });
-  it('un commit de la bifurcación y del original se cuenta una vez, en el original, venga en el orden que venga', async () => {
+  it('a commit of the fork and of the original is counted once, in the original, whatever order they come in', async () => {
     const { people } = runGitHub({ repos: [ghRepo('a-fork', { fork: true }), ghRepo('upstream')], commits: (repo) => (repo === 'a-fork' ? [ghCommit('s1'), ghCommit('s2')] : [ghCommit('s1')]) }, { repos: { forks: true } });
     const ana = (await people).get('ana')!;
     expect(ana.commits.map((c) => [c.sha, c.repo])).toEqual([['s1', 'upstream'], ['s2', 'a-fork']]);
   });
-  it('lee varios repositorios a la vez, como mucho cuatro', async () => {
+  it('reads several repositories at once, four at most', async () => {
     let now = 0; let max = 0;
     const srv = github({ repos: Array.from({ length: 12 }, (_, i) => ghRepo(`r${i}`)) });
     const slow = (async (u: string, i?: RequestInit) => { now++; max = Math.max(max, now); await new Promise((r) => setTimeout(r, 5)); now--; return srv.fetch(u, i); }) as typeof fetch;
@@ -119,11 +119,11 @@ function gitlab(routes: Parameters<typeof mockServer>[0], opts: { since?: string
   return { srv, notices, res };
 }
 
-describe('GitLab: nunca datos a medias', () => {
-  it('un 500 en los merge requests detiene la recolección con el proyecto y el paso', async () => {
-    await expect(gitlab([[/merge_requests\?/, json({}, { status: 500 })]]).res).rejects.toThrow(/merge requests» de team\/app/);
+describe('GitLab: never half data', () => {
+  it('a 500 in the merge requests stops the collection with the project and the step', async () => {
+    await expect(gitlab([[/merge_requests\?/, json({}, { status: 500 })]]).res).rejects.toThrow(/merge requests” of team\/app/);
   });
-  it('un 403 de pipelines es un aviso; un 429 se reintenta', async () => {
+  it('a pipelines 403 is a warning; a 429 is retried', async () => {
     const { res, notices } = gitlab([
       [/pipelines/, json({ message: '403 Forbidden' }, { status: 403 })],
       [/repository\/commits/, (_c, n) => (n === 1 ? json({}, { status: 429, headers: { 'retry-after': '1' } }) : json([glCommit('c1', 'Ana Ruiz', 'a@x.io')]))],
@@ -131,7 +131,7 @@ describe('GitLab: nunca datos a medias', () => {
     expect((await res).people.get('ana')!.commits).toHaveLength(1);
     expect(notices.map((n) => n.step)).toEqual(['pipelines']);
   });
-  it('pide lo actualizado en el periodo, pagina con x-next-page y no usa la forma reducida de los proyectos', async () => {
+  it('asks for what was updated in the period, paginates with x-next-page and does not use the reduced form of projects', async () => {
     const { res, srv } = gitlab([
       [/repository\/commits.*&page=1/, json([glCommit('c1', 'Ana Ruiz', 'a@x.io')], { headers: { 'x-next-page': '2' } })],
       [/repository\/commits.*&page=2/, json([glCommit('c2', 'Ana Ruiz', 'a@x.io')])],
@@ -140,13 +140,13 @@ describe('GitLab: nunca datos a medias', () => {
     for (const re of [/merge_requests\?/, /issues\?/, /pipelines\?/]) expect(srv.calls.find((c) => re.test(c.url))!.url).toContain('updated_after=2026-01-01');
     expect(srv.calls.some((c) => /created_after|simple=true/.test(c.url))).toBe(false);
   });
-  it('las revisiones son las aprobaciones y comentarios de otros, con su fecha', async () => {
+  it('the reviews are the approvals and comments of others, with their date', async () => {
     const { res } = gitlab([
       [/merge_requests\/4\/notes/, json([
         note('ana', '2026-04-01T09:00:00Z', 'la autora responde'),
         note('luis', '2026-04-02T09:00:00Z', 'una pregunta'), note('luis', '2026-04-02T11:00:00Z', 'approved this merge request', true),
         note('luis', '2026-04-03T09:00:00Z', 'otra cosa'), note('luis', '2026-04-03T09:10:00Z', 'added 1 commit', true),
-        note('project_1_bot_x', '2026-04-01T09:00:00Z', 'informe automático'),
+        note('project_1_bot_x', '2026-04-01T09:00:00Z', 'automatic report'),
       ])],
       [/merge_requests\?/, json([mr])],
     ]);
@@ -155,30 +155,30 @@ describe('GitLab: nunca datos a medias', () => {
     expect(people.get('ana')!.pulls[0]).toMatchObject({ reviewers: ['luis'], firstReviewAt: '2026-04-02T09:00:00.000Z', mergedAt: '2026-04-05T10:00:00Z' });
     expect([...people.keys()].sort()).toEqual(['ana', 'luis']);
   });
-  it('si las notas no se pueden leer, usa los revisores asignados y lo avisa', async () => {
+  it('if the notes cannot be read, uses the assigned reviewers and says so', async () => {
     const { res, notices } = gitlab([[/notes/, json({}, { status: 403 })], [/merge_requests\?/, json([mr])]]);
     const { people } = await res;
     expect(people.get('asignada')!.reviews[0]).toMatchObject({ date: mr.created_at, state: 'REVIEWER' });
-    expect(notices[0]!.reason).toContain('revisores asignados');
+    expect(notices[0]!.reason).toContain('assigned reviewers');
   });
-  it('avisa cuando el límite de páginas deja datos sin leer', async () => {
+  it('warns when the page limit leaves data unread', async () => {
     const { res, notices } = gitlab([[/members\/all/, json([], { headers: { 'x-next-page': '2' } })]]);
     await res;
-    expect(notices.map((n) => n.reason)).toEqual([expect.stringContaining('límite')]);
+    expect(notices.map((n) => n.reason)).toEqual([expect.stringContaining('limit')]);
   });
 });
 
-describe('GitLab: atribución de commits', () => {
-  const members = [{ username: 'ana', name: 'Ana Ruiz' }, { username: 'jgarcia', name: 'Juan García' }, { username: 'jgarcia2', name: 'Juan García' }, { username: 'info', name: 'Cuenta General', email: 'info@empresa.io' }];
+describe('GitLab: commit attribution', () => {
+  const members = [{ username: 'ana', name: 'Ana Ruiz' }, { username: 'jgarcia', name: 'Juan García' }, { username: 'jgarcia2', name: 'Juan García' }, { username: 'info', name: 'General Account', email: 'info@empresa.io' }];
   const who = (name: string, email: string) => gitlabResolver('gitlab.example.com', members, new Map([['ana@casa.io', 'ana']]))(name, email);
-  it('nunca por la parte local de un correo ajeno', () => {
-    expect(who('Alguien de fuera', 'ana@otra-empresa.com')).toEqual({ login: null });
+  it('never by the local part of someone else’s e-mail', () => {
+    expect(who('Someone outside', 'ana@otra-empresa.com')).toEqual({ login: null });
     expect(who('X', 'info@otra.com')).toEqual({ login: null });
   });
-  it('un nombre de dos cuentas es ambiguo', () => {
+  it('a name of two accounts is ambiguous', () => {
     expect(who('Juan García', 'j@x.io')).toEqual({ login: null, ambiguous: ['jgarcia', 'jgarcia2'] });
   });
-  it('alias, correo de miembro, noreply de la instancia y nombre único', () => {
+  it('alias, member e-mail, noreply of the instance and unique name', () => {
     expect(who('Juan García', 'ana@casa.io')).toEqual({ login: 'ana' });
     expect(who('?', 'info@empresa.io')).toEqual({ login: 'info' });
     expect(who('?', '123-jgarcia2@users.noreply.gitlab.example.com')).toEqual({ login: 'jgarcia2' });
@@ -189,11 +189,11 @@ describe('GitLab: atribución de commits', () => {
 
 // ---------------------------------------------------------------- Gitea
 
-describe('Gitea: periodo y fallos', () => {
+describe('Gitea: period and failures', () => {
   const src = ConfigSchema.parse({ sources: [{ type: 'gitea', host: 'git.example.com', owners: ['acme'] }] }).sources[0] as SourceOf<'gitea'>;
   const repo = { name: 'app', full_name: 'acme/app', owner: { login: 'acme' }, private: false, archived: false, fork: false };
   const env = { GITEA_TOKEN: 'tok-gitea-1234567' };
-  it('cuenta un PR antiguo fusionado en el periodo', async () => {
+  it('counts an old PR merged in the period', async () => {
     const srv = mockServer([
       [/orgs\/acme\/repos/, json([repo])],
       [/pulls\?/, json([{ number: 1, state: 'closed', merged: true, merged_at: '2026-02-01T00:00:00Z', closed_at: null, created_at: '2025-12-01T00:00:00Z', updated_at: '2026-02-01T00:00:00Z', user: { login: 'ana' } }])],
@@ -202,8 +202,8 @@ describe('Gitea: periodo y fallos', () => {
     const res = await collectGitea(src, ctx({ env, fetch: srv.fetch, since: '2026-01-01T00:00:00Z' }));
     expect(res.events.get('gitea:git.example.com:ana')!.pulls).toHaveLength(1);
   });
-  it('un 401 al leer las incidencias detiene la recolección', async () => {
+  it('a 401 when reading the issues stops the collection', async () => {
     const srv = mockServer([[/orgs\/acme\/repos/, json([repo])], [/issues/, json({}, { status: 401 })], [/./, json([])]]);
-    await expect(collectGitea(src, ctx({ env, fetch: srv.fetch }))).rejects.toThrow(/incidencias» de acme\/app/);
+    await expect(collectGitea(src, ctx({ env, fetch: srv.fetch }))).rejects.toThrow(/issues” of acme\/app/);
   });
 });

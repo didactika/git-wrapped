@@ -1,6 +1,6 @@
 /**
- * El modelo neutro: una tabla por entidad, con sus columnas, clave y referencias. De aquí salen las tablas de SQL, las colecciones
- * y el validador de MongoDB y las propiedades de los nodos de Neo4j. Todos los nombres son constantes del código, nunca datos.
+ * The neutral model: one table per entity, with its columns, key and references. The SQL tables, the MongoDB collections and
+ * validator and the properties of the Neo4j nodes come from here. All names are constants of the code, never data.
  */
 export type ColumnType = 'id' | 'name' | 'short' | 'hash' | 'int' | 'num' | 'bool' | 'time' | 'text';
 
@@ -15,14 +15,14 @@ export interface TableSpec {
 export const TABLE_NAMES = ['instance', 'person', 'account', 'repository', 'language', 'commit', 'commit_language', 'pull_request', 'review', 'issue', 'pipeline', 'period_stats'] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 
-/** Longitud máxima, en caracteres, de cada tipo de texto. */
+/** Longest length, in characters, of each kind of text. */
 export const MAX_LENGTH: Record<'id' | 'name' | 'short' | 'hash' | 'text', number> = { id: 64, name: 255, short: 100, hash: 32, text: 10000 };
 
 const c = (name: string, type: ColumnType, optional?: boolean): Column => ({ name, type, ...(optional ? { optional } : {}) });
 const person = (column = 'person_id') => ({ columns: [column], table: 'person' as const, to: ['id'] });
 const repository = { columns: ['repository'], table: 'repository' as const, to: ['name'] };
 
-/** En orden de dependencia: una tabla solo referencia a las anteriores. */
+/** In order of dependency: a table only references earlier ones. */
 export const TABLES: Record<TableName, TableSpec> = {
   instance: { columns: [c('title', 'name')], key: [] },
   person: { columns: [c('id', 'id'), c('name', 'name')], key: ['id'] },

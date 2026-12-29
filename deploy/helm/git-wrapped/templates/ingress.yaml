@@ -1,5 +1,5 @@
 {{- if .Values.ingress.enabled }}
-{{- $host := required "ingress.host es obligatorio cuando ingress.enabled es true" .Values.ingress.host }}
+{{- $host := required "ingress.host is required when ingress.enabled is true" .Values.ingress.host }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -15,7 +15,7 @@ spec:
   {{- if .Values.ingress.tls.enabled }}
   tls:
     - hosts: [{{ $host | quote }}]
-      secretName: {{ required "ingress.tls.secretName es obligatorio con ingress.tls.enabled" .Values.ingress.tls.secretName }}
+      secretName: {{ required "ingress.tls.secretName is required with ingress.tls.enabled" .Values.ingress.tls.secretName }}
   {{- end }}
   rules:
     - host: {{ $host | quote }}

@@ -6,13 +6,13 @@ import { languageOfPath } from './common';
 
 const run = promisify(execFile);
 
-/** Lo que `git log` necesita de este repositorio, sin ejecutar nada que el repositorio traiga (hooks, filtros, difusores externos). */
+/** What `git log` needs of this repository, without running anything the repository brings (hooks, filters, external diff tools). */
 export const SAFE_GIT_ARGS = (safeDir?: string): string[] => [
   '-c', `core.hooksPath=${devNull}`, '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', '-c', 'diff.external=', '-c', 'core.attributesFile=', '-c', 'log.showSignature=false',
   ...(safeDir ? ['-c', `safe.directory=${safeDir}`] : []),
 ];
 
-/** Lee el historial de un repositorio git local, de cualquier remoto, con líneas por lenguaje exactas. */
+/** Reads the history of a local git repository, from any remote, with exact lines per language. */
 export async function collectLocalGit(
   path: string, repoName: string, since?: string, opts: { env?: NodeJS.ProcessEnv } = {},
 ): Promise<{ events: Map<string, PersonEvents>; names: Map<string, string> }> {
@@ -23,9 +23,9 @@ export async function collectLocalGit(
     ({ stdout } = await run('git', args, { maxBuffer: 1024 * 1024 * 512, env: opts.env ?? process.env }));
   } catch (e) {
     const err = e as { stderr?: string; message: string };
-    // Un repositorio vacío no tiene nada que contar.
+    // An empty repository has nothing to tell.
     if (/does not have any commits yet/.test(err.stderr ?? '')) return { events: new Map(), names: new Map() };
-    throw new Error(redact(`git log falló en ${repoName}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`));
+    throw new Error(redact(`git log failed in ${repoName}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`));
   }
   const events = new Map<string, PersonEvents>();
   const names = new Map<string, string>();

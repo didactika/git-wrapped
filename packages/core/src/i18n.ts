@@ -1,6 +1,6 @@
 export type Dict = Record<string, string>;
 
-/** Elige el idioma a partir de la lista del navegador. Cae al primero soportado o al de reserva. */
+/** Picks the language from the list of the browser. Falls to the first supported one or to the fallback. */
 export function detectLocale(preferred: readonly string[], supported: readonly string[], fallback = 'en'): string {
   for (const p of preferred) {
     const base = p.toLowerCase().split('-')[0];
@@ -13,8 +13,8 @@ export function detectLocale(preferred: readonly string[], supported: readonly s
 export type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 /**
- * Traductor con interpolación {nombre} y plurales por sufijo: clave_one, clave_other (usa Intl.PluralRules).
- * Si falta una cadena, usa el idioma de reserva y, en último caso, la propia clave.
+ * Translator with {name} interpolation and plurals by suffix: key_one, key_other (uses Intl.PluralRules).
+ * If a string is missing, it uses the fallback language and, as a last resort, the key itself.
  */
 export function createT(dicts: Record<string, Dict>, locale: string, fallback = 'en'): TFn {
   const rules = new Intl.PluralRules(locale);
@@ -31,7 +31,7 @@ export function createT(dicts: Record<string, Dict>, locale: string, fallback = 
   };
 }
 
-/** Claves que existen en el idioma de referencia pero faltan en `locale`. Sirve para la comprobación de calidad. */
+/** Keys that exist in the reference language but are missing in `locale`. Used by the quality check. */
 export function missingKeys(dicts: Record<string, Dict>, locale: string, reference = 'en'): string[] {
   const ref = Object.keys(dicts[reference] ?? {});
   return ref.filter((k) => dicts[locale]?.[k] === undefined);

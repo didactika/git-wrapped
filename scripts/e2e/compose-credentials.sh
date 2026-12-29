@@ -1,7 +1,7 @@
 #!/bin/sh
-# Las credenciales de extremo a extremo con Docker Compose: la sincronización lee la credencial de .env o de un archivo, contra un
-# servidor de Gitea simulado, y el valor no aparece en los registros ni en el sitio publicado. Uso: sh scripts/e2e/compose-credentials.sh
-# Trabaja sobre una copia del repositorio en una carpeta temporal y al terminar elimina sus contenedores y volúmenes.
+# Credentials end to end with Docker Compose: the synchronisation reads the credential from .env or from a file, against a
+# fake Gitea server, and the value shows neither in the logs nor in the published site. Usage: sh scripts/e2e/compose-credentials.sh
+# It works on a copy of the repository in a temporary folder and removes its containers and volumes at the end.
 set -eu
 export MSYS_NO_PATHCONV=1
 repo=$(git rev-parse --show-toplevel)
@@ -17,7 +17,7 @@ mkdir -p "$work/e2e" "$work/config"
 docker run --rm -v "$work/e2e:/c" alpine/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout /c/key.pem -out /c/cert.pem -subj /CN=git.example.test -addext subjectAltName=DNS:git.example.test 2>/dev/null
 chmod 644 "$work/e2e/key.pem"
 cat > "$work/e2e/server.js" <<'JS'
-// Gitea mínimo: solo responde con el token correcto y, al rechazar, devuelve lo recibido (lo que no debe llegar a ningún registro).
+// Minimal Gitea: it only answers with the right token and, when rejecting, returns what it received (which must reach no log).
 const https = require('node:https'), fs = require('node:fs');
 const now = new Date().toISOString();
 const repo = { name: 'app', full_name: 'acme/app', owner: { login: 'acme' }, private: false, archived: false, fork: false, has_issues: false, has_pull_requests: false };
@@ -46,7 +46,7 @@ services:
     volumes: ["$work/e2e:/e2e:ro"]
 YML
 cat > "$work/config/wrapped.yml" <<'YML'
-title: Credenciales
+title: Credentials
 visibility: public
 sources:
   - { type: gitea, host: git.example.test, owners: [acme] }
@@ -56,12 +56,12 @@ YML
 
 env_file() { printf 'SITE_URL=https://wrapped.example.org\nCONFIG_DIR=%s\n%s\n' "$work/config" "$1" > "$dir/.env"; }
 sync_once() { compose run --rm -T sync > "$work/sync.log" 2>&1; }
-# Todo lo que hay en el volumen del sitio, con sus rutas.
+# Everything in the site volume, with its paths.
 site() { compose run --rm -T --no-deps --entrypoint sh sync -c "cd /site && $1"; }
-fail() { echo "FALLO: $1" >&2; cat "$work/sync.log" >&2; exit 1; }
+fail() { echo "FAIL: $1" >&2; cat "$work/sync.log" >&2; exit 1; }
 clean() {
-  if grep -qF "$marker" "$work/sync.log"; then fail "$1: el valor aparece en el registro"; fi
-  found=$(site "grep -rlF '$marker' . || true"); [ -z "$found" ] || fail "$1: el valor aparece en el sitio: $found"
+  if grep -qF "$marker" "$work/sync.log"; then fail "$1: the value shows in the log"; fi
+  found=$(site "grep -rlF '$marker' . || true"); [ -z "$found" ] || fail "$1: the value shows in the site: $found"
 }
 report() { site 'cat current/data/credentials.json'; }
 
@@ -70,40 +70,40 @@ compose build -q sync
 compose up -d fake >/dev/null
 
 env_file "GITEA_TOKEN=$marker"
-sync_once || fail '.env: la compilación falló'
+sync_once || fail '.env: the build failed'
 report | grep -q '"name":"GITEA_TOKEN","state":"present"' || fail ".env: $(report)"
-site 'grep -o "\"deployment\":\"compose\"" current/data/config.json' >/dev/null || fail 'no publica el despliegue'
+site 'grep -o "\"deployment\":\"compose\"" current/data/config.json' >/dev/null || fail 'the deployment is not published'
 clean .env
 echo 'ok .env'
 
-# Un valor con «$», «#», espacios y comillas dobles, escrito como dice la administración, llega tal cual.
+# A value with “$”, “#”, spaces and double quotes, written as the administration page says, arrives as it is.
 odd="$marker-"'a$b#c "d'
 expect "$odd"
 env_file "GITEA_TOKEN='$odd'"
-sync_once || fail ".env con símbolos: la compilación falló"
-report | grep -q '"state":"present"' || fail ".env con símbolos: $(report)"
-clean '.env con símbolos'
-echo 'ok .env con símbolos'
+sync_once || fail ".env with symbols: the build failed"
+report | grep -q '"state":"present"' || fail ".env with symbols: $(report)"
+clean '.env with symbols'
+echo 'ok .env with symbols'
 expect "$marker"
 
 mkdir -p "$dir/secrets/sources"
 printf '%s\n' "$marker" > "$dir/secrets/sources/gitea_token"
 env_file 'GITEA_TOKEN_FILE=/run/credentials/gitea_token'
-sync_once || fail '_FILE: la compilación falló'
+sync_once || fail '_FILE: the build failed'
 report | grep -q '"state":"present"' || fail "_FILE: $(report)"
 clean _FILE
 echo 'ok _FILE'
 
 printf 'not-the-token-0000\n' > "$dir/secrets/sources/gitea_token"
-if sync_once; then fail 'rechazada: la compilación no debía terminar bien'; fi
-report | grep -q '"state":"rejected"' || fail "rechazada: $(report)"
-if grep -q 'not-the-token-0000' "$work/sync.log"; then fail 'rechazada: el valor rechazado aparece en el registro'; fi
-clean rechazada
-echo 'ok rechazada'
+if sync_once; then fail 'rejected: the build should not have succeeded'; fi
+report | grep -q '"state":"rejected"' || fail "rejected: $(report)"
+if grep -q 'not-the-token-0000' "$work/sync.log"; then fail 'rejected: the rejected value shows in the log'; fi
+clean rejected
+echo 'ok rejected'
 
 env_file ''
-if sync_once; then fail 'falta: la compilación no debía terminar bien'; fi
-report | grep -q '"state":"missing"' || fail "falta: $(report)"
-clean falta
-echo 'ok falta'
-echo 'credenciales con Compose: correcto'
+if sync_once; then fail 'missing: the build should not have succeeded'; fi
+report | grep -q '"state":"missing"' || fail "missing: $(report)"
+clean missing
+echo 'ok missing'
+echo 'credentials with Compose: correct'

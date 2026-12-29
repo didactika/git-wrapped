@@ -13,10 +13,10 @@ interface GChange {
 }
 interface GProject { state?: string }
 
-/** Cliente de la API REST de Gerrit. Las respuestas empiezan por `)]}'` para evitar su ejecución como script. */
+/** Client of the Gerrit REST API. Answers start with `)]}'` to prevent running them as a script. */
 export class Gerrit {
   readonly api: ApiClient;
-  /** Misma API sin credenciales: sirve para saber si un proyecto lo puede leer cualquiera. */
+  /** Same API without credentials: tells whether anyone can read a project. */
   readonly anon: ApiClient;
   constructor(o: GerritOptions) {
     const root = `${originOf(o.host, o.insecure)}${o.contextPath ?? ''}`;
@@ -26,7 +26,7 @@ export class Gerrit {
   async get<T>(path: string, client: ApiClient = this.api): Promise<T> {
     const res = await client.fetch(path);
     const text = await res.text();
-    try { return JSON.parse(text.replace(/^\)\]\}'\s*/, '')) as T; } catch { throw new Error('Respuesta no válida de Gerrit (no es JSON).'); }
+    try { return JSON.parse(text.replace(/^\)\]\}'\s*/, '')) as T; } catch { throw new Error('Invalid answer from Gerrit (not JSON).'); }
   }
   async projects(onLimit?: () => void): Promise<(GProject & { name: string })[]> {
     const out: (GProject & { name: string })[] = [];
@@ -41,7 +41,7 @@ export class Gerrit {
     return out;
   }
   async isPublic(project: string): Promise<boolean> {
-    // Solo «no autorizado» o «no existe» significan que no es público; cualquier otro fallo detiene la recolección.
+    // Only “unauthorized” or “does not exist” mean it is not public; any other failure stops the collection.
     try { await this.get(`/projects/${encodeURIComponent(project)}`, this.anon); return true; } catch (e) {
       if (e instanceof HttpError && !e.limited && [401, 403, 404].includes(e.status)) return false;
       throw e;
@@ -62,7 +62,7 @@ export class Gerrit {
   }
 }
 
-/** Fecha de Gerrit (`2026-03-01 10:00:00.000000000`, UTC) a ISO 8601. */
+/** Gerrit date (`2026-03-01 10:00:00.000000000`, UTC) to ISO 8601. */
 export function when(d?: string): string | null {
   if (!d) return null;
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z?$/.exec(d.trim());
@@ -70,38 +70,38 @@ export function when(d?: string): string | null {
   return Number.isNaN(v.getTime()) ? null : v.toISOString();
 }
 
-/** Nombre de usuario de una cuenta de Gerrit: `username` o, si no lo tiene, el número de cuenta. El correo lo elige cada persona y no identifica. */
+/** User name of a Gerrit account: `username` or, without one, the account number. Each person chooses the e-mail and it does not identify. */
 export const gerritLogin = (a?: GAccount | null): string | undefined =>
   a?.username?.toLowerCase() || (a?._account_id !== undefined ? String(a._account_id) : undefined);
 
 export async function collectGerrit(src: SourceOf<'gerrit'>, ctx: CollectContext): Promise<CollectResult> {
   const user = ctx.env[src.user_env]; const token = ctx.env[src.token_env];
-  if (!user) throw new Error(`Falta la variable ${src.user_env} con el nombre de usuario de Gerrit.`);
-  if (!token) throw new Error(`Falta la variable ${src.token_env} con la contraseña HTTP de Gerrit.`);
+  if (!user) throw new Error(`The variable ${src.user_env} with the Gerrit user name is missing.`);
+  if (!token) throw new Error(`The variable ${src.token_env} with the Gerrit HTTP password is missing.`);
   return collectGerritWith(new Gerrit({ host: src.host, contextPath: src.context_path, user, token, insecure: src.insecure, fetch: ctx.fetch, ...waiting(ctx) }), src.host, src.repos, ctx);
 }
 
 /**
- * Cada cambio es un «pull request»; los votos de Code-Review, las revisiones; y la revisión actual de cada cambio integrado, un commit
- * (con las líneas exactas por archivo).
+ * Each change is a “pull request”; the Code-Review votes, the reviews; and the current revision of each merged change, a commit
+ * (with exact lines per file).
  */
 export async function collectGerritWith(g: Gerrit, host: string, filter: RepoFilter, ctx: CollectContext): Promise<CollectResult> {
   const say = ctx.onProgress ?? (() => {});
   const sink = new Sink('gerrit', host, false);
   const source = `Gerrit ${host}`;
-  const top: Step = { source, step: 'proyectos', warn: ctx.warn };
-  const all = await attempt(top, () => g.projects(limitNotice(top, '50 000 proyectos')));
+  const top: Step = { source, step: 'projects', warn: ctx.warn };
+  const all = await attempt(top, () => g.projects(limitNotice(top, '50,000 projects')));
   let repos = capRepos(all.filter((p) => repoAllowed(filter, p.name, { archived: p.state === 'READ_ONLY' || p.state === 'HIDDEN' })), ctx.maxRepos ?? MAX_REPOS, (p) => p.name, top);
   if (ctx.visibility === 'public') {
     const keep: typeof repos = [];
     for (const p of repos) if (await g.isPublic(p.name)) keep.push(p);
     repos = keep;
   }
-  say(`Gerrit ${host}: ${repos.length} proyectos`);
+  say(`Gerrit ${host}: ${repos.length} projects`);
   for (const repo of repos) {
-    const at: Step = { source, repo: repo.name, step: 'cambios', warn: ctx.warn };
-    // `after:` de Gerrit filtra por la última actualización, así que incluye lo antiguo revisado o integrado después.
-    const changesRead = await attempt(at, () => g.changes(repo.name, ctx.since, limitNotice(at, '50 000 cambios')), [] as GChange[]);
+    const at: Step = { source, repo: repo.name, step: 'changes', warn: ctx.warn };
+    // Gerrit's `after:` filters by the last update, so it includes old changes reviewed or merged later.
+    const changesRead = await attempt(at, () => g.changes(repo.name, ctx.since, limitNotice(at, '50,000 changes')), [] as GChange[]);
     const changes = unique(changesRead, (c) => c._number);
     let n = 0; let c = 0;
     for (const ch of changes) {
@@ -135,7 +135,7 @@ export async function collectGerritWith(g: Gerrit, host: string, filter: RepoFil
         c++;
       }
     }
-    say(`  ${repo.name}: ${c} commits, ${n} cambios`);
+    say(`  ${repo.name}: ${c} commits, ${n} changes`);
   }
   return sink.result();
 }

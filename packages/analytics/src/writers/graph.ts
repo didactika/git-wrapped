@@ -1,7 +1,7 @@
 import { TABLES, type Model, type Row, type TableName, type Value } from '../schema';
 import { hash } from '../text';
 
-/** Tablas que son nodos y su etiqueta. `commit_language` es una relación. */
+/** Tables that are nodes, and their label. `commit_language` is a relationship. */
 export const NODE_LABELS = {
   instance: 'Instance', person: 'Person', account: 'Account', repository: 'Repository', language: 'Language', commit: 'Commit',
   pull_request: 'PullRequest', review: 'Review', issue: 'Issue', pipeline: 'Pipeline', period_stats: 'PeriodStats',
@@ -14,7 +14,7 @@ export type RelType = (typeof REL_TYPES)[number];
 export interface GraphNode { table: NodeTable; uid: string; props: Row }
 export interface GraphRel { type: RelType; from: string; to: string; props: Record<string, Value> }
 
-/** Nodos y relaciones del modelo. Las relaciones agregadas (quién trabaja en qué, quién revisa a quién) se derivan aquí. */
+/** Nodes and relationships of the model. Aggregated relationships (who works on what, who reviews whom) are derived here. */
 export function graph(model: Model): { nodes: GraphNode[]; rels: GraphRel[] } {
   const uid = (t: NodeTable, ...key: Value[]) => hash(model.instance, t, ...(key as (string | number)[]));
   const nodes: GraphNode[] = [];
@@ -26,7 +26,7 @@ export function graph(model: Model): { nodes: GraphNode[]; rels: GraphRel[] } {
     const key = `${type} ${from} ${to}`;
     const found = rels.get(key);
     if (!found) { rels.set(key, { type, from, to, props }); return; }
-    // Contadores de las relaciones agregadas: se suman y las fechas abarcan todo.
+    // Counters of the aggregated relationships: they are added up and the dates span everything.
     for (const [k, v] of Object.entries(props)) {
       const old = found.props[k]!;
       if (k === 'first') found.props[k] = (v as Date) < (old as Date) ? v : old;

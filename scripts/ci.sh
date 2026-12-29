@@ -1,20 +1,20 @@
 #!/bin/sh
-# Instala, comprueba tipos, pasa las pruebas y compila. Se usa igual en local (Docker) y en CI.
+# Installs, type-checks, runs the tests and builds. Used the same way locally (Docker) and in CI.
 set -e
 npm install --no-audit --no-fund --loglevel=error
-echo "--- tipos"
+echo "--- types"
 npx tsc -p tsconfig.json --noEmit
-echo "--- pruebas"
+echo "--- tests"
 npx vitest run
-echo "--- sincronización programada"
+echo "--- scheduled synchronisation"
 sh scripts/sync-test.sh
-echo "--- compilación"
+echo "--- build"
 npm run build
-echo "--- política de seguridad del sitio"
+echo "--- security policy of the site"
 rm -rf dist-demo
 node packages/cli/dist/cli.js demo --out dist-demo
 node scripts/check-site.mjs dist-demo
-echo "--- política de seguridad de un sitio con módulos"
+echo "--- security policy of a site with modules"
 rm -rf dist-demo-modules
 node packages/cli/dist/cli.js demo --out dist-demo-modules --modules ./packages/module-api/test/fixtures/coffee
 node scripts/check-site.mjs dist-demo-modules

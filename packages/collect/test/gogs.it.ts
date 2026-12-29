@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { collectGogs } from '../src/node';
 
-/** Contra un Gogs real (véase scripts/integration.sh): la API lista los repositorios y el motor los lee clonándolos con el token. */
+/** Against a real Gogs (see scripts/integration.sh): the API lists the repositories and the engine reads them by cloning them with the token. */
 const HOST = process.env.GW_IT_GOGS;
 const B = `http://${HOST}`;
 const PASS = 'Contrasena-1234';
@@ -18,7 +18,7 @@ describe.skipIf(!HOST)('Gogs real', () => {
       db_type: 'SQLite3', db_path: 'data/gogs.db', app_name: 'Gogs', repo_root_path: '/data/git/gogs-repositories', run_user: 'git', domain: 'localhost', ssh_port: '22', http_port: '3000',
       app_url: `${B}/`, log_root_path: '/app/gogs/log', default_branch: 'main', admin_name: 'root', admin_passwd: PASS, admin_confirm_passwd: PASS, admin_email: 'root@example.org',
     }) });
-    for (let i = 0; i < 60; i++) { try { if ((await fetch(`${B}/api/v1/users/root`)).ok) break; } catch { /* aún arrancando */ } await new Promise((r) => setTimeout(r, 1000)); }
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(`${B}/api/v1/users/root`)).ok) break; } catch { /* still starting */ } await new Promise((r) => setTimeout(r, 1000)); }
     const basic = `Basic ${Buffer.from(`root:${PASS}`).toString('base64')}`;
     const t = await fetch(`${B}/api/v1/users/root/tokens`, { method: 'POST', headers: { Authorization: basic, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'it' }) });
     token = ((await t.json()) as { sha1: string }).sha1;
@@ -35,7 +35,7 @@ describe.skipIf(!HOST)('Gogs real', () => {
   });
   const src = () => ConfigSchema.parse({ sources: [{ type: 'gogs', host: HOST, owners: ['root'], insecure: true, token_env: 'IT_TOKEN' }] }).sources[0] as SourceOf<'gogs'>;
 
-  it('lista por la API y lee clonando: líneas y lenguajes exactos, sin pull requests', async () => {
+  it('lists through the API and reads by cloning: exact lines and languages, no pull requests', async () => {
     const res = await collectGogs(src(), { visibility: 'all', env: { IT_TOKEN: token } });
     const ana = res.events.get('email:ana@example.org')!;
     expect(ana.commits.map((c) => c.repo).sort()).toEqual(['app', 'pub']);
@@ -43,13 +43,13 @@ describe.skipIf(!HOST)('Gogs real', () => {
     expect(ana.commits[0]!.langs).toEqual({ PHP: 3 });
     expect(ana.pulls).toHaveLength(0);
   });
-  it('con visibilidad pública no clona el repositorio privado', async () => {
+  it('with public visibility it does not clone the private repository', async () => {
     const res = await collectGogs(src(), { visibility: 'public', env: { IT_TOKEN: token } });
     expect(res.events.get('email:ana@example.org')!.commits.map((c) => c.repo)).toEqual(['pub']);
   });
-  it('un token inválido da un error y no lo muestra', async () => {
-    const err = await collectGogs(src(), { visibility: 'all', env: { IT_TOKEN: 'invalido-1234567890' } }).catch((e: Error) => e);
+  it('an invalid token gives an error and does not show it', async () => {
+    const err = await collectGogs(src(), { visibility: 'all', env: { IT_TOKEN: 'invalid-1234567890' } }).catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
-    expect((err as Error).message).not.toContain('invalido-1234567890');
+    expect((err as Error).message).not.toContain('invalid-1234567890');
   });
 });

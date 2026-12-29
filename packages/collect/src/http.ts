@@ -3,46 +3,46 @@ import { redact } from '@git-wrapped/core';
 export type Fetch = typeof fetch;
 
 export class HttpError extends Error {
-  /** `limited` distingue un límite de uso (que no dice nada del recurso pedido) de un «sin permiso». */
+  /** `limited` tells a rate limit (which says nothing about the requested resource) from a “no permission”. */
   constructor(public status: number, public url: string, body: string, public limited = false) {
-    super(redact(`HTTP ${status} en ${withoutQuery(url)}${limited ? ' (límite de uso de la API)' : ''}: ${body.slice(0, 200)}`));
+    super(redact(`HTTP ${status} at ${withoutQuery(url)}${limited ? ' (API rate limit)' : ''}: ${body.slice(0, 200)}`));
   }
 }
 
-/** La dirección sin consulta ni fragmento (no se usa una expresión regular con '.*' sobre texto externo). */
+/** The address without query or fragment (no regular expression with '.*' over external text). */
 const withoutQuery = (u: string): string => { const i = u.search(/[?#]/); return i < 0 ? u : u.slice(0, i); };
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const MAX_REDIRECTS = 3;
-/** Espera máxima entre dos intentos, aunque el servidor pida más (segundos). */
+/** Longest wait between two attempts, even if the server asks for more (seconds). */
 export const MAX_WAIT_SECONDS = 120;
-/** Tiempo máximo de cada intento, en milisegundos. */
+/** Longest each attempt may take, in milliseconds. */
 const TIMEOUT_MS = 120_000;
 const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 
 export interface RequestOptions {
-  /** Pausa entre reintentos (las pruebas la sustituyen). */
+  /** Pause between retries (tests replace it). */
   sleep?: (ms: number) => Promise<void>;
   /**
-   * Espera máxima ante un límite de uso, en segundos. Por encima de MAX_WAIT_SECONDS, las esperas que el servidor pide para
-   * reponer el límite no gastan los reintentos de fallos pasajeros (tienen su propio tope).
+   * Longest wait on a rate limit, in seconds. Above MAX_WAIT_SECONDS, the waits the server asks for to
+   * reset the limit do not use up the retries of passing failures (they have their own cap).
    */
   maxWaitSeconds?: number;
-  /** Se llama antes de una de esas esperas largas, con la hora a la que se reintentará. */
+  /** Called before one of those long waits, with the time of the retry. */
   onWait?: (until: Date) => void;
-  /** Reloj en milisegundos (las pruebas lo sustituyen). */
+  /** Clock in milliseconds (tests replace it). */
   now?: () => number;
 }
 
-/** Solo las opciones de espera de un objeto que además tiene otras, para pasarlas a otro cliente. */
+/** Only the wait options of an object that has others too, to pass them to another client. */
 export const waiting = ({ sleep, maxWaitSeconds, onWait, now }: RequestOptions): RequestOptions => ({ sleep, maxWaitSeconds, onWait, now });
 
-/** Esperas largas que admite una misma petición antes de darse por vencida. */
+/** Long waits one request takes before giving up. */
 export const MAX_LONG_WAITS = 5;
 
 /**
- * Segundos que el servidor pide esperar: `Retry-After` (segundos o fecha HTTP) o, si no, `X-RateLimit-Reset` (época en segundos).
- * La hora de reposición solo cuenta si el cupo está agotado: GitHub la envía en todas las respuestas. `exhausted` lo afirma
- * quien lo sabe por el cuerpo de la respuesta.
+ * Seconds the server asks to wait: `Retry-After` (seconds or HTTP date) or else `X-RateLimit-Reset` (epoch in seconds).
+ * The reset time only counts if the quota is used up: GitHub sends it in every answer. `exhausted` is asserted by
+ * whoever knows it from the body of the answer.
  */
 export function waitSeconds(h: Headers, attempt: number, now = Date.now(), exhausted = false): number {
   const ra = h.get('retry-after');
@@ -61,15 +61,15 @@ export function waitSeconds(h: Headers, attempt: number, now = Date.now(), exhau
   return 2 ** attempt * 2;
 }
 
-/** GitHub pide al menos un minuto ante un límite secundario que no dice cuánto esperar. */
+/** GitHub asks for at least a minute on a secondary limit that does not say how long to wait. */
 const SECONDARY = /secondary rate limit/i;
 
-/** Lo que se sabe de un fallo pasajero a la hora de decidir cuánto esperar. */
+/** What is known of a passing failure when deciding how long to wait. */
 export interface Failure { headers?: Headers; limited?: boolean; secondary?: boolean; exhausted?: boolean }
 
 /**
- * La cuenta de reintentos de una petición: espera lo que toca y devuelve `false` cuando ya no se debe reintentar.
- * Sin `headers` es un fallo de red.
+ * The retry count of a request: waits what is due and returns `false` when it must not be retried any more.
+ * Without `headers` it is a network failure.
  */
 export function retrier(retries: number, opts: RequestOptions = {}): (failure?: Failure) => Promise<boolean> {
   const sleep = opts.sleep ?? defaultSleep;
@@ -96,10 +96,10 @@ export function retrier(retries: number, opts: RequestOptions = {}): (failure?: 
 }
 
 /**
- * fetch con reintentos ante límites de uso, errores del servidor y fallos de red.
- * En Node las redirecciones se siguen a mano y solo dentro del mismo origen: nunca se reenvía un token (que puede ir en una
- * cabecera propia, como PRIVATE-TOKEN) a otro servidor. En el navegador el estándar ya quita las credenciales entre orígenes.
- * Los reintentos respetan `Retry-After` (hasta MAX_WAIT_SECONDS, o hasta `maxWaitSeconds` si es un límite de uso).
+ * fetch with retries on rate limits, server errors and network failures.
+ * In Node redirects are followed by hand and only within the same origin: a token (which may go in a header
+ * of its own, such as PRIVATE-TOKEN) is never forwarded to another server. In the browser the standard already drops credentials across origins.
+ * Retries respect `Retry-After` (up to MAX_WAIT_SECONDS, or up to `maxWaitSeconds` for a rate limit).
  */
 export async function request(f: Fetch, url: string, init: RequestInit, retries = 3, opts: RequestOptions = {}): Promise<Response> {
   const retry = retrier(retries, opts);
@@ -107,18 +107,18 @@ export async function request(f: Fetch, url: string, init: RequestInit, retries 
     let target = url;
     const signal = init.signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined);
     const own: RequestInit = { ...init, ...(signal ? { signal } : {}) };
-    /** Un intento de red. Un fallo de conexión devuelve `null` si, tras esperar, se puede reintentar. */
+    /** One network attempt. A connection failure returns `null` if, after waiting, it can be retried. */
     const send = async (to: string): Promise<Response | null> => {
       try { return await f(to, inBrowser ? own : { ...own, redirect: 'manual' }); } catch (e) {
         if (!init.signal?.aborted && await retry()) return null;
-        throw new Error(redact(`Error de red al pedir ${withoutQuery(to)}: ${(e as Error).message}`));
+        throw new Error(redact(`Network error requesting ${withoutQuery(to)}: ${(e as Error).message}`));
       }
     };
     let res = await send(target);
     for (let hop = 0; res && !inBrowser && res.status >= 300 && res.status < 400 && res.headers.get('location'); hop++) {
       const next = new URL(res.headers.get('location') as string, target);
-      if (next.origin !== new URL(target).origin) throw new Error(`Redirección a otro servidor bloqueada (${next.origin}): no se envían credenciales fuera de ${new URL(target).origin}.`);
-      if (hop >= MAX_REDIRECTS) throw new Error('Demasiadas redirecciones.');
+      if (next.origin !== new URL(target).origin) throw new Error(`Redirect to another server blocked (${next.origin}): credentials are not sent outside ${new URL(target).origin}.`);
+      if (hop >= MAX_REDIRECTS) throw new Error('Too many redirects.');
       target = next.href;
       res = await send(target);
     }
