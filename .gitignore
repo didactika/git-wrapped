@@ -13,5 +13,6 @@ worker-accounts.json
 keys.json
 **/keys.json
 *.pem
-# Contraseña del Neo4j del perfil «analytics» de Compose.
-deploy/compose/secrets/neo4j_password
+# Secretos de Compose: en esa carpeta solo se publica la explicación.
+deploy/compose/secrets/*
+!deploy/compose/secrets/README.md
