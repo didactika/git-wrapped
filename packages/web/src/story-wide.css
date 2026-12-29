@@ -1,0 +1,100 @@
+/* Composición apaisada de cada pantalla (escenario ancho). En vertical las partes no existen: todo se apila como siempre.
+   En horizontal, `.pa` (texto de arriba) y `.pb` (texto de abajo) forman la columna de texto; `.pv` es lo visual.
+   Cada parte es un contenedor: las medidas en cqw de dentro se calculan sobre el ancho de su parte, así que cada pieza
+   conserva su proporción. cqh es la altura del escenario. */
+.pane{display:contents}
+.stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(10px,.95cqw)}
+.stage[data-mode="wide"] .prog{display:none}
+.stage[data-mode="wide"] .shr-btn{top:2.6cqh;right:2.4cqw;width:max(2.4rem,3.2cqw)}
+.stage[data-mode="wide"] .slide{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:4cqw;padding:10cqh 4.5cqw 7cqh}
+.stage[data-mode="wide"] .pane{display:flex;flex-direction:column;min-width:0;min-height:0;container-type:inline-size}
+.stage[data-mode="wide"] .pa{grid-area:pa;align-self:center}
+.stage[data-mode="wide"] .pb{grid-area:pb;align-self:end}
+.stage[data-mode="wide"] .pv{grid-area:pv;justify-content:center}
+.stage[data-mode="wide"] .pv>*{margin-top:0}
+.stage[data-mode="wide"] .pa>:first-child{margin-top:0}
+.stage[data-mode="wide"] .foot{margin-top:0}
+.stage[data-mode="wide"] .bgfx i{width:60cqw;height:60cqw;filter:blur(8cqw)}
+
+/* detalle y compartir: panel lateral que empuja al escenario */
+.dt-layer.dt-side{position:relative;inset:auto;z-index:auto;width:var(--dt-w);align-self:stretch;min-height:22rem;overflow:hidden;border-radius:var(--r-card)}
+.dt-side .dt-sheet{position:absolute;inset:0;width:var(--dt-w);border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:var(--shadow-card);background:var(--dt-bg)}
+
+/* ───── cada pantalla en horizontal ───── */
+.ringc{display:none}
+.stage[data-mode="wide"] .pa .say{font-size:8.6cqw}
+.stage[data-mode="wide"] .pa .k{font-size:2.9cqw}
+.stage[data-mode="wide"] .foot{font-size:3.6cqw}
+/* apertura */
+.stage[data-mode="wide"] .sl-open .mega{font-size:21cqw}
+.stage[data-mode="wide"] .sl-open .pv{position:relative;align-items:center}
+.stage[data-mode="wide"] .sl-open .ring{position:static;right:auto;bottom:auto;width:min(100cqw,90cqh);height:auto;aspect-ratio:1;margin:auto;opacity:.9;z-index:0}
+.stage[data-mode="wide"] .sl-open .ringc{display:block;position:absolute;inset:0;height:fit-content;margin:auto;text-align:center;font:800 23cqw/1 var(--display);letter-spacing:-.06em;color:var(--hi)}
+.stage[data-mode="wide"] .sl-open .foot{max-width:none}
+/* commits */
+.stage[data-mode="wide"] .sl-commits .mbars{height:min(46cqw,50cqh);margin-top:0}
+.stage[data-mode="wide"] .sl-commits .mlab{font-size:max(10px,2.4cqw)}
+.stage[data-mode="wide"] .sl-commits .pillrow{margin-top:4cqw}
+/* líneas */
+.stage[data-mode="wide"] .sl-lines .vb{height:min(52cqw,46cqh)}
+.stage[data-mode="wide"] .sl-lines .vs b{font-size:10cqw}
+/* calendario */
+.stage[data-mode="wide"] .sl-calendar .months{grid-template-columns:repeat(4,1fr);gap:3.2cqw 2.4cqw;margin-top:0}
+.stage[data-mode="wide"] .sl-calendar .mo small,.stage[data-mode="wide"] .sl-calendar .mo .mn{font-size:max(10px,2.2cqw)}
+.stage[data-mode="wide"] .sl-calendar .mo div{gap:.5cqw}
+/* racha */
+.stage[data-mode="wide"] .sl-streak .streak{gap:1.8cqw;margin-top:0}
+/* commit más grande */
+.stage[data-mode="wide"] .sl-biggest .term{font-size:3cqw;padding:4cqw;margin-top:0}
+.stage[data-mode="wide"] .sl-biggest .duo{margin:0 0 4cqw}
+/* reloj */
+.stage[data-mode="wide"] .sl-clock .dial{width:80cqw;margin:0 auto}
+/* cronotipo */
+.stage[data-mode="wide"] .sl-chrono .gauge{margin-top:0}
+.stage[data-mode="wide"] .sl-chrono .duo{margin:0}
+/* palabras */
+.stage[data-mode="wide"] .sl-words .cloud{margin-top:0}
+/* lenguajes */
+.stage[data-mode="wide"] .sl-languages .waffle{width:min(100cqw,80cqh);margin:0 auto}
+.stage[data-mode="wide"] .sl-languages .leg{margin-top:4cqw;grid-template-columns:1fr 1fr}
+.stage[data-mode="wide"] .sl-languages .leg .lg{font-size:3.2cqw}
+/* repositorios */
+.stage[data-mode="wide"] .sl-repos .rank{margin-top:0;gap:4.4cqw}
+/* pipelines */
+.stage[data-mode="wide"] .sl-pipes .pipes{margin-top:0;gap:2.4cqw}
+/* personas */
+.stage[data-mode="wide"] .sl-people .crowd{margin-top:0}
+/* globo y póster */
+.stage[data-mode="wide"] .sl-globe .globe,.stage[data-mode="wide"] .sl-print .print{width:min(94cqw,82cqh);margin:0 auto}
+/* plugin */
+.stage[data-mode="wide"] .sl-plugin .spark{margin-top:0}
+/* pulso */
+.stage[data-mode="wide"] .sl-pulse .ecg{margin-top:0}
+.stage[data-mode="wide"] .sl-pulse .tm{margin-top:7cqw}
+/* red */
+.stage[data-mode="wide"] .sl-net .net{width:min(100cqw,84cqh);margin:0 auto}
+/* revisiones */
+.stage[data-mode="wide"] .sl-reviews .venn{margin-top:0}
+/* crecimiento */
+.stage[data-mode="wide"] .sl-growth .gr{margin-top:0}
+/* arquetipo */
+.stage[data-mode="wide"] .sl-archetype .crys{height:min(56cqw,44cqh);margin:0 -4cqw}
+.stage[data-mode="wide"] .sl-archetype .traits{margin-top:2cqw}
+.stage[data-mode="wide"] .sl-archetype .arch{font-size:17cqw}
+/* insignias */
+.stage[data-mode="wide"] .sl-badges .badges{grid-template-columns:repeat(4,1fr);margin-top:0}
+.stage[data-mode="wide"] .sl-badges .bd{font-size:max(11px,2.6cqw)}
+/* compartir */
+.stage[data-mode="wide"] .sl-share .cards{margin-top:0}
+
+/* ajustes de tamaño tras ver el lienzo */
+.stage[data-mode="wide"] .pa .say{font-size:10.4cqw}
+.stage[data-mode="wide"] .pa .h2{font-size:15cqw}
+.stage[data-mode="wide"] .pa .k{font-size:3.1cqw}
+.stage[data-mode="wide"] .foot{font-size:4.1cqw}
+.stage[data-mode="wide"] .sl-streak .streak{grid-template-columns:repeat(8,1fr);gap:2cqw}
+.stage[data-mode="wide"] .sl-biggest .term{font-size:3.7cqw}
+.stage[data-mode="wide"] .duo b{font-size:10cqw}
+.stage[data-mode="wide"] .duo span{font-size:3.6cqw}
+.stage[data-mode="wide"] .pv .pillrow{margin-top:3.2cqw}
+.story-wrap.has-panel .dt-layer.dt-side{min-height:calc(var(--stage-h,560px) + 8.5rem)}

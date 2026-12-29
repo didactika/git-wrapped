@@ -1,12 +1,15 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
 import { ACT_COUNT, SLIDE_DEFS, type Ctx, type SlideDef } from './slides';
-import { confettiFx, crystalFx, globeFx, printFx, type FxCtx, type Stop } from './fx';
+import { confettiFx, crystalFx, globeFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
 import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
+import { WIDE_QUERY, actGroups, centerScroll, counterText, jumpAct, type Mode } from './layout';
+import { fitText } from './fit';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
 
 export interface StoryOptions { t: TFn; locale: string; /** Pantalla con la que empezar (0 por defecto). */ start?: number }
 export interface StoryHandle { destroy(): void }
@@ -17,30 +20,51 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const ctx: Ctx = { b, s: b.stats, t: o.t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name };
   const defs = b.slides.map((id) => SLIDE_DEFS.find((d) => d.id === id)).filter((d): d is SlideDef => !!d);
   const t = o.t;
+  const groups = actGroups(defs.map((d) => d.act));
+  const mq = matchMedia(WIDE_QUERY);
+  let mode: Mode = mq.matches ? 'wide' : 'narrow';
 
-  root.innerHTML = `<div class="story-wrap"><div class="player" tabindex="0"><div class="phone"><div class="stage">
-    <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
-    ${defs.map((d) => {
-      const st = `--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]});--lo:var(--${d.c[3]})`;
-      const html = d.html(ctx);
-      return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
-    }).join('')}
-  </div></div></div>
-  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG('M15 5l-7 7 7 7')}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG('M8 5v14M16 5v14')}</button><span class="cnt"></span><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG('M9 5l7 7-7 7')}</button><button type="button" data-a="png" aria-label="${esc(t('ui.sharePng'))}">${SVG('M12 3v12M7 8l5-5 5 5M5 21h14')}</button></div>
-  <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div>`;
+  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]})" aria-label="${esc(`${i + 1}. ${t('slide.' + d.id)}`)}" tabindex="-1"><span class="tn">${i + 1}</span><span class="tt">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
+  root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
+    <div class="deck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
+    <div class="phone"><div class="stage" data-mode="${mode}">
+      <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
+      <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
+      ${defs.map((d) => {
+        const st = `--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]});--lo:var(--${d.c[3]})`;
+        const html = d.html(ctx);
+        return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
+      }).join('')}
+    </div></div>
+    <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
+    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g) => `<div class="rg" role="group" aria-label="${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}"><span class="rl">${esc(`${t('ui.act')} ${g.act + 1} · ${t('act.' + g.act)}`)}</span><div class="rt">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div></div>`).join('')}</div></nav>
+  </div>
+  <div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><span class="cnt"></span><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
+  <p class="cap" data-hint></p><p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
 
-  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root);
-  const slides = $$('.slide', root); const segs = $$('.seg', root);
-  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0;
+  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const railIn = $('.rail-in', root); const deck = $('.deck', root);
+  const slides = $$('.slide', root); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
+  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;
+  let share: { close(): void; readonly isOpen: boolean } | null = null;
   const cleanups: (() => void)[] = [];
-  const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, ev: string, fn: (e: never) => void) => { el.addEventListener(ev, fn as EventListener); cleanups.push(() => el.removeEventListener(ev, fn as EventListener)); };
+  const on = (el: HTMLElement | Window | Document | MediaQueryList, ev: string, fn: (e: never) => void) => { el.addEventListener(ev, fn as EventListener); cleanups.push(() => el.removeEventListener(ev, fn as EventListener)); };
 
   // Aviso breve (solo para errores): no es un globo de ayuda, ocupa un sitio fijo al pie de la pantalla.
   const hideToast = () => toast.classList.remove('on');
   const say = (text: string) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(hideToast, 2800); };
-  // Detalle de lo que se pulsa: una hoja sobre la historia que la pausa mientras está abierta.
+  // Detalle o compartir: una hoja que pausa la historia mientras está abierta (hoja inferior en el móvil, panel lateral en pantalla ancha).
   const setDet = (open: boolean) => { det = open; setPaused(); };
-  const open = (key: string, origin: HTMLElement | null = null): boolean => openKey(root, ctx, key, origin, { reduce, onToggle: setDet });
+  const closeSheets = (except?: 'detail' | 'share') => { if (except !== 'detail') openSheet()?.close(); if (except !== 'share' && share?.isOpen) share.close(); };
+  const open = (key: string, origin: HTMLElement | null = null): boolean => { closeSheets('detail'); return openKey(root, ctx, key, origin, { reduce, side: mode === 'wide', onToggle: setDet }); };
+  const shareOpen = (origin: HTMLElement | null = null): void => {
+    closeSheets('share');
+    const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
+    void import('./sharesheet').then((m) => {
+      share = m.openShare({ root, t, locale: o.locale, reduce, side: mode === 'wide', slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, personId: b.person.id, origin, grab: (_live, cv) => (cv.closest('.crys') ? snapshotCrystal(cv) : null), onClose: () => setDet(false) });
+      setDet(true);
+    }).catch(() => say(t('ui.shareError')));
+  };
+
   on(stage, 'pointermove', (e: PointerEvent) => {
     const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
     stage.style.setProperty('--px', ((x - 0.5) * 2).toFixed(2)); stage.style.setProperty('--py', ((y - 0.5) * 2).toFixed(2));
@@ -57,11 +81,11 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   };
   on(stage, 'click', (e: MouseEvent) => {
     const tg = e.target as HTMLElement; let z: HTMLElement | null;
-    // Lo pulsable abre su detalle; lo que no, avanza o retrocede si se toca el borde de la pantalla.
+    // Lo pulsable abre su detalle; lo que no, avanza o retrocede si se toca el borde de la pantalla (solo en vertical).
     if ((z = tg.closest('[data-d]'))) { open(z.dataset.d as string, z); return; }
     if ((z = tg.closest('[data-replay]'))) replay(z);
     if ((z = tg.closest('.sc'))) { [...z.parentElement!.children].forEach((c) => c.classList.remove('top')); z.classList.add('top'); }
-    if (isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
+    if (mode === 'wide' || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
     const r = stage.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; const fy = (e.clientY - r.top) / r.width;
     if (fy < 0.12) return;
     if (fx < 0.14) nav(-1); else if (fx > 0.86) nav(1);
@@ -92,9 +116,14 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const setPaused = () => { player.classList.toggle('paused', user || hov || off || det); player.classList.toggle('still', reduce); };
   const wipe = (x: string, y: string) => { stage.style.setProperty('--wx', x); stage.style.setProperty('--wy', y); };
   const hint = $('[data-hint]', root); const live = $('[data-live]', root); const cnt = $('.cnt', root); const actl = $('.actl', stage);
+  const startFx = () => {
+    if (stopFx) { stopFx(); stopFx = null; }
+    const d = defs[idx] as SlideDef; const fx = d.fx ? fxMap[d.fx] : undefined;
+    if (fx) stopFx = fx({ el: slides[idx] as HTMLElement, b, reduce, locale: o.locale, open: (key) => { open(key, null); } });
+  };
   function go(i: number, first = false, announce = false): void {
     const old = idx; idx = (i + defs.length) % defs.length;
-    if (stopFx) { stopFx(); stopFx = null; }
+    if (idx !== old) closeSheets();
     slides.forEach((s, k) => {
       s.classList.remove('first');
       if (k === idx) { s.classList.remove('prev'); s.classList.add('on'); if (first) s.classList.add('first'); }
@@ -102,29 +131,47 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
       else s.classList.remove('on', 'prev');
     });
     clearTimeout(pt); pt = window.setTimeout(() => slides[old]?.classList.remove('prev'), 950);
-    segs.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${(defs[idx] as SlideDef).dur ?? 6500}ms`); s.classList.add('active'); } });
     const d = defs[idx] as SlideDef;
-    cnt.textContent = `${idx + 1} / ${defs.length}`; hint.textContent = d.interactive ? t('s.' + d.id + '.hint') : '';
+    for (const list of [segs, rsegs]) list.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${d.dur ?? 6500}ms`); s.classList.add('active'); } });
+    tiles.forEach((el, k) => { const on = k === idx; el.classList.toggle('on', on); el.tabIndex = on ? 0 : -1; if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+    const cur = tiles[idx]; if (cur && rail.clientWidth > 0) { const g = cur.closest<HTMLElement>('.rg'); const tx = railIn.scrollWidth; railIn.scrollTo({ left: centerScroll(railIn.clientWidth, tx, (g ? g.offsetLeft : 0) + cur.offsetLeft, cur.offsetWidth), behavior: reduce || first ? 'auto' : 'smooth' }); }
+    cnt.textContent = counterText(idx, defs.length); hint.textContent = d.interactive ? t('s.' + d.id + '.hint') : '';
     if (announce || first) live.textContent = `${idx + 1} / ${defs.length}: ${t('slide.' + d.id)}${d.interactive ? '. ' + t('s.' + d.id + '.hint') : ''}`;
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
+    stage.style.setProperty('--fg', fg);
     prog.style.color = fg; actl.style.color = fg;
     actl.textContent = `${t('ui.act')} ${d.act + 1} · ${t('act.' + d.act)}`;
     runCounts(slides[idx] as HTMLElement);
-    const fx = d.fx ? fxMap[d.fx] : undefined;
-    if (fx) stopFx = fx({ el: slides[idx] as HTMLElement, b, reduce, locale: o.locale, open: (key) => { open(key, null); } });
+    startFx();
   }
-  on(prog, 'animationend', (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce) { wipe('50%', '88%'); go(idx + 1); } });
+  const advance = (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce) { wipe('50%', '88%'); go(idx + 1); } };
+  on(prog, 'animationend', advance); on(rail, 'animationend', advance);
   const nav = (dir: number) => { wipe(dir < 0 ? '8%' : '92%', '50%'); go(idx + dir, false, true); };
+  const act = (dir: -1 | 1) => { const to = jumpAct(groups, idx, dir); if (to !== idx) { wipe(dir < 0 ? '8%' : '92%', '50%'); go(to, false, true); } };
   on(player, 'mouseenter', () => { hov = true; setPaused(); }); on(player, 'mouseleave', () => { hov = false; setPaused(); });
-  // Teclado: flechas, inicio y fin desde cualquier control del reproductor; espacio pausa con el foco en la pantalla. Con la hoja de detalle abierta, el teclado es solo de la hoja.
+  // Teclado: flechas, inicio y fin desde cualquier control del reproductor; espacio pausa con el foco en la pantalla. En el móvil, con la hoja abierta el teclado es solo de la hoja; en el panel lateral el escenario sigue vivo.
   on(root, 'keydown', (e: KeyboardEvent) => {
     const tg = e.target as HTMLElement;
-    if (openSheet() || tg.closest('select,input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (tg.closest('select,input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (tg.closest('.dt-layer')) return;
+    if ((openSheet() || share?.isOpen) && mode === 'narrow') return;
+    if (tg.closest('.rail')) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+        e.preventDefault(); e.stopPropagation();
+        const k = tiles.indexOf(tg.closest<HTMLElement>('.th') as HTMLElement); const to = e.key === 'Home' ? 0 : e.key === 'End' ? tiles.length - 1 : Math.max(0, Math.min(tiles.length - 1, k + (e.key === 'ArrowRight' ? 1 : -1)));
+        const el = tiles[to]; if (el) { tiles.forEach((n) => { n.tabIndex = n === el ? 0 : -1; }); el.focus(); }
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') return;
+    }
     if (roveKey(e)) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); nav(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); nav(-1); }
     else if (e.key === 'Home') { e.preventDefault(); wipe('8%', '50%'); go(0, false, true); }
     else if (e.key === 'End') { e.preventDefault(); wipe('92%', '50%'); go(defs.length - 1, false, true); }
+    else if (e.key === ']' || e.key === 'PageDown') { e.preventDefault(); act(1); }
+    else if (e.key === '[' || e.key === 'PageUp') { e.preventDefault(); act(-1); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); shareOpen($('.shr-btn', root)); }
     else if ((e.key === ' ' || e.key === 'Spacebar') && tg === player && !reduce) { e.preventDefault(); pp.click(); }
     else if ((e.key === 'Enter' || e.key === ' ') && tg.matches('[data-replay],[data-d]:not(button)')) { e.preventDefault(); tg.click(); }
   });
@@ -135,43 +182,50 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   if (reduce) user = true;
 
   const pp = $('[data-a="pp"]', root);
-  const ppIcon = () => { pp.innerHTML = SVG(user ? 'M7 4l12 8-12 8z' : 'M8 5v14M16 5v14'); pp.setAttribute('aria-label', user ? t('ui.play') : t('ui.pause')); };
+  const ppIcon = () => { pp.innerHTML = SVG(user ? P.play : P.pause); pp.setAttribute('aria-label', user ? t('ui.play') : t('ui.pause')); };
   ppIcon();
   // Con «reducir movimiento» no hay reproducción automática: solo se navega a mano, así que el botón de pausa no pinta nada.
   if (reduce) pp.hidden = true;
 
-  // Texto grande que debe caber en una línea: se reduce (en cqw, para que siga escalando con la pantalla) lo justo.
-  const FIT = '.mega,.h2,.arch,.say,.huge,.unit';
-  const fit = () => {
-    const cq = stage.clientWidth / 100; if (!cq) return;
-    $$(FIT, stage).forEach((el) => {
-      el.dataset.fs0 ??= el.style.fontSize; el.style.fontSize = el.dataset.fs0;
-      let ratio = 1;
-      for (const n of [el, ...el.querySelectorAll<HTMLElement>('.rv')]) if (n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1) ratio = Math.min(ratio, n.clientWidth / n.scrollWidth);
-      if (ratio < 1) el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * ratio * 0.97) / cq).toFixed(2)}cqw`;
-    });
+  // Medidas: el escenario toma la altura que queda en la ventana, y los textos grandes se reajustan a su caja.
+  const fit = () => fitText(stage);
+  const layoutStage = () => {
+    const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY;
+    const main = $('.story-main', root);
+    // En horizontal se mide lo que ocupa todo lo que hay debajo del escenario (índice, contador, huecos); en vertical, los mandos.
+    const below = mode === 'wide' ? main.offsetHeight - deck.offsetHeight + 22 : ($('.ctrl', root).offsetHeight || 40) + ($('.cap', root).offsetHeight || 20) + 40;
+    slot.style.setProperty('--stage-h', `${Math.max(mode === 'wide' ? 240 : 320, window.innerHeight - (document.fullscreenElement ? 0 : top) - below)}px`);
   };
-  fit(); void document.fonts?.ready.then(fit);
-  on($('.ctrl', root), 'click', (e: MouseEvent) => {
-    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
+  const applyMode = () => {
+    mode = mq.matches ? 'wide' : 'narrow';
+    for (const el of [player, stage, $('.story-wrap', root)]) el.dataset.mode = mode;
+    if (mode === 'narrow') { openSheet()?.close(); if (share?.isOpen) share.close(); }
+    relayout();
+  };
+  function relayout(): void { layoutStage(); fit(); }
+  fit(); void document.fonts?.ready.then(() => { layoutStage(); fit(); });
+  // Cuando la caja del escenario cambia (ventana, panel lateral, pantalla completa) los lienzos se vuelven a medir.
+  let lastW = 0;
+  const ro = new ResizeObserver(() => { const w = stage.clientWidth; if (Math.abs(w - lastW) < 2) return; const first = lastW === 0; lastW = w; if (first) return; clearTimeout(rz); rz = window.setTimeout(() => { fit(); startFx(); }, 140); });
+  ro.observe(stage); cleanups.push(() => ro.disconnect());
+  on(window, 'resize', layoutStage); on(document, 'fullscreenchange', () => { layoutStage(); });
+  on(mq, 'change', applyMode);
+
+  // La rueda del ratón recorre el índice de lado a lado.
+  on(railIn, 'wheel', (e: WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && railIn.scrollWidth > railIn.clientWidth) { e.preventDefault(); railIn.scrollLeft += e.deltaY; } });
+
+  // Mandos: delegados en el reproductor (anterior, siguiente, pausa, compartir, y cualquier miniatura).
+  on(root, 'click', (e: MouseEvent) => {
+    const el = e.target as HTMLElement;
+    const a = el.closest('[data-a]')?.getAttribute('data-a');
     if (a === 'prev') nav(-1); else if (a === 'next') nav(1);
     else if (a === 'pp') { user = !user; ppIcon(); setPaused(); }
-    else if (a === 'png') void exportPng();
+    else if (a === 'share') shareOpen(el.closest<HTMLElement>('[data-a]'));
+    const g = el.closest<HTMLElement>('[data-go]');
+    if (g) { const to = Number(g.dataset.go); if (to !== idx) { wipe(to < idx ? '8%' : '92%', '50%'); go(to, false, true); } }
   });
 
-  async function exportPng(): Promise<void> {
-    try {
-      const { toBlob } = await import('html-to-image');
-      const blob = await toBlob(stage, { pixelRatio: 1080 / stage.clientWidth, cacheBust: true });
-      if (!blob) return;
-      const file = new File([blob], `git-wrapped-${b.person.id}-${(defs[idx] as SlideDef).id}.png`, { type: 'image/png' });
-      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-      if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'git-wrapped' }); return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    } catch { say(t('ui.shareError')); }
-  }
-
-  setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
+  applyMode(); setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
   void ACT_COUNT;
-  return { destroy() { openSheet()?.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
+  return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
 }

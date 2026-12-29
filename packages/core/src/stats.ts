@@ -1,5 +1,5 @@
 import { inPeriod } from './period';
-import type { PersonEvents, ResolvedPeriod, ImpactData } from './types';
+import type { PersonEvents, PipelineEvent, ResolvedPeriod, ImpactData } from './types';
 
 export interface LocalTime {
   date: string; // YYYY-MM-DD en la zona horaria elegida
@@ -83,11 +83,58 @@ export interface Stats {
   'delivery.pipelines': number | null;
   'delivery.successPct': number | null;
   'delivery.fixed': number | null;
+  /** Pipelines por mes (verdes y fallidos). Ausente en paquetes generados con versiones anteriores. */
+  'delivery.monthly'?: DeliveryMonth[] | null;
+  /** Repositorios con más pipelines fallidos (hasta 6). */
+  'delivery.repos'?: DeliveryRepo[] | null;
+  /** Tiempo que tardó un pipeline en volver a verde tras uno roto, en horas. */
+  'delivery.recovery'?: DeliveryRecovery | null;
+  /** Duración media de un pipeline, en segundos. */
+  'delivery.avgDurationSec'?: number | null;
   'growth': { first: HalfStats; second: HalfStats } | null;
   'burst.top20Share': number;
   'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
   'impact': ImpactData | null;
 }
+export interface DeliveryMonth { month: string; ok: number; failed: number }
+export interface DeliveryRepo { name: string; runs: number; failed: number }
+export interface DeliveryRecovery { count: number; avgHours: number; medianHours: number; fastestHours: number; slowestHours: number }
+
+/** Detalle de la entrega continua a partir de los pipelines del periodo (cada uno con repositorio, fecha y estado). */
+export function deliveryDetail(pipes: readonly PipelineEvent[]): Pick<Stats, 'delivery.monthly' | 'delivery.repos' | 'delivery.recovery' | 'delivery.avgDurationSec'> {
+  if (!pipes.length) return { 'delivery.monthly': null, 'delivery.repos': null, 'delivery.recovery': null, 'delivery.avgDurationSec': null };
+  const months = new Map<string, DeliveryMonth>();
+  const repos = new Map<string, DeliveryRepo>();
+  for (const p of pipes) {
+    const k = p.date.slice(0, 7);
+    const m = months.get(k) ?? { month: k, ok: 0, failed: 0 }; months.set(k, m);
+    const r = repos.get(p.repo) ?? { name: p.repo, runs: 0, failed: 0 }; repos.set(p.repo, r);
+    r.runs++;
+    if (p.status === 'success') m.ok++; else if (p.status === 'failed') { m.failed++; r.failed++; }
+  }
+  // Tiempo hasta volver a verde: desde el primer fallo de una racha hasta el siguiente verde, repositorio a repositorio.
+  const hours: number[] = [];
+  const byRepo = new Map<string, PipelineEvent[]>();
+  for (const p of pipes) { const l = byRepo.get(p.repo) ?? []; l.push(p); byRepo.set(p.repo, l); }
+  for (const list of byRepo.values()) {
+    let since: number | null = null;
+    for (const p of [...list].sort((a, b) => a.date.localeCompare(b.date))) {
+      if (p.status === 'failed') { since ??= Date.parse(p.date); }
+      else if (p.status === 'success' && since !== null) { hours.push((Date.parse(p.date) - since) / 3600000); since = null; }
+    }
+  }
+  hours.sort((a, b) => a - b);
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const mid = hours.length ? (hours.length % 2 ? (hours[(hours.length - 1) / 2] as number) : ((hours[hours.length / 2 - 1] as number) + (hours[hours.length / 2] as number)) / 2) : 0;
+  const timed = pipes.filter((p) => typeof p.durationSec === 'number' && p.durationSec > 0);
+  return {
+    'delivery.monthly': [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
+    'delivery.repos': [...repos.values()].filter((r) => r.failed > 0).sort((a, b) => b.failed - a.failed || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 6),
+    'delivery.recovery': hours.length ? { count: hours.length, avgHours: r1(hours.reduce((t, v) => t + v, 0) / hours.length), medianHours: r1(mid), fastestHours: r1(hours[0] as number), slowestHours: r1(hours[hours.length - 1] as number) } : null,
+    'delivery.avgDurationSec': timed.length ? Math.round(timed.reduce((t, p) => t + (p.durationSec as number), 0) / timed.length) : null,
+  };
+}
+
 export interface HalfStats { commits: number; avgFirstReviewHours: number | null; langCount: number }
 
 const STOP = new Set(('the and for with from this that into add use via por para con los las del una uno que como más mas not but are was were has have had will can fix feat chore docs refactor test update merge branch pull request commit de la el en y a un se lo al es su').split(' '));
@@ -290,6 +337,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     'delivery.pipelines': pipes.length ? pipes.length : null,
     'delivery.successPct': pipes.length ? pct(ok, pipes.length) : null,
     'delivery.fixed': pipes.length ? pipes.filter((p) => p.fixed).length : null,
+    ...deliveryDetail(pipes),
     growth,
     'burst.top20Share': n ? Math.round((top20 / n) * 100) / 100 : 0,
     trivia: { ...trivia, sameSecond, oneLineFix, maxRepoCommits: repoList[0]?.commits ?? 0, monthsWith20 },

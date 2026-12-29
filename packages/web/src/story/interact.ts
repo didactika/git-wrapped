@@ -23,6 +23,8 @@ export function prepareDetail(stage: HTMLElement): void {
 }
 
 export interface DetailHooks {
+  /** Panel lateral (pantalla ancha) en lugar de hoja inferior. */
+  side?: boolean;
   reduce: boolean;
   /** Avisa de que se abre (true) o se cierra (false) una hoja: el reproductor se pausa mientras está abierta. */
   onToggle: (open: boolean) => void;
@@ -32,7 +34,7 @@ export interface DetailHooks {
 export function openKey(root: HTMLElement, x: Ctx, key: string, origin: HTMLElement | null, hooks: DetailHooks): boolean {
   const v = viewFor(x, key);
   if (!v) return false;
-  openDetail(root, v, { resolve: (k) => viewFor(x, k), t: x.t, locale: x.locale, reduce: hooks.reduce, origin, onClose: () => hooks.onToggle(false) });
+  openDetail(root, v, { resolve: (k) => viewFor(x, k), t: x.t, locale: x.locale, reduce: hooks.reduce, side: hooks.side, origin, onClose: () => hooks.onToggle(false) });
   hooks.onToggle(true);
   return true;
 }

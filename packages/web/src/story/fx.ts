@@ -162,3 +162,11 @@ export function crystalFx(x: FxCtx): Stop {
   });
   return () => { stopped = true; stopLoop(); };
 }
+
+/** Imagen del cristal tal como está ahora: el lienzo WebGL no conserva su contenido entre cuadros, así que se dibuja y se lee en el acto. */
+export function snapshotCrystal(canvas: HTMLCanvasElement): string | null {
+  const host = canvas.closest<HTMLElement>('.crys'); const c = host ? crystals.get(host) : undefined;
+  if (!c) return null;
+  c.rd.render(c.sc, c.cam);
+  return c.rd.domElement.toDataURL('image/png');
+}

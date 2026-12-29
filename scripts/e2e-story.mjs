@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+// Prueba de extremo a extremo del reproductor de la historia con Playwright (Chromium): recorre todas las pantallas, sus detalles
+// y la hoja de compartir a varios anchos, en claro y en oscuro, y falla si hay errores de consola, violaciones de la política de
+// seguridad (CSP), peticiones fallidas, scroll horizontal o contenido fuera del escenario. Guarda una captura de cada paso.
+//
+//   node scripts/serve.mjs dist-demo 8080 &
+//   PW_MODULE=/ruta/a/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 salida
+//
+// Opciones (variables de entorno): VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share  SLIDES=0,3,5  HASH=#/demo/person/wrapped/2026
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [base, out = 'e2e-out'] = process.argv.slice(2);
+if (!base) { console.error('Uso: node scripts/e2e-story.mjs <url> [carpeta]'); process.exit(2); }
+const pwDir = process.env.PW_MODULE ?? '/usr/local/lib/node_modules/playwright';
+const pw = await import(pathToFileURL(join(pwDir, 'index.mjs')).href);
+const { chromium } = pw.default ?? pw;
+
+const env = (k, d) => (process.env[k] ?? d).split(',').map((s) => s.trim()).filter(Boolean);
+const VIEWPORTS = { 1440: [1440, 900], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
+const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share');
+const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
+const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
+const FORMATS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
+
+const problems = []; const notes = [];
+const fail = (cfg, msg) => { problems.push(`[${cfg}] ${msg}`); console.log(`  FALLA ${msg}`); };
+const note = (cfg, msg) => { notes.push(`[${cfg}] ${msg}`); console.log(`  nota  ${msg}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Espera a que una función de la página devuelva algo verdadero, sin evaluar texto en la página (la política de seguridad no lo permite). */
+async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) { if (await page.evaluate(fn, _arg)) return; await sleep(150); }
+  throw new Error('tiempo agotado');
+}
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+
+for (const vp of vps) for (const scheme of schemes) {
+  const [width, height] = VIEWPORTS[vp] ?? [Number(vp), 800];
+  const cfg = `${vp}-${scheme}`; const dir = join(out, cfg); mkdirSync(dir, { recursive: true });
+  console.log(`\n== ${cfg} (${width}x${height})`);
+  const mobile = width < 600;
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage(); { const orig = page.screenshot.bind(page); page.screenshot = (o) => orig({ caret: 'initial', ...o }); }
+  await page.addInitScript(() => {
+    window.__csp = []; window.__shared = [];
+    addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${String(e.sample).slice(0, 80)}`));
+    // El selector nativo de compartir: se emula y se anota lo que recibe.
+    if (/webshare/.test(location.search) || window.name === 'webshare') {
+      Object.defineProperty(navigator, 'canShare', { value: (d) => !d || !d.files || d.files.every((f) => f.type === 'image/png'), configurable: true });
+      Object.defineProperty(navigator, 'share', { value: async (d) => { window.__shared.push({ files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })), text: d.text, title: d.title }); }, configurable: true });
+    }
+  });
+  const errs = [];
+  page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && /Refused|CSP|Content Security/i.test(m.text()))) errs.push(`${m.type()}: ${m.text()}`); });
+  page.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
+  page.on('requestfailed', (r) => errs.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('response', (r) => { if (r.status() >= 400) errs.push(`http ${r.status()}: ${r.url()}`); });
+  const flush = (where) => { for (const e of errs.splice(0)) fail(cfg, `${where}: ${e}`); };
+
+  await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' });
+  await page.waitForSelector('.stage .slide', { timeout: 20000 });
+  await sleep(1200);
+  const wide = await page.evaluate(() => document.querySelector('.stage')?.dataset.mode === 'wide');
+  const count = await page.evaluate(() => document.querySelectorAll('.stage .slide').length);
+  console.log(`  modo ${wide ? 'ancho' : 'vertical'}, ${count} pantallas`);
+
+  const goto = async (i) => {
+    if (wide) await page.click(`.th[data-go="${i}"]`); else { const cur = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].findIndex((s) => s.classList.contains('on'))); for (let k = cur; k < i; k++) { await page.keyboard.press('ArrowRight'); await sleep(120); } for (let k = cur; k > i; k--) { await page.keyboard.press('ArrowLeft'); await sleep(120); } }
+    await sleep(2500);
+  };
+  const info = (i) => page.evaluate((i) => {
+    const s = document.querySelectorAll('.stage .slide')[i]; const stage = document.querySelector('.stage').getBoundingClientRect();
+    const bad = [];
+    const mode = document.querySelector('.stage').dataset.mode;
+    // La parte visible de un elemento: lo que queda tras recortarlo con los ancestros que ocultan el desbordamiento (hasta la pantalla, sin incluirla).
+    const visible = (el) => {
+      let r = el.getBoundingClientRect(); let l = r.left, t = r.top, rr = r.right, b = r.bottom;
+      for (let p = el.parentElement; p && p !== s; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); rr = Math.min(rr, q.right); b = Math.min(b, q.bottom); } }
+      return rr > l && b > t ? { l, t, r: rr, b } : null;
+    };
+    for (const el of s.querySelectorAll('*')) {
+      if (el.closest('.bgfx') || el.closest('.conf') || el.classList.contains('conf') || el.tagName === 'defs' || el.tagName === 'textPath' || el.closest('.odo')) continue;
+      const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect(); if (r.width === 0 || r.height === 0) continue;
+      if (el.closest('.ring') && s.classList.contains('sl-open') && mode === 'narrow') continue;
+      const v = visible(el); if (!v) continue;
+      if (v.l < stage.left - 2 || v.r > stage.right + 2 || v.t < stage.top - 2 || v.b > stage.bottom + 2) bad.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} fuera del escenario (${Math.round(v.l - stage.left)},${Math.round(v.t - stage.top)} ${Math.round(v.r - v.l)}x${Math.round(v.b - v.t)})`);
+    }
+    // texto cortado: un elemento con texto cuyo contenido es más ancho que su caja y no se ve entero
+    for (const el of s.querySelectorAll('.say,.mega,.h2,.arch,.huge,.unit,.pname,.foot,.k')) { if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(`texto cortado en ${el.className}`); }
+    let fill = null;
+    if (mode === 'wide') { const pv = s.querySelector('.pv'); if (pv) { const pr = pv.getBoundingClientRect(); let l = 1e9, t = 1e9, rr = -1e9, b = -1e9; for (const el of pv.children) { const r = el.getBoundingClientRect(); if (r.width && r.height) { l = Math.min(l, r.left); t = Math.min(t, r.top); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); } } fill = Math.round((((rr - l) * (b - t)) / (pr.width * pr.height)) * 100); } }
+    return { bad, fill, scrollX: document.documentElement.scrollWidth - innerWidth, scrollY: document.documentElement.scrollHeight - innerHeight };
+  }, i);
+
+  const idxs = [...Array(count).keys()].filter((i) => !only || only.includes(i));
+  if (steps.includes('slides')) {
+    for (const i of idxs) {
+      await goto(i);
+      const r = await info(i);
+      const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
+      await page.screenshot({ path: join(dir, `s${String(i).padStart(2, '0')}-${name}.png`) });
+      if (r.scrollX > 0) fail(cfg, `${name}: scroll horizontal de ${r.scrollX}px`);
+      if (wide && r.scrollY > 4) note(cfg, `${name}: la página desborda ${r.scrollY}px en vertical`);
+      for (const b of r.bad) fail(cfg, `${name}: ${b}`);
+      if (r.fill !== null && r.fill < 40) note(cfg, `${name}: lo visual ocupa solo el ${r.fill} % de su parte`);
+      flush(`pantalla ${name}`);
+    }
+  }
+
+  if (steps.includes('detail')) {
+    for (const i of idxs) {
+      await goto(i);
+      const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
+      const keys = await page.evaluate((i) => [...new Set([...document.querySelectorAll('.stage .slide')[i].querySelectorAll('[data-d]')].map((e) => e.dataset.d))], i);
+      if (!keys.length) continue;
+      // el botón «ver más» si lo hay; si no, el primer elemento pulsable
+      const sel = await page.evaluate((i) => { const s = document.querySelectorAll('.stage .slide')[i]; const m = s.querySelector('.dtl[data-d]') ?? s.querySelector('[data-d]'); return m ? `.stage .slide:nth-of-type(${[...s.parentElement.querySelectorAll('.slide')].indexOf(s) + 1}) [data-d="${m.dataset.d.replace(/"/g, '\\"')}"]` : null; }, i);
+      const el = page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
+      const target = (await more.count()) ? more : el;
+      await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: no se pudo pulsar ${sel}: ${e.message.split('\n')[0]}`));
+      await sleep(1100);
+      const open = await page.locator('.dt-layer').count();
+      if (!open) { fail(cfg, `${name}: el detalle no se abrió`); continue; }
+      await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
+      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, overlap: side && sh.left < st.right - 1 && sh.right > st.left && sh.top < st.bottom && sh.bottom > st.top, sx: document.documentElement.scrollWidth - innerWidth, stageW: Math.round(st.width) }; });
+      if (geo.side && geo.overlap) fail(cfg, `${name}: el panel de detalle tapa el escenario`);
+      if (wide && !geo.side) fail(cfg, `${name}: en pantalla ancha el detalle debería ser un panel lateral`);
+      if (!wide && geo.side) fail(cfg, `${name}: en el móvil el detalle debería ser una hoja inferior`);
+      if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
+      // un nivel más: la primera fila pulsable del detalle
+      const to = page.locator('.dt-sheet [data-to]').first();
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      await page.keyboard.press('Escape'); await sleep(700);
+      if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró el detalle`);
+      flush(`detalle ${name}`);
+    }
+  }
+
+  if (steps.includes('share')) {
+    const shareIdx = only ?? [...Array(count).keys()].filter((i) => vp === '1440' || [0, 1, 11, 19, 21, count - 1].includes(i));
+    for (const i of shareIdx) {
+      await goto(i);
+      const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
+      await page.locator('.shr-btn').click();
+      try { await waitFn(page, () => { const im = document.querySelector('.sh-img'); return im && !im.hidden && im.complete && im.naturalWidth > 0; }, null, { timeout: 25000 }); }
+      catch { fail(cfg, `${name}: la imagen para compartir no llegó a crearse`); await page.screenshot({ path: join(dir, `h${String(i).padStart(2, '0')}-${name}-error.png`) }); flush(`compartir ${name}`); await page.keyboard.press('Escape'); await sleep(500); continue; }
+      await sleep(600);
+      const fmts = (vp === '1440' || only) ? ['story', 'post', 'square'] : ['story'];
+      for (const f of fmts) {
+        await page.click(`.sh-opt[data-fmt="${f}"]`).catch(() => {});
+        try { await waitFn(page, (h) => { const im = document.querySelector('.sh-img'); return im && !im.hidden && im.complete && im.naturalHeight === h; }, FORMATS[f][1], { timeout: 25000 }); } catch { /* se informa abajo con la medida real */ }
+        await sleep(400);
+        const dims = await page.evaluate(() => { const im = document.querySelector('.sh-img'); return [im.naturalWidth, im.naturalHeight]; });
+        if (dims[0] !== FORMATS[f][0] || dims[1] !== FORMATS[f][1]) fail(cfg, `${name}/${f}: la imagen mide ${dims.join('x')} y debería medir ${FORMATS[f].join('x')}`);
+        await page.screenshot({ path: join(dir, `h${String(i).padStart(2, '0')}-${name}-${f}.png`) });
+        if (vp === '1440' || only) { // guarda la imagen tal cual se compartiría
+          const b64 = await page.evaluate(() => { const im = document.querySelector('.sh-img'); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/png').split(',')[1]; });
+          writeFileSync(join(dir, `img${String(i).padStart(2, '0')}-${name}-${f}.png`), Buffer.from(b64, 'base64'));
+        }
+      }
+      const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, overlap: side && sh.left < st.right - 1, sx: document.documentElement.scrollWidth - innerWidth }; });
+      if (geo.overlap) fail(cfg, `${name}: la hoja de compartir tapa el escenario`);
+      if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con la hoja de compartir`);
+      if (i === shareIdx[0]) {
+        // enlaces: llevan el sitio y nada personal
+        const links = await page.evaluate(() => [...document.querySelectorAll('.sh-net')].map((a) => a.href));
+        if (links.length !== 6) fail(cfg, `se esperaban 6 redes y hay ${links.length}`);
+        const site = await page.evaluate(() => location.origin + location.pathname);
+        for (const l of links) { if (!decodeURIComponent(l).includes(site)) fail(cfg, `un enlace no lleva el sitio: ${l.slice(0, 80)}`); if (/#|demo/i.test(decodeURIComponent(l).replace(site, ''))) fail(cfg, `un enlace lleva datos personales: ${l.slice(0, 120)}`); }
+        // descargar
+        const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), page.locator('.sh-acts .sh-btn:has-text("PNG"), .sh-acts .sh-btn:has-text("Descargar")').first().click()]);
+        if (!dl) fail(cfg, 'la descarga no se inició'); else { await dl.saveAs(join(dir, `dl-${dl.suggestedFilename()}`)); if (!/^git-wrapped-.+\.png$/.test(dl.suggestedFilename())) fail(cfg, `nombre de descarga raro: ${dl.suggestedFilename()}`); }
+        // copiar al portapapeles
+        if (await page.locator('.sh-acts .sh-btn:has-text("Copy"), .sh-acts .sh-btn:has-text("Copiar")').count()) {
+          await page.locator('.sh-acts .sh-btn:has-text("Copy"), .sh-acts .sh-btn:has-text("Copiar")').first().click(); await sleep(900);
+          const clip = await page.evaluate(async () => { try { const items = await navigator.clipboard.read(); return items.map((it) => it.types.join('+')).join(','); } catch (e) { return 'error ' + e.message; } });
+          if (!/image\/png/.test(clip)) fail(cfg, `el portapapeles no tiene la imagen: ${clip}`);
+        } else note(cfg, 'sin botón de copiar (el navegador no soporta ClipboardItem)');
+        await page.screenshot({ path: join(dir, `h${String(i).padStart(2, '0')}-${name}-acciones.png`) });
+      }
+      await page.keyboard.press('Escape'); await sleep(600);
+      if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró la hoja de compartir`);
+      flush(`compartir ${name}`);
+    }
+    // sin esperar: abrir y cerrar rápido no deja nada colgado
+    await page.keyboard.press('s'); await sleep(150); await page.keyboard.press('Escape'); await sleep(700);
+    if (await page.locator('.dt-layer').count()) fail(cfg, 'abrir y cerrar enseguida deja la hoja abierta');
+    const csp = (await page.evaluate(() => window.__csp)).filter((c) => !/^script-src eval \S+:\d+:\d+ *$/.test(c)); /* la sonda de zod (new Function) se captura y no ejecuta nada */ for (const c of csp) fail(cfg, `violación de CSP: ${c}`);
+  }
+  await ctx.close();
+}
+
+// Selector nativo (Web Share con archivo), emulado, en una ventana de móvil
+if (steps.includes('share') && !process.env.NO_WEBSHARE) {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 880 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage(); const errs = [];
+  await page.addInitScript(() => { window.name = 'webshare'; });
+  page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide'); await sleep(1500);
+  await page.locator('.shr-btn').click();
+  await waitFn(page, () => { const im = document.querySelector('.sh-img'); return im && !im.hidden && im.naturalWidth > 0; }, null, { timeout: 25000 });
+  await shot(page, join(out, 'webshare-hoja.png'));
+  await page.locator('.sh-acts .sh-primary').click(); await sleep(800);
+  const shared = await page.evaluate(() => window.__shared);
+  if (shared.length !== 1 || shared[0].files[0]?.type !== 'image/png' || !/git-wrapped-.+\.png/.test(shared[0].files[0]?.name ?? '')) problems.push(`[webshare] el selector nativo no recibió el PNG: ${JSON.stringify(shared)}`);
+  else console.log(`\nWeb Share (emulado): ${shared[0].files[0].name} ${shared[0].files[0].size} bytes, texto «${shared[0].text}»`);
+  if (/#/.test(shared[0]?.text ?? '')) problems.push('[webshare] el texto compartido lleva un hash');
+  await page.locator('.sh-ig .sh-primary').click(); await sleep(500);
+  if ((await page.evaluate(() => window.__shared.length)) !== 2) problems.push('[webshare] el botón de Instagram no abre el selector nativo');
+  for (const e of errs) problems.push(`[webshare] ${e}`);
+  await ctx.close();
+}
+
+await browser.close();
+writeFileSync(join(out, 'informe.txt'), `PROBLEMAS (${problems.length})\n${problems.join('\n')}\n\nNOTAS (${notes.length})\n${notes.join('\n')}\n`);
+console.log(`\n${problems.length ? 'FALLAN' : 'TODO BIEN'}: ${problems.length} problemas, ${notes.length} notas. Informe en ${join(out, 'informe.txt')}`);
+process.exit(problems.length ? 1 : 0);

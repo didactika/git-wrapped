@@ -5,7 +5,9 @@
 
 export interface Metric { label: string; value: number; decimals?: number; prefix?: string; suffix?: string; note?: string }
 /** Punto de una serie. `label` es la marca del eje y `text` lo que se lee al enfocarlo. */
-export interface Point { label: string; value: number; text: string; to?: string; current?: boolean }
+export interface Point { label: string; value: number; text: string; to?: string; current?: boolean; /** Parte del valor que se pinta aparte (por ejemplo, los pipelines fallidos dentro del total). */ fail?: number }
+/** Leyenda de una serie apilada: lo que es el total sin la parte aparte, y la parte aparte. */
+export interface Stack { rest: string; part: string }
 export interface Row { label: string; value?: string; sub?: string; /** 0..1, longitud de la barra. */ share?: number; to?: string; current?: boolean; lead?: string }
 export interface Chip { label: string; to?: string; on?: boolean }
 export interface Part { label: string; value: string; target: string; met: boolean }
@@ -13,7 +15,7 @@ export interface Part { label: string; value: string; target: string; met: boole
 export type Block =
   | { kind: 'metrics'; items: Metric[] }
   | { kind: 'ring'; ratio: number; value: string; label: string }
-  | { kind: 'series'; title?: string; style: 'bars' | 'line'; points: Point[] }
+  | { kind: 'series'; title?: string; style: 'bars' | 'line'; points: Point[]; stack?: Stack }
   | { kind: 'ranking'; title?: string; rows: Row[] }
   | { kind: 'list'; title?: string; rows: Row[] }
   | { kind: 'chips'; title?: string; chips: Chip[] }
@@ -35,7 +37,7 @@ export interface DetailView {
 
 export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
 export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });
-export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars'): Block => ({ kind: 'series', title, style, points });
+export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars', stack?: Stack): Block => ({ kind: 'series', title, style, points, ...(stack ? { stack } : {}) });
 export const ranking = (rows: Row[], title?: string): Block => ({ kind: 'ranking', title, rows });
 export const list = (rows: Row[], title?: string): Block => ({ kind: 'list', title, rows });
 export const chips = (items: Chip[], title?: string): Block => ({ kind: 'chips', title, chips: items });

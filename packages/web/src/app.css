@@ -240,58 +240,8 @@ code,pre,kbd{font-family:var(--bs-font-mono);font-size:.8125rem}
 .summary-tile{background:linear-gradient(165deg,var(--tone-soft,var(--bs-card-bg)),var(--bs-card-bg) 62%);border-color:color-mix(in srgb,var(--tone,var(--bs-border-color)) 22%,var(--bs-border-color));position:relative;overflow:hidden}
 .summary-tile::after{content:"";position:absolute;left:1rem;right:1rem;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--tone,transparent);opacity:.85}
 
-/* the story page */
-.stage-page{position:relative;isolation:isolate;min-height:calc(100dvh - var(--topbar-h));padding-bottom:1rem}
-.ambient{position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 70% at 50% 45%,color-mix(in srgb,var(--amb,var(--blue)) 55%,transparent),transparent 75%),color-mix(in srgb,var(--amb,var(--blue)) 12%,var(--bs-body-bg));transition:background .9s}
-.stage-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-block:.75rem}.stage-title{font-size:1rem;flex:1;min-width:8rem}
-.stage-layout{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:1.25rem;padding-inline:1rem}
-.side{display:none}
-@media (min-width:1100px){.stage-layout{grid-template-columns:minmax(12rem,1fr) auto minmax(12rem,1fr);align-items:start}.side{display:grid;gap:.75rem;align-content:start;padding:1rem;background:color-mix(in srgb,var(--bs-card-bg) 80%,transparent);backdrop-filter:blur(10px);border:1px solid var(--bs-border-color);border-radius:var(--r-card);max-width:17rem}.side-left{justify-self:end}.side-right{justify-self:start;width:100%}}
-.keys{display:grid;gap:.5rem}.keys li{display:flex;gap:.6rem;align-items:center;font-size:.8125rem}kbd{display:inline-block;min-width:1.6rem;padding:.1rem .4rem;margin-right:.2rem;text-align:center;border:1px solid var(--bs-border-color);border-bottom-width:2px;border-radius:.35rem;background:var(--bs-card-bg)}
-.stage-back-float{display:none}
-.player-slot{min-width:0;width:100%;display:grid;justify-items:center}
-.player-slot .story-wrap{display:grid;justify-items:center;gap:.75rem;width:100%;padding:0}
-.player-slot .player{position:relative;width:min(100%,calc(var(--stage-h,560px)*.5625));outline:none}
-.player-slot .phone{padding:0;border-radius:1.25rem;background:var(--ink);box-shadow:0 2rem 4rem -1rem rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12)}
-.player-slot .stage{position:relative;overflow:hidden;border-radius:1.25rem;aspect-ratio:9/16;container-type:inline-size;background:var(--ink);isolation:isolate}
-.prog{position:absolute;z-index:5;top:3.4cqw;left:4cqw;right:4cqw;display:flex;gap:1.2cqw}
-.seg{flex:1;height:.9cqw;border-radius:9px;background:rgba(128,128,128,.4);overflow:hidden}
-.seg i{display:block;height:100%;width:0;background:currentColor}.seg.done i{width:100%}
-.seg.active i{width:100%;animation:fill var(--dur,6500ms) linear}
-.player.paused .seg.active i{animation-play-state:paused}.player.still .seg.active i{animation:none}
-@keyframes fill{from{width:0}to{width:100%}}
-.tapl,.tapr{position:absolute;z-index:4;top:12cqw;bottom:0;border:0;background:none;padding:0}.tapl{left:0}.tapr{right:0}
-.ctrl{display:flex;align-items:center;gap:.6rem}
-.ctrl button{width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-body-color);display:grid;place-items:center;transition:transform .15s,box-shadow .15s}
-.ctrl button:hover{box-shadow:var(--shadow-raised)}.ctrl button:active{transform:scale(.94)}
-.ctrl svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ctrl .cnt{font:.75rem var(--bs-font-mono);color:var(--bs-secondary-color);min-width:3.5rem;text-align:center}
-.cap{font-size:.8125rem;color:var(--bs-secondary-color);text-align:center;max-width:22rem;min-height:1.4em}
-.share-row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
-.stage-page.is-full{background:var(--bs-body-bg);overflow:auto}.stage-page.is-full .stage-bar{display:none}
-/* phone: the story fills the whole screen and its controls sit inside it */
-@media (max-width:640px){
-  html[data-view="wrapped"] .topbar,html[data-view="wrapped"] .banner{display:none}
-  .stage-page{position:fixed;inset:0;z-index:20;padding:0;min-height:0;height:100dvh}
-  .stage-bar,.side{display:none}
-  .stage-layout{padding:0;gap:0;height:100dvh;display:block}
-  .player-slot,.player-slot .story-wrap{height:100dvh;display:block}
-  .player-slot .player{width:100%;height:100dvh}
-  .player-slot .phone,.player-slot .stage{border-radius:0;box-shadow:none;height:100dvh;aspect-ratio:auto;border:0}
-  .player-slot .ctrl{position:absolute;z-index:8;left:50%;transform:translateX(-50%);bottom:max(.75rem,env(safe-area-inset-bottom));padding:.3rem .5rem;border-radius:var(--r-pill);background:rgba(16,18,28,.55);backdrop-filter:blur(8px);gap:.3rem}
-  .player-slot .ctrl button{width:2.25rem;height:2.25rem;background:transparent;border-color:transparent;color:#fff}
-  .player-slot .ctrl .cnt{color:#fff;min-width:3rem}
-  .player-slot .cap{position:absolute;z-index:8;left:0;right:0;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 3.4rem);margin-inline:auto;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
-  .prog{top:max(1.2cqw,env(safe-area-inset-top))}
-  .stage-back-float{display:grid;position:fixed;z-index:30;left:max(.6rem,env(safe-area-inset-left));bottom:max(.75rem,env(safe-area-inset-bottom));background:rgba(16,18,28,.55);backdrop-filter:blur(8px);border-color:transparent;color:#fff;width:2.5rem}
-}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.blob,.ribbons i{animation:none!important}.wb-card.c1{opacity:1!important}}
-.keys li>span{display:flex;gap:.2rem;min-width:4.6rem}
-@media (max-width:640px){.player-slot .slide{padding-bottom:calc(8cqw + 4.2rem + env(safe-area-inset-bottom,0px))}}
-@media (min-width:1100px){.stage-layout{grid-template-columns:minmax(12rem,1fr) calc(var(--stage-h,560px)*.5625) minmax(12rem,1fr)}}
-.player-slot .player{width:100%}
-@media (max-width:1099px){.player-slot .player{width:min(100%,calc(var(--stage-h,560px)*.5625))}}
 .float-box label,.float-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100% - 1.7rem)/.78)}
 .float-box .form-control:not(:focus):placeholder-shown+label,.select-btn+.float-label{max-width:calc(100% - 1.7rem)}
 .float-box .form-control:focus+label,.float-box .form-control:not(:placeholder-shown)+label,.float-label.is-up{max-width:calc((100% - 1.7rem)/.78)}

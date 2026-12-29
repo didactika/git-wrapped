@@ -123,10 +123,10 @@ describe('vistas de detalle desde el paquete de datos', () => {
     const l0 = team.stats['code.languages'][0] as { name: string; pct: number; lines: number };
     const lv = viewFor(x, `lang:${l0.name}`) as DetailView;
     const lm = lv.blocks[0];
-    expect(lm?.kind === 'metrics' ? lm.items.map((i) => i.value) : []).toEqual([l0.lines, l0.pct, 1]);
+    expect(lm?.kind === 'metrics' ? lm.items.map((i) => i.value) : []).toEqual([l0.lines, 1]);
     const r0 = team.stats['code.repos'][0] as { name: string; commits: number };
     const rv = viewFor(x, `repo:${r0.name}`) as DetailView;
-    expect(rv.title).toBe(r0.name); expect(rv.subtitle).toBe(`${r0.commits} commits`);
+    expect(rv.title).toBe(r0.name); expect(rv.subtitle).toBeUndefined();
     const p0 = (team.stats['collab.network'] ?? [])[0] as { login: string; count: number };
     const pv = viewFor(x, `person:${p0.login}`) as DetailView;
     expect(pv.title).toBe(p0.login);
@@ -191,4 +191,84 @@ describe('avance hacia una condición', () => {
   it('puesto en una lista', () => {
     expect(rankOf(5, [9, 5, 3, 5])).toBe(2); expect(rankOf(9, [9, 5])).toBe(1);
   });
+});
+
+describe('el detalle no repite lo que la pantalla ya dice', () => {
+  const x = ctxFor(team);
+  const startsOf = (c: Ctx, b: WrappedBundle) => SLIDE_DEFS.filter((d) => b.slides.includes(d.id)).flatMap((d) => keysIn(d.html(c)));
+  /** Las cifras que una vista pone en grande: el subtítulo, las métricas y el anillo. */
+  const figures = (v: DetailView): string[] => {
+    const f: string[] = [];
+    if (v.subtitle) f.push(v.subtitle);
+    for (const b of v.blocks) {
+      if (b.kind === 'metrics') b.items.forEach((m) => f.push(`${m.prefix ?? ''}${m.value}${m.suffix ?? ''}`));
+      if (b.kind === 'ring') f.push(b.value);
+    }
+    return f.filter((s) => /\d/.test(s));
+  };
+  it('en ninguna vista una misma cifra aparece dos veces entre cabecera, métricas y anillo', () => {
+    for (const b of [team, solo]) {
+      const c = ctxFor(b); const { seen } = reach(c, startsOf(c, b));
+      for (const v of seen.values()) {
+        const f = figures(v);
+        expect(new Set(f).size, `${v.key}: ${f.join(' | ')}`).toBe(f.length);
+        expect(v.subtitle, v.key).not.toBe(v.title);
+      }
+    }
+  });
+  const vals = (v: DetailView, kind: 'metrics'): number[] => v.blocks.flatMap((b) => (b.kind === kind ? b.items.map((m) => m.value) : []));
+  it('lineas: no repite lo añadido ni lo borrado', () => {
+    const v = viewFor(x, 'lines') as DetailView; const s = team.stats;
+    expect(vals(v, 'metrics')).not.toContain(s['volume.additions']); expect(vals(v, 'metrics')).not.toContain(s['volume.deletions']);
+    expect(v.title).not.toBe(x.t('s.lines.say'));
+  });
+  it('commit más grande: añade lo borrado, cuántas veces su media y su parte del periodo', () => {
+    const v = viewFor(x, 'commit:biggest') as DetailView; const g = team.stats['code.biggest'] as NonNullable<Stats['code.biggest']>;
+    expect(vals(v, 'metrics')).not.toContain(g.additions); expect(vals(v, 'metrics')).not.toContain(g.files);
+    expect(vals(v, 'metrics')[0]).toBe(g.deletions);
+  });
+  it('personas alcanzadas y mundo: no repiten cuentas, profesorado, alumnado, sitios ni países', () => {
+    const im = team.stats.impact as NonNullable<Stats['impact']>;
+    const a = viewFor(x, 'impact') as DetailView; const b = viewFor(x, 'reach') as DetailView;
+    for (const n of [im.accounts, im.teachers, im.students]) expect(vals(a, 'metrics')).not.toContain(n as number);
+    for (const n of [im.sites, im.countries]) { expect(vals(b, 'metrics')).not.toContain(n as number); expect(vals(a, 'metrics')).not.toContain(n as number); }
+  });
+  it('revisiones: no repite las dadas ni las recibidas y cuenta pull requests e incidencias', () => {
+    const v = viewFor(x, 'reviews') as DetailView; const s = team.stats;
+    expect(vals(v, 'metrics')).not.toContain(s['collab.reviewsGiven'] as number); expect(vals(v, 'metrics')).not.toContain(s['collab.reviewsReceived'] as number);
+    expect(JSON.stringify(v)).toContain('Pull requests opened');
+  });
+  it('plugin: no repite las cuentas de la pantalla', () => {
+    const v = viewFor(x, 'plugin') as DetailView; const p = (team.stats.impact as NonNullable<Stats['impact']>).topPlugin as { accounts: number };
+    expect(vals(v, 'metrics')).not.toContain(p.accounts);
+  });
+});
+
+describe('entrega continua: el detalle sale de los datos reales del paquete', () => {
+  const x = ctxFor(team);
+  const s = team.stats;
+  it('mes a mes, repositorios que más fallan y tiempo hasta volver a verde', () => {
+    const v = viewFor(x, 'pipes') as DetailView;
+    expect(v).not.toBeNull();
+    const monthly = s['delivery.monthly'] as NonNullable<Stats['delivery.monthly']>;
+    const ser = v.blocks.find((b) => b.kind === 'series');
+    expect(ser && ser.kind === 'series' ? ser.points.reduce((t, p) => t + p.value, 0) : -1).toBe(s['delivery.pipelines']);
+    expect(ser && ser.kind === 'series' ? ser.points.reduce((t, p) => t + (p.fail ?? 0), 0) : -1).toBe(monthly.reduce((t, m) => t + m.failed, 0));
+    const repos = s['delivery.repos'] ?? [];
+    const rk = v.blocks.find((b) => b.kind === 'ranking');
+    if (repos.length) expect(rk && rk.kind === 'ranking' ? rk.rows.map((r) => r.label) : []).toEqual(repos.map((r) => r.name));
+  });
+  it('no repite el porcentaje en verde ni el total de la pantalla', () => {
+    const v = viewFor(x, 'pipes') as DetailView; const text = JSON.stringify({ ...v, blocks: v.blocks.filter((b) => b.kind !== 'series') });
+    expect(text).not.toContain(`${x.d(s['delivery.successPct'] as number)} %`);
+    expect(vals2(v)).not.toContain(s['delivery.pipelines'] as number);
+    expect(v.title).not.toContain('%');
+  });
+  it('sin el detalle de la entrega (paquetes anteriores) no se ofrece', () => {
+    const old = structuredClone(team); delete old.stats['delivery.monthly']; delete old.stats['delivery.repos']; delete old.stats['delivery.recovery'];
+    expect(viewFor(ctxFor(old), 'pipes')).toBeNull();
+    const html = (SLIDE_DEFS.find((d) => d.id === 'pipes') as (typeof SLIDE_DEFS)[number]).html(ctxFor(old));
+    expect(html).not.toContain('data-d="pipes"');
+  });
+  function vals2(v: DetailView): number[] { return v.blocks.flatMap((b) => (b.kind === 'metrics' ? b.items.map((m) => m.value) : [])); }
 });

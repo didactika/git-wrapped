@@ -371,7 +371,6 @@ h4{margin:0}
 .story-wrap .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .story-wrap [hidden]{display:none!important}
 .stage :focus-visible{outline:2px solid var(--white);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
-@supports (height:100svh){.player{width:min(100%,360px,max(240px,calc((100svh - 150px)*.5625)))}}
 
 /* ───────── lo pulsable: abre un detalle ───────── */
 .stage [data-d]{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -441,16 +440,12 @@ button.pname::after{content:" \203A"}
 .mbars .pk.cue::after{border-color:var(--white)}
 
 /* ───────── hoja de detalle ───────── */
-.story-wrap{transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s}
-.story-wrap.dt-behind{transform:scale(.97);opacity:.55}
-.dt-layer{--dt-primary:#0f6cbf;--dt-bg:#fff;--dt-fg:#0f1220;--dt-muted:#59607a;--dt-line:#d3d8e6;--dt-soft:#eef0f6;--dt-r1:.5rem;--dt-r2:.625rem;--dt-r3:2rem;position:fixed;inset:0;z-index:1000;font:400 15px/1.5 "Noto Sans",var(--text,system-ui,sans-serif);color:var(--dt-fg);-webkit-font-smoothing:antialiased}
-:root[data-theme="dark"] .dt-layer{--dt-primary:#135ced;--dt-bg:#141728;--dt-fg:#ecedf8;--dt-muted:#a3aac8;--dt-line:#2a3050;--dt-soft:#1d2238}
+.dt-layer{--dt-primary:var(--bs-primary);--dt-bg:var(--bs-card-bg);--dt-fg:var(--bs-body-color);--dt-muted:var(--bs-secondary-color);--dt-line:var(--bs-border-color);--dt-soft:var(--bs-tertiary-bg);--dt-danger:var(--bs-danger);--dt-r1:.5rem;--dt-r2:.625rem;--dt-r3:2rem;position:fixed;inset:0;z-index:1000;font:400 15px/1.5 var(--bs-font-sans);color:var(--dt-fg);-webkit-font-smoothing:antialiased}
 .dt-layer [hidden]{display:none!important}
 .dt-layer *{box-sizing:border-box}
 .dt-scrim{position:absolute;inset:0;background:rgba(8,10,24,.55)}
 .dt-sheet{position:absolute;display:flex;flex-direction:column;background:var(--dt-bg);overflow:hidden;outline:0}
 .dt-bottom .dt-sheet{left:0;right:0;bottom:-1.5rem;margin-inline:auto;width:min(100%,560px);max-height:min(calc(88dvh + 1.5rem),800px);padding-bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));border-radius:var(--dt-r3) var(--dt-r3) 0 0;box-shadow:0 -10px 50px rgba(8,10,24,.4)}
-.dt-side .dt-sheet{top:0;right:0;bottom:0;width:min(440px,92vw);border-radius:var(--dt-r3) 0 0 var(--dt-r3);box-shadow:-10px 0 50px rgba(8,10,24,.4)}
 .dt-grab{flex:none;padding:.5rem .75rem 0;touch-action:none;cursor:grab}
 .dt-handle{display:block;width:2.5rem;height:.3125rem;margin:0 auto .25rem;border-radius:9px;background:var(--dt-line)}
 .dt-side .dt-handle{display:none}
@@ -474,7 +469,7 @@ button.pname::after{content:" \203A"}
 .dt-medal svg{width:1.75rem;height:1.75rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dt-ht{min-width:0}
 .dt-kicker{margin:0;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dt-primary)}
-:root[data-theme="dark"] .dt-kicker{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}
+.dt-kicker{color:var(--bs-link-color)}
 .dt-title{margin:0;font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
 .dt-sub{margin:.125rem 0 0;color:var(--dt-muted);font-size:.9375rem}
 .dt-blk{margin-bottom:1.5rem}
@@ -487,7 +482,7 @@ button.pname::after{content:" \203A"}
 .dt-metrics.one .dt-m{grid-column:1/-1}
 .dt-num{display:block;font-size:1.5rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .dt-m:first-child .dt-num{font-size:2.75rem;line-height:1.05;color:var(--dt-primary)}
-:root[data-theme="dark"] .dt-m:first-child .dt-num{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}
+.dt-m:first-child .dt-num{color:var(--bs-link-color)}
 .dt-num.long{font-size:1.1rem;line-height:1.3;overflow-wrap:normal}
 .dt-m:first-child .dt-num.long{font-size:2rem}
 .dt-ml{display:block;font-size:.8125rem;color:var(--dt-muted)}
@@ -536,7 +531,7 @@ button.pname::after{content:" \203A"}
 /* chips */
 .dt-chips{display:flex;flex-wrap:wrap;gap:.5rem}
 .dt-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.375rem .75rem;border:1px solid var(--dt-line);border-radius:99px;background:var(--dt-soft);color:inherit;font-size:.8125rem;font-weight:600;line-height:1.3;transition:background .2s,border-color .2s,scale .25s cubic-bezier(.3,1.6,.5,1)}
-.dt-chip.on{border-color:var(--dt-primary);background:var(--dt-primary);color:#fff}
+.dt-chip.on{border-color:var(--dt-primary);background:var(--dt-primary);color:var(--bs-on-solid)}
 .dt-chip.link:hover{border-color:var(--dt-primary)}
 .dt-chip.link:active{scale:.94}
 .dt-chip .dt-ic svg{width:.875rem;height:.875rem}
@@ -548,7 +543,7 @@ button.pname::after{content:" \203A"}
 .dt-parts{display:grid;gap:.375rem;margin:.75rem 0 0;padding:0;list-style:none}
 .dt-parts li{display:flex;align-items:center;gap:.5rem;font-size:.875rem}
 .dt-parts .dt-ic{width:1.25rem;height:1.25rem;border-radius:50%;border:2px solid var(--dt-line)}
-.dt-parts .ok .dt-ic{border-color:var(--dt-primary);background:var(--dt-primary);color:#fff}
+.dt-parts .ok .dt-ic{border-color:var(--dt-primary);background:var(--dt-primary);color:var(--bs-on-solid)}
 .dt-parts .dt-ic svg{width:.75rem;height:.75rem;stroke-width:3}
 .dt-pl{flex:1;min-width:0;color:var(--dt-muted)}
 .dt-pv{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
@@ -568,4 +563,9 @@ button.pname::after{content:" \203A"}
 @keyframes dt-fade{from{opacity:0}}
 @keyframes dt-pop{from{transform:scale(0)}}
 .dt-still *,.dt-still *::before,.dt-still *::after{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.story-wrap{transition:none}}
+
+/* serie apilada: la parte aparte (por ejemplo los pipelines fallidos) y su leyenda */
+.dt-bar.fail{fill:var(--dt-danger);opacity:.92}
+.dt-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem;margin-top:.25rem;font-size:.75rem;color:var(--dt-muted)}
+.dt-lg::before{content:"";display:inline-block;width:.6rem;height:.6rem;margin-right:.35rem;border-radius:3px;background:var(--dt-primary);opacity:.7;vertical-align:-.05rem}
+.dt-lg.fail::before{background:var(--dt-danger);opacity:.92}
