@@ -229,8 +229,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 
 /* person cover */
 .hero-cover{position:relative;border-radius:var(--r-card);overflow:hidden;min-height:15rem;display:grid;align-items:end;border:1px solid var(--bs-border-color);background:radial-gradient(60% 90% at 100% 0%,color-mix(in srgb,var(--accent-4) 16%,transparent),transparent 70%),radial-gradient(70% 100% at 0% 100%,color-mix(in srgb,var(--accent-5) 18%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--accent-1) 16%,var(--bs-card-bg)),var(--bs-card-bg) 75%);box-shadow:var(--shadow-card)}
-.hero-cover .scene{position:absolute;inset:0}.scene-fallback{opacity:.5;color:var(--bs-primary)}.scene-bar{fill:currentColor;transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*20ms)}
-@keyframes grow{from{transform:scaleY(0)}}
+.hero-cover .scene{position:absolute;inset:0}.scene-fallback{opacity:.5;color:var(--bs-primary)}.scene-bar{fill:currentColor;transform-box:fill-box;transform-origin:50% 100%;animation:scene-rise .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*20ms)}
+@keyframes scene-rise{from{transform:scaleY(0)}}
 [data-live] .scene-fallback{opacity:0;transition:opacity .8s}
 .hero-copy{position:relative;display:grid;gap:.6rem;padding:1.5rem;background:linear-gradient(0deg,color-mix(in srgb,var(--bs-card-bg) 85%,transparent),transparent);justify-items:start}
 .hero-copy h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700}
