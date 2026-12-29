@@ -26,7 +26,7 @@ const PALETTES = from<Palette>(0, [
   p('#1f2937', '#3b4658', '#0a0d12', '#c6f432', '#d4ff3f', '#3df5c8', '#ff92d0', '#f9fafb'),
   p('#8a0057', '#6d1b7b', '#190515', '#ffd23f', '#fcee4b', '#4deeea', '#ffb8de'),
   p('#0d1b4c', '#253a82', '#070b1e', '#7cc6ff', '#ffd23f', '#70e4c0', '#ffb7b2', '#fffdf7'),
-  p('#3f4a12', '#574800', '#16180a', '#b8d94a', '#f0da2a', '#b5e48c', '#ffb5a7', '#fefae0'),
+  p('#316400', '#4b5f00', '#16180a', '#b8d94a', '#f0da2a', '#b5e48c', '#ffb5a7', '#fefae0'),
   p('#4a0e4e', '#0a4a6e', '#18041a', '#ff7a9c', '#e9ff70', '#70d6ff', '#ff97b7'),
   p('#4e342e', '#1e4d4a', '#150e0c', '#e6cfa5', '#ffe45e', '#a0f0ed', '#e5b3fe', '#fffbf5'),
 ]);
