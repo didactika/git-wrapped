@@ -5,6 +5,7 @@ import './login.css';
 import './story-page.css';
 import './story-wide.css';
 import './share.css';
+import './look/looks.css';
 import { render } from 'preact';
 import { App } from './App';
 import { dicts } from './i18n';

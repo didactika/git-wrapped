@@ -1,10 +1,11 @@
 import type { WrappedBundle } from '@git-wrapped/core';
 import { useApp } from '../../ctx';
+import { lookData, lookVars, lookYear, yearLook } from '../../look/year';
 import { hrefs } from '../../route';
 import { LinkButton } from '../../ui/kit';
 import { archetypeName, bundleYear } from '../../ui/labels';
 
-/** The banner that opens the Wrapped: coloured ribbons, the year, and a looping preview of the first screens. */
+/** The banner that opens the Wrapped: the look of its year, the number and a looping preview of the first screens. */
 export function WrappedBanner({ bundleKey, bundle }: { bundleKey: string; bundle: WrappedBundle }) {
   const { t, locale } = useApp();
   const nf = new Intl.NumberFormat(locale);
@@ -16,11 +17,13 @@ export function WrappedBanner({ bundleKey, bundle }: { bundleKey: string; bundle
     ...(arch ? [{ k: 'c2', v: arch, l: t('s.archetype.you') }] : []),
     ...(s['streak.longest'] >= 2 ? [{ k: 'c3', v: String(s['streak.longest']), l: t('s.streak.days') }] : langs[0] ? [{ k: 'c3', v: langs[0].name, l: t('slide.languages') }] : []),
   ];
+  const look = yearLook(lookYear(bundle.period.end));
+  const data = Object.fromEntries(Object.entries(lookData(look)).map(([k, v]) => [`data-${k}`, v]));
   return (
-    <section class="wrapped-banner" aria-labelledby="wb-h">
-      <div class="ribbons" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+    <section class="wrapped-banner" aria-labelledby="wb-h" style={lookVars(look)} {...data}>
+      <div class="ybg" aria-hidden="true"><i /><i /><i /></div>
       <div class="wb-copy">
-        <h2 id="wb-h"><span class="wb-title">{t('home.banner.title')}</span><span class="wb-year">{bundleYear(bundle)}</span></h2>
+        <h2 id="wb-h"><span class="wb-title">{t('home.banner.title')}</span><span class="wb-year"><span class="year-mark">{bundleYear(bundle)}</span></span></h2>
         <p class="wb-lede">{t('home.banner.lede')}</p>
         <LinkButton variant="light" size="lg" icon="play" href={hrefs.wrapped(bundleKey)}>{t('home.banner.open')}</LinkButton>
       </div>

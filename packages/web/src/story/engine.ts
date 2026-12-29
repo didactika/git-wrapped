@@ -1,5 +1,6 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
-import { slideDef, tapVars, type SlideDef } from './slides';
+import { SLIDE_DEFS, slideDef, tapVars, type SlideDef } from './slides';
+import { applyLook, lookYear, yearLook, yearOrder } from '../look/year';
 import type { Ctx } from './ctx';
 import { toneOf } from './model';
 import { confettiFx, crystalFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
@@ -22,7 +23,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nf = new Intl.NumberFormat(o.locale); const df = new Intl.NumberFormat(o.locale, { maximumFractionDigits: 1 });
   const ctx: Ctx = { b, s: b.stats, t: o.t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches };
-  const defs = b.slides.map((id) => slideDef(id)).filter((d): d is SlideDef => !!d);
+  // Colours, lettering, background, changes, motion and order are those of the year of the period.
+  const look = yearLook(lookYear(b.period.end));
+  const core = new Set(SLIDE_DEFS.map((d) => d.id));
+  const defs = yearOrder(b.slides.map((id) => slideDef(id)).filter((d): d is SlideDef => !!d), look.year, (id) => core.has(id));
   const t = o.t;
   const groups = actGroups(defs.map((d) => d.act));
   const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
@@ -39,7 +43,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
       ${defs.map((d) => {
         const st = `--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]});--lo:var(--${d.c[3]})`;
         const html = d.html(ctx);
-        return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
+        return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
       }).join('')}
     </div></div>
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
@@ -49,6 +53,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   </div>
   <p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
 
+  applyLook($('.story-wrap', root), look);
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const deck = $('.sdeck', root);
   const slides = $$('.slide', root); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
   let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;

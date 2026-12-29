@@ -8,6 +8,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
 - The site holds one light file per person, with a summary of each published year, and one file per year that the browser loads from it. There is no longer a limit of twelve years. A tool that reads `data/people/` must follow the new format; rebuild the whole site after upgrading.
+- Each year has its own look, taken from the year alone and fixed for ever: colours, the lettering of its number, background, change between screens, motion of the texts and order of the screens. The story and the banner of the home use it; neighbouring years never share a trait.
 - On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
 
 ### Added

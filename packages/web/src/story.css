@@ -275,7 +275,7 @@ h4{margin:0}
 /* interacciones */
 .mbars{display:flex;align-items:flex-end;gap:1.6cqw;height:34cqw;margin-top:auto}
 .mbars i,.mbars button{flex:1;border:0;padding:0;height:var(--h);background:var(--ink);border-radius:1.2cqw 1.2cqw 0 0;transition:transform .2s}
-.mbars i.pk,.mbars button.pk{background:var(--white)}
+.mbars i.pk,.mbars button.pk{background:var(--white);box-shadow:inset 0 0 0 .4cqw var(--ink)}
 .mbars button:hover,.mbars button.bump{transform:scaleY(1.06);filter:brightness(1.2)}
 .on .mbars i,.on .mbars button{transform-origin:50% 100%;animation:bar-y 1.2s cubic-bezier(.2,.9,.1,1) both;animation-delay:calc(.6s + var(--i)*.06s)}
 .mlab{display:flex;gap:1.6cqw;margin-top:1.4cqw;font:max(9px,2.4cqw) var(--mono);opacity:.7}
