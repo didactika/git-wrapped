@@ -120,6 +120,9 @@ describe('build from local git', () => {
       const boss = worker['github:boss']!;
       expect(boss.admin).toBe(true);
       expect(await open(b.out, `people/${boss.file}.enc`, boss, boss.file)).toMatchObject({ noWrapped: true, years: [], current: null });
+      // It is as long as a usual light file: the listing does not single it out.
+      const light = Object.values((JSON.parse(readFileSync(b.keysFile, 'utf8')) as { people: Record<string, { file: string }> }).people).map((p) => readFileSync(join(b.out, 'data/people', `${p.file}.enc`), 'utf8').length);
+      expect(light).toContain(readFileSync(join(b.out, 'data/people', `${boss.file}.enc`), 'utf8').length);
       expect(await open(b.out, `admin/${boss.file}.enc`, boss, `admin/${boss.file}`)).toHaveProperty('dataKey');
       expect((JSON.parse(readFileSync(b.keysFile, 'utf8')) as { admins: Record<string, unknown> }).admins).toHaveProperty(['github:boss']);
     });
