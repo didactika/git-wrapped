@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { challengeS256, randomString } from '../src/auth/pkce';
 import { completeSignIn, gitlabAuthorizeUrl, githubAuthorizeUrl, parseCallback, prepareSignIn, redirectUriOf } from '../src/auth/oauth';
 import { clearSession, loadSession, saveSession, signOut, takePending, type Session, type Store } from '../src/auth/session';
-import { demoSession, findRow, isAdmin, resolveRoles } from '../src/auth/roles';
+import { demoSession, findRow, isAdmin, linkAdministers, linkRoleUnknown, resolveRoles } from '../src/auth/roles';
 import { demoRoles, visibleProviders } from '../src/auth/providers';
 import { fetchAccess } from '../src/auth/access';
 import type { AuthConfig, IndexRow } from '../src/types';
@@ -192,5 +192,24 @@ describe('servicio de claves: quien administra sin Wrapped', () => {
   it('recibe solo el rol; sin rol, una respuesta sin archivo no vale', async () => {
     expect(await fetchAccess('https://k.example.org', s, answer({ admin: true }))).toEqual({ file: '', key: '', admin: true });
     await expect(fetchAccess('https://k.example.org', s, answer({ admin: false }))).rejects.toThrow(/key-service-invalid/);
+  });
+});
+
+describe('whether a personal link administers', () => {
+  const cfg = { encrypted: true };
+  const session = { provider: 'link' as const, access: { file: 'aaaa' } };
+
+  it('is known as soon as the link has read its file, however long the Wrapped takes to load', () => {
+    const read = { file: 'aaaa', admin: false };
+    for (const loading of [true, false]) expect(linkRoleUnknown(cfg, session, read, loading)).toBe(false);
+    expect(linkAdministers(session, read)).toBe(false);
+    expect(linkAdministers(session, { file: 'aaaa', admin: true })).toBe(true);
+  });
+
+  it('is not known after a reload until the file arrives, nor for what was read of another link', () => {
+    expect(linkRoleUnknown(cfg, session, null, true)).toBe(true);
+    expect(linkRoleUnknown(cfg, session, null, false)).toBe(false);
+    expect(linkRoleUnknown(cfg, session, { file: 'bbbb', admin: true }, true)).toBe(true);
+    expect(linkAdministers(session, { file: 'bbbb', admin: true })).toBe(false);
   });
 });

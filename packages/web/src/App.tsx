@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { available, makeT, pickLocale, remember } from './i18n';
 import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf, type SignInFailure, type Target } from './auth/oauth';
 import { fetchAccess } from './auth/access';
-import { demoSession, resolveRoles } from './auth/roles';
+import { demoSession, linkAdministers, linkRoleUnknown, resolveRoles, type LinkRead } from './auth/roles';
 import { sealAccess, vault } from './auth/keystore';
 import { releaseToken, revokeToken } from './auth/tokens';
 import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
@@ -52,7 +52,7 @@ export function App() {
   const [person, setPerson] = useState<PersonState>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
   /** The file that, once decrypted, said its personal link also administers. Kept in memory only. */
-  const [adminFile, setAdminFile] = useState<string | null>(null);
+  const [linkRead, setLinkRead] = useState<LinkRead | null>(null);
   /** A personal link that could not be opened while somebody was signed in. */
   const [badLink, setBadLink] = useState(false);
   const hash = useHash();
@@ -111,7 +111,7 @@ export function App() {
           const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt, access };
           replaceSession(s, cfg.auth); setSession(s); setPerson({ status: 'loading' }); setBadLink(false);
           const admin = !!cfg.encrypted && file.admin === true;
-          setAdminFile(admin ? route.file : null);
+          setLinkRead({ file: route.file, admin });
           // Somebody sent to the sign-in from an administration address goes back to it.
           const next = admin ? takeNext() : null;
           // The key does not stay in the address bar.
@@ -141,7 +141,7 @@ export function App() {
     return () => { live = false; };
   }, [ready, cfg, session?.login, session?.provider, session?.host]);
 
-  const linkAdmin = session?.provider === 'link' && adminFile !== null && adminFile === session.access?.file;
+  const linkAdmin = linkAdministers(session, linkRead);
   // An encrypted instance draws the administration only once the administrator's entry has been decrypted.
   const wanted = cfg?.encrypted && accessDone && session && session.provider !== 'demo' && (session.provider === 'link' ? linkAdmin : !!session.access?.admin) ? session.access?.file || null : null;
   const [opened, setOpened] = useState<{ file: string; ok: boolean } | null>(null);
@@ -154,7 +154,7 @@ export function App() {
   const adminOpened = !!wanted && opened?.file === wanted && opened.ok;
   const roles: Role[] = useMemo(() => (cfg && session ? resolveRoles(cfg, session, { opened: adminOpened, link: linkAdmin }) : []), [cfg, session, adminOpened, linkAdmin]);
   /** The entry of an administrator, or a personal link that may turn out to administer, is still being read. */
-  const roleUnknown = (!!wanted && opened?.file !== wanted) || (!!cfg?.encrypted && session?.provider === 'link' && !linkAdmin && person.status === 'loading');
+  const roleUnknown = (!!wanted && opened?.file !== wanted) || linkRoleUnknown(cfg, session, linkRead, person.status === 'loading');
 
   // 4. The Wrapped of the signed-in person.
   const [nonce, setNonce] = useState(0);
@@ -166,7 +166,7 @@ export function App() {
       if (!live) return;
       // The key of this session is gone (signed out in another tab, or the browser dropped it): the access is asked for again.
       if (!r.ok && r.reason === 'nokey') { clearAll(session, cfg.auth); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); return; }
-      if (session.provider === 'link') setAdminFile(r.ok && r.file.admin === true ? session.access?.file ?? null : null);
+      if (session.provider === 'link') setLinkRead(r.ok && session.access?.file ? { file: session.access.file, admin: r.file.admin === true } : null);
       // An administrator without a Wrapped: their file only opens the administration.
       if (r.ok && r.file.noWrapped) { const n = { ...session, denied: true }; saveSession(n); setSession(n); return; }
       if (r.ok) { setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'ready', file: r.file, live: false })); }
@@ -201,7 +201,7 @@ export function App() {
     else if (route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') rememberMode('person');
   }, [ready, cfg, busy, accessDone, session, roles.join(), roleUnknown, route.name, route.name === 'admin' ? route.page : '']);
 
-  const signOut = useCallback(() => { clearAll(session, cfg?.auth); setSession(null); setAdminFile(null); setBadLink(false); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, [session, cfg]);
+  const signOut = useCallback(() => { clearAll(session, cfg?.auth); setSession(null); setLinkRead(null); setBadLink(false); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, [session, cfg]);
   // Going anywhere else also closes the notice.
   useEffect(() => { if (route.name !== 'home' && route.name !== 'link') setBadLink(false); }, [route.name]);
   const signIn = useCallback(async (target: Target, o: { scope?: string; next?: string } = {}) => {

@@ -6,6 +6,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
 - On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
 
 ### Added

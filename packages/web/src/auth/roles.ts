@@ -44,6 +44,19 @@ export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<Pu
   return roles;
 }
 
+/** What has been read in this page of the file a personal link opens: whether it says that its link administers. */
+export interface LinkRead { file: string; admin: boolean }
+
+export const linkAdministers = (s: Pick<Session, 'provider' | 'access'> | null, read: LinkRead | null): boolean =>
+  s?.provider === 'link' && !!read?.admin && read.file === s.access?.file;
+
+/**
+ * Whether a personal link may still turn out to administer: its file has not been read in this page. Once it has been, the answer
+ * is known, even while the Wrapped itself is still loading.
+ */
+export const linkRoleUnknown = (cfg: Pick<PublicConfig, 'encrypted'> | null, s: Pick<Session, 'provider' | 'access'> | null, read: LinkRead | null, loading: boolean): boolean =>
+  !!cfg?.encrypted && s?.provider === 'link' && loading && (!read || read.file !== s.access?.file);
+
 /** The index row that belongs to the signed-in account. The list is only used to find the file; it is never shown. */
 export function findRow(rows: readonly IndexRow[], s: Pick<Session, 'provider' | 'host' | 'login' | 'uid'>): IndexRow | null {
   if (s.provider === 'demo' || s.provider === 'link') return null;
