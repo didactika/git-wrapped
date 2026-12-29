@@ -4,6 +4,13 @@ summary: "The commands of git-wrapped, their options and the environment variabl
 order: 50
 ---
 
+The package is not published on npm. Use the Docker image, or build a clone of the repository and run `node packages/cli/dist/cli.js` wherever this page writes `git-wrapped`:
+
+```sh
+git clone https://github.com/didactika/git-wrapped.git && cd git-wrapped
+npm ci && npm run build
+```
+
 ```sh
 git-wrapped <command> [options]
 ```
@@ -31,6 +38,8 @@ git-wrapped <command> [options]
 | `--web` | Folder with the compiled web application, when it is not next to the command. |
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |
+| `--modules` | Extra [modules](page:guides/developers/modules), separated by commas, added to those of the configuration. |
+| `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation always uses it. |
 
 ## Environment variables
 
@@ -39,8 +48,9 @@ git-wrapped <command> [options]
 | `GITHUB_TOKEN`, `GITLAB_TOKEN` and the like | Read-only tokens. Each [platform](page:reference/platforms) has its own name, which can be changed with `token_env` in each source. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` or `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Read GitHub with a GitHub App instead of a token. See [Credentials](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Master secret of an encrypted instance (at least 256 bits, base64url). |
-| `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** tab starts. |
-| `GW_WORKFLOW` | Name of the workflow file the **Sync** tab starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |
+| `WRAPPED_MASTER_KEY_FILE` | Self-hosted synchronisation only: file that holds `WRAPPED_MASTER_KEY`. The command itself reads the variable, not the file. |
+| `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** page starts. |
+| `GW_WORKFLOW` | Name of the workflow file the **Sync** page starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |
 
 Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs. The messages are written in Spanish.
 

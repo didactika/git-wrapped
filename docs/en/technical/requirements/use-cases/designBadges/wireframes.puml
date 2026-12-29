@@ -1,0 +1,14 @@
+@startsalt
+{
+  Badges and archetypes
+  --
+  { "Search" | ^All origins^ | [ New badge ] }
+  { [ Icon ] Name | condition | "N people" }
+  --
+  { "Name" | "Identifier" | ^Rarity^ }
+  { ^Measure^ | ^At least^ | "Value" }
+  { [ ] Secret until earned }
+  Preview: N of M people would get it
+  { [ Cancel ] | [ Save in the changes ] }
+}
+@endsalt

@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Scheduler" as a
+participant "pipeline" as p
+participant "period" as r
+participant "bundle" as b
+
+a -> p : build
+p -> r : resolvePeriod(period, now, timezone)
+r --> p : current period
+p -> r : periodsFor(events)
+r --> p : one period for each year with activity
+p -> b : offeredBundles
+b --> p : bundles and the current one
+@enduml

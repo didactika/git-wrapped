@@ -47,6 +47,11 @@ package "Level 2 - Structural" <<level2>> {
 }
 
 package "Level 3 - Detail" <<level3>> {
+  class CommitEvent
+  class PullEvent
+  class ReviewEvent
+  class IssueEvent
+  class PipelineEvent
   class Statistics
   class RulePack
   class ModuleData
@@ -73,6 +78,11 @@ Wrapped "1" -down-> "0..*" Badge : earns
 Account "1" -right-> "0..*" ActivityEvent : authors
 Account "1" -down- "0..1" PersonalKey : file and key
 ActivityEvent -down-> Statistics : feeds
+ActivityEvent <|-down- CommitEvent
+ActivityEvent <|-down- PullEvent
+ActivityEvent <|-down- ReviewEvent
+ActivityEvent <|-down- IssueEvent
+ActivityEvent <|-down- PipelineEvent
 RulePack -up-> Archetype : defines
 RulePack -up-> Badge : defines
 Source "1" -up-> "0..*" ActivityEvent : provides

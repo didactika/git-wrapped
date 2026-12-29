@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "designBadges" as designBadges {
+  state " " as Galeria
+  state " " as Editando
+  state " " as NoValida
+  state " " as Guardada
+
+  [*] --> Galeria
+  Galeria --> Editando : Crea o abre una regla
+  Editando --> NoValida : Un campo no es válido
+  NoValida --> Editando : Corrige el campo
+  Editando --> Galeria : Cancela
+  Editando --> Guardada : Guarda la regla
+  Guardada --> Galeria : Sigue diseñando
+  Guardada --> [*] : Aplica los cambios
+}
+@enduml

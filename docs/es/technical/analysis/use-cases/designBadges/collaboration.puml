@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrador" as actor <<actor>>
+class "PantallaEstudio" as PantallaEstudio <<boundary>>
+class "ControladorEstudio" as ControladorEstudio <<control>>
+class "RulePack" as RulePack <<entity>>
+class "Statistics" as Statistics <<entity>>
+
+actor --> PantallaEstudio : 1: edita una regla
+PantallaEstudio --> ControladorEstudio : 2: validar, previsualizar, guardar
+ControladorEstudio --> RulePack : 3: lee y cambia
+ControladorEstudio --> Statistics : 4: evalúa
+@enduml

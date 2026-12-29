@@ -327,6 +327,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
 
 export interface BuildOptions {
   out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions;
+  /** Rechaza una instancia cifrada sin WRAPPED_MASTER_KEY, en vez de usar una clave que no se guarda. */
+  requireMasterKey?: boolean;
   /** Módulos adicionales a los de la configuración (rutas o paquetes), por ejemplo los de la entrada `modules` de la Action. */
   modules?: string[];
   /** Directorio de trabajo: las rutas de módulos y de sus archivos son relativas a él. Por defecto, el actual. */
@@ -350,6 +352,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
   const cfg = parsed.config;
   parsed.notes.forEach((n) => log(`aviso: ${n}`));
+  // Antes de recoger nada: una publicación automática con una clave aleatoria cambiaría todos los enlaces en cada compilación.
+  if (o.requireMasterKey && cfg.encrypt && !env.WRAPPED_MASTER_KEY) throw new Error('La instancia está cifrada («encrypt: true») y falta WRAPPED_MASTER_KEY (o el archivo de WRAPPED_MASTER_KEY_FILE está vacío): no se compila ni se publica. Crea la clave una sola vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdala como secreto.');
   if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Usa otra ruta con --cache.`);
   const baseDir = dirname(resolve(cfgPath));
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });

@@ -1,13 +1,13 @@
 ---
 id: UC-006
 name: chooseData
-title: Elegir los datos y diseñar insignias
+title: Elegir los datos
 status: reviewed
 origin: code
 sourceOfTruth: code
 ---
 
-# UC-006 Elegir los datos y diseñar insignias — implementación
+# UC-006 Elegir los datos — implementación
 
 | Resumen | Requisitos | Análisis | Diseño | Implementación | Pruebas |
 | --- | --- | --- | --- | --- | --- |
@@ -19,16 +19,12 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
-| Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | esquema | `packages/core/src/config.ts:142` |
-| autoRarity | núcleo | `packages/core/src/rules.ts:172` |
+| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:33` |
+| ConfigSchema | esquema | `packages/core/src/config.ts:154` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| lee YAML y aplica valores por defecto | Paso 1 | `packages/core/test/core.test.ts:171` |
-| rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:177` |
-| las condiciones desconocidas se ignoran | RN-004 | `packages/core/test/core.test.ts:76` |
-| rareza automática | Paso 2 | `packages/core/test/core.test.ts:81` |
+| lee YAML y aplica valores por defecto | Paso 1 | `packages/core/test/core.test.ts:175` |
+| rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:181` |

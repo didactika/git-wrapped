@@ -6,8 +6,6 @@ skinparam responseMessageBelowArrow true
 actor "Administrator" as a
 participant "DataPage" as d
 participant "ConfigSchema" as sc
-participant "Studio" as s
-participant "rules" as r
 participant "Changes" as o
 
 a -> d : fills the fields
@@ -17,8 +15,4 @@ d -> o : YAML, valid
 else error
 d --> a : marks the field, reason
 end
-a -> s : writes the badge
-s -> r : evalCond on each person
-r --> s : who earns it, rarity
-s -> o : YAML of the badge
 @enduml

@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class "CommandLine" as CommandLine <<boundary>>
+class "ModuleLoader" as ModuleLoader <<control>>
+class "ModuleData" as ModuleData <<entity>>
+class "RulePack" as RulePack <<entity>>
+
+actor --> CommandLine : 1: build
+CommandLine --> ModuleLoader : 2: load
+ModuleLoader --> ModuleData : 3: provide
+ModuleLoader --> RulePack : 4: merge rules
+@enduml

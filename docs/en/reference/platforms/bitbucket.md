@@ -17,7 +17,7 @@ sources:
 |---|---|---|
 | `workspace` | Yes | Workspace identifier. |
 | `token_env` | No | Name of the environment variable that holds the read-only token. Default: `BITBUCKET_TOKEN`. |
-| `user_env` | No | Name of the environment variable that holds the user name, when the credential is a user and a password. Default: `BITBUCKET_USER`. |
+| `user_env` | No | Name of the environment variable that holds the user name, when the credential is a user and a password. There is no default: without it, the token is used on its own. |
 | `line_stats` | No | Reads the lines of every commit (one extra request per commit). Without it, lines stay at zero. Default: `true`. |
 | `repos` | No | Which repositories to read: include, exclude (patterns with *), archived and forks. |
 

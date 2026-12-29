@@ -12,12 +12,14 @@ rectangle "git-wrapped" {
     usecase "Encrypt and publish private data" as UC_encryptAndPublishPrivateData
     usecase "Send reminders" as UC_sendReminders
     usecase "Export the data to a database" as UC_exportData
+    usecase "Move to the new year" as UC_changeYear
   }
 }
 
 A_Scheduler --> UC_encryptAndPublishPrivateData
 A_Scheduler --> UC_sendReminders
 A_Scheduler --> UC_exportData
+A_Scheduler --> UC_changeYear
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>
 
 @enduml

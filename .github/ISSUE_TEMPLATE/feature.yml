@@ -1,0 +1,11 @@
+name: Feature request
+description: A need that git-wrapped does not cover.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: Need, description: What you want to achieve and who it helps. }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: Proposal, description: How you would solve it, if you have an idea. }

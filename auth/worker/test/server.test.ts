@@ -1,3 +1,4 @@
+import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clientIp, createAuthServer, envFromProcess, healthcheck } from '../src/server';
@@ -42,6 +43,17 @@ describe('servidor Node', () => {
     const codes: number[] = [];
     for (let i = 0; i < 4; i++) codes.push((await fetch(`${base}/key`, { method: 'POST', headers: { Origin: SITE }, body: '{}' })).status);
     expect(codes).toEqual([401, 401, 429, 429]);
+  });
+  it('un fallo inesperado responde 500 y deja una línea sin tokens, cabeceras ni datos', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const base = await start({});
+    // Una cabecera «Host» que no forma una URL provoca una excepción dentro del servidor.
+    const status = await new Promise<number>((resolve, reject) => {
+      httpRequest(`${base}/key?code=secreto-de-la-url`, { method: 'GET', headers: { Host: 'a b', Authorization: 'Bearer secreto-del-token' } }, (r) => { r.resume(); resolve(r.statusCode as number); }).on('error', reject).end();
+    });
+    expect(status).toBe(500);
+    expect(spy.mock.calls).toEqual([['error interno: GET /key TypeError']]);
+    spy.mockRestore();
   });
   it('envFromProcess lee secretos de archivos y los archivos mandan sobre el entorno', () => {
     const files: Record<string, string> = { '/run/secrets/gh': 'sec-from-file\n', '/run/secrets/acc': '{"a":1}\n' };

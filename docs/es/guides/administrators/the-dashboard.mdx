@@ -24,8 +24,9 @@ Cuando algo requiere atención, un aviso lo explica y ofrece la acción que lo r
 | El sitio no conoce su repositorio | La compilación no encontró el repositorio, por lo que el sitio no puede iniciar el flujo ni abrir solicitudes de cambios. |
 | No hay nadie en el Wrapped | Los datos elegidos no tienen personas. |
 | Falta el resumen de personas | La compilación no publicó `summary.json`. |
+| No pudimos leer el archivo de configuración | El sitio conoce su repositorio, pero la sesión no puede leer el archivo de configuración. |
 
-La demostración no muestra avisos.
+En un sitio de demostración, y en una instancia que publica la persona de demostración (`demo_user: true`), el único aviso es **Demostración**, que indica que se entra con los roles de prueba.
 
 ## Cifras
 
@@ -38,7 +39,7 @@ El selector elige el periodo mostrado: los últimos 12 meses, cada año natural 
 - **Actividad por mes**: un mapa de años por meses; cuanto más oscura la celda, más commits.
 - **Repositorios más activos**: commits y personas del periodo.
 - **El equipo**: personas activas, pasadas y puntuales.
-- **Clasificación**: desactivada por defecto, porque el volumen de commits no mide el valor del trabajo de nadie. El interruptor la activa y el navegador recuerda la elección.
+- **Más commits**: la clasificación, desactivada por defecto, porque el volumen de commits no mide el valor del trabajo de nadie. El interruptor **Mostrar clasificación** la activa y el navegador recuerda la elección.
 
 ## Su propio Wrapped
 

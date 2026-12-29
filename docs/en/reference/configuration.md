@@ -14,8 +14,9 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `timezone` | `UTC` | Time zone used for hours, days and weekdays, for example `Europe/Madrid`. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` or `custom`. |
 | `period.year` | by the date | Year for the calendar-based modes. |
-| `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](#change-of-year)). |
+| `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](page:concepts/how-it-works#change-of-year)). |
 | `period.start` and `period.months` | none | With `custom`: start day and month (`MM-DD`) and how many months it covers. |
+| `period.compare_previous` | `false` | Written by the **Compare with the previous period** switch of the Data page. It is accepted and does not change the site. |
 | `publish_on` | none | Day and month (`MM-DD`) on which the Wrapped is generated. Used by `git-wrapped reminders`. |
 | `visibility` | `public` | `public` reads public repositories only. `all` reads everything the token can read. |
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |

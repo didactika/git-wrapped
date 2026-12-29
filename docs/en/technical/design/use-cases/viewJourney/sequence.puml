@@ -6,6 +6,8 @@ skinparam responseMessageBelowArrow true
 actor "Person" as v
 participant "Journey" as j
 participant "aggregate" as a
+participant "Explorer" as x
+participant "CompareYears" as c
 participant "PersonFile" as w
 
 v -> j : opens #/journey
@@ -15,8 +17,10 @@ a --> j : YearSummary list
 alt no years
 j --> v : empty page and back button
 else years exist
-v -> j : chooses years, measure, bar
-j -> a : monthSeries, languageSeries, repoByYear, compare
-j --> v : charts, panel, comparison
+v -> x : explores the years, filters, selects a bar
+x --> v : charts and detail
+v -> c : chooses the comparison tab and two years
+c -> a : compare(a, b)
+c --> v : both years and the change
 end
 @enduml

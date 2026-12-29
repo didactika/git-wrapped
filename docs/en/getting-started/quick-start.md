@@ -78,11 +78,14 @@ This reads `git log` directly, so it works with any host. Line counts per langua
 
 ## Try it without data
 
+The package is not published on npm, so build the image first (as in way 2):
+
 ```sh
-git-wrapped demo --out dist
+docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" git-wrapped demo --out dist
 ```
 
-builds a site with a fictional person and a fictional organization, with the two demo roles on its sign-in screen.
+This builds a site with a fictional person and a fictional organization, with the two demo roles on its sign-in screen.
 
 ## Next
 
