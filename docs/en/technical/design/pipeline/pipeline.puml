@@ -6,7 +6,7 @@ start
 :Read and validate the configuration;
 :Collect events from each source;
 :Join accounts into people;
-:Attach impact data;
+:Compile the modules and run their data providers;
 repeat
   :Compute statistics for each period;
   :Pick the archetype and evaluate the badges;

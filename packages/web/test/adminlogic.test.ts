@@ -5,7 +5,7 @@ import { landing, recalledMode, rememberMode } from '../src/admin/mode';
 import { buildRows, excludeOps, filterRows, freshId, includeOps, likelyDuplicates, mergeOps, noFilters, parseAccount, sortRows } from '../src/admin/people';
 import { applyOps } from '../src/admin/ops';
 import { openChangesPr } from '../src/admin/pr';
-import { BUILTIN_BADGES, blankBadge, condToDraft, draftToCond, importRules, parseRulesFile, previewBadge, toRule, validateRule } from '../src/admin/rules';
+import { blankBadge, builtinBadges, condToDraft, draftToCond, importRules, parseRulesFile, previewBadge, toRule, validateRule } from '../src/admin/rules';
 import { cadenceOf, listRuns, nextRun, parseCron, schedulesOf, stageOf } from '../src/admin/runs';
 import { demoConfigText, readRepoFile, rulesPath } from '../src/admin/source';
 import { change, healthNotes, heat, monthly, monthsOf, previous, rangesFor, ranking, topRepos, totals } from '../src/admin/stats';
@@ -130,10 +130,10 @@ describe('rules editor', () => {
     const b = { ...blankBadge(), id: 'x', name: { en: 'x' }, when: { mode: 'all' as const, items: [{ type: 'metric' as const, metric: 'streak' as const, op: 'gte' as const, value: '14' }] } };
     const people = [{ id: 'a', name: 'A', stats: stats({ 'streak.longest': 20 }) }, { id: 'b', name: 'B', stats: stats({ 'streak.longest': 3 }) }, { id: 'c', name: 'C', stats: stats({ 'streak.longest': 15 }) }];
     const p = previewBadge(b, people); expect(p.won.map((x) => x.id)).toEqual(['a', 'c']); expect(p.rarity).toBe(0);
-    expect(previewBadge({ ...b, when: { mode: 'all', items: [{ type: 'metric', metric: 'reach', op: 'gte', value: '1' }] } }, [{ id: 'a', name: 'A', stats: stats({}) }]).unknown).toBe(1);
+    expect(previewBadge({ ...b, when: { mode: 'all', items: [{ type: 'metric', metric: 'cups', op: 'gte', value: '1' }] } }, [{ id: 'a', name: 'A', stats: stats({}) }]).unknown).toBe(1);
   });
   it('knows every metric and the built-in badges', () => {
-    expect(BUILTIN_BADGES.length).toBeGreaterThan(15); expect(Object.keys(METRICS).length).toBeGreaterThan(25);
+    expect(builtinBadges().length).toBeGreaterThan(15); expect(Object.keys(METRICS).length).toBeGreaterThan(25);
   });
   it('reads and imports a rules file', () => {
     expect(parseRulesFile('badges:\n  - id: a\narchetypes: []\n')).toMatchObject({ ok: true, file: { badges: [{ id: 'a' }], archetypes: [] } });
@@ -183,7 +183,7 @@ describe('reading the configuration of the repository', () => {
   it('finds the rules file next to the configuration and writes a valid demo file', () => {
     expect(rulesPath('config/wrapped.yml', undefined)).toBe('config/rules.yml'); expect(rulesPath('config/wrapped.yml', './extra/r.yml')).toBe('config/extra/r.yml');
     expect(rulesPath('wrapped.yml', '../../etc/passwd')).toBe('rules.yml'); expect(rulesPath('config/wrapped.yml', '/abs.yml')).toBe('config/rules.yml');
-    expect(demoConfigText({ title: 'T', edition: 'team', languages: ['en'], timezone: 'UTC', publishOn: null })).toContain('edition: team');
+    expect(demoConfigText({ title: 'T', languages: ['en'], timezone: 'UTC', publishOn: null })).toContain('title: T');
   });
 });
 

@@ -15,6 +15,7 @@ git-wrapped is a **static site computed by a build**. The build (`packages/cli`,
 | --- | --- | --- |
 | Presentation | `packages/web` | Views, story player, charts, sign-in, administration, sound. |
 | Domain | `packages/core` | Types, configuration schema, periods, statistics, rules, bundles, encryption, reminders, security helpers. |
+| Extension | `packages/module-api` | `defineModule`, types, validation and HTML, detail and music helpers of the modules. |
 | Collection | `packages/collect` | The catalogue of platforms is in `packages/core`; one collector per platform (GitHub, GitLab, Bitbucket, Gitea and its forks, Gogs, Azure DevOps, SourceHut, Gerrit, git) and the joining of identities. |
 | Publication | `packages/cli` | Commands, pipeline, hardening, GitHub App token, keys files. |
 | Export (optional) | `packages/analytics` | Neutral model of the data and one writer for Neo4j, MongoDB, MySQL and PostgreSQL. |

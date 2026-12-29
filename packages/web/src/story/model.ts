@@ -1,69 +1,9 @@
 /**
- * Modelo de las vistas de detalle: datos planos, sin DOM. Una vista es una cabecera más una lista de bloques;
- * cualquier fila, barra o chip con `to` abre otra vista (la clave se resuelve con `viewFor`).
+ * Modelo de las vistas de detalle: datos planos, sin DOM. Los tipos y los constructores de bloques son los de la API de módulos,
+ * para que las vistas del motor y las de un módulo sean la misma cosa. La clave de una vista se resuelve con `viewFor`.
  */
-
-export interface Metric { label: string; value: number; decimals?: number; prefix?: string; suffix?: string; note?: string }
-/** Punto de una serie. `label` es la marca del eje y `text` lo que se lee al enfocarlo. */
-export interface Point { label: string; value: number; text: string; to?: string; current?: boolean; /** Parte del valor que se pinta aparte (por ejemplo, los pipelines fallidos dentro del total). */ fail?: number }
-/** Leyenda de una serie apilada: lo que es el total sin la parte aparte, y la parte aparte. */
-export interface Stack { rest: string; part: string }
-export interface Row { label: string; value?: string; sub?: string; /** 0..1, longitud de la barra. */ share?: number; to?: string; current?: boolean; lead?: string }
-export interface Chip { label: string; to?: string; on?: boolean }
-export interface Part { label: string; value: string; target: string; met: boolean }
-
-export type Block =
-  | { kind: 'metrics'; items: Metric[] }
-  | { kind: 'ring'; ratio: number; value: string; label: string }
-  | { kind: 'series'; title?: string; style: 'bars' | 'line'; points: Point[]; stack?: Stack }
-  | { kind: 'ranking'; title?: string; rows: Row[] }
-  | { kind: 'list'; title?: string; rows: Row[] }
-  | { kind: 'chips'; title?: string; chips: Chip[] }
-  | { kind: 'progress'; title?: string; ratio: number; caption: string; parts: Part[] }
-  | { kind: 'text'; text: string };
-
-export interface DetailView {
-  /** Clave con la que se pidió (`day:2025-03-04`). */
-  key: string;
-  kicker?: string;
-  title: string;
-  subtitle?: string;
-  /** Nombre de un icono de insignia (`IC`) o de un emblema; si falta, se pinta un punto. */
-  icon?: string;
-  /** Paleta propia de la vista (un lenguaje lleva el color que tiene en la pantalla). */
-  tone?: Tone;
-  /** Color CSS de la medalla de la cabecera; por defecto el primario. */
-  accent?: string;
-  blocks: Block[];
-}
-
-/** Paletas de una hoja: cada una tiene su versión AA para tema claro y oscuro (story.css, `data-tone`). */
-export const TONES = ['blue', 'orange', 'violet', 'mint', 'pink', 'lemon', 'cyan', 'slate'] as const;
-export type Tone = (typeof TONES)[number];
-/** La paleta de una pantalla: su fondo, o su color destacado cuando el fondo es tinta o limón. */
-export function toneOf(c: readonly string[]): Tone {
-  const main = c[0] === 'ink' || c[0] === 'lemon' ? c[2] : c[0];
-  return TONES.find((v) => v === main) ?? 'slate';
-}
-/** Color de cada lenguaje en la pantalla de lenguajes, por puesto (el resto, neutro). */
-export const LANG_COLORS = ['lemon', 'pink', 'mint', 'orange', 'white'] as const;
-export const langTone = (rank: number): Tone => TONES.find((v) => v === LANG_COLORS[rank]) ?? 'slate';
-
-export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
-export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });
-export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars', stack?: Stack): Block => ({ kind: 'series', title, style, points, ...(stack ? { stack } : {}) });
-export const ranking = (rows: Row[], title?: string): Block => ({ kind: 'ranking', title, rows });
-export const list = (rows: Row[], title?: string): Block => ({ kind: 'list', title, rows });
-export const chips = (items: Chip[], title?: string): Block => ({ kind: 'chips', title, chips: items });
-export const progress = (ratio: number, caption: string, parts: Part[], title?: string): Block => ({ kind: 'progress', title, ratio: Math.max(0, Math.min(1, ratio)), caption, parts });
-export const text = (t: string): Block => ({ kind: 'text', text: t });
-
-/** Clave de una vista: `tipo:argumento`. */
-export const keyOf = (kind: string, arg = ''): string => (arg ? `${kind}:${arg}` : kind);
-export function parseKey(key: string): { kind: string; arg: string } {
-  const i = key.indexOf(':');
-  return i < 0 ? { kind: key, arg: '' } : { kind: key.slice(0, i), arg: key.slice(i + 1) };
-}
+export * from '@git-wrapped/module-api/detail';
+import type { DetailView } from '@git-wrapped/module-api/detail';
 
 /** Todas las claves a las que apunta una vista (para comprobar que ninguna fila está muerta). */
 export function targets(v: DetailView): string[] {

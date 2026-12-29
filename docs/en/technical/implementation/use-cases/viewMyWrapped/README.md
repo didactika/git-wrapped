@@ -32,7 +32,7 @@ Design: [README](../../../design/use-cases/viewMyWrapped/README.md)
 | Test | Covers | Location |
 | --- | --- | --- |
 | finds the row of the account by its accounts, never by name | Step 1 | `packages/web/test/auth.test.ts:112` |
-| omite lo que no tiene datos (sin Moodle ni CI) | RN-003 | `packages/core/test/core.test.ts:56` |
+| omite lo que no tiene datos (sin módulos ni CI) | RN-003 | `packages/core/test/core.test.ts:56` |
 | cada pantalla ofrece solo detalles que existen y cada fila lleva a una vista real | Step 5 | `packages/web/test/detail.test.ts:72` |
 | día: cifras reales del calendario y sin vista para un día vacío | Step 5 | `packages/web/test/detail.test.ts:103` |
 | asigna un arquetipo y evalúa insignias | RN-005 | `packages/core/test/core.test.ts:70` |

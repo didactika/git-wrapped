@@ -29,7 +29,7 @@ sourceOfTruth: code
 | Type | Primary, essential |
 | Level | User goal |
 | Requirement | RF-010 |
-| Domain entities | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ImpactData |
+| Domain entities | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ModuleData |
 
 ## Context
 
@@ -48,9 +48,9 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Starts the build. | Reads the configuration (at most 1 MiB), validates it with the schema, and loads the rules file and the impact file from inside the working folder. |
+| 1 | Starts the build. | Reads the configuration (at most 1 MiB), validates it with the schema, and loads the rules file and the modules from inside the working folder. |
 | 2 | — | Collects the events of each source: GitHub organizations with a token or the installation token of a GitHub App; every other platform of the catalogue with its token (GitLab groups, Bitbucket workspaces and projects, organizations of Gitea and its forks, Azure DevOps projects, SourceHut users, Gerrit projects); a local repository, or a remote one cloned into a temporary folder without hooks and deleted afterwards; applying visibility, archived, forks, include and exclude. |
-| 3 | — | Joins the accounts into people, drops the excluded ones, adds the fictional person if `demo_user` is set and attaches the impact data. |
+| 3 | — | Joins the accounts into people, drops the excluded ones, adds the fictional person if `demo_user` is set and adds the data returned by the providers of the modules. |
 | 4 | — | For each person and period computes the statistics, the archetype and the badges, and writes the files of the person (see [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) when encryption is on). |
 | 5 | — | Writes `data/config.json`, `data/index.json` and `data/summary.json`, copies the web application, applies the content security policy and writes `_headers`. |
 | 6 | — | Searches the output for the values of secrets and, if there are none, ends; the scheduler publishes the folder. |
@@ -59,7 +59,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 
 | ID | Starts at step | Condition | Behaviour | Ends |
 | --- | --- | --- | --- | --- |
-| A1 | 1 | The configuration or the rules or impact file is not valid, too big or outside the allowed folders. | Stops with the name of the field or the file. | End |
+| A1 | 1 | The configuration or the rules file or a module is not valid, too big or outside the allowed folders. | Stops with the name of the field or the file. | End |
 | A2 | 2 | The token variable is empty and there are no GitHub App credentials. | Stops saying which variable is missing. | End |
 | A3 | 2 | GitLab authors cannot be matched to a member. | Lists them in the log with masked emails and goes on. | Step 3 |
 | A8 | 2 | A repository is empty or cannot be read, or a platform does not provide a figure. | Skips the repository or the figure and goes on. | Step 3 |

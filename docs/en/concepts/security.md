@@ -88,8 +88,9 @@ The site registers a service worker (`sw.js`, a script of the site itself and ne
 ## Protections during the build
 
 - **Identifiers.** The identifier of a person is used as a file name and in links. It may contain only letters, digits, dot, hyphen and underscore, up to 64 characters, and must not start with a dot or a hyphen. Identifiers that are generated from account names are sanitised and made unique. Server names, organisations, groups, language codes, the custom domain and environment variable names in the configuration are validated in the same way.
-- **Paths.** The files given in `rules` and `impact` must lie inside the folder of the configuration file or the working folder. The keys file and the cache must lie outside the site folder, or the build stops.
-- **Sizes.** The configuration file is limited to 1 MiB, the rules file to 1 MiB and the impact file to 8 MiB.
+- **Paths.** The files given in `rules` and in the inputs of the modules must lie inside the folder of the configuration file or the working folder, and the modules inside the working folder. The keys file and the cache must lie outside the site folder, or the build stops.
+- **Modules.** Modules are compiled into `modules.js`, served by the site, with the same Content Security Policy. Their data providers run isolated, without network, environment variables or tokens (see [Modules](page:guides/developers/modules)).
+- **Sizes.** The configuration file is limited to 1 MiB, the rules file to 1 MiB and each input file of a module to 8 MiB at most.
 - **Secrets.** Values of environment variables whose name contains `TOKEN`, `SECRET`, `PASSWORD`, `PRIVATE_KEY`, `MASTER_KEY` or `API_KEY`, and the keys of the build, are searched for in the finished site. If one is found, the build fails and nothing is published. Error messages and log lines have these values and the usual token formats replaced by `***`. Email addresses in log lines are shortened.
 - **Redirects.** Requests made with a token follow redirects only inside the same server.
 - **Git sources.** A source of `type: git` must be a trusted repository, because git reads the configuration stored in it; do not use repositories whose content you do not control.

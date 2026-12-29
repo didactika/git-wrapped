@@ -19,7 +19,7 @@ spec:
           labels: {{- include "gw.labels" . | nindent 12 }}
             app.kubernetes.io/component: sync
           annotations:
-            checksum/config: {{ .Values.config | sha256sum }}
+            checksum/config: {{ printf "%s%s" .Values.config (toJson .Values.files) | sha256sum }}
         spec:
           restartPolicy: OnFailure
           automountServiceAccountToken: false
@@ -78,7 +78,13 @@ spec:
             - name: site
               persistentVolumeClaim: { claimName: {{ include "gw.claim" . }} }
             - name: config
-              configMap: { name: {{ include "gw.fullname" . }}, items: [{ key: wrapped.yml, path: wrapped.yml }] }
+              configMap:
+                name: {{ include "gw.fullname" . }}
+                items:
+                  - { key: wrapped.yml, path: wrapped.yml }
+                  {{- range $path, $content := .Values.files }}
+                  - { key: {{ $path | replace "/" "__" | quote }}, path: {{ $path | quote }} }
+                  {{- end }}
             {{- if .Values.sync.existingSecret }}
             - name: secrets
               secret: { secretName: {{ .Values.sync.existingSecret }}, defaultMode: 288, optional: true }

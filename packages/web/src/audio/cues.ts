@@ -1,61 +1,8 @@
 import { hashStr, type ChordKind, type MeterName, type ModeName } from './theory';
+import { getPath } from '@git-wrapped/core';
 
-/** One instrument line of a cue. Patterns have one character per sixteenth note of the bar. */
-export interface Layer {
-  /** Pattern of one bar, or one per bar to cycle through. Drums: X accent, x normal, o ghost. Pitched lines: digits are chord tones (0 root, 1 third, 2 fifth, 3 seventh, 4 octave, 5 third up, 6 fifth up, 7 seventh up). */
-  p: string | string[];
-  /** Instrument. A list changes it from bar to bar. */
-  voice?: string | string[];
-  /** Loudness 0…1 (default 1). */
-  v?: number;
-  /** Bar of the cue where the line comes in, and where it stops. */
-  from?: number; until?: number;
-  /** The line is heard only from this energy up, so a quiet year leaves it out. */
-  min?: number;
-  /** Octaves above the default register, and note length in sixteenths. */
-  oct?: number; len?: number;
-}
-/** A melody that repeats every `span` bars: [bar, sixteenth, scale degree (7 = an octave up), length in sixteenths]. */
-export interface Lead { voice: string; motif: [number, number, number, number][]; span: number; v?: number; from?: number; until?: number; oct?: number; min?: number }
-export interface Pad { voice: string; v?: number; from?: number; until?: number; oct?: number; min?: number }
-export interface Texture { kind: 'wind' | 'tape' | 'whirr'; v: number; from?: number }
-export type ImpactKind = 'boom' | 'gong' | 'slam' | 'bell' | 'pop';
-export type TickKind = 'tick' | 'click' | 'marimba' | 'blip' | 'bell' | 'type';
-
-type Nullable<T> = { [K in keyof T]?: T[K] | null };
-export interface Section { at: number; set: Nullable<Omit<Cue, 'id' | 'sections'>>; /** A named hit that sounds when the section starts. */ hit?: string }
-
-/** The piece of music of one screen. */
-export interface Cue {
-  id: string;
-  bpm: number;
-  /** The tempo glides from here to `bpm` over `ramp` bars. */
-  from?: number; ramp?: number;
-  meter: MeterName;
-  /** MIDI note of the tonic (the pad register) and the scale. */
-  root: number; mode: ModeName;
-  /** Scale degree of the chord of each bar. */
-  prog: number[]; chord?: ChordKind;
-  /** Delay of the off-beat sixteenths, 0…0.4. */
-  swing?: number;
-  kick?: Layer; snare?: Layer; clap?: Layer; hat?: Layer; ohat?: Layer; shaker?: Layer; perc?: Layer;
-  bass?: Layer; arp?: Layer; lead?: Lead; pad?: Pad; tex?: Texture;
-  /** Sends: small room, big hall, tempo-synced delay (beats and feedback). */
-  space: { room: number; hall: number; delay: number; beats: number; fb: number };
-  /** Low-pass of the cue in Hz, and its saturation 0…1. */
-  tone: number; drive?: number;
-  /** Level trim in dB, so every cue sounds as loud as the others. */
-  trim: number;
-  /** 0 calm … 1 festive. Lines with `min` and the density of the arpeggio follow it. */
-  energy: number;
-  /** The cue opens at `from` of its loudness and reaches the full one after `bars`. */
-  dyn?: { from: number; bars: number };
-  /** How its named hits sound. */
-  kit: { impact: ImpactKind; tick: TickKind };
-  /** How the cue is announced: a rising noise, a slow swell, or nothing but the impact. */
-  entry: 'riser' | 'swell' | 'none';
-  sections?: Section[];
-}
+import type { Cue, Layer, Lead } from '@git-wrapped/module-api/audio';
+export type * from '@git-wrapped/module-api/audio';
 
 const L = (p: string | string[], o: Partial<Layer> = {}): Layer => ({ p, ...o });
 
@@ -165,37 +112,6 @@ export const CUES: Record<string, Cue> = {
       },
     }],
   },
-  // The people reached: a warm gospel feel in twelve-eight with handclaps and a choir.
-  people: {
-    id: 'people', bpm: 86, meter: '6/8', root: 57, mode: 'major', prog: [0, 3, 0, 4, 5, 3, 0, 4], chord: 'triad',
-    kick: L('X.....x.....', { voice: 'soft', v: 0.7 }), clap: L('..x...x...x.', { v: 0.6 }), shaker: L('xxxxxxxxxxxx', { v: 0.3, from: 1 }),
-    bass: L('0.....2.....', { voice: 'pluck', v: 0.75 }), arp: L('0.1.2.4.2.1.', { voice: 'keys', oct: 1, v: 0.5, from: 1 }),
-    pad: { voice: 'choir', v: 0.95 }, space: { room: 0.2, hall: 0.55, delay: 0.1, beats: 1.5, fb: 0.3 }, tone: 7500, trim: 0, energy: 0.58,
-    kit: { impact: 'pop', tick: 'marimba' }, entry: 'riser',
-  },
-  // The world: wide open chords with long echoes and almost no rhythm.
-  globe: {
-    id: 'globe', bpm: 66, meter: '4/4', root: 50, mode: 'lydian', prog: [0, 4, 5, 3], chord: 'open',
-    arp: L('4...6...5...7...', { voice: 'glass', oct: 1, v: 0.7, len: 10 }), bass: L('0...............', { voice: 'sub', v: 0.7, len: 16 }), shaker: L('....o.......o...', { v: 0.35, from: 1 }),
-    pad: { voice: 'air', v: 0.9 }, tex: { kind: 'wind', v: 0.2 }, space: { room: 0.05, hall: 0.9, delay: 0.55, beats: 0.75, fb: 0.55 }, tone: 9500, trim: 1, energy: 0.38,
-    kit: { impact: 'bell', tick: 'bell' }, entry: 'swell',
-  },
-  // The plugin: a synth-pop build whose melody climbs a step with every bar, like the curve of its users.
-  plugin: {
-    id: 'plugin', bpm: 120, meter: '4/4', root: 52, mode: 'major', prog: [0, 1, 2, 3, 4, 5, 3, 4], chord: 'triad',
-    kick: L('X...X...X...X...', { voice: 'deep', v: 0.9 }), clap: L('....x.......x...', { v: 0.7 }), hat: L('..x...x...x...x.', { v: 0.55 }),
-    bass: L('..0...0...0...0.', { voice: 'saw', v: 0.7 }), arp: L('0.1.2.1.0.1.2.4.', { voice: 'blip', oct: 1, v: 0.6, from: 1 }),
-    lead: { voice: 'brass', motif: [[0, 0, 7, 4], [0, 4, 9, 4], [0, 8, 11, 8]], span: 1, from: 3, v: 0.45 },
-    pad: { voice: 'strings', v: 0.5, from: 2 }, space: { room: 0.2, hall: 0.3, delay: 0.3, beats: 0.75, fb: 0.3 }, tone: 8500, drive: 0.2, trim: 0, energy: 0.7,
-    dyn: { from: 0.6, bars: 4 }, kit: { impact: 'slam', tick: 'blip' }, entry: 'riser',
-  },
-  // The pulse: a heartbeat with a low drone and small, soft ECG beeps.
-  pulse: {
-    id: 'pulse', bpm: 68, meter: '4/4', root: 42, mode: 'phrygian', prog: [0, 0, 1, 0], chord: 'sus',
-    kick: L('X.x.........X.x.', { voice: 'heart', v: 0.9 }), bass: L('0...............', { voice: 'sub', v: 0.8, len: 16 }), arp: L('......4.........', { voice: 'blip', oct: 1, v: 0.35, len: 2 }),
-    pad: { voice: 'deep', v: 0.4 }, space: { room: 0.1, hall: 0.6, delay: 0.25, beats: 0.75, fb: 0.4 }, tone: 3800, trim: 3, energy: 0.28,
-    kit: { impact: 'boom', tick: 'blip' }, entry: 'swell',
-  },
   // The network: five-four pings that bounce between nodes, over a dorian pulse.
   net: {
     id: 'net', bpm: 102, meter: '5/4', root: 44, mode: 'dorian', prog: [0, 3, 4, 3], chord: 'seventh',
@@ -257,18 +173,25 @@ export const CUES: Record<string, Cue> = {
 };
 
 /** Level trim of each piece in dB, measured so that all of them sound equally loud (scripts/audio-report.mjs prints the table to use). */
-export const TRIM_DB: Record<string, number> = {"open":4.5,"commits":5,"lines":-1,"calendar":-10.5,"streak":-4.5,"biggest":-15,"clock":-12,"chrono":-8.5,"words":-7.5,"languages":6,"repos":8,"pipes":-6,"people":8.5,"globe":1,"plugin":-2,"pulse":-8,"net":-9.5,"reviews":9.5,"growth":2.5,"archetype":-4,"badges":-9.5,"print":-2,"share":-9};
+export const TRIM_DB: Record<string, number> = {"open":4.5,"commits":5,"lines":-1,"calendar":-10.5,"streak":-4.5,"biggest":-15,"clock":-12,"chrono":-8.5,"words":-7.5,"languages":6,"repos":8,"pipes":-6,"net":-9.5,"reviews":9.5,"growth":2.5,"archetype":-4,"badges":-9.5,"print":-2,"share":-9};
 for (const [id, c] of Object.entries(CUES)) c.trim = TRIM_DB[id] ?? 0;
 
 /** The order of the screens in the story. */
-export const SLIDE_ORDER = ['open', 'commits', 'lines', 'calendar', 'streak', 'biggest', 'clock', 'chrono', 'words', 'languages', 'repos', 'pipes', 'people', 'globe', 'plugin', 'pulse', 'net', 'reviews', 'growth', 'archetype', 'badges', 'print', 'share'] as const;
+export const SLIDE_ORDER = ['open', 'commits', 'lines', 'calendar', 'streak', 'biggest', 'clock', 'chrono', 'words', 'languages', 'repos', 'pipes', 'net', 'reviews', 'growth', 'archetype', 'badges', 'print', 'share'] as const;
 
 /** What the music learns from the year of the person. */
 export interface MusicProfile {
   archetype?: string | null; modifier?: string | null;
-  commits?: number; streak?: number; nightPct?: number; dawnPct?: number; pipelinePct?: number | null; reviews?: number; accounts?: number;
+  commits?: number; streak?: number; nightPct?: number; dawnPct?: number; pipelinePct?: number | null; reviews?: number;
   languages?: string[];
+  /** Data of the modules (`stats.ext`), for the pieces whose energy grows with one of their numbers. */
+  ext?: Record<string, unknown>;
 }
+
+/** Pieces of the screens that modules add, by screen. */
+const MODULE_CUES = new Map<string, { cue: Cue; module: string }>();
+export const registerCue = (slide: string, module: string, cue: Cue | undefined): void => { MODULE_CUES.set(slide, { cue: cue ?? { ...(CUES.commits as Cue), id: slide }, module }); };
+export const clearModuleCues = (): void => MODULE_CUES.clear();
 
 /** Key, tempo, mode, melody and brass of each archetype's theme. */
 export interface Theme { root: number; bpm: number; mode: ModeName; lead: string; motif: number }
@@ -316,7 +239,8 @@ const copy = (c: Cue): Cue => structuredClone(c);
  * the archetype its key, tempo, instrument and melody, and the modifier the mood (night, dawn, bursts, lightning, languages).
  */
 export function cueFor(slide: string, p: MusicProfile = {}): Cue {
-  const base = CUES[slide]; if (!base) throw new Error(`No cue for the screen "${slide}"`);
+  const own = Object.hasOwn(CUES, slide) ? undefined : MODULE_CUES.get(slide);
+  const base = own ? own.cue : CUES[slide]; if (!base) throw new Error(`No cue for the screen "${slide}"`);
   const c = copy(base);
   const commits = clamp(Math.log10(Math.max(1, p.commits ?? 300)) / 4, 0, 1); // 10 commits = 0.25, 1000 = 0.75
   const streak = clamp((p.streak ?? 7) / 30, 0, 1);
@@ -335,7 +259,10 @@ export function cueFor(slide: string, p: MusicProfile = {}): Cue {
     if (sec && pct < 70) { sec.set.mode = 'dorian'; sec.hit = 'tick'; }
   }
   if (slide === 'reviews' && (p.reviews ?? 0) > 0) c.bpm = Math.round(c.bpm * (0.96 + 0.1 * clamp(Math.log10(1 + (p.reviews ?? 0)) / 3, 0, 1)));
-  if (slide === 'people' && (p.accounts ?? 0) > 0) bump(clamp(Math.log10(1 + (p.accounts ?? 0)) / 6, 0, 1) * 0.2);
+  if (own && c.energyBy) {
+    const v = getPath(p.ext?.[own.module], c.energyBy.path);
+    if (typeof v === 'number' && v > 0) bump(clamp(Math.log10(1 + v) / c.energyBy.over, 0, 1) * c.energyBy.weight);
+  }
   if (slide === 'archetype') {
     const th = themeOf(p.archetype);
     if (th) {
@@ -371,7 +298,8 @@ export function profileOf(b: { profile: { archetype?: { id: string } | null; mod
   const s = b.stats;
   return {
     archetype: b.profile.archetype?.id ?? null, modifier: b.profile.modifier ?? null, commits: s['volume.commits'], streak: s['streak.longest'], nightPct: s['rhythm.nightPct'], dawnPct: s['rhythm.dawnPct'],
-    pipelinePct: s['delivery.successPct'] ?? null, reviews: (s['collab.reviewsGiven'] ?? 0) + (s['collab.reviewsReceived'] ?? 0), accounts: s.impact?.accounts,
+    pipelinePct: s['delivery.successPct'] ?? null, reviews: (s['collab.reviewsGiven'] ?? 0) + (s['collab.reviewsReceived'] ?? 0), 
+    ext: s.ext,
     languages: Array.isArray(s['code.languages']) ? s['code.languages'].map((l: { name: string }) => l.name).filter((n: unknown) => typeof n === 'string') : [],
   };
 }

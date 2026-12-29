@@ -48,11 +48,12 @@ when:
 | `when` | La condición. |
 | `name`, `description` | Texto, o un mapa por idioma (`{ en: …, es: … }`). Si falta el idioma, se usa el inglés y después el identificador. |
 | `secret` | `true` oculta la insignia hasta que se obtiene. |
-| `team` | `true` la convierte en una insignia de la edición Team. |
 
 ## Métricas
 
-`commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `reach`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.
+`commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.
+
+Los [módulos](page:guides/developers/modules) pueden añadir métricas propias.
 
 ## Puntuación de un arquetipo
 
@@ -81,8 +82,6 @@ Emblemas de arquetipos: `scalpel`, `compass`, `cathedral`, `garden`, `lighthouse
 | Racha de fuego | 30 días seguidos con actividad. | Épica |  |
 | Mil y una noches | 1.001 commits en el periodo. | Épica |  |
 | Los doce meses | Al menos 20 commits en cada mes. | Épica |  |
-| Cosmopolita | Su código llegó a 10.000 cuentas. | Épica | Edición Team |
-| Aula magna | Su código llegó a 100.000 cuentas. | Legendaria | Edición Team |
 | Nochevieja | Un commit entre las 20:00 del 31 de diciembre y las 06:00 del 1 de enero. | Épica | Secreta hasta obtenerla |
 | Papá Noel del código | Un commit el 25 de diciembre. | Rara | Secreta hasta obtenerla |
 | Eco | Dos commits en el mismo segundo. | Épica | Secreta hasta obtenerla |

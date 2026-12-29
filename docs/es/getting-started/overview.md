@@ -1,6 +1,6 @@
 ---
 title: "Visión general"
-summary: "Qué es git-wrapped, quién usa cada parte, las ediciones y las palabras que emplea esta documentación."
+summary: "Qué es git-wrapped, quién usa cada parte, y las palabras que emplea esta documentación."
 order: 10
 ---
 
@@ -23,12 +23,9 @@ git-wrapped convierte el historial de sus repositorios en un resumen del año. U
 | Servicio de inicio de sesión | Un servicio pequeño que intercambia el código de acceso de GitHub por un token y entrega las claves personales en instancias cifradas. Opcional: se necesita para iniciar sesión con GitHub y para instancias cifradas. |
 | Sincronización | La tarea programada que reconstruye y publica el sitio en sus propios servidores. En GitHub Pages es el flujo de trabajo que ya tiene. |
 
-## Ediciones
+## Módulos
 
-| Edición | Qué añade |
-|---|---|
-| `community` | Todo lo relativo a git: volumen, ritmo, código, colaboración, arquetipo e insignias. |
-| `team` | Pantallas de impacto (audiencia, alcance, plugin más usado, pulso) para las personas con datos de impacto, e insignias de equipo. Véase [Ediciones](page:concepts/editions). |
+Un repositorio puede añadir datos, pantallas e insignias propios con [módulos](page:guides/developers/modules).
 
 ## Palabras que se usan aquí
 

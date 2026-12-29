@@ -25,45 +25,6 @@ function drags(el: HTMLElement, h: DragHandlers): void {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 
-export function globeFx(x: FxCtx): Stop {
-  const cv = x.el.querySelector('canvas.globe') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
-  const N = 700; const ga = Math.PI * (3 - Math.sqrt(5)); const pts: [number, number, number][] = [];
-  for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N; const q = Math.sqrt(1 - y * y); const th = ga * i; pts.push([Math.cos(th) * q, y, Math.sin(th) * q]); }
-  const r = rng(hashStr(x.b.person.id)); const count = Math.min(24, Math.max(3, Number(cv.dataset.sites) || 12));
-  const sites: { p: [number, number, number] }[] = [];
-  const used = new Set<number>();
-  while (sites.length < count) { const k = Math.floor(r() * N); if (!used.has(k)) { used.add(k); sites.push({ p: pts[k] as [number, number, number] }); } }
-  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const arcs: { a: number[]; b: number[]; om: number; off: number }[] = []; const seen = new Set<string>();
-  const addArc = (i: number, j: number) => { const k = i < j ? `${i}-${j}` : `${j}-${i}`; if (i === j || seen.has(k)) return; seen.add(k); const A = sites[i]!.p; const B = sites[j]!.p; arcs.push({ a: A, b: B, om: Math.acos(Math.max(-1, Math.min(1, dot(A, B)))), off: r() }); };
-  sites.forEach((s, i) => { let best = -1; let bd = -2; sites.forEach((t, j) => { if (i !== j) { const dd = dot(s.p, t.p); if (dd > bd) { bd = dd; best = j; } } }); addArc(i, best); });
-  for (let i = 0; i < Math.round(count * 0.7); i++) addArc(Math.floor(r() * count), Math.floor(r() * count));
-  let yaw = 1; let pit = 0.38; let vy = 0; let vp = 0; let drag = false; let last = 0;
-  const proj = (p: number[], R: number, cx: number, cy: number, k = 1) => { const cs = Math.cos(yaw); const sn = Math.sin(yaw); const ct = Math.cos(pit); const st = Math.sin(pit); const X = p[0]! * cs + p[2]! * sn; const Z = -p[0]! * sn + p[2]! * cs; const Y = p[1]! * ct - Z * st; const Z2 = p[1]! * st + Z * ct; return [cx + X * R * k, cy - Y * R * k, Z2] as [number, number, number]; };
-  const arcPt = (a: number[], b: number[], om: number, t: number) => { if (om < 1e-3) return a; const s = Math.sin(om); const A = Math.sin((1 - t) * om) / s; const B = Math.sin(t * om) / s; return [A * a[0]! + B * b[0]!, A * a[1]! + B * b[1]!, A * a[2]! + B * b[2]!]; };
-  drags(cv, {
-    down: () => { drag = true; vy = 0; vp = 0; },
-    move: (_e, dx, dy) => { yaw += dx * 0.008; pit = Math.max(-0.9, Math.min(0.9, pit + dy * 0.006)); vy = dx * 0.0016; vp = dy * 0.0012; },
-    up: () => { drag = false; },
-  });
-  return loop(x.reduce, (t) => {
-    const dt = t - last; last = t;
-    if (!drag) { if (!x.reduce) yaw += dt * 0.22 + vy; vy *= 0.94; pit = Math.max(-0.9, Math.min(0.9, pit + vp)); vp *= 0.94; }
-    const w = cv.width; const h = cv.height; const R = w * 0.4; const cx = w / 2; const cy = h / 2;
-    g.clearRect(0, 0, w, h);
-    const gr = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.3); gr.addColorStop(0, 'rgba(25,181,216,.3)'); gr.addColorStop(1, 'rgba(25,181,216,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (const p of pts) { const o = proj(p, R, cx, cy); g.fillStyle = `rgba(255,255,255,${o[2] > 0 ? (0.2 + 0.5 * o[2]).toFixed(2) : '.05'})`; g.beginPath(); g.arc(o[0], o[1], (o[2] > 0 ? 1.6 : 0.8) * d, 0, 6.283); g.fill(); }
-    g.lineCap = 'round';
-    for (const A of arcs) {
-      let prev: [number, number, number] | null = null;
-      for (let k = 0; k <= 26; k++) { const tt = k / 26; const lift = 1 + 0.2 * Math.sin(Math.PI * tt) * Math.min(1, A.om / 1.2); const o = proj(arcPt(A.a, A.b, A.om, tt), R, cx, cy, lift); if (prev && o[2] > -0.12 && prev[2] > -0.12) { g.strokeStyle = `rgba(255,140,80,${(0.18 + 0.3 * Math.max(0, o[2])).toFixed(2)})`; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(o[0], o[1]); g.stroke(); } prev = o; }
-      const hp = (t * 0.3 + A.off) % 1; prev = null;
-      for (let k = 0; k <= 10; k++) { const u = Math.max(0, hp - 0.2 + (0.2 * k) / 10); const lift = 1 + 0.2 * Math.sin(Math.PI * u) * Math.min(1, A.om / 1.2); const o = proj(arcPt(A.a, A.b, A.om, u), R, cx, cy, lift); if (prev && o[2] > -0.12 && prev[2] > -0.12) { g.strokeStyle = `rgba(255,255,255,${(0.2 + (0.8 * k) / 10).toFixed(2)})`; g.lineWidth = (1 + (2 * k) / 10) * d; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(o[0], o[1]); g.stroke(); } prev = o; }
-    }
-    sites.forEach((s, k) => { const o = proj(s.p, R, cx, cy); if (o[2] < -0.05) return; const ph = (t * 0.8 + k * 0.37) % 1; g.strokeStyle = `rgba(255,91,31,${(1 - ph).toFixed(2)})`; g.lineWidth = 1.6 * d; g.beginPath(); g.arc(o[0], o[1], (3 + ph * 16) * d, 0, 6.283); g.stroke(); g.fillStyle = '#FF5B1F'; g.beginPath(); g.arc(o[0], o[1], 3.6 * d, 0, 6.283); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(o[0], o[1], 1.3 * d, 0, 6.283); g.fill(); });
-  });
-}
-
 /** El póster: cada commit es un punto. Ángulo = día del periodo, distancia al centro = hora del día. */
 export function printFx(x: FxCtx): Stop {
   const cv = x.el.querySelector('canvas.print') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);

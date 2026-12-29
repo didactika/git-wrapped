@@ -49,7 +49,7 @@ package "Level 2 - Structural" <<level2>> {
 package "Level 3 - Detail" <<level3>> {
   class Statistics
   class RulePack
-  class ImpactData
+  class ModuleData
   class Source
   class PersonalKey {
     file
@@ -76,7 +76,7 @@ ActivityEvent -down-> Statistics : feeds
 RulePack -up-> Archetype : defines
 RulePack -up-> Badge : defines
 Source "1" -up-> "0..*" ActivityEvent : provides
-ImpactData -right-> Statistics : adds impact
+ModuleData -right-> Statistics : añade datos
 Configuration "1" -up-> "1..*" Source : reads
 Configuration -up-> RulePack : points to
 Configuration "1" -right-> "0..*" SignInProvider : offers
@@ -87,6 +87,6 @@ Period -[hidden]right- Account
 Archetype -[hidden]right- Badge
 Statistics -[hidden]right- RulePack
 RulePack -[hidden]right- Source
-Source -[hidden]right- ImpactData
+Source -[hidden]right- ModuleData
 Configuration "1" -down-> "0..1" DataExport : analytics
 @enduml

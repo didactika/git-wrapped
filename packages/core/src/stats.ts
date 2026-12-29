@@ -1,6 +1,6 @@
 import { inPeriod } from './period';
 import { publicLogin } from './security';
-import type { PersonEvents, PipelineEvent, ResolvedPeriod, ImpactData } from './types';
+import type { PersonEvents, PipelineEvent, ResolvedPeriod } from './types';
 
 export interface LocalTime {
   date: string; // YYYY-MM-DD en la zona horaria elegida
@@ -97,7 +97,8 @@ export interface Stats {
   'growth': { first: HalfStats; second: HalfStats } | null;
   'burst.top20Share': number;
   'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
-  'impact': ImpactData | null;
+  /** Datos de los módulos por identificador de módulo (JSON plano). */
+  'ext': Record<string, unknown>;
 }
 export interface DeliveryMonth { month: string; ok: number; failed: number }
 export interface DeliveryRepo { name: string; runs: number; failed: number }
@@ -355,7 +356,7 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     growth,
     'burst.top20Share': n ? Math.round((top20 / n) * 100) / 100 : 0,
     trivia: { ...trivia, sameSecond, oneLineFix, maxRepoCommits: repoList[0]?.commits ?? 0, monthsWith20 },
-    impact: events.impact ?? null,
+    ext: events.ext ?? {},
   };
 }
 

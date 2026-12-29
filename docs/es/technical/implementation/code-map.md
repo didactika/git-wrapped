@@ -31,8 +31,8 @@ sourceOfTruth: code
 | Archetype | entidad | `packages/core/src/rules.ts:60` |
 | Badge | entidad | `packages/core/src/rules.ts:59` |
 | RulePack | entidad | `packages/core/src/rules.ts:62` |
-| ImpactData | entidad | `packages/core/src/types.ts:80` |
-| Source | entidad | `packages/core/src/config.ts:37` |
+| ModuleData | entidad | `packages/module-api/src/types.ts:99` |
+| Source | entidad | `packages/core/src/config.ts:43` |
 | PersonalKey | entidad | `packages/cli/src/auth.ts:12` |
 | Configuration | entidad | `packages/core/src/config.ts:144` |
 | SignInProvider | entidad | `packages/web/src/types.ts:4` |

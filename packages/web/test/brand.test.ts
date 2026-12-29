@@ -69,7 +69,7 @@ describe('idiomas del selector', () => {
 });
 
 describe('enlace personal', () => {
-  const full = 'https://wrapped.example.org/team/#u=ana.lopez&k=AbCd-123_xyz';
+  const full = 'https://wrapped.example.org/sub/#u=ana.lopez&k=AbCd-123_xyz';
   it('reconoce la dirección completa, solo su final o con espacios', () => {
     expect(checkLink(full)).toEqual({ status: 'ok', hash: '#u=ana.lopez&k=AbCd-123_xyz' });
     expect(checkLink('#u=ana&k=k1')).toEqual({ status: 'ok', hash: '#u=ana&k=k1' });

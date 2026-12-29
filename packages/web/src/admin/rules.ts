@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
-import { DEFAULT_PACK, METRICS, autoRarity, evalCond, type Cond, type MetricId, type Rarity, type Stats } from '@git-wrapped/core';
+import { DEFAULT_PACK, allMetrics, autoRarity, evalCond, getMetric, type Cond, type MetricId, type Rarity, type Stats } from '@git-wrapped/core';
+import { moduleArchetypes, moduleBadges } from '../modules';
 import type { Op } from './ops';
 
 /** The visual editor works with a flat list of conditions joined by «all» or «any». Anything more elaborate is kept as it is. */
@@ -14,12 +15,13 @@ export interface CondDraft { mode: 'all' | 'any'; items: Leaf[]; /** The origina
 export const BADGE_ICONS = ['arrows', 'sun', 'spark', 'one', 'globe', 'book', 'check', 'tag', 'cal', 'triple', 'bolt', 'drops', 'eraser', 'moon', 'flame', 'star', 'crown', 'gift', 'key'] as const;
 export const EMBLEMS = ['scalpel', 'compass', 'cathedral', 'garden', 'lighthouse', 'rosetta', 'fire', 'flask', 'clock', 'storm', 'bridge', 'strata'] as const;
 export const COLORS = ['blue', 'orange', 'mint', 'pink', 'lemon', 'violet', 'cyan'] as const;
-export const METRIC_IDS = Object.keys(METRICS) as MetricId[];
+/** Metrics of the engine and of the modules of this site. */
+export const metricIds = (): MetricId[] => allMetrics().map((m) => m.id);
 
 const isLeaf = (c: Cond): boolean => 'metric' in c || 'trivia' in c;
 function leafOf(c: Cond): Leaf | null {
   if ('trivia' in c) return (TRIVIA as readonly string[]).includes(c.trivia) ? { type: 'trivia', trivia: c.trivia } : null;
-  if (!('metric' in c) || !(c.metric in METRICS)) return null;
+  if (!('metric' in c) || !getMetric(c.metric)) return null;
   const ops = CMP_OPS.filter((o) => c[o] !== undefined);
   if (ops.length !== 1) return null;
   return { type: 'metric', metric: c.metric, op: ops[0] as CmpOp, value: String(c[ops[0] as CmpOp]) };
@@ -42,11 +44,11 @@ export function draftToCond(d: CondDraft): Cond | null {
 }
 
 export type Labels = Record<string, string>;
-export interface BadgeDraft { kind: 'badge'; id: string; icon: string; rarity: Rarity | 'auto'; secret: boolean; team: boolean; name: Labels; description: Labels; when: CondDraft }
+export interface BadgeDraft { kind: 'badge'; id: string; icon: string; rarity: Rarity | 'auto'; secret: boolean; name: Labels; description: Labels; when: CondDraft }
 export interface ArchetypeDraft { kind: 'archetype'; id: string; emblem: string; color: string; rarity: Rarity; name: Labels; description: Labels; score: { metric: MetricId; weight: string; invert: boolean }[] }
 export type RuleDraft = BadgeDraft | ArchetypeDraft;
 
-export const blankBadge = (): BadgeDraft => ({ kind: 'badge', id: '', icon: 'star', rarity: 'auto', secret: false, team: false, name: {}, description: {}, when: { mode: 'all', items: [{ type: 'metric', metric: 'commits', op: 'gte', value: '100' }] } });
+export const blankBadge = (): BadgeDraft => ({ kind: 'badge', id: '', icon: 'star', rarity: 'auto', secret: false, name: {}, description: {}, when: { mode: 'all', items: [{ type: 'metric', metric: 'commits', op: 'gte', value: '100' }] } });
 export const blankArchetype = (): ArchetypeDraft => ({ kind: 'archetype', id: '', emblem: 'compass', color: 'blue', rarity: 0, name: {}, description: {}, score: [{ metric: 'repos', weight: '1', invert: false }] });
 
 const labels = (v: unknown): Labels => (typeof v === 'string' ? { en: v } : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === 'string') as [string, string][]) : {});
@@ -54,17 +56,17 @@ const labels = (v: unknown): Labels => (typeof v === 'string' ? { en: v } : v &&
 const outLabels = (l: Labels): Labels | undefined => { const e = Object.entries(l).filter(([, v]) => v.trim()); return e.length ? Object.fromEntries(e.map(([k, v]) => [k, v.trim()])) : undefined; };
 
 export function badgeFromRule(r: Record<string, unknown>): BadgeDraft {
-  return { kind: 'badge', id: String(r.id ?? ''), icon: String(r.icon ?? 'star'), rarity: r.rarity === 'auto' ? 'auto' : ([0, 1, 2, 3].includes(Number(r.rarity)) ? (Number(r.rarity) as Rarity) : 'auto'), secret: r.secret === true, team: r.team === true, name: labels(r.name), description: labels(r.description), when: condToDraft((r.when ?? {}) as Cond) };
+  return { kind: 'badge', id: String(r.id ?? ''), icon: String(r.icon ?? 'star'), rarity: r.rarity === 'auto' ? 'auto' : ([0, 1, 2, 3].includes(Number(r.rarity)) ? (Number(r.rarity) as Rarity) : 'auto'), secret: r.secret === true, name: labels(r.name), description: labels(r.description), when: condToDraft((r.when ?? {}) as Cond) };
 }
 export function archetypeFromRule(r: Record<string, unknown>): ArchetypeDraft {
-  const score = Array.isArray(r.score) ? (r.score as Record<string, unknown>[]).filter((s) => String(s.metric) in METRICS).map((s) => ({ metric: s.metric as MetricId, weight: String(s.weight ?? 1), invert: s.invert === true })) : [];
+  const score = Array.isArray(r.score) ? (r.score as Record<string, unknown>[]).filter((s) => getMetric(String(s.metric))).map((s) => ({ metric: s.metric as MetricId, weight: String(s.weight ?? 1), invert: s.invert === true })) : [];
   return { kind: 'archetype', id: String(r.id ?? ''), emblem: String(r.emblem ?? 'compass'), color: String(r.color ?? 'blue'), rarity: ([0, 1, 2, 3].includes(Number(r.rarity)) ? Number(r.rarity) : 0) as Rarity, name: labels(r.name), description: labels(r.description), score };
 }
 
 /** The rule as the rules file keeps it. */
 export function toRule(d: RuleDraft): Record<string, unknown> {
   const name = outLabels(d.name); const description = outLabels(d.description);
-  if (d.kind === 'badge') return { id: d.id, icon: d.icon, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...(d.secret ? { secret: true } : {}), ...(d.team ? { team: true } : {}), when: draftToCond(d.when) };
+  if (d.kind === 'badge') return { id: d.id, icon: d.icon, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...(d.secret ? { secret: true } : {}), when: draftToCond(d.when) };
   return { id: d.id, emblem: d.emblem, color: d.color, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight), ...(s.invert ? { invert: true } : {}) })) };
 }
 
@@ -98,9 +100,9 @@ export function previewBadge(d: BadgeDraft, people: readonly { id: string; name:
   return { won, unknown, rarity: d.rarity === 'auto' ? autoRarity(won.length, people.length || 1) : d.rarity };
 }
 
-/** The rules the product ships with, in the shape the editor shows them. */
-export const BUILTIN_BADGES: BadgeDraft[] = DEFAULT_PACK.badges.map((b) => badgeFromRule(b as unknown as Record<string, unknown>));
-export const BUILTIN_ARCHETYPES: ArchetypeDraft[] = DEFAULT_PACK.archetypes.map((a) => archetypeFromRule(a as unknown as Record<string, unknown>));
+/** The rules the site ships with (those of the engine and of its modules), in the shape the editor shows them. */
+export const builtinBadges = (): BadgeDraft[] => [...DEFAULT_PACK.badges, ...moduleBadges()].map((b) => badgeFromRule(b as unknown as Record<string, unknown>));
+export const builtinArchetypes = (): ArchetypeDraft[] => [...DEFAULT_PACK.archetypes, ...moduleArchetypes()].map((a) => archetypeFromRule(a as unknown as Record<string, unknown>));
 
 export interface RulesFile { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; modifiers: Record<string, unknown>[]; replaceDefaults: boolean }
 export function parseRulesFile(text: string | null | undefined): { ok: true; file: RulesFile } | { ok: false } {

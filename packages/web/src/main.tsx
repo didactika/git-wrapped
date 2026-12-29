@@ -7,6 +7,8 @@ import './story-wide.css';
 import './share.css';
 import { render } from 'preact';
 import { App } from './App';
+import { dicts } from './i18n';
+import { addModuleTexts, registerModules } from './modules';
 import { applyTheme, currentPref, watchSystem } from './theme';
 import { startPwa } from './pwa/state';
 
@@ -15,4 +17,7 @@ applyTheme(currentPref());
 watchSystem();
 // The browser's install prompt and the service worker are caught even if they arrive before the page is drawn.
 startPwa();
+// What the modules of the site add (modules.js runs before this script): screens, views, rules and texts.
+registerModules();
+addModuleTexts(dicts);
 render(<App />, document.getElementById('app') as HTMLElement);

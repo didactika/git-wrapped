@@ -1,6 +1,8 @@
 import type { Stats } from '@git-wrapped/core';
 import { streakDots } from './layout';
-import { esc, icon, localTime, odo, rv } from './util';
+import { esc, icon, odo, rv } from './util';
+import { moduleCtx, moduleSlide } from '../modules';
+import type { ModuleSlide } from '@git-wrapped/module-api';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from './ctx';
 import { traitValues, viewFor } from './views';
 import { LANG_COLORS } from './model';
@@ -8,10 +10,13 @@ import { LANG_COLORS } from './model';
 export type { Ctx };
 export interface SlideDef {
   id: string;
-  act: number;
+  /** Act of the engine (number) or of a module (number or name). */
+  act: number | string;
   c: [string, string, string, string];
   dur?: number;
-  fx?: 'globe' | 'print' | 'crystal' | 'confetti';
+  fx?: 'print' | 'crystal' | 'confetti';
+  /** Animation of a screen of a module. */
+  moduleFx?: ModuleSlide['fx'];
   interactive?: boolean;
   html: (x: Ctx) => string;
 }
@@ -97,24 +102,6 @@ function netHtml(x: Ctx): string {
   });
   h += `<circle class="pulse" cx="50" cy="50" r="9"/><circle class="me" cx="50" cy="50" r="9"/><text x="50" y="50">${esc(x.t('s.net.me'))}</text>`;
   return `<svg class="net" viewBox="0 0 100 100" role="img" aria-label="${esc(x.t('s.net.alt'))}">${h}</svg>`;
-}
-
-function sparkHtml(x: Ctx): string {
-  const m = x.s.impact?.topPlugin?.monthly ?? []; if (!m.length) return '';
-  const max = Math.max(1, ...m);
-  const P = m.map((v, i) => [(i * 200) / Math.max(1, m.length - 1), 72 - (v / max) * 62] as const);
-  const d = 'M' + P.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L');
-  const last = P[P.length - 1] as readonly [number, number];
-  const pts = P.map((p) => `<circle class="pt" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.7"/>`).join('');
-  const hit = P.map((p, i) => `<circle class="hit" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7" role="button" aria-label="${esc(`${viewFor(x, 'pm:' + i)?.title ?? i + 1} · ${x.n(m[i] as number)}`)}" data-d="pm:${i}"/>`).join('');
-  return `<svg class="spark" viewBox="0 0 200 86" role="img" aria-label="${esc(x.t('s.plugin.alt'))}"><path class="ar" d="${d} L200,72 L0,72Z"/><path class="ln" pathLength="1" d="${d}"/><circle class="dt" cx="${last[0]}" cy="${last[1].toFixed(1)}" r="3"/>${pts}${hit}</svg>`;
-}
-
-function ecgHtml(): string {
-  let d = 'M0,40';
-  for (let x0 = 0; x0 + 60 <= 200; x0 += 62) d += ` L${x0 + 10},40 L${x0 + 14},34 L${x0 + 18},40 L${x0 + 30},40 L${x0 + 33},46 L${x0 + 38},6 L${x0 + 43},60 L${x0 + 47},40 L${x0 + 60},40`;
-  d += ' L200,40';
-  return `<svg class="ecg" viewBox="0 0 200 66" aria-hidden="true"><path class="base" d="${d}"/><path class="run" pathLength="1" d="${d}"/></svg>`;
 }
 
 /** Número de caracteres visibles de un fragmento de HTML (solo para medir; no se usa como saneamiento). */
@@ -204,30 +191,6 @@ export const SLIDE_DEFS: SlideDef[] = [
     return A(`<p class="k fi">${esc(x.t('s.pipes.k'))}</p><div class="huge" style="font-size:36cqw"><span class="hl" data-count="${Math.round(pct)}" data-suf=" %">${Math.round(pct)} %</span></div><p class="say">${rv(esc(x.t('s.pipes.say')), 0)}</p>`)
       + V(`<div class="pipes">${dots}</div><div class="pillrow fi" style="--i:8">${viewFor(x, 'pipes') ? `<button type="button" class="dtl" data-d="pipes"><span>${esc(x.t('s.pipes.total', { n: x.s['delivery.pipelines'] as number }))}</span></button>` : `<span>${esc(x.t('s.pipes.total', { n: x.s['delivery.pipelines'] as number }))}</span>`}${x.s['delivery.fixed'] ? `<span>${esc(x.t('s.pipes.fixed', { n: x.s['delivery.fixed'] }))}</span>` : ''}</div>`);
   } },
-  { id: 'people', act: 3, c: ['cyan', 'ink', 'white', 'blue'], dur: 7500, interactive: true, html: (x) => {
-    const im = x.s.impact as NonNullable<Stats['impact']>; const per = Math.max(1, Math.round(im.accounts / 72)); const tFrac = im.teachers && im.accounts ? im.teachers / im.accounts : 0.07;
-    let dots = ''; const teachers = Math.max(1, Math.round(tFrac * 72));
-    for (let i = 0; i < 72; i++) dots += `<i${i % Math.max(2, Math.floor(72 / teachers)) === 7 % Math.max(2, Math.floor(72 / teachers)) ? ' class="t"' : ''} style="--d:${i}"></i>`;
-    return A(`<p class="k fi">${esc(x.t('s.people.k'))}</p><p class="say">${rv(esc(x.t('s.people.say')), 0)}</p><div class="huge" data-replay style="font-size:24cqw">${odo(im.accounts, x.n)}</div><p class="unit" style="color:var(--ink)">${rv(esc(x.t('s.people.unit')), 1)}</p>`)
-      + V(`<div class="crowd">${dots}</div><div class="duo" style="margin-top:4cqw"><div><b data-count="${im.teachers ?? 0}">${x.n(im.teachers ?? 0)}</b><span>${esc(x.t('s.people.teachers'))}</span></div><div><b data-count="${im.students ?? 0}">${x.n(im.students ?? 0)}</b><span>${esc(x.t('s.people.students'))}</span></div></div>`)
-      + B(`${more(x, 'impact', 7)}<p class="foot fi" style="--i:8">${esc(x.t('s.people.each', { n: x.n(per) }))}</p>`);
-  } },
-  { id: 'globe', act: 3, c: ['ink', 'white', 'cyan', 'orange'], fx: 'globe', dur: 8000, interactive: true, html: (x) => {
-    const im = x.s.impact as NonNullable<Stats['impact']>;
-    return A(`<p class="k fi">${esc(x.t('s.globe.k'))}</p><p class="say">${rv(esc(x.t('s.globe.sites', { n: im.sites ?? 0 })), 0)}${rv(esc(x.t('s.globe.in')) + ' ' + hl(esc(x.t('s.globe.countries', { n: im.countries ?? 0 }))), 1)}</p>`)
-      + V(`<canvas class="globe" data-drag data-sites="${im.sites ?? 12}" aria-label="${esc(x.t('s.globe.alt'))}"></canvas>`)
-      + B(more(x, 'reach', 5));
-  } },
-  { id: 'plugin', act: 3, c: ['blue', 'white', 'lemon', 'mint'], interactive: true, html: (x) => {
-    const p = (x.s.impact as NonNullable<Stats['impact']>).topPlugin as NonNullable<NonNullable<Stats['impact']>['topPlugin']>;
-    return A(`<p class="k fi">${esc(x.t('s.plugin.k'))}</p>${viewFor(x, 'plugin') ? `<button type="button" class="pname fi" style="--i:1" data-d="plugin">${esc(p.name)}</button>` : `<p class="pname fi" style="--i:1">${esc(p.name)}</p>`}<div class="huge" data-replay style="font-size:22cqw">${odo(p.accounts, x.n)}</div><p class="say">${rv(esc(x.t('s.plugin.say')), 0)}</p>`)
-      + V(`<div data-rove>${sparkHtml(x)}</div>`);
-  } },
-  { id: 'pulse', act: 3, c: ['ink', 'white', 'pink', 'blue'], html: (x) => {
-    const im = x.s.impact as NonNullable<Stats['impact']>;
-    return A(`<p class="k fi">${esc(x.t('s.pulse.k'))}</p><p class="h2">${rv(esc(x.t('s.pulse.l1')), 0)}${rv(hl(esc(x.t('s.pulse.l2'))), 1)}</p>`)
-      + V(`${ecgHtml()}<div class="tm"><div><span>${esc(x.t('s.pulse.first'))}</span><b>${esc(im.firstUse ? localTime(x.locale, im.firstUse) : '–')}</b></div><div><span>${esc(x.t('s.pulse.last'))}</span><b>${esc(im.lastUse ? localTime(x.locale, im.lastUse) : '–')}</b></div><div><span>${esc(x.t('s.pulse.peak'))}</span><b>${esc(im.peakHour ? localTime(x.locale, im.peakHour) : '–')}</b></div></div>`);
-  } },
   { id: 'net', act: 4, c: ['violet', 'white', 'lemon', 'pink'], interactive: true, html: (x) => {
     const n = x.s['collab.network'] ?? []; const names = n.slice(0, 2).map((v) => hl(esc(v.login))).join(` ${esc(x.t('u.and'))} `);
     return A(`<p class="k fi">${esc(x.t('s.net.k'))}</p><p class="say">${rv(esc(x.t('s.net.say')), 0)}</p>`) + V(netHtml(x)) + B(`<p class="foot fi" style="--i:8">${esc(x.t('s.net.closest'))} ${names}</p>`);
@@ -272,3 +235,15 @@ export const SLIDE_DEFS: SlideDef[] = [
   } },
 ];
 
+
+/** The definition of a screen: one of the engine or one that a module adds. */
+export function slideDef(id: string): SlideDef | undefined {
+  const core = SLIDE_DEFS.find((d) => d.id === id);
+  if (core) return core;
+  const m = moduleSlide(id);
+  if (!m) return undefined;
+  return {
+    id: m.id, act: m.act, c: m.colors, ...(m.dur ? { dur: m.dur } : {}), ...(m.interactive ? { interactive: true } : {}), ...(m.fx ? { moduleFx: m.fx } : {}),
+    html: (x) => { try { return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k))); } catch (e) { console.error(`Module "${m.module}", screen "${m.id}":`, e); return ''; } },
+  };
+}

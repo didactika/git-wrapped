@@ -47,13 +47,13 @@ describe('estadísticas', () => {
     const empty = computeStats({ commits: [], pulls: [], reviews: [], issues: [], pipelines: [] }, period);
     expect(empty['collab.prsOpened']).toBeNull();
     expect(empty['delivery.successPct']).toBeNull();
-    expect(empty.impact).toBeNull();
+    expect(empty.ext).toEqual({});
   });
 });
 
 describe('pantallas y perfil', () => {
   const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, today);
-  it('omite lo que no tiene datos (sin Moodle ni CI)', () => {
+  it('omite lo que no tiene datos (sin módulos ni CI)', () => {
     const ev = syntheticEvents(2, DEMO_PERSONA, '2026-01-01', '2026-12-31');
     ev.pipelines = [];
     const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, now: today });
@@ -61,11 +61,18 @@ describe('pantallas y perfil', () => {
     expect(b.slides).not.toContain('pipes');
     expect(b.slides).not.toContain('people');
   });
-  it('incluye impacto en la edición con datos de Moodle', () => {
-    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', true);
-    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, team: true, now: today });
-    expect(b.slides).toEqual(expect.arrayContaining(['people', 'globe', 'plugin']));
-    expect(availableSlides(b.stats).length).toBe(b.slides.length);
+  it('coloca las pantallas de un módulo solo si sus datos existen', () => {
+    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
+    ev.ext = { coffee: { cups: 12 } };
+    const extraSlides = [{ id: 'coffee', act: 3, after: 'pipes', module: 'coffee', when: [{ path: 'cups', gt: 0 }] }, { id: 'mugs', act: 3, after: 'coffee', module: 'coffee', when: ['shops.0'] }];
+    const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, extraSlides, now: today });
+    expect(b.slides).toContain('coffee'); expect(b.slides).not.toContain('mugs');
+    expect(b.slides.indexOf('coffee')).toBe(b.slides.indexOf('pipes') + 1);
+    expect(availableSlides(b.stats, extraSlides)).toEqual(b.slides);
+    // sin la pantalla de referencia, se coloca tras la anterior que sí existe
+    ev.pipelines = [];
+    const c = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period, extraSlides, now: today });
+    expect(c.slides.indexOf('coffee')).toBe(c.slides.indexOf('repos') + 1);
   });
   it('asigna un arquetipo y evalúa insignias', () => {
     const ev = syntheticEvents(4, DEMO_PERSONA, '2026-01-01', '2026-12-31');
@@ -75,8 +82,8 @@ describe('pantallas y perfil', () => {
   });
   it('las condiciones desconocidas se ignoran', () => {
     const s = computeStats({ commits: [], pulls: [], reviews: [], issues: [], pipelines: [] }, period);
-    expect(evalCond({ metric: 'reach', gte: 10 }, s)).toBeNull();
-    expect(evalCond({ any: [{ metric: 'reach', gte: 10 }, { metric: 'commits', gte: 0 }] }, s)).toBe(true);
+    expect(evalCond({ metric: 'cups', gte: 10 }, s)).toBeNull();
+    expect(evalCond({ any: [{ metric: 'cups', gte: 10 }, { metric: 'commits', gte: 0 }] }, s)).toBe(true);
   });
   it('rareza automática', () => {
     expect(autoRarity(1, 20)).toBe(3);
@@ -118,9 +125,6 @@ describe('insignias casi conseguidas', () => {
     expect(p.near).not.toContain('zero-to-hundred');
     expect(p.near).not.toContain('santa');
     expect(p.near).not.toContain('palindrome');
-    const pack = { archetypes: [], modifiers: [], badges: [{ id: 'team-b', icon: 'x', rarity: 0 as const, team: true, when: { metric: 'commits' as const, gte: 1000 } }] };
-    expect(evaluateProfile(s, pack).near).toEqual([]);
-    expect(evaluateProfile(s, pack, { team: true }).near).toEqual(['team-b']);
   });
   it('una condición «menor que» también avanza y nunca llega a 1 sin cumplirse', () => {
     const s = withStats({ 'collab.avgFirstReviewHours': 5 });
@@ -215,7 +219,7 @@ describe('entrega continua en detalle', () => {
 
 describe('detalle de lenguajes', () => {
   it('repositorios y líneas por mes de cada lenguaje, coherentes con el total', () => {
-    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', true);
+    const ev = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
     const b = buildBundle({ person: { id: 'x', name: 'X', login: 'demo-user' }, events: ev, period: resolvePeriod({ mode: 'calendar-year', year: 2026 }, today), now: today });
     const det = b.stats['code.langDetail'] as NonNullable<typeof b.stats['code.langDetail']>;
     for (const l of b.stats['code.languages']) {

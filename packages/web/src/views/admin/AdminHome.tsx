@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { Changes } from './Changes';
 import { Dashboard } from './Dashboard';
 import { DataPage } from './DataPage';
-import { EditionPage } from './EditionPage';
+import { SettingsPage } from './SettingsPage';
 import { cx } from './parts';
 import { People } from './People';
 import { SignInPage } from './SignInPage';
@@ -19,7 +19,7 @@ import { SyncPage } from './SyncPage';
 const GROUPS: { id: string; items: { id: AdminPage; icon: IconName }[] }[] = [
   { id: 'overview', items: [{ id: 'dashboard', icon: 'dashboard' }] },
   { id: 'team', items: [{ id: 'people', icon: 'users' }] },
-  { id: 'wrapped', items: [{ id: 'data', icon: 'sliders' }, { id: 'edition', icon: 'sparkle' }, { id: 'studio', icon: 'award' }] },
+  { id: 'wrapped', items: [{ id: 'data', icon: 'sliders' }, { id: 'settings', icon: 'sparkle' }, { id: 'studio', icon: 'award' }] },
   { id: 'access', items: [{ id: 'signin', icon: 'lock' }] },
   { id: 'operations', items: [{ id: 'sync', icon: 'refresh' }, { id: 'changes', icon: 'pr' }] },
 ];
@@ -105,7 +105,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
           {page === 'dashboard' && <Dashboard />}
           {page === 'people' && <People sub={sub} />}
           {page === 'data' && <DataPage />}
-          {page === 'edition' && <EditionPage />}
+          {page === 'settings' && <SettingsPage />}
           {page === 'studio' && <Studio sub={sub} />}
           {page === 'signin' && <SignInPage sub={sub} />}
           {page === 'sync' && <SyncPage />}

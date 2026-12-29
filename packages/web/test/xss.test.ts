@@ -3,27 +3,33 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
-import { SLIDE_DEFS, type Ctx } from '../src/story/slides';
+import coffee from '../../module-api/test/fixtures/coffee';
+import { slideDef, type Ctx } from '../src/story/slides';
+import { addModuleTexts, registerModules } from '../src/modules';
 import { esc, icon } from '../src/story/util';
 
 const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;
 const dicts = { en: loc('en'), es: loc('es') };
+registerModules([coffee]);
+addModuleTexts(dicts);
+const extraSlides = coffee.slides!.map((s) => ({ id: s.id, act: s.act, after: s.after, when: s.when, module: coffee.id }));
 
 /** Valores que intentan salir del texto, de un atributo o de una etiqueta. */
 const EVIL = [`<img src=x onerror=PWN1>`, `"><svg onload=PWN2>`, `'><script>PWN3</script>`, `</span><iframe src=javascript:PWN4>`, `" style="x:expression(PWN5)" a="`];
 
-function hostileBundle(evil: string, team: boolean): WrappedBundle {
+function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
   const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-28T10:00:00Z'));
-  const events = syntheticEvents(3, DEMO_PERSONA, '2024-01-01', '2026-12-31', team);
+  const events = syntheticEvents(3, DEMO_PERSONA, '2024-01-01', '2026-12-31');
+  // Lo que un módulo leyó de un archivo también es hostil.
+  if (withModule) events.ext = { coffee: { cups: 640, favourite: evil, shops: [evil, evil] } };
   for (const c of events.commits.slice(0, 50)) { c.repo = evil; c.message = evil; }
-  const b = buildBundle({ person: { id: 'x', name: evil, login: evil }, events, period, tz: 'UTC', me: [], pack: DEFAULT_PACK, team, now: new Date('2026-12-28T10:00:00Z') });
+  const b = buildBundle({ person: { id: 'x', name: evil, login: evil }, events, period, tz: 'UTC', me: [], pack: DEFAULT_PACK, extraSlides, now: new Date('2026-12-28T10:00:00Z') });
   const s = b.stats as unknown as Record<string, any>;
   s['code.languages'] = [{ name: evil, pct: 60 }, { name: evil, pct: 30 }];
   s['code.repos'] = [{ name: evil, commits: 9 }];
   s['text.words'] = [{ word: evil, count: 9 }, { word: evil, count: 5 }, { word: evil, count: 2 }];
   s['collab.network'] = [{ login: evil, count: 9 }, { login: evil, count: 4 }];
-  if (s.impact) { s.impact.firstUse = evil; s.impact.lastUse = evil; s.impact.peakHour = evil; if (s.impact.topPlugin) s.impact.topPlugin.name = evil; }
   // Reglas propias (YAML) con nombres, descripciones e iconos hostiles, y un icono que es una propiedad heredada de los objetos.
   b.profile.custom = Object.fromEntries([...b.profile.badges.map((x) => x.id), ...(b.profile.archetype ? [b.profile.archetype.id] : []), ...b.profile.near].map((id) => [id, { name: { en: evil, es: evil }, description: evil }]));
   for (const [i, badge] of b.profile.badges.entries()) badge.icon = i === 0 ? 'constructor' : i === 1 ? '__proto__' : evil;
@@ -46,13 +52,15 @@ function attributeNames(html: string): string[] {
 const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button']);
 
 describe('XSS: nada de lo que viene de los datos llega al HTML sin escapar', () => {
-  for (const evil of EVIL) for (const locale of ['en', 'es'] as const) for (const team of [false, true]) {
-    it(`${locale}${team ? ' (equipo)' : ''}: ${evil.slice(0, 22)}`, () => {
-      const b = hostileBundle(evil, team);
+  for (const evil of EVIL) for (const locale of ['en', 'es'] as const) for (const withModule of [false, true]) {
+    it(`${locale}${withModule ? ' (con módulo)' : ''}: ${evil.slice(0, 22)}`, () => {
+      const b = hostileBundle(evil, withModule);
       const x: Ctx = { b, s: b.stats, t: createT(dicts, locale, 'en'), n: (v) => String(v), d: (v) => String(v), locale, name: b.person.name };
       let rendered = 0; let sawEscaped = false;
-      for (const def of SLIDE_DEFS.filter((d) => b.slides.includes(d.id))) {
+      if (withModule) expect(b.slides).toEqual(expect.arrayContaining(['coffee', 'mugs']));
+      for (const def of b.slides.map((id) => slideDef(id)!)) {
         const html = def.html(x); rendered++;
+        expect(html.length, def.id).toBeGreaterThan(0);
         const tags = [...html.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9]*)/g)].map((m) => (m[1] as string).toLowerCase());
         for (const t of tags) expect(ALLOWED.has(t), `${def.id}: etiqueta inesperada <${t}>`).toBe(true);
         expect(html, def.id).not.toMatch(/<(?:script|img|iframe|object|embed|style|link|meta)\b/i);

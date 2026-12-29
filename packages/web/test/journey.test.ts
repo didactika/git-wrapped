@@ -12,10 +12,10 @@ import { hoursOf, languageShift, languageStream, monthlyByYear, networkTop, repo
 
 const NOW = new Date('2026-12-28T10:00:00Z');
 function demoYears(): YearSummary[] {
-  const events = syntheticEvents(3, DEMO_PERSONA, '2023-01-01', '2026-12-31', true);
+  const events = syntheticEvents(3, DEMO_PERSONA, '2023-01-01', '2026-12-31');
   return [2023, 2024, 2025, 2026].map((y) => {
     const period = resolvePeriod({ mode: 'calendar-year', year: y }, NOW);
-    const b = buildBundle({ person: { id: 'demo', name: 'Demo', login: 'demo' }, events, period, tz: 'UTC', me: [], pack: DEFAULT_PACK, team: true, now: NOW });
+    const b = buildBundle({ person: { id: 'demo', name: 'Demo', login: 'demo' }, events, period, tz: 'UTC', me: [], pack: DEFAULT_PACK, now: NOW });
     return summarizeBundle(String(y), b);
   });
 }

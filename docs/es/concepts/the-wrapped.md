@@ -24,7 +24,6 @@ Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuan
 | Su código | Lenguajes | Al menos dos lenguajes |
 | | Repositorios | Al menos un repositorio |
 | | Entrega | Las fuentes informan de pipelines |
-| Su impacto | Personas alcanzadas, Alcance en el mundo, Su plugin más usado, Su código no duerme | La persona tiene datos de impacto (edición Team, véase [Ediciones](page:concepts/editions)) |
 | Su gente | Red de colaboración | Al menos dos colaboradores |
 | | Revisiones | Hay revisiones dadas o recibidas |
 | Usted y el equipo | Su crecimiento | El periodo tiene dos mitades que comparar |
@@ -54,8 +53,9 @@ La mayoría de las pantallas se pueden explorar. Un día del calendario, un mes,
 
 La historia tiene una banda sonora que el navegador genera al momento, sin archivos de audio. Está siempre activa y no hay interruptor para ella: empieza con su primer clic, pulsación de tecla o toque, porque los navegadores no permiten el sonido antes de uno, y desde entonces sigue la pantalla en la que usted está. Cada pantalla tiene su propio carácter, y la tonalidad y el tempo siguen a su arquetipo. La música se pausa mientras la pestaña está oculta y se reanuda al volver. Los toques y las flechas añaden sonidos breves.
 
-## Arquetipos y modificadores
+Los [módulos](page:guides/developers/modules) pueden añadir pantallas propias, en un acto existente o en uno nuevo.
 
+## 
 Cada persona recibe un arquetipo, el que mejor encaja con las cifras de su periodo: constancia, colaboración, ritmo nocturno y escala de los cambios. Se añade un modificador cuando se cumple su condición.
 
 | Arquetipos | Modificadores |
@@ -66,7 +66,7 @@ Puede añadir sus propios arquetipos y cambiar la puntuación de los incluidos (
 
 ## Insignias
 
-Una insignia se obtiene al cumplir una regla: 30 días seguidos, un commit a las 12:21, más de 10 000 líneas borradas. Cada una tiene una rareza: común, rara, épica o legendaria. La rareza puede fijarse en la regla o calcularse según cuántas personas de la instancia la obtienen. Una insignia que no ha obtenido muestra cuánto le falta cuando se puede medir. Algunas insignias son secretas hasta obtenerlas y otras son solo de la edición Team. Las insignias incluidas se enumeran en [Reglas](page:reference/rules#insignias-incluidas).
+Una insignia se obtiene al cumplir una regla: 30 días seguidos, un commit a las 12:21, más de 10 000 líneas borradas. Cada una tiene una rareza: común, rara, épica o legendaria. La rareza puede fijarse en la regla o calcularse según cuántas personas de la instancia la obtienen. Una insignia que no ha obtenido muestra cuánto le falta cuando se puede medir. Algunas insignias son secretas hasta obtenerlas. Las insignias incluidas se enumeran en [Reglas](page:reference/rules#insignias-incluidas).
 
 ## Años
 

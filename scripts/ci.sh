@@ -14,3 +14,8 @@ echo "--- política de seguridad del sitio"
 rm -rf dist-demo
 node packages/cli/dist/cli.js demo --out dist-demo
 node scripts/check-site.mjs dist-demo
+echo "--- política de seguridad de un sitio con módulos"
+rm -rf dist-demo-modules
+node packages/cli/dist/cli.js demo --out dist-demo-modules --modules ./packages/module-api/test/fixtures/coffee
+node scripts/check-site.mjs dist-demo-modules
+rm -rf dist-demo-modules

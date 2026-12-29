@@ -9,5 +9,6 @@ export * from './i18n';
 export * from './config';
 export * from './platforms';
 export * from './synthetic';
+export * from './ext';
 export * from './reminders';
 export * from './analyticscfg';

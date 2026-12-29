@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-summary: "What git-wrapped is, who uses each part of it, the editions, and the words this documentation uses."
+summary: "What git-wrapped is, who uses each part of it, and the words this documentation uses."
 order: 10
 ---
 
@@ -23,12 +23,9 @@ git-wrapped turns the history of your repositories into a year in review. A buil
 | Sign-in service | A small service that exchanges the GitHub sign-in code for a token and delivers personal keys on encrypted instances. Optional: it is needed for GitHub sign-in and for encrypted instances. |
 | Synchronisation | The scheduled task that rebuilds and publishes the site on your own servers. On GitHub Pages it is the workflow you already have. |
 
-## Editions
+## Modules
 
-| Edition | What it adds |
-|---|---|
-| `community` | Everything about git: volume, rhythm, code, collaboration, archetype and badges. |
-| `team` | Impact screens (audience, reach, most used plugin, pulse) for people who have impact data, and team badges. See [Editions](page:concepts/editions). |
+A repository can add its own data, screens and badges with [modules](page:guides/developers/modules).
 
 ## Words used here
 

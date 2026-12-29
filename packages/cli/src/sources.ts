@@ -36,7 +36,8 @@ export function exampleConfig(platform = 'github'): string {
   if (!src) throw new Error(`Plataforma desconocida: «${platform}». Use una de: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
   return `# Configuración de git-wrapped. Documentación: https://docs.didactika.org
 title: Mi equipo
-edition: community
+# Módulos que añaden datos, pantallas o reglas propias (rutas de este repositorio).
+# modules: [./modules/mine]
 languages: [es, en]
 timezone: Europe/Madrid
 period:

@@ -14,7 +14,8 @@ Uso:
   git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
         [--csp-connect https://host,...] [--csp-style-inline]
-  git-wrapped demo --out <dir> [--team] [--domain d]   sitio con datos sintéticos
+        [--modules ./ruta,paquete]
+  git-wrapped demo --out <dir> [--domain d] [--modules ./ruta]   sitio con datos sintéticos
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
   git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copia los datos a una base de datos propia (opcional)
@@ -36,6 +37,8 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
   return { cmd, pos, flags };
 }
 
+/** Lista separada por comas o saltos de línea. */
+const names = (v: string | true | undefined): string[] => (typeof v === 'string' ? v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : []);
 const str = (v: string | true | undefined, d?: string): string | undefined => (typeof v === 'string' ? v : d);
 
 /** Nombres de las variables con credenciales que declara la configuración: sus valores no salen nunca en un mensaje. */
@@ -81,13 +84,13 @@ async function main(): Promise<void> {
     case 'build': {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
-        fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log,
+        fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, modules: names(flags.modules),
         csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
       return;
     }
     case 'demo': {
-      await buildDemo({ out: str(flags.out, 'dist') as string, webDir: str(flags.web), team: flags.team === true, domain: str(flags.domain), log });
+      await buildDemo({ out: str(flags.out, 'dist') as string, webDir: str(flags.web), domain: str(flags.domain), modules: names(flags.modules), log });
       return;
     }
     case 'reminders': {

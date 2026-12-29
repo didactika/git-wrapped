@@ -125,7 +125,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (v.l < stage.left - 2 || v.r > stage.right + 2 || v.t < stage.top - 2 || v.b > stage.bottom + 2) bad.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} fuera del escenario (${Math.round(v.l - stage.left)},${Math.round(v.t - stage.top)} ${Math.round(v.r - v.l)}x${Math.round(v.b - v.t)})`);
     }
     // texto cortado: un elemento con texto cuyo contenido es más ancho que su caja y no se ve entero
-    for (const el of s.querySelectorAll('.say,.mega,.h2,.arch,.huge,.unit,.pname,.foot,.k')) { if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(`texto cortado en ${el.className}`); }
+    for (const el of s.querySelectorAll('.say,.mega,.h2,.arch,.huge,.unit,.foot,.k')) { if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(`texto cortado en ${el.className}`); }
     let fill = null;
     if (mode === 'wide') { const pv = s.querySelector('.pv'); if (pv) { const pr = pv.getBoundingClientRect(); let l = 1e9, t = 1e9, rr = -1e9, b = -1e9; for (const el of pv.children) { const r = el.getBoundingClientRect(); if (r.width && r.height) { l = Math.min(l, r.left); t = Math.min(t, r.top); rr = Math.max(rr, r.right); b = Math.max(b, r.bottom); } } fill = Math.round((((rr - l) * (b - t)) / (pr.width * pr.height)) * 100); } }
     return { bad, fill, scrollX: document.documentElement.scrollWidth - innerWidth, scrollY: document.documentElement.scrollHeight - innerHeight };

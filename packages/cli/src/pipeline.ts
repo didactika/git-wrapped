@@ -6,10 +6,11 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseImpact, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames,
+  buildBundle, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type WrappedBundle, type WrappedConfig,
 } from '@git-wrapped/core';
 import { publicAuth, workerAccounts } from './auth';
+import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appCredentials, installationToken } from './apptoken';
 import {
   GitHub, GitLab, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mergeEvents, type Assembled,
@@ -71,29 +72,32 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
 }
 
 /** Lee las reglas propias (YAML) y las une con las de serie. */
-export function loadPack(cfg: WrappedConfig, baseDir: string): RulePack | undefined {
-  if (!cfg.rules) return undefined;
+export function loadPack(cfg: WrappedConfig, baseDir: string, base: RulePack = DEFAULT_PACK): RulePack | undefined {
+  if (!cfg.rules) return base === DEFAULT_PACK ? undefined : base;
   const raw = parseYaml(readLimited(resolveInside(baseDir, cfg.rules, undefined, 'El archivo de reglas'), 1024 * 1024, 'El archivo de reglas')) as Partial<RulePack> & { replace_defaults?: boolean };
-  return mergeRulePack(DEFAULT_PACK, raw ?? {});
+  return mergeRulePack(base, raw ?? {});
 }
 
-/** Lee el archivo de impacto y lo asocia a cada persona. Si el archivo no existe, no hace nada. */
-export function attachImpact(cfg: WrappedConfig, baseDir: string, assembled: Assembled[], log: Log): number {
-  if (!cfg.impact) return 0;
-  const path = resolve(baseDir, cfg.impact);
-  if (!existsSync(path)) { log(`aviso: no existe el archivo de impacto ${path}; se omiten las pantallas de impacto`); return 0; }
-  resolveInside(baseDir, cfg.impact, undefined, 'El archivo de impacto');
-  const impact = parseImpact(readLimited(path, 8 * 1024 * 1024, 'El archivo de impacto'));
-  const ids = new Set(assembled.map((a) => a.person.id));
-  const unknown = Object.keys(impact).filter((k) => !ids.has(k));
-  if (unknown.length) log(`aviso: el archivo de impacto incluye ${unknown.length} identificadores que no son personas de esta instancia`);
-  let n = 0;
+/** Métricas que las reglas nombran y que ni el motor ni los módulos cargados conocen. */
+export function unknownMetrics(pack: RulePack): string[] {
+  const found = new Set<string>();
+  const walk = (c: Cond): void => { if ('all' in c) c.all.forEach(walk); else if ('any' in c) c.any.forEach(walk); else if ('metric' in c && !getMetric(c.metric)) found.add(c.metric); };
+  for (const r of [...pack.badges, ...pack.modifiers]) if (r.when) walk(r.when);
+  for (const a of pack.archetypes) for (const p of a.score ?? []) if (!getMetric(p.metric)) found.add(p.metric);
+  return [...found];
+}
+
+/** Ejecuta los proveedores de datos de los módulos y deja su resultado en los eventos de cada persona (`events.ext`). */
+export function attachModuleData(mods: CompiledModules | null, cfg: WrappedConfig, dirs: { cwd: string; baseDir: string }, assembled: Assembled[], now: Date, log: Log): void {
+  if (!mods) return;
+  const period = resolvePeriod(cfg.period, now);
+  // Los módulos reciben lo mismo que se puede publicar: nunca un correo ni el account_id de Bitbucket.
+  const people = assembled.map((a) => ({ id: a.person.id, name: a.person.name, logins: a.person.accounts.filter((x) => x.platform !== 'bitbucket').map((x) => publicLogin(x.login)) }));
+  const data = runProviders(mods, { ...dirs, people, period: { start: period.start, end: period.end, label: period.label }, log });
   for (const a of assembled) {
-    const d = impact[a.person.id];
-    if (d) { a.events.impact = d; n++; }
+    const d = data.get(a.person.id);
+    if (d) a.events.ext = { ...(a.events.ext ?? {}), ...d };
   }
-  log(`impacto asociado a ${n} personas`);
-  return n;
 }
 
 export function saveDataset(path: string, d: Dataset): void {
@@ -152,7 +156,9 @@ const slug = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 
 export interface WriteOptions {
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
-  keysOut?: string; team?: boolean; demoId?: string; pack?: RulePack; log: Log;
+  keysOut?: string; demoId?: string; pack?: RulePack; log: Log;
+  /** Módulos compilados: se escriben en el sitio y aportan sus pantallas. */
+  modules?: CompiledModules | null;
   /** Véase `accountLabels`. */
   labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
@@ -175,11 +181,11 @@ function writePrivate(path: string, value: unknown): void {
   chmodSync(path, 0o600);
 }
 
-function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, team: boolean, demo: boolean, pack?: RulePack, labels?: ReadonlyMap<string, string>): PersonFile | null {
+function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, pack?: RulePack, mods?: CompiledModules | null, labels?: ReadonlyMap<string, string>): PersonFile | null {
   demo = demo || a.person.id === 'demo';
   const login = shownLogin(a.person);
   const me = a.person.accounts.map((x) => x.login);
-  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, team, sources: a.sources, now, demo, pack, labels };
+  const common = { person: { id: a.person.id, name: a.person.name, login }, events: a.events, tz: cfg.timezone, me, sources: a.sources, now, demo, pack, extraSlides: mods?.extraSlides, labels };
   const bundles: Record<string, WrappedBundle> = {};
   const main = resolvePeriod(cfg.period, now);
   bundles[main.label] = buildBundle({ ...common, period: main });
@@ -211,7 +217,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
     seenIds.add(a.person.id.toLowerCase());
-    const pf = bundlesFor(a, cfg, now, !!o.team, demoMode, o.pack, o.labels);
+    const pf = bundlesFor(a, cfg, now, demoMode, o.pack, o.modules, o.labels);
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
@@ -230,7 +236,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   const period = resolvePeriod(cfg.period, now);
   const pub = {
-    v: 1, title: cfg.title, edition: cfg.edition, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
+    v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
@@ -245,6 +251,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
   if (existsSync(web)) cpSync(web, out, { recursive: true });
   else log(`aviso: no encuentro la web en ${web}; solo se han escrito los datos`);
+  if (o.modules) writeModuleAssets(out, o.modules);
   if (cfg.domain) writeFileSync(join(out, 'CNAME'), cfg.domain + '\n');
   writeFileSync(join(out, '.nojekyll'), '');
   // The site as an app: manifest and links first, then the security policy over the final pages, then the worker with the content of the shell.
@@ -276,41 +283,67 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   return { people: index.length, files };
 }
 
-export async function buildFromConfig(cfgPath: string, o: { out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions }): Promise<void> {
+export interface BuildOptions {
+  out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions;
+  /** Módulos adicionales a los de la configuración (rutas o paquetes), por ejemplo los de la entrada `modules` de la Action. */
+  modules?: string[];
+  /** Directorio de trabajo: las rutas de módulos y de sus archivos son relativas a él. Por defecto, el actual. */
+  cwd?: string;
+}
+
+/** Une los módulos de la configuración con los de la línea de órdenes, sin repetir rutas. */
+function allModuleRefs(cfg: WrappedConfig, extra: string[] = []): ReturnType<typeof moduleRefs> {
+  const refs = moduleRefs(cfg);
+  for (const p of extra.map((x) => x.trim()).filter(Boolean)) if (!refs.some((r) => r.path === p)) refs.push({ path: p, options: {} });
+  return refs;
+}
+
+export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise<void> {
   const log = o.log ?? console.log;
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
-  const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
+  const cwd = o.cwd ?? process.cwd();
+  const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
+  const cfg = parsed.config;
+  parsed.notes.forEach((n) => log(`aviso: ${n}`));
   if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Use otra ruta con --cache.`);
-  const pack = loadPack(cfg, dirname(resolve(cfgPath)));
+  const baseDir = dirname(resolve(cfgPath));
+  const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });
+  const pack = loadPack(cfg, baseDir, modulePack(mods));
+  const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
+  if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívelo en «modules».`);
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
   const assembled = assemblePeople(dataset.events, people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names });
-  attachImpact(cfg, dirname(resolve(cfgPath)), assembled, log);
+  attachModuleData(mods, cfg, { cwd, baseDir }, assembled, now, log);
   // Para que quien administra sepa qué account_id poner en «login»: las cuentas de Bitbucket que ninguna persona configurada tiene.
   const listed = new Set(people.flatMap((p) => p.accounts.map((a) => accountKey(a.platform, a.login, a.host))));
   for (const [k, n] of dataset.names) {
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
-  if (cfg.demo_user) assembled.unshift(demoAssembled(now, cfg.edition === 'team'));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, team: cfg.edition === 'team', demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, labels: accountLabels(dataset.names) });
+  if (cfg.demo_user) assembled.unshift(demoAssembled(now, mods));
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, labels: accountLabels(dataset.names) });
 }
 
-export function demoAssembled(now: Date, team: boolean): Assembled {
+export function demoAssembled(now: Date, mods: CompiledModules | null = null): Assembled {
   const year = now.getUTCFullYear();
-  return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events: syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`, team), sources: ['demo'] };
+  const events = syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`);
+  if (mods) events.ext = demoData(mods, 'demo', year);
+  return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events, sources: ['demo'] };
 }
 
-/** Sitio de demostración con datos sintéticos: una persona ficticia y una organización de ejemplo. */
-export async function buildDemo(o: { out: string; webDir?: string; now?: Date; title?: string; team?: boolean; log?: Log; domain?: string }): Promise<void> {
+/** Sitio de demostración con datos sintéticos: una persona ficticia y una organización de ejemplo. Con módulos, también sus datos de demostración. */
+export async function buildDemo(o: { out: string; webDir?: string; now?: Date; title?: string; log?: Log; domain?: string; modules?: string[]; cwd?: string }): Promise<void> {
   const now = o.now ?? new Date();
   const year = now.getUTCFullYear();
   const from = `${year - 3}-01-01`; const to = `${year}-12-31`;
-  const cfg = parseConfig(`title: ${JSON.stringify(o.title ?? 'git-wrapped demo')}\nedition: ${o.team ? 'team' : 'community'}\ndemo: true\n${o.domain ? `domain: ${o.domain}\n` : ''}period:\n  mode: calendar-year\n  year: ${year}\n`);
-  const demoEvents = syntheticEvents(7, DEMO_PERSONA, from, to, !!o.team);
-  const assembled: Assembled[] = [{ person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events: demoEvents, sources: ['demo'] }];
+  const log = o.log ?? console.log;
+  const cfg = parseConfig(`title: ${JSON.stringify(o.title ?? 'git-wrapped demo')}\ndemo: true\n${o.domain ? `domain: ${o.domain}\n` : ''}period:\n  mode: calendar-year\n  year: ${year}\n`);
+  const cwd = o.cwd ?? process.cwd();
+  const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, log });
+  const assembled: Assembled[] = [demoAssembled(now, mods)];
   for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: p.events, sources: ['demo'] });
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, team: !!o.team, demoId: 'demo', log: o.log ?? console.log });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, demoId: 'demo', pack: modulePack(mods) === DEFAULT_PACK ? undefined : modulePack(mods), log, modules: mods });
 }

@@ -19,7 +19,7 @@ The vertical position of an entity expresses its importance to the project objec
 | --- | --- | --- | --- |
 | 1 | Core: the project cannot exist without them | Person, Wrapped | git-wrapped exists to give each person the year in review of their own work. |
 | 2 | Structural: depend directly on the core | Account, Period, ActivityEvent, Archetype, Badge | A Wrapped is made of the activity of the accounts of a person over a period, and shows an archetype and badges. |
-| 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
+| 3 | Detail: qualify or specialise level 2 | Statistics, RulePack, ModuleData, Source, PersonalKey | They describe how the figures are computed, what the rules are, where the data is read and how private files are opened. |
 | 4 | Support: catalogues, audit, configuration | Configuration, SignInProvider, Session, Reminder, DataExport | They configure an instance and its access without changing what a Wrapped is. |
 
 ## Diagrams
@@ -38,13 +38,13 @@ The vertical position of an entity expresses its importance to the project objec
 | Period | 2 | The span a Wrapped covers: calendar year, last 12 months, half year, quarter, three years or custom. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: used only to compare. |
 | ActivityEvent | 2 | A commit, pull request, review, issue or pipeline of an account. | `repo`, `date`, `additions`, `deletions`, `state` | Messages, hashes and per-event details are not part of any published file. |
 | Archetype | 2 | The profile that fits a person best, with an optional modifier. | `id`, `score`, `modifier` |  |
-| Badge | 2 | A recognition earned by meeting a rule, with a rarity. | `id`, `rarity`, `secret`, `team` |  |
+| Badge | 2 | A recognition earned by meeting a rule, with a rarity. | `id`, `rarity`, `secret` |  |
 | Statistics | 3 | The figures computed for one person and one period: volume, rhythm, code, collaboration, delivery and trivia. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Only the keys that a screen or a rule reads are listed. |
 | RulePack | 3 | The archetypes, modifiers and badges in force: the built-in ones plus the rules file of the instance. | `archetypes`, `modifiers`, `badges` |  |
-| ImpactData | 3 | Figures that do not come from git (audience, reach, most used plugin) supplied by a provider, for the Team edition. | `accounts`, `sites`, `topPlugin` |  |
+| ModuleData | 3 | Data per person that do not come from git, read by a module of the repository from its own files. | `id`, `inputs` |  |
 | Source | 3 | Where activity is read from: organizations, groups, projects or a repository of one platform of the catalogue. | `type`, `host`, `token_env`, `repos` and the fields of each platform | Token names are configuration, not part of the model. |
 | PersonalKey | 3 | The key that opens the encrypted file of one person, and the name of that file. | `file`, `key`, `admin` |  |
-| Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
+| Configuration | 4 | The `config/wrapped.yml` of an instance, validated when it is read. | `title`, `modules`, `period`, `visibility`, `encrypt`, `admins` | Every option is listed in the configuration reference. |
 | SignInProvider | 4 | A way to sign in: GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps, with its public client identifier. | `type`, `host`, `tenant`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | The sign-in of a visitor in a browser tab, with its roles. | `provider`, `login`, `expiresAt`, `access` | The token is never part of any published data. |
 | Reminder | 4 | A warning before the day the Wrapped is generated. | `publish_on`, offsets |  |
@@ -71,7 +71,7 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-015 | The key service delivers a file and a key only to the account that the provider says owns the token, only to allowed origins, with a rate limit per address; for GitHub it accepts only tokens issued to its own App. | PersonalKey, Session | `auth/worker/src/index.ts:403` |
 | RN-016 | A reminder is due when the days left until `publish_on` equal one of the offsets of the list (default 30, 14, 7, 3, 2 and 1 days). | Reminder | `packages/core/src/reminders.ts:23` |
 | RN-017 | A live update is computed in the browser from the GitHub token of the session and is never stored or sent anywhere else. | Wrapped, Session | `packages/web/src/live.ts:6` |
-| RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. | Configuration | `deploy/sync.sh:26` |
+| RN-018 | A scheduled synchronisation writes each build in its own folder and publishes it with an atomic switch; when a build fails the previous site stays. | Configuration | `deploy/sync.sh:30` |
 | RN-019 | The service worker stores only the static files listed when the site was built and the public configuration. Personal data, encrypted files, the index and summary, sign-in and key answers, other origins and requests with an `Authorization` header are never stored. | Configuration, Session | `packages/core/src/pwa.ts:60` |
 | RN-020 | The invitation to install appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. | Session | `packages/web/src/pwa/install.ts:104` |
 | RN-021 | A new version of the site never replaces the running one by itself: it waits until the person chooses to update. | Configuration | `packages/web/src/pwa/sw.ts:114` |

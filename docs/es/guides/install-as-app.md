@@ -79,5 +79,5 @@ Quítela como cualquier otra aplicación del sistema: desde la lista de aplicaci
 La compilación escribe por sí sola el manifiesto de la aplicación y el service worker; no es necesario configurar nada.
 
 - El nombre de la aplicación es el `title` de la configuración, y su idioma el primero de `languages`.
-- Todas las direcciones son relativas, de modo que la misma compilación funciona en la raíz de un dominio o bajo una ruta, como la demostración Team bajo `/team/`. Dos sitios del mismo origen conservan archivos separados.
+- Todas las direcciones son relativas, de modo que la misma compilación funciona en la raíz de un dominio o bajo una ruta. Dos sitios del mismo origen conservan archivos separados.
 - Los archivos guardados son únicamente los estáticos del sitio. Consulte [Seguridad](page:concepts/security) para saber qué no se guarda nunca y cuál es la política que permite el worker, y [Archivos publicados](page:reference/published-files) para los archivos.

@@ -14,7 +14,7 @@ export interface AuthConfig {
 }
 
 export interface PublicConfig {
-  v: 1; title: string; edition: 'community' | 'team'; languages: string[]; timezone: string; period: string; publishOn: string | null;
+  v: 1; title: string; languages: string[]; timezone: string; period: string; publishOn: string | null;
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   auth?: AuthConfig;
   /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. Empty on an encrypted instance. */

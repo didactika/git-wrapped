@@ -1,4 +1,4 @@
-import type { CommitEvent, ImpactData, IssueEvent, PersonEvents, PipelineEvent, PullEvent, ReviewEvent } from './types';
+import type { CommitEvent, IssueEvent, PersonEvents, PipelineEvent, PullEvent, ReviewEvent } from './types';
 
 /** Generador pseudoaleatorio determinista (el mismo resultado con la misma semilla). */
 export function rng(seed: number): () => number {
@@ -38,7 +38,7 @@ function isoAt(day: Date, hour: number, minute: number, second: number): string 
 }
 
 /** Eventos sintéticos creíbles para una persona ficticia durante varios años. */
-export function syntheticEvents(seed: number, persona: Persona, from: string, to: string, team = false): PersonEvents {
+export function syntheticEvents(seed: number, persona: Persona, from: string, to: string): PersonEvents {
   const r = rng(seed);
   const commits: CommitEvent[] = [];
   const pulls: PullEvent[] = [];
@@ -105,18 +105,8 @@ export function syntheticEvents(seed: number, persona: Persona, from: string, to
     pipelines.push({ repo: c.repo, date: c.date, status: failed ? 'failed' : 'success', durationSec: 120 + Math.floor(r() * 400), fixed: !failed && failedBefore });
     failedBefore = failed;
   }
-  let impact: ImpactData | null = null;
-  if (team) {
-    const accounts = 20000 + Math.floor(r() * 40000);
-    const monthly = Array.from({ length: 12 }, (_, i) => Math.round(accounts * (0.12 + i * 0.075)));
-    impact = {
-      accounts, teachers: Math.round(accounts * 0.07), students: Math.round(accounts * 0.93), sites: 17, countries: 6, courses: 3200, actions: accounts * 40,
-      topPlugin: { name: 'local_extendednav', accounts: Math.round(accounts * 0.26), monthly },
-      hoursCovered: 24, firstUse: '01-01 00:04', lastUse: '12-31 23:58', peakHour: 'Tue 10:00',
-    };
-  }
   commits.sort((a, b) => a.date.localeCompare(b.date));
-  return { commits, pulls, reviews, issues, pipelines, impact, langsEstimated: false };
+  return { commits, pulls, reviews, issues, pipelines, langsEstimated: false };
 }
 
 export const DEMO_PERSONA: Persona = {

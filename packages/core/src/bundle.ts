@@ -1,3 +1,4 @@
+import { meets, placeSlides, type ExtraSlide } from './ext';
 import { evaluateProfile, DEFAULT_PACK, type ProfileResult, type RulePack } from './rules';
 import { computeStats, localTime, type Stats } from './stats';
 import type { PersonEvents, ResolvedPeriod } from './types';
@@ -24,10 +25,6 @@ export const SLIDES: SlideMeta[] = [
   { id: 'languages', act: 2, check: (s) => s['code.languages'].length >= 2 },
   { id: 'repos', act: 2, check: (s) => s['code.repos'].length >= 1 },
   { id: 'pipes', act: 2, requires: ['delivery.pipelines'] },
-  { id: 'people', act: 3, check: (s) => !!s.impact },
-  { id: 'globe', act: 3, check: (s) => !!s.impact?.sites },
-  { id: 'plugin', act: 3, check: (s) => !!s.impact?.topPlugin },
-  { id: 'pulse', act: 3, check: (s) => !!s.impact?.firstUse },
   { id: 'net', act: 4, check: (s) => !!s['collab.network'] && s['collab.network'].length >= 2 },
   { id: 'reviews', act: 4, check: (s) => s['collab.reviewsGiven'] !== null && (s['collab.reviewsGiven'] ?? 0) + (s['collab.reviewsReceived'] ?? 0) > 0 },
   { id: 'growth', act: 5, check: (s) => !!s.growth },
@@ -37,13 +34,15 @@ export const SLIDES: SlideMeta[] = [
   { id: 'share', act: 5 },
 ];
 
-export function availableSlides(s: Stats): string[] {
-  return SLIDES.filter((m) => {
+/** Identificadores de las pantallas que tienen datos, en orden. Las pantallas de los módulos se colocan según su ficha. */
+export function availableSlides(s: Stats, extra: ExtraSlide[] = []): string[] {
+  const core = SLIDES.filter((m) => {
     for (const k of m.requires ?? []) { if ((s as unknown as Record<string, unknown>)[k] === null || (s as unknown as Record<string, unknown>)[k] === undefined) return false; }
     return m.check ? m.check(s) : true;
-  }).map((m) => m.id);
+  });
+  const mine = extra.filter((e) => meets(s.ext?.[e.module], e.when));
+  return placeSlides(core, mine, SLIDES.map((m) => m.id));
 }
-
 export interface WrappedBundle {
   v: 1;
   person: { id: string; name: string; login?: string };
@@ -67,7 +66,8 @@ export interface BuildInput {
   /** Véase `ComputeOptions.labels`. */
   labels?: ReadonlyMap<string, string>;
   pack?: RulePack;
-  team?: boolean;
+  /** Pantallas que aportan los módulos. */
+  extraSlides?: ExtraSlide[];
   sources?: string[];
   demo?: boolean;
   now?: Date;
@@ -76,7 +76,7 @@ export interface BuildInput {
 export function buildBundle(inp: BuildInput): WrappedBundle {
   const tz = inp.tz ?? 'UTC';
   const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels });
-  const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK, { team: inp.team });
+  const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK);
   const years = new Map<number, { commits: number; additions: number; deletions: number }>();
   for (const c of inp.events.commits) {
     if (c.merge) continue;
@@ -92,7 +92,7 @@ export function buildBundle(inp: BuildInput): WrappedBundle {
     tz,
     stats,
     profile,
-    slides: availableSlides(stats),
+    slides: availableSlides(stats, inp.extraSlides),
     years: [...years.entries()].sort((a, b) => a[0] - b[0]).map(([year, v]) => ({ year, ...v })),
     sources: inp.sources ?? [],
     demo: inp.demo,

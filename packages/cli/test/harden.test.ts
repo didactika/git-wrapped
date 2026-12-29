@@ -120,13 +120,16 @@ describe('index.html generado', () => {
 });
 
 describe('rutas y tamaños', () => {
-  it('las rutas de reglas e impacto no salen del directorio de la configuración ni del de trabajo', () => {
+  it('las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo', () => {
     const base = tmp();
     expect(resolveInside(base, 'rules.yml')).toBe(join(base, 'rules.yml'));
     expect(() => resolveInside(base, '../../../../etc/passwd', [base])).toThrow(/fuera/);
     expect(() => resolveInside(base, process.platform === 'win32' ? 'C:\\Windows\\win.ini' : '/etc/passwd', [base])).toThrow(/fuera/);
     expect(isInside(join(base, 'a', 'b'), base)).toBe(true);
     expect(isInside(base + '-otro', base)).toBe(false);
+    expect(isInside(join(base, '..data', 'x'), base)).toBe(true);
+    expect(isInside(join(base, '..'), base)).toBe(false);
+    expect(isInside(join(base, '..', 'x'), base)).toBe(false);
   });
   it('limita el tamaño de los archivos leídos', () => {
     const f = join(tmp(), 'big.txt'); writeFileSync(f, 'x'.repeat(100));

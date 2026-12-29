@@ -29,7 +29,7 @@ sourceOfTruth: code
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Requisito | RF-010 |
-| Entidades de dominio | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ImpactData |
+| Entidades de dominio | Configuration, Source, Account, Person, ActivityEvent, Wrapped, RulePack, ModuleData |
 
 ## Contexto
 
@@ -48,9 +48,9 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 
 | Paso | Actor | Sistema |
 | --- | --- | --- |
-| 1 | Inicia la compilación. | Lee la configuración (1 MiB como máximo), la valida con el esquema y carga el archivo de reglas y el de impacto desde dentro de la carpeta de trabajo. |
+| 1 | Inicia la compilación. | Lee la configuración (1 MiB como máximo), la valida con el esquema y carga el archivo de reglas y los módulos desde dentro del directorio de trabajo. |
 | 2 | — | Recoge los eventos de cada fuente: organizaciones de GitHub con un token o con el token de instalación de una GitHub App; cada una de las demás plataformas del catálogo con su token (grupos de GitLab, espacios y proyectos de Bitbucket, organizaciones de Gitea y sus derivados, proyectos de Azure DevOps, usuarios de SourceHut, proyectos de Gerrit); un repositorio local, o uno remoto clonado en una carpeta temporal sin hooks y borrado después; aplicando visibilidad, archivados, forks, inclusión y exclusión. |
-| 3 | — | Une las cuentas en personas, descarta las excluidas, añade la persona ficticia si `demo_user` está activo y asocia los datos de impacto. |
+| 3 | — | Une las cuentas en personas, descarta las excluidas, añade la persona ficticia si `demo_user` está activo y añade los datos que devuelven los proveedores de los módulos. |
 | 4 | — | Para cada persona y periodo calcula las estadísticas, el arquetipo y las insignias, y escribe los archivos de la persona (véase [encryptAndPublishPrivateData](../encryptAndPublishPrivateData/README.md) cuando el cifrado está activo). |
 | 5 | — | Escribe `data/config.json`, `data/index.json` y `data/summary.json`, copia la aplicación web, aplica la política de seguridad de contenido y escribe `_headers`. |
 | 6 | — | Busca en la salida los valores de los secretos y, si no hay ninguno, termina; el planificador publica la carpeta. |
@@ -59,7 +59,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
-| A1 | 1 | La configuración o el archivo de reglas o de impacto no es válido, es demasiado grande o está fuera de las carpetas permitidas. | Se detiene con el nombre del campo o del archivo. | Fin |
+| A1 | 1 | La configuración o el archivo de reglas o un módulo no es válido, es demasiado grande o está fuera de las carpetas permitidas. | Se detiene con el nombre del campo o del archivo. | Fin |
 | A2 | 2 | La variable del token está vacía y no hay credenciales de GitHub App. | Se detiene indicando qué variable falta. | Fin |
 | A3 | 2 | Los autores de GitLab no se pueden asociar a un miembro. | Los lista en el registro con los correos enmascarados y continúa. | Paso 3 |
 | A8 | 2 | Un repositorio está vacío o no puede leerse, o una plataforma no aporta una cifra. | Omite el repositorio o la cifra y continúa. | Paso 3 |

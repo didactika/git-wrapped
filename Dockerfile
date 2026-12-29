@@ -12,6 +12,8 @@ COPY package.json package-lock.json tsconfig.json ./
 COPY packages ./packages
 # Lifecycle scripts of the dependencies are not needed to build and are not run.
 RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
+# esbuild compiles the modules of a configuration at run time. Only it and the binary of this platform go into the images.
+RUN mkdir -p /runtime/node_modules/@esbuild && cp -r node_modules/esbuild /runtime/node_modules/ && cp -r node_modules/@esbuild/linux-* /runtime/node_modules/@esbuild/
 
 FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 LABEL org.opencontainers.image.source="https://github.com/didactika/git-wrapped" \
@@ -22,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git openssh-cli
 # Scheduled task for self-hosted deployments (Docker Compose, Kubernetes): docker build --target sync .
 FROM base AS sync
 COPY --from=build /app/packages/cli/dist /opt/git-wrapped
+COPY --from=build /runtime/node_modules /opt/git-wrapped/node_modules
 COPY deploy/sync.sh /usr/local/bin/wrapped-sync
 RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config && chown node:node /site
 USER node
@@ -31,6 +34,7 @@ ENTRYPOINT ["/usr/local/bin/wrapped-sync"]
 # Command line image (the one built by default)
 FROM base
 COPY --from=build /app/packages/cli/dist /opt/git-wrapped
+COPY --from=build /runtime/node_modules /opt/git-wrapped/node_modules
 RUN mkdir /work && chown node:node /work
 WORKDIR /work
 USER node

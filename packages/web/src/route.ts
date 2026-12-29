@@ -1,5 +1,5 @@
 /** The pages of the administration area. Each one has its own address: #/admin/<page>. */
-export const ADMIN_PAGES = ['dashboard', 'people', 'data', 'edition', 'studio', 'signin', 'sync', 'changes'] as const;
+export const ADMIN_PAGES = ['dashboard', 'people', 'data', 'settings', 'studio', 'signin', 'sync', 'changes'] as const;
 export type AdminPage = (typeof ADMIN_PAGES)[number];
 /** Kept so that the older screens that import the name keep compiling. */
 export type AdminTab = AdminPage;

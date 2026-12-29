@@ -79,7 +79,7 @@ describe('lo que se publica de las identidades', () => {
     const out = mkdtempSync(join(tmpdir(), 'gw-id-'));
     try {
       const cfg = parseConfig('encrypt: false\n');
-      const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', false);
+      const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
       d.reviews = [{ repo: 'r', pr: 1, date: '2026-03-01T00:00:00Z', state: 'APPROVED', author: '557058:otra' }];
       d.pulls = [{ repo: 'r', number: 2, createdAt: '2026-03-01T00:00:00Z', mergedAt: null, closedAt: null, state: 'open', additions: 0, deletions: 0, reviewers: ['557058:otra'], firstReviewAt: null }];
       const assembled = [{ person: { id: 'ana', name: 'Ana', accounts: [{ platform: 'bitbucket', login: '557058:ana' }, { platform: 'azure-devops', login: 'ana@x.io', tenant: 'aaaaaaaa-0000-0000-0000-000000000001', subject: 'bbbbbbbb-0000-0000-0000-000000000002' }] }, events: d, sources: ['bitbucket'] }];
@@ -109,7 +109,7 @@ describe('admins y exclude con direcciones de correo', () => {
     } finally { rmSync(out, { recursive: true, force: true }); }
   });
   it('exclude vale en todas las plataformas, también con la parte publicada de una cuenta que es un correo', () => {
-    const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', false);
+    const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
     const data = new Map([['github:ana', d], ['gitlab:gitlab.com:ana', d], ['azure-devops:dev.azure.com:eve@example.com', d], ['github:bo', d]]);
     const out = assemblePeople(data, [], { mode: 'all-contributors', exclude: ['ana', 'eve'] });
     expect(out.map((a) => a.person.accounts[0]!.login)).toEqual(['bo']);

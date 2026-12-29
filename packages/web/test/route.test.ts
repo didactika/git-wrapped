@@ -40,7 +40,7 @@ describe('demo deep links', () => {
 });
 
 describe('who may open what', () => {
-  const adminPages = ['#/admin', '#/admin/people', '#/admin/people/new', '#/admin/data', '#/admin/edition', '#/admin/studio', '#/admin/signin', '#/admin/sync', '#/admin/changes', '#/admin/overview'];
+  const adminPages = ['#/admin', '#/admin/people', '#/admin/people/new', '#/admin/data', '#/admin/settings', '#/admin/studio', '#/admin/signin', '#/admin/sync', '#/admin/changes', '#/admin/overview'];
   it('a person never reaches any page of the administration', () => {
     for (const h of adminPages) expect(routeAccess(parseRoute(h), ['person']), h).toEqual({ ok: false, to: hrefs.home });
     for (const h of adminPages) expect(routeAccess(parseRoute(h), []), h).toEqual({ ok: false, to: hrefs.login });

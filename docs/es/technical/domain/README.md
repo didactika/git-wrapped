@@ -19,7 +19,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | --- | --- | --- | --- |
 | 1 | Núcleo: el proyecto no puede existir sin ellas | Person, Wrapped | git-wrapped existe para dar a cada persona el resumen del año de su propio trabajo. |
 | 2 | Estructurales: dependen directamente del núcleo | Account, Period, ActivityEvent, Archetype, Badge | Un Wrapped se compone de la actividad de las cuentas de una persona durante un periodo, y muestra un arquetipo e insignias. |
-| 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
+| 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ModuleData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
 | 4 | Soporte: catálogos, auditoría, configuración | Configuration, SignInProvider, Session, Reminder, DataExport | Configuran una instancia y su acceso sin cambiar lo que es un Wrapped. |
 
 ## Diagramas
@@ -38,13 +38,13 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | Period | 2 | El intervalo que cubre un Wrapped: año natural, últimos 12 meses, semestre, trimestre, tres años o personalizado. | `start`, `end`, `label`, `months` | `prevStart`, `prevEnd`: solo sirven para comparar. |
 | ActivityEvent | 2 | Un commit, pull request, revisión, incidencia o pipeline de una cuenta. | `repo`, `date`, `additions`, `deletions`, `state` | Los mensajes, los hashes y los detalles de cada evento no forman parte de ningún archivo publicado. |
 | Archetype | 2 | El perfil que mejor encaja con una persona, con un modificador opcional. | `id`, `score`, `modifier` |  |
-| Badge | 2 | Un reconocimiento que se obtiene al cumplir una regla, con una rareza. | `id`, `rarity`, `secret`, `team` |  |
+| Badge | 2 | Un reconocimiento que se obtiene al cumplir una regla, con una rareza. | `id`, `rarity`, `secret` |  |
 | Statistics | 3 | Las cifras calculadas para una persona y un periodo: volumen, ritmo, código, colaboración, entrega y curiosidades. | `volume.*`, `rhythm.*`, `code.*`, `collab.*` | Solo se enumeran las claves que lee una pantalla o una regla. |
 | RulePack | 3 | Los arquetipos, modificadores e insignias vigentes: los incluidos más el archivo de reglas de la instancia. | `archetypes`, `modifiers`, `badges` |  |
-| ImpactData | 3 | Cifras que no proceden de git (audiencia, alcance, plugin más usado) aportadas por un proveedor, para la edición Team. | `accounts`, `sites`, `topPlugin` |  |
+| ModuleData | 3 | Datos por persona que no proceden de git, que un módulo del repositorio lee de sus propios archivos. | `id`, `inputs` |  |
 | Source | 3 | De dónde se lee la actividad: organizaciones, grupos, proyectos o un repositorio de una plataforma del catálogo. | `type`, `host`, `token_env`, `repos` y los campos de cada plataforma | Los nombres de token son configuración, no parte del modelo. |
 | PersonalKey | 3 | La clave que abre el archivo cifrado de una persona y el nombre de ese archivo. | `file`, `key`, `admin` |  |
-| Configuration | 4 | El `config/wrapped.yml` de una instancia, validado al leerlo. | `title`, `edition`, `period`, `visibility`, `encrypt`, `admins` | Cada opción se enumera en la referencia de configuración. |
+| Configuration | 4 | El `config/wrapped.yml` de una instancia, validado al leerlo. | `title`, `modules`, `period`, `visibility`, `encrypt`, `admins` | Cada opción se enumera en la referencia de configuración. |
 | SignInProvider | 4 | Una forma de iniciar sesión: GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps, con su identificador de cliente público. | `type`, `host`, `tenant`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | El inicio de sesión de una persona visitante en una pestaña del navegador, con sus roles. | `provider`, `login`, `expiresAt`, `access` | El token no forma parte de ningún dato publicado. |
 | Reminder | 4 | Un aviso antes del día en que se genera el Wrapped. | `publish_on`, offsets |  |
@@ -71,7 +71,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos y con un límite de ritmo por dirección; con GitHub solo acepta tokens emitidos a su propia App. | PersonalKey, Session | `auth/worker/src/index.ts:403` |
 | RN-016 | Un recordatorio toca cuando los días que faltan para `publish_on` coinciden con uno de los desplazamientos de la lista (por defecto 30, 14, 7, 3, 2 y 1 días). | Reminder | `packages/core/src/reminders.ts:23` |
 | RN-017 | Una actualización en directo se calcula en el navegador a partir del token de GitHub de la sesión y nunca se guarda ni se envía a otro sitio. | Wrapped, Session | `packages/web/src/live.ts:6` |
-| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. | Configuration | `deploy/sync.sh:26` |
+| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. | Configuration | `deploy/sync.sh:30` |
 | RN-019 | El service worker guarda solo los archivos estáticos enumerados cuando se compiló el sitio y la configuración pública. Los datos personales, los archivos cifrados, el índice y el resumen, las respuestas de acceso y de claves, otros orígenes y las peticiones con cabecera `Authorization` no se guardan nunca. | Configuration, Session | `packages/core/src/pwa.ts:60` |
 | RN-020 | La invitación a instalar aparece solo en la portada de una persona con sesión, tras la primera interacción, nunca en la pantalla de acceso ni dentro de la historia, y no cuando la página ya se ejecuta como aplicación. | Session | `packages/web/src/pwa/install.ts:104` |
 | RN-021 | Una versión nueva del sitio nunca sustituye por sí sola a la que está en marcha: espera a que la persona decida actualizar. | Configuration | `packages/web/src/pwa/sw.ts:114` |

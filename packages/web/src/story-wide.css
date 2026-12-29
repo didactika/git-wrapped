@@ -63,14 +63,9 @@
 /* pipelines */
 .stage[data-mode="wide"] .sl-pipes .pipes{margin-top:0;gap:2.4cqw}
 /* personas */
-.stage[data-mode="wide"] .sl-people .crowd{margin-top:0}
 /* globo y póster */
-.stage[data-mode="wide"] .sl-globe .globe,.stage[data-mode="wide"] .sl-print .print{width:min(94cqw,82cqh);margin:0 auto}
-/* plugin */
-.stage[data-mode="wide"] .sl-plugin .spark{margin-top:0}
+.stage[data-mode="wide"] .sl-print .print{width:min(94cqw,82cqh);margin:0 auto}
 /* pulso */
-.stage[data-mode="wide"] .sl-pulse .ecg{margin-top:0}
-.stage[data-mode="wide"] .sl-pulse .tm{margin-top:7cqw}
 /* red */
 .stage[data-mode="wide"] .sl-net .net{width:min(100cqw,84cqh);margin:0 auto}
 /* revisiones */

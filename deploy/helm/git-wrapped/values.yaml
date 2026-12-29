@@ -12,6 +12,13 @@ config: |
   title: Wrapped
   sources: []
 
+# Archivos que acompañan a la configuración (módulos y sus datos), por ruta relativa a wrapped.yml. Por ejemplo:
+#   files:
+#     modules/talks/index.ts: |
+#       import { defineModule } from '@git-wrapped/module-api';
+# y en config: modules: [./modules/talks]. O con --set-file "files.modules/talks/index\.ts=modules/talks/index.ts".
+files: {}
+
 web:
   image:
     repository: nginxinc/nginx-unprivileged

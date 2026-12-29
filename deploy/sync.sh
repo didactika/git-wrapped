@@ -22,6 +22,10 @@ for f in $(env | sed -n 's/^\([A-Z0-9_]*_\(TOKEN\|PASSWORD\|SSH_KEY\|KNOWN_HOSTS
 done
 [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE") && export WRAPPED_MASTER_KEY
 
+# Las rutas relativas de «modules» (y de sus archivos) parten de la carpeta del archivo de configuración.
+cd "$(dirname "$CONFIG")"
+CONFIG=$(basename "$CONFIG")
+
 # Cada paso corta con «|| return 1»: en «if publish» el intérprete no aplica «set -e» dentro de la función.
 publish() {
   ts=$(date -u +%Y%m%d%H%M%S) || return 1
