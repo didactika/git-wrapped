@@ -138,7 +138,7 @@ export function Dashboard() {
             <Card title={t('adm.dash.activity')} class="span-8" actions={<Badge tone="primary">{rangeName(range)}</Badge>}>
               <AreaChart data={view.series} label={t('adm.dash.activityAria')} format={(n) => t('u.commits', { n })} monthLabel={(m) => monthText(locale, m)} />
             </Card>
-            <Card title={t('adm.dash.access')} class="span-4" actions={<a class="btn btn-link btn-sm" href={hrefs.admin('signin')}>{t('adm.dash.manage')}</a>}>
+            <Card title={t('adm.dash.access')} class="span-4 card-access" actions={<a class="btn btn-link btn-sm" href={hrefs.admin('signin')}>{t('adm.dash.manage')}</a>}>
               {providers.length ? (
                 <ul class="plist">
                   {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={platformIcon(p.type)} size={18} /></span><span class="plist-name">{p.label ?? p.host ?? PLATFORMS[p.type].name}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}

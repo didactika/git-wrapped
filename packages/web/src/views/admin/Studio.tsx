@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import { DEFAULT_PACK, getMetric, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
-import { BADGE_ICONS, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, builtinArchetypes, builtinBadges, metricIds, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, ruleDropOps, ruleOps, toRule, validateRule, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
+import { BADGE_ICONS, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, builtinArchetypes, builtinBadges, metricIds, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, ruleDropOps, ruleOps, sameRule, toRule, validateRule, withBuiltinNames, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
 import { useApp } from '../../ctx';
+import { dicts } from '../../i18n';
 import { hrefs } from '../../route';
 import { IC } from '../../story/util';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Segmented, Skeleton, Switch, Tabs } from '../../ui/kit';
@@ -57,18 +58,21 @@ export function Studio({ sub }: { sub: string | null }) {
   const packFor = (extra?: ArchetypeDraft): RulePack => ({ ...mergeRulePack(DEFAULT_PACK, { archetypes: a.rulesFile.archetypes as never }), badges: [] , modifiers: [], ...(extra ? {} : {}) });
   const winners = (d: RuleDraft) => (people && d.kind === 'badge' ? previewBadge(d, people).won.length : people && d.kind === 'archetype' ? previewArchetype(d, packFor().archetypes as ArchetypeRule[], people).won.length : null);
 
-  const editing = useMemo<{ draft: RuleDraft; isNew: boolean } | null>(() => {
+  const editing = useMemo<{ draft: RuleDraft; isNew: boolean; builtin?: boolean } | null>(() => {
     if (!sub) return null;
     if (sub === 'new') return { draft: blankBadge(), isNew: true };
     if (sub === 'new-archetype') return { draft: blankArchetype(), isNew: true };
     const [k, ...rest] = sub.split(':'); const id = rest.join(':');
     const e = (k === 'archetype' ? archEntries : badgeEntries).find((x) => x.draft.id === id);
-    return e ? { draft: e.draft, isNew: false } : null;
-  }, [sub, badgeEntries, archEntries]);
+    return e ? { draft: e.origin === 'builtin' ? withBuiltinNames(e.draft, cfg.languages, dicts) : e.draft, isNew: false, builtin: e.origin === 'builtin' } : null;
+  }, [sub, badgeEntries, archEntries, cfg.languages]);
   const close = () => { location.hash = hrefs.admin('studio'); };
 
   const ensureRules = () => { if (!a.config.rules) a.put({ k: 'set', file: 'config', key: 'rules', value: a.paths.rules.split('/').pop() ?? 'rules.yml' }); };
-  const save = (d: RuleDraft) => { ensureRules(); a.put(ruleOps(d)); a.notify(t('adm.studio.saved', { name: nameOf(d, false) }), a.undo); close(); };
+  const save = (d: RuleDraft) => {
+    // Saved as it was opened: nothing to write, and a rule of the product stays one.
+    if (editing && !editing.isNew && sameRule(d, editing.draft)) return close();
+    ensureRules(); a.put(ruleOps(d)); a.notify(t('adm.studio.saved', { name: nameOf(d, false) }), a.undo); close(); };
   const remove = (e: Entry) => { a.dropItem('rules', e.draft.kind === 'badge' ? 'badges' : 'archetypes', e.draft.id); setDel(null); a.notify(t(e.origin === 'override' ? 'adm.studio.restored' : 'adm.studio.deleted', { name: nameOf(e.draft, false) }), a.undo); };
   const exportText = a.outputs.find((o) => o.file === 'rules')?.after ?? (a.files.rules?.state === 'ready' ? a.files.rules.text : null);
   const download = () => { const url = URL.createObjectURL(new Blob([exportText ?? ''], { type: 'text/yaml' })); const l = document.createElement('a'); l.href = url; l.download = 'rules.yml'; l.click(); setTimeout(() => URL.revokeObjectURL(url), 4000); };
@@ -116,7 +120,7 @@ export function Studio({ sub }: { sub: string | null }) {
         )}
         <p class="muted small">{t('adm.studio.note', { path: a.paths.rules })}</p>
       </div>
-      {editing && <RuleEditor key={`${editing.draft.kind}:${editing.draft.id}:${editing.isNew}`} initial={editing.draft} isNew={editing.isNew} people={people} taken={new Set([...(editing.draft.kind === 'badge' ? badgeEntries : archEntries).map((x) => x.draft.id)].filter((id) => editing.isNew || id !== editing.draft.id))} langs={cfg.languages} onClose={close} onSave={save} others={packFor().archetypes as ArchetypeRule[]} />}
+      {editing && <RuleEditor key={`${editing.draft.kind}:${editing.draft.id}:${editing.isNew}`} initial={editing.draft} isNew={editing.isNew} builtin={!!editing.builtin} people={people} taken={new Set([...(editing.draft.kind === 'badge' ? badgeEntries : archEntries).map((x) => x.draft.id)].filter((id) => editing.isNew || id !== editing.draft.id))} langs={cfg.languages} onClose={close} onSave={save} others={packFor().archetypes as ArchetypeRule[]} />}
       {sub && !editing && sub !== 'new' && !sub.startsWith('new') && <Alert tone="warning" title={t('adm.studio.gone')} actions={<Button size="sm" variant="outline" onClick={close}>{t('ui.close')}</Button>}>{t('adm.studio.goneText')}</Alert>}
       {del && <Confirm danger={del.origin !== 'override'} title={t(del.origin === 'override' ? 'adm.studio.restoreTitle' : 'adm.studio.deleteTitle')} confirm={t(del.origin === 'override' ? 'adm.studio.restore2' : 'adm.studio.delete2')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => remove(del)}><p>{t(del.origin === 'override' ? 'adm.studio.restoreText' : 'adm.studio.deleteText', { name: nameOf(del.draft, false) })}</p></Confirm>}
       {imp && <ImportDialog existing={existing} onClose={() => setImp(false)} onDone={(items) => { ensureRules(); a.putMany(items.map((i) => ruleOps(i.draft))); a.notify(t('adm.studio.imported', { n: items.length }), a.undo); setImp(false); }} />}
@@ -133,10 +137,10 @@ function describe(t: (k: string, v?: Record<string, string | number>) => string,
   return c.items.map(part).join(c.mode === 'all' ? ' + ' : ` ${t('adm.cond.or')} `);
 }
 
-function RuleEditor({ initial, isNew, people, taken, langs, onClose, onSave, others }: { initial: RuleDraft; isNew: boolean; people: PersonStats[] | null; taken: Set<string>; langs: string[]; onClose: () => void; onSave: (d: RuleDraft) => void; others: ArchetypeRule[] }) {
+function RuleEditor({ initial, isNew, builtin, people, taken, langs, onClose, onSave, others }: { initial: RuleDraft; isNew: boolean; builtin: boolean; people: PersonStats[] | null; taken: Set<string>; langs: string[]; onClose: () => void; onSave: (d: RuleDraft) => void; others: ArchetypeRule[] }) {
   const { t, locale } = useApp(); const nf = numberFmt(locale);
   const [d, setD] = useState<RuleDraft>(initial); const [idTouched, setIdTouched] = useState(!isNew);
-  const [dirty, setDirty] = useState(!isNew);   // a new rule does not complain before it has been touched
+  const [dirty, setDirty] = useState(!isNew && !builtin);   // a new rule, or one of the product, does not complain before it has been touched
   const set = (p: Record<string, unknown>) => { setDirty(true); setD({ ...d, ...p } as RuleDraft); };
   const lang = (field: 'name' | 'description', l: string, v: string) => set({ [field]: { ...d[field], [l]: v } });
   const first = d.name[locale]?.trim() || d.name[locale.split('-')[0] as string]?.trim() || langs.map((l) => d.name[l]).find((x) => x?.trim()) || '';
@@ -207,7 +211,7 @@ function RuleEditor({ initial, isNew, people, taken, langs, onClose, onSave, oth
           {arch && (
             <>
               <div class="form-grid">
-                <SelectField label={t('adm.rule.emblem')} value={arch.emblem} onChange={(v) => set({ emblem: v })} options={EMBLEMS.map((x) => ({ value: x, label: x }))} />
+                <SelectField label={t('adm.rule.emblem')} value={arch.emblem} onChange={(v) => set({ emblem: v })} options={EMBLEMS.map((x) => ({ value: x, label: t(`adm.emblem.${x}`) }))} />
                 <div class="field"><span class="form-label">{t('adm.rule.color')}</span>
                   <div class="icon-grid" role="radiogroup" aria-label={t('adm.rule.color')}>{COLORS.map((c) => <button type="button" role="radio" key={c} aria-checked={arch.color === c} aria-label={c} class={cx('icon-pick', arch.color === c && 'is-on')} onClick={() => set({ color: c })}><span class="emblem-dot" style={{ background: `var(--${c})` }} /></button>)}</div>
                 </div>

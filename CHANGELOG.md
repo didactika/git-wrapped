@@ -57,6 +57,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- A floating menu near the edge of a narrow screen stays whole.
+- A built-in badge or archetype opens in its editor with its names, and saving it unchanged writes nothing.
+- The emblems of an archetype have names, and the head of the «Sign-in providers» card stays on one line.
+- Leaving a person out writes their account as the configuration has it, also for Azure DevOps addresses.
 - **Update my data** works in the browser: it stopped before asking GitHub for anything.
 - Merging two people keeps the numeric identifier, the Azure DevOps tenant and subject and the whole address of their accounts.
 - The columns of the people list no longer move with a filter, a sort or a page.
