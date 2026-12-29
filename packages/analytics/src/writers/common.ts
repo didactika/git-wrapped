@@ -23,4 +23,4 @@ export async function migrate(current: number, steps: (() => Promise<void>)[], r
   }
 }
 
-export const notOurs = (what: string): Error => new Error(`La base de datos ya tiene ${what} y no consta que los haya creado git-wrapped. Use una base de datos propia para la exportación.`);
+export const notOurs = (what: string): Error => new Error(`La base de datos ya tiene ${what} y no consta que los haya creado git-wrapped. Usa una base de datos propia para la exportación.`);

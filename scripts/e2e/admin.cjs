@@ -66,7 +66,7 @@ async function session(browser, o) {
   return { ctx, page, errors };
 }
 
-const adminSession = (login = 'ana') => ({ 'gw:session': JSON.stringify({ provider: 'github', login, name: 'Ana (ejemplo)', token: 'ghs_faketoken', expiresAt: Date.now() + 8 * 3600e3, scope: '' }) });
+const adminSession = (login = 'ana') => ({ 'gw:session': JSON.stringify({ provider: 'github', login, name: 'Ana (demo)', token: 'ghs_faketoken', expiresAt: Date.now() + 8 * 3600e3, scope: '' }) });
 const SEED_OPS = JSON.stringify([
   { k: 'set', file: 'config', key: 'period', value: { mode: 'custom', start: '09-01', months: 12 } },
   { k: 'add', file: 'config', key: 'exclude', value: 'luis' },
@@ -384,8 +384,8 @@ async function flows(browser, w = 1440) {
     await page.getByRole('button', { name: 'Status' }).first().click(); await page.getByLabel('past').first().check().catch(() => {}); await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Clear all filters' }).first().click();
     if ((await rowsN()) !== total) bad('personas', 'limpiar filtros no devuelve todas las filas');
-    await page.getByRole('button', { name: 'Select Ana (ejemplo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (ejemplo)').check({ force: true }); });
-    await page.getByLabel('Select Luis (ejemplo)').check({ force: true });
+    await page.getByRole('button', { name: 'Select Ana (demo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (demo)').check({ force: true }); });
+    await page.getByLabel('Select Luis (demo)').check({ force: true });
     if (!(await page.locator('.bulk').count())) bad('personas', 'no aparece la barra de acciones');
     await page.getByRole('button', { name: 'Merge people' }).last().click(); await page.waitForSelector('.modal');
     await page.getByRole('button', { name: 'Merge', exact: true }).click(); await page.waitForTimeout(300);
@@ -396,7 +396,7 @@ async function flows(browser, w = 1440) {
     if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'rehacer no funciona');
     await page.getByRole('button', { name: 'Undo' }).first().click();
     // exclude from a row menu with a confirmation
-    await page.getByRole('button', { name: 'Actions for Jun (ejemplo)' }).click(); await page.getByRole('menuitem', { name: 'Leave out of the Wrapped' }).click();
+    await page.getByRole('button', { name: 'Actions for Jun (demo)' }).click(); await page.getByRole('menuitem', { name: 'Leave out of the Wrapped' }).click();
     await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Leave out of the Wrapped' }).last().click(); await page.waitForTimeout(300);
     if (!(await page.locator('text=Will be left out').count())) bad('personas', 'no marca a la persona excluida'); else ok('excluir');
     await page.getByRole('button', { name: 'Undo' }).last().click().catch(() => {});
@@ -451,7 +451,7 @@ async function flows(browser, w = 1440) {
     // import
     await page.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Import rules' }).click();
     await page.locator('#imp-text').fill('badges:\n  - { id: owl, icon: moon, rarity: 1, name: { en: Owl }, when: { metric: nightPct, gte: 40 } }\n  - { id: Bad Id, icon: moon, when: { metric: nightPct, gte: 1 } }\n');
-    await page.waitForTimeout(200); await page.getByRole('button', { name: 'Import 1 rules' }).click(); await page.waitForTimeout(300);
+    await page.waitForTimeout(200); await page.getByRole('button', { name: 'Import 1 rule' }).click(); await page.waitForTimeout(300);
     if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('estudio', 'no importa'); else ok('estudio: crear, vista previa, eliminar e importar');
     // sign-in
     await click(page, 'link', 'Sign-in'); await page.waitForSelector('.pcard');

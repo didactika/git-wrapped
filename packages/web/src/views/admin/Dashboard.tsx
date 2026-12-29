@@ -65,7 +65,7 @@ export function Dashboard() {
   return (
     <div class="adm-stack">
       <PageHead title={t('adm.dash.hello', { name: firstName(session.name) })} eyebrow={cfg.title}
-        lede={t('adm.dash.lede', { period: cfg.period, people: cfg.people })}
+        lede={t('adm.dash.lede', { period: cfg.period, people: cfg.people, n: cfg.people })}
         actions={<>
           <LinkButton variant="primary" icon="refresh" href={hrefs.admin('sync')}>{t('adm.qa.sync')}</LinkButton>
           <LinkButton variant="outline" icon="plus" href={hrefs.admin('people', 'new')}>{t('adm.qa.addPerson')}</LinkButton>

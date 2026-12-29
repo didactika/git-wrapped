@@ -22,7 +22,7 @@ Uso:
         [--cache f] [--from-cache] [--dry-run]
 
 Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
-Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; véase «sources list»).`;
+Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; consulta «sources list»).`;
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string | true> } {
   const [cmd = 'help', ...rest] = argv;
