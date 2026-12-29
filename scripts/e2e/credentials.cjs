@@ -1,4 +1,4 @@
-// Las credenciales en la administración, en cada despliegue, a 1440 y 360 px en claro y oscuro:
+// Las credenciales en la administración, en cada despliegue, a 1440, 768 y 360 px en claro y oscuro:
 //   sh scripts/e2e/dk.sh scripts/e2e/credentials.cjs
 // Comprueba el estado de cada fuente, los pasos de cada despliegue, el botón de copiar, el scroll horizontal y la consola, y hace capturas.
 const { chromium } = require('playwright');
@@ -25,7 +25,7 @@ const REPORT = { at: '2026-12-28T10:00:00Z', sources: [
   status(3, 'git-remote', 'app', { field: 'ssh_key_env', name: 'DEPLOY_KEY', state: 'missing' }, { field: 'known_hosts_env', name: 'DEPLOY_KNOWN_HOSTS', state: 'present' }),
 ] };
 /** What the first credential must offer to copy, per deployment. */
-const EXPECT = { 'github-actions': 'GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}', 'gitlab-ci': 'GITHUB_TOKEN', compose: 'GITHUB_TOKEN=', kubernetes: 'GITHUB_TOKEN', manual: 'export GITHUB_TOKEN=' };
+const EXPECT = { 'github-actions': 'GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}', 'gitlab-ci': 'GITHUB_TOKEN', compose: "GITHUB_TOKEN=''", kubernetes: 'GITHUB_TOKEN', manual: 'export GITHUB_TOKEN=' };
 
 async function run(browser, deployment, w, scheme, locale) {
   const tag = `${deployment}-${w}-${scheme}-${locale.slice(0, 2)}`;
@@ -58,6 +58,11 @@ async function run(browser, deployment, w, scheme, locale) {
   await card.waitFor({ timeout: 15000 });
   await card.getByText(es ? 'Rechazada' : 'Rejected').waitFor();
   await check('card', card);
+  const words = es ? ['Cómo se cambia', 'Cómo se cambia', 'Cómo se corrige', 'Cómo se añade', 'Cómo se cambia'] : ['How to change it', 'How to change it', 'How to fix it', 'How to add it', 'How to change it'];
+  const got = await card.locator('summary').allTextContents();
+  if (got.join('|') !== words.join('|')) bad(tag, `resúmenes: ${got.join(' | ')}`);
+  await card.getByText(es ? 'Comprobado el' : 'Checked on').waitFor();
+  await card.getByText(es ? 'Suele rechazarse' : 'It is usually rejected').waitFor();
   const summaries = card.locator('summary');
   await summaries.first().click();
   const first = card.locator('details[open] code').first();
@@ -73,11 +78,19 @@ async function run(browser, deployment, w, scheme, locale) {
   // the deploy key, a value of several lines
   await summaries.nth(3).click();
   await check('card-open', card);
+  const open = card.locator('details[open]').first();
+  const numbers = await open.locator('ol.snippets').evaluateAll((list) => list.map((l) => getComputedStyle(l).listStyleType));
+  const wanted = { 'github-actions': ['decimal'], 'gitlab-ci': [], compose: ['decimal', 'lower-alpha'], kubernetes: [], manual: [] }[deployment];
+  if (numbers.join() !== wanted.join()) bad(tag, `numeración: ${numbers.join()}`);
+  const options = await open.locator('[data-option]').count();
+  if (options !== (deployment === 'compose' ? 2 : 0)) bad(tag, `${options} opciones`);
   await page.getByRole('button', { name: es ? /^Editar .*acme/ : /^Edit .*acme/ }).click();
   const modal = page.locator('.modal'); await modal.waitFor();
   await check('editor', modal);
-  await modal.locator('summary').first().click();
-  await modal.locator('summary').first().scrollIntoViewIfNeeded();
+  await modal.getByText(es ? 'Cambiar el nombre de la variable' : 'Change the variable name').click();
+  const variable = modal.getByLabel(es ? 'Nombre de la variable' : 'Variable name');
+  if ((await variable.inputValue()) !== 'GITHUB_TOKEN') bad(tag, `el nombre en uso es «${await variable.inputValue()}»`);
+  await variable.scrollIntoViewIfNeeded();
   await check('editor-advanced', modal);
   await ctx.close();
 }
@@ -85,7 +98,7 @@ async function run(browser, deployment, w, scheme, locale) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const deployment of Object.keys(EXPECT)) for (const w of [1440, 360]) for (const scheme of ['light', 'dark']) await run(browser, deployment, w, scheme, 'es-ES').catch((e) => bad(`${deployment}-${w}-${scheme}`, e.message.slice(0, 300)));
+    for (const deployment of Object.keys(EXPECT)) for (const w of [1440, 768, 360]) for (const scheme of ['light', 'dark']) await run(browser, deployment, w, scheme, 'es-ES').catch((e) => bad(`${deployment}-${w}-${scheme}`, e.message.slice(0, 300)));
     await run(browser, 'github-actions', 1440, 'light', 'en-US').catch((e) => bad('en', e.message.slice(0, 300)));
   } finally { await browser.close(); }
   console.log(problems.length ? `\n${problems.length} problemas` : '\nsin problemas');

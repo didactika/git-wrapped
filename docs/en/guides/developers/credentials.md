@@ -21,11 +21,13 @@ Each source reads its credential from an environment variable, whose name is its
 |---|---|
 | GitHub Actions | A secret of the repository, assigned to the variable under `env` of the git-wrapped step. GitHub does not accept a secret whose name starts with `GITHUB_`: for `GITHUB_TOKEN`, create `WRAPPED_GITHUB_TOKEN` and write `GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}`. |
 | GitLab CI | A protected and masked CI/CD variable with the same name. For a key or a `known_hosts` of several lines, a variable of type File named with the suffix `_FILE`. |
-| Docker Compose | A line of `deploy/compose/.env`, or a file in `deploy/compose/secrets/sources/` with the line `NAME_FILE=/run/credentials/<file>`. Docker Compose 2.24 or later is required. |
+| Docker Compose | A line `NAME='value'` of `deploy/compose/.env` (the single quotes keep `$` and `#` as they are written), or, when the value contains a single quote, a file in `deploy/compose/secrets/sources/` with the line `NAME_FILE=/run/credentials/<file>`. Docker Compose 2.24 or later is required. |
 | Kubernetes | A key of the Secret `wrapped-credentials`, named like the variable. |
 | Helm | A key of the Secret `<release>-git-wrapped-credentials`, or of the one named in `sync.credentialsSecret`. |
 
 No template needs to be edited to add a source.
+
+With Docker Compose the synchronisation and the export receive the whole `.env`. The client secrets and keys of the sign-in service are kept only in their files of `deploy/compose/secrets/`, never in `.env`.
 
 ## State of the credentials
 
@@ -37,10 +39,10 @@ The **Data selection** page of the administration area lists, for each source, t
 | Missing | The variable had no value. |
 | Rejected | The platform did not accept the credential or did not allow reading with it. |
 | Expires on | The token expires within 14 days. GitHub and GitLab report the date. |
-| GitHub App | GitHub is read with the App. |
+| GitHub App | GitHub is read with the App, also when GitHub Actions makes the token from it. |
 | Not checked | No synchronisation has reported on this source yet. |
 
-The states are published in `data/credentials.json`, which holds names, states and dates, never a value or a part of it. When a self-hosted synchronisation fails because a credential is missing or rejected, this file is updated on the site that stays published. In GitHub Actions and GitLab CI a failed run is seen in the history of the pipeline.
+The states hold names, states and dates, never a value or a part of it. An instance without encryption publishes them in `data/credentials.json`. An encrypted instance publishes a copy for each administrator who has a Wrapped, in `data/admin/`, encrypted with the personal key of that administrator. When a self-hosted synchronisation fails because a credential is missing or rejected, the states are updated on the site that stays published; on an encrypted instance this needs the master key, and nothing is written when the master key is the missing value. In GitHub Actions and GitLab CI a failed run is seen in the history of the pipeline.
 
 ## GitHub App
 

@@ -101,6 +101,12 @@ export async function adminIdentities(admins: string[], identify: Identify, opts
   return out;
 }
 
+/** Quien tiene una cuenta nombrada en `admins`. */
+export function administers(accounts: Account[], admins: string[]): boolean {
+  const set = new Set(admins.map((x) => x.toLowerCase()));
+  return loginAccounts(accounts).some((a) => set.has(adminName(a)));
+}
+
 /**
  * Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave.
  * Quien está en `admins` y no tiene Wrapped recibe una entrada solo con el rol; `unresolved` son las entradas de `admins`
@@ -114,12 +120,11 @@ export function workerAccounts(
 ): { accounts: Record<string, WorkerAccount>; unresolved: string[] } {
   const identify = opts.identify ?? pinnedOnly;
   const withId = (id: string) => (id ? { id } : {});
-  const adminSet = new Set(admins.map((x) => x.toLowerCase()));
   const map: Record<string, WorkerAccount> = {};
   const found = new Set<string>();
   for (const p of people) {
     const accs = loginAccounts(p.accounts);
-    const admin = accs.some((a) => adminSet.has(adminName(a)));
+    const admin = administers(p.accounts, admins);
     for (const a of accs) {
       const k = workerKey(a);
       const id = usable(a, identify);

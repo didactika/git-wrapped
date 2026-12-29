@@ -10,12 +10,12 @@ import {
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
 } from '@git-wrapped/core';
-import { adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
 import {
-  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, sourceStatuses, writeStatusFile,
+  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, rewriteAdminReports, sourceStatuses, writeAdminReports, writeStatusFile,
 } from './credentials';
 import {
   CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice, type TokenProvider,
@@ -398,7 +398,12 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
-  if (o.statuses?.length) writeFileSync(join(data, 'credentials.json'), JSON.stringify(credentialReport(o.statuses, now)));
+  if (o.statuses?.length) {
+    const report = credentialReport(o.statuses, now);
+    // Qué credenciales hay y cuáles fallan solo lo leen quienes administran.
+    if (cfg.encrypt) await writeAdminReports(data, workerPeople.filter((x) => administers(x.accounts, cfg.admins)), report);
+    else writeFileSync(join(data, 'credentials.json'), JSON.stringify(report));
+  }
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
     writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
@@ -469,10 +474,19 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   parsed.notes.forEach((n) => log(`aviso: ${n}`));
   const { env, failed } = readCredentials(cfg, given);
   const statuses = sourceStatuses(cfg, env);
-  const reportFailure = () => {
-    if (o.statusFile && statuses.some((s) => s.credentials.some((c) => c.state === 'missing' || c.state === 'rejected'))) writeStatusFile(o.statusFile, credentialReport(statuses, now));
+  const reportFailure = async () => {
+    if (!o.statusFile || !statuses.some((s) => s.credentials.some((c) => c.state === 'missing' || c.state === 'rejected'))) return;
+    const report = credentialReport(statuses, now);
+    try {
+      if (!cfg.encrypt) writeStatusFile(o.statusFile, report);
+      // Sin la clave maestra no se deja nada en un sitio cifrado.
+      else if (env.WRAPPED_MASTER_KEY && o.keysOut) await rewriteAdminReports(dirname(o.statusFile), o.keysOut, report);
+    } catch {
+      // El error que importa es el de la compilación.
+      log('aviso: no se ha podido dejar el estado de las credenciales en el sitio publicado');
+    }
   };
-  if (failed[0]) { reportFailure(); throw failed[0]; }
+  if (failed[0]) { await reportFailure(); throw failed[0]; }
   // Antes de recoger nada: una publicación automática con una clave aleatoria cambiaría todos los enlaces en cada compilación.
   if (o.requireMasterKey && cfg.encrypt && !env.WRAPPED_MASTER_KEY) throw new Error('La instancia está cifrada («encrypt: true») y falta WRAPPED_MASTER_KEY (o el archivo de WRAPPED_MASTER_KEY_FILE está vacío): no se compila ni se publica. Crea la clave una sola vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdala como secreto.');
   if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Usa otra ruta con --cache.`);
@@ -484,7 +498,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   // Un solo acceso de la GitHub App para recolectar y para identificar cuentas. Sus tokens quedan en «minted», que no puede salir en el sitio.
   const minted = new Set<string>();
   const tokens = appTokens(env, { fetch: o.fetch, minted, log });
-  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens, statuses }).catch((e: unknown) => { reportFailure(); throw e; });
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens, statuses }).catch(async (e: unknown) => { await reportFailure(); throw e; });
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   reportDataset(dataset, log);
   const people: Person[] = cfg.people;

@@ -24,19 +24,20 @@ const repo = { name: 'app', full_name: 'acme/app', owner: { login: 'acme' }, pri
 const commit = { sha: 'a'.repeat(40), commit: { message: 'feat: first', author: { name: 'Ana', email: 'ana@example.test', date: now }, committer: { date: now } }, author: { login: 'ana' }, stats: { additions: 3, deletions: 1 }, files: [{ filename: 'a.ts' }] };
 https.createServer({ key: fs.readFileSync('/e2e/key.pem'), cert: fs.readFileSync('/e2e/cert.pem') }, (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
-  if (req.headers.authorization !== `token ${process.env.EXPECTED}`) return send(401, { message: `bad credentials ${req.headers.authorization}` });
+  if (req.headers.authorization !== `token ${fs.readFileSync('/e2e/expected', 'utf8')}`) return send(401, { message: `bad credentials ${req.headers.authorization}` });
   const path = req.url.split('?')[0];
   if (path === '/api/v1/orgs/acme/repos') return send(200, [repo]);
   if (path === '/api/v1/repos/acme/app/commits') return send(200, [commit]);
   send(200, []);
 }).listen(443);
 JS
+expect() { printf '%s' "$1" > "$work/e2e/expected"; }
+expect "$marker"
 cat > "$dir/e2e.yml" <<YML
 services:
   fake:
     image: node:22-bookworm
     command: ["node", "/e2e/server.js"]
-    environment: { EXPECTED: "$marker" }
     volumes: ["$work/e2e:/e2e:ro"]
     networks: { default: { aliases: [git.example.test] } }
   sync:
@@ -59,8 +60,8 @@ sync_once() { compose run --rm -T sync > "$work/sync.log" 2>&1; }
 site() { compose run --rm -T --no-deps --entrypoint sh sync -c "cd /site && $1"; }
 fail() { echo "FALLO: $1" >&2; cat "$work/sync.log" >&2; exit 1; }
 clean() {
-  if grep -q "$marker" "$work/sync.log"; then fail "$1: el valor aparece en el registro"; fi
-  found=$(site "grep -rl '$marker' . || true"); [ -z "$found" ] || fail "$1: el valor aparece en el sitio: $found"
+  if grep -qF "$marker" "$work/sync.log"; then fail "$1: el valor aparece en el registro"; fi
+  found=$(site "grep -rlF '$marker' . || true"); [ -z "$found" ] || fail "$1: el valor aparece en el sitio: $found"
 }
 report() { site 'cat current/data/credentials.json'; }
 
@@ -74,6 +75,16 @@ report | grep -q '"name":"GITEA_TOKEN","state":"present"' || fail ".env: $(repor
 site 'grep -o "\"deployment\":\"compose\"" current/data/config.json' >/dev/null || fail 'no publica el despliegue'
 clean .env
 echo 'ok .env'
+
+# Un valor con «$», «#», espacios y comillas dobles, escrito como dice la administración, llega tal cual.
+odd="$marker-"'a$b#c "d'
+expect "$odd"
+env_file "GITEA_TOKEN='$odd'"
+sync_once || fail ".env con símbolos: la compilación falló"
+report | grep -q '"state":"present"' || fail ".env con símbolos: $(report)"
+clean '.env con símbolos'
+echo 'ok .env con símbolos'
+expect "$marker"
 
 mkdir -p "$dir/secrets/sources"
 printf '%s\n' "$marker" > "$dir/secrets/sources/gitea_token"

@@ -39,7 +39,7 @@ git-wrapped <orden> [opciones]
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
 | `--modules` | [Módulos](page:guides/developers/modules) adicionales, separados por comas, que se suman a los de la configuración. |
-| `--status-file` | Archivo en el que una compilación que falla escribe el estado de las credenciales, cuando falta una o se rechaza. Su carpeta debe existir. |
+| `--status-file` | Archivo en el que una compilación que falla escribe el estado de las credenciales, cuando falta una o se rechaza. Su carpeta debe existir. En una instancia cifrada este archivo no se escribe: se vuelven a cifrar las copias para las personas administradoras de la carpeta `admin` situada junto a él, lo que requiere la clave maestra y `--keys-out`. |
 | `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada y la Action de git-wrapped la usan siempre. |
 
 ## Variables de entorno

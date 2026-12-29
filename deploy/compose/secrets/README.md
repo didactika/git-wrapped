@@ -14,7 +14,7 @@ Cree estos archivos antes de `docker compose up`. No se publican: están en `.gi
 
 ## Otras credenciales
 
-Cualquier credencial de una fuente se puede escribir en `.env` (`NOMBRE=valor`) o guardar en un archivo dentro de `sources/` y señalar en `.env` con `NOMBRE_FILE=/run/credentials/archivo`. El archivo tiene prioridad sobre la variable; uno que no existe o está vacío no cuenta. No hace falta modificar `docker-compose.yml`. Aplique a esos archivos los mismos permisos que a los demás (grupo 1000).
+Cualquier credencial de una fuente se puede escribir en `.env` (`NOMBRE='valor'`, con comillas simples para que Compose no interprete `$` ni `#`; si el valor contiene una comilla simple, use un archivo) o guardar en un archivo dentro de `sources/` y señalar en `.env` con `NOMBRE_FILE=/run/credentials/archivo`. El archivo tiene prioridad sobre la variable; uno que no existe o está vacío no cuenta. No hace falta modificar `docker-compose.yml`. La sincronización y la exportación reciben `.env` entero: los secretos del servicio de inicio de sesión van solo en sus archivos. Aplique a esos archivos los mismos permisos que a los demás (grupo 1000).
 
 ## Permisos
 

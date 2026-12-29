@@ -103,7 +103,7 @@ El sitio registra un service worker (`sw.js`, un script del propio sitio y nunca
 - **Redirecciones.** Las peticiones que llevan un token solo siguen redirecciones dentro del mismo servidor.
 - **Fuentes git.** Una fuente de `type: git` debe ser un repositorio de confianza, porque git lee la configuración que contiene; no utilice repositorios cuyo contenido no controle.
 
-- **Credenciales.** Una credencial se lee del entorno o del archivo que señala la variable con el sufijo `_FILE`. Los archivos publicados indican solo su nombre, su estado y su fecha de caducidad.
+- **Credenciales.** Una credencial se lee del entorno o del archivo que señala la variable con el sufijo `_FILE`. Los archivos publicados indican solo su nombre, su estado y su fecha de caducidad. En una instancia cifrada, solo una persona administradora puede descifrarlos. Los mensajes de la compilación y de la línea de órdenes eliminan los valores de las credenciales, también los de la base de datos de analítica y la clave de la GitHub App.
 
 ## Cadena de suministro
 

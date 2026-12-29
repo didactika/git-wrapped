@@ -21,11 +21,13 @@ Cada fuente lee su credencial de una variable de entorno, cuyo nombre es su `tok
 |---|---|
 | GitHub Actions | Un secreto del repositorio, asignado a la variable en `env` del paso de git-wrapped. GitHub no admite un secreto cuyo nombre empiece por `GITHUB_`: para `GITHUB_TOKEN`, cree `WRAPPED_GITHUB_TOKEN` y escriba `GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}`. |
 | GitLab CI | Una variable de CI/CD protegida y enmascarada con el mismo nombre. Para una clave o un `known_hosts` de varias líneas, una variable de tipo File con el sufijo `_FILE`. |
-| Docker Compose | Una línea de `deploy/compose/.env`, o un archivo en `deploy/compose/secrets/sources/` con la línea `NOMBRE_FILE=/run/credentials/<archivo>`. Se requiere Docker Compose 2.24 o posterior. |
+| Docker Compose | Una línea `NOMBRE='valor'` de `deploy/compose/.env` (las comillas simples conservan `$` y `#` tal como se escriben) o, si el valor contiene una comilla simple, un archivo en `deploy/compose/secrets/sources/` con la línea `NOMBRE_FILE=/run/credentials/<archivo>`. Se requiere Docker Compose 2.24 o posterior. |
 | Kubernetes | Una clave del Secret `wrapped-credentials`, con el nombre de la variable. |
 | Helm | Una clave del Secret `<release>-git-wrapped-credentials`, o del indicado en `sync.credentialsSecret`. |
 
 Añadir una fuente no requiere modificar ninguna plantilla.
+
+Con Docker Compose, la sincronización y la exportación reciben el `.env` entero. Los secretos de cliente y las claves del servicio de inicio de sesión se guardan solo en sus archivos de `deploy/compose/secrets/`, nunca en `.env`.
 
 ## Estado de las credenciales
 
@@ -37,10 +39,10 @@ La página **Selección de datos** del área de administración muestra, para ca
 | Falta | La variable no tenía valor. |
 | Rechazada | La plataforma no aceptó la credencial o no permitió leer con ella. |
 | Caduca el | El token caduca en 14 días o menos. GitHub y GitLab informan de la fecha. |
-| GitHub App | GitHub se lee con la App. |
+| GitHub App | GitHub se lee con la App, también cuando GitHub Actions obtiene de ella el token. |
 | Sin comprobar | Ninguna sincronización ha informado todavía sobre esta fuente. |
 
-Los estados se publican en `data/credentials.json`, que contiene nombres, estados y fechas, nunca un valor ni una parte de él. Cuando una sincronización autoalojada falla porque falta una credencial o se rechaza, este archivo se actualiza en el sitio que sigue publicado. En GitHub Actions y GitLab CI, una ejecución fallida se ve en el historial del flujo.
+Los estados contienen nombres, estados y fechas, nunca un valor ni una parte de él. Una instancia sin cifrar los publica en `data/credentials.json`. Una instancia cifrada publica en `data/admin/` una copia para cada persona administradora que tiene un Wrapped, cifrada con la clave personal de esa persona. Cuando una sincronización autoalojada falla porque falta una credencial o se rechaza, los estados se actualizan en el sitio que sigue publicado; en una instancia cifrada esto requiere la clave maestra, y no se escribe nada cuando la clave maestra es lo que falta. En GitHub Actions y GitLab CI, una ejecución fallida se ve en el historial del flujo.
 
 ## GitHub App
 

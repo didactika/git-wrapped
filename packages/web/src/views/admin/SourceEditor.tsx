@@ -35,10 +35,11 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
   };
 
   /**
-   * A credential: what to do in this deployment, and the variable that carries it under «advanced», with the default of the platform.
+   * A credential: what to do in this deployment and, folded away, the name of the variable that carries it.
    * An optional one without a default asks first whether it is needed.
    */
   const credential = (f: PlatformField) => {
+    // An empty field stays empty while it is being written; what is saved then is the default.
     const name = String(s[f.name] ?? f.default ?? '');
     const label = localized(f.label, locale);
     const optional = f.name === 'token_env' && !f.default;
@@ -46,11 +47,16 @@ export function SourceEditor({ value, isNew, onClose, onSave }: { value: SourceE
     return (
       <div key={f.name}>
         {optional && <div class="source-switch"><Switch label={t('adm.cred.needsToken')} checked={s[f.name] !== undefined} onChange={(on) => set(f.name, on ? 'REPO_TOKEN' : undefined)} /></div>}
-        {name && !problem && <><h3 class="sub">{label}</h3><CredentialSteps name={name} field={f.name} /></>}
-        <details class="yaml" open={!!problem || undefined}>
-          <summary>{t('adm.cred.advanced', { name: label })}</summary>
-          <TextField label={t('adm.cred.variable', { name: label })} value={String(s[f.name] ?? '')} mono onInput={(x) => set(f.name, x || undefined)} error={problem} hint={localized(f.help, locale)} placeholder={typeof f.default === 'string' ? f.default : undefined} />
-        </details>
+        {(!optional || s[f.name] !== undefined) && (
+          <>
+            <h3 class="sub">{label}</h3>
+            {name && !problem && <CredentialSteps name={name} field={f.name} />}
+            <details class="yaml" open={!!problem || undefined}>
+              <summary>{t('adm.cred.rename')}</summary>
+              <TextField label={t('adm.cred.variable')} value={name} mono onInput={(x) => set(f.name, x)} error={problem} hint={localized(f.help, locale)} />
+            </details>
+          </>
+        )}
       </div>
     );
   };

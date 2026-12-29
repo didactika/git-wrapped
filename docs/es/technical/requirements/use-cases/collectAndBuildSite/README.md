@@ -41,7 +41,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 
 ## Postcondiciones
 
-- Éxito: La carpeta de salida contiene el sitio, los datos y las cabeceras, y ningún secreto. Cuando una fuente pide una credencial, `data/credentials.json` contiene el estado de cada una.
+- Éxito: La carpeta de salida contiene el sitio, los datos y las cabeceras, y ningún secreto. Cuando una fuente pide una credencial, el sitio contiene el estado de cada una, cifrado para las personas administradoras en una instancia cifrada.
 - Fallo: La compilación se detiene con un mensaje que nombra el problema, sin el valor de ningún secreto, y no se publica nada; el sitio anterior se mantiene.
 
 ## Flujo principal

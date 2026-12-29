@@ -2,10 +2,10 @@
  * Las credenciales de una compilación: se leen todas en un sitio y se anota en qué estado está la de cada fuente, sin ninguna parte
  * de su valor.
  */
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
-  CredentialFileError, EXPIRY_WARNING_DAYS, credentialValue, sourceCredentials, type CredentialReport, type SourceStatus, type WrappedConfig,
+  CredentialFileError, EXPIRY_WARNING_DAYS, credentialValue, encryptJSON, sourceCredentials, type CredentialReport, type SourceStatus, type WrappedConfig,
 } from '@git-wrapped/core';
 import { HttpError, request } from '@git-wrapped/collect';
 
@@ -46,11 +46,40 @@ const sourceLabel = (s: WrappedConfig['sources'][number]): string => {
   return at.name ?? at.org ?? at.workspace ?? at.organization ?? at.host ?? s.type;
 };
 
+const URL_PASSWORD = /:\/\/[^/?#@:]*:([^/?#@]+)@/;
+
+/**
+ * Todo lo que no puede aparecer en un mensaje y el entorno no dice por sí solo: cada credencial de las fuentes, de la base de datos,
+ * la clave de la App y la clave maestra, tanto la de la variable como la de su archivo, y la contraseña que vaya dentro de una
+ * dirección. Lo que no se pueda leer se omite: el error lo da quien lo use.
+ */
+export function secretValues(cfg: Pick<WrappedConfig, 'sources' | 'encrypt' | 'analytics'>, env: Env): string[] {
+  const names = new Set([
+    ...credentialNames(cfg, env), 'GITHUB_APP_PRIVATE_KEY', 'WRAPPED_MASTER_KEY', 'ANALYTICS_URL', 'ANALYTICS_USER', 'ANALYTICS_PASSWORD',
+    ...(cfg.analytics ? [cfg.analytics.url_env, cfg.analytics.user_env, cfg.analytics.password_env] : []),
+  ]);
+  const values = new Set<string>();
+  for (const name of names) {
+    let fromFile: string | undefined;
+    try { fromFile = credentialValue(env, name, readSecretFile); } catch { fromFile = undefined; }
+    for (const value of [env[name], fromFile]) {
+      if (!value) continue;
+      values.add(value).add(value.trim());
+      const password = URL_PASSWORD.exec(value)?.[1];
+      if (!password) continue;
+      values.add(password);
+      try { values.add(decodeURIComponent(password)); } catch { /* no estaba codificada */ }
+    }
+  }
+  return [...values];
+}
+
 /** El estado de partida de cada fuente: hay valor, no lo hay o se usará la GitHub App. */
 export function sourceStatuses(cfg: Pick<WrappedConfig, 'sources' | 'encrypt'>, env: Env): SourceStatus[] {
   return cfg.sources.map((s, source) => {
-    const app = s.type === 'github' && !s.host && !!env.GITHUB_APP_ID?.trim() && !env[s.token_env];
-    const credentials = sourceCredentials(s).map(({ field, name }) => ({ field, name, state: env[name] ? 'present' as const : app && field === 'token_env' ? 'app' as const : 'missing' as const }));
+    // La Action entrega el token de la App como GITHUB_TOKEN y lo dice en GW_APP_TOKEN: también es la App.
+    const app = s.type === 'github' && !s.host && (env[s.token_env] ? env[s.token_env] === env.GW_APP_TOKEN : !!env.GITHUB_APP_ID?.trim());
+    const credentials = sourceCredentials(s).map(({ field, name }) => ({ field, name, state: app && field === 'token_env' ? 'app' as const : env[name] ? 'present' as const : 'missing' as const }));
     // Un sitio cifrado no nombra a nadie, tampoco las organizaciones.
     return { source, type: s.type, ...(cfg.encrypt ? {} : { label: sourceLabel(s) }), credentials };
   }).filter((s) => s.credentials.length);
@@ -95,4 +124,29 @@ export function writeStatusFile(path: string, report: CredentialReport): void {
   if (!existsSync(dirname(path))) return;
   writeFileSync(`${path}.tmp`, JSON.stringify(report));
   renameSync(`${path}.tmp`, path);
+}
+
+/**
+ * En una instancia cifrada el informe no se publica en claro: se escribe una copia para cada persona que administra, cifrada con la
+ * clave de su propio Wrapped, la única que recibe del servicio de claves. El nombre del archivo forma parte del cifrado.
+ */
+export async function writeAdminReports(data: string, admins: readonly { file: string; key: string }[], report: CredentialReport): Promise<void> {
+  if (!admins.length) return;
+  const dir = join(data, 'admin');
+  mkdirSync(dir, { recursive: true });
+  for (const { file, key } of admins) {
+    const path = join(dir, `${file}.enc`);
+    writeFileSync(`${path}.tmp`, await encryptJSON(report, key, `admin/${file}`));
+    renameSync(`${path}.tmp`, path);
+  }
+}
+
+/**
+ * Lo mismo tras una compilación fallida: se rehacen las copias que ya tiene el sitio publicado, con las claves que dejó la
+ * compilación que lo escribió. No se crea ninguna.
+ */
+export async function rewriteAdminReports(data: string, keysFile: string, report: CredentialReport): Promise<void> {
+  if (!existsSync(join(data, 'admin')) || !existsSync(keysFile)) return;
+  const { people } = JSON.parse(readFileSync(keysFile, 'utf8')) as { people: Record<string, { file: string; key: string }> };
+  await writeAdminReports(data, Object.values(people).filter((p) => existsSync(join(data, 'admin', `${p.file}.enc`))), report);
 }

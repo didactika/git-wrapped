@@ -305,9 +305,9 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
     // errors of a source
     await choose(modal.locator('.select-field').first(), 'Gitea');
     // the variable is under «advanced»
-    await modal.locator('summary', { hasText: 'Advanced: Credential' }).click();
-    await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Variable: Credential').fill('not valid'); await tall('source-errors');
-    await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Variable: Credential').fill('GITEA_TOKEN');
+    await modal.locator('summary', { hasText: 'Change the variable name' }).click();
+    await modal.getByLabel('Server', { exact: true }).fill('not a host'); await modal.getByLabel('Variable name').fill('not valid'); await tall('source-errors');
+    await modal.getByLabel('Server', { exact: true }).fill('git.two.test'); await modal.getByLabel('Variable name').fill('GITEA_TOKEN');
     await modal.getByLabel('Organizations or users').fill('core,');
     if (await page.getByRole('button', { name: 'Save source' }).isDisabled()) bad(tag, 'no deja guardar la fuente de Gitea');
     await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);

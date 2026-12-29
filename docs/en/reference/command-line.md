@@ -39,7 +39,7 @@ git-wrapped <command> [options]
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |
 | `--modules` | Extra [modules](page:guides/developers/modules), separated by commas, added to those of the configuration. |
-| `--status-file` | File where a build that fails writes the state of the credentials, when one is missing or rejected. Its folder must exist. |
+| `--status-file` | File where a build that fails writes the state of the credentials, when one is missing or rejected. Its folder must exist. On an encrypted instance this file is not written: the copies for the administrators in the `admin` folder beside it are encrypted again, which needs the master key and `--keys-out`. |
 | `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation and the git-wrapped Action always use it. |
 
 ## Environment variables

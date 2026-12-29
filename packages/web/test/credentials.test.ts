@@ -1,7 +1,8 @@
 /** Qué hay que hacer para dar una credencial en cada despliegue y cómo se lista su estado. */
-import { describe, expect, it } from 'vitest';
-import { DEPLOYMENTS } from '@git-wrapped/core';
-import { credentialRows, deploymentKind, secretName, steps } from '../src/admin/credentials';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEPLOYMENTS, encryptJSON, importKey } from '@git-wrapped/core';
+import { HOW, checkedAt, credentialRows, deploymentKind, secretName, steps } from '../src/admin/credentials';
+import { loadCredentials } from '../src/data';
 import en from '../src/locales/admin/en.json';
 import es from '../src/locales/admin/es.json';
 
@@ -17,8 +18,11 @@ describe('pasos', () => {
     expect(steps({ deployment: 'github-actions', name: 'X', repository: 'javascript:alert(1)' })[0]!.link).toBeUndefined();
   });
   it('Compose: la línea de .env o el archivo; una clave de varias líneas, solo como archivo', () => {
-    expect(copies(steps({ deployment: 'compose', name: 'GITEA_TOKEN' }))).toEqual(['GITEA_TOKEN=', 'GITEA_TOKEN_FILE=/run/credentials/gitea_token', 'docker compose up -d sync']);
+    expect(copies(steps({ deployment: 'compose', name: 'GITEA_TOKEN' }))).toEqual(["GITEA_TOKEN=''", 'GITEA_TOKEN_FILE=/run/credentials/gitea_token', 'docker compose up -d sync']);
     expect(copies(steps({ deployment: 'compose', name: 'DEPLOY_KEY', multiline: true }))[0]).toBe('DEPLOY_KEY_FILE=/run/credentials/deploy_key');
+    // Son dos opciones y un paso común; con una clave no hay nada que elegir.
+    expect(steps({ deployment: 'compose', name: 'GITEA_TOKEN' }).map((s) => s.option)).toEqual(['env', 'file', 'file', undefined]);
+    expect(steps({ deployment: 'compose', name: 'DEPLOY_KEY', multiline: true }).some((s) => s.option)).toBe(false);
   });
   it('GitLab CI: una variable enmascarada; una clave de varias líneas, una variable de tipo File', () => {
     expect(copies(steps({ deployment: 'gitlab-ci', name: 'GITEA_TOKEN' }))).toEqual(['GITEA_TOKEN']);
@@ -48,5 +52,30 @@ describe('lista', () => {
   it('sin la configuración, lista lo del informe; sin informe legible, nada', () => {
     expect(credentialRows(null, report, () => '')).toHaveLength(2);
     expect(credentialRows(null, { nope: 1 }, () => '')).toEqual([]);
+  });
+});
+
+describe('estado', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const report = { at: '2026-03-02T10:00:00Z', sources: [] };
+
+  it('dice cómo se añade, se cambia o se corrige, y cuándo se comprobó', () => {
+    expect([HOW.missing, HOW.present, HOW.expiring, HOW.rejected]).toEqual(['adm.cred.how', 'adm.cred.change', 'adm.cred.change', 'adm.cred.fix']);
+    expect(checkedAt(report)).toBe(report.at);
+    expect(checkedAt(null)).toBeNull();
+  });
+
+  it('en una instancia cifrada lee la copia de quien administra con su clave, y sin ella no pide nada', async () => {
+    const raw = 'k'.repeat(43);
+    const blob = await encryptJSON(report, raw, 'admin/f1');
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => { asked.push(String(url)); return new Response(blob); });
+    const key = await importKey(raw);
+    const keys = { get: async (file: string) => (file === 'f1' ? key : null) };
+    expect(await loadCredentials({ encrypted: true }, { access: { file: 'f1' } }, keys)).toEqual(report);
+    expect(asked[0]).toContain('data/admin/f1.enc');
+    expect(await loadCredentials({ encrypted: true }, {}, keys)).toBeNull();
+    expect(await loadCredentials({ encrypted: true }, { access: { file: 'f2' } }, keys)).toBeNull();
+    expect(asked).toHaveLength(1);
   });
 });

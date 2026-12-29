@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CredentialFileError, credentialValue, deploymentOf, parseConfig, redact, secretsFromEnv, type CredentialReport } from '@git-wrapped/core';
-import { noteExpiry, readSecretFile, sourceStatuses } from '../src/credentials';
+import { CredentialFileError, credentialValue, decryptJSON, deploymentOf, parseConfig, redact, secretsFromEnv, type CredentialReport } from '@git-wrapped/core';
+import { noteExpiry, readSecretFile, secretValues, sourceStatuses } from '../src/credentials';
 import { buildFromConfig } from '../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
@@ -108,8 +108,69 @@ describe('estado de las credenciales', () => {
     expect(far.credentials[0]).toMatchObject({ state: 'present', expires: '2027-06-01' });
   });
 
+  it('el token que la Action hace con la App se cuenta como de la App', () => {
+    const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
+    expect(sourceStatuses(cfg, { GITHUB_TOKEN: MARKER, GW_APP_TOKEN: MARKER })[0]!.credentials[0]!.state).toBe('app');
+    expect(sourceStatuses(cfg, { GITHUB_TOKEN: MARKER, GW_APP_TOKEN: '' })[0]!.credentials[0]!.state).toBe('present');
+  });
+
   it('con la GitHub App y sin token, la fuente lo dice', () => {
     const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
     expect(sourceStatuses(cfg, { GITHUB_APP_ID: '1' })[0]!.credentials[0]!.state).toBe('app');
+  });
+});
+
+describe('mensajes', () => {
+  it('tampoco repiten lo de la base de datos ni la clave de la App, lleguen por variable o por archivo', () => {
+    const dir = tmp();
+    const file = (name: string, value: string) => { const p = join(dir, name); writeFileSync(p, `${value}\n`); return p; };
+    const env = {
+      DB_URL_FILE: file('url', `postgresql://reader:url%40${MARKER}@db.example.com/wrapped`), DB_PASSWORD_FILE: file('password', `password-${MARKER}`),
+      DB_USER: `user-${MARKER}`, GITHUB_APP_PRIVATE_KEY_FILE: file('key', `key-${MARKER}`), ACME_TOKEN_FILE: file('token', `token-${MARKER}`),
+    };
+    const cfg = parseConfig(`${YAML}analytics:\n  instance: acme\n  url_env: DB_URL\n  user_env: DB_USER\n  password_env: DB_PASSWORD\n`);
+    const message = [env.DB_USER, `url@${MARKER}`, `url%40${MARKER}`, `password-${MARKER}`, `key-${MARKER}`, `token-${MARKER}`].join(' | ');
+    expect(redact(message, secretValues(cfg, env))).not.toContain(MARKER);
+  });
+});
+
+describe('instancia cifrada', () => {
+  const MASTER = 'm'.repeat(43);
+  const ENCRYPTED = `encrypt: true\npeople_mode: list\n${YAML}people:\n  - { id: ana, name: Ana, accounts: [{ platform: gitea, host: git.example.com, login: ana, id: "7" }] }\n  - { id: bea, name: Bea, accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }] }\nadmins: [git.example.com/ana]\n`;
+  const date = '2026-03-02T10:00:00Z';
+  const commit = (login: string) => ({ sha: login.repeat(14).slice(0, 40), commit: { message: 'feat: x', author: { name: login, email: `${login}@example.com`, date }, committer: { date } }, author: { login }, stats: { additions: 1, deletions: 0 }, files: [{ filename: 'a.ts' }] });
+  const gitea = (url: string) => (url.includes('/orgs/') ? reply([{ name: 'app', full_name: 'acme/app', owner: { login: 'acme' }, private: false, archived: false, fork: false, has_issues: false, has_pull_requests: false }])
+    : url.includes('/commits') ? reply([commit('ana'), commit('bea')]) : reply([]));
+
+  async function built() {
+    const s = setup(ENCRYPTED);
+    const keysOut = join(s.dir, 'keys', 'keys.json');
+    const published = join(s.dir, 'published');
+    await withFetch(gitea, () => buildFromConfig(s.cfg, { out: published, now, keysOut, env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER }, log: () => {} }));
+    const keys = (JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> }).people;
+    const read = async (who: { file: string; key: string }, of = who.file) => decryptJSON<CredentialReport>(readFileSync(join(published, 'data/admin', `${of}.enc`), 'utf8'), who.key, `admin/${of}`);
+    return { ...s, keysOut, published, keys, read };
+  }
+
+  it('no publica el informe en claro: solo quien administra puede abrirlo', async () => {
+    const { published, keys, read } = await built();
+    expect(existsSync(join(published, 'data/credentials.json'))).toBe(false);
+    expect(readdirSync(join(published, 'data/admin'))).toEqual([`${keys.ana!.file}.enc`]);
+    expect((await read(keys.ana!)).sources[0]!.credentials[0]).toMatchObject({ name: 'ACME_TOKEN', state: 'present' });
+    await expect(read(keys.bea!, keys.ana!.file)).rejects.toThrow();
+    expect(everyFile(published).join('\n')).not.toContain('ACME_TOKEN');
+  });
+
+  it('una compilación fallida rehace la copia cifrada; sin la clave maestra no escribe nada', async () => {
+    const { cfg, out, published, keysOut, keys, read } = await built();
+    const statusFile = join(published, 'data/credentials.json');
+    const file = join(published, 'data/admin', `${keys.ana!.file}.enc`);
+    const before = readFileSync(file, 'utf8');
+    await expect(buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, requireMasterKey: true, log: () => {} })).rejects.toThrow(/WRAPPED_MASTER_KEY/);
+    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    expect((await read(keys.ana!)).sources[0]!.credentials[0]!.state).toBe('missing');
+    expect(existsSync(statusFile)).toBe(false);
   });
 });

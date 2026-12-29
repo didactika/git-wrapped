@@ -103,7 +103,7 @@ The site registers a service worker (`sw.js`, a script of the site itself and ne
 - **Redirects.** Requests made with a token follow redirects only inside the same server.
 - **Git sources.** A source of `type: git` must be a trusted repository, because git reads the configuration stored in it; do not use repositories whose content you do not control.
 
-- **Credentials.** A credential is read from the environment or from the file named by the variable with the suffix `_FILE`. The published files say only its name, its state and its expiry date.
+- **Credentials.** A credential is read from the environment or from the file named by the variable with the suffix `_FILE`. The published files say only its name, its state and its expiry date, and on an encrypted instance only an administrator can decrypt them. Messages of the build and of the command line remove credential values, also those of the analytics database and of the GitHub App key.
 
 ## Supply chain
 

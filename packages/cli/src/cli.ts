@@ -4,7 +4,7 @@ import { DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUn
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
-import { readCredentials } from './credentials';
+import { secretValues } from './credentials';
 
 const HELP = `git-wrapped: tu año en git, como un Wrapped.
 
@@ -45,15 +45,15 @@ const str = (v: string | true | undefined, d?: string): string | undefined => (t
 
 /** Nombres de las variables con credenciales que declara la configuración: sus valores no salen nunca en un mensaje. */
 let credentialNames: string[] = [];
-let resolved: Record<string, string | undefined> = process.env;
-const secrets = (): string[] => secretsFromEnv(resolved, credentialNames);
+let hidden: string[] = [];
+const secrets = (): string[] => [...secretsFromEnv(process.env, credentialNames), ...hidden];
 /** Lee la configuración solo para saber qué variables contienen credenciales; si no se puede leer, el error lo da quien la use. */
 function learnCredentials(path: string): void {
   try {
     const cfg = parseConfig(readFileSync(path, 'utf8'));
     credentialNames = credentialEnvNames([...cfg.sources, ...(cfg.analytics ? [cfg.analytics] : [])]);
-    // Los valores que llegan por archivo tampoco pueden salir en un mensaje.
-    resolved = readCredentials(cfg, process.env).env;
+    // Los valores que llegan por archivo tampoco pueden salir en un mensaje, ni la contraseña de una dirección.
+    hidden = secretValues(cfg, process.env);
   } catch { credentialNames = []; }
 }
 

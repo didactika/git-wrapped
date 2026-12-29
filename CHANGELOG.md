@@ -8,7 +8,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - The administration area asks for a credential and shows the steps for the deployment of the instance (GitHub Actions, GitLab CI, Docker Compose, Kubernetes, Helm or by hand), and the state of each one: present, missing, rejected or about to expire.
 - Every credential of a source can be given as `NAME_FILE`; Compose, Kubernetes and Helm take any source credential without editing templates.
-- `data/credentials.json` in the published site and the `--status-file` option of `build`.
+- `data/credentials.json` in the published site and the `--status-file` option of `build`; an encrypted instance publishes it encrypted for each administrator in `data/admin/`.
+- Messages of the command line also remove the credentials of the analytics database, the GitHub App key and passwords written inside an address.
 
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
