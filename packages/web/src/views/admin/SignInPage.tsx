@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
 import { authPatch, draftsFrom, hasErrors, move, validateDrafts, type Draft } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
+import { isDemo } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../../ui/kit';
@@ -41,13 +42,13 @@ export function SignInPage({ sub }: { sub: string | null }) {
     <div class="adm-stack">
       <PageHead title={t('adm.nav.signin')} lede={t('adm.signin.lede')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>} />
       {!a.configKnown && !touched && a.files.config !== null && list.length > 0 && <Alert tone="info" title={t('adm.signin.hiddenTitle')}>{t('adm.signin.hiddenText')}</Alert>}
-      {cfg.encrypted && !keyProxy && <Alert tone="danger" title={t('adm.note.noKeyProxy.title')}>{t('adm.note.noKeyProxy.text')}</Alert>}
+      {cfg.encrypted && !keyProxy && !isDemo(cfg) && <Alert tone="danger" title={t('adm.note.noKeyProxy.title')}>{t('adm.note.noKeyProxy.text')}</Alert>}
       <div class="split-layout">
         <div class="adm-stack">
           <Card title={t('signin.title')}>
             <p class="muted">{t('adm.signin.listLede')}</p>
             {list.length === 0 ? (
-              <EmptyState icon="lock" title={t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{t('signin.empty.text')}</EmptyState>
+              <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{isDemo(cfg) ? t('adm.note.demo.text') : t('signin.empty.text')}</EmptyState>
             ) : (
               <ol class="provider-cards">
                 {list.map((d, i) => {

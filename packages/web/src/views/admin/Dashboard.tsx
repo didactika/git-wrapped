@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
 import { change, healthNotes, heat, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
-import { visibleProviders } from '../../auth/providers';
+import { isDemo, visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
@@ -56,7 +56,7 @@ export function Dashboard() {
   }, [rows, range, months]);
 
   const providers = visibleProviders(cfg.auth);
-  const notes = healthNotes({ demo: cfg.demo, encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
+  const notes = healthNotes({ demo: isDemo(cfg), encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
   const rangeName = (r: Range) => (r.id === 'last12' ? t('adm.dash.last12') : r.id === 'all' ? t('adm.dash.all') : r.id);
   const bundle = person.status === 'ready' ? (person.file.bundles[person.file.current] as WrappedBundle | undefined) : undefined;
   const synced = new Date(cfg.generatedAt);
@@ -76,7 +76,7 @@ export function Dashboard() {
         <section class="notes" aria-label={t('adm.dash.notes')}>
           {notes.map((n) => (
             <Alert key={n.id} tone={n.tone === 'info' ? 'info' : n.tone === 'danger' ? 'danger' : 'warning'} title={t(`adm.note.${n.id}.title`)}
-              actions={<LinkButton size="sm" variant="outline" href={hrefs.admin(n.page)}>{t(`adm.note.${n.id}.action`)}</LinkButton>}>{t(`adm.note.${n.id}.text`, n.vars)}</Alert>
+              actions={n.id === 'demo' ? undefined : <LinkButton size="sm" variant="outline" href={hrefs.admin(n.page)}>{t(`adm.note.${n.id}.action`)}</LinkButton>}>{t(`adm.note.${n.id}.text`, n.vars)}</Alert>
           ))}
         </section>
       )}
@@ -125,7 +125,7 @@ export function Dashboard() {
                 <ul class="plist">
                   {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={p.type} size={18} /></span><span class="plist-name">{p.label ?? (p.type === 'github' ? 'GitHub' : p.host)}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
                 </ul>
-              ) : <p class="muted">{cfg.demo ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
+              ) : <p class="muted">{isDemo(cfg) ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
               <p class="muted small">{t('adm.dash.admins', { n: cfg.admins?.length ?? 0 })}</p>
             </Card>
 

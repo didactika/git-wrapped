@@ -20,9 +20,16 @@ function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => voi
       if (all[all.length - 1] === el?.closest('.overlay')) { e.preventDefault(); latest.current(); }
     };
     document.addEventListener('keydown', esc);
+    // On a phone the virtual keyboard covers the lower half: the field that takes the focus is brought into view once the keyboard is up.
+    const reveal = (e: FocusEvent) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement) || !t.matches('input:not([type=checkbox]):not([type=radio]),textarea,select') || !window.matchMedia('(pointer:coarse)').matches) return;
+      window.setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300);
+    };
+    el?.addEventListener('focusin', reveal);
     const first = initial?.current ?? el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>('.overlay-body')?.querySelector<HTMLElement>(FOCUSABLE) ?? el;
     first?.focus({ preventScroll: true });
-    return () => { document.removeEventListener('keydown', esc); document.documentElement.classList.remove('has-overlay'); if (before && document.contains(before)) before.focus({ preventScroll: true }); };
+    return () => { document.removeEventListener('keydown', esc); el?.removeEventListener('focusin', reveal); document.documentElement.classList.remove('has-overlay'); if (before && document.contains(before)) before.focus({ preventScroll: true }); };
   }, []);
   return (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); return; }
