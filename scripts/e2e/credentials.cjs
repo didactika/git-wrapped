@@ -56,7 +56,7 @@ async function run(browser, deployment, w, scheme, locale) {
   await page.goto(`${REAL}/#/admin/data`);
   const card = page.locator('.card', { has: page.locator('li.source details') }).first();
   await card.waitFor({ timeout: 15000 });
-  await card.getByText(es ? 'Rechazada' : 'Rejected').waitFor();
+  await card.getByText(es ? 'Rechazada' : 'Rejected', { exact: true }).waitFor();
   await check('card', card);
   const words = es ? ['Cómo se cambia', 'Cómo se cambia', 'Cómo se corrige', 'Cómo se añade', 'Cómo se cambia'] : ['How to change it', 'How to change it', 'How to fix it', 'How to add it', 'How to change it'];
   const got = await card.locator('summary').allTextContents();
