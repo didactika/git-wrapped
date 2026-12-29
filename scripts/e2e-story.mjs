@@ -83,7 +83,7 @@ for (const vp of vps) for (const scheme of schemes) {
     // con el puntero encima la historia espera: no avanza a mitad de una captura o de un toque
     const box = await page.locator('.stage').boundingBox(); if (box) await page.mouse.move(box.x + 4, box.y + box.height / 2);
     // la transición entre pantallas ha terminado
-    await waitFn(page, () => !document.querySelector('.stage .slide.prev') && !document.querySelector('.stage .slide.on')?.getAnimations().some((a) => a.animationName === 'wipe' && a.playState === 'running'), null, { timeout: 8000 }).catch(() => {});
+    await waitFn(page, () => !document.querySelector('.stage .slide.prev') && !document.querySelector('.stage .slide.on')?.getAnimations().some((a) => /^(wipe|tr-)/.test(a.animationName ?? '') && a.playState === 'running'), null, { timeout: 8000 }).catch(() => {});
   };
   /** Elementos de la pantalla que quedan debajo del panel lateral. */
   const covered = () => page.evaluate(() => {

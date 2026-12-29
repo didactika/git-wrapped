@@ -79,7 +79,7 @@ export function printFx(x: FxCtx): Stop {
 
 export function confettiFx(x: FxCtx): Stop {
   const cv = x.el.querySelector('canvas.conf') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; fit(cv);
-  const r = rng(5); const cl = ['#F2E63D', '#FF5B1F', '#2FE0B0', '#FF9AD5', '#FFFFFF', '#2E3BFF'];
+  const r = rng(5); const css = getComputedStyle(cv); const cl = ['--lemon', '--orange', '--mint', '--pink', '--white', '--blue'].map((n) => css.getPropertyValue(n).trim());
   const P = Array.from({ length: 110 }, (_, i) => ({ x: r(), o: r(), v: 0.14 + r() * 0.2, s: 0.012 + r() * 0.016, a: r() * 6.28, w: r() * 3 + 1, c: cl[i % 6] as string }));
   return loop(x.reduce, (t) => {
     g.clearRect(0, 0, cv.width, cv.height);

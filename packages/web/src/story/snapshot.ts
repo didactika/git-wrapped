@@ -3,6 +3,7 @@
  * la composición vertical, aunque en pantalla esté apaisada) y se rasteriza (render.ts) al tamaño de cada formato.
  * Solo lleva lo que la pantalla muestra, más una marca discreta del sitio. Se renderiza cuando se pide, nunca antes.
  */
+import { applyLook, yearLook } from '../look/year';
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
 import { fitText, resetFit } from './fit';
 import { toPng } from './render';
@@ -52,6 +53,8 @@ export async function renderSlide(o: SnapInput): Promise<Blob> {
   const host = document.createElement('div'); host.className = 'snap-host'; host.setAttribute('aria-hidden', 'true'); host.inert = true;
   const frame = document.createElement('div'); frame.className = 'snap'; frame.dataset.fmt = o.fmt;
   frame.style.width = `${cv.w}px`; frame.style.height = `${cv.h}px`;
+  const year = o.slide.closest<HTMLElement>('.story-wrap')?.dataset.year;
+  if (year) applyLook(frame, yearLook(Number(year)));
   const st = o.slide.getAttribute('style'); if (st) frame.setAttribute('style', `${frame.getAttribute('style')};${st}`);
   const clone = o.slide.cloneNode(true) as HTMLElement; clean(clone); settle(clone, o.locale);
   const stage = document.createElement('div'); stage.className = 'stage snap-stage'; stage.dataset.mode = 'narrow';
