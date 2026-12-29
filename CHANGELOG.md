@@ -7,10 +7,12 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Changed
 
 - A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
+- The site holds one light file per person, with a summary of each published year, and one file per year that the browser loads from it. There is no longer a limit of twelve years. A tool that reads `data/people/` must follow the new format; rebuild the whole site after upgrading.
 - On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
 
 ### Added
 
+- `years` chooses which years are published (`open`, `automatic_from`, `closed`); without it every year is, and the build says so. `init` writes it so that a new instance publishes the following years only. On an encrypted instance administrators get a preview of their own hidden years.
 - The administration of an encrypted instance shows the dashboard, the people, the previews and the current configuration: they travel encrypted so that only administrators open them. It is drawn once that file has been decrypted. Load the new `worker-accounts.json` into the sign-in service after upgrading.
 - `admin_by_link` (off by default): on an encrypted instance, the personal link of a person listed in `admins` also opens the administration area, to set the instance up before sign-in exists.
 - The data provider of a module receives `activity`: the totals of each person in each period, to compare a person with the team.

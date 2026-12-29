@@ -42,8 +42,8 @@ tar -C packages/module-api/test/fixtures -cf - coffee | run -i --user root --ent
 
 echo "--- sync image"
 hard -v "$config:/config:ro" -v "$site:/site" -e SYNC_ONCE=1 "$SYNC"
-hard -v "$site:/site:ro" --entrypoint sh "$SYNC" -c 'test -s /site/current/modules.js && test -s /site/current/modules.css && grep -q 731 /site/current/data/people/ana.json'
+hard -v "$site:/site:ro" --entrypoint sh "$SYNC" -c 'test -s /site/current/modules.js && test -s /site/current/modules.css && grep -rq 731 /site/current/data/people/ana'
 
 echo "--- command line image"
-hard -v "$config:/work:ro" --entrypoint sh "$CLI" -c 'node /opt/git-wrapped/cli.js build --config wrapped.yml --out /tmp/out --cache /tmp/cache.json && test -s /tmp/out/modules.js && grep -q 731 /tmp/out/data/people/ana.json'
+hard -v "$config:/work:ro" --entrypoint sh "$CLI" -c 'node /opt/git-wrapped/cli.js build --config wrapped.yml --out /tmp/out --cache /tmp/cache.json && test -s /tmp/out/modules.js && grep -rq 731 /tmp/out/data/people/ana'
 echo "both images build modules"

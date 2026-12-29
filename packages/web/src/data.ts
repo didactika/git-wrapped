@@ -1,4 +1,4 @@
-import { decryptJSON, importKey, type WrappedBundle } from '@git-wrapped/core';
+import { decryptJSON, importKey, type LightPerson, type WrappedBundle } from '@git-wrapped/core';
 import { fetchAccess } from './auth/access';
 import { sealAccess, vault, type Vault } from './auth/keystore';
 import { findRow } from './auth/roles';
@@ -72,11 +72,37 @@ export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'>, s: P
   return 'sources' in report ? report : null;
 }
 
+/** A year of a light file: «<id>/<year>.json», or the opaque «<name>.enc» of an encrypted site. */
+const YEAR_FILE = /^(?:[\w-][\w.-]*\/\d{4}\.json|[0-9a-f]{16}\.enc)$/;
+
+/** The Wrapped of one year, loaded when it is needed. An encrypted one opens with the same key as the light file of its person. */
+export async function loadYear(ref: { file: string }, key?: string | CryptoKey): Promise<WrappedBundle> {
+  if (!YEAR_FILE.test(ref.file)) throw new Error('bad-year-file');
+  const path = `data/people/${ref.file.split('/').map(safeId).join('/')}`;
+  if (!ref.file.endsWith('.enc')) return load<WrappedBundle>(path);
+  if (!key) throw new Error('no-key');
+  return decryptJSON<WrappedBundle>(await load<string>(path, true), key, ref.file.slice(0, -4));
+}
+
+/**
+ * The whole file of a person, with every published year loaded, which is what the screens read today. `light` keeps what the site
+ * says about them without loading anything.
+ */
+export async function openPerson(light: LightPerson, key?: string | CryptoKey): Promise<PersonFile> {
+  const bundles = await Promise.all(light.years.map(async (y) => [y.key, await loadYear(y, key)] as const));
+  return {
+    v: 1, id: light.id, name: light.name, login: light.login, current: light.current ?? '', bundles: Object.fromEntries(bundles), light,
+    ...(light.admin ? { admin: true as const } : {}), ...(light.noWrapped ? { noWrapped: true as const } : {}),
+  };
+}
+
+const publicPerson = async (id: string): Promise<PersonFile> => openPerson(await load<LightPerson>(`data/people/${safeId(id)}.json`));
+
 /** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */
 export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonResult> {
   try {
     if (s.provider === 'demo') {
-      return cfg.demoId ? { ok: true, file: await load<PersonFile>(`data/people/${safeId(cfg.demoId)}.json`) } : { ok: false, reason: 'none' };
+      return cfg.demoId ? { ok: true, file: await publicPerson(cfg.demoId) } : { ok: false, reason: 'none' };
     }
     if (cfg.encrypted || s.access) {
       let access = s.access;
@@ -89,12 +115,12 @@ export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonR
       const key = await vault.get(access.file);
       if (!key) return { ok: false, reason: 'nokey' };
       const blob = await load<string>(`data/people/${safeId(access.file)}.enc`, true);
-      return { ok: true, file: await decryptJSON<PersonFile>(blob, key, access.file), access };
+      return { ok: true, file: await openPerson(await decryptJSON<LightPerson>(blob, key, access.file), key), access };
     }
     const rows = await loadIndex();
     const row = rows ? findRow(rows, s) : null;
     if (!row) return { ok: false, reason: 'none' };
-    return { ok: true, file: await load<PersonFile>(`data/people/${safeId(row.id)}.json`) };
+    return { ok: true, file: await publicPerson(row.id) };
   } catch {
     return { ok: false, reason: 'error' };
   }

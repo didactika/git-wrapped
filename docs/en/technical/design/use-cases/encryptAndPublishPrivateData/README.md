@@ -42,5 +42,5 @@ Analysis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/READ
 
 | Data | Operation |
 | --- | --- |
-| `data/people/<file>.enc` | Create |
+| `data/people/<file>.enc` (one per person, one per published year and, for an administrator, one per hidden year as preview) | Create |
 | `keys.json`, `worker-accounts.json` (outside the site) | Create |

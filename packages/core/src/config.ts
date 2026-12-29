@@ -160,6 +160,8 @@ export function resolveProviders(a: AuthInput): ResolvedProvider[] {
     .sort((x, y) => x.order - y.order);
 }
 
+const calendarYear = z.number().int().min(1970).max(9999);
+
 export const ConfigSchema = z.object({
   auth: AuthSchema,
   /** Users (GitHub or GitLab login) with the administrator role. */
@@ -185,6 +187,15 @@ export const ConfigSchema = z.object({
   /** Confirmation that an unencrypted site may publish what was read from private repositories (names and commit messages). */
   publish_private_data_unencrypted: z.boolean().default(false),
   people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
+  /**
+   * Which years are published (only with “calendar-year”). Without this key, every one of them. A hidden year is in no published
+   * file. `open`: the enabled ones; `automatic_from`: from that year on each opens on its generation day; `closed`: never.
+   */
+  years: z.object({
+    open: z.union([z.literal('all'), z.array(calendarYear), z.object({ last: z.number().int().min(1) }).strict(), z.object({ from: calendarYear }).strict()]).default([]),
+    automatic_from: calendarYear.optional(),
+    closed: z.array(calendarYear).default([]),
+  }).strict().optional(),
   /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
   story: z.object({
@@ -211,6 +222,9 @@ export const ConfigSchema = z.object({
   if (c.visibility === 'all' && !c.encrypt && !c.publish_private_data_unencrypted) {
     ctx.addIssue({ code: 'custom', path: ['publish_private_data_unencrypted'], message: msg('visibility.publicData') });
   }
+  if (c.years && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
+  const { open, closed } = c.years ?? {};
+  if (Array.isArray(open) && open.some((y) => closed?.includes(y))) ctx.addIssue({ code: 'custom', path: ['years', 'closed'], message: msg('years.both') });
 });
 
 export type WrappedConfig = z.infer<typeof ConfigSchema>;

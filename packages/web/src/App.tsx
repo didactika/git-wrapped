@@ -10,8 +10,8 @@ import { Ctx, type AppCtx, type PersonState } from './ctx';
 import { load, loadPerson, loadSite } from './data';
 import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
 import { landing, recalledMode, rememberMode } from './admin/mode';
-import type { PersonFile, PublicConfig } from './types';
-import { decryptJSON } from '@git-wrapped/core';
+import type { PublicConfig } from './types';
+import { decryptJSON, type LightPerson } from '@git-wrapped/core';
 import type { AuthConfig } from './types';
 import { TopBar } from './views/TopBar';
 import { Login } from './views/Login';
@@ -105,7 +105,7 @@ export function App() {
       (async () => {
         try {
           const blob = await load<string>(`data/people/${encodeURIComponent(route.file)}.enc`, true);
-          const file = await decryptJSON<PersonFile>(blob, route.key, route.file);
+          const file = await decryptJSON<LightPerson>(blob, route.key, route.file);
           const expiresAt = Date.now() + SESSION_MS;
           const access = await sealAccess({ file: route.file, key: route.key }, expiresAt);
           const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt, access };

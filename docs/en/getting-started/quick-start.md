@@ -16,6 +16,8 @@ Pick one of three ways. All of them produce the same static site.
    timezone: Europe/Madrid
    period: { mode: calendar-year }
    publish_on: "12-01"
+   # Earlier years stay hidden until you list them in "open"; from "automatic_from" on, each one opens on its generation day.
+   years: { open: [], automatic_from: 2027 }
    visibility: public
    sources:
      - type: github

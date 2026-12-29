@@ -44,6 +44,9 @@ period:
   mode: calendar-year        # calendar-year | rolling-12-months | half-year | quarter | three-years | custom
   # mode: custom, start: "09-01", months: 12   (from a chosen day and month)
 publish_on: "12-01"          # day the Wrapped is generated (MM-DD)
+# Which years are published. Earlier years stay hidden until you list them in "open" (also "all", { last: 3 } or { from: 2020 });
+# from "automatic_from" on, each year opens by itself on its generation day.
+years: { open: [], automatic_from: ${new Date().getUTCFullYear() + 1} }
 visibility: public           # public: public repositories only. all: everything the token can read
 # With "visibility: all" and without "encrypt: true" you must confirm that the site publishes readable private data:
 # publish_private_data_unencrypted: true

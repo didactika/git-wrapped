@@ -23,6 +23,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `publish_private_data_unencrypted` | `false` | Required with `visibility: all` and `encrypt: false`: confirms that the site publishes, in readable files, the names of private repositories and commit messages (see [Privacy and access](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |
 | `history` | `all` | `all` loads the whole history so visitors can see several years. `period` loads only the chosen period. |
+| `years` | none (every year) | Which years are published (see [Published years](#published-years)). Only with `calendar-year`. |
 | `people` | `[]` | People with several accounts or aliases (see below). |
 | `exclude` | `[]` | Logins that must not get a Wrapped. A name applies to the accounts with that login on every platform; for a login that is an e-mail address, the part before `@` also applies. |
 | `rules` | none | Path to a YAML file with your own badges and archetypes (see [Rules](page:reference/rules)). |
@@ -73,6 +74,21 @@ people:
 `platform` accepts any of the source types. `host` is required for the platforms without a server of their own: Bitbucket Server, Gitea, Forgejo, Gogs and Gerrit. Bots are recognised by the conventions of each platform (names that end in `[bot]`, `-bot` or `_bot`, that start with `bot-`, and the known automation accounts) and get no Wrapped. The build log names the accounts left out; to keep one that belongs to a person, add it to `people`. E-mail addresses are never published: an account that is an address appears as the part before `@`.
 
 On GitLab, commits carry a name and an email but not a user. How they are assigned is described in [GitLab](page:reference/platforms/gitlab). A name or email that two people of `people` list in `aliases` is not assigned to either. Authors that cannot be matched are listed in the build log.
+
+## Published years
+
+```yaml
+years:
+  open: []              # or "all", [2023, 2024], { last: 3 } or { from: 2020 }
+  automatic_from: 2027  # from this year on, each one opens by itself
+  closed: []            # never published
+```
+
+Without the `years` key every year with activity is published, and the build says so. With it, a year is published when it is in `open`, or when it is `automatic_from` or later and its generation day has arrived, and it is not in `closed`. The generation day is `publish_on` of that year (of the following year when that day comes before `period.rollover`); without `publish_on`, 1 January of the following year, in the time zone of the instance. `{ last: n }` counts back from the current year. `git-wrapped init` writes `open: []` with `automatic_from` set to the following year, so a new instance publishes nothing until then or until you list years in `open`.
+
+A year that is not published appears in no file of the site: not in the Wrapped, the list of people, the summary of the administration or the data of the modules, and no screen compares with it. A year opens or closes with the next build.
+
+On an encrypted instance, a person with an account in `admins` also receives a preview of their own hidden years, which only their key opens. An instance without encryption has no preview. The demonstration site and the demonstration person show every year.
 
 ## Modules
 

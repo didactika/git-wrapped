@@ -17,7 +17,7 @@ Fuentes -> Recoger -> Unir cuentas por persona -> Estadísticas, arquetipo e ins
 
 1. **Recoger.** La compilación lee las [plataformas](page:reference/platforms) de la configuración (organizaciones, grupos, proyectos o repositorios) con una credencial de solo lectura. Se reúnen commits, pull requests, revisiones, incidencias y pipelines de cada cuenta.
 2. **Unir.** Las cuentas se unen en personas con la lista `people` de la configuración. Una persona se reconoce por su nombre de usuario en cada plataforma, no por su correo.
-3. **Calcular.** Para cada persona y cada periodo, la compilación calcula las estadísticas, elige el arquetipo y evalúa las insignias. Con `history: all` y un periodo de año natural, crea un Wrapped para cada uno de los últimos doce años con actividad.
+3. **Calcular.** Para cada persona y cada periodo, la compilación calcula las estadísticas, elige el arquetipo y evalúa las insignias. Con `history: all` y un periodo de año natural, crea un Wrapped para cada año con actividad. La clave `years` de la configuración elige cuáles se publican (véase [Configuración](page:reference/configuration)).
 4. **Escribir.** Escribe el sitio: la aplicación web, `data/config.json` y un archivo por persona. Con `encrypt: true` cada archivo se cifra con su propia clave.
 5. **Comprobar.** Antes de terminar busca secretos en la salida y falla si encuentra alguno, aplica la política de seguridad de contenido y escribe el archivo de cabeceras.
 

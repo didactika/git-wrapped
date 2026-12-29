@@ -32,7 +32,7 @@ export function UpdateCard() {
     try {
       // What is written and not yet added counts too.
       const list = addTokens(typed.current, orgs, true, check).values;
-      const file = await buildLive(session.token, { timezone: cfg.timezone, rollover: cfg.rollover, orgs: list, onProgress: (m) => setLog((l) => [...l.slice(-5), m]) });
+      const file = await buildLive(session.token, { timezone: cfg.timezone, rollover: cfg.rollover, years: cfg.years, publishOn: cfg.publishOn, orgs: list, onProgress: (m) => setLog((l) => [...l.slice(-5), m]) });
       setLive(file);
       setSt({ s: 'done', years: Object.keys(file.bundles).length, key: file.current });
     } catch (e) {

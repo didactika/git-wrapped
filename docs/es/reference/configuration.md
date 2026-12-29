@@ -23,6 +23,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `publish_private_data_unencrypted` | `false` | Obligatoria con `visibility: all` y `encrypt: false`: confirma que el sitio publica, en archivos legibles, nombres de repositorios privados y mensajes de commit (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |
 | `history` | `all` | `all` carga todo el historial para ver varios años. `period` carga solo el periodo elegido. |
+| `years` | ninguno (todos los años) | Qué años se publican (véase [Años publicados](#años-publicados)). Solo con `calendar-year`. |
 | `people` | `[]` | Personas con varias cuentas o alias (véase más abajo). |
 | `exclude` | `[]` | Usuarios que no deben tener Wrapped. Un nombre se aplica a las cuentas con ese usuario en todas las plataformas; en un usuario que es una dirección de correo, también se aplica la parte anterior a `@`. |
 | `rules` | ninguno | Ruta a un YAML con insignias y arquetipos propios (véase [Reglas](page:reference/rules)). |
@@ -73,6 +74,21 @@ people:
 `platform` admite cualquiera de los tipos de fuente. `host` es obligatorio en las plataformas sin servidor propio: Bitbucket Server, Gitea, Forgejo, Gogs y Gerrit. Las cuentas automatizadas se reconocen por las convenciones de cada plataforma (nombres que terminan en `[bot]`, `-bot` o `_bot`, que empiezan por `bot-`, y las cuentas de automatización conocidas) y no tienen Wrapped. El registro de la compilación nombra las cuentas que quedan fuera; para conservar una que pertenezca a una persona, añádala a `people`. Nunca se publica una dirección de correo: una cuenta que es un correo aparece con la parte anterior a `@`.
 
 En GitLab, los commits llevan nombre y correo, pero no usuario. La forma de asignarlos se describe en [GitLab](page:reference/platforms/gitlab). Un nombre o correo que dos personas de `people` incluyan en `aliases` no se asigna a ninguna. Los autores que no se pueden asociar figuran en el registro de la compilación.
+
+## Años publicados
+
+```yaml
+years:
+  open: []              # o "all", [2023, 2024], { last: 3 } o { from: 2020 }
+  automatic_from: 2027  # desde este año, cada uno se abre por sí solo
+  closed: []            # no se publican nunca
+```
+
+Sin la clave `years` se publican todos los años con actividad, y la compilación lo indica. Con ella, un año se publica cuando figura en `open`, o cuando es `automatic_from` o posterior y ha llegado su día de generación, y no figura en `closed`. El día de generación es `publish_on` de ese año (del año siguiente cuando ese día es anterior a `period.rollover`); sin `publish_on`, el 1 de enero del año siguiente, en la zona horaria de la instancia. `{ last: n }` cuenta hacia atrás desde el año actual. `git-wrapped init` escribe `open: []` con `automatic_from` en el año siguiente, de modo que una instancia nueva no publica nada hasta entonces o hasta que se indiquen años en `open`.
+
+Un año que no se publica no aparece en ningún archivo del sitio: ni en los Wrapped, ni en la lista de personas, ni en el resumen de la administración, ni en los datos de los módulos, y ninguna pantalla compara con él. Un año se abre o se cierra con la siguiente compilación.
+
+En una instancia cifrada, una persona con una cuenta en `admins` recibe además una vista previa de sus propios años ocultos, que solo abre su clave. Una instancia sin cifrado no tiene vista previa. El sitio de demostración y la persona de demostración muestran todos los años.
 
 ## Módulos
 
