@@ -5,9 +5,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
 import { publicAuth, workerAccounts, workerKey } from '../src/auth';
+import type { Identify } from '../src/identity';
 import { buildFromConfig } from '../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
+/** Todas las cuentas tienen identificador «1». */
+const identify: Identify = () => ({ id: '1' });
+/** La API de usuarios de GitHub y GitLab: Ana-Dev es la 11 y Ana-GL la 12. */
+const users = (async (url: string) => new Response(JSON.stringify(url.includes('/api/v4/users') ? [{ username: 'ana-gl', id: 12 }] : { id: 11 }))) as unknown as typeof fetch;
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-auth-'));
 
 function repo(): string {
@@ -61,8 +66,8 @@ describe('auth: datos públicos y cuentas del Worker', () => {
     const { accounts: m } = workerAccounts([
       { accounts: [{ platform: 'git', login: 'x' }, { platform: 'github', login: 'Bo' }], file: 'f1', key: 'k1' },
       { accounts: [{ platform: 'gitlab', host: 'g.org', login: 'cy' }], file: 'f2', key: 'k2' },
-    ], ['bo']);
-    expect(m).toEqual({ 'github:bo': { file: 'f1', key: 'k1', admin: true }, 'gitlab:g.org:cy': { file: 'f2', key: 'k2', admin: false } });
+    ], ['bo'], { identify });
+    expect(m).toEqual({ 'github:bo': { file: 'f1', key: 'k1', admin: true, id: '1' }, 'gitlab:g.org:cy': { file: 'f2', key: 'k2', admin: false, id: '1' } });
   });
 });
 
@@ -70,7 +75,7 @@ describe('auth: sitio generado', () => {
   it('escribe auth, admins y las cuentas de cada persona en el índice', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.auth.providers.map((p: { type: string }) => p.type)).toEqual(['github', 'gitlab']);
     expect(conf.auth.github).toEqual({ clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' });
@@ -78,13 +83,14 @@ describe('auth: sitio generado', () => {
     expect(conf.admins).toEqual(['gitlab.example.com/Ana-GL']);
     expect(JSON.stringify(conf)).not.toMatch(/secret/i);
     const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; accounts: unknown[] }[];
-    expect(index[0]?.accounts).toEqual([{ platform: 'github', login: 'Ana-Dev' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'Ana-GL' }]);
+    expect(index[0]?.accounts).toEqual([{ platform: 'github', login: 'Ana-Dev', uid: '11' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'Ana-GL', uid: '12' }]);
+    expect(conf.adminIds).toEqual({ 'gitlab.example.com/Ana-GL': ['12'] });
     expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
   });
   it('sin configuración, auth queda vacío', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `period: { mode: calendar-year, year: 2026 }\nsources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
     const conf = JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8'));
     expect(conf.auth).toEqual({}); expect(conf.admins).toEqual([]);
   });
@@ -92,13 +98,13 @@ describe('auth: sitio generado', () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { out, keysOut, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
+    await buildFromConfig(cfg, { fetch: users, out, keysOut, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
     const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
     const acc = JSON.parse(readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')) as Record<string, { file: string; key: string; admin: boolean }>;
     const ana = keys.people.ana as { file: string; key: string };
     expect(acc).toEqual({
-      'github:ana-dev': { file: ana.file, key: ana.key, admin: true },
-      'gitlab:gitlab.example.com:ana-gl': { file: ana.file, key: ana.key, admin: true },
+      'github:ana-dev': { file: ana.file, key: ana.key, admin: true, id: '11' },
+      'gitlab:gitlab.example.com:ana-gl': { file: ana.file, key: ana.key, admin: true, id: '12' },
     });
     expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
@@ -108,7 +114,7 @@ describe('auth: sitio generado', () => {
   it('sin --keys-out no se escribe ningún archivo de cuentas', async () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
+    await buildFromConfig(cfg, { fetch: users, out, now, log: () => {}, env: {} });
     expect(existsSync(join(cfgDir, 'worker-accounts.json'))).toBe(false);
   });
 });
@@ -145,14 +151,14 @@ admins: []
       .accounts).toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
     const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
       { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
-    ] }], ['git.example.com/ana']).accounts;
-    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
+    ] }], ['git.example.com/ana'], { identify }).accounts;
+    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true, id: '1' }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
   });
 });
 
 describe('administración en plataformas con servidor', () => {
   it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
-    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']).accounts;
+    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana'], { identify }).accounts;
     expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
   });
 });
@@ -160,7 +166,7 @@ describe('administración en plataformas con servidor', () => {
 describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
   const G = 'aaaaaaaa-0000-0000-0000-000000000001';
   const person = (file: string, account: Parameters<typeof workerAccounts>[0][number]['accounts'][number]) => ({ file, key: 'k', accounts: [account] });
-  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list).accounts).filter(([, v]) => v.file).map(([k, v]) => [k, v.admin]));
+  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list, { identify }).accounts).filter(([, v]) => v.file).map(([k, v]) => [k, v.admin]));
   it('la misma «ana» en otra plataforma o en GitHub Enterprise no administra', () => {
     expect(admins(['ana'], [
       person('a', { platform: 'github', login: 'Ana' }),
@@ -202,7 +208,7 @@ describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en e
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json'); const logs: string[] = [];
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${yaml}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { out, now, env, log: (m) => logs.push(m), ...(keys ? { keysOut } : {}) });
+    await buildFromConfig(cfg, { fetch: users, out, now, env, log: (m) => logs.push(m), ...(keys ? { keysOut } : {}) });
     return { out, keysDir, keysOut, logs: logs.join('\n') };
   };
   const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43) };
@@ -241,11 +247,11 @@ describe('quien administra sin tener Wrapped', () => {
 
   it('recibe en el servicio de claves una entrada solo con el rol', () => {
     const { accounts, unresolved } = workerAccounts([], ['Boss', 'gitlab.example.com/Lead', 'git.example.com/cy', 'codeberg.org/bo', 'dev.azure.com/eve@example.com'], {
-      providers, known: [{ platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }],
+      providers, identify, known: [{ platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }],
     });
     expect(accounts).toEqual({
-      'github:boss': { admin: true }, 'gitlab:gitlab.example.com:lead': { admin: true }, 'gitea:git.example.com:cy': { admin: true },
-      'gitea:codeberg.org:bo': { admin: true }, [`azure-devops:${G}:${G}`]: { admin: true },
+      'github:boss': { admin: true, id: '1' }, 'gitlab:gitlab.example.com:lead': { admin: true, id: '1' }, 'gitea:git.example.com:cy': { admin: true, id: '1' },
+      'gitea:codeberg.org:bo': { admin: true, id: '1' }, [`azure-devops:${G}:${G}`]: { admin: true },
     });
     expect(unresolved).toEqual([]);
   });

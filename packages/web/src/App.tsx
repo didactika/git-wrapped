@@ -3,13 +3,16 @@ import { available, makeT, pickLocale, remember } from './i18n';
 import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf, type SignInFailure, type Target } from './auth/oauth';
 import { fetchAccess } from './auth/access';
 import { demoSession, resolveRoles } from './auth/roles';
-import { SESSION_MS, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
+import { sealAccess, vault } from './auth/keystore';
+import { releaseToken, revokeToken } from './auth/tokens';
+import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
 import { Ctx, type AppCtx, type PersonState } from './ctx';
 import { load, loadPerson } from './data';
 import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
 import { landing, recalledMode, rememberMode } from './admin/mode';
 import type { PersonFile, PublicConfig } from './types';
 import { decryptJSON } from '@git-wrapped/core';
+import type { AuthConfig } from './types';
 import { TopBar } from './views/TopBar';
 import { Login } from './views/Login';
 import { PersonHome } from './views/PersonHome';
@@ -21,8 +24,10 @@ import { Icon } from './ui/icons';
 import { PwaLayer } from './pwa/Layer';
 import { purgePrivateCaches } from './pwa/purge';
 
-/** Ends the session: what the page kept is forgotten and nothing personal is left in Cache Storage. */
-const clearAll = (): void => { clearStored(); void purgePrivateCaches(); };
+/** Ends the session: the token is revoked, what the page kept is forgotten and nothing personal is left in Cache Storage. */
+const clearAll = (s: Session | null, auth: AuthConfig | undefined): void => { if (s) void revokeToken(s, auth); clearStored(); void vault.clear(); void purgePrivateCaches(); };
+/** A session that takes the place of another ends the token of the first. */
+const replaceSession = (next: Session, auth: AuthConfig | undefined): void => { const old = loadSession(); if (old?.token && old.token !== next.token) void revokeToken(old, auth); saveSession(next); };
 
 type Boot = { cfg: PublicConfig } | { error: true };
 export type LoginNotice = { kind: SignInFailure | 'badLink' | 'keys' | 'expired' } | null;
@@ -38,6 +43,9 @@ const go = (hash: string, replace = false) => { if (replace) history.replaceStat
 export function App() {
   const [boot, setBoot] = useState<Boot | null>(null);
   const [locale, setLocaleState] = useState('en');
+  // Read before the session is loaded, which forgets an ended one: its token is revoked once the configuration is here.
+  const ended = useRef<Session | null | undefined>(undefined);
+  if (ended.current === undefined) ended.current = expiredSession();
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<LoginNotice>(null);
@@ -61,6 +69,8 @@ export function App() {
       const l = pickLocale(c.languages);
       setLocaleState(l); document.documentElement.lang = l; document.title = c.title;
       setBoot({ cfg: c });
+      if (ended.current) void revokeToken(ended.current, c.auth);
+      await vault.prune();
       const cb = parseCallback(location.search);
       if (cb) {
         // The one-time code never stays in the address bar.
@@ -68,7 +78,9 @@ export function App() {
         setBusy(true);
         const res = await completeSignIn(cb, c.auth);
         if (res.ok) {
-          saveSession(res.session); setSession(res.session);
+          // Without a key to ask for, the identity is already confirmed here.
+          const s = c.encrypted && c.auth?.keyProxy ? res.session : releaseToken(res.session, c.auth);
+          replaceSession(s, c.auth); setSession(s);
           const next = takeNext() ?? res.next;
           history.replaceState(null, '', location.pathname + (next || hrefs.home));
         } else { setNotice({ kind: res.reason }); history.replaceState(null, '', location.pathname + hrefs.login); }
@@ -91,9 +103,11 @@ export function App() {
       (async () => {
         try {
           const blob = await load<string>(`data/people/${encodeURIComponent(route.file)}.enc`, true);
-          const file = await decryptJSON<PersonFile>(blob, route.key);
-          const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt: Date.now() + SESSION_MS, access: { file: route.file, key: route.key } };
-          saveSession(s); setSession(s); setPerson({ status: 'loading' }); setBadLink(false);
+          const file = await decryptJSON<PersonFile>(blob, route.key, route.file);
+          const expiresAt = Date.now() + SESSION_MS;
+          const access = await sealAccess({ file: route.file, key: route.key }, expiresAt);
+          const s: Session = { provider: 'link', login: route.file, name: file.name, token: '', expiresAt, access };
+          replaceSession(s, cfg.auth); setSession(s); setPerson({ status: 'loading' }); setBadLink(false);
           // The key does not stay in the address bar.
           go(hrefs.home, true);
         } catch {
@@ -112,11 +126,12 @@ export function App() {
     const s = session;
     if (!s || s.provider === 'demo' || s.provider === 'link' || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
     let live = true;
-    fetchAccess(cfg.auth.keyProxy, s).then((a) => {
+    fetchAccess(cfg.auth.keyProxy, s).then(async (a) => {
+      const access = a ? await sealAccess(a, s.expiresAt) : null;
       if (!live) return;
-      const n: Session = { ...s, ...(a ? { access: a } : {}), ...(a?.file ? {} : { denied: true }) };
+      const n = releaseToken({ ...s, ...(access ? { access } : {}), ...(access?.file ? {} : { denied: true }) }, cfg.auth);
       saveSession(n); setSession(n); setAccessDone(true);
-    }).catch(() => { if (!live) return; setNotice({ kind: 'keys' }); clearAll(); setSession(null); setAccessDone(true); });
+    }).catch(() => { if (!live) return; setNotice({ kind: 'keys' }); clearAll(s, cfg.auth); setSession(null); setAccessDone(true); });
     return () => { live = false; };
   }, [ready, cfg, session?.login, session?.provider, session?.host]);
 
@@ -130,8 +145,10 @@ export function App() {
     setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'loading' }));
     loadPerson(cfg, session).then((r) => {
       if (!live) return;
+      // The key of this session is gone (signed out in another tab, or the browser dropped it): the access is asked for again.
+      if (!r.ok && r.reason === 'nokey') { clearAll(session, cfg.auth); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); return; }
       if (r.ok) { setPerson((p) => (p.status === 'ready' && p.live ? p : { status: 'ready', file: r.file, live: false })); }
-      else setPerson({ status: r.reason });
+      else if (r.reason !== 'nokey') setPerson({ status: r.reason });
     });
     return () => { live = false; };
   }, [cfg, session?.login, session?.provider, session?.host, accessDone, roles.includes('person'), nonce]);
@@ -140,7 +157,7 @@ export function App() {
   useEffect(() => {
     if (!session) return;
     const ms = session.expiresAt - Date.now();
-    const id = window.setTimeout(() => { clearAll(); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); }, Math.max(0, Math.min(ms, 2 ** 31 - 1)));
+    const id = window.setTimeout(() => { clearAll(session, cfg?.auth); setSession(null); setPerson({ status: 'loading' }); setNotice({ kind: 'expired' }); go(hrefs.login, true); }, Math.max(0, Math.min(ms, 2 ** 31 - 1)));
     return () => clearTimeout(id);
   }, [session?.expiresAt, session?.login]);
 
@@ -161,7 +178,7 @@ export function App() {
     else if (route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') rememberMode('person');
   }, [ready, cfg, busy, accessDone, session, roles.join(), route.name, route.name === 'admin' ? route.page : '']);
 
-  const signOut = useCallback(() => { clearAll(); setSession(null); setBadLink(false); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, []);
+  const signOut = useCallback(() => { clearAll(session, cfg?.auth); setSession(null); setBadLink(false); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, [session, cfg]);
   // Going anywhere else also closes the notice.
   useEffect(() => { if (route.name !== 'home' && route.name !== 'link') setBadLink(false); }, [route.name]);
   const signIn = useCallback(async (target: Target, o: { scope?: string; next?: string } = {}) => {

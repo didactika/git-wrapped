@@ -1,5 +1,6 @@
 import { decryptJSON } from '@git-wrapped/core';
 import { fetchAccess } from './auth/access';
+import { sealAccess, vault } from './auth/keystore';
 import { findRow } from './auth/roles';
 import type { Session } from './auth/session';
 import type { IndexRow, PersonFile, PublicConfig, SummaryRow } from './types';
@@ -19,7 +20,7 @@ export const loadSummary = async (): Promise<SummaryRow[] | null> => (summaryCac
 
 export type PersonResult =
   | { ok: true; file: PersonFile; access?: Session['access'] }
-  | { ok: false; reason: 'none' | 'denied' | 'error' };
+  | { ok: false; reason: 'none' | 'denied' | 'error' | 'nokey' };
 
 /** The Wrapped of the signed-in account: the demo user, the file of an encrypted instance, or the public file found through the index. */
 export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonResult> {
@@ -33,10 +34,12 @@ export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonR
         if (!cfg.auth?.keyProxy) return { ok: false, reason: 'none' };
         const got = await fetchAccess(cfg.auth.keyProxy, s);
         if (!got?.file) return { ok: false, reason: 'denied' };
-        access = got;
+        access = await sealAccess(got, s.expiresAt);
       }
+      const key = await vault.get(access.file);
+      if (!key) return { ok: false, reason: 'nokey' };
       const blob = await load<string>(`data/people/${safeId(access.file)}.enc`, true);
-      return { ok: true, file: await decryptJSON<PersonFile>(blob, access.key), access };
+      return { ok: true, file: await decryptJSON<PersonFile>(blob, key, access.file), access };
     }
     const rows = await loadIndex();
     const row = rows ? findRow(rows, s) : null;

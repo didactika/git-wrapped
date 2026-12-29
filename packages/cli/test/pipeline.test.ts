@@ -61,7 +61,7 @@ describe('build desde git local', () => {
     expect(files).toHaveLength(1); expect(files[0]).toMatch(/\.enc$/);
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
     const k = JSON.parse(readFileSync(keys, 'utf8')) as { people: Record<string, { key: string; file: string }> };
-    const pf = await decryptJSON<PersonFile>(readFileSync(join(out, 'data/people', files[0] as string), 'utf8'), (k.people.ana as { key: string }).key);
+    const pf = await decryptJSON<PersonFile>(readFileSync(join(out, 'data/people', files[0] as string), 'utf8'), (k.people.ana as { key: string }).key, (k.people.ana as { file: string }).file);
     expect(pf.name).toBe('Ana Dev');
     expect(JSON.stringify(readFileSync(join(out, 'data/config.json'), 'utf8'))).not.toContain('Ana');
     void mkdirSync;

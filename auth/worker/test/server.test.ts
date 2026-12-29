@@ -30,8 +30,8 @@ describe('servidor Node', () => {
     expect(bad.status).toBe(403);
   });
   it('entrega la clave tras verificar al usuario con el proveedor', async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ user: { login: 'Ana' } })));
-    const base = await start({ GITHUB_CLIENT_ID: 'Iv1', GITHUB_CLIENT_SECRET: 's', ACCOUNTS: JSON.stringify({ 'github:ana': { file: 'f', key: 'k', admin: true } }) }, { fetch: f as unknown as typeof fetch });
+    const f = vi.fn(async () => new Response(JSON.stringify({ app: { client_id: 'Iv1' }, user: { login: 'Ana', id: 5 } })));
+    const base = await start({ GITHUB_CLIENT_ID: 'Iv1', GITHUB_CLIENT_SECRET: 's', ACCOUNTS: JSON.stringify({ 'github:ana': { file: 'f', key: 'k', admin: true, id: '5' } }) }, { fetch: f as unknown as typeof fetch });
     const r = await fetch(`${base}/key`, { method: 'POST', headers: { Origin: SITE, Authorization: 'Bearer t', 'Content-Type': 'application/json' }, body: '{"provider":"github"}' });
     expect(r.status).toBe(200); expect(await r.json()).toEqual({ file: 'f', key: 'k', admin: true });
   });

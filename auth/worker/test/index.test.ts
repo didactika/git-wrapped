@@ -10,11 +10,11 @@ const env: Env = {
   GITLAB_HOSTS: 'gitlab.example.com=gl-app, GitLab.com=gl-com',
   RATE_LIMIT_PER_MINUTE: '0',
   ACCOUNTS: JSON.stringify({
-    'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true },
-    'github:bo': { file: 'f-bo', key: 'k-bo' },
-    'github:boss': { admin: true },
-    'github:nobody': { admin: false },
-    'gitlab:gitlab.example.com:ana.gl': { file: 'f-ana', key: 'k-ana', admin: false },
+    'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true, id: '101' },
+    'github:bo': { file: 'f-bo', key: 'k-bo', id: '102' },
+    'github:boss': { admin: true, id: '103' },
+    'github:nobody': { admin: false, id: '104' },
+    'gitlab:gitlab.example.com:ana.gl': { file: 'f-ana', key: 'k-ana', admin: false, id: '105' },
   }),
 };
 
@@ -118,19 +118,21 @@ describe('POST /github/token', () => {
 });
 
 /** GitHub simulado: `POST /applications/{id}/token` (comprobación del token) y `GET /user`. */
-const githubApi = (login: string, o: { appClientId?: string; check?: number; user?: boolean } = {}) =>
+const IDS: Record<string, number> = { 'ana-dev': 101, bo: 102, boss: 103, nobody: 104, 'ana.gl': 105 };
+const idOf = (login: string): number => (Object.hasOwn(IDS, login.toLowerCase()) ? IDS[login.toLowerCase()] as number : 999);
+const githubApi = (login: string, o: { appClientId?: string; check?: number; user?: boolean; id?: number } = {}) =>
   vi.fn(async (url: string) => {
     if (url.includes('/applications/')) {
       if (o.check && o.check !== 200) return reply({ message: 'x' }, o.check);
-      return reply({ app: { client_id: o.appClientId ?? 'Iv1.public' }, ...(o.user === false ? {} : { user: { login, email: 'private@x.io' } }) });
+      return reply({ app: { client_id: o.appClientId ?? 'Iv1.public' }, ...(o.user === false ? {} : { user: { login, id: o.id ?? idOf(login), email: 'private@x.io' } }) });
     }
-    return reply({ login });
+    return reply({ login, id: o.id ?? idOf(login) });
   });
 
 describe('POST /key', () => {
   const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async (url: string) => (url.endsWith('/oauth/token/info')
     ? reply({ application: { uid: url.startsWith('https://gitlab.com/') ? 'gl-com' : 'gl-app' } })
-    : reply({ [key]: login, email: 'private@x.io' }))));
+    : reply({ [key]: login, id: idOf(login), email: 'private@x.io' }))));
 
   it('GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas)', async () => {
     const f = asUser('Ana-Dev');
@@ -202,6 +204,33 @@ describe('POST /key', () => {
     expect((await handle(post('/key', { provider: 'gitlab', host: 'gitlab.com' }, { Authorization: 'Bearer t' }), { ...env, GITLAB_HOSTS: undefined }, f)).status).toBe(400);
     expect(f).not.toHaveBeenCalled();
   });
+  it('un nombre de usuario que ahora es de otra persona no entrega el archivo ni la clave de la anterior', async () => {
+    const ask = (body: object, f: unknown) => handle(post('/key', body, { Authorization: 'Bearer t' }), env, f as typeof fetch);
+    for (const r of [
+      await ask({ provider: 'github' }, githubApi('ana-dev', { id: 555 })),
+      await ask({ provider: 'github' }, githubApi('ana-dev', { user: false, id: 555 })),
+      await ask({ provider: 'github' }, githubApi('boss', { id: 555 })),
+      await ask({ provider: 'gitlab', host: 'gitlab.example.com' }, vi.fn(async (url: string) => reply(url.endsWith('/oauth/token/info') ? { application: { uid: 'gl-app' } } : { username: 'ana.gl', id: 555 }))),
+    ]) {
+      expect(r.status).toBe(404);
+      expect(await r.json()).toEqual({ error: 'not_found' });
+    }
+  });
+  it('una entrada sin identificador, o un proveedor que no lo informa, no entrega nada', async () => {
+    const h = { Authorization: 'Bearer t' };
+    const old = { ...env, ACCOUNTS: JSON.stringify({ 'github:bo': { file: 'f-bo', key: 'k-bo' }, 'github:boss': { admin: true } }) };
+    for (const login of ['bo', 'boss']) expect((await handle(post('/key', { provider: 'github' }, h), old, githubApi(login) as unknown as typeof fetch)).status).toBe(404);
+    const noId = vi.fn(async (url: string) => reply(url.includes('/applications/') ? { app: { client_id: 'Iv1.public' }, user: { login: 'bo' } } : { login: 'bo' }));
+    expect((await handle(post('/key', { provider: 'github' }, h), env, noId as unknown as typeof fetch)).status).toBe(404);
+  });
+  it('GitHub: una comprobación que no nombra la aplicación se rechaza y no se consulta /user', async () => {
+    for (const app of [undefined, null, {}, { client_id: 7 }]) {
+      const f = vi.fn(async () => reply({ app, user: { login: 'bo', id: 102 } }));
+      const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, f as unknown as typeof fetch);
+      expect(r.status, JSON.stringify(app)).toBe(401);
+      expect(f).toHaveBeenCalledTimes(1);
+    }
+  });
   it('404 si la cuenta no existe, sin revelar otras entradas', async () => {
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), env, asUser('desconocido') as unknown as typeof fetch);
     expect(r.status).toBe(404);
@@ -236,7 +265,7 @@ describe('POST /key', () => {
     expect((await handle(post('/key', { provider: 'github' }, h), env, down as unknown as typeof fetch)).status).toBe(502);
     const s500 = vi.fn(async () => reply({}, 500));
     expect((await handle(post('/key', { provider: 'github' }, h), env, s500 as unknown as typeof fetch)).status).toBe(502);
-    const noLogin = vi.fn(async () => reply({ id: 1 }));
+    const noLogin = vi.fn(async (url: string) => reply(url.includes('/applications/') ? { app: { client_id: 'Iv1.public' } } : { id: 1 }));
     expect((await handle(post('/key', { provider: 'github' }, h), env, noLogin as unknown as typeof fetch)).status).toBe(502);
     expect((await handle(post('/key', { provider: 'svn' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
     expect((await handle(post('/key', {}, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
@@ -252,6 +281,43 @@ describe('POST /key', () => {
   it('una entrada incompleta no se entrega', async () => {
     const r = await handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer t' }), { ...env, ACCOUNTS: JSON.stringify({ 'github:x': { file: 'f' } }) }, asUser('x') as unknown as typeof fetch);
     expect(r.status).toBe(404);
+  });
+});
+
+describe('POST /github/revoke', () => {
+  const revoke = (body: unknown, f: unknown, e: Env = env, origin: string | null = SITE) => handle(post('/github/revoke', body, {}, origin), e, f as typeof fetch);
+  it('revoca con las credenciales de la aplicación y no devuelve el token ni el secreto', async () => {
+    const f = vi.fn(async () => new Response(null, { status: 204 }));
+    const r = await revoke({ token: 'ghu_tok' }, f);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ revoked: true });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.github.com/applications/Iv1.public/token');
+    expect(init.method).toBe('DELETE');
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Basic ${btoa('Iv1.public:TOP-SECRET-VALUE')}`);
+    expect(JSON.parse(init.body as string)).toEqual({ access_token: 'ghu_tok' });
+  });
+  it('un token de otra aplicación no se revoca; un fallo de GitHub es 502', async () => {
+    for (const [status, expected] of [[404, 401], [422, 401], [401, 502], [500, 502], [200, 502]] as const) {
+      const r = await revoke({ token: 'gho_de_otra' }, vi.fn(async () => reply({ message: 'x' }, status)));
+      expect(r.status, String(status)).toBe(expected);
+      expect(await r.text()).not.toMatch(/TOP-SECRET-VALUE|gho_de_otra/);
+    }
+    expect((await revoke({ token: 't' }, vi.fn(async () => { throw new Error('x'); }))).status).toBe(502);
+  });
+  it('exige origen permitido, POST, un token bien formado y la aplicación configurada, y limita el ritmo', async () => {
+    const never = vi.fn();
+    expect((await revoke({ token: 't' }, never, env, 'https://evil.example')).status).toBe(403);
+    expect((await revoke({ token: 't' }, never, env, null)).status).toBe(403);
+    expect((await handle(new Request('https://a.dev/github/revoke', { headers: { Origin: SITE } }), env)).status).toBe(405);
+    for (const body of [{}, { token: 1 }, { token: 'a b' }, { token: 'a'.repeat(2049) }, '{']) expect((await revoke(body, never)).status).toBe(400);
+    expect((await revoke({ token: 't' }, never, { ...env, GITHUB_CLIENT_SECRET: undefined })).status).toBe(501);
+    expect(never).not.toHaveBeenCalled();
+    const limiter = new RateLimiter(1);
+    const f = vi.fn(async () => new Response(null, { status: 204 })) as unknown as typeof fetch;
+    const call = () => handle(post('/github/revoke', { token: 't' }), env, { ip: 'r', limiter, fetch: f, now: 1_000 });
+    expect((await call()).status).toBe(200);
+    expect((await call()).status).toBe(429);
   });
 });
 

@@ -10,7 +10,8 @@ import {
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime,
 } from '@git-wrapped/core';
-import { publicAuth, workerAccounts } from './auth';
+import { adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { identify } from './identity';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appCredentials, installationToken } from './apptoken';
 import {
@@ -183,6 +184,8 @@ export interface WriteOptions {
   labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
   csp?: CspOptions;
+  /** Para preguntar a los proveedores el identificador de las cuentas. Las pruebas lo sustituyen. */
+  fetch?: typeof fetch;
 }
 
 /** Secreto maestro: el de WRAPPED_MASTER_KEY (de al menos 256 bits) o uno nuevo aleatorio. */
@@ -227,9 +230,16 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`El archivo de claves (${o.keysOut}) está dentro del sitio (${out}) y se publicaría. Escríbelo fuera de la carpeta de salida.`);
   const seenIds = new Set<string>();
   const keys: Record<string, { file: string; key: string; link: string }> = {};
-  const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
+  const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string; uid?: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
   const workerPeople: { accounts: Person['accounts']; file: string; key: string }[] = [];
   const summary: SummaryRow[] = [];
+  // Quién es cada cuenta hace falta donde alguien inicia sesión: en el archivo del servicio de claves o en los datos de un sitio abierto.
+  const providers = publicAuth(cfg).providers ?? [];
+  const known = cfg.people.flatMap((x) => x.accounts);
+  const needsIdentity = cfg.encrypt ? !!o.keysOut : !demoMode && providers.length > 0;
+  const who = needsIdentity
+    ? await identify(identifiable(o.assembled.filter((a) => a.person.id !== 'demo').flatMap((a) => a.person.accounts), cfg.admins, { known, providers }), cfg, { env: o.env, log, fetch: o.fetch })
+    : undefined;
   for (const a of o.assembled) {
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
@@ -238,11 +248,15 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     if (!pf) continue;
     summary.push(summarize(a, now));
     const cur = pf.bundles[pf.current] as WrappedBundle;
-    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login) })), commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
+    const accounts = cfg.encrypt ? [] : await Promise.all(a.person.accounts.map(async (x) => {
+      const uid = who && a.person.id !== 'demo' ? await publicIdentity(x, who) : undefined;
+      return { platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login), ...(uid ? { uid } : {}) };
+    }));
+    index.push({ id: a.person.id, name: a.person.name, login: pf.login, accounts, commits: cur.stats['volume.commits'], years: Object.values(pf.bundles).map((b) => Number(b.period.start.slice(0, 4))), demo: a.person.id === o.demoId || undefined });
     if (cfg.encrypt) {
       const key = await deriveKey(master, a.person.id);
       const file = slug(a.person.id + master);
-      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(pf, key));
+      writeFileSync(join(data, 'people', `${file}.enc`), await encryptJSON(pf, key, file));
       files.push(`data/people/${file}.enc`);
       keys[a.person.id] = { file, key, link: `#u=${file}&k=${key}` };
       workerPeople.push({ accounts: a.person.accounts, file, key });
@@ -266,6 +280,10 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   // Un sitio cifrado no nombra a nadie: allí el rol de administración lo da solo el servicio de claves.
   Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.encrypt ? [] : publicAdmins(cfg.admins) });
+  if (!cfg.encrypt && who) {
+    const adminIds = await adminIdentities(cfg.admins, who, { known, providers });
+    if (Object.keys(adminIds).length) Object.assign(pub, { adminIds });
+  }
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
@@ -292,7 +310,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     writePrivate(o.keysOut, { people: keys });
     log(`claves personales escritas en ${o.keysOut} (no se publican)`);
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
-    const { accounts, unresolved } = workerAccounts(workerPeople, cfg.admins, { known: cfg.people.flatMap((x) => x.accounts), providers: publicAuth(cfg).providers });
+    const { accounts, unresolved } = workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who });
     writePrivate(accountsFile, accounts);
     for (const a of unresolved) log(`aviso: el servicio de claves no puede reconocer al administrador «${maskEmails(a)}»: añade en «people» su cuenta (en Azure DevOps, con «tenant» y «subject»)`);
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
@@ -313,6 +331,8 @@ export interface BuildOptions {
   modules?: string[];
   /** Directorio de trabajo: las rutas de módulos y de sus archivos son relativas a él. Por defecto, el actual. */
   cwd?: string;
+  /** Sustituye a `fetch` en las consultas a los proveedores. */
+  fetch?: typeof fetch;
 }
 
 /** Une los módulos de la configuración con los de la línea de órdenes, sin repetir rutas. */
@@ -336,7 +356,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const pack = loadPack(cfg, baseDir, modulePack(mods));
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
   if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívalo en «modules».`);
-  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch });
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);
   const people: Person[] = cfg.people;
@@ -348,7 +368,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names) });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch });
 }
 
 export function demoAssembled(now: Date): Assembled {

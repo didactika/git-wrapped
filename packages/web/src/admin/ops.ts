@@ -57,7 +57,7 @@ export function removeOp(ops: readonly Op[], index: number): Op[] { return ops.f
 
 const touches = (d: Document, key: string) => { const n = d.get(key, true); return isSeq(n) ? (n as YAMLSeq) : null; };
 /** Account fields that the published data never carries, so an edit made from it must not lose them. */
-const PRIVATE_ACCOUNT_FIELDS = ['tenant', 'subject'] as const;
+const PRIVATE_ACCOUNT_FIELDS = ['id', 'tenant', 'subject'] as const;
 type AccountNode = Record<string, unknown>;
 const accountId = (a: AccountNode): string => `${a.platform}:${a.host ?? ''}:${a.login}`.toLowerCase();
 
@@ -66,7 +66,7 @@ function keepPrivate(people: unknown, value: Record<string, unknown>): Record<st
   if (!Array.isArray(value.accounts) || !Array.isArray(people)) return value;
   const known = new Map<string, AccountNode>();
   for (const p of people as { accounts?: AccountNode[] }[]) for (const a of p?.accounts ?? []) known.set(accountId(a), a);
-  const accounts = (value.accounts as AccountNode[]).map((a) => {
+  const accounts = (value.accounts as AccountNode[]).map(({ uid: _published, ...a }) => {
     const was = known.get(accountId(a));
     const kept = PRIVATE_ACCOUNT_FIELDS.filter((f) => was?.[f] !== undefined && a[f] === undefined).map((f) => [f, was?.[f]]);
     return kept.length ? { ...a, ...Object.fromEntries(kept) } : a;
