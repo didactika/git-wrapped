@@ -1,10 +1,15 @@
 import { useRef, useState } from 'preact/hooks';
 import { GITHUB_PRIVATE_SCOPE } from '../../auth/oauth';
 import { hasScope, isAppToken } from '../../auth/session';
+import { addTokens } from '../../admin/tokens';
 import { useApp } from '../../ctx';
 import { buildLive } from '../../live';
 import { hrefs } from '../../route';
-import { Alert, Badge, Button, Card, Field, LinkButton } from '../../ui/kit';
+import { Alert, Badge, Button, Card, LinkButton } from '../../ui/kit';
+import { TokenInput } from '../../ui/tokens';
+
+/** What GitHub accepts as the name of an organisation. */
+const ORG = /^[a-z\d][a-z\d-]{0,38}$/i;
 
 type State = { s: 'idle' } | { s: 'running' } | { s: 'done'; years: number; key: string } | { s: 'error'; auth: boolean };
 
@@ -13,16 +18,20 @@ export function UpdateCard() {
   const { cfg, session, t, setLive, signIn } = useApp();
   const [st, setSt] = useState<State>({ s: 'idle' });
   const [log, setLog] = useState<string[]>([]);
-  const [orgs, setOrgs] = useState('');
+  const [orgs, setOrgs] = useState<string[]>([]);
+  const typed = useRef('');
   const aborted = useRef(false);
   const github = session.provider === 'github';
   const priv = hasScope(session, 'repo');
   const app = isAppToken(session);
 
+  const check = (name: string) => (ORG.test(name) ? null : t('home.update.orgsBad'));
+
   const run = async () => {
     aborted.current = false; setLog([]); setSt({ s: 'running' });
     try {
-      const list = orgs.split(',').map((x) => x.trim()).filter(Boolean);
+      // What is written and not yet added counts too.
+      const list = addTokens(typed.current, orgs, true, check).values;
       const file = await buildLive(session.token, { timezone: cfg.timezone, rollover: cfg.rollover, orgs: list, onProgress: (m) => setLog((l) => [...l.slice(-5), m]) });
       setLive(file);
       setSt({ s: 'done', years: Object.keys(file.bundles).length, key: file.current });
@@ -46,9 +55,7 @@ export function UpdateCard() {
           {app ? <p class="form-hint">{t('home.update.appHint')}</p> : !priv && <p class="form-hint">{t('home.update.privateHint')}</p>}
           <details class="advanced">
             <summary>{t('home.update.orgs')}</summary>
-            <Field label={t('home.update.orgsLabel')} hint={t('home.update.orgsHint')}>
-              {(id) => <input id={id} class="form-control" type="text" value={orgs} autocomplete="off" spellcheck={false} onInput={(e) => setOrgs((e.target as HTMLInputElement).value)} />}
-            </Field>
+            <TokenInput label={t('home.update.orgsLabel')} hint={t('home.update.orgsHint')} values={orgs} onChange={setOrgs} validate={check} removeLabel={(name) => t('home.update.orgsRemove', { name })} onText={(v) => { typed.current = v; }} />
           </details>
           {st.s === 'running' && (
             <div class="progress-log" role="status" aria-live="polite">

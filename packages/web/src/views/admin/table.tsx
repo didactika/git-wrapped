@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../ctx';
 import { Button, pageSizes } from '../../ui/kit';
 import { Icon } from '../../ui/icons';
+import { useSteadyColumns } from './columns';
 import { cx } from './parts';
 
 export interface Col<R> { key: string; label: string; render: (r: R) => ComponentChildren; sortable?: boolean; align?: 'end'; /** Hidden below this width (the card layout shows every column). */ from?: 'sm' | 'md' | 'lg'; /** The cell that names the row in the card layout. */ main?: boolean }
@@ -18,7 +19,8 @@ export function DataTable<R>({ columns, rows, rowId, label, empty, sort, onSort,
 }) {
   const { t } = useApp();
   const [size, setSize] = useState<number | 'all'>(12); const [page, setPage] = useState(0);
-  const id = useId(); const top = useRef<HTMLDivElement>(null);
+  const id = useId(); const top = useRef<HTMLDivElement>(null); const table = useRef<HTMLTableElement>(null);
+  useSteadyColumns(top, table, rows.length > 0);
   const sizes = pageSizes(rows.length); const eff = sizes.includes(size) ? size : 'all';
   const per = eff === 'all' ? Math.max(1, rows.length) : eff; const pages = Math.max(1, Math.ceil(rows.length / per)); const cur = Math.min(page, pages - 1);
   const slice = rows.slice(cur * per, cur * per + per);
@@ -41,7 +43,7 @@ export function DataTable<R>({ columns, rows, rowId, label, empty, sort, onSort,
         <Button round variant="link" icon="sort" label={sort.dir === 1 ? t('adm.table.ascending') : t('adm.table.descending')} onClick={() => onSort({ key: sort.key, dir: sort.dir === 1 ? -1 : 1 })} />
       </div>
       <div class="tablewrap" data-region="tablewrap" ref={top} tabIndex={0} role="region" aria-label={label}>
-        <table class="table" aria-describedby={`${id}-n`}>
+        <table class="table" ref={table} aria-describedby={`${id}-n`}>
           <thead>
             <tr>
               {onSelect && <th scope="col" class="sel-col"><input type="checkbox" class="check" aria-label={t('adm.table.selectAll')} checked={all} ref={(el) => { if (el) el.indeterminate = some; }} onChange={() => onSelect(slice.map(rowId), !all)} /></th>}

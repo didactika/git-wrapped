@@ -6,6 +6,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- Profile links in the administration area: every account opens the profile of the person on its platform.
+- The dashboard shows the faces of the team by status, each one opening the panel of that person, and names the administrators.
+- A redesigned panel of a person, with the key figures, the commits by month and the repositories.
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
 - Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
@@ -26,6 +29,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- The states of a person are Active, Inactive and Few commits, each with its icon and its rule within reach.
+- Fields that hold a list add each value with Enter and take pasted lists.
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
 - **Breaking:** Node.js 22.24 or later is required, as the MongoDB driver 8 does (#57).
 - GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
@@ -45,6 +50,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- **Update my data** works in the browser: it stopped before asking GitHub for anything.
+- Merging two people keeps the numeric identifier, the Azure DevOps tenant and subject and the whole address of their accounts.
+- The columns of the people list no longer move with a filter, a sort or a page.
+- A dialog or panel opened with the pointer shows no focus ring.
 - The switch between Administration and My Wrapped keeps its name on narrow screens, where only its icons show. The filters drawn with the same control show their text there again, and the “Rows per page” selector keeps its name.
 - With reduced motion, the cards of the home page appear at once instead of one after another.
 - An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.

@@ -4,7 +4,7 @@ summary: "La página Personas: búsqueda, filtros, orden, selección, el panel d
 order: 10
 ---
 
-**Personas** enumera a todas las personas con contribuciones en el Wrapped, ya sean activas, pasadas o puntuales. Necesita el resumen público: en una instancia cifrada no se publica y la página lo indica.
+**Personas** enumera a todas las personas con contribuciones en el Wrapped, ya sean activas, inactivas o con pocos commits. Necesita el resumen público: en una instancia cifrada no se publica y la página lo indica.
 
 <Screenshot src="asset:es/admin-people.webp" alt="La página Personas con un campo de búsqueda, filtros, la tabla de personas con sus cuentas y un pequeño gráfico de commits, y el paginador" caption="La lista de personas con sus filtros." url="#/admin/people" />
 
@@ -13,27 +13,44 @@ order: 10
 | Control | Qué hace |
 |---|---|
 | Búsqueda | Filtra por nombre, usuario o identificador. |
-| Estado | Activas, pasadas o puntuales, con el número de personas de cada una. |
+| Estado | Activa, inactiva o pocos commits, con el número de personas de cada estado. |
 | Cuentas | La plataforma de las cuentas (con el servidor, cuando hay cuentas en varios servidores de una plataforma) o personas con varias cuentas. |
-| Actividad | Activas en los últimos 90 días, o sin actividad en 90 días o más. |
+| Actividad | Con commits en los últimos 90 días, o sin commits en 90 días o más. |
 | Proyectos | Personas que contribuyeron a un repositorio. |
 | Cambios | Solo las personas afectadas por cambios pendientes. Aparece cuando hay cambios. |
 | Quitar todos los filtros | Vuelve a la lista completa. |
 
-Un filtro aplicado muestra su valor y una cruz para quitarlo. Las columnas se ordenan en ambos sentidos y el paginador ofrece los tamaños que caben en la lista. La lista no clasifica a las personas: se ordena por nombre hasta que se elige otra columna.
+Un filtro aplicado muestra su valor y una cruz para quitarlo. Las columnas se ordenan en ambos sentidos y el paginador ofrece los tamaños que caben en la lista. La lista no clasifica a las personas: se ordena por nombre hasta que se elige otra columna. En una ventana más estrecha la tabla muestra menos columnas y las cuentas pasan bajo el nombre; el panel de cada persona conserva siempre todos sus datos.
+
+## Estado
+
+| Estado | Significado |
+|---|---|
+| **Activa** | Más de 30 commits y al menos uno en los 120 días anteriores a la última sincronización. |
+| **Inactiva** | Más de 30 commits, pero ninguno en los 120 días anteriores a la última sincronización. |
+| **Pocos commits** | 30 commits o menos en todo el historial que lee el sitio, sea cual sea la fecha. |
+
+Los commits de fusión cuentan para el límite de 30. Al seleccionar el estado de una persona, con el puntero, el teclado o el tacto, se muestra su regla con los datos de esa persona: la fecha del último commit y la de la última sincronización o, con pocos commits, el número de commits.
+
+## Cuentas y perfiles
+
+Cada cuenta de la lista y del panel enlaza con el perfil de la persona en su plataforma, en el servidor de esa plataforma, y lo abre en una pestaña nueva. Hay enlace al perfil en GitHub, GitLab, Gitea, Forgejo, Codeberg, SourceHut y Bitbucket Server / Data Center. Una cuenta sin dirección de perfil pública (Bitbucket Cloud, Azure DevOps, Gerrit y Git) se muestra como texto.
 
 ## El panel de una persona
 
-Al seleccionar un nombre se abre su panel a un lado (en la parte inferior en una pantalla estrecha). Muestra los commits, pull requests, revisiones y primera y última actividad, las cuentas, los alias, los commits por año y los repositorios. Desde él se puede:
+Al seleccionar un nombre se abre su panel a un lado (en la parte inferior en una pantalla estrecha). La cabecera reúne el nombre, el estado y las cuentas. Debajo figuran las cifras principales (commits, commits de los últimos 12 meses, pull requests, revisiones, repositorios y primera y última actividad), los commits de cada mes, los repositorios, las cuentas, y el nombre y los alias. Desde él se puede:
 
 - cambiar el **nombre que se muestra**;
 - **añadir una cuenta** de cualquier plataforma a la persona (véase [Cuentas](#cuentas));
 - añadir **alias**: otros correos o nombres que unen commits hechos con otra identidad;
-- **fusionar** a la persona con otra, o **dejarla fuera** del Wrapped.
+- **fusionar** a la persona con otra, con el botón del pie del panel;
+- **dejarla fuera** del Wrapped, en la última sección del panel.
 
-Las flechas de la parte inferior pasan a la persona anterior o siguiente de la lista.
+Las flechas del pie pasan a la persona anterior o siguiente de la lista. El panel se cierra con la cruz, con la tecla Escape o pulsando fuera de él.
 
-<Screenshot src="asset:es/admin-person.webp" alt="El panel de una persona con las cifras, el nombre, las cuentas, los alias y los commits por año" caption="El panel de una persona." url="#/admin/people/org-0" />
+Para añadir un alias, escríbalo y pulse Intro.
+
+<Screenshot src="asset:es/admin-person.webp" alt="El panel de una persona con el estado y las cuentas en la cabecera, las cifras principales, los commits por mes y los repositorios" caption="El panel de una persona." url="#/admin/people/org-0" />
 
 ## Cuentas
 
@@ -53,9 +70,9 @@ Las cuentas de una plataforma en servidores distintos se muestran con el servido
 
 ## Fusionar y dejar fuera
 
-**Fusionar personas** (también disponible en el menú de cada fila, y desde la selección cuando hay exactamente dos personas seleccionadas) pregunta qué persona se queda, cuál se une y qué nombre usar, y muestra las cuentas resultantes. La persona que se une desaparece del Wrapped tras la siguiente sincronización. La página sugiere personas que parecen la misma, por ejemplo con el mismo nombre.
+**Fusionar personas** (también disponible en el botón de cada fila, y desde la selección cuando hay exactamente dos personas seleccionadas) pregunta qué persona se queda, cuál se une y qué nombre usar, y muestra las cuentas resultantes. La persona que se une desaparece del Wrapped tras la siguiente sincronización. La página sugiere personas que parecen la misma, por ejemplo con el mismo nombre.
 
-**Dejar fuera del Wrapped** añade la cuenta a la lista `exclude` tras una confirmación. La persona queda marcada como «Se dejará fuera» hasta que se aplique el cambio. La pestaña **Excluidas** enumera las cuentas excluidas del archivo de configuración y permite volver a incluirlas. Con varias filas seleccionadas, la barra superior aplica la acción a todas.
+**Dejar fuera del Wrapped**, un botón de cada fila y del panel, añade la cuenta a la lista `exclude` tras una confirmación. La persona queda marcada como «Se dejará fuera» hasta que se aplique el cambio. La pestaña **Excluidas** enumera las cuentas excluidas del archivo de configuración y permite volver a incluirlas. Con varias filas seleccionadas, la barra superior aplica la acción a todas.
 
 ## Añadir una persona
 
@@ -63,7 +80,7 @@ Las cuentas de una plataforma en servidores distintos se muestran con el servido
 
 1. **Quién**: el nombre que se muestra, un identificador (propuesto a partir del nombre; da nombre al archivo de datos) y, opcionalmente, el idioma.
 2. **Cuentas**: las cuentas de la persona, de cualquier plataforma (véase [Cuentas](#cuentas)). Las cuentas de github.com se comprueban además en GitHub.
-3. **Detalles**: alias.
+3. **Detalles**: alias. Escriba cada uno y pulse Intro.
 4. **Revisión**: los datos y el YAML que se escribirá.
 
 <Screenshot src="asset:es/admin-add-person.webp" alt="El asistente para añadir una persona, en el paso de las cuentas, con una cuenta comprobada en GitHub" caption="El asistente, en el paso de las cuentas." url="#/admin/people/new" />

@@ -40,7 +40,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
       const shot = (name) => page.screenshot({ path: `${OUT}/${lang}/${name}.png` });
       if (!draft) {
         await go('#/admin'); await shot('admin-dashboard');
-        await go('#/admin/people'); await shot('admin-people');
+        await page.setViewportSize({ width: 1440, height: 900 }); await go('#/admin/people'); await shot('admin-people'); await page.setViewportSize({ width: 1280, height: 900 });
         await go('#/admin/people/org-0'); await shot('admin-person');
         await go('#/admin/people/new');
         await page.locator('.modal input').first().fill('Zoe Tester'); await page.locator('.modal .btn-primary').last().click();

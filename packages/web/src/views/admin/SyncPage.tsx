@@ -12,6 +12,7 @@ import { Confirm } from '../../ui/overlay';
 import { dateText, relative } from './format';
 import { useSchedule } from './hooks';
 import { CopyButton, PageHead, Stepper, cx } from './parts';
+import { ProfileLink } from './accounts';
 
 const TONE: Record<Stage, 'success' | 'danger' | 'secondary' | 'info' | 'warning'> = { success: 'success', failed: 'danger', cancelled: 'secondary', running: 'info', queued: 'warning' };
 const duration = (r: Run) => { const s = Math.max(0, Math.round((new Date(r.updatedAt).getTime() - new Date(r.createdAt).getTime()) / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
@@ -107,7 +108,7 @@ export function SyncPage() {
                 {list.map((r) => { const s = stageOf(r); return (
                   <li key={r.id}>
                     <Badge tone={TONE[s]}>{t(`adm.sync.stage.${s}.short`)}</Badge>
-                    <span class="grow"><b>#{r.number}</b> <span class="muted">{t(r.event === 'schedule' ? 'adm.sync.ev.schedule' : r.event === 'workflow_dispatch' ? 'adm.sync.ev.manual' : 'adm.sync.ev.other')}{r.actor && r.event !== 'schedule' ? ` · @${r.actor}` : ''}</span></span>
+                    <span class="grow"><b>#{r.number}</b> <span class="muted">{t(r.event === 'schedule' ? 'adm.sync.ev.schedule' : r.event === 'workflow_dispatch' ? 'adm.sync.ev.manual' : 'adm.sync.ev.other')}{r.actor && r.event !== 'schedule' && <> · {/\[bot\]$/.test(r.actor) ? `@${r.actor}` : <ProfileLink url={`https://github.com/${encodeURIComponent(r.actor)}`} name={r.actor} platform="GitHub" class="account-name">@{r.actor}</ProfileLink>}</>}</span></span>
                     <span class="muted small" title={dateText(locale, r.createdAt, true)}>{relative(locale, new Date(r.createdAt), now)}</span>
                     <span class="muted small run-dur">{s === 'running' || s === 'queued' ? '…' : duration(r)}</span>
                     {r.url && <a class="btn btn-link btn-icon btn-sm" href={r.url} target="_blank" rel="noopener noreferrer" aria-label={t('adm.sync.viewRunN', { n: r.number })}><Icon name="external" size={16} /></a>}

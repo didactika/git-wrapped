@@ -23,7 +23,7 @@ El primer inicio de sesión solo pide leer su perfil público. Para incluir repo
 
 ## Incluir organizaciones
 
-Abra **Incluir también organizaciones**, escriba los nombres separados por comas y actualice. Déjelo vacío para usar sus propios repositorios.
+Abra **Incluir también organizaciones**, escriba un nombre y pulse Intro, y actualice. Al pegar varios nombres separados por comas o saltos de línea se añaden todos, y cada nombre tiene un botón que lo quita. Deje el campo vacío para usar sus propios repositorios.
 
 ## Si falla
 

@@ -7,7 +7,8 @@ import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
-import { AccountLine, useAccountForm, type NewAccount } from './AccountForm';
+import { useAccountForm, type NewAccount } from './AccountForm';
+import { AccountLine } from './accounts';
 import { Modal } from '../../ui/overlay';
 import { Stepper, TokenInput } from './parts';
 import { useAdmin } from './state';
@@ -94,7 +95,7 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
       {step === 2 && (
         <div class="wiz-body">
           <p class="muted">{t('adm.wiz.moreLede')}</p>
-          <TokenInput label={t('adm.people.aliasLabel')} values={aliases} onChange={setAliases} hint={t('adm.people.aliasHint')} removeLabel={(v) => t('adm.remove', { name: v })} placeholder="name@example.com" />
+          <TokenInput label={t('adm.people.aliasLabel')} values={aliases} spaces={false} onChange={setAliases} hint={t('adm.people.aliasHint')} removeLabel={(v) => t('adm.remove', { name: v })} placeholder="name@example.com" />
         </div>
       )}
       {step === 3 && (
@@ -124,7 +125,7 @@ export function MergeDialog({ rows, configured, initial, onClose }: { rows: Pers
   const opts = rows.map((r) => ({ value: r.id, label: r.name, hint: r.login ? `@${r.login}` : r.id }));
   const same = keepId === otherId;
   const name = nameFrom === 'keep' ? keep?.name : other?.name;
-  const merged = keep && other && !same ? mergeOps(keep, other, configured, name) : [];
+  const merged = keep && other && !same ? mergeOps(keep, other, configured, name, a.config.people as { id?: string; accounts?: { platform: string; host?: string; login: string }[] }[] | undefined) : [];
   const accounts = merged[0] && merged[0].k === 'upsert' ? ((merged[0].value.accounts as { platform: string; host?: string; login: string }[]) ?? []) : [];
   const partial = [keep, other].flatMap((p) => (p && !same && !configured.has(p.id) ? p.accounts.filter(partialAccount) : []));
   return (
