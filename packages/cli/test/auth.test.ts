@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
-import { publicAuth, workerAccounts, workerKey } from '../src/auth';
+import { accountsWithoutRole, adminIdentities, publicAuth, workerAccounts, workerKey } from '../src/auth';
 import type { Identify } from '../src/identity';
 import { buildFromConfig } from '../src/pipeline';
 
@@ -98,12 +98,14 @@ describe('auth: sitio generado', () => {
     const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
     const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json');
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${AUTH}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
-    await buildFromConfig(cfg, { fetch: users, out, keysOut, now, log: () => {}, env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
+    const logs: string[] = [];
+    await buildFromConfig(cfg, { fetch: users, out, keysOut, now, log: (m) => logs.push(m), env: { WRAPPED_MASTER_KEY: 'A'.repeat(43) } });
+    expect(logs.filter((m) => m.includes('el rol de administración es de cada cuenta'))).toEqual([expect.stringContaining('«ana-dev»')]);
     const keys = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
     const acc = JSON.parse(readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')) as Record<string, { file: string; key: string; admin: boolean }>;
     const ana = keys.people.ana as { file: string; key: string };
     expect(acc).toEqual({
-      'github:ana-dev': { file: ana.file, key: ana.key, admin: true, id: '11' },
+      'github:ana-dev': { file: ana.file, key: ana.key, admin: false, id: '11' },
       'gitlab:gitlab.example.com:ana-gl': { file: ana.file, key: ana.key, admin: true, id: '12' },
     });
     expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
@@ -152,7 +154,7 @@ admins: []
     const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
       { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
     ] }], ['git.example.com/ana'], { identify }).accounts;
-    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true, id: '1' }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
+    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true, id: '1' }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: false } });
   });
 });
 
@@ -160,6 +162,30 @@ describe('administración en plataformas con servidor', () => {
   it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
     const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana'], { identify }).accounts;
     expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
+  });
+});
+
+describe('admins: el rol es de la cuenta, no de la persona', () => {
+  const identify = () => ({ id: '7' });
+  const ana = { file: 'f', key: 'k', accounts: [{ platform: 'github' as const, login: 'Ana' }, { platform: 'gitlab' as const, login: 'ana-old' }, { platform: 'git' as const, login: 'ana@x.io' }] };
+  const roles = (list: string[]) => Object.fromEntries(Object.entries(workerAccounts([ana], list, { identify }).accounts).map(([k, v]) => [k, [v.file, v.admin]]));
+
+  it('las otras cuentas de quien administra abren su Wrapped sin el rol', () => {
+    expect(roles(['ana'])).toEqual({ 'github:ana': ['f', true], 'gitlab:gitlab.com:ana-old': ['f', false] });
+    expect(roles(['gitlab.com/ana-old'])).toEqual({ 'github:ana': ['f', false], 'gitlab:gitlab.com:ana-old': ['f', true] });
+    expect(roles(['ana', 'gitlab.com/ana-old'])).toEqual({ 'github:ana': ['f', true], 'gitlab:gitlab.com:ana-old': ['f', true] });
+  });
+
+  it('nombra las cuentas de quien administra que no tienen el rol', () => {
+    const bo = { accounts: [{ platform: 'github' as const, login: 'bo' }, { platform: 'gitlab' as const, login: 'bo' }] };
+    expect(accountsWithoutRole([ana, bo], ['ANA'])).toEqual(['gitlab.com/ana-old']);
+    expect(accountsWithoutRole([ana, bo], ['ana', 'gitlab.com/ana-old'])).toEqual([]);
+    expect(accountsWithoutRole([ana, bo], [])).toEqual([]);
+  });
+
+  it('un sitio sin cifrar publica solo el identificador de la cuenta escrita', async () => {
+    const ids = await adminIdentities(['ana'], (a) => ({ id: a.platform === 'github' ? '1' : '2' }), { known: ana.accounts });
+    expect(ids).toEqual({ ana: ['1'] });
   });
 });
 
