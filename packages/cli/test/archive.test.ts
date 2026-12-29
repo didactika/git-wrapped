@@ -6,8 +6,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { emptyEvents, parseConfig, randomKey, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
-import type { Assembled } from '@git-wrapped/collect/node';
-import { collectFrom, openArchive, parseRebuild, type Rebuild } from '../src/archive';
+import type { Assembled, Notice } from '@git-wrapped/collect/node';
+import { openArchive, parseRebuild, type Rebuild } from '../src/archive';
 import { restoreArchive } from '../src/archive-branch';
 import { buildFromConfig, saveDataset, writeSite } from '../src/pipeline';
 import { fakeWeb } from './site-fixture';
@@ -28,7 +28,7 @@ function person(id: string, years: number[], commits = 10): Assembled {
 }
 const team = () => [person('ana', [2024, 2025, 2026]), person('bea', [2025])];
 
-interface Run { dir: string; people?: Assembled[]; yaml?: string; key?: string; previous?: string; rebuild?: Rebuild; force?: boolean; forget?: string; publicOnly?: boolean; out?: string }
+interface Run { dir: string; people?: Assembled[]; yaml?: string; key?: string; previous?: string; rebuild?: Rebuild; force?: boolean; forget?: string; publicOnly?: boolean; incomplete?: boolean; out?: string }
 
 async function build(r: Run) {
   const logs: string[] = [];
@@ -40,7 +40,7 @@ async function build(r: Run) {
   await writeSite({
     cfg, assembled: r.people ?? team(), out, now, env: cfg.encrypt ? { WRAPPED_MASTER_KEY: master, WRAPPED_MASTER_KEY_PREVIOUS: r.previous } : {}, keysOut: join(tmp(), 'keys.json'), log, webDir: fakeWeb(),
     fetch: (async () => new Response('{"id":1}')) as typeof fetch,
-    archive: { data, rebuild: r.rebuild, force: r.force, forget: r.forget, publicOnly: r.publicOnly },
+    archive: { data, rebuild: r.rebuild, force: r.force, forget: r.forget, publicOnly: r.publicOnly, incomplete: r.incomplete },
   });
   const read = <T>(f: string) => JSON.parse(readFileSync(join(out, 'data', f), 'utf8')) as T;
   return { out, logs: logs.join('\n'), read };
@@ -57,7 +57,7 @@ describe('the archive of closed years', () => {
     expect(years(lost.read, 'bea')).toEqual([[2025, 10]]);
     expect(lost.read<WrappedBundle>('people/ana/2024.json').stats['volume.commits']).toBe(10);
     expect(lost.read<{ id: string; repos: Record<string, unknown> }[]>('summary.json').find((r) => r.id === 'ana')!.repos).toHaveProperty('acme/repo-of-2024');
-    expect(lost.read<{ archive: unknown }>('config.json').archive).toEqual([{ year: 2025, people: 2, older: 0, changed: 0 }, { year: 2024, people: 1, older: 0, changed: 0 }]);
+    expect(lost.read<{ archive: unknown }>('config.json').archive).toEqual([{ year: 2025, people: 2, older: 0, changed: 0, incomplete: 0 }, { year: 2024, people: 1, older: 0, changed: 0, incomplete: 0 }]);
   });
 
   it('wins over the sources until a rebuild is asked for, and a rebuild that loses data needs --force', async () => {
@@ -118,19 +118,39 @@ describe('the archive of closed years', () => {
     expect(existsSync(join(excluded.out, 'data/people/bea.json'))).toBe(false);
   });
 
-  it('lets the next build read from the last closed year on, and publishes nothing partial of the earlier ones', async () => {
+  it('marks what was computed with something unread, and replaces it when a later build reads no less', async () => {
+    const dir = tmp();
+    const file = join(dir, 'entries/ana/2024.json');
+    const stored = () => JSON.parse(readFileSync(file, 'utf8')) as { incomplete?: boolean; bundle: WrappedBundle };
+    const some = [person('ana', [2024, 2025, 2026], 6), person('bea', [2025])];
+    const first = await build({ dir, people: some, incomplete: true });
+    expect(first.logs).toContain('are incomplete, because not everything could be read: 2024 (1), 2025 (2)');
+    expect(first.read<{ archive: { incomplete: number }[] }>('config.json').archive.map((y) => y.incomplete)).toEqual([2, 1]);
+    expect(stored().incomplete).toBe(true);
+    // Reads less: the archive is kept, still incomplete.
+    const less = await build({ dir, people: [person('ana', [2024, 2025, 2026], 3), person('bea', [2025])] });
+    expect(years(less.read, 'ana')[0]).toEqual([2024, 6]);
+    expect(stored().incomplete).toBe(true);
+    // Reads more, and whole.
+    const whole = await build({ dir });
+    expect(years(whole.read, 'ana')[0]).toEqual([2024, 10]);
+    expect(whole.logs).not.toContain('incomplete');
+    expect(stored().incomplete).toBeUndefined();
+    // A complete year is not touched by a later incomplete read, even a bigger one.
+    await build({ dir, people: [person('ana', [2024], 12)], incomplete: true });
+    expect(stored().bundle.stats['volume.commits']).toBe(10);
+  });
+
+  it('a source added after archiving does not change the closed years, and says they differ', async () => {
     const dir = tmp();
     await build({ dir });
-    const archive = await openArchive(dir, { encrypt: false, master: '', log: () => {} });
-    const cfg = parseConfig('archive: { dir: a }');
-    expect(collectFrom(archive, cfg, { publicOnly: false })).toBe(2025);
-    expect(collectFrom(archive, cfg, { publicOnly: false, rebuild: 'all' })).toBeUndefined();
-    expect(collectFrom(archive, parseConfig('archive: { dir: a }\npeople: [{ id: new, name: New, accounts: [{ platform: github, login: new }] }]'), { publicOnly: false })).toBeUndefined();
-    const out = tmp();
-    await writeSite({ cfg, assembled: [person('ana', [2024, 2026]), person('dan', [2023, 2026])], out, now, env: {}, log: () => {}, webDir: fakeWeb(), archive: { data: archive, from: 2025 } });
-    const read = <T>(f: string) => JSON.parse(readFileSync(join(out, 'data', f), 'utf8')) as T;
-    expect(years(read, 'dan')).toEqual([[2026, 10]]);
-    expect(years(read, 'ana')).toEqual([[2024, 10], [2025, 10], [2026, 10]]);
+    const added = person('ana', [2024, 2025, 2026]);
+    added.events.commits.push({ ...added.events.commits[0]!, repo: 'other/new', sha: 'new-1', date: '2024-05-02T10:00:00Z' });
+    const more = await build({ dir, people: [added, person('bea', [2025])] });
+    expect(years(more.read, 'ana')[0]).toEqual([2024, 10]);
+    expect(more.logs).toContain('1 archived years differ');
+    // The current year keeps the totals of every year that was read.
+    expect(more.read<WrappedBundle>('people/ana/2026.json').years.map((y) => y.year)).toEqual([2024, 2025, 2026]);
   });
 
   it('does not turn a private plain archive into a public one', async () => {
@@ -211,6 +231,21 @@ describe('the archive of an encrypted instance', () => {
 });
 
 describe('archive in a build', () => {
+  it('takes what could not be read from the cached dataset, and not an empty repository or a name', async () => {
+    const root = tmp();
+    const file = join(root, 'wrapped.yml');
+    writeFileSync(file, 'archive: { dir: archive }');
+    const cache = join(root, 'dataset.json');
+    const run = async (notices: Notice[]) => {
+      saveDataset(cache, { events: new Map([['github:ana', person('ana', [2025]).events]]), names: new Map(), unmatched: [], notices });
+      await buildFromConfig(file, { out: join(root, 'dist'), webDir: fakeWeb(), cache, fromCache: true, env: {}, now, log: () => {} });
+      return (JSON.parse(readFileSync(join(root, 'archive/entries/ana/2025.json'), 'utf8')) as { incomplete?: boolean }).incomplete;
+    };
+    const notice = { source: 'GitHub acme', step: 'commits', reason: 'x' };
+    expect(await run([notice])).toBe(true);
+    expect(await run([{ ...notice, harmless: true }])).toBeUndefined();
+  });
+
   const config = (extra: string) => {
     const root = tmp();
     mkdirSync(join(root, 'config'));
@@ -272,8 +307,13 @@ describe('the branch of the archive', () => {
   it('the job that writes it has no other permission and runs no code of the engine', () => {
     const job = workflow.jobs['keep-archive']!;
     expect(job.permissions).toEqual({ contents: 'write' });
-    expect(job.if).toContain("github.event_name != 'pull_request'");
-    expect(job.if).toContain('default_branch');
+    // The condition, evaluated: a schedule may bring no repository in the event.
+    const allowed = (event: string, ref: string, branch = '') => new Function('needs', 'github', 'format', `return ${job.if!.replaceAll('needs.build.outputs.archive', 'needs.archive').replaceAll('!=', '!==').replace(/(?<![!=])==/g, '===')}`)(
+      { archive: 'true' }, { event_name: event, ref, event: { repository: { default_branch: branch } } }, (f: string, x: string) => f.replace('{0}', x)) as boolean;
+    expect(allowed('schedule', 'refs/heads/main')).toBe(true);
+    expect(allowed('workflow_dispatch', 'refs/heads/main', 'main')).toBe(true);
+    expect(allowed('workflow_dispatch', 'refs/heads/other', 'main')).toBe(false);
+    expect(allowed('pull_request', 'refs/heads/main', 'main')).toBe(false);
     expect(job.steps.filter((s) => s.uses).map((s) => s.uses)).toEqual([expect.stringMatching(/^actions\/download-artifact@[0-9a-f]{40}$/)]);
     expect(keepScript).not.toContain('${{');
     expect(workflow.jobs.build!.permissions).toEqual({ contents: 'read' });

@@ -31,7 +31,7 @@ sourceOfTruth: code
 | RF-018 | With a calendar-year period, the year that ends stays current until the day of the change and the earlier years stay available. | Medium | UC-018 |
 | RF-019 | An administrator sees, for each source, which credential it needs, how to give it in the deployment of the instance and the state found by the last build. | Medium | UC-006, UC-010 |
 | RF-020 | An instance chooses which years are published; a hidden year is in no published file. | High | UC-010, UC-011, UC-019 |
-| RF-021 | The build keeps what it computed about each closed year and publishes it when the sources no longer give it; a year is rebuilt or a person deleted only on request. | High | UC-020 |
+| RF-021 | The build keeps what it computed about each closed year and publishes it when the sources no longer give it; a year is rebuilt or a person deleted only on request; a year computed when not everything could be read is replaced when a later build reads no less. | High | UC-020 |
 
 ## Non-functional
 

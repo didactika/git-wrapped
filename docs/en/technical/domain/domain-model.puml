@@ -57,6 +57,7 @@ package "Level 3 - Detail" <<level3>> {
     year
     statsVersion
     digest
+    incomplete
   }
   class Statistics
   class RulePack

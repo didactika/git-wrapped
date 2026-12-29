@@ -50,7 +50,7 @@ Repositories are deleted, credentials expire and accounts change. The archive ho
 | Step | Actor | System |
 | --- | --- | --- |
 | 1 | Starts a build. | Brings the archive (in GitHub Actions, from the branch `wrapped-archive`) and checks every file of it. |
-| 2 | — | Reads the sources; only from the last closed year when the earlier ones are complete in the archive. |
+| 2 | — | Reads all the sources and notes whether something that counts in the figures could not be read. |
 | 3 | — | For each person and closed year, takes the archived entry, or computes and adds one. |
 | 4 | — | Writes the site and then the archive. In GitHub Actions a second job replaces the branch with a single commit. |
 
@@ -61,6 +61,7 @@ Repositories are deleted, credentials expire and accounts change. The archive ho
 | A1 | 1 | The branch exists and cannot be read, or a file is missing, altered or of another key. | Stops and names the reason; nothing is overwritten. | End |
 | A2 | 1 | The master key has changed and `WRAPPED_MASTER_KEY_PREVIOUS` is given. | Opens the archive with the earlier key and encrypts it again with the new one. | Step 2 |
 | A3 | 3 | A rebuild is asked for and the sources give less than the archive holds. | Keeps the archived entry, unless `--force` is given. | Step 3 |
+| A7 | 3 | An entry is marked as incomplete and the sources give no less than it holds. | Replaces it without being asked; it stays marked while something cannot be read. | Step 3 |
 | A4 | 3 | An entry was computed with other statistics or inputs. | Publishes it and reports the years affected. | Step 3 |
 | A5 | 3 | A person is excluded or no longer in `people`. | Neither publishes nor counts them and reports how many there are. With `--forget`, deletes their years. | Step 3 |
 | A6 | 3 | A plain archive in a repository that others can read, with data that is not only public. | Stops with the reason. | End |
@@ -69,8 +70,8 @@ Repositories are deleted, credentials expire and accounts change. The archive ho
 
 | ID | Rule |
 | --- | --- |
-| RN-028 | A closed year of a person is archived once; from then on the archive is what is published, until a rebuild is asked for. A rebuild that would lose data needs `--force`. |
-| RN-029 | On an encrypted instance each entry of the archive has a key derived from the master key, the person and the year, and an opaque name. A file that does not open or validate stops the build. |
+| RN-037 | A closed year of a person is archived once; from then on the archive is what is published, until a rebuild is asked for. A rebuild that would lose data needs `--force`. An entry computed when not everything could be read is marked as incomplete and replaced when a build reads no less. |
+| RN-038 | On an encrypted instance each entry of the archive has a key derived from the master key, the person and the year, and an opaque name. A file that does not open or validate stops the build. |
 
 ## Specification
 

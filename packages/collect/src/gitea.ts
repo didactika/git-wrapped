@@ -68,7 +68,7 @@ export async function collectGiteaWith(gt: Gitea, host: string, owners: string[]
     const at: Step = { source, step: 'repositories', warn: ctx.warn };
     const all = await attempt(at, () => gt.ownerRepos(owner, limitNotice(at, '5,000 repositories')));
     const allowed = all.filter((r) => (ctx.visibility === 'all' || !r.private) && repoAllowed(filter, r.name, { archived: r.archived, fork: r.fork }));
-    for (const r of allowed) if (r.empty) ctx.warn?.({ source, repo: r.full_name, step: 'commits', reason: 'empty repository' });
+    for (const r of allowed) if (r.empty) ctx.warn?.({ source, repo: r.full_name, step: 'commits', reason: 'empty repository', harmless: true });
     const repos = capRepos(upstreamFirst(allowed.filter((r) => !r.empty), (r) => r.fork, (r) => r.full_name), ctx.maxRepos ?? MAX_REPOS, (r) => r.name, at);
     say(`${source}: ${repos.length} repositories`);
     const read = await mapLimit(repos, CONCURRENCY, async (repo) => {

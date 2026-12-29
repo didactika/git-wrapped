@@ -69,6 +69,7 @@ export function YearsPage() {
   const archived = (year: number) => archive?.find((y) => y.year === year);
   const older = (archive ?? []).filter((y) => y.older > 0).map((y) => y.year);
   const changedInputs = (archive ?? []).filter((y) => y.changed > 0).map((y) => y.year);
+  const incomplete = (archive ?? []).filter((y) => y.incomplete > 0).map((y) => y.year);
 
   const cols: Col<Row>[] = [
     { key: 'year', label: t('adm.years.col.year'), sortable: true, main: true, render: (r) => <span class="cell-badges"><b>{r.year}</b>{r.year === thisYear && <Badge tone="info">{t('adm.years.running')}</Badge>}</span> },
@@ -81,7 +82,7 @@ export function YearsPage() {
       const kept = archived(r.year);
       if (r.year >= closedBefore || (!kept && !r.people)) return <span class="muted">–</span>;
       if (!kept) return <Badge tone="secondary">{t('adm.years.archive.none')}</Badge>;
-      const state = kept.older ? 'older' : kept.changed ? 'changed' : 'kept';
+      const state = kept.incomplete ? 'incomplete' : kept.older ? 'older' : kept.changed ? 'changed' : 'kept';
       return <Badge tone={state === 'kept' ? 'success' : 'warning'}>{t(`adm.years.archive.${state}`)}</Badge>;
     } }] : []),
     { key: 'publish', label: t('adm.years.col.publish'), render: (r) => {
@@ -126,6 +127,7 @@ export function YearsPage() {
       )}
       {older.length > 0 && <p class="muted small">{t('adm.years.archive.olderNote', { years: list(older) })}</p>}
       {changedInputs.length > 0 && <p class="muted small">{t('adm.years.archive.changedNote', { years: list(changedInputs) })}</p>}
+      {incomplete.length > 0 && <p class="muted small">{t('adm.years.archive.incompleteNote', { years: list(incomplete) })}</p>}
       {!cfg.encrypted && <div><Button variant="outline" size="sm" icon="plus" onClick={() => setEarlier(earlier + 5)}>{t('adm.years.earlier')}</Button></div>}
       <p class="muted small">{t('adm.years.note')}</p>
     </div>

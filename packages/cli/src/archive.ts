@@ -43,6 +43,8 @@ const EntrySchema = z.object({
   id: z.string().refine(isSafeId),
   /** A person found in the sources, not one written in `people`. */
   auto: z.boolean(),
+  /** Not everything could be read when it was computed: a later build that reads no less replaces it. */
+  incomplete: z.boolean().optional(),
   year: z.number().int(),
   accounts: z.array(account),
   bundle: z.looseObject({
@@ -68,17 +70,12 @@ const IndexSchema = z.object({
   schema: z.literal(ARCHIVE_SCHEMA),
   /** Written where everyone can read it, so it holds only what was published. */
   public: z.boolean().optional(),
-  /** Every closed year up to this one was collected in full for the people of `covered`: a build may collect from here on. */
-  through: z.number().int().optional(),
-  covered: z.array(z.string()).optional(),
   entries: z.array(z.object({ id: z.string().refine(isSafeId), year: z.number().int(), file: z.string().regex(/^entries\/(?:[0-9a-f]{16}\.enc|[A-Za-z0-9][A-Za-z0-9._-]*\/\d{4}\.json)$/) })),
 });
 
 export interface Archive {
   dir: string;
   entries: Map<string, Entry>;
-  through?: number;
-  covered: string[];
   /** It was written where everyone can read it, or there was nothing yet. */
   public: boolean;
   master: string;
@@ -111,7 +108,7 @@ function validate<T>(schema: z.ZodType<T>, text: () => unknown, name: string): T
 /** Reads the whole archive. A folder that is missing or empty is an archive that has not been written yet. */
 export async function openArchive(dir: string, o: { encrypt: boolean; master: string; previous?: string; log: (m: string) => void }): Promise<Archive> {
   const { log } = o;
-  const archive: Archive = { dir, entries: new Map(), covered: [], public: true, master: o.master, files: new Map(), dirty: new Set(), rewrite: false };
+  const archive: Archive = { dir, entries: new Map(), public: true, master: o.master, files: new Map(), dirty: new Set(), rewrite: false };
   if (o.previous) assertKey(o.previous, 'WRAPPED_MASTER_KEY_PREVIOUS');
   const sealed = join(dir, 'index.enc');
   const plain = join(dir, 'index.json');
@@ -146,8 +143,6 @@ export async function openArchive(dir: string, o: { encrypt: boolean; master: st
     index = validate(IndexSchema, () => JSON.parse(readFile(plain, MAX_INDEX_BYTES, 'index.json')), 'index.json');
     if (o.encrypt) { archive.rewrite = true; log('the archive is encrypted from now on'); }
   }
-  archive.through = index.through;
-  archive.covered = index.covered ?? [];
   archive.public = !!index.public;
   for (const ref of index.entries) {
     const file = join(dir, ref.file);
@@ -166,13 +161,6 @@ export async function openArchive(dir: string, o: { encrypt: boolean; master: st
     if (archive.rewrite) archive.dirty.add(keyOf(ref.id, ref.year));
   }
   return archive;
-}
-
-/** The first year a build has to collect, or undefined to collect everything. */
-export function collectFrom(archive: Archive, cfg: WrappedConfig, o: { rebuild?: Rebuild; forget?: string; publicOnly: boolean }): number | undefined {
-  // Where only published years are kept, the hidden ones are still needed from the sources; a database export wants everything.
-  if (o.rebuild || o.forget || o.publicOnly || cfg.analytics || archive.through === undefined) return undefined;
-  return cfg.people.every((p) => archive.covered.includes(p.id)) ? archive.through : undefined;
 }
 
 /** The year of the current Wrapped. Every year before it that has ended is closed. */
@@ -205,8 +193,8 @@ export interface SyncOptions {
   /** Keep only the years `shown` says: the archive can be read by anyone. */
   publicOnly: boolean;
   shown: (year: number) => boolean;
-  /** The first year the sources were read from; undefined when everything was read. */
-  from?: number;
+  /** Something that counts in the figures could not be read from the sources. */
+  incomplete?: boolean;
   /** The years a person has something in, according to what was read. */
   periods: (a: Assembled) => ResolvedPeriod[];
   compute: (a: Assembled, period: ResolvedPeriod) => Kept;
@@ -270,6 +258,7 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
 
   const older = new Map<number, number>();
   const changed = new Map<number, number>();
+  const incomplete = new Map<number, number>();
   const bump = (m: Map<number, number>, y: number) => m.set(y, (m.get(y) ?? 0) + 1);
   const kept = new Map<string, Map<number, Kept>>();
   const published = new Map<number, number>();
@@ -287,15 +276,16 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
       if (year > last) continue;
       const found = mine.get(year);
       const period = periods.get(year);
-      // Before the first year that was read there is nothing to compare with.
-      const read = o.from === undefined || year >= o.from;
-      const computed = period && read ? o.compute(a, period) : undefined;
+      const computed = period ? o.compute(a, period) : undefined;
       const fresh = computed && hasActivity(computed.bundle) ? computed : undefined;
       let use: Kept | undefined = found?.[1];
       let entry = found?.[1];
       if (found && asked(year)) {
         if (!o.force && (!fresh || loses(fresh, found[1]))) held++;
         else { drop(found[0]); use = fresh; entry = undefined; }
+      } else if (found && fresh && found[1].incomplete && !loses(fresh, found[1]) && (!o.publicOnly || o.shown(year))) {
+        // It was never whole: what is read now, being no less, takes its place without being asked.
+        drop(found[0]); use = fresh; entry = undefined;
       } else if (found && fresh && (loses(fresh, found[1]) || loses(found[1], fresh))) differ++;
       if (!entry && fresh && (!found || use === fresh)) {
         use = fresh;
@@ -303,6 +293,7 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
           const k = keyOf(a.person.id, year);
           entry = {
             schema: ARCHIVE_SCHEMA, stats: STATS_VERSION, digest, archivedAt: o.now.toISOString(), id: a.person.id, auto: !configured.has(a.person.id), year,
+            ...(o.incomplete ? { incomplete: true } : {}),
             accounts: a.person.accounts.map((x) => ({ platform: x.platform, ...(x.host ? { host: x.host } : {}), login: publicLogin(x.login) })),
             ...fresh,
           };
@@ -316,6 +307,7 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
       if (entry) {
         if (entry.stats < STATS_VERSION) bump(older, year);
         if (entry.digest !== digest) bump(changed, year);
+        if (entry.incomplete) bump(incomplete, year);
         bump(published, year);
       }
       kept.set(a.person.id, (kept.get(a.person.id) ?? new Map()).set(year, use));
@@ -327,16 +319,15 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
   if (held) log(`warning: ${held} archived years were not rebuilt because the sources give less than the archive holds: the archive is kept. “--force” rebuilds them anyway`);
   if (older.size) log(`warning: years archived with an earlier version of the statistics: ${list(older)}. Rebuild them with “--rebuild-years” while the sources exist`);
   if (changed.size) log(`warning: years archived with other accounts, aliases, exclusions or rules: ${list(changed)}. They are not rebuilt by themselves: use “--rebuild-years”`);
+  if (incomplete.size) log(`warning: archived years that are incomplete, because not everything could be read: ${list(incomplete)}. A later build replaces each one when it reads no less`);
 
-  // Collected in full up to the last closed year: the next build may start there, unless something was left out.
-  const through = o.publicOnly ? undefined : last;
-  const covered = cfg.people.map((p) => p.id).filter((id) => id !== o.forget);
-  if (through !== archive.through || covered.join() !== archive.covered.join() || removed.size) archive.rewrite = true;
+  // The index says who it was written for, also when no entry changes.
+  if (removed.size || (archive.files.size && o.publicOnly !== archive.public)) archive.rewrite = true;
   return {
     people,
     kept,
-    state: [...published].map(([year, n]) => ({ year, people: n, older: older.get(year) ?? 0, changed: changed.get(year) ?? 0 })).sort((a, b) => b.year - a.year),
-    save: () => saveArchive(archive, { through, covered, publicOnly: o.publicOnly, encrypt: cfg.encrypt }),
+    state: [...published].map(([year, n]) => ({ year, people: n, older: older.get(year) ?? 0, changed: changed.get(year) ?? 0, incomplete: incomplete.get(year) ?? 0 })).sort((a, b) => b.year - a.year),
+    save: () => saveArchive(archive, { publicOnly: o.publicOnly, encrypt: cfg.encrypt }),
   };
 }
 
@@ -347,7 +338,7 @@ function write(path: string, text: string): void {
   renameSync(`${path}.tmp`, path);
 }
 
-async function saveArchive(archive: Archive, o: { through?: number; covered: string[]; publicOnly: boolean; encrypt: boolean }): Promise<void> {
+async function saveArchive(archive: Archive, o: { publicOnly: boolean; encrypt: boolean }): Promise<void> {
   if (!archive.dirty.size && !archive.rewrite) return;
   const { dir, master } = archive;
   const refs: { id: string; year: number; file: string }[] = [];
@@ -358,7 +349,7 @@ async function saveArchive(archive: Archive, o: { through?: number; covered: str
     if (!archive.dirty.has(k) && archive.files.get(k) === file) continue;
     write(join(dir, file), o.encrypt ? await encryptJSON(entry, await deriveKey(master, `archive:${entry.id}:${entry.year}`), name) : JSON.stringify(entry));
   }
-  const index = { schema: ARCHIVE_SCHEMA, ...(o.publicOnly ? { public: true } : {}), ...(o.through === undefined ? {} : { through: o.through, covered: o.covered }), entries: refs };
+  const index = { schema: ARCHIVE_SCHEMA, ...(o.publicOnly ? { public: true } : {}), entries: refs };
   write(join(dir, o.encrypt ? 'index.enc' : 'index.json'), o.encrypt ? await encryptJSON(index, await deriveKey(master, 'archive:index'), INDEX_NAME) : JSON.stringify(index));
   rmSync(join(dir, o.encrypt ? 'index.json' : 'index.enc'), { force: true });
   // Only what the index names stays: a deleted or replaced year leaves no file behind.

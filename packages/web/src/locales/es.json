@@ -972,6 +972,8 @@
   "adm.years.archive.kept": "Archivado",
   "adm.years.archive.older": "Cifras antiguas",
   "adm.years.archive.changed": "Otros ajustes",
+  "adm.years.archive.incomplete": "Incompleto",
+  "adm.years.archive.incompleteNote": "{years}: no se pudo leer todo al archivarlos. Una publicación posterior los sustituye cuando lea al menos lo mismo.",
   "adm.years.archive.olderNote": "{years}: archivados con una versión anterior de las estadísticas. Reconstrúyelos mientras existan las fuentes.",
   "adm.years.archive.changedNote": "{years}: archivados con otras cuentas, exclusiones o reglas. Reconstrúyelos para aplicar las actuales.",
   "adm.years.col.publish": "Publicación",

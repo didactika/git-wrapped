@@ -973,6 +973,8 @@
   "adm.years.archive.kept": "Archived",
   "adm.years.archive.older": "Older figures",
   "adm.years.archive.changed": "Other settings",
+  "adm.years.archive.incomplete": "Incomplete",
+  "adm.years.archive.incompleteNote": "{years}: not everything could be read when they were archived. A later build replaces them when it reads no less.",
   "adm.years.archive.olderNote": "{years}: archived with an earlier version of the statistics. Rebuild them while the sources exist.",
   "adm.years.archive.changedNote": "{years}: archived with other accounts, exclusions or rules. Rebuild them to apply the current ones.",
   "adm.years.running": "In progress",

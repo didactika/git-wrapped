@@ -19,10 +19,10 @@ Design: [README](../../../design/use-cases/keepClosedYears/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| openArchive | service | `packages/cli/src/archive.ts:112` |
-| syncArchive | service | `packages/cli/src/archive.ts:224` |
+| openArchive | service | `packages/cli/src/archive.ts:109` |
+| syncArchive | service | `packages/cli/src/archive.ts:212` |
 | restoreArchive | command | `packages/cli/src/archive-branch.ts:14` |
-| keepYears | build | `packages/cli/src/pipeline.ts:385` |
+| keepYears | build | `packages/cli/src/pipeline.ts:384` |
 | STATS_VERSION | constant | `packages/core/src/stats.ts` |
 
 ## Tests
@@ -30,8 +30,10 @@ Design: [README](../../../design/use-cases/keepClosedYears/README.md)
 | Test | Covers | Location |
 | --- | --- | --- |
 | keeps the closed years and publishes them when the sources no longer give them | Main flow | `packages/cli/test/archive.test.ts:51` |
-| wins over the sources until a rebuild is asked for | A3, RN-028 | `packages/cli/test/archive.test.ts:63` |
-| a wrong key stops the build and overwrites nothing | A1 | `packages/cli/test/archive.test.ts:140` |
-| a new master key with the previous one encrypts everything again | A2 | `packages/cli/test/archive.test.ts:164` |
+| wins over the sources until a rebuild is asked for | A3, RN-037 | `packages/cli/test/archive.test.ts:63` |
+| a wrong key stops the build and overwrites nothing | A1 | `packages/cli/test/archive.test.ts:181` |
+| a new master key with the previous one encrypts everything again | A2 | `packages/cli/test/archive.test.ts:205` |
 | does not publish who was taken out of “people” | A5 | `packages/cli/test/archive.test.ts:99` |
-| is one commit with no history, replaced only over the one the build read | Step 4 | `packages/cli/test/archive.test.ts:261` |
+| is one commit with no history, replaced only over the one the build read | Step 4 | `packages/cli/test/archive.test.ts:322` |
+| marks what was computed with something unread, and replaces it when a later build reads no less | A7 | `packages/cli/test/archive.test.ts:121` |
+| a source added after archiving does not change the closed years | Step 3, RN-037 | `packages/cli/test/archive.test.ts:144` |

@@ -20,8 +20,8 @@ Analysis: [README](../../../analysis/use-cases/keepClosedYears/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | restoreArchive | read-only step of the Action | `packages/cli/src/archive-branch.ts:14` |
-| openArchive, syncArchive | service | `packages/cli/src/archive.ts:112` |
-| keepYears, bundlesFor | build | `packages/cli/src/pipeline.ts:385` |
+| openArchive, syncArchive | service | `packages/cli/src/archive.ts:109` |
+| keepYears, bundlesFor | build | `packages/cli/src/pipeline.ts:384` |
 | keep-archive | workflow job with write access | `deploy/github/wrapped-with-archive.yml` |
 
 ## Sequence

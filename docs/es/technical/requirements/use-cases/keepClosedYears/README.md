@@ -50,7 +50,7 @@ Los repositorios se eliminan, las credenciales caducan y las cuentas cambian. El
 | Paso | Actor | Sistema |
 | --- | --- | --- |
 | 1 | Inicia una compilación. | Trae el archivo (en GitHub Actions, de la rama `wrapped-archive`) y comprueba cada fichero. |
-| 2 | — | Lee las fuentes; solo desde el último año cerrado cuando los anteriores están completos en el archivo. |
+| 2 | — | Lee todas las fuentes y anota si no se ha podido leer algo que cuenta en las cifras. |
 | 3 | — | Por cada persona y año cerrado, toma la entrada archivada, o la calcula y la añade. |
 | 4 | — | Escribe el sitio y después el archivo. En GitHub Actions, un segundo trabajo reemplaza la rama por un único commit. |
 
@@ -61,6 +61,7 @@ Los repositorios se eliminan, las credenciales caducan y las cuentas cambian. El
 | A1 | 1 | La rama existe y no puede leerse, o un fichero falta, está alterado o es de otra clave. | Se detiene e indica el motivo; no se sobrescribe nada. | Fin |
 | A2 | 1 | La clave maestra ha cambiado y se indica `WRAPPED_MASTER_KEY_PREVIOUS`. | Abre el archivo con la clave anterior y lo cifra de nuevo con la nueva. | Paso 2 |
 | A3 | 3 | Se pide reconstruir y las fuentes dan menos que el archivo. | Conserva la entrada archivada, salvo con `--force`. | Paso 3 |
+| A7 | 3 | Una entrada está marcada como incompleta y las fuentes no dan menos que ella. | La sustituye sin que se pida; sigue marcada mientras algo no se pueda leer. | Paso 3 |
 | A4 | 3 | Una entrada se calculó con otras estadísticas o datos de entrada. | La publica e informa de los años afectados. | Paso 3 |
 | A5 | 3 | Una persona está excluida o ya no está en `people`. | No la publica ni la cuenta e informa de cuántas hay. Con `--forget`, borra sus años. | Paso 3 |
 | A6 | 3 | Un archivo sin cifrar en un repositorio que otros pueden leer, con datos que no son solo públicos. | Se detiene con el motivo. | Fin |
@@ -69,8 +70,8 @@ Los repositorios se eliminan, las credenciales caducan y las cuentas cambian. El
 
 | ID | Regla |
 | --- | --- |
-| RN-028 | Un año cerrado de una persona se archiva una vez; desde entonces se publica el archivo, hasta que se pida reconstruirlo. Una reconstrucción que perdería datos requiere `--force`. |
-| RN-029 | En una instancia cifrada, cada entrada del archivo tiene una clave derivada de la clave maestra, la persona y el año, y un nombre opaco. Un fichero que no se abre o no es válido detiene la compilación. |
+| RN-037 | Un año cerrado de una persona se archiva una vez; desde entonces se publica el archivo, hasta que se pida reconstruirlo. Una reconstrucción que perdería datos requiere `--force`. Una entrada calculada cuando no se pudo leer todo se marca como incompleta y se sustituye cuando una compilación lee al menos lo mismo. |
+| RN-038 | En una instancia cifrada, cada entrada del archivo tiene una clave derivada de la clave maestra, la persona y el año, y un nombre opaco. Un fichero que no se abre o no es válido detiene la compilación. |
 
 ## Especificación
 

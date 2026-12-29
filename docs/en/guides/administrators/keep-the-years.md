@@ -18,11 +18,15 @@ A year is closed once it has ended and the current Wrapped is that of a later ye
 ## What the build does with it
 
 - A closed year that is not archived yet is computed and added.
-- An archived year is published as it was archived, also when the sources give something else. The build log says how many years differ.
-- Once every closed year is archived, the build reads the sources only from the last closed year on. It reads them in full when a person is added to `people`, when you rebuild or delete a year, and when the configuration has an `analytics` section.
+- Every build still reads all the sources. The archive covers what they no longer give.
+- An archived year is published as it was archived, also when the sources give something else, for example after a source, repository or group is added. The build log says how many years differ; a rebuild computes them with what was added.
 - A build that fails changes nothing in the archive.
 
-Each entry records the version of the statistics and the inputs it was computed with: the accounts and aliases of the person, `exclude`, the rules and the time zone. When one of them is older or different, the log and the **Years** page say which years are affected. Nothing is rebuilt by itself.
+Each entry records the version of the statistics and the inputs it was computed with: the accounts and aliases of the person, `exclude`, the rules and the time zone. When one of them is older or different, the log and the **Years** page say which years are affected. Only an incomplete year is rebuilt by itself.
+
+## Incomplete years
+
+When something that counts in the figures cannot be read, such as a repository that refuses the read or a limit that is reached, the build goes on and the years computed then are archived as incomplete. The build log and the **Years** page say which ones. A later build replaces an incomplete year as soon as it reads no fewer commits, pull requests and reviews than the archive holds. An empty repository, a disabled feature, and a notice about a name or an alias do not make a year incomplete.
 
 ## Rebuild a year
 

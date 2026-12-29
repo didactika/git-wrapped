@@ -115,7 +115,7 @@ async function readProject(gl: GitLab, source: string, pr: Project, resolve: Ret
 
   const since = opts.since ? `&since=${encodeURIComponent(opts.since)}` : '';
   const commits = pr.empty_repo ? [] : await attempt(at('commits'), () => gl.pages<GlCommit>(`/projects/${pr.id}/repository/commits?with_stats=true${since}`, 1000, limitNotice(at('commits'), '100,000 commits')), [] as GlCommit[], [403, 404, 409], () => { out.denied = true; });
-  if (pr.empty_repo) opts.warn?.({ source, repo: pr.path_with_namespace, step: 'commits', reason: 'empty repository' });
+  if (pr.empty_repo) opts.warn?.({ source, repo: pr.path_with_namespace, step: 'commits', reason: 'empty repository', harmless: true });
   const shaOwner = new Map<string, string>();
   for (const c of commits) {
     const who = resolve(c.author_name, c.author_email);
@@ -202,7 +202,7 @@ export async function collectGitLabGroups(
     for (const [k, v] of r.ambiguous) ambiguous.set(k, v);
   }
   for (const [name, logins] of [...ambiguous].sort()) {
-    opts.warn?.({ source, step: 'authors', reason: `the name “${name}” belongs to several accounts (${logins.join(', ')}) and its commits stay unassigned: add the e-mail address in “aliases”` });
+    opts.warn?.({ source, step: 'authors', reason: `the name “${name}” belongs to several accounts (${logins.join(', ')}) and its commits stay unassigned: add the e-mail address in “aliases”`, harmless: true });
   }
   return { people, unmatched };
 }

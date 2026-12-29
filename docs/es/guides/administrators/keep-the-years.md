@@ -18,11 +18,15 @@ Un año queda cerrado cuando ha terminado y el Wrapped actual es el de un año p
 ## Qué hace la compilación con él
 
 - Un año cerrado que aún no está archivado se calcula y se añade.
-- Un año archivado se publica tal como se archivó, también cuando las fuentes dan otra cosa. El registro de la compilación indica cuántos años difieren.
-- Cuando todos los años cerrados están archivados, la compilación lee las fuentes solo desde el último año cerrado. Las lee por completo cuando se añade una persona a `people`, cuando se reconstruye o borra un año y cuando la configuración tiene una sección `analytics`.
+- Cada compilación sigue leyendo todas las fuentes. El archivo cubre lo que ya no dan.
+- Un año archivado se publica tal como se archivó, también cuando las fuentes dan otra cosa, por ejemplo después de añadir una fuente, un repositorio o un grupo. El registro de la compilación indica cuántos años difieren; una reconstrucción los calcula con lo añadido.
 - Una compilación que falla no cambia nada del archivo.
 
-Cada entrada registra la versión de las estadísticas y los datos con los que se calculó: las cuentas y alias de la persona, `exclude`, las reglas y la zona horaria. Cuando alguno es anterior o distinto, el registro y la página **Años** indican los años afectados. Nada se reconstruye por sí solo.
+Cada entrada registra la versión de las estadísticas y los datos con los que se calculó: las cuentas y alias de la persona, `exclude`, las reglas y la zona horaria. Cuando alguno es anterior o distinto, el registro y la página **Años** indican los años afectados. Solo un año incompleto se reconstruye por sí solo.
+
+## Años incompletos
+
+Cuando no se puede leer algo que cuenta en las cifras, como un repositorio que rechaza la lectura o un límite que se alcanza, la compilación continúa y los años calculados entonces se archivan como incompletos. El registro de la compilación y la página **Años** indican cuáles son. Una compilación posterior sustituye un año incompleto en cuanto lee al menos los mismos commits, pull requests y revisiones que tiene el archivo. Un repositorio vacío, una función desactivada y un aviso sobre un nombre o un alias no dejan un año incompleto.
 
 ## Reconstruir un año
 
