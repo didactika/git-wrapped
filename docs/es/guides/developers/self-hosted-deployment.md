@@ -73,6 +73,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 |---|---|
 | `site.url` | Dirección pública del sitio. Obligatorio. Pasa a ser el único origen permitido. |
 | `config` | Contenido de `config/wrapped.yml`. |
+| `files` | Módulos y sus archivos, por ruta relativa a `wrapped.yml` (véase [Módulos](#módulos)). |
 | `auth.enabled`, `auth.image.*`, `auth.githubClientId`, `auth.gitlabHosts`, `auth.allowedOrigins` | El servicio de autenticación. |
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Límite por dirección y número de proxies de confianza delante del servicio. |
 | `auth.existingSecret` | Secret con las claves `github-client-secret` y `accounts`. |
@@ -84,6 +85,40 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 
 Ejecute `helm lint` y `helm template` con sus valores antes de instalar.
 
+
+## Módulos
+
+Las dos imágenes compilan [módulos](page:guides/developers/modules). En la imagen de línea de órdenes el directorio de trabajo es `/work`, de modo que las rutas de `modules` parten de la carpeta montada. La sincronización trabaja en la carpeta de `wrapped.yml` (`/config`): las rutas de `modules`, y los archivos que lee un módulo, parten de ella y deben quedar dentro. Con `modules: [./modules/talks]`, los archivos son:
+
+```text
+wrapped.yml
+modules/talks/index.ts
+data/talks.json
+```
+
+- **Docker Compose:** coloque esos archivos en la carpeta indicada en `CONFIG_DIR`.
+- **Kubernetes:** añada cada archivo al ConfigMap `wrapped-config` con una clave sin `/` e indique su ruta en los `items` del volumen `config` de `60-sync.yaml`. La orden siguiente muestra el contenido que debe añadirse:
+
+  ```sh
+  kubectl -n git-wrapped create configmap wrapped-files --from-file=talks.ts=modules/talks/index.ts --dry-run=client -o yaml
+  ```
+
+  ```yaml
+  - name: config
+    configMap:
+      name: wrapped-config
+      items:
+        - { key: wrapped.yml, path: wrapped.yml }
+        - { key: talks.ts, path: modules/talks/index.ts }
+  ```
+
+- **Helm:** indique cada archivo en el valor `files`, con su ruta relativa a `wrapped.yml`:
+
+  ```sh
+  --set-file "files.modules/talks/index\.ts=modules/talks/index.ts"
+  ```
+
+Un ConfigMap admite 1 MiB como máximo.
 
 ## El servicio de inicio de sesión y las instancias cifradas
 

@@ -48,7 +48,7 @@ The module reads `data/talks.json`, a file that maps the identifier of each pers
 { "ana": { "talks": 7 } }
 ```
 
-Enable it in `config/wrapped.yml`. Paths are relative to the working directory of the build, which is the root of the repository:
+Enable it in `config/wrapped.yml`. Paths are relative to the working directory of the build, which is the root of the repository on the command line and in the GitHub Action (for self-hosted synchronisation, see [Self-hosted deployment](page:guides/developers/self-hosted-deployment)):
 
 ```yaml
 modules: [./modules/talks]

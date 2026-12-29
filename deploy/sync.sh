@@ -16,6 +16,10 @@ CACHE=${CACHE:-/tmp/wrapped-dataset.json}
 [ -n "${GITLAB_TOKEN_FILE:-}" ] && GITLAB_TOKEN=$(cat "$GITLAB_TOKEN_FILE") && export GITLAB_TOKEN
 [ -n "${WRAPPED_MASTER_KEY_FILE:-}" ] && WRAPPED_MASTER_KEY=$(cat "$WRAPPED_MASTER_KEY_FILE") && export WRAPPED_MASTER_KEY
 
+# Las rutas relativas de «modules» (y de sus archivos) parten de la carpeta del archivo de configuración.
+cd "$(dirname "$CONFIG")"
+CONFIG=$(basename "$CONFIG")
+
 publish() {
   ts=$(date -u +%Y%m%d%H%M%S)
   out="$SITE_DIR/releases/$ts"

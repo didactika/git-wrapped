@@ -48,7 +48,7 @@ El módulo lee `data/talks.json`, un archivo que asigna al identificador de cada
 { "ana": { "talks": 7 } }
 ```
 
-Actívelo en `config/wrapped.yml`. Las rutas son relativas al directorio de trabajo de la compilación, que es la raíz del repositorio:
+Actívelo en `config/wrapped.yml`. Las rutas son relativas al directorio de trabajo de la compilación, que es la raíz del repositorio en la línea de órdenes y en la GitHub Action (para la sincronización autoalojada, véase [Despliegue autoalojado](page:guides/developers/self-hosted-deployment)):
 
 ```yaml
 modules: [./modules/talks]

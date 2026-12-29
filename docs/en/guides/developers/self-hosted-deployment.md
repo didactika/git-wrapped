@@ -73,6 +73,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 |---|---|
 | `site.url` | Public address of the site. Required. Becomes the only allowed origin. |
 | `config` | Content of `config/wrapped.yml`. |
+| `files` | Modules and their files, by path relative to `wrapped.yml` (see [Modules](#modules)). |
 | `auth.enabled`, `auth.image.*`, `auth.githubClientId`, `auth.gitlabHosts`, `auth.allowedOrigins` | The sign-in service. |
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Rate limit per address and number of trusted proxies in front of the service. |
 | `auth.existingSecret` | Secret with the keys `github-client-secret` and `accounts`. |
@@ -84,6 +85,40 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 
 Run `helm lint` and `helm template` with your values before installing.
 
+
+## Modules
+
+Both images compile [modules](page:guides/developers/modules). In the command line image the working directory is `/work`, so the paths in `modules` start at the mounted folder. The synchronisation works in the folder of `wrapped.yml` (`/config`): paths in `modules`, and the files that a module reads, start there and must stay inside it. With `modules: [./modules/talks]`, the files are:
+
+```text
+wrapped.yml
+modules/talks/index.ts
+data/talks.json
+```
+
+- **Docker Compose:** place those files in the folder named by `CONFIG_DIR`.
+- **Kubernetes:** add each file to the `wrapped-config` ConfigMap under a key without `/`, and give its path in the `items` of the `config` volume in `60-sync.yaml`:
+
+  ```sh
+  kubectl -n git-wrapped create configmap wrapped-files --from-file=talks.ts=modules/talks/index.ts --dry-run=client -o yaml
+  ```
+
+  ```yaml
+  - name: config
+    configMap:
+      name: wrapped-config
+      items:
+        - { key: wrapped.yml, path: wrapped.yml }
+        - { key: talks.ts, path: modules/talks/index.ts }
+  ```
+
+- **Helm:** give each file in the `files` value, by its path relative to `wrapped.yml`:
+
+  ```sh
+  --set-file "files.modules/talks/index\.ts=modules/talks/index.ts"
+  ```
+
+A ConfigMap holds 1 MiB at most.
 
 ## The sign-in service and encrypted instances
 

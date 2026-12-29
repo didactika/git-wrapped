@@ -35,8 +35,14 @@ jobs:
           helm lint /d/helm/git-wrapped $sets
           helm template wrapped /d/helm/git-wrapped $sets > rendered.yaml
           docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.30.0 - < rendered.yaml
+          helm template wrapped /d/helm/git-wrapped $sets --set-file "files.modules/talks/index\.ts=/d/helm/git-wrapped/Chart.yaml" > rendered-files.yaml
+          grep -q "path: \"modules/talks/index.ts\"" rendered-files.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.30.0 - < rendered-files.yaml
           docker run --rm -v "$PWD/deploy/kubernetes:/k" ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.30.0 /k
       - name: Images
         run: |
           docker build -t git-wrapped-auth auth/worker
           docker build --target sync -t git-wrapped-sync .
+          docker build -t git-wrapped .
+      - name: Modules in the images (unprivileged, read-only, no network)
+        run: sh scripts/check-images.sh git-wrapped-sync git-wrapped

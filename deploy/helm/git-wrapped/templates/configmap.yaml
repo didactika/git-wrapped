@@ -6,6 +6,10 @@ metadata:
 data:
   wrapped.yml: |
 {{ .Values.config | indent 4 }}
+  {{- range $path, $content := .Values.files }}
+  {{ $path | replace "/" "__" }}: |
+{{ $content | indent 4 }}
+  {{- end }}
   nginx.conf: |
     server_tokens off;
     gzip on;

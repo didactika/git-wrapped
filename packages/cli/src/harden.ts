@@ -198,7 +198,8 @@ function listFiles(dir: string, keep: (p: string) => boolean = () => true, max =
 
 export const isInside = (child: string, parent: string): boolean => {
   const r = relative(resolve(parent), resolve(child));
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r) && !r.startsWith(`..${sep}`));
+  // Solo «..» sube de carpeta: un nombre que empieza por dos puntos (como «..data» en un ConfigMap montado) queda dentro.
+  return r === '' || (r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r));
 };
 
 /** Resuelve `p` respecto a `base` y exige que quede dentro de alguno de los directorios permitidos (por defecto `base` y el directorio de trabajo). */
