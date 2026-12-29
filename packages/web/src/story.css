@@ -220,20 +220,64 @@ h4{margin:0}
 .gr .t i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:9px}
 .on .gr .t i{animation:bar-fill 1.2s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.5s + var(--i)*.18s)}
 /* 23 arquetipo */
-.crys{position:relative;height:60cqw;margin:1cqw -8cqw 0}
-.crys canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.crys .scene{perspective:90cqw;height:100%;display:grid;place-items:center}
-.crys.gl .scene{display:none}
-.cube{width:26cqw;height:26cqw;position:relative;transform-style:preserve-3d}
-.on .cube{animation:cube-spin 9s linear infinite}
-.cube i{position:absolute;inset:0;border:.5cqw solid var(--fgc);background:color-mix(in srgb,var(--ink) 45%,transparent)}
-.cube i:nth-child(1){transform:translateZ(13cqw)}
-.cube i:nth-child(2){transform:rotateY(180deg) translateZ(13cqw)}
-.cube i:nth-child(3){transform:rotateY(90deg) translateZ(13cqw)}
-.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(13cqw)}
-.cube i:nth-child(5){transform:rotateX(90deg) translateZ(13cqw);background:color-mix(in srgb,var(--pink) 55%,transparent)}
-.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(13cqw)}
-@keyframes cube-spin{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+.fig{display:grid;place-items:center;height:60cqw;width:100%;margin:1cqw 0 0;padding:0;border:0;background:none;color:var(--hi);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.emblem{height:88%;width:auto;aspect-ratio:1;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.emblem .solid{fill:currentColor}
+.emblem .knock{fill:var(--bgc);stroke:var(--bgc)}
+.emblem .faint{fill:color-mix(in srgb,currentColor 28%,transparent);stroke:none}
+.emblem .accent,.emblem .hand{stroke:var(--fgc)}
+.emblem .accent{fill:var(--fgc)}
+.emblem :is(g,path,circle){transform-box:fill-box;transform-origin:center}
+.on .fig .emblem{animation:fig-in 1s cubic-bezier(.2,1.3,.3,1) .5s both}
+@keyframes fig-in{from{opacity:0;transform:scale(.4) rotate(-24deg)}}
+.fig.boom .emblem{animation:fig-boom .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fig-boom{35%{transform:scale(1.18) rotate(-6deg)}}
+.on .emblem .flick{transform-origin:50% 100%;animation:fig-flick 1.1s ease-in-out infinite alternate}
+@keyframes fig-flick{to{transform:scale(.94,1.06) rotate(2deg)}}
+.on .emblem .spark{animation:fig-spark 2s ease-out infinite}
+@keyframes fig-spark{from{opacity:1;transform:translateY(300%)}to{opacity:0;transform:translateY(-200%)}}
+.on .emblem .sway{animation:fig-sway 2.6s ease-in-out infinite alternate}
+.on .emblem .sway.base{transform-origin:50% 100%;animation-duration:3.4s}
+@keyframes fig-sway{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}
+.on .emblem .nudge{animation:fig-nudge 2.2s ease-in-out infinite alternate}
+@keyframes fig-nudge{to{transform:translate(14%,4%)}}
+.on .emblem .trace{animation:fig-blink 2.2s ease-in-out infinite alternate}
+.on .emblem .blink{animation:fig-blink 1.6s ease-in-out infinite alternate}
+@keyframes fig-blink{to{opacity:.25}}
+.on .emblem .beat{animation:fig-beat 1.4s ease-in-out infinite alternate}
+@keyframes fig-beat{to{transform:scale(1.35)}}
+.on .emblem .beam{animation:fig-blink 1.3s ease-in-out infinite alternate}
+.on .emblem .bubble{animation:fig-bubble 2.4s ease-in infinite}
+@keyframes fig-bubble{from{opacity:0;transform:translateY(200%)}40%{opacity:1}to{opacity:0;transform:translateY(-250%)}}
+.emblem .turn{transform-box:view-box;transform-origin:50px 54px}
+.emblem .turn :is(path){transform-box:view-box;transform-origin:50px 54px}
+.on .emblem .turn{animation:rot 5s linear infinite}
+.on .emblem .turn.slow{animation-duration:22s}
+.on .emblem .strike{animation:fig-strike 2.2s steps(1) infinite}
+@keyframes fig-strike{55%{opacity:0}62%{opacity:1}70%{opacity:0}78%{opacity:1}}
+.on .emblem .cross{animation:fig-cross 4s ease-in-out infinite alternate}
+@keyframes fig-cross{to{transform:translateX(900%)}}
+.on .emblem .rise{animation:fig-rise 2s ease-in-out infinite alternate}
+@keyframes fig-rise{to{transform:translateY(-10%)}}
+.on .emblem .late{animation-delay:.5s}
+.on .emblem .later{animation-delay:1s}
+/* every badge of the year on one screen: the more there are, the smaller and the more to a row */
+.badges[data-size="m"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:3.4cqw 2cqw}
+.badges[data-size="m"] .bd .hx{width:15cqw}
+.badges[data-size="l"]{grid-template-columns:repeat(5,minmax(0,1fr));gap:2.6cqw 1.6cqw;margin-top:4cqw}
+.badges[data-size="l"] .bd{font-size:max(9px,2.3cqw);gap:1cqw}
+.badges[data-size="l"] .bd .hx{width:11cqw}
+.badges[data-size="xl"]{grid-template-columns:repeat(6,minmax(0,1fr));gap:1.6cqw 1cqw;margin-top:3cqw}
+.badges[data-size="xl"] .bd{font-size:max(8px,2cqw);line-height:1.1;gap:.8cqw}
+.badges[data-size="xl"] .bd .hx{width:9cqw}
+.badges[data-size] .bd{min-width:0;overflow-wrap:anywhere}
+.badges:is([data-size="l"],[data-size="xl"]) .bd>span:last-child::after{display:none}
+.badges[data-size] .bd svg{width:43%;height:43%}
+.on .badges:is([data-size="l"],[data-size="xl"]) .bd{animation-delay:calc(.45s + var(--i)*.045s)}
+.stage[data-mode="wide"] .sl-badges .badges[data-size="s"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stage[data-mode="wide"] .sl-badges .badges[data-size="l"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.stage[data-mode="wide"] .sl-badges .badges[data-size="xl"]{grid-template-columns:repeat(8,minmax(0,1fr))}
+.stage[data-mode="wide"] .sl-badges .badges:is([data-size="l"],[data-size="xl"]) .bd{font-size:max(9px,1.8cqw)}
 .arch{font-family:var(--display);font-weight:800;font-size:21cqw;letter-spacing:-.06em;line-height:.9;color:var(--hi)}
 .trait{display:grid;grid-template-columns:1fr auto;gap:.8cqw 3cqw;font-size:3.1cqw;margin-top:2.2cqw}
 .trait .t{grid-column:1/-1;height:1.2cqw;border-radius:9px;background:color-mix(in srgb,var(--fgc) 20%,transparent);overflow:hidden}

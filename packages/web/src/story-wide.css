@@ -74,7 +74,7 @@
 /* crecimiento */
 .stage[data-mode="wide"] .sl-growth .gr{margin-top:0}
 /* arquetipo */
-.stage[data-mode="wide"] .sl-archetype .crys{height:min(56cqw,44cqh);margin:0 -4cqw}
+.stage[data-mode="wide"] .sl-archetype .fig{height:min(56cqw,44cqh);margin:0 -4cqw}
 .stage[data-mode="wide"] .sl-archetype .traits{margin-top:2cqw}
 .stage[data-mode="wide"] .sl-archetype .arch{font-size:17cqw}
 /* insignias */

@@ -2,12 +2,12 @@
    of the texts. The colours arrive as the custom properties of the palette. Only transforms, opacity and clip paths move. */
 
 /* lettering of the year number */
-.year-mark{display:inline-block;color:var(--lemon)}
+.year-mark{display:inline-block;color:var(--lemon);padding:.06em .14em;margin:-.06em -.14em}
 [data-lettering="solid"] .year-mark{background:linear-gradient(90deg,var(--lemon),var(--pink),var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-lettering="outline"] .year-mark{color:transparent;-webkit-text-stroke:.028em var(--lemon);letter-spacing:-.02em}
-[data-lettering="serif"] .year-mark{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;color:var(--pink);padding-right:.06em}
+[data-lettering="serif"] .year-mark{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;color:var(--pink)}
 [data-lettering="mono"] .year-mark{font-family:var(--mono);font-weight:700;letter-spacing:-.08em;color:var(--mint);font-size:.84em}
-[data-lettering="stacked"] .year-mark{color:var(--white);text-shadow:.035em .035em 0 var(--orange),.07em .07em 0 var(--pink);padding-right:.08em}
+[data-lettering="stacked"] .year-mark{color:var(--white);text-shadow:.035em .035em 0 var(--orange),.07em .07em 0 var(--pink)}
 [data-lettering="striped"] .year-mark{background:repeating-linear-gradient(180deg,var(--mint) 0 .085em,var(--lemon) .085em .17em);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-lettering="tall"] .year-mark{color:var(--lemon);scale:.78 1.3;transform-origin:50% 100%;letter-spacing:-.07em;margin-top:.16em}
 /* a gradient cut to the text is lost on the parts that move on their own */
@@ -123,14 +123,14 @@
 .stage .slide.sl-archetype[data-v="1"] .trait .t{order:-1;position:relative;width:100%;height:30cqw;border-radius:1.6cqw}
 .stage .slide.sl-archetype[data-v="1"] .trait .t i{position:absolute;bottom:0;left:0;width:100%;height:var(--w);border-radius:1.6cqw}
 .on.slide.sl-archetype[data-v="1"] .trait .t i{transform-origin:50% 100%;animation-name:bar-y}
-.stage .slide.sl-archetype[data-v="1"] .crys{height:44cqw}
+.stage .slide.sl-archetype[data-v="1"] .fig{height:44cqw}
 .stage .slide.sl-archetype[data-v="2"] .traits{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw;margin:4cqw 0 0}
 .stage .slide.sl-archetype[data-v="2"] .trait{display:flex;flex-direction:column-reverse;gap:1cqw;margin:0;padding:3cqw;border:1px solid color-mix(in srgb,var(--fgc) 30%,transparent);border-radius:3cqw}
 .stage .slide.sl-archetype[data-v="2"] .trait b{font-family:var(--display);font-size:12cqw;line-height:1;color:var(--hi)}
 .stage .slide.sl-archetype[data-v="2"] .trait .t{display:none}
-.stage .slide.sl-archetype[data-v="2"] .crys{height:40cqw;margin-top:auto}
-.stage[data-mode="wide"] .slide.sl-archetype[data-v="1"] .crys{height:min(44cqw,32cqh)}
-.stage[data-mode="wide"] .slide.sl-archetype[data-v="2"] .crys{height:min(44cqw,32cqh)}
+.stage .slide.sl-archetype[data-v="2"] .fig{height:40cqw;margin-top:auto}
+.stage[data-mode="wide"] .slide.sl-archetype[data-v="1"] .fig{height:min(44cqw,32cqh)}
+.stage[data-mode="wide"] .slide.sl-archetype[data-v="2"] .fig{height:min(44cqw,32cqh)}
 
 /* languages: one band split among them, or a ring */
 .stage .slide.sl-languages[data-v="1"] .waffle{display:flex;gap:0;height:56cqw;width:100%;border-radius:4cqw;overflow:hidden}

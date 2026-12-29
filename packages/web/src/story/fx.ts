@@ -87,65 +87,11 @@ export function confettiFx(x: FxCtx): Stop {
   });
 }
 
-let three: Promise<typeof import('three')> | null = null;
-interface Crystal { rd: import('three').WebGLRenderer; sc: import('three').Scene; cam: import('three').PerspectiveCamera; grp: import('three').Group; inner: import('three').Mesh; mesh: import('three').Mesh; edges: import('three').LineSegments; geos: import('three').BufferGeometry[]; gi: number; ox: number; oy: number; vx: number; vy: number; drag: boolean; boom: number }
-const crystals = new WeakMap<HTMLElement, Crystal>();
-
-export function crystalFx(x: FxCtx): Stop {
-  const host = x.el.querySelector('.crys') as HTMLElement; let stopped = false; let stopLoop: Stop = () => {};
-  three ??= import('three');
-  three.then((T) => {
-    if (stopped) return;
-    try {
-      let c = crystals.get(host);
-      if (!c) {
-        const cv = document.createElement('canvas'); host.appendChild(cv);
-        const rd = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); const w = host.clientWidth; const h = host.clientHeight;
-        rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); rd.setSize(w, h, false);
-        const sc = new T.Scene(); const cam = new T.PerspectiveCamera(35, w / h, 0.1, 50); cam.position.set(0, 0, 6.2);
-        sc.add(new T.AmbientLight(0xffffff, 0.45));
-        const l1 = new T.PointLight(0xff9ad5, 2.4); l1.position.set(-4, 3, 4); sc.add(l1);
-        const l2 = new T.PointLight(0x2e3bff, 2.6); l2.position.set(4, -3, 3); sc.add(l2);
-        const l3 = new T.PointLight(0xf2e63d, 1.2); l3.position.set(0, 4, -3); sc.add(l3);
-        const geos = [new T.IcosahedronGeometry(1.55, 0), new T.OctahedronGeometry(1.8, 0), new T.DodecahedronGeometry(1.45, 0), new T.TorusKnotGeometry(1, 0.34, 90, 12)];
-        const mesh = new T.Mesh(geos[0], new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.28, flatShading: true }));
-        const edges = new T.LineSegments(new T.EdgesGeometry(geos[0]), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
-        const grp = new T.Group(); grp.add(mesh); grp.add(edges);
-        const inner = new T.Mesh(new T.OctahedronGeometry(0.7, 0), new T.MeshBasicMaterial({ color: 0xff9ad5, wireframe: true })); grp.add(inner); sc.add(grp);
-        c = { rd, sc, cam, grp, inner, mesh, edges, geos, gi: 0, ox: 0, oy: 0, vx: 0, vy: 0, drag: false, boom: 0 };
-        crystals.set(host, c);
-        const cc = c;
-        drags(cv, {
-          down: () => { cc.drag = true; cc.vx = 0; cc.vy = 0; },
-          move: (_e, dx, dy) => { cc.oy += dx * 0.011; cc.ox += dy * 0.011; cc.vy = dx * 0.002; cc.vx = dy * 0.002; },
-          up: (_e, moved) => { cc.drag = false; if (moved < 6) { cc.gi = (cc.gi + 1) % cc.geos.length; cc.mesh.geometry = cc.geos[cc.gi] as import('three').BufferGeometry; cc.edges.geometry.dispose(); cc.edges.geometry = new T.EdgesGeometry(cc.geos[cc.gi]); cc.boom = 1; } },
-        });
-      }
-      host.classList.add('gl');
-      const cc = c;
-      let size = '';
-      stopLoop = loop(x.reduce, (t) => {
-        // La caja cambia cuando la pantalla se recompone (panel abierto o cerrado): el lienzo y la cámara la siguen.
-        const w = host.clientWidth; const h = host.clientHeight;
-        if (w > 1 && h > 1 && size !== `${w}x${h}`) { size = `${w}x${h}`; cc.rd.setSize(w, h, false); cc.cam.aspect = w / h; cc.cam.updateProjectionMatrix(); }
-        if (!cc.drag) { cc.oy += cc.vy; cc.ox += cc.vx; cc.vy *= 0.95; cc.vx *= 0.95; if (!x.reduce) cc.oy += 0.012; }
-        cc.boom *= 0.92; const s = 1 + cc.boom * 0.35; cc.grp.scale.set(s, s, s);
-        cc.grp.rotation.y = cc.oy; cc.grp.rotation.x = 0.35 + cc.ox + Math.sin(t * 0.5) * 0.1; cc.inner.rotation.y = -t * 1.1;
-        cc.rd.render(cc.sc, cc.cam);
-      });
-      if (x.reduce) {
-        const again = new ResizeObserver(() => { if (stopped || host.clientWidth < 2) return; cc.rd.setSize(host.clientWidth, host.clientHeight, false); cc.cam.aspect = host.clientWidth / host.clientHeight; cc.cam.updateProjectionMatrix(); cc.rd.render(cc.sc, cc.cam); });
-        again.observe(host); const stop = stopLoop; stopLoop = () => { again.disconnect(); stop(); };
-      }
-    } catch { /* sin WebGL se queda el cubo CSS */ }
-  });
-  return () => { stopped = true; stopLoop(); };
-}
-
-/** Imagen del cristal tal como está ahora: el lienzo WebGL no conserva su contenido entre cuadros, así que se dibuja y se lee en el acto. */
-export function snapshotCrystal(canvas: HTMLCanvasElement): string | null {
-  const host = canvas.closest<HTMLElement>('.crys'); const c = host ? crystals.get(host) : undefined;
-  if (!c) return null;
-  c.rd.render(c.sc, c.cam);
-  return c.rd.domElement.toDataURL('image/png');
+/** The figure of the archetype reacts to a press and stays the one it is. */
+export function figureFx(x: FxCtx): Stop {
+  const fig = x.el.querySelector<HTMLElement>('.fig');
+  if (!fig) return () => {};
+  const press = () => { fig.classList.remove('boom'); void fig.offsetWidth; fig.classList.add('boom'); };
+  fig.addEventListener('click', press);
+  return () => { fig.removeEventListener('click', press); fig.classList.remove('boom'); };
 }

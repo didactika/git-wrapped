@@ -3,7 +3,7 @@ import { SLIDE_DEFS, slideDef, tapVars, type SlideDef } from './slides';
 import { applyLook, lookYear, slideGround, slideLayout, yearLook, yearOrder } from '../look/year';
 import type { Ctx } from './ctx';
 import { toneOf } from './model';
-import { confettiFx, crystalFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
+import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
 import { moduleSlide } from '../modules';
 import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
@@ -84,7 +84,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
     const req = ++shareReq; void import('./sharesheet').then((m) => {
       if (req !== shareReq) return; /* se pidió otra cosa o se cerró mientras cargaba */
-      share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, grab: (_live, cv) => (cv.closest('.crys') ? snapshotCrystal(cv) : null), onClosing: syncSheet, onClose: syncSheet });
+      share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, onClosing: syncSheet, onClose: syncSheet });
       syncSheet();
     }).catch(() => say(t('ui.shareError')));
   };
@@ -127,7 +127,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     gauge.addEventListener('pointerup', up); gauge.addEventListener('pointercancel', up);
   }
 
-  const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, crystal: crystalFx, confetti: confettiFx };
+  const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, figure: figureFx, confetti: confettiFx };
   const runCounts = (el: HTMLElement) => {
     const items = $$('[data-count]', el); cancelAnimationFrame(counter);
     if (reduce || !items.length) return;

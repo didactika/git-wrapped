@@ -1,3 +1,4 @@
+import { figureSvg } from './figures';
 import type { Stats } from '@git-wrapped/core';
 import { streakDots } from './layout';
 import { esc, icon, odo, rv } from './util';
@@ -14,7 +15,7 @@ export interface SlideDef {
   act: number | string;
   c: [string, string, string, string];
   dur?: number;
-  fx?: 'print' | 'crystal' | 'confetti';
+  fx?: 'print' | 'figure' | 'confetti';
   /** Animation of a screen of a module. */
   moduleFx?: ModuleSlide['fx'];
   interactive?: boolean;
@@ -119,6 +120,9 @@ const A = (h: string): string => `<div class="pane pa">${h}</div>`;
 const V = (h: string): string => `<div class="pane pv">${h}</div>`;
 const B = (h: string): string => (h ? `<div class="pane pb">${h}</div>` : '');
 
+/** How tight the badges are drawn, so all of them fit on one screen. */
+export const badgeSize = (n: number): 's' | 'm' | 'l' | 'xl' => (n <= 6 ? 's' : n <= 12 ? 'm' : n <= 24 ? 'l' : 'xl');
+
 export const SLIDE_DEFS: SlideDef[] = [
   { id: 'open', act: 0, c: ['blue', 'white', 'lemon', 'pink'], html: (x) => A(`<p class="k fi">${esc(x.t('s.open.k', { name: x.name }))}</p><h4 class="mega">${rv(esc(x.t('s.open.l1')), 0)}${rv(esc(x.t('s.open.l2')), 1)}${rv(hl(esc(x.t('s.open.l3'))), 2)}</h4>`) + V(`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rc" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text textLength="500" lengthAdjust="spacing"><textPath href="#rc">${esc((x.name + ' · ' + x.b.period.label + ' · GIT WRAPPED · ').toUpperCase())}</textPath></text></svg><p class="ringc" aria-hidden="true"><span class="year-mark">${esc(x.b.period.label)}</span></p>`) + B(`<p class="foot fi" data-more style="--i:6"><span class="on-tap">${esc(x.t('s.open.foot', tapVars(x)))}</span><span class="on-side">${esc(x.t('s.open.footSide'))}</span></p>`) },
   { id: 'commits', act: 0, c: ['orange', 'ink', 'white', 'lemon'], dur: 7000, interactive: true, html: (x) => {
@@ -130,7 +134,7 @@ export const SLIDE_DEFS: SlideDef[] = [
         : `<i ${st} data-m="${esc(monthName(x.locale, m))}"></i>`;
     }).join('');
     return A(`<p class="k fi">${esc(x.t('s.commits.k'))}</p><p class="say">${rv(esc(x.t('s.commits.say')), 0)}</p><div class="huge" data-replay style="font-size:30cqw">${odo(x.s['volume.commits'], x.n)}</div><p class="unit">${rv(esc(x.t('u.commitsWord')), 1)}</p>`)
-      + V(`<div class="mchart"><svg class="mline" viewBox="0 0 ${months.length * 10} 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map((v, i) => `${i * 10 + 5},${100 - Math.max(3, Math.round((v / max) * 100))}`).join(' ')}"/></svg><div class="mbars" data-rove>${bars}</div></div><div class="mlab">${months.map((m) => `<span>${esc(monthName(x.locale, m).slice(0, 1).toUpperCase())}</span>`).join('')}</div><div class="pillrow fi" style="--i:7">${x.s['volume.perDay'] > 0 ? `<span>${esc(x.t('s.commits.perDay', { v: x.d(x.s['volume.perDay']) }))}</span>` : ''}<span>${esc(x.t('s.commits.repos', { n: x.s['volume.repos'] }))}</span>${more(x, 'commits', 8, true)}</div>`);
+      + V(`<div class="mchart"><svg class="mline" viewBox="0 0 ${months.length * 10} 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${vals.map((v, i) => `${i * 10 + 5} ${100 - Math.max(3, Math.round((v / max) * 100))}`).join('L')}"/></svg><div class="mbars" data-rove>${bars}</div></div><div class="mlab">${months.map((m) => `<span>${esc(monthName(x.locale, m).slice(0, 1).toUpperCase())}</span>`).join('')}</div><div class="pillrow fi" style="--i:7">${x.s['volume.perDay'] > 0 ? `<span>${esc(x.t('s.commits.perDay', { v: x.d(x.s['volume.perDay']) }))}</span>` : ''}<span>${esc(x.t('s.commits.repos', { n: x.s['volume.repos'] }))}</span>${more(x, 'commits', 8, true)}</div>`);
   } },
   { id: 'lines', act: 0, c: ['violet', 'white', 'lemon', 'mint'], interactive: true, html: (x) => {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const pct = a ? Math.min(100, Math.round((d / a) * 100)) : 0;
@@ -212,20 +216,20 @@ export const SLIDE_DEFS: SlideDef[] = [
       + V(`<ul class="gr" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '')}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', true)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '')}</ul>`)
       + B(g.until ? `<p class="foot fi" style="--i:8">${esc(x.t('s.growth.running', { date: dayLabel(x.locale, g.until) }))}</p>` : '');
   } },
-  { id: 'archetype', act: 5, c: ['ink', 'white', 'pink', 'blue'], fx: 'crystal', dur: 9000, interactive: true, html: (x) => {
+  { id: 'archetype', act: 5, c: ['ink', 'white', 'pink', 'blue'], fx: 'figure', dur: 9000, interactive: true, html: (x) => {
     const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
     return A(`<p class="k fi">${esc(x.t('s.archetype.k'))}</p><p class="say">${rv(esc(x.t('s.archetype.you')), 0)}</p><p class="arch">${rv(esc(label(x, 'archetype.' + a.id, a.id)), 1)}</p>${x.b.profile.modifier ? `<p class="say" style="margin-top:1cqw;color:var(--hi)">${rv(esc(label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier)), 2)}</p>` : ''}`)
-      + V(`<div class="crys" data-drag><div class="scene" aria-hidden="true"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="traits" data-rove>${traits(x.s).map((tr, i) => `<button type="button" class="trait" data-d="trait:${tr[0]}"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></button>`).join('')}</div>`);
+      + V(`<button type="button" class="fig" aria-label="${esc(label(x, 'archetype.' + a.id, a.id))}">${figureSvg(a.id, a.emblem)}</button><div class="traits" data-rove>${traits(x.s).map((tr, i) => `<button type="button" class="trait" data-d="trait:${tr[0]}"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></button>`).join('')}</div>`);
   } },
   { id: 'badges', act: 5, c: ['lemon', 'ink', 'blue', 'pink'], interactive: true, html: (x) => {
-    const earned = x.b.profile.badges.slice(0, 6); const near = x.b.profile.near.slice(0, 2);
+    const earned = x.b.profile.badges; const near = x.b.profile.near.slice(0, Math.max(0, Math.min(2, 12 - earned.length)));
     const colors = ['var(--blue)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--violet)', 'var(--white)'];
     const cells = [
       ...earned.map((e, i) => `<button type="button" class="bd" style="--i:${i};--c:${colors[i % 6]}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.icon)}</span><span>${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
       ...near.map((id, i) => `<button type="button" class="bd lock" style="--i:${earned.length + i}" data-d="badge:${esc(id)}"><span class="hx">${icon('key')}</span><span>${esc(label(x, 'badge.' + id, id))}</span></button>`),
     ];
     return A(`<p class="k fi">${esc(x.t('s.badges.k'))}</p><p class="say">${rv(esc(x.t('s.badges.l1')), 0)}${rv(esc(x.t('s.badges.l2', { n: earned.length })), 1)}</p>`)
-      + V(`<div class="badges" data-rove>${cells.join('')}</div>`)
+      + V(`<div class="badges" data-rove data-size="${badgeSize(cells.length)}">${cells.join('')}</div>`)
       + B(`<p class="foot fi" style="--i:9">${esc(near.length ? x.t('s.badges.near') : x.t('s.badges.all'))}</p>`);
   } },
   { id: 'print', act: 5, c: ['ink', 'white', 'orange', 'blue'], fx: 'print', dur: 9000, interactive: true, html: (x) => A(`<p class="k fi">${esc(x.t('s.print.k'))}</p><p class="say">${rv(esc(x.t('s.print.l1', { n: x.n(x.s['volume.commits']) })), 0)}${rv(esc(x.t('s.print.l2')), 1)}</p>`) + V(`<canvas class="print" data-drag aria-label="${esc(x.t('s.print.alt'))}"></canvas>`) + B(`<p class="foot fi" style="--i:7">${esc(x.t('s.print.foot'))}</p>`) },
