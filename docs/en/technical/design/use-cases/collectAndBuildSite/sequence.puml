@@ -11,7 +11,7 @@ participant "core" as e
 participant "harden" as h
 database "Output folder" as f
 
-s -> c : build --config --out
+s -> c : build ~--config ~--out
 c -> p : buildFromConfig
 p -> e : parseConfig (schema)
 p -> k : collectDataset: every source of the configuration

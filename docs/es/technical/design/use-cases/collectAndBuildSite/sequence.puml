@@ -11,7 +11,7 @@ participant "core" as e
 participant "harden" as h
 database "Carpeta de salida" as f
 
-s -> c : build --config --out
+s -> c : build ~--config ~--out
 c -> p : buildFromConfig
 p -> e : parseConfig (esquema)
 p -> k : collectDataset: cada fuente de la configuración
