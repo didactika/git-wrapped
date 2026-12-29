@@ -4,7 +4,7 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrator" as a
-participant "ConfigOutput" as o
+participant "Changes" as o
 participant "configpr" as c
 participant "GitHub API" as g
 

@@ -1,25 +1,35 @@
 ---
 title: "Diseñar insignias"
-summary: "Elija una métrica, una condición y un valor, vea cuántas personas obtendrían la insignia y su rareza, y obtenga el YAML para su archivo de reglas."
+summary: "Explore las insignias y los arquetipos, créelos o cámbielos con un editor visual, vea a quién se concedería cada uno e importe o exporte el archivo de reglas."
 order: 30
 ---
 
-La pestaña **Insignias y arquetipos** es un estudio para probar una insignia antes de publicarla.
+**Insignias y arquetipos** muestra cada regla en dos pestañas, las de serie y las propias, con su icono, su rareza, un resumen de su condición y cuántas personas de los datos publicados la obtendrían.
 
-<Screenshot src="asset:es/admin-studio.webp" alt="El estudio de insignias con nombre, métrica, condición, valor e icono, una vista previa de la insignia y cuántas personas la obtendrían" caption="El estudio: la regla a la izquierda, la vista previa y el YAML a la derecha." url="#/admin/studio" />
+<Screenshot src="asset:es/admin-studio.webp" alt="La galería de insignias con el buscador, el filtro de origen y tarjetas con el icono, el nombre, la condición y cuántas personas obtendrían cada una" caption="La galería de insignias." url="#/admin/studio" />
 
-1. Escriba el **Nombre** de la insignia.
-2. Elija una **Métrica**, como la racha más larga o los commits, una **Condición** (al menos, más de, como máximo, menos de) y un **Valor**.
-3. Elija un **Icono**.
-4. Lea la vista previa. Muestra la insignia y «La ganarían N de M personas», y la **Rareza** resultante: común, rara, épica o legendaria. Si nadie la obtiene, dice «nadie todavía». El estudio usa las personas de los datos publicados; si no hay ninguna, indica que no puede probar la insignia.
-5. Copie o descargue el YAML, que tiene esta forma:
+## Crear o cambiar una regla
 
-   ```yaml
-   badges:
-     - id: mi-insignia
-       icon: flame
-       rarity: auto
-       when: { metric: streak, gte: 14 }
-   ```
+**Nueva insignia** (o **Nuevo arquetipo**) y las tarjetas abren el editor. Las reglas de serie nunca se editan: al cambiar una se guarda una copia con el mismo identificador, marcada como **Modificada**, y **Restaurar** elimina la copia.
 
-Añádalo al archivo de reglas indicado por `rules` en su configuración y publique de nuevo (véanse [Reglas](page:reference/rules) y [Reglas propias](page:guides/developers/custom-rules)). En una instancia cifrada no hay datos públicos con los que probar la insignia, y el estudio lo indica.
+<Screenshot src="asset:es/admin-rule-editor.webp" alt="El editor de insignias con los nombres, el icono, la rareza, las condiciones y, a la derecha, la vista previa con las personas que la obtendrían" caption="El editor, con la vista previa a la derecha." url="#/admin/studio/new" />
+
+Para una insignia:
+
+1. Escriba el **nombre** y, si lo desea, la **descripción** en cada idioma del sitio.
+2. Compruebe el **identificador**, propuesto a partir del nombre; no puede cambiarse después.
+3. Elija el **icono** y la **rareza**: común, rara, épica, legendaria o automática, que depende de cuántas personas la obtienen.
+4. Construya la **condición**: elija una medida, una comparación (al menos, más de, como mucho, menos de, exactamente) y un valor, añada más condiciones y elija si deben cumplirse todas o cualquiera, o añada un hecho del calendario, como un commit en domingo. Una condición que combina otras de un modo que el editor no puede mostrar se conserva tal cual.
+5. Márquela como **secreta hasta conseguirla** o **solo en la edición Team** si procede.
+
+La vista previa se actualiza mientras se escribe: la insignia, «N de M personas la conseguirían», sus nombres y a cuántas personas les faltan los datos que la regla necesita. Para un arquetipo se elige un emblema, un color y las medidas que valora, cada una con un peso (y **Menos es mejor** para invertirla); la vista previa cuenta las personas cuya mejor coincidencia es ese arquetipo.
+
+Cada campo se valida y **Guardar en los cambios** permanece desactivado hasta que la regla es válida. Las reglas propias se escriben en el archivo de reglas que indica `rules` (junto al archivo de configuración por defecto); la página añade la clave si falta. El formato está en [Reglas](page:reference/rules).
+
+## Importar y exportar
+
+**Más acciones** incluye **Importar reglas**: se elige un archivo YAML o se pega, y el diálogo enumera cada regla como nueva, como sustituta de una propia o con los problemas que corregir. Solo se importan las reglas válidas. **Exportar reglas** descarga el archivo de reglas con los cambios.
+
+## Instancias cifradas
+
+En una instancia cifrada no hay datos públicos con los que probar una regla, y no se muestran los recuentos.

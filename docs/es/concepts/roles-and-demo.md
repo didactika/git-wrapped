@@ -9,13 +9,13 @@ order: 30
 | Rol | Qué abre | Cómo lo obtiene una cuenta |
 |---|---|---|
 | Persona | Su portada, su historia, su trayectoria y **Actualizar mis datos**. | Cualquier cuenta que sea miembro de la instancia. |
-| Administración | El área de administración: resumen, selección de datos, estudio de insignias, inicio de sesión y sincronización. | El inicio de sesión está en `admins` de la configuración, o lo indica el servicio de claves. |
+| Administración | El área de administración: panel, personas, selección de datos, edición y pantallas, insignias y arquetipos, inicio de sesión, sincronización y cambios pendientes. | El inicio de sesión está en `admins` de la configuración, o lo indica el servicio de claves. |
 
-Una cuenta puede tener ambos. Entonces un selector en la parte superior, **Mi Wrapped** y **Administración**, permite cambiar entre los dos. En una instancia cifrada, una persona administradora cuya cuenta no es miembro de los datos pasa directamente al área de administración.
+Una cuenta puede tener ambos. Entonces un selector en la parte superior, **Administración** y **Mi Wrapped**, permite cambiar entre los dos sin volver a iniciar sesión, y el navegador recuerda la última elección: una persona administradora que también tiene un Wrapped llega al panel, salvo que la última elección fuera **Mi Wrapped**. El panel muestra una tarjeta con el Wrapped de esa persona. En una instancia cifrada, una persona administradora cuya cuenta no es miembro de los datos pasa directamente al área de administración.
 
 `admins` enumera los inicios de sesión: `login` para una cuenta de GitHub y `host/login` para una cuenta de GitLab. En una instancia cifrada, el rol forma también parte de cada entrada que guarda el servicio de claves. La lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos.
 
-Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso aquí» y puede cerrar sesión.
+Un miembro que no es administrador nunca ve el área de administración: sus direcciones llevan de vuelta a la portada. Un miembro que no es administrador nunca ve el área de administración: sus direcciones llevan de vuelta a la portada. Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso aquí» y puede cerrar sesión.
 
 ## Demostración e instancias reales
 
@@ -30,4 +30,4 @@ Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso 
 
 Una instancia real puede incluir también la persona ficticia junto a los datos reales con `demo_user: true`, para que las personas vean un ejemplo.
 
-Los roles de demostración se abren también con direcciones: `#/demo/person` y `#/demo/admin`, y `#/demo/admin/sync` lleva directamente a una pestaña. Véase [Direcciones](page:reference/addresses).
+Los roles de demostración se abren también con direcciones: `#/demo/person` y `#/demo/admin`, y `#/demo/admin/sync` lleva directamente a una página. Véase [Direcciones](page:reference/addresses).

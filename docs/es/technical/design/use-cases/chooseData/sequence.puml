@@ -4,11 +4,11 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrador" as a
-participant "DataTab" as d
+participant "DataPage" as d
 participant "ConfigSchema" as sc
-participant "StudioTab" as s
+participant "Studio" as s
 participant "rules" as r
-participant "ConfigOutput" as o
+participant "Changes" as o
 
 a -> d : rellena los campos
 d -> sc : safeParse(patch)

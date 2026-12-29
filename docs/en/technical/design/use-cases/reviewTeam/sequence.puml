@@ -4,11 +4,11 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrator" as a
-participant "Overview" as o
+participant "People" as o
 participant "data" as d
 participant "data/summary.json" as s
 
-a -> o : opens Overview
+a -> o : opens People
 o -> d : loadSummary()
 d -> s : GET
 alt summary exists

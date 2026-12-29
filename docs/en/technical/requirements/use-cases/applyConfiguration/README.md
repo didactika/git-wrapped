@@ -5,7 +5,7 @@ title: Apply the configuration changes
 actor: Administrator
 package: Administration
 requirement: RF-008
-entryPoints: "ConfigOutput (Copy, Download, Open a pull request)"
+entryPoints: "Changes (Copy, Download, Open a pull request)"
 includes: 
 extends: 
 status: reviewed

@@ -13,14 +13,18 @@ The site is a single page. Its screens are chosen by the part of the address aft
 | `#/wrapped/<year>` | The story of that year. Without a year, the current one. | Members |
 | `#/wrapped/<year>?s=<n>` | The story of that year, starting at screen `n` (counting from 0) | Members |
 | `#/journey` | Your journey: timeline, trends and comparison | Members |
-| `#/admin/overview` | Administration, Overview | Administrators |
+| `#/admin` | Administration, Dashboard | Administrators |
+| `#/admin/people` | Administration, People | Administrators |
+| `#/admin/people/<id>` | The panel of one person; `#/admin/people/new` opens the assistant to add a person | Administrators |
 | `#/admin/data` | Administration, Data selection | Administrators |
-| `#/admin/studio` | Administration, Badges and archetypes | Administrators |
-| `#/admin/signin` | Administration, Sign-in | Administrators |
+| `#/admin/edition` | Administration, Edition and screens | Administrators |
+| `#/admin/studio` | Administration, Badges and archetypes; `#/admin/studio/new` and `#/admin/studio/new-archetype` open the editor | Administrators |
+| `#/admin/signin` | Administration, Sign-in; `#/admin/signin/new` opens the assistant to add a provider | Administrators |
 | `#/admin/sync` | Administration, Sync | Administrators |
+| `#/admin/changes` | Administration, Pending changes | Administrators |
 | `#u=<file>&k=<key>` | A personal link: opens that person's Wrapped | Whoever holds the link |
 | `#/demo/person`, `#/demo/admin` | Enter as a demo role (only on sites that offer the demo) | Anyone |
-| `#/demo/person/<screen>`, `#/demo/admin/<tab>` | The demo role, going straight to a screen, for example `#/demo/admin/sync` or `#/demo/person/wrapped/2026` | Anyone |
+| `#/demo/person/<screen>`, `#/demo/admin/<page>` | The demo role, going straight to a screen, for example `#/demo/admin/sync` or `#/demo/person/wrapped/2026` | Anyone |
 
 Any other address leads to the start. Without the person role (for instance an administrator who is not a member of an encrypted instance) the person screens lead to the administration area, and a member who is not an administrator and opens an administration address returns to the cover.
 

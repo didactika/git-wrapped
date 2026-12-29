@@ -1,0 +1,376 @@
+// Prueba de extremo a extremo del área de administración con Playwright (en Docker, ver scripts/e2e/README en el comentario de abajo).
+//
+//   node scripts/serve.mjs dist-demo 8080 & node scripts/serve.mjs dist-admin 8081 &
+//   NODE_PATH=/pw/node_modules PLAYWRIGHT_BROWSERS_PATH=/pw/browsers node scripts/e2e/admin.cjs
+//
+// Recorre cada página, cada modal y cada asistente a 1440, 1024, 768, 420 y 360 px en claro y oscuro, en la demostración (#/demo/admin)
+// y en una instancia con proveedores y administradores; comprueba consola, CSP, scroll horizontal y tamaños táctiles, y hace capturas.
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DEMO = process.env.DEMO_BASE || 'http://localhost:8080';
+const REAL = process.env.REAL_BASE || 'http://localhost:8081';
+const OUT = process.env.OUT || 'dist-tmp/shots';
+const ONLY = process.env.ONLY || '';
+const WIDTHS = (process.env.WIDTHS || '1440,1024,768,420,360').split(',').map(Number);
+const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
+fs.mkdirSync(OUT, { recursive: true });
+
+const problems = [];
+const bad = (where, what) => { problems.push(`${where}: ${what}`); console.log(`  ✗ ${where}: ${what}`); };
+const ok = (what) => console.log(`  ✓ ${what}`);
+
+/** What GitHub would answer, so that the flows run with no network. */
+function mockGithub(page, state = {}) {
+  const config = [
+    'title: Acme Wrapped', 'edition: community', 'languages: [es, en]', 'timezone: Europe/Madrid', 'period:', '  mode: calendar-year', 'publish_on: "12-01"', 'visibility: public',
+    'people_mode: all-contributors', 'history: all', 'sources:', '  - type: github', '    org: acme', '    token_env: GITHUB_TOKEN', '    repos: { include: ["*"], exclude: [legacy_*], archived: false, forks: false }',
+    'people: []', 'exclude: [bot-1]', 'admins:', '  - ana # the owner', 'auth:', '  providers:', '    - { type: github, client_id: Iv1.test, proxy: "https://auth.example.org" }', '    - { type: gitlab, host: gitlab.example.com, client_id: gl-test, label: Acme GitLab, visible: false }', '',
+  ].join('\n');
+  const workflow = 'name: wrapped\non:\n  schedule: [{ cron: "0 5 * * 1" }]\n  workflow_dispatch:\n';
+  const b64 = (s) => Buffer.from(s).toString('base64');
+  state.calls = state.calls || [];
+  state.runs = state.runs || [
+    { id: 11, run_number: 41, status: 'completed', conclusion: 'success', event: 'schedule', created_at: new Date(Date.now() - 6 * 864e5).toISOString(), updated_at: new Date(Date.now() - 6 * 864e5 + 180000).toISOString(), html_url: 'https://github.com/acme/wrapped/actions/runs/11', actor: { login: 'github-actions[bot]' } },
+    { id: 10, run_number: 40, status: 'completed', conclusion: 'failure', event: 'workflow_dispatch', created_at: new Date(Date.now() - 13 * 864e5).toISOString(), updated_at: new Date(Date.now() - 13 * 864e5 + 60000).toISOString(), html_url: 'https://github.com/acme/wrapped/actions/runs/10', actor: { login: 'ana' } },
+  ];
+  return page.route('https://api.github.com/**', async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method();
+    state.calls.push(`${m} ${p}`);
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (p === '/repos/acme/wrapped') return json({ default_branch: 'main' });
+    if (p === '/repos/acme/wrapped/git/ref/heads/main') return json({ object: { sha: 'abc123' } });
+    if (p === '/repos/acme/wrapped/git/refs' && m === 'POST') return json({}, 201);
+    if (p === '/repos/acme/wrapped/pulls' && m === 'POST') return json({ html_url: 'https://github.com/acme/wrapped/pull/7' }, 201);
+    if (p === '/repos/acme/wrapped/contents/config/wrapped.yml') return m === 'PUT' ? json({}) : state.noConfig ? json({}, 404) : json({ content: b64(config), sha: 'cfg1', encoding: 'base64' });
+    if (p === '/repos/acme/wrapped/contents/config/rules.yml') return m === 'PUT' ? json({}) : json({}, 404);
+    if (p === '/repos/acme/wrapped/contents/.github/workflows/wrapped.yml') return json({ content: b64(workflow), sha: 'wf1', encoding: 'base64' });
+    if (p === '/repos/acme/wrapped/actions/workflows/wrapped.yml/runs') return state.runsStatus ? json({}, state.runsStatus) : json({ workflow_runs: state.runs });
+    if (p === '/repos/acme/wrapped/actions/workflows/wrapped.yml/dispatches') { state.dispatched = Date.now(); state.runs = [{ id: 12, run_number: 42, status: 'queued', conclusion: null, event: 'workflow_dispatch', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), html_url: 'https://github.com/acme/wrapped/actions/runs/12', actor: { login: 'ana' } }, ...state.runs]; state.step = 0; return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } }); }
+    if (/^\/users\/[\w-]+$/.test(p)) return /missing/.test(p) ? json({ message: 'Not Found' }, 404) : json({ login: p.split('/').pop(), name: 'Zoe Tester' });
+    return json({ message: 'unexpected' }, 500);
+  });
+}
+
+async function session(browser, o) {
+  const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h || Math.round(o.w * 0.62) < 700 ? 800 : Math.round(o.w * 0.62) }, colorScheme: o.scheme || 'light', locale: o.locale || 'en-US', reducedMotion: 'reduce', deviceScaleFactor: 1, hasTouch: o.w < 800 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('requestfailed', (r) => { if (!/auth\.example\.org|gitlab\.example\.com|dispatches$/.test(r.url())) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
+  await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${e.sample}`)); });
+  if (o.seed) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, v); }, o.seed);
+  return { ctx, page, errors };
+}
+
+const adminSession = (login = 'ana') => ({ 'gw:session': JSON.stringify({ provider: 'github', login, name: 'Ana (ejemplo)', token: 'ghs_faketoken', expiresAt: Date.now() + 8 * 3600e3, scope: '' }) });
+const SEED_OPS = JSON.stringify([
+  { k: 'set', file: 'config', key: 'period', value: { mode: 'custom', start: '09-01', months: 12 } },
+  { k: 'add', file: 'config', key: 'exclude', value: 'luis' },
+  { k: 'upsert', file: 'config', key: 'people', id: 'zoe', value: { id: 'zoe', name: 'Zoe Tester', accounts: [{ platform: 'github', login: 'zoe-test' }] } },
+  { k: 'upsert', file: 'rules', key: 'badges', id: 'night-shift', value: { id: 'night-shift', icon: 'moon', rarity: 'auto', name: { en: 'Night shift', es: 'Turno de noche' }, when: { metric: 'nightPct', gte: 40 } }, replace: true },
+]);
+
+async function settle(page) {
+  await page.waitForSelector('main#main', { timeout: 15000 });
+  // Locators, not waitForFunction: that one compiles code in the page, which the CSP of the site rightly forbids.
+  await page.locator('.skeleton[aria-busy="true"]').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(250);
+}
+const go = async (page, base, hash) => { await page.goto(`${base}/${hash}`); await settle(page); };
+const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: false }); };
+const shotFull = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true }); };
+
+/** Automatic checks of what is on screen. */
+async function audit(page, where, w) {
+  const r = await page.evaluate((narrow) => {
+    const out = [];
+    const de = document.documentElement;
+    if (de.scrollWidth > de.clientWidth + 1) out.push(`scroll horizontal de la página (${de.scrollWidth} > ${de.clientWidth})`);
+    const name = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}`;
+    const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+    const scope = document.querySelector('.modal, .drawer') || document.querySelector('.adm') || document.body;
+    // controls that are not the 44 px of a finger on narrow screens
+    if (narrow) {
+      const seen = new Set();
+      for (const el of scope.querySelectorAll('button, a.btn, a.snav-link, select, input:not([type=hidden]), .chip, .nav-link, [role=tab], [role=menuitem], .more-link, .bnav-link, summary')) {
+        if (!vis(el)) continue; if (el.closest('thead') && el.closest('thead').getBoundingClientRect().width < 3) continue; if (el.closest('.sr') || el.classList.contains('sr') || getComputedStyle(el).position === 'absolute' && el.getBoundingClientRect().width < 3) continue;
+        const r = el.getBoundingClientRect(); const box = el.matches('input[type=checkbox],input[type=radio]') ? (el.closest('label,td,th') || el).getBoundingClientRect() : r;
+        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('.token-x, .token-input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
+      }
+    }
+    // boxes whose content spills out sideways
+    for (const el of scope.querySelectorAll('.card, .kpi, .rule, .pcard, .source, .modal, .drawer, .radio-card, .changes li, .listing li, .runs li, .toolbar')) {
+      if (!vis(el)) continue; const s = getComputedStyle(el);
+      if (el.scrollWidth > el.clientWidth + 2 && !/auto|scroll|hidden/.test(s.overflowX)) out.push(`desborda ${name(el)} (${el.scrollWidth} > ${el.clientWidth})`);
+    }
+    for (const el of scope.querySelectorAll('button, a.btn')) if (vis(el) && !(el.getAttribute('aria-label') || el.textContent || el.title || '').trim()) out.push(`botón sin nombre: ${name(el)}`);
+    for (const el of scope.querySelectorAll('img:not([alt])')) out.push('imagen sin alt');
+    // Duplicate ids break labels.
+    const ids = new Map(); for (const el of document.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) || 0) + 1);
+    for (const [id, n] of ids) if (n > 1) out.push(`id repetido: ${id}`);
+    return out;
+  }, w < 768);
+  for (const m of r) bad(where, m);
+  const csp = await page.evaluate(() => window.__csp || []);
+  for (const c of csp) bad(where, `CSP: ${c}`);
+  await page.evaluate(() => { window.__csp = []; });
+}
+
+const t = (s) => s; // texts are read in English
+const click = (page, role, name, o = {}) => page.getByRole(role, { name, ...(typeof name === 'string' ? { exact: true } : {}), ...o }).first().click();
+async function pick(page, label, optionText) {
+  const btn = page.locator('.select-field', { has: page.locator('.float-label', { hasText: label }) }).locator('button.select-btn').first();
+  await btn.click(); await page.getByRole('option', { name: optionText, exact: false }).first().click();
+}
+
+/** The walk: every page and every dialog, at one width and one scheme. */
+async function walk(browser, mode, base, w, scheme, locale) {
+  const tag = `${mode}-${locale.slice(0, 2)}-${w}-${scheme}`;
+  const real = mode === 'real'; const en = locale.startsWith('en');
+  const api = {};
+  const s = await session(browser, { w, scheme, locale, seed: real ? { ...adminSession(), 'gw:draft': SEED_OPS } : { 'gw:draft': SEED_OPS } });
+  const { page } = s;
+  if (real) await mockGithub(page, api);
+  const start = real ? '#/admin' : '#/demo/admin';
+  const open = async (hash, name, fn) => { await go(page, base, hash); if (fn) await fn(); await shot(page, `${tag}-${name}`); await audit(page, `${tag} ${name}`, w); };
+  await page.goto(`${base}/${start}`); await settle(page);
+  await page.waitForSelector('.adm'); await page.waitForTimeout(500);
+  await shot(page, `${tag}-01-dashboard`); await audit(page, `${tag} dashboard`, w);
+  await shotFull(page, `${tag}-01-dashboard-full`);
+  await open('#/admin/people', '02-people');
+  await open('#/admin/people/org-0', '03-person-drawer', async () => { await page.waitForSelector('.drawer'); await page.waitForTimeout(200); });
+  await open('#/admin/people/new', '04-add-person-1', async () => { await page.waitForSelector('.modal'); });
+  if (en) {
+  // the wizard, step by step
+  const fillName = async () => { await page.getByLabel('Name shown').fill('Zoe Tester'); };
+  await fillName(); await click(page, 'button', 'Next');
+  await page.getByLabel('User name or profile address').fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
+  await shot(page, `${tag}-05-add-person-2`); await audit(page, `${tag} add-person-2`, w);
+  await click(page, 'button', 'Next'); await shot(page, `${tag}-06-add-person-3`); await audit(page, `${tag} add-person-3`, w);
+  await click(page, 'button', 'Next'); await shot(page, `${tag}-07-add-person-4`); await audit(page, `${tag} add-person-4`, w);
+  await page.keyboard.press('Escape');
+  }
+  await open('#/admin/data', '08-data');
+  if (en) {
+  await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal'); await shot(page, `${tag}-09-source-modal`); await audit(page, `${tag} source-modal`, w); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'See the list' }).first().click().catch(() => {}); await page.waitForTimeout(150); await shot(page, `${tag}-10-repos-modal`); await audit(page, `${tag} repos-modal`, w); await page.keyboard.press('Escape');
+  }
+  await open('#/admin/edition', '11-edition');
+  await open('#/admin/studio', '12-studio');
+  await open('#/admin/studio/new', '13-badge-editor', async () => { await page.waitForSelector('.modal'); await page.waitForTimeout(500); });
+  await page.keyboard.press('Escape');
+  await open('#/admin/studio/new-archetype', '14-archetype-editor', async () => { await page.waitForSelector('.modal'); await page.waitForTimeout(500); });
+  await page.keyboard.press('Escape');
+  await page.goto(`${base}/#/admin/studio`); await settle(page);
+  if (en) {
+  await page.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Import rules' }).click(); await page.waitForSelector('.modal'); await shot(page, `${tag}-15-import`); await audit(page, `${tag} import`, w); await page.keyboard.press('Escape');
+  }
+  await open('#/admin/signin', '16-signin');
+  await open('#/admin/signin/new', '17-provider-wizard-1', async () => { await page.waitForSelector('.modal'); });
+  if (en) {
+  await click(page, 'button', 'Next'); await shot(page, `${tag}-18-provider-wizard-2`); await audit(page, `${tag} provider-wizard-2`, w);
+  await click(page, 'button', 'Next'); await shot(page, `${tag}-19-provider-wizard-3`); await audit(page, `${tag} provider-wizard-3`, w);
+  }
+  await page.keyboard.press('Escape');
+  await open('#/admin/sync', '20-sync');
+  await open('#/admin/changes', '21-changes');
+  if (en) {
+  await page.getByRole('button', { name: /Open a pull request|Discard all/ }).first().click().catch(() => {});
+  await page.waitForTimeout(200); await shot(page, `${tag}-22-confirm`); await audit(page, `${tag} confirm`, w);
+  await page.keyboard.press('Escape');
+  }
+  // the menu of the narrow screens
+  if (w < 900 && en) { await page.locator('.bnav button.bnav-link').click(); await page.waitForSelector('.drawer'); await shot(page, `${tag}-23-more-menu`); await audit(page, `${tag} more-menu`, w); await page.keyboard.press('Escape'); }
+  const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|status of 404/.test(e));
+  for (const e of errs) bad(tag, e);
+  await s.ctx.close();
+  ok(`${tag}`);
+}
+
+/** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
+async function flows(browser, w = 1440) {
+  console.log(`flujos a ${w}px`);
+  // ---- permissions
+  {
+    const s = await session(browser, { w });
+    await go(s.page, DEMO, '#/demo/person');
+    for (const h of ['#/admin', '#/admin/people', '#/admin/data', '#/admin/studio/new', '#/admin/signin', '#/admin/sync', '#/admin/changes']) {
+      await s.page.evaluate((x) => { location.hash = x; }, h); await s.page.waitForTimeout(300);
+      const hash = await s.page.evaluate(() => location.hash); const adm = await s.page.locator('.adm, [data-page-title]').count();
+      if (!/^#\/home/.test(hash) || adm) bad('permisos', `la persona vio ${h} (acabó en ${hash})`);
+    }
+    ok('la persona no abre ninguna página de administración'); await s.ctx.close();
+  }
+  // ---- demo: dual role and switcher
+  {
+    const s = await session(browser, { w }); const { page } = s;
+    await go(page, DEMO, '#/demo/admin'); await page.waitForSelector('.adm');
+    if (!/#\/admin$/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'el administrador demo no entra en el panel');
+    const sw = page.locator('.topbar .btn-group button');
+    if ((await sw.count()) !== 2) bad('doble rol', 'falta el conmutador'); else {
+      await sw.nth(1).click(); await page.waitForSelector('text=Demo', { timeout: 8000 }).catch(() => {});
+      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'no pasa a Mi Wrapped');
+      await page.goto(`${DEMO}/`); await settle(page);
+      await page.waitForTimeout(800);
+      if (!/#\/home/.test(await page.evaluate(() => location.hash))) bad('doble rol', `no recuerda la última elección (${await page.evaluate(() => location.hash)})`);
+      await page.locator('.topbar .btn-group button').nth(0).click(); await page.waitForSelector('.adm');
+      ok('el conmutador Administración / Mi Wrapped recuerda la elección');
+    }
+    await page.getByRole('link', { name: 'Watch my Wrapped' }).first().click(); await page.waitForTimeout(500);
+    if (!/#\/wrapped/.test(await page.evaluate(() => location.hash))) bad('doble rol', 'la tarjeta Tu Wrapped no abre el Wrapped');
+    await s.ctx.close();
+  }
+  // ---- real instance, flows
+  try {
+    const api = {}; const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, api);
+    await go(page, REAL, '#/admin'); await page.waitForSelector('.adm');
+    const text = async () => (await page.locator('.adm-main').innerText());
+    if (!(await text()).includes('Hi, Ana')) bad('panel', 'no saluda');
+    // dashboard
+    await page.waitForTimeout(800); if (!(await text()).includes('Next:')) bad('panel', 'no muestra la próxima sincronización');
+    await page.getByRole('button', { name: '2026' }).click(); await page.waitForTimeout(200);
+    await page.getByRole('switch', { name: 'Show ranking' }).check({ force: true }); if (!(await page.locator('text=Most commits').count())) bad('panel', 'el ranking no aparece'); await page.getByRole('switch', { name: 'Show ranking' }).uncheck({ force: true });
+    ok('panel');
+    // people: filters, selection, merge, exclude, undo
+    await click(page, 'link', 'People'); await page.waitForSelector('.dtable');
+    const rowsN = async () => page.locator('.dtable tbody tr').count();
+    const total = await rowsN();
+    await page.getByLabel('Search a person').fill('lu'); await page.waitForTimeout(200); if ((await rowsN()) !== 1) bad('personas', `la búsqueda deja ${await rowsN()} filas`); await page.getByLabel('Search a person').fill('');
+    await page.getByRole('button', { name: 'Status' }).first().click(); await page.getByLabel('past').first().check().catch(() => {}); await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Clear all filters' }).first().click();
+    if ((await rowsN()) !== total) bad('personas', 'limpiar filtros no devuelve todas las filas');
+    await page.getByRole('button', { name: 'Select Ana (ejemplo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (ejemplo)').check({ force: true }); });
+    await page.getByLabel('Select Luis (ejemplo)').check({ force: true });
+    if (!(await page.locator('.bulk').count())) bad('personas', 'no aparece la barra de acciones');
+    await page.getByRole('button', { name: 'Merge people' }).last().click(); await page.waitForSelector('.modal');
+    await page.getByRole('button', { name: 'Merge', exact: true }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'la fusión no crea un cambio pendiente'); else ok('fusión');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    if (await page.locator('.pending-pill.has-changes').count()) bad('personas', 'deshacer con Ctrl+Z no funciona'); else ok('deshacer con el teclado');
+    await page.keyboard.press('Control+y'); await page.waitForTimeout(200);
+    if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'rehacer no funciona');
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    // exclude from a row menu with a confirmation
+    await page.getByRole('button', { name: 'Actions for Jun (ejemplo)' }).click(); await page.getByRole('menuitem', { name: 'Leave out of the Wrapped' }).click();
+    await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Leave out of the Wrapped' }).last().click(); await page.waitForTimeout(300);
+    if (!(await page.locator('text=Will be left out').count())) bad('personas', 'no marca a la persona excluida'); else ok('excluir');
+    await page.getByRole('button', { name: 'Undo' }).last().click().catch(() => {});
+    // drawer: rename and add an account
+    await page.goto(`${REAL}/#/admin/people/org-0`); await settle(page); await page.waitForSelector('.drawer');
+    await page.getByLabel('Name shown').fill('Ana Pérez'); await page.waitForTimeout(150);
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click(); await page.getByLabel('User name or profile address').fill('ana-work'); await page.getByRole('button', { name: 'Add to the changes' }).click();
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    if (!/#\/admin\/people$/.test(await page.evaluate(() => location.hash))) bad('personas', 'Escape no cierra el panel');
+    // wizard with validation
+    await page.goto(`${REAL}/#/admin/people/new`); await settle(page); await page.waitForSelector('.modal');
+    if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) bad('asistente', 'permite avanzar sin nombre');
+    await page.getByLabel('Name shown').fill('Zoe Tester'); await click(page, 'button', 'Next');
+    await page.getByLabel('User name or profile address').fill('bad name!'); if (!(await page.locator('.form-error').count())) bad('asistente', 'no valida el usuario');
+    await page.getByLabel('User name or profile address').fill('ana'); await page.waitForTimeout(100); if (!(await page.locator('text=already belongs to').count())) bad('asistente', 'no detecta una cuenta que ya es de otra persona');
+    await page.getByLabel('User name or profile address').fill('missing-user'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Not found on GitHub');
+    await page.getByLabel('User name or profile address').fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForSelector('text=Exists on GitHub');
+    await click(page, 'button', 'Next'); await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
+    if (await page.locator('.modal').count()) bad('asistente', 'no cierra tras añadir'); else ok('asistente de persona');
+    // focus trap and restore
+    await page.goto(`${REAL}/#/admin/people`); await settle(page);
+    await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal');
+    const inside = async () => page.evaluate(() => !!document.activeElement?.closest('.modal'));
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Tab'); break; } }
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Mayús+Tab'); break; } }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok('foco atrapado en el modal');
+    // data
+    await click(page, 'link', 'Data selection'); await page.waitForSelector('.split-layout');
+    await page.getByRole('radio', { name: /Custom/ }).check({ force: true }); await page.waitForTimeout(150);
+    if (!(await page.locator('text=Starts on').count())) bad('datos', 'no aparecen los campos del periodo propio');
+    await page.getByLabel('Months back').fill('99'); if (!(await page.locator('text=Enter a number between 1 and 60').count())) bad('datos', 'no valida los meses');
+    await page.getByLabel('Months back').fill('6');
+    await page.getByRole('button', { name: 'Edit acme' }).click(); await page.waitForSelector('.modal');
+    await page.getByLabel('Exclude (patterns)').fill('legacy_*, *-fork,'); await page.getByRole('button', { name: 'Save source' }).click(); await page.waitForTimeout(200);
+    await page.getByRole('radio', { name: /Everything the token can read/ }).check({ force: true });
+    ok('datos');
+    // edition
+    await click(page, 'link', 'Edition and screens'); await page.waitForSelector('.screens, .skeleton');
+    await page.getByRole('radio', { name: /Team/ }).check({ force: true }); await page.getByLabel('Impact file').fill('config/impact.json'); await page.waitForTimeout(150);
+    await page.getByLabel('Site name').fill('Acme Wrapped 2026');
+    // studio
+    await click(page, 'link', 'Badges and archetypes'); await page.waitForSelector('.gallery');
+    await page.getByRole('link', { name: 'New badge' }).click(); await page.waitForSelector('.modal');
+    await page.getByLabel('Name (EN)').fill('Weekend warrior'); await page.getByLabel('Name (ES)').fill('Guerrero del finde');
+    await pick(page, 'Metric', 'Weekend commits'); await page.getByLabel('Value').fill('5'); await page.waitForTimeout(400);
+    if (!(await page.locator('.preview-count').count())) bad('estudio', 'no hay vista previa');
+    await page.getByRole('button', { name: 'Add a measure' }).click(); if ((await page.locator('.cond-row').count()) !== 2) bad('estudio', 'no añade condición');
+    await page.getByRole('button', { name: 'Remove this condition' }).last().click();
+    await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.rule', { hasText: 'Weekend warrior' }).count())) bad('estudio', 'la insignia nueva no aparece en la galería');
+    await page.locator('.rule', { hasText: 'Weekend warrior' }).getByRole('button', { name: /Delete/ }).click(); await page.getByRole('button', { name: 'Delete rule' }).click(); await page.waitForTimeout(200);
+    if (await page.locator('.rule', { hasText: 'Weekend warrior' }).count()) bad('estudio', 'no elimina la insignia');
+    // import
+    await page.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Import rules' }).click();
+    await page.locator('#imp-text').fill('badges:\n  - { id: owl, icon: moon, rarity: 1, name: { en: Owl }, when: { metric: nightPct, gte: 40 } }\n  - { id: Bad Id, icon: moon, when: { metric: nightPct, gte: 1 } }\n');
+    await page.waitForTimeout(200); await page.getByRole('button', { name: 'Import 1 rules' }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('estudio', 'no importa'); else ok('estudio: crear, vista previa, eliminar e importar');
+    // sign-in
+    await click(page, 'link', 'Sign-in'); await page.waitForSelector('.pcard');
+    const names = async () => page.locator('.pcard-main b').allInnerTexts();
+    const before = await names();
+    await page.getByRole('button', { name: 'Move down' }).first().click(); await page.waitForTimeout(200);
+    const after = await names(); if (before[0] !== after[1]) bad('acceso', `no reordena (${before} → ${after})`);
+    await page.getByRole('link', { name: 'Add a provider' }).first().click(); await page.waitForSelector('.modal');
+    await page.getByRole('radio', { name: /Your own GitLab/ }).check({ force: true }); await click(page, 'button', 'Next'); await click(page, 'button', 'Next');
+    await page.getByLabel('GitLab host').fill('git.corp.test'); await page.getByLabel('Client ID').fill('abc123'); await click(page, 'button', 'Check connection'); await page.waitForTimeout(600);
+    await click(page, 'button', 'Next'); await click(page, 'button', 'Add to the changes'); await page.waitForTimeout(300);
+    if (!(await page.locator('.pcard', { hasText: 'git.corp.test' }).count())) bad('acceso', 'el proveedor nuevo no aparece'); else ok('acceso: asistente y orden');
+    await page.getByLabel('GitHub user or host/user').fill('bob'); await page.getByRole('button', { name: 'Add', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Remove ana' }).click(); await page.waitForSelector('[role=alertdialog]'); if (!(await page.locator('text=It is you').count())) bad('acceso', 'no avisa al quitarte a ti'); await page.keyboard.press('Escape');
+    // sync
+    await click(page, 'link', 'Sync'); await page.waitForSelector('.runs');
+    if ((await page.locator('.runs li').count()) !== 2) bad('sync', 'no lista las ejecuciones');
+    if (!(await page.locator('text=It runs every week').count())) bad('sync', 'no explica la programación');
+    await page.getByRole('button', { name: 'Sync now' }).first().click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Sync now' }).last().click();
+    await page.waitForSelector('.progress', { timeout: 8000 }); ok('sync: lanza y muestra el progreso');
+    await page.waitForTimeout(4500);
+    api.runs[0].status = 'in_progress'; await page.waitForTimeout(5500);
+    api.runs[0].status = 'completed'; api.runs[0].conclusion = 'success'; await page.waitForSelector('text=The site is published', { timeout: 12000 }).catch(() => bad('sync', 'no detecta que terminó'));
+    // changes + pull request
+    await click(page, 'link', /Pending changes|pending changes/); await page.waitForSelector('.diff');
+    const diff = await page.locator('.diff').innerText();
+    if (!/period|custom/.test(diff) || !/luis|owl|zoe|git\.corp/.test(diff + (await page.locator('.changes').innerText()))) bad('cambios', 'el diff no muestra los cambios');
+    if (!(await page.locator('.diff-line.is-add').count())) bad('cambios', 'el diff no marca líneas añadidas');
+    if (await page.locator('.source-note', { hasText: 'Compared with config/wrapped.yml' }).count() === 0) bad('cambios', 'no compara con el archivo del repositorio');
+    await page.getByRole('button', { name: /^wrapped\.yml$|^rules\.yml$/ }).first().click().catch(() => {});
+    await page.getByRole('button', { name: 'Open a pull request' }).click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Open a pull request' }).last().click();
+    await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => bad('cambios', 'la pull request no se abre'));
+    if (!api.calls.some((c) => /^PUT .*wrapped\.yml/.test(c)) || api.calls.some((c) => /merge/.test(c))) bad('cambios', `llamadas inesperadas: ${api.calls.filter((c) => /PUT|POST/.test(c)).join(' | ')}`); else ok('cambios: diff, validación y pull request');
+    await page.getByRole('button', { name: 'Empty the changes' }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('text=No pending changes').count())) bad('cambios', 'no vacía los cambios');
+    const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|git\.corp\.test|status of 404/.test(e)); for (const e of errs) bad('flujos', e);
+    await s.ctx.close();
+  } catch (e) { bad('flujos', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
+  // ---- invalid change and unreadable file
+  try {
+    const api = { noConfig: true }; const s = await session(browser, { w, seed: { ...adminSession(), 'gw:draft': JSON.stringify([{ k: 'set', file: 'config', key: 'visibility', value: 'maybe' }]) } }); await mockGithub(s.page, api);
+    await go(s.page, REAL, '#/admin/changes'); await s.page.waitForSelector('.bad-line');
+    if (!(await s.page.getByRole('button', { name: 'Download' }).isDisabled())) bad('validación', 'permite descargar un archivo inválido');
+    if (!(await s.page.locator('.source-note', { hasText: 'does not exist yet' }).count())) bad('validación', 'no avisa de que el archivo no existe'); else ok('validación con el esquema del núcleo');
+    await s.ctx.close();
+  } catch (e) { bad('validación', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    if (!ONLY || ONLY === 'flows') await flows(browser);
+    if (!ONLY || ONLY === 'walk') {
+      for (const mode of ['demo', 'real']) for (const scheme of SCHEMES) for (const w of WIDTHS) await walk(browser, mode, mode === 'demo' ? DEMO : REAL, w, scheme, 'en-US');
+      await walk(browser, 'real', REAL, 1440, 'light', 'es-ES');
+      await walk(browser, 'real', REAL, 360, 'light', 'es-ES');
+    }
+  } finally { await browser.close(); }
+  console.log(problems.length ? `\n${problems.length} problemas:\n${problems.map((p) => '- ' + p).join('\n')}` : '\nsin problemas');
+  fs.writeFileSync(path.join(OUT, 'problems.txt'), problems.join('\n'));
+  process.exit(problems.length ? 1 : 0);
+})();

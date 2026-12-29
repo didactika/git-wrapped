@@ -8,7 +8,7 @@ export function mergeConfig(existing: string | null, patch: Record<string, unkno
   return String(doc);
 }
 
-export type PrResult = { ok: true; url: string } | { ok: false; reason: 'unauthorized' | 'forbidden' | 'notfound' | 'exists' | 'invalid' | 'network' | 'other' };
+export type PrResult = { ok: true; url: string } | { ok: false; reason: 'unauthorized' | 'forbidden' | 'notfound' | 'exists' | 'invalid' | 'nochange' | 'network' | 'other' };
 const API = 'https://api.github.com';
 const bytes = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const text = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));

@@ -19,7 +19,7 @@ Design: [README](../../../design/use-cases/manageSignInProviders/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| SignInTab | view | `packages/web/src/views/admin/SignInTab.tsx:15` |
+| SignInPage | view | `packages/web/src/views/admin/SignInPage.tsx:19` |
 | validateDrafts | service | `packages/web/src/auth/draft.ts:14` |
 | authPatch | service | `packages/web/src/auth/draft.ts:34` |
 | visibleProviders | service | `packages/web/src/auth/providers.ts:20` |

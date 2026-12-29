@@ -4,7 +4,7 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrador" as a
-participant "Overview" as o
+participant "People" as o
 participant "data" as d
 participant "data/summary.json" as s
 

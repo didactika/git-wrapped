@@ -19,7 +19,7 @@ Analysis: [README](../../../analysis/use-cases/reviewTeam/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| Overview | view | `packages/web/src/views/admin/Overview.tsx:12` |
+| People | view | `packages/web/src/views/admin/People.tsx:19` |
 | AdminHome | view | `packages/web/src/views/admin/AdminHome.tsx:10` |
 | loadSummary | service | `packages/web/src/data.ts:18` |
 | summarize (build) | build | `packages/cli/src/pipeline.ts:103` |

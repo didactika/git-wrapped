@@ -1,25 +1,35 @@
 ---
 title: "Design badges"
-summary: "Pick a metric, a condition and a value, see how many people would earn the badge and its rarity, and get the YAML for your rules file."
+summary: "Browse the badges and archetypes, create or change them with a visual editor, see who would earn each one, and import or export the rules file."
 order: 30
 ---
 
-The **Badges and archetypes** tab is a studio to try a badge before you publish it.
+**Badges and archetypes** shows every rule in two tabs, the built-in ones and your own, each one with its icon, rarity, a summary of its condition and how many people of the published data would earn it.
 
-<Screenshot src="asset:en/admin-studio.webp" alt="The badge studio with name, metric, condition, value and icon, a preview of the badge and how many people would earn it" caption="The studio: the rule on the left, the preview and the YAML on the right." url="#/admin/studio" />
+<Screenshot src="asset:en/admin-studio.webp" alt="The gallery of badges with the search, the origin filter and cards with the icon, the name, the condition and how many people would earn each one" caption="The gallery of badges." url="#/admin/studio" />
 
-1. Write the **Name** of the badge.
-2. Choose a **Metric**, such as longest streak or commits, a **Condition** (at least, more than, at most, less than) and a **Value**.
-3. Choose an **Icon**.
-4. Read the preview. It shows the badge and "N of M people would earn it", and the **Rarity** that results: common, rare, epic or legendary. If nobody earns it, it says "nobody yet". The studio uses the people of the published data; if there are none it says it cannot try the badge.
-5. Copy or download the YAML, which has this shape:
+## Create or change a rule
 
-   ```yaml
-   badges:
-     - id: my-badge
-       icon: flame
-       rarity: auto
-       when: { metric: streak, gte: 14 }
-   ```
+**New badge** (or **New archetype**) and the cards open the editor. The built-in rules are never edited: changing one saves a copy with the same identifier, marked **Changed**, and **Restore** removes the copy.
 
-Add it to the rules file named by `rules` in your configuration and publish again (see [Rules](page:reference/rules) and [Custom rules](page:guides/developers/custom-rules)). On an encrypted instance there is no public data to try the badge on, and the studio says so.
+<Screenshot src="asset:en/admin-rule-editor.webp" alt="The badge editor with the names, the icon, the rarity, the conditions and, on the right, the preview with the people who would earn it" caption="The editor, with the preview on the right." url="#/admin/studio/new" />
+
+For a badge:
+
+1. Write the **name** and, if you wish, the **description** in each language of the site.
+2. Check the **identifier**, proposed from the name; it cannot change afterwards.
+3. Choose the **icon** and the **rarity**: common, rare, epic, legendary or automatic, which depends on how many people earn it.
+4. Build the **condition**: pick a measure, a comparison (at least, more than, at most, less than, exactly) and a value, add more conditions and choose whether all or any must hold, or add a calendar event such as a commit on a Sunday. A condition that combines others in a way the editor cannot show is kept as it is.
+5. Mark it **secret until earned** or **only in the Team edition** if needed.
+
+The preview updates as you type: the badge, "N of M people would get it", their names and how many people lack the data the rule needs. For an archetype you choose an emblem, a colour and the measures it values, each one with a weight (and **Lower is better** to invert it); the preview counts the people whose best match is that archetype.
+
+Every field is validated, and **Save in the changes** stays disabled until the rule is valid. Your rules are written to the rules file named by `rules` (next to the configuration file by default); the page adds the key when it is missing. The format is in [Rules](page:reference/rules).
+
+## Import and export
+
+**More actions** has **Import rules**: choose a YAML file or paste it, and the dialog lists each rule as new, replacing one of yours, or with the problems to fix. Only valid rules are imported. **Export rules** downloads the rules file with your changes.
+
+## Encrypted instances
+
+On an encrypted instance there is no public data to try a rule on, and the counts are not shown.

@@ -1,23 +1,39 @@
 ---
 title: "Configurar el inicio de sesión"
-summary: "Decida qué botones de acceso muestra la pantalla de inicio de sesión, renómbrelos y ordénelos, añada un GitLab, compruebe conexiones y lea la dirección de redirección que debe registrar."
+summary: "Active y desactive proveedores, ordénelos, añada GitHub o GitLab con un asistente guiado, compruebe conexiones, vea la pantalla de acceso y elija a las personas administradoras."
 order: 40
 ---
 
-La pestaña **Inicio de sesión** edita la sección `auth` de la configuración.
+**Inicio de sesión** edita las secciones `auth` y `admins` de la configuración.
 
-<Screenshot src="asset:es/admin-signin.webp" alt="La pestaña de inicio de sesión con la dirección de redirección, un proveedor de GitHub con sus campos, una vista previa de los botones de acceso y el YAML" caption="Los proveedores, la vista previa de la pantalla de acceso y el YAML." url="#/admin/signin" />
+<Screenshot src="asset:es/admin-signin.webp" alt="La página de inicio de sesión con los proveedores como tarjetas que se pueden reordenar, la vista previa de la pantalla de acceso, la dirección de redirección y la lista de administradores" caption="Los proveedores, la vista previa de la pantalla de acceso y los administradores." url="#/admin/signin" />
 
-1. Copie la **dirección de redirección que debe registrar en cada proveedor**. Use exactamente esta dirección como URL de redirección (callback) de la aplicación que cree en el proveedor (véase [Credenciales](page:guides/developers/credentials)).
-2. Para cada proveedor puede:
-   - activarlo o desactivarlo con **Mostrar**. Un proveedor oculto sigue configurado, pero ni se ofrece ni se publica;
-   - subirlo o bajarlo;
-   - quitarlo;
-   - escribir el **Texto del botón**, opcional, para sustituir el predeterminado;
-   - rellenar su **Identificador de cliente** y, en GitHub, la **Dirección del servicio de acceso** (véase [Servicio de inicio de sesión](page:reference/sign-in-service)), o en GitLab su **servidor**.
-3. Seleccione **Añadir un GitLab** para añadir una instancia propia, o añada GitHub si falta.
-4. **Comprobar conexión** verifica que una dirección responde. No inicia sesión.
-5. **Así se verá el acceso** muestra los botones exactamente como los verán las personas. Solo aparecen los proveedores activados y completos. Si no hay ninguno, la pantalla de acceso indica a la administración que añada uno.
-6. Aplique el YAML de la última tarjeta (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).
+## Los proveedores
 
-Los campos incompletos muestran «Este campo es obligatorio» e impiden aplicar el YAML hasta que se corrijan. Las propias personas administradoras se establecen con `admins` en la configuración (véase [Roles y demostración](page:concepts/roles-and-demo)).
+Cada proveedor es una tarjeta con su posición, su servidor o servicio de acceso y su estado. Se puede:
+
+- activarlo o desactivarlo con **Mostrar**: un proveedor oculto sigue configurado pero ni se ofrece ni se publica;
+- cambiar su orden arrastrando la tarjeta o con las flechas;
+- editar su texto, servidor, identificador de cliente o dirección del servicio de acceso, y **Comprobar conexión** para ver que la dirección responde (no inicia sesión);
+- quitarlo, tras una confirmación.
+
+La **vista previa** muestra los botones tal como los verán los visitantes: solo aparecen los proveedores activos y completos. La **dirección de redirección** es la que debe registrarse en cada proveedor, con un botón **Copiar**. Cuando el archivo de configuración no se puede leer, los proveedores ocultos no se muestran, porque no se publican; la página lo indica.
+
+## Añadir un proveedor
+
+**Añadir un proveedor** abre un asistente:
+
+1. **Cuál**: GitHub, GitLab.com o su propio GitLab. Solo se admite un proveedor GitHub.
+2. **Crear la app**: los pasos en el proveedor, con la dirección de redirección para copiar y los permisos que conceder (solo lectura para GitHub, el ámbito `read_user` para GitLab).
+3. **Datos**: el identificador de cliente y la dirección del servicio de acceso (GitHub) o el servidor (GitLab), el texto opcional del botón y **Comprobar conexión**.
+4. **Revisión**: el botón tal como se verá.
+
+<Screenshot src="asset:es/admin-provider-wizard.webp" alt="El asistente para añadir un proveedor, en el paso que muestra la dirección de redirección que se debe registrar" caption="El asistente, en el paso de la aplicación." url="#/admin/signin/new" />
+
+La comprobación puede fallar en un servidor nuevo: el sitio solo se conecta a los servidores con los que se compiló, y el nuevo queda permitido tras la siguiente sincronización.
+
+## Administradores
+
+La tarjeta enumera los usuarios con el rol de administración (`login` para GitHub, `host/login` para GitLab). Se puede añadir uno o quitar otro tras una confirmación; al quitar el propio usuario se advierte de que se perderá el acceso cuando se aplique el cambio. La tarjeta **Servicio de claves** muestra la dirección que entrega las claves personales en una instancia cifrada.
+
+Los cambios pasan a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).

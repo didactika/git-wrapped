@@ -67,7 +67,7 @@ export function takeNext(store: Store | null = defaultStore()): string | null {
 /** Signing out forgets everything this page kept. */
 export function signOut(store: Store | null = defaultStore()): void {
   clearSession(store);
-  try { store?.removeItem(PENDING); store?.removeItem(NEXT); } catch { /* ignore */ }
+  try { store?.removeItem(PENDING); store?.removeItem(NEXT); store?.removeItem('gw:draft'); } catch { /* ignore */ }
 }
 
 export const hasScope = (s: Session | null, scope: string): boolean => !!s && (s.scope ?? '').split(/[ ,]+/).includes(scope);

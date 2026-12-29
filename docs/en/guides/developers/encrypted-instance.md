@@ -46,7 +46,7 @@ Set `KEYS_OUT` for the synchronisation (a folder on a volume that is not the sit
 
 ## What the administration area shows
 
-On an encrypted instance the **Overview** has no public summary to show and the badge studio has no public data to try badges on; both say so. Administrators still reach the other tabs.
+On an encrypted instance the dashboard and the list of people have no public summary to show and the badge editor has no public data to try rules on; they say so. Administrators still reach the other pages.
 
 ## Details of the encryption
 

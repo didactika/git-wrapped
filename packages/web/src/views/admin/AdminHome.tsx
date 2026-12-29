@@ -1,31 +1,137 @@
+import '../../admin.css';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../ctx';
-import { ADMIN_TABS, hrefs, type AdminTab } from '../../route';
-import { Tabs, tabPanelProps, type TabItem } from '../../ui/kit';
-import { DataTab } from './DataTab';
-import { Overview } from './Overview';
-import { SignInTab } from './SignInTab';
-import { StudioTab } from './StudioTab';
-import { SyncTab } from './SyncTab';
+import { ADMIN_PAGES, hrefs, type AdminPage } from '../../route';
+import { Button } from '../../ui/kit';
+import { Drawer } from '../../ui/overlay';
+import { Icon, type IconName } from '../../ui/icons';
+import { Changes } from './Changes';
+import { Dashboard } from './Dashboard';
+import { DataPage } from './DataPage';
+import { EditionPage } from './EditionPage';
+import { cx } from './parts';
+import { People } from './People';
+import { SignInPage } from './SignInPage';
+import { AdminProvider, useAdmin } from './state';
+import { Studio } from './Studio';
+import { SyncPage } from './SyncPage';
 
-export function AdminHome({ tab }: { tab: AdminTab }) {
+const GROUPS: { id: string; items: { id: AdminPage; icon: IconName }[] }[] = [
+  { id: 'overview', items: [{ id: 'dashboard', icon: 'dashboard' }] },
+  { id: 'team', items: [{ id: 'people', icon: 'users' }] },
+  { id: 'wrapped', items: [{ id: 'data', icon: 'sliders' }, { id: 'edition', icon: 'sparkle' }, { id: 'studio', icon: 'award' }] },
+  { id: 'access', items: [{ id: 'signin', icon: 'lock' }] },
+  { id: 'operations', items: [{ id: 'sync', icon: 'refresh' }, { id: 'changes', icon: 'pr' }] },
+];
+const ICON: Record<AdminPage, IconName> = Object.fromEntries(GROUPS.flatMap((g) => g.items.map((i) => [i.id, i.icon]))) as Record<AdminPage, IconName>;
+const GROUP_OF: Record<AdminPage, string> = Object.fromEntries(GROUPS.flatMap((g) => g.items.map((i) => [i.id, g.id]))) as Record<AdminPage, string>;
+/** The five destinations of the bottom bar on narrow screens; the rest are under «More». */
+const BOTTOM: AdminPage[] = ['dashboard', 'people', 'data', 'sync'];
+
+const NAV = 'gw:admin-nav';
+const readCollapsed = (): boolean => { try { return localStorage.getItem(NAV) === 'collapsed'; } catch { return false; } };
+
+export function AdminHome({ page, sub }: { page: AdminPage; sub: string | null }) {
+  return <AdminProvider><Shell page={page} sub={sub} /></AdminProvider>;
+}
+
+function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
   const { t, cfg } = useApp();
-  const icons = { overview: 'dashboard', data: 'sliders', studio: 'award', signin: 'lock', sync: 'refresh' } as const;
-  const items: TabItem<AdminTab>[] = ADMIN_TABS.map((id) => ({ id, label: t(`admin.tab.${id}`), icon: icons[id] }));
+  const a = useAdmin();
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [more, setMore] = useState(false);
+  const main = useRef<HTMLDivElement>(null);
+  const pending = a.ops.length;
+
+  // A page change moves the reading position and the focus to the new title, so a keyboard or a screen reader starts there.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    const h = main.current?.querySelector<HTMLElement>('[data-page-title]');
+    h?.focus({ preventScroll: true });
+    setMore(false);
+  }, [page]);
+  useEffect(() => { document.title = `${t(`adm.nav.${page}`)} · ${t('adm.title')} · ${cfg.title}`; }, [page, t, cfg.title]);
+
+  // Undo and redo with the usual keys, except while a text is being written (where they edit the text).
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName))) return;
+      if (document.documentElement.classList.contains('has-overlay')) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); a.undo(); } else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); a.redo(); }
+    };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [a.undo, a.redo]);
+
+  const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem(NAV, n ? 'collapsed' : 'open'); } catch { /* not remembered */ } };
+  const link = (id: AdminPage, o: { bottom?: boolean; label?: boolean } = {}) => (
+    <a key={id} href={hrefs.admin(id)} class={cx(o.bottom ? 'bnav-link' : 'snav-link', id === page && 'is-current')} aria-current={id === page ? 'page' : undefined} title={collapsed && !o.bottom ? t(`adm.nav.${id}`) : undefined}>
+      <Icon name={ICON[id]} size={o.bottom ? 22 : 18} /><span class="snav-label">{o.bottom && id === 'data' ? t('adm.nav.dataShort') : t(`adm.nav.${id}`)}</span>
+      {id === 'changes' && pending > 0 && <span class="snav-count" aria-label={t('adm.changes.count', { n: pending })}>{pending}</span>}
+    </a>
+  );
   return (
-    <div class="container page admin">
-      <header class="page-head">
-        <p class="eyebrow">{cfg.title}</p>
-        <h1>{t('admin.title')}</h1>
-        <p class="lede">{t('admin.lede')}</p>
-      </header>
-      <Tabs label={t('admin.title')} idPrefix="adm" items={items} value={tab} onSelect={(id) => { location.hash = hrefs.admin(id); }} />
-      <div {...tabPanelProps('adm', tab)} class="tab-panel" key={tab}>
-        {tab === 'overview' && <Overview />}
-        {tab === 'data' && <DataTab />}
-        {tab === 'studio' && <StudioTab />}
-        {tab === 'signin' && <SignInTab />}
-        {tab === 'sync' && <SyncTab />}
+    <div class={cx('adm', collapsed && 'is-collapsed')}>
+      <nav class="snav" aria-label={t('adm.title')}>
+        {GROUPS.map((g) => (
+          <div key={g.id} class="snav-group">
+            <p class="snav-title">{t(`adm.group.${g.id}`)}</p>
+            {g.items.map((i) => link(i.id))}
+          </div>
+        ))}
+        <button type="button" class="snav-fold" onClick={toggle} aria-pressed={collapsed} title={collapsed ? t('adm.nav.expand') : t('adm.nav.collapse')}><Icon name="panel" size={18} /><span class="snav-label">{collapsed ? t('adm.nav.expand') : t('adm.nav.collapse')}</span></button>
+      </nav>
+      <div class="adm-main" ref={main}>
+        <div class="adm-bar">
+          <nav class="crumbs" aria-label={t('adm.breadcrumb')}>
+            <ol>
+              <li><a href={hrefs.admin()}>{t('adm.title')}</a></li>
+              {page !== 'dashboard' && <li><span>{t(`adm.group.${GROUP_OF[page]}`)}</span></li>}
+              {page !== 'dashboard' && <li aria-current={sub ? undefined : 'page'}>{sub ? <a href={hrefs.admin(page)}>{t(`adm.nav.${page}`)}</a> : t(`adm.nav.${page}`)}</li>}
+              {sub && <li aria-current="page" class="crumb-sub">{sub === 'new' ? t('adm.crumb.new') : sub}</li>}
+            </ol>
+          </nav>
+          <div class="adm-tools">
+            <Button round variant="link" icon="undo" label={t('adm.undo')} title={t('adm.undo')} disabled={!a.canUndo} onClick={a.undo} />
+            <Button round variant="link" icon="redo" label={t('adm.redo')} title={t('adm.redo')} disabled={!a.canRedo} onClick={a.redo} />
+            <a class={cx('pending-pill', pending > 0 && 'has-changes')} href={hrefs.admin('changes')} aria-label={pending ? t('adm.changes.pill', { n: pending }) : t('adm.changes.none')}>
+              <Icon name="pr" size={16} /><span>{pending > 0 ? t('adm.changes.pill', { n: pending }) : t('adm.changes.none')}</span>
+            </a>
+          </div>
+        </div>
+        <div class="adm-page" key={page}>
+          {page === 'dashboard' && <Dashboard />}
+          {page === 'people' && <People sub={sub} />}
+          {page === 'data' && <DataPage />}
+          {page === 'edition' && <EditionPage />}
+          {page === 'studio' && <Studio sub={sub} />}
+          {page === 'signin' && <SignInPage sub={sub} />}
+          {page === 'sync' && <SyncPage />}
+          {page === 'changes' && <Changes />}
+        </div>
+      </div>
+      <nav class="bnav" aria-label={t('adm.title')}>
+        {BOTTOM.map((id) => link(id, { bottom: true }))}
+        <button type="button" class={cx('bnav-link', !BOTTOM.includes(page) && 'is-current')} aria-haspopup="dialog" onClick={() => setMore(true)}><Icon name="menu" size={22} /><span class="snav-label">{t('adm.nav.more')}</span>{pending > 0 && <span class="snav-count">{pending}</span>}</button>
+      </nav>
+      {more && (
+        <Drawer title={t('adm.title')} closeLabel={t('ui.close')} onClose={() => setMore(false)}>
+          <div class="more-list">
+            {GROUPS.map((g) => (
+              <div key={g.id}><p class="snav-title">{t(`adm.group.${g.id}`)}</p>{g.items.map((i) => <a key={i.id} href={hrefs.admin(i.id)} class={cx('more-link', i.id === page && 'is-current')} onClick={() => setMore(false)}><Icon name={ICON[i.id]} size={20} />{t(`adm.nav.${i.id}`)}{i.id === 'changes' && pending > 0 && <span class="snav-count">{pending}</span>}</a>)}</div>
+            ))}
+          </div>
+        </Drawer>
+      )}
+      <div class="toasts" role="region" aria-label={t('adm.toasts')} aria-live="polite">
+        {a.toasts.map((x) => (
+          <div key={x.id} class="adm-toast"><Icon name="check" size={16} /><span>{x.text}</span>{x.undo && <button type="button" class="btn btn-link btn-sm" onClick={() => { x.undo?.(); a.dismiss(x.id); }}>{t('adm.undo')}</button>}<Button round size="sm" variant="link" icon="close" label={t('ui.close')} onClick={() => a.dismiss(x.id)} /></div>
+        ))}
       </div>
     </div>
   );
 }
+
+export { ADMIN_PAGES };

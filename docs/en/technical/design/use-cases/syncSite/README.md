@@ -19,7 +19,7 @@ Analysis: [README](../../../analysis/use-cases/syncSite/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| SyncTab | view | `packages/web/src/views/admin/SyncTab.tsx:10` |
+| SyncPage | view | `packages/web/src/views/admin/SyncPage.tsx:19` |
 | dispatchWorkflow | service | `packages/web/src/sync.ts:23` |
 | repoInfo | build | `packages/cli/src/repoinfo.ts:2` |
 

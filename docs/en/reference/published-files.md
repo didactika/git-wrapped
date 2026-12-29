@@ -24,7 +24,7 @@ order: 70
 | `data/people/<id>.json` | Public instances | The Wrapped of one person for every period: a `PersonFile` with `v`, `id`, `name`, `login`, `current` (the key of the current period) and `bundles`. |
 | `data/people/<file>.enc` | Encrypted instances | The same content, encrypted. The name does not reveal who it belongs to. |
 | `data/index.json` | Public instances | For each person: id, name, accounts, commits and years. The site uses it only to find the file of the signed-in account. |
-| `data/summary.json` | Public instances | For each person: status, first and last activity, pull requests, reviews and, by project and month, commits and lines. It feeds the administration Overview. |
+| `data/summary.json` | Public instances | For each person: status, first and last activity, pull requests, reviews and, by project and month, commits and lines. It feeds the administration dashboard and the list of people. |
 
 An encrypted instance publishes neither `index.json` nor `summary.json`.
 

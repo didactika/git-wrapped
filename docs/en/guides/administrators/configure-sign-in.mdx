@@ -1,23 +1,39 @@
 ---
 title: "Configure sign-in"
-summary: "Decide which sign-in buttons the login screen shows, rename and order them, add a GitLab, check connections and read the redirect address to register."
+summary: "Switch providers on and off, put them in order, add GitHub or GitLab with a guided assistant, check connections, see the login screen and choose the administrators."
 order: 40
 ---
 
-The **Sign-in** tab edits the `auth` section of the configuration.
+**Sign-in** edits the `auth` and `admins` sections of the configuration.
 
-<Screenshot src="asset:en/admin-signin.webp" alt="The sign-in tab with the redirect address, a GitHub provider with its fields, a preview of the login buttons and the YAML" caption="The providers, the preview of the login screen and the YAML." url="#/admin/signin" />
+<Screenshot src="asset:en/admin-signin.webp" alt="The sign-in page with the providers as cards that can be reordered, the preview of the login screen, the redirect address and the list of administrators" caption="The providers, the preview of the login screen and the administrators." url="#/admin/signin" />
 
-1. Copy the **redirect address to register with each provider**. Use exactly this address as the redirect (callback) URL of the application you create at the provider (see [Credentials](page:guides/developers/credentials)).
-2. For each provider you can:
-   - switch it on or off with **Show**. A hidden provider stays configured but is neither offered nor published;
-   - move it up or down;
-   - remove it;
-   - write the **Button text**, optional, to replace the default;
-   - fill in its **Client ID** and, for GitHub, the **Sign-in service address** (see [Sign-in service](page:reference/sign-in-service)), or for GitLab its **host**.
-3. Select **Add a GitLab** to add an instance of your own, or add GitHub if it is missing.
-4. **Check connection** tests that an address answers. It does not sign in.
-5. **How the login looks** previews the buttons exactly as visitors will see them. Only providers that are switched on and complete appear. If none is configured, the login screen tells administrators to add one.
-6. Apply the YAML of the last card (see [Apply the changes](page:guides/administrators/apply-the-changes)).
+## The providers
 
-Fields that are incomplete show "This field is required" and keep the YAML from being applied until they are fixed. The administrators themselves are set with `admins` in the configuration (see [Roles and demo](page:concepts/roles-and-demo)).
+Each provider is a card with its position, its host or sign-in service and its state. You can:
+
+- switch it on or off with **Show**: a hidden provider stays configured but is neither offered nor published;
+- change its order by dragging the card or with the arrows;
+- edit its text, host, client ID or sign-in service address, and **Check connection** to see that the address answers (it does not sign in);
+- remove it, after a confirmation.
+
+The **preview** shows the buttons as visitors will see them: only the providers that are on and complete appear. The **redirect address** is the one to register at each provider, with a **Copy** button. When the configuration file cannot be read, hidden providers are not shown, because they are not published; the page says so.
+
+## Add a provider
+
+**Add a provider** opens an assistant:
+
+1. **Which one**: GitHub, GitLab.com or your own GitLab. Only one GitHub provider is allowed.
+2. **Create the app**: the steps at the provider, with the redirect address to copy and the permissions to give (read-only for GitHub, the `read_user` scope for GitLab).
+3. **Data**: the client ID and the sign-in service address (GitHub) or the host (GitLab), the optional button text and **Check connection**.
+4. **Review**: the button as it will look.
+
+<Screenshot src="asset:en/admin-provider-wizard.webp" alt="The assistant to add a provider, in the step that shows the redirect address to register" caption="The assistant, in the step of the application." url="#/admin/signin/new" />
+
+The check can fail for a host that is new: the site connects only to the hosts it was built with, and the new one is allowed after the next synchronisation.
+
+## Administrators
+
+The card lists the logins with the administration role (`login` for GitHub, `host/login` for GitLab). Add one, or remove one after a confirmation; removing your own login warns that you lose access once the change is applied. The **key service** card shows the address that delivers personal keys on an encrypted instance.
+
+Changes go to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)).

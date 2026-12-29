@@ -1,8 +1,11 @@
 import { createT, detectLocale, type Dict, type TFn } from '@git-wrapped/core';
 
 const mods = import.meta.glob('./locales/*.json', { eager: true, import: 'default' }) as Record<string, Dict>;
+/** The administration area keeps its texts in its own files, locales/admin/<code>.json, so they are translated apart from the rest. */
+const adminMods = import.meta.glob('./locales/admin/*.json', { eager: true, import: 'default' }) as Record<string, Dict>;
 export const dicts: Record<string, Dict> = {};
 for (const [p, m] of Object.entries(mods)) { const code = /\/([\w-]+)\.json$/.exec(p)?.[1]; if (code) dicts[code] = m; }
+for (const [p, m] of Object.entries(adminMods)) { const code = /\/([\w-]+)\.json$/.exec(p)?.[1]; if (code) dicts[code] = { ...(dicts[code] ?? {}), ...m }; }
 export const available = Object.keys(dicts);
 
 const KEY = 'git-wrapped:lang';

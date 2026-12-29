@@ -1,0 +1,172 @@
+import { createContext, type ComponentChildren } from 'preact';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { stringify } from 'yaml';
+import type { Stats, WrappedBundle } from '@git-wrapped/core';
+import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
+import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from '../../admin/source';
+import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../../admin/rules';
+import { useApp } from '../../ctx';
+import { load, loadIndex, loadSummary } from '../../data';
+import type { IndexRow, PersonFile, SummaryRow } from '../../types';
+
+export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null }
+export interface PersonStats { id: string; name: string; stats: Stats; slides: string[]; commits: number }
+export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
+export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
+export interface Toast { id: number; text: string; undo?: () => void }
+
+export interface AdminCtx {
+  data: SiteData;
+  /** The state of the files of the configuration repository. `null` while they are being read. */
+  files: Record<FileId, FileState | null>;
+  paths: Record<FileId, string>;
+  reloadFiles: () => void;
+  /** The configuration before the draft and with it. When the file cannot be read, what the site publishes stands in. */
+  baseConfig: Record<string, unknown>;
+  config: Record<string, unknown>;
+  configKnown: boolean;
+  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean };
+  baseRules: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[] };
+  ops: Op[];
+  outputs: Output[];
+  issues: Issue[];
+  ruleIssues: RuleIssue[];
+  valid: boolean;
+  put: (op: Op, coalesce?: string) => void;
+  putMany: (ops: Op[], coalesce?: string) => void;
+  /** Sets a top-level key of the configuration; setting what the file already has takes the change back. */
+  setKey: (key: string, value: unknown, coalesce?: string) => void;
+  withdraw: (t: string) => void;
+  removeAt: (i: number) => void;
+  dropItem: (file: FileId, key: string, id: string) => void;
+  undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
+  discard: () => void;
+  /** The whole draft in one step: used after it is applied somewhere else. */
+  clear: () => void;
+  toasts: Toast[]; notify: (text: string, undo?: () => void) => void; dismiss: (id: number) => void;
+  people: () => Promise<PersonStats[]>;
+}
+
+const Admin = createContext<AdminCtx | null>(null);
+export function useAdmin(): AdminCtx { const c = useContext(Admin); if (!c) throw new Error('no admin context'); return c; }
+
+const DRAFT = 'gw:draft';
+const store = (): Storage | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
+
+export function AdminProvider({ children }: { children: ComponentChildren }) {
+  const { cfg, session } = useApp();
+  const [data, setData] = useState<SiteData>({ status: 'loading', index: null, summary: null });
+  const [files, setFiles] = useState<Record<FileId, FileState | null>>({ config: null, rules: null });
+  const [nonce, setNonce] = useState(0);
+  const [hist, setHist] = useState<History>(() => emptyHistory(loadDraft(store(), DRAFT)));
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const seq = useRef(0);
+  const configPath = cfg.configPath ?? 'config/wrapped.yml';
+
+  useEffect(() => { let live = true; void Promise.all([loadIndex(), loadSummary()]).then(([index, summary]) => { if (live) setData({ status: 'ready', index, summary }); }); return () => { live = false; }; }, []);
+
+  useEffect(() => {
+    let live = true;
+    setFiles({ config: null, rules: null });
+    (async () => {
+      if (session.provider === 'demo') { if (live) setFiles({ config: { state: 'ready', text: demoConfigText(cfg), origin: 'demo' }, rules: { state: 'missing' } }); return; }
+      const token = session.provider === 'github' ? session.token : '';
+      const c = await readRepoFile(cfg.repository, configPath, token);
+      let r: FileState;
+      if (c.state === 'ready') {
+        const rr = await readRepoFile(cfg.repository, rulesPath(configPath, parseObject(c.text).rules), token);
+        r = rr.state === 'unavailable' && rr.reason === 'notfound' ? { state: 'missing' } : rr;
+      } else r = c.state === 'missing' ? { state: 'missing' } : c;
+      if (live) setFiles({ config: c, rules: r });
+    })();
+    return () => { live = false; };
+  }, [cfg.repository, configPath, session.provider, session.token, nonce]);
+
+  const ops = hist.present;
+  useEffect(() => { saveDraft(store(), DRAFT, ops); }, [ops]);
+
+  const configText = files.config?.state === 'ready' ? files.config.text : null;
+  const rulesText = files.rules?.state === 'ready' ? files.rules.text : files.rules?.state === 'missing' ? '' : null;
+  const baseConfig = useMemo(() => (configText !== null ? parseObject(configText) : publicObject(cfg)), [configText, cfg]);
+  const configKnown = configText !== null;
+  const paths = useMemo(() => ({ config: configPath, rules: rulesPath(configPath, (ops.findLast((o) => o.k === 'set' && o.file === 'config' && o.key === 'rules') as { value?: unknown } | undefined)?.value ?? baseConfig.rules) }), [configPath, baseConfig, ops]);
+
+  const built = useMemo(() => {
+    try {
+      const out = result({ config: configText, rules: rulesText }, ops);
+      const config = parseObject(configKnown ? (out.config?.after ?? configText) : applyOps(stringify(publicObject(cfg)), ops, 'config'));
+      const outputs: Output[] = (['config', 'rules'] as const).flatMap((f) => { const o = out[f]; return o ? [{ file: f, path: paths[f], before: o.before, after: o.after, diff: lineDiff(o.before ?? '', o.after), snippet: o.before === null }] : []; });
+      return { outputs, config, error: false };
+    } catch { return { outputs: [] as Output[], config: baseConfig, error: true }; }
+  }, [configText, rulesText, ops, cfg, configKnown, paths, baseConfig]);
+
+  const issues = useMemo<Issue[]>(() => {
+    if (built.error) return [{ path: '', message: 'yaml' }];
+    const c = built.outputs.find((o) => o.file === 'config');
+    return c ? validateConfig(c.after) : [];
+  }, [built]);
+
+  const rulesFile = useMemo(() => {
+    const r = parseRulesFile(built.outputs.find((o) => o.file === 'rules')?.after ?? rulesText ?? '');
+    return r.ok ? r.file : { badges: [], archetypes: [], modifiers: [], replaceDefaults: false };
+  }, [built, rulesText]);
+  const baseRules = useMemo(() => { const r = parseRulesFile(rulesText ?? ''); return r.ok ? r.file : { badges: [], archetypes: [], modifiers: [], replaceDefaults: false }; }, [rulesText]);
+  const ruleIssues = useMemo<RuleIssue[]>(() => {
+    const touched = new Set(ops.filter((o) => o.file === 'rules' && o.k === 'upsert').map((o) => `${o.key}:${(o as { id: string }).id}`));
+    const out: RuleIssue[] = [];
+    for (const b of rulesFile.badges) { const d = badgeFromRule(b); if (touched.has(`badges:${d.id}`) && Object.keys(validateRule(d)).length) out.push({ kind: 'badge', id: d.id }); }
+    for (const a of rulesFile.archetypes) { const d = archetypeFromRule(a); if (touched.has(`archetypes:${d.id}`) && Object.keys(validateRule(d)).length) out.push({ kind: 'archetype', id: d.id }); }
+    return out;
+  }, [ops, rulesFile]);
+
+  const set = useCallback((next: Op[], coalesce?: string) => setHist((h) => commit(h, next, { coalesce })), []);
+  const put = useCallback((op: Op, coalesce?: string) => setHist((h) => commit(h, addOp(h.present, op), { coalesce })), []);
+  const putMany = useCallback((list: Op[], coalesce?: string) => setHist((h) => commit(h, list.reduce<Op[]>((a, o) => addOp(a, o), h.present), { coalesce })), []);
+  const setKey = useCallback((key: string, value: unknown, coalesce?: string) => {
+    setHist((h) => {
+      const own = `config:${key}`;
+      if (same(value, baseConfig[key])) return commit(h, h.present.filter((o) => !((o.k === 'set' || o.k === 'unset') && `${o.file}:${o.key}` === own)), { coalesce });
+      return commit(h, addOp(h.present, value === undefined ? { k: 'unset', file: 'config', key } : { k: 'set', file: 'config', key, value }), { coalesce });
+    });
+  }, [baseConfig]);
+  const withdraw = useCallback((t: string) => setHist((h) => commit(h, h.present.filter((o) => target(o) !== t))), []);
+  const removeAt = useCallback((i: number) => setHist((h) => commit(h, removeOp(h.present, i))), []);
+  const dropItem = useCallback((file: FileId, key: string, id: string) => {
+    const inBase = file === 'config' ? Array.isArray(baseConfig[key]) && (baseConfig[key] as Record<string, unknown>[]).some((x) => x?.id === id) : (baseRules[key as 'badges' | 'archetypes'] ?? []).some((x) => x.id === id);
+    setHist((h) => commit(h, inBase ? addOp(h.present, { k: 'drop', file, key, id }) : h.present.filter((o) => target(o) !== `${file}:${key}#${id}`)));
+  }, [baseConfig, baseRules]);
+
+  const notify = useCallback((text: string, undoFn?: () => void) => {
+    const id = ++seq.current; setToasts((t) => [...t.slice(-2), { id, text, undo: undoFn }]);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 6000);
+  }, []);
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  const statsCache = useRef<Promise<PersonStats[]> | null>(null);
+  const people = useCallback((): Promise<PersonStats[]> => {
+    statsCache.current ??= (async () => {
+      if (cfg.encrypted || !data.index) return [];
+      const rows = data.index.slice(0, 60); const out: PersonStats[] = []; let next = 0;
+      const worker = async () => {
+        for (let i = next++; i < rows.length; i = next++) {
+          try { const pf = await load<PersonFile>(`data/people/${encodeURIComponent((rows[i] as IndexRow).id)}.json`); const b = pf.bundles[pf.current] as WrappedBundle; out.push({ id: pf.id, name: pf.name, stats: b.stats, slides: b.slides, commits: b.stats['volume.commits'] }); } catch { /* the person is left out of the preview */ }
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      return out;
+    })();
+    return statsCache.current;
+  }, [cfg.encrypted, data.index]);
+  useEffect(() => { statsCache.current = null; }, [data.index]);
+
+  const value: AdminCtx = {
+    data, files, paths, reloadFiles: () => setNonce((n) => n + 1), baseConfig, config: built.config, configKnown, rulesFile, baseRules, ops, outputs: built.outputs, issues, ruleIssues,
+    valid: issues.length === 0 && ruleIssues.length === 0 && !built.error,
+    put, putMany, setKey, withdraw, removeAt, dropItem,
+    undo: () => setHist(undo), redo: () => setHist(redo), canUndo: canUndo(hist), canRedo: canRedo(hist),
+    discard: () => setHist(discard), clear: () => set([]),
+    toasts, notify, dismiss, people,
+  };
+  return <Admin.Provider value={value}>{children}</Admin.Provider>;
+}
+

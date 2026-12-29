@@ -3,6 +3,9 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
 
+// In a browser the pages forbid eval (CSP): zod then validates without compiling its fast path, which it would try and have blocked.
+if (typeof document !== 'undefined') z.config({ jitless: true });
+
 const serverHost = z.string().regex(HOSTNAME, 'debe ser un nombre de servidor sin esquema ni ruta, por ejemplo gitlab.example.com');
 const accountName = z.string().max(200).regex(ACCOUNT_NAME, 'solo puede tener letras, cifras, punto, guion y guion bajo');
 const envName = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');

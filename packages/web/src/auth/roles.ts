@@ -15,8 +15,9 @@ export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 
 }
 
 /** The roles a session may enter with. Demo visitors get exactly the role they chose; the person role is open to every other member. */
-export function resolveRoles(cfg: Pick<PublicConfig, 'admins'>, s: Session): Role[] {
-  if (s.provider === 'demo') return s.role ? [s.role] : [];
+export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<PublicConfig, 'demoId'>>, s: Session): Role[] {
+  // The demo administrator is like an owner who also has a Wrapped: both sides, as long as the demo has a person to show.
+  if (s.provider === 'demo') return s.role === 'admin' ? (cfg.demoId ? ['person', 'admin'] : ['admin']) : s.role ? [s.role] : [];
   if (s.provider === 'link') return ['person'];
   const roles: Role[] = [];
   if (!s.denied) roles.push('person');

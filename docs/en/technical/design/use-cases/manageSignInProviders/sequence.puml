@@ -4,10 +4,10 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrator" as a
-participant "SignInTab" as t
+participant "SignInPage" as t
 participant "draft" as d
 participant "providers" as p
-participant "ConfigOutput" as o
+participant "Changes" as o
 
 a -> t : opens Sign-in
 t -> d : draftsFrom(config.auth)

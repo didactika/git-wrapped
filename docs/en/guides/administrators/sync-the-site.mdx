@@ -1,18 +1,18 @@
 ---
 title: "Sync the site"
-summary: "Start the publication workflow from the administration area, and set up reminders before the day the Wrapped is generated."
+summary: "Start the publication workflow with a confirmation and follow its progress, see the recent runs, read the schedule and the reminders."
 order: 60
 ---
 
-The **Sync** tab starts the workflow that rebuilds and publishes the site.
+**Sync** starts the workflow that rebuilds and publishes the site, and explains how it runs by itself.
 
-<Screenshot src="asset:en/admin-sync.webp" alt="The sync tab in the demo, saying that nothing is published from the demo" caption="In the demo the tab explains that there is no repository to synchronise. On a real instance it shows the repository, the workflow and the date of the last generation, with the Sync now button." url="#/admin/sync" />
+<Screenshot src="asset:en/admin-sync.webp" alt="The sync page with the state of the last synchronisation, the recent runs, the schedule and the reminders" caption="The state, the recent runs and the schedule." url="#/admin/sync" />
 
 ## Sync now
 
-**Sync now** starts the workflow (`workflow_dispatch`) named by `workflow` in the repository named by `repository`, on its default branch, with your own GitHub account. The card shows both names and when the data was generated. When the workflow starts, "Synchronization started" offers **View runs** (the actions page of the repository).
+**Sync now** asks for a confirmation and then starts the workflow (`workflow_dispatch`) named by `workflow` in the repository named by `repository`, on its default branch, with your own GitHub account. A progress indicator follows the run (queued, running, published) until it ends and says whether it succeeded or failed, with a link to the run.
 
-It needs write access to the repository. The first time, the button reads **Allow GitHub access to sync**: GitHub asks you to approve the permission and you return to the tab.
+It needs write access to the repository. The first time, the button reads **Allow GitHub access to sync**: GitHub asks you to approve the permission and you return to the page.
 
 | Case | What you see |
 |---|---|
@@ -22,6 +22,19 @@ It needs write access to the repository. The first time, the button reads **Allo
 
 The workflow must accept `workflow_dispatch`, as in [Quick start](page:getting-started/quick-start).
 
+## Recent runs
+
+With a GitHub session on a real instance, the list shows the latest runs of the workflow: state, number, whether it was scheduled or manual, who started it, how long ago and how long it took, with a link to each. If the account cannot read the actions of the repository, the page says so.
+
+## Schedule
+
+The page reads the workflow file of the repository and explains its `schedule` in words (every week, every month, every day), shows the cron expressions and the date of the next run. Times are in UTC. To change the cadence, edit the cron line of the workflow; the page offers the two usual ones to copy:
+
+```yaml
+schedule: [{ cron: "0 5 * * 1" }]   # every Monday
+schedule: [{ cron: "0 5 1 * *" }]   # the 1st of every month
+```
+
 ## Reminders
 
-Set `publish_on` in the configuration and run `git-wrapped reminders` in a scheduled workflow to be warned 30, 14, 7, 3, 2 and 1 days before that day. The command prints `left` (days until), `due` (the reminder that is due today, if any) and `none`. Use them in the workflow to open an issue or send a message. The reminders can be changed with `--remind`, for example `--remind 30d,2w,1w`. See [Command line](page:reference/command-line).
+Set `publish_on` in the configuration (**Data selection**, **Generation day**) and run `git-wrapped reminders` in a scheduled workflow to be warned 30, 14, 7, 3, 2 and 1 days before that day. The command prints `left` (days until), `due` (the reminder that is due today, if any) and `none`. Use them in the workflow to open an issue or send a message. The reminders can be changed with `--remind`, for example `--remind 30d,2w,1w`. See [Command line](page:reference/command-line). The page shows the day and the days left.

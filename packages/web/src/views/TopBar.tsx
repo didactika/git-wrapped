@@ -1,22 +1,25 @@
 import { useApp } from '../ctx';
 import { hrefs, type Route } from '../route';
+import { landing, recalledMode, rememberMode, type Mode } from '../admin/mode';
 import { BrandMark } from '../ui/Brand';
 import { LangMenu, ThemeMenu } from '../ui/Pickers';
 import { Button, Segmented } from '../ui/kit';
 import { InstallEntry } from '../pwa/Layer';
 
 export function TopBar({ route }: { route: Route }) {
-  const { cfg, t, locale, setLocale, session, roles, signOut } = useApp();
-  const active = route.name === 'admin' ? 'admin' : 'person';
+  const { cfg, t, locale, setLocale, session, roles, signOut, person } = useApp();
+  const active: Mode = route.name === 'admin' ? 'admin' : 'person';
   const initials = session.name.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '?';
+  // An administrator who also has a Wrapped switches sides from here; one without a Wrapped has nothing to switch to.
+  const both = roles.length > 1 && person.status !== 'none' && person.status !== 'error' && person.status !== 'denied';
   return (
     <header class="topbar">
-      <div class="container topbar-in">
-        <a class="brand" href={roles.includes('person') ? hrefs.home : hrefs.admin()}><span class="brand-mark"><BrandMark size={32} /></span><span class="brand-name">{cfg.title}</span></a>
+      <div class={`container topbar-in${route.name === 'admin' ? ' is-wide' : ''}`}>
+        <a class="brand" href={landing(roles, recalledMode())}><span class="brand-mark"><BrandMark size={32} /></span><span class="brand-name">{cfg.title}</span></a>
         <span class="topbar-gap" />
-        {roles.length > 1 && (
-          <Segmented label={t('nav.roles')} value={active} onChange={(r) => { location.hash = r === 'admin' ? hrefs.admin() : hrefs.home; }}
-            options={[{ value: 'person', label: t('nav.person'), icon: 'user' }, { value: 'admin', label: t('nav.admin'), icon: 'shield' }]} />
+        {both && (
+          <Segmented label={t('nav.roles')} value={active} onChange={(r: Mode) => { rememberMode(r); location.hash = r === 'admin' ? hrefs.admin() : hrefs.home; }}
+            options={[{ value: 'admin', label: t('nav.admin'), icon: 'shield' }, { value: 'person', label: t('nav.person'), icon: 'user' }]} />
         )}
         <ThemeMenu t={t} />
         <LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} />

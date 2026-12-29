@@ -19,8 +19,8 @@ Análisis: [README](../../../analysis/use-cases/chooseData/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| DataTab | vista | `packages/web/src/views/admin/DataTab.tsx:24` |
-| StudioTab | vista | `packages/web/src/views/admin/StudioTab.tsx:17` |
+| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
+| Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
 | ConfigSchema | esquema | `packages/core/src/config.ts:109` |
 | evalCond, autoRarity | núcleo | `packages/core/src/rules.ts:65` |
 | METRICS | núcleo | `packages/core/src/rules.ts:18` |
