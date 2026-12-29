@@ -6,7 +6,7 @@ import { targetOf } from '../auth/oauth';
 import type { Target } from '../auth/oauth';
 import type { PublicConfig } from '../types';
 import { BrandMark } from '../ui/Brand';
-import { LangMenu, ThemeMenu } from '../ui/Pickers';
+import { LangMenu, ThemeToggle } from '../ui/Pickers';
 import { Alert, Button } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { LinkDialog } from './LinkDialog';
@@ -36,7 +36,7 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
       {cfg.demo && <div class="banner" role="note"><Icon name="info" size={16} />{t('app.demoBanner')}</div>}
       <header class="container login-top">
         <span class="brand"><span class="brand-mark"><BrandMark size={34} /></span><span class="brand-name">{cfg.title}</span></span>
-        <div class="login-tools"><ThemeMenu t={t} /><LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} /></div>
+        <div class="login-tools"><ThemeToggle t={t} /><LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} /></div>
       </header>
       <main id="main" class="container login-grid" tabIndex={-1}>
         <section class="login-intro">

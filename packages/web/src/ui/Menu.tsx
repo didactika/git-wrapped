@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 import { useInside } from './inside';
 
-export interface MenuItem { value: string; label: string; hint?: string; icon?: IconName; tone?: number; lang?: string }
+export interface MenuItem { value: string; label: string; hint?: string; lang?: string }
 
 interface Props {
-  /** What the menu is for («Language», «Theme»): read by screen readers together with the current value. */
+  /** What the menu is for («Language»): read by screen readers together with the current value. */
   label: string;
   value: string;
   items: MenuItem[];
@@ -74,9 +74,8 @@ export function Menu({ label, value, items, onChange, icon, text, align = 'end' 
       {open && (
         <div class={`menu-pop menu-${align}`} id={`${id}-m`} role="menu" aria-labelledby={id} onKeyDown={onMenuKey}>
           {items.map((it, i) => (
-            <button type="button" key={it.value} role="menuitemradio" aria-checked={it.value === value} tabIndex={-1} class="menu-item" data-tone={it.tone} lang={it.lang}
+            <button type="button" key={it.value} role="menuitemradio" aria-checked={it.value === value} tabIndex={-1} class="menu-item" lang={it.lang}
               onFocus={() => { at.current = i; }} onClick={() => pick(it.value)}>
-              {it.icon && <span class="menu-item-icon"><Icon name={it.icon} size={17} /></span>}
               <span class="menu-item-label">{it.label}</span>
               {it.hint && <span class="menu-hint" aria-hidden="true">{it.hint}</span>}
               {it.value === value && <Icon name="check" size={16} class="menu-check" />}

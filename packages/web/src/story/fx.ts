@@ -42,28 +42,38 @@ export function printFx(x: FxCtx): Stop {
     }
   }
   const w = cv.width; const h = cv.height; const Rr = w * 0.47; let rot = 0; let vr = 0; let drag = false; let hi = -1;
-  const pos = (p: P) => { const a = p.ang + rot; return [w / 2 + Math.cos(a) * p.rad * Rr, h / 2 + Math.sin(a) * p.rad * Rr] as const; };
+  const pos = (p: P) => { const a = p.ang; return [w / 2 + Math.cos(a) * p.rad * Rr, h / 2 + Math.sin(a) * p.rad * Rr] as const; };
   // Punto más cercano al puntero, si está a tiro: cada punto es un commit de un día real, que abre el detalle de ese día.
   const nearest = (e: PointerEvent): number => {
-    const b = cv.getBoundingClientRect(); const px = ((e.clientX - b.left) / b.width) * w; const py = ((e.clientY - b.top) / b.height) * h; let bd = 1e9; let bi = -1;
+    // The canvas is turned, and its box with it, but not its centre: the pointer is turned back around that.
+    const b = cv.getBoundingClientRect(); const k0 = w / (cv.offsetWidth || w); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;
+    const px = w / 2 + mx * Math.cos(rot) + my * Math.sin(rot); const py = h / 2 - mx * Math.sin(rot) + my * Math.cos(rot); let bd = 1e9; let bi = -1;
     P.forEach((p, k) => { if (k >= shown) return; const o = pos(p); const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; bi = k; } });
     return bd < 16 * d ? bi : -1;
   };
-  let shown = 0;
+  let shown = 0; let painted = 0;
+  const dot = (k: number) => { const p = P[k] as P; const o = pos(p); g.fillStyle = p.col; g.beginPath(); g.arc(o[0], o[1], p.sz * d * (k === hi ? 2.2 : 1), 0, 6.283); g.fill(); };
+  // Adds the dots that have appeared since the last frame; from nothing when the one under the pointer changes.
+  const paint = () => {
+    if (!painted) {
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = d;
+      for (const k of [0.2, 0.46, 0.7, 0.94]) { g.beginPath(); g.arc(w / 2, h / 2, Rr * k, 0, 6.283); g.stroke(); }
+    }
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.85;
+    for (let k = painted; k < shown; k++) dot(k);
+    painted = shown;
+  };
   drags(cv, {
     down: () => { drag = true; vr = 0; },
     move: (e, dx, dy) => { const b = cv.getBoundingClientRect(); const mx = e.clientX - b.left - b.width / 2; const my = e.clientY - b.top - b.height / 2; const da = (mx * dy - my * dx) / (mx * mx + my * my + 1); rot += da; vr = da; },
     up: (e, moved) => { drag = false; if (moved < 6) { const k = nearest(e); if (k >= 0) x.open(`day:${(P[k] as P).day}`); } },
-    hover: (e) => { hi = nearest(e); cv.style.cursor = hi >= 0 ? 'pointer' : ''; },
+    hover: (e) => { const k = nearest(e); if (k !== hi) { hi = k; painted = 0; if (x.reduce) paint(); } cv.style.cursor = hi >= 0 ? 'pointer' : ''; },
   });
   return loop(x.reduce, (t) => {
-    const to = Math.min(P.length, Math.floor(Math.min(1, t / 3.8) * P.length)); shown = to;
+    shown = Math.min(P.length, Math.floor(Math.min(1, t / 3.8) * P.length));
     if (!drag) { if (!x.reduce) rot += 0.0012; rot += vr; vr *= 0.95; }
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = d;
-    for (const k of [0.2, 0.46, 0.7, 0.94]) { g.beginPath(); g.arc(w / 2, h / 2, Rr * k, 0, 6.283); g.stroke(); }
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.85;
-    for (let k = 0; k < to; k++) { const p = P[k] as P; const o = pos(p); g.fillStyle = p.col; g.beginPath(); g.arc(o[0], o[1], p.sz * d * (k === hi ? 2.2 : 1), 0, 6.283); g.fill(); }
-    g.globalAlpha = 1;
+    if (painted !== shown) paint();
+    cv.style.transform = `rotate(${rot.toFixed(4)}rad)`;
   });
 }
 

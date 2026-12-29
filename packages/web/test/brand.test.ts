@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { THEME_KEY, loadPref, parsePref, resolveTheme, savePref, type ThemePref } from '../src/theme';
+import { THEME_KEY, loadPref, parsePref, resolveTheme, savePref, toggledPref, type ThemePref } from '../src/theme';
 import { languageOptions, ownName } from '../src/ui/langs';
 import { checkLink } from '../src/auth/personalLink';
 import { extractLinkHash } from '../src/route';
@@ -21,6 +21,13 @@ describe('tema claro, oscuro o del sistema', () => {
     expect(resolveTheme('dark', false)).toBe('dark');
     expect(resolveTheme('system', true)).toBe('dark');
     expect(resolveTheme('system', false)).toBe('light');
+  });
+  it('a press shows the other theme, and stores nothing when that is the one of the system', () => {
+    for (const systemDark of [false, true]) for (const pref of ['system', 'light', 'dark'] as const) {
+      const next = toggledPref(pref, systemDark);
+      expect(resolveTheme(next, systemDark), `${pref}/${systemDark}`).not.toBe(resolveTheme(pref, systemDark));
+      expect(next === 'system', `${pref}/${systemDark}`).toBe((resolveTheme(pref, systemDark) === 'dark') !== systemDark);
+    }
   });
   it('recuerda la elección y «sistema» borra el rastro', () => {
     const s = memory();
