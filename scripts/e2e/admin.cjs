@@ -152,7 +152,8 @@ async function walk(browser, mode, base, w, scheme, locale) {
   const api = {};
   const s = await session(browser, { w, scheme, locale, seed: real ? { ...adminSession(), 'gw:draft': SEED_OPS } : { 'gw:draft': SEED_OPS } });
   const { page } = s;
-  if (real) await mockGithub(page, api);
+  // La demostración también pregunta a GitHub por las cuentas nuevas: sin simularlo, la prueba depende del cupo de la API.
+  await mockGithub(page, api);
   const start = real ? '#/admin' : '#/demo/admin';
   const open = async (hash, name, fn) => { await go(page, base, hash); if (fn) await fn(); await shot(page, `${tag}-${name}`); await audit(page, `${tag} ${name}`, w); };
   await page.goto(`${base}/${start}`); await settle(page);
