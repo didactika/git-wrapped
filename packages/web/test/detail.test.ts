@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, DEFAULT_PACK, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type Stats, type WrappedBundle } from '@git-wrapped/core';
 import { NavStack, keyOf, parseKey, targets, type DetailView } from '../src/story/model';
-import { condProgress, rankOf, viewFor } from '../src/story/views';
+import { condProgress, rankOf, traitValues, viewFor } from '../src/story/views';
 import { SLIDE_DEFS } from '../src/story/slides';
 import type { Ctx } from '../src/story/ctx';
 
@@ -105,8 +105,13 @@ describe('vistas de detalle desde el paquete de datos', () => {
     const v = viewFor(x, `day:${best.date}`) as DetailView;
     expect(v).not.toBeNull();
     const m = v.blocks.find((b) => b.kind === 'metrics');
-    expect(m && m.kind === 'metrics' ? m.items[0]?.value : -1).toBe(best.commits);
+    // los commits de ese día ya están en la pantalla: la cifra principal es cuántas veces un día medio
+    expect(m && m.kind === 'metrics' ? m.items.map((i) => i.value) : []).not.toContain(best.commits);
+    expect(m && m.kind === 'metrics' ? m.items[0]?.prefix : '').toBe('×');
     expect(JSON.stringify(v)).toContain('Your busiest day');
+    const other = Object.entries(team.stats['calendar.days']).find(([d, c]) => d !== best.date && c > 0) as [string, number];
+    const om = (viewFor(x, `day:${other[0]}`) as DetailView).blocks.find((b) => b.kind === 'metrics');
+    expect(om && om.kind === 'metrics' ? om.items[0]?.value : -1).toBe(other[1]);
     const empty = Object.keys(team.stats['calendar.days']).find((d) => team.stats['calendar.days'][d] === 0) ?? '2026-01-01T';
     expect(viewFor(x, `day:${empty}`)).toBeNull();
     expect(viewFor(x, 'day:no-es-fecha')).toBeNull();
@@ -222,10 +227,26 @@ describe('el detalle no repite lo que la pantalla ya dice', () => {
     expect(vals(v, 'metrics')).not.toContain(s['volume.additions']); expect(vals(v, 'metrics')).not.toContain(s['volume.deletions']);
     expect(v.title).not.toBe(x.t('s.lines.say'));
   });
-  it('commit más grande: añade lo borrado, cuántas veces su media y su parte del periodo', () => {
+  it('commit más grande: cuántas veces su media y su parte del periodo, sin lo que dice la terminal', () => {
     const v = viewFor(x, 'commit:biggest') as DetailView; const g = team.stats['code.biggest'] as NonNullable<Stats['code.biggest']>;
     expect(vals(v, 'metrics')).not.toContain(g.additions); expect(vals(v, 'metrics')).not.toContain(g.files);
-    expect(vals(v, 'metrics')[0]).toBe(g.deletions);
+    expect(vals(v, 'metrics')).not.toContain(g.deletions);
+    expect(vals(v, 'metrics').length).toBeGreaterThan(0);
+  });
+  it('lenguaje, palabra, rasgo, racha y repositorios no repiten la cifra de su pantalla', () => {
+    const s = team.stats; const l0 = s['code.languages'][0] as { name: string; pct: number };
+    const ring = (v: DetailView): string[] => v.blocks.flatMap((b) => (b.kind === 'ring' ? [b.value] : []));
+    const rows = (v: DetailView): string[] => v.blocks.flatMap((b) => (b.kind === 'ranking' ? b.rows.map((r) => r.value ?? '') : []));
+    expect(ring(viewFor(x, `lang:${l0.name}`) as DetailView)).not.toContain(`${x.d(l0.pct)} %`);
+    const word = (s['text.words'][0] as { word: string; count: number });
+    expect(vals(viewFor(x, `word:${word.word}`) as DetailView, 'metrics')).not.toContain(word.count);
+    for (const [id, score] of traitValues(s)) {
+      const v = viewFor(x, `trait:${id}`) as DetailView;
+      expect(vals(v, 'metrics'), id).not.toContain(score); expect(rows(v), id).toEqual([]);
+    }
+    expect((viewFor(x, 'streak') as DetailView).title).not.toMatch(/\d/);
+    const repo = s['code.repos'][0] as { name: string; commits: number };
+    for (const key of [`repo:${repo.name}`, 'commits']) expect(rows(viewFor(x, key) as DetailView), key).not.toContain(x.n(repo.commits));
   });
   it('personas alcanzadas y mundo: no repiten cuentas, profesorado, alumnado, sitios ni países', () => {
     const im = team.stats.impact as NonNullable<Stats['impact']>;

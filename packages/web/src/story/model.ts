@@ -30,10 +30,24 @@ export interface DetailView {
   subtitle?: string;
   /** Nombre de un icono de insignia (`IC`) o de un emblema; si falta, se pinta un punto. */
   icon?: string;
+  /** Paleta propia de la vista (un lenguaje lleva el color que tiene en la pantalla). */
+  tone?: Tone;
   /** Color CSS de la medalla de la cabecera; por defecto el primario. */
   accent?: string;
   blocks: Block[];
 }
+
+/** Paletas de una hoja: cada una tiene su versión AA para tema claro y oscuro (story.css, `data-tone`). */
+export const TONES = ['blue', 'orange', 'violet', 'mint', 'pink', 'lemon', 'cyan', 'slate'] as const;
+export type Tone = (typeof TONES)[number];
+/** La paleta de una pantalla: su fondo, o su color destacado cuando el fondo es tinta o limón. */
+export function toneOf(c: readonly string[]): Tone {
+  const main = c[0] === 'ink' || c[0] === 'lemon' ? c[2] : c[0];
+  return TONES.find((v) => v === main) ?? 'slate';
+}
+/** Color de cada lenguaje en la pantalla de lenguajes, por puesto (el resto, neutro). */
+export const LANG_COLORS = ['lemon', 'pink', 'mint', 'orange', 'white'] as const;
+export const langTone = (rank: number): Tone => TONES.find((v) => v === LANG_COLORS[rank]) ?? 'slate';
 
 export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
 export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });

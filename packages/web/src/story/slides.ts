@@ -1,10 +1,10 @@
 import type { Stats } from '@git-wrapped/core';
-import { GL, IC, PAL, esc, icon, localTime, odo, rv } from './util';
+import { esc, icon, localTime, odo, rv } from './util';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from './ctx';
 import { traitValues, viewFor } from './views';
+import { LANG_COLORS } from './model';
 
 export type { Ctx };
-export { periodMonths };
 export interface SlideDef {
   id: string;
   act: number;
@@ -15,6 +15,10 @@ export interface SlideDef {
   html: (x: Ctx) => string;
 }
 
+/** Verbo de las indicaciones según el puntero: «toca» con el dedo, «haz clic» con ratón. */
+export function tapVars(x: Pick<Ctx, 't' | 'touch'>): { Tap: string; tap: string } {
+  return x.touch ? { Tap: x.t('ui.tapCap'), tap: x.t('ui.tap') } : { Tap: x.t('ui.clickCap'), tap: x.t('ui.click') };
+}
 const hl = (s: string) => `<span class="hl">${s}</span>`;
 /** Atributo `data-d` si esa vista de detalle existe: sin dato no se ofrece la interacción. */
 const dd = (x: Ctx, key: string): string => (viewFor(x, key) ? ` data-d="${esc(key)}"` : '');
@@ -67,7 +71,7 @@ function waffle(x: Ctx): { cells: string; legend: string } {
   const langs = x.s['code.languages'].slice(0, 5);
   const rest = Math.max(0, 100 - langs.reduce((t, l) => t + l.pct, 0));
   const parts = [...langs.map((l) => ({ name: l.name, pct: l.pct, key: `lang:${l.name}` })), ...(rest >= 1 ? [{ name: x.t('s.languages.other'), pct: Math.round(rest * 10) / 10, key: 'langs:other' }] : [])];
-  const colors = ['var(--lemon)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--white)', 'rgba(255,255,255,.35)'];
+  const colors = [...LANG_COLORS.map((c) => `var(--${c})`), 'rgba(255,255,255,.35)'];
   let cells = ''; let i = 0; let acc = 0; const attrs = parts.map((p) => dd(x, p.key));
   parts.forEach((p, k) => {
     acc += p.pct;
@@ -128,7 +132,7 @@ const V = (h: string): string => `<div class="pane pv">${h}</div>`;
 const B = (h: string): string => (h ? `<div class="pane pb">${h}</div>` : '');
 
 export const SLIDE_DEFS: SlideDef[] = [
-  { id: 'open', act: 0, c: ['blue', 'white', 'lemon', 'pink'], html: (x) => A(`<p class="k fi">${esc(x.t('s.open.k', { name: x.name }))}</p><h4 class="mega">${rv(esc(x.t('s.open.l1')), 0)}${rv(esc(x.t('s.open.l2')), 1)}${rv(hl(esc(x.t('s.open.l3'))), 2)}</h4>`) + V(`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rc" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text textLength="500" lengthAdjust="spacing"><textPath href="#rc">${esc((x.name + ' · ' + x.b.period.label + ' · GIT WRAPPED · ').toUpperCase())}</textPath></text></svg><p class="ringc" aria-hidden="true">${esc(x.b.period.label)}</p>`) + B(`<p class="foot fi" style="--i:6">${esc(x.t('s.open.foot'))}</p>`) },
+  { id: 'open', act: 0, c: ['blue', 'white', 'lemon', 'pink'], html: (x) => A(`<p class="k fi">${esc(x.t('s.open.k', { name: x.name }))}</p><h4 class="mega">${rv(esc(x.t('s.open.l1')), 0)}${rv(esc(x.t('s.open.l2')), 1)}${rv(hl(esc(x.t('s.open.l3'))), 2)}</h4>`) + V(`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rc" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text textLength="500" lengthAdjust="spacing"><textPath href="#rc">${esc((x.name + ' · ' + x.b.period.label + ' · GIT WRAPPED · ').toUpperCase())}</textPath></text></svg><p class="ringc" aria-hidden="true">${esc(x.b.period.label)}</p>`) + B(`<p class="foot fi" data-more style="--i:6"><span class="on-tap">${esc(x.t('s.open.foot', tapVars(x)))}</span><span class="on-side">${esc(x.t('s.open.footSide'))}</span></p>`) },
   { id: 'commits', act: 0, c: ['orange', 'ink', 'white', 'lemon'], dur: 7000, interactive: true, html: (x) => {
     const months = periodMonths(x.b); const by = new Map(x.s['volume.monthly'].map((m) => [m.month, m.commits])); const vals = months.map((m) => by.get(m) ?? 0); const max = Math.max(1, ...vals);
     const bars = months.map((m, i) => {
@@ -263,11 +267,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'share', act: 5, c: ['blue', 'white', 'lemon', 'pink'], fx: 'confetti', dur: 9000, interactive: true, html: (x) => {
     const a = x.b.profile.archetype; const name = a ? label(x, 'archetype.' + a.id, a.id) + (x.b.profile.modifier ? ' ' + label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '') : '';
     return `<canvas class="conf" aria-hidden="true"></canvas>` + A(`<p class="k fi">${esc(x.t('s.share.k'))}</p><p class="h2">${rv(esc(x.t('s.share.l1')), 0)}${rv(hl(esc(x.t('s.share.l2'))), 1)}</p>`)
-      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div>`)
-      + B(`<p class="foot fi" style="--i:6;margin-top:3cqw">${esc(x.t('s.share.hint'))}</p>`);
+      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div>`);
   } },
 ];
 
-
-export const ACT_COUNT = 6;
-export { GL, IC, PAL };

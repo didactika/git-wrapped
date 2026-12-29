@@ -103,8 +103,8 @@
 .deck-ring.r1{width:calc(var(--dh)*1.2);height:calc(var(--dh)*1.2)}
 .deck-ring.r2{width:calc(var(--dh)*1.75);height:calc(var(--dh)*1.75);animation-direction:reverse;animation-duration:90s;border-style:dotted}
 @keyframes spin-slow{to{rotate:360deg}}
-.spark{position:absolute;width:var(--sz,.9rem);aspect-ratio:1;background:var(--c);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);animation:twinkle 3.4s ease-in-out infinite;animation-delay:var(--d,0s)}
-.spark.s1{left:6%;top:22%;--c:var(--accent-6);--sz:1.1rem}.spark.s2{right:9%;top:10%;--c:var(--accent-4);--d:-1s}.spark.s3{left:24%;bottom:6%;--c:var(--accent-5);--sz:.75rem;--d:-2s}.spark.s4{right:4%;bottom:30%;--c:var(--accent-3);--sz:1rem;--d:-.5s}.spark.s5{left:42%;top:0;--c:var(--accent-2);--sz:.7rem;--d:-1.6s}
+.login .spark{position:absolute;width:var(--sz,.9rem);aspect-ratio:1;background:var(--c);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);animation:twinkle 3.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+.login .spark.s1{left:6%;top:22%;--c:var(--accent-6);--sz:1.1rem}.login .spark.s2{right:9%;top:10%;--c:var(--accent-4);--d:-1s}.login .spark.s3{left:24%;bottom:6%;--c:var(--accent-5);--sz:.75rem;--d:-2s}.login .spark.s4{right:4%;bottom:30%;--c:var(--accent-3);--sz:1rem;--d:-.5s}.login .spark.s5{left:42%;top:0;--c:var(--accent-2);--sz:.7rem;--d:-1.6s}
 @keyframes twinkle{0%,100%{opacity:.35;scale:.7;rotate:0deg}50%{opacity:1;scale:1.15;rotate:20deg}}
 
 .deck-cards{position:absolute;inset:0;transform:perspective(1100px) rotateY(calc(var(--px)*7deg)) rotateX(calc(var(--py)*-5deg));transition:transform .25s ease-out}

@@ -3,7 +3,7 @@ import { DEFAULT_PACK, condProgress, type BadgeRule, type CondPart, type MetricI
 // El avance hacia una condición vive en el núcleo (lo usa también la evaluación del perfil); se reexporta para la web.
 export { condProgress };
 import { addDays, dayLabel, dayLong, label, monthLong, monthName, periodMonths, weekdayOf, weekdayShort, type Ctx } from './ctx';
-import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, type DetailView, type Metric, type Part, type Point, type Row } from './model';
+import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, langTone, type DetailView, type Metric, type Part, type Point, type Row } from './model';
 
 /*
  * Constructores de vistas de detalle. Todo sale del paquete de datos de la persona (`Ctx`): si un dato no existe,
@@ -38,12 +38,19 @@ export function dayView(x: Ctx, iso: string): DetailView | null {
     ...(wd >= 5 ? [{ label: x.t('d.day.weekend') }] : []),
     ...(c > avg * 1.5 ? [{ label: x.t('d.day.above') }] : []),
   ];
+  const busiest = s['calendar.busiest']?.date === iso;
+  const second = Math.max(0, ...all.filter(([d]) => d !== iso).map(([, v]) => v));
+  const share: Metric = { label: x.t('d.day.share'), value: pctOf(c, total), decimals: 1, suffix: ' %' };
   const ym = iso.slice(0, 7); const monthTotal = sameMonthDays(s, ym).reduce((t, [, v]) => t + v, 0);
   return {
     key: keyOf('day', iso), kicker: x.t('d.kicker.day'), title: dayLong(x.locale, iso), icon: 'cal',
     blocks: [
-      metrics({ label: x.t('u.commitsWord'), value: c }, { label: x.t('d.day.share'), value: pctOf(c, total), decimals: 1, suffix: ' %' }, { label: x.t('d.day.rank'), value: rank, prefix: '#', note: x.t('d.day.ofDays', { n: all.length }) }),
-      ring(c / max, `${Math.round((c / max) * 100)} %`, x.t('d.day.vsBest')),
+      ...(busiest
+        ? [metrics({ label: x.t('d.day.vsAvg'), value: round1(c / avg), decimals: 1, prefix: '×' }, share, ...(c > second && second > 0 ? [{ label: x.t('d.day.lead'), value: c - second, prefix: '+' }] : []))]
+        : [
+          metrics({ label: x.t('u.commitsWord'), value: c }, share, { label: x.t('d.day.rank'), value: rank, prefix: '#', note: x.t('d.day.ofDays', { n: all.length }) }),
+          ring(c / max, `${Math.round((c / max) * 100)} %`, x.t('d.day.vsBest')),
+        ]),
       ...(tags.length ? [chips(tags)] : []),
       series(week, x.t('d.day.week')),
       list([{ label: monthLong(x.locale, ym), value: commitsWord(x, monthTotal), to: keyOf('month', ym) }], x.t('d.day.inMonth')),
@@ -106,31 +113,33 @@ export function langView(x: Ctx, name: string): DetailView | null {
   const det = x.s['code.langDetail']?.[name];
   const blocks: DetailView['blocks'] = [
     metrics({ label: x.t('d.lang.lines'), value: l.lines }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.lang.ofLangs', { n: langs.length }) }, ...(i > 0 && l.lines > 0 ? [{ label: x.t('d.lang.vsTop', { name: top.name }), value: pctOf(l.lines, top.lines), decimals: 1, suffix: ' %' }] : [])),
-    ring(l.pct / 100, `${x.d(l.pct)} %`, x.t('d.lang.ofCode')),
   ];
   if (det) {
     // Evolución por mes y repositorios donde se escribió; cada repositorio abre su propio detalle.
     const months = periodMonths(x.b); const by = new Map(det.monthly.map((m) => [m.month, m.lines]));
+    const active = months.filter((m) => (by.get(m) ?? 0) > 0).length;
+    if (active > 0) blocks.push(ring(active / months.length, `${active} / ${months.length}`, x.t('d.lang.monthsActive')));
     if (months.filter((m) => (by.get(m) ?? 0) > 0).length > 1) blocks.push(series(months.map((m) => ({ label: monthName(x.locale, m).slice(0, 3), value: by.get(m) ?? 0, text: `${monthLong(x.locale, m)} · ${x.t('d.lang.linesN', { n: x.n(by.get(m) ?? 0) })}` })), x.t('d.lang.byMonth')));
     const rmax = Math.max(1, ...det.repos.map((r) => r.lines)); const known = new Set(x.s['code.repos'].map((r) => r.name));
     if (det.repos.length) blocks.push(ranking(det.repos.map((r, k) => ({ label: r.name, value: x.t('d.lang.linesN', { n: x.n(r.lines) }), sub: `${x.d(pctOf(r.lines, l.lines))} %`, share: r.lines / rmax, to: known.has(r.name) ? keyOf('repo', r.name) : undefined, lead: String(k + 1) })), x.t('d.lang.repos')));
   } else {
     // Sin el reparto por repositorio (paquetes anteriores): cómo se compara con los lenguajes cercanos, sin enlaces entre lenguajes.
-    blocks.push(ranking(langs.slice(0, 8).map((v, k) => ({ label: v.name, value: `${x.d(v.pct)} %`, sub: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, current: v.name === name, lead: String(k + 1) })), x.t('d.lang.all')));
+    blocks.push(ranking(langs.slice(0, 8).map((v, k) => ({ label: v.name, value: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, current: v.name === name, lead: String(k + 1) })), x.t('d.lang.all')));
   }
   if (x.s['code.languagesEstimated']) blocks.push(text(x.t('s.languages.estimated')));
-  return { key: keyOf('lang', name), kicker: x.t('d.kicker.lang'), title: l.name, icon: 'triple', blocks };
+  return { key: keyOf('lang', name), kicker: x.t('d.kicker.lang'), title: l.name, icon: 'triple', tone: langTone(i), blocks };
 }
 
 export function otherLangsView(x: Ctx): DetailView | null {
   const rest = x.s['code.languages'].slice(5);
   if (!rest.length) return null;
-  const max = Math.max(...rest.map((v) => v.lines), 1); const sum = rest.reduce((t, v) => t + v.lines, 0); const pct = round1(rest.reduce((t, v) => t + v.pct, 0));
+  const max = Math.max(...rest.map((v) => v.lines), 1); const sum = rest.reduce((t, v) => t + v.lines, 0);
+  const first = rest[0] as (typeof rest)[number];
   return {
-    key: 'langs:other', kicker: x.t('d.kicker.lang'), title: x.t('s.languages.other'), icon: 'triple',
+    key: 'langs:other', kicker: x.t('d.kicker.lang'), title: x.t('s.languages.other'), icon: 'triple', tone: 'slate',
     blocks: [
       metrics({ label: x.t('d.lang.lines'), value: sum }, { label: x.t('d.other.count'), value: rest.length }),
-      ring(pct / 100, `${x.d(pct)} %`, x.t('d.lang.ofCode')),
+      ring(first.lines / Math.max(1, sum), `${x.d(pctOf(first.lines, sum))} %`, x.t('d.other.top', { name: first.name })),
       ranking(rest.slice(0, 10).map((v, k) => ({ label: v.name, value: `${x.d(v.pct)} %`, sub: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, to: keyOf('lang', v.name), lead: String(k + 6) }))),
     ],
   };
@@ -139,7 +148,7 @@ export function otherLangsView(x: Ctx): DetailView | null {
 export function repoView(x: Ctx, name: string): DetailView | null {
   const repos = x.s['code.repos']; const i = repos.findIndex((r) => r.name === name);
   if (i < 0) return null;
-  const r = repos[i] as (typeof repos)[number]; const total = x.s['volume.commits']; const max = Math.max(...repos.map((v) => v.commits), 1);
+  const r = repos[i] as (typeof repos)[number]; const total = x.s['volume.commits']; const amax = Math.max(...repos.map((v) => v.additions), 1);
   const big = x.s['code.biggest'];
   const rows: Row[] = [];
   const ld = x.s['code.langDetail'];
@@ -152,7 +161,7 @@ export function repoView(x: Ctx, name: string): DetailView | null {
       metrics({ label: x.t('d.repo.added'), value: r.additions, prefix: '+' }, { label: x.t('d.repo.avg'), value: r.commits ? Math.round(r.additions / r.commits) : 0, note: x.t('d.repo.perCommit') }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.repo.ofRepos', { n: repos.length }) }),
       ring(r.commits / Math.max(1, total), `${x.d(pctOf(r.commits, total))} %`, x.t('d.repo.ofCommits')),
       ...(inRepo.length ? [ranking(inRepo.map((v, k) => ({ label: v.lang, value: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / imax, lead: String(k + 1) })), x.t('d.repo.langs'))] : []),
-      ranking(repos.slice(0, 8).map((v, k) => ({ label: v.name, value: x.n(v.commits), share: v.commits / max, current: v.name === name, lead: String(k + 1) })), x.t('d.repo.all')),
+      ranking(repos.slice(0, 8).map((v, k) => ({ label: v.name, value: `+${x.n(v.additions)}`, share: v.additions / amax, current: v.name === name, lead: String(k + 1) })), x.t('d.lines.byRepo')),
       ...(rows.length ? [list(rows, x.t('d.repo.biggest'))] : []),
     ],
   };
@@ -169,7 +178,7 @@ export function commitView(x: Ctx): DetailView | null {
   return {
     key: 'commit:biggest', kicker: x.t('d.kicker.commit'), title: g.message, subtitle: `${g.sha.slice(0, 8)} · ${dayLabel(x.locale, g.date)}`, icon: 'bolt',
     blocks: [
-      metrics({ label: x.t('s.lines.deleted'), value: g.deletions, prefix: '−' }, ...(avg > 0 ? [{ label: x.t('d.commit.vsAvg'), value: round1(size / avg), decimals: 1, prefix: '×' }] : []), { label: x.t('d.commit.ofPeriod'), value: pctOf(size, periodLines), decimals: 1, suffix: ' %' }),
+      metrics(...(avg > 0 ? [{ label: x.t('d.commit.vsAvg'), value: round1(size / avg), decimals: 1, prefix: '×' }] : []), { label: x.t('d.commit.ofPeriod'), value: pctOf(size, periodLines), decimals: 1, suffix: ' %' }),
       ring(g.additions / Math.max(1, size), `${Math.round((g.additions / Math.max(1, size)) * 100)} %`, x.t('d.commit.added')),
       list(rows, x.t('d.commit.where')),
     ],
@@ -213,7 +222,7 @@ export function commitsView(x: Ctx): DetailView | null {
       metrics({ label: x.t('d.commits.perActive'), value: round1(n / Math.max(1, s['volume.activeDays'])), decimals: 1 }, { label: x.t('d.commits.weekend'), value: s['rhythm.weekendPct'], decimals: 1, suffix: ' %' }, { label: x.t('d.commits.msgLen'), value: s['text.avgLen'], note: x.t('d.commits.chars') }),
       series(week, x.t('d.commits.week')),
       series(hp, x.t('d.hour.all')),
-      ranking(repos.map((r, k) => ({ label: r.name, value: x.n(r.commits), share: r.commits / rmax, to: keyOf('repo', r.name), lead: String(k + 1) })), x.t('d.repo.all')),
+      ranking(repos.map((r, k) => ({ label: r.name, value: `${x.d(pctOf(r.commits, n))} %`, share: r.commits / rmax, to: keyOf('repo', r.name), lead: String(k + 1) })), x.t('d.repo.all')),
       ...(kinds.length ? [ranking(kinds.map(([k, v]) => ({ label: x.t('d.type.' + k), value: `${x.d(pctOf(v, n))} %`, share: v / tmax })), x.t('d.commits.types'))] : []),
     ],
   };
@@ -228,7 +237,7 @@ export function streakView(x: Ctx): DetailView | null {
   const best = pts.reduce((m, p, i) => (p.value > (pts[m] as Point).value ? i : m), 0);
   const bestDay = addDays(a, best);
   return {
-    key: 'streak', kicker: x.t('s.streak.k'), title: `${dayLabel(x.locale, a)} – ${dayLabel(x.locale, b)}`, icon: 'flame',
+    key: 'streak', kicker: x.t('s.streak.k'), title: x.t('d.streak.title'), icon: 'flame',
     blocks: [
       metrics({ label: x.t('u.commitsWord'), value: sum }, { label: x.t('d.streak.avg'), value: round1(sum / Math.max(1, pts.length)), decimals: 1, note: x.t('d.streak.perDay') }, { label: x.t('d.streak.best'), value: (pts[best] as Point).value, note: dayLabel(x.locale, bestDay) }),
       ring(Math.min(1, s['streak.longest'] / Math.max(1, s['volume.activeDays'])), `${x.d(pctOf(s['streak.longest'], s['volume.activeDays']))} %`, x.t('d.streak.ofActive')),
@@ -241,10 +250,13 @@ export function wordView(x: Ctx, word: string): DetailView | null {
   const w = x.s['text.words']; const i = w.findIndex((v) => v.word === word);
   if (i < 0) return null;
   const total = w.reduce((t, v) => t + v.count, 0); const max = Math.max(...w.map((v) => v.count), 1);
+  const count = (w[i] as (typeof w)[number]).count;
+  const other = w[i === 0 ? 1 : i - 1];
+  const gap = other ? Math.abs(count - other.count) : 0;
   return {
     key: keyOf('word', word), kicker: x.t('d.kicker.word'), title: word, icon: 'book',
     blocks: [
-      metrics({ label: x.t('d.word.times'), value: (w[i] as (typeof w)[number]).count }, { label: x.t('d.word.share'), value: pctOf((w[i] as (typeof w)[number]).count, total), decimals: 1, suffix: ' %' }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.word.ofWords', { n: w.length }) }),
+      metrics({ label: x.t('d.word.share'), value: pctOf(count, total), decimals: 1, suffix: ' %' }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.word.ofWords', { n: w.length }) }, ...(other && gap > 0 ? [{ label: x.t(i === 0 ? 'd.word.ahead' : 'd.word.behind', { word: other.word }), value: gap }] : [])),
       ranking(w.slice(0, 8).map((v, k) => ({ label: v.word, value: x.n(v.count), share: v.count / max, current: v.word === word, lead: String(k + 1) })), x.t('d.word.all')),
     ],
   };
@@ -420,6 +432,8 @@ export function growthView(x: Ctx, id: string): DetailView | null {
 
 // ───────────────────────────── arquetipo y rasgos ─────────────────────────────
 
+/** Valor con el que cada rasgo llega a 100. */
+const TRAIT_FULL: Record<string, number> = { consistency: 260, collaboration: 8, nocturnal: 50, scale: 250 };
 export const traitValues = (s: Stats): [string, number, number][] => [
   ['consistency', Math.min(100, Math.round((s['volume.activeDays'] / 260) * 100)), s['volume.activeDays']],
   ['collaboration', Math.min(100, Math.round(((s['collab.network']?.length ?? 0) / 8) * 100)), s['collab.network']?.length ?? 0],
@@ -430,12 +444,13 @@ export const traitValues = (s: Stats): [string, number, number][] => [
 export function traitView(x: Ctx, id: string): DetailView | null {
   const all = traitValues(x.s); const cur = all.find((v) => v[0] === id);
   if (!cur) return null;
+  const full = TRAIT_FULL[id] as number;
+  const decimals = id === 'nocturnal' || id === 'scale' ? 1 : 0; const suffix = id === 'nocturnal' ? ' %' : '';
   return {
     key: keyOf('trait', id), kicker: x.t('s.archetype.k'), title: x.t('trait.' + id), icon: 'spark',
     blocks: [
-      metrics({ label: x.t('d.trait.score'), value: cur[1], suffix: ' / 100' }, { label: x.t('d.trait.raw.' + id), value: cur[2], decimals: id === 'nocturnal' || id === 'scale' ? 1 : 0, suffix: id === 'nocturnal' ? ' %' : '' }),
+      metrics({ label: x.t('d.trait.raw.' + id), value: cur[2], decimals, suffix }, ...(cur[2] === full ? [] : [{ label: x.t('d.trait.full'), value: full, suffix }])),
       text(x.t('d.trait.how.' + id)),
-      ranking(all.map(([k, v]) => ({ label: x.t('trait.' + k), value: String(v), share: v / 100, current: k === id })), x.t('d.trait.all')),
     ],
   };
 }

@@ -1,6 +1,7 @@
 /*
  * Armazón de las hojas de la historia (detalle y compartir). En el móvil sube desde abajo como una hoja inferior sobre la
- * pantalla; en pantallas anchas es un panel que ocupa una columna junto al escenario y lo empuja, sin taparlo. Se cierra con
+ * pantalla; en pantallas anchas es un panel dentro del escenario, a la derecha, y la pantalla se recompone en el ancho que queda
+ * libre (lo hace el reproductor, con `.paneled`). Se cierra con
  * la x, con Escape, tocando fuera (hoja inferior) o arrastrando. Sin librerías: DOM puro; todo texto entra con textContent.
  */
 
@@ -43,6 +44,8 @@ export interface ShellOptions {
   onBack?: () => void;
   /** Teclas dentro de la hoja; devuelve true si las atendió. */
   onKey?: (e: KeyboardEvent) => boolean;
+  /** Se llama en cuanto empieza a cerrarse, antes de la animación. */
+  onClosing?: () => void;
   onClose?: () => void;
 }
 
@@ -73,11 +76,18 @@ export function openShell(o: ShellOptions): Shell {
   layer.append(sheet);
   host.append(layer);
 
+  // Aviso de que hay más contenido por debajo: el borde inferior se desvanece.
+  const edge = (): void => { scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4); };
+  scroll.addEventListener('scroll', edge, { passive: true });
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(edge) : null;
+  const content = new MutationObserver(() => { sizes?.disconnect(); sizes?.observe(scroll); for (const c of scroll.children) sizes?.observe(c); edge(); });
+  content.observe(scroll, { childList: true });
+
   let open = true;
   const behind = !side ? o.behind ?? null : null;
 
   const finish = (): void => {
-    layer.remove();
+    layer.remove(); sizes?.disconnect(); content.disconnect();
     if (behind) { behind.inert = false; behind.classList.remove('dt-behind'); }
     document.removeEventListener('keydown', onKey, true);
     const og = o.origin; if (og && og.isConnected) og.focus({ preventScroll: true }); else o.fallbackFocus?.focus({ preventScroll: true });
@@ -87,6 +97,7 @@ export function openShell(o: ShellOptions): Shell {
   function close(): void {
     if (!open) return;
     open = false;
+    o.onClosing?.();
     let over = false;
     const done = () => { if (over) return; over = true; finish(); };
     layer.classList.add('closing');

@@ -19,6 +19,9 @@
 
 /* ───── cada pantalla en horizontal ───── */
 .ringc{display:none}
+.on-side{display:none}
+.stage[data-size="desk"] .on-side{display:inline}
+.stage[data-size="desk"] .on-tap{display:none}
 .stage[data-mode="wide"] .pa .say{font-size:8.6cqw}
 .stage[data-mode="wide"] .pa .k{font-size:2.9cqw}
 .stage[data-mode="wide"] .foot{font-size:3.6cqw}
@@ -96,7 +99,16 @@
 .stage[data-mode="wide"] .pv .pillrow{margin-top:3.2cqw}
 .stage[data-mode="wide"] .sl-biggest .term{font-size:4.3cqw;padding:5cqw 6cqw 5cqw 5cqw;line-height:1.9}
 
-/* detalle y compartir en pantalla ancha: una hoja dentro del propio lienzo, sobre la pantalla (que sigue viva a su izquierda) */
+/* detalle y compartir en escritorio: un panel dentro del propio lienzo; la pantalla se recompone en el ancho que queda libre */
+.stage{--panel-w:clamp(19rem,38%,25rem)}
+.stage[data-mode="wide"] .slide{transition:padding-right .42s cubic-bezier(.2,.9,.2,1)}
+.stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
+.stage[data-mode="wide"].paneled .pa .k{font-size:max(11px,3.1cqw)}
+.stage[data-mode="wide"].paneled .foot{font-size:max(12px,4.1cqw)}
+@media (prefers-reduced-motion:reduce){.stage[data-mode="wide"] .slide{transition:none}}
 .stage .dt-layer.dt-side{position:absolute;inset:0;z-index:9;pointer-events:none}
-.dt-side .dt-sheet{position:absolute;top:.75rem;right:.75rem;bottom:.75rem;width:min(26rem,48%);pointer-events:auto;border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:0 1rem 3rem -.5rem rgba(0,0,0,.45);background:var(--dt-bg)}
+.dt-side .dt-sheet{position:absolute;top:.75rem;right:.75rem;bottom:.75rem;width:var(--panel-w);pointer-events:auto;border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:0 1rem 3rem -.5rem rgba(0,0,0,.45);background:var(--dt-bg)}
 .stage .dt-layer :focus-visible{outline:2px solid var(--dt-primary);box-shadow:none}
+/* con el panel abierto la pantalla es más estrecha: los controles pequeños no bajan de un tamaño legible */
+.stage[data-mode="wide"].paneled :is(.pillrow span,.pillrow .dtl,.mlab,.leg .lg,.leg>span){font-size:max(10px,2.6cqw)}
+.stage[data-mode="wide"].paneled .slide>.dtl{font-size:max(11px,3.1cqw)}
