@@ -43,7 +43,7 @@ Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuan
 | Los botones de año sobre la historia | El Wrapped de otro año |
 | El botón de compartir | Guarda la pantalla actual como una imagen de 1080 píxeles de ancho, o abre el menú de compartir de su dispositivo si lo tiene |
 
-La historia también se pausa mientras el puntero está sobre ella y mientras hay un detalle abierto. Si su sistema pide reducir el movimiento, la historia no avanza sola.
+Una pantalla normal permanece 10 segundos, y las que tienen más que leer algo más; la administración del sitio puede cambiar ese tiempo. La historia también se pausa mientras el puntero está sobre ella y mientras hay un detalle abierto. Si su sistema pide reducir el movimiento, la historia no avanza sola.
 
 ## Detalles dentro de la historia
 

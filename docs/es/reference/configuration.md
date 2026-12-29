@@ -12,6 +12,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `title` | `Wrapped` | Nombre que aparece en la cabecera. |
 | `languages` | `[en, es]` | Idiomas que se ofrecen. Un idioma solo se ofrece si existe su archivo. |
 | `timezone` | `UTC` | Zona horaria para horas, días y días de la semana, por ejemplo `Europe/Madrid`. |
+| `story.slide_seconds` | `10` | Segundos que permanece una pantalla normal de la historia antes de la siguiente, un número entero entre 4 y 30. Las pantallas con más que leer duran más en proporción. El tiempo cuenta desde que la pantalla termina de aparecer. Se ajusta en **Ritmo del Wrapped**, en la página [Ajustes y pantallas](page:guides/administrators/settings-and-screens). |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` o `custom`. |
 | `period.year` | según la fecha | Año para los modos basados en el calendario. |
 | `period.rollover` | `02-01` | Con `calendar-year` y sin `period.year`: día y mes (`MM-DD`) en que el año nuevo pasa a ser el actual (véase [Cambio de año](page:concepts/how-it-works#cambio-de-año)). |

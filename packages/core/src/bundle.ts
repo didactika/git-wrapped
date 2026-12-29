@@ -11,6 +11,9 @@ export interface SlideMeta {
   check?: (s: Stats) => boolean;
 }
 
+/** Seconds a normal screen of the story stays (`story.slide_seconds`). */
+export const SLIDE_SECONDS = { min: 4, max: 30, default: 10 } as const;
+
 /** Register of screens. A screen only exists if there are data for it. */
 export const SLIDES: SlideMeta[] = [
   { id: 'open', act: 0 },

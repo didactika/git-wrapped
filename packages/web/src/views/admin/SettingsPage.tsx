@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { HOSTNAME, SLIDES, placeSlides } from '@git-wrapped/core';
+import { HOSTNAME, SLIDES, SLIDE_SECONDS, placeSlides } from '@git-wrapped/core';
 import { moduleSlides } from '../../modules';
 import { available } from '../../i18n';
 import { useApp } from '../../ctx';
-import { Alert, Card, ChipToggles, Skeleton, Switch } from '../../ui/kit';
+import { Alert, Button, Card, ChipToggles, Skeleton, Switch } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
 import { PageHead } from './parts';
 import { useAdmin, type PersonStats } from './state';
@@ -23,6 +23,28 @@ function actsOfSite(): { act: number | string; items: string[] }[] {
   return out;
 }
 
+/** The time of a normal screen: a slider and its number, and a bar that fills in that time to show how long it is. */
+function Pace({ seconds, onChange }: { seconds: number; onChange: (n: number) => void }) {
+  const { t } = useApp();
+  const [run, setRun] = useState(0);
+  // What is being typed is kept apart, so a redraw of the page does not write over it before it is finished.
+  const [typed, setTyped] = useState<string | null>(null);
+  const set = (v: string) => { const n = Math.round(Number(v)); if (n >= SLIDE_SECONDS.min && n <= SLIDE_SECONDS.max) onChange(n); setTyped(null); };
+  const range = { min: SLIDE_SECONDS.min, max: SLIDE_SECONDS.max, step: 1 };
+  return (
+    <Card title={t('adm.ed.pace')}>
+      <p class="muted" id="pace-hint">{t('adm.ed.paceHint', { n: SLIDE_SECONDS.default, min: SLIDE_SECONDS.min, max: SLIDE_SECONDS.max })}</p>
+      <div class="pace">
+        <input type="range" class="form-range" aria-label={t('adm.ed.paceLabel')} aria-describedby="pace-hint" {...range} value={seconds} onInput={(e) => set(e.currentTarget.value)} />
+        <input type="number" class="form-control pace-number" aria-label={t('adm.ed.paceLabel')} {...range} value={typed ?? String(seconds)} onInput={(e) => setTyped(e.currentTarget.value)} onChange={(e) => set(e.currentTarget.value)} />
+        <span class="muted small">{t('adm.ed.paceUnit')}{seconds === SLIDE_SECONDS.default ? ` · ${t('adm.ed.paceDefault')}` : ''}</span>
+      </div>
+      <div><Button variant="outline" size="sm" icon="play" onClick={() => setRun(run + 1)}>{t('adm.ed.paceTry')}</Button></div>
+      {run > 0 && <span key={`${run}-${seconds}`} class="meter pace-preview" aria-hidden="true"><span style={{ animationDuration: `${seconds}s` }} /></span>}
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   const { t, locale } = useApp(); const a = useAdmin(); const nf = numberFmt(locale);
   const c = a.config;
@@ -34,6 +56,7 @@ export function SettingsPage() {
   const langOptions = useMemo(() => [...new Set([...available, ...languages])].sort(), [languages.join()]);
   const [people, setPeople] = useState<PersonStats[] | null>(null);
   useEffect(() => { let live = true; if (a.data.status === 'ready') void a.people().then((p) => live && setPeople(p)); return () => { live = false; }; }, [a.data.status, a.data.index]);
+  const seconds = (c.story as { slide_seconds?: number } | undefined)?.slide_seconds ?? SLIDE_SECONDS.default;
   const domainErr = domain && !HOSTNAME.test(domain) ? t('adm.ed.err.domain') : null;
   const acts = actsOfSite();
   // The story addresses the person; the administration talks about them, so that act has a name of its own here.
@@ -56,6 +79,7 @@ export function SettingsPage() {
             </div>
             <p class="form-hint">{t('adm.ed.languagesHint')}</p>
           </Card>
+          <Pace seconds={seconds} onChange={(n) => a.setKey('story', n === SLIDE_SECONDS.default ? undefined : { slide_seconds: n }, 'story')} />
           <Card title={t('adm.ed.privacy')}>
             <Switch label={t('adm.ed.encrypt')} checked={c.encrypt === true} onChange={(v) => a.setKey('encrypt', v ? true : undefined)} />
             <p class="muted">{t('adm.ed.encryptHint')}</p>

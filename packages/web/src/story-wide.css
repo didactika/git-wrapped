@@ -44,6 +44,7 @@
 .stage[data-mode="wide"] .sl-calendar .mo div{gap:.5cqw}
 /* racha */
 .stage[data-mode="wide"] .sl-streak .streak{gap:1.8cqw;margin-top:0}
+.stage[data-mode="wide"] .sl-streak .sbefore+.streak{margin-top:2.4cqw}
 /* commit más grande */
 .stage[data-mode="wide"] .sl-biggest .term{font-size:3cqw;padding:4cqw;margin-top:0}
 .stage[data-mode="wide"] .sl-biggest .duo{margin:0 0 4cqw}

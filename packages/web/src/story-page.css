@@ -18,7 +18,7 @@
 .prog{position:absolute;z-index:5;top:3.4cqw;left:4cqw;right:4cqw;display:flex;gap:1.2cqw}
 .seg{flex:1;height:.9cqw;border-radius:9px;background:rgba(128,128,128,.4);overflow:hidden}
 .seg i{display:block;height:100%;width:0;background:currentColor}.seg.done i{width:100%}
-.seg.active i{width:100%;animation:fill var(--dur,6500ms) linear}
+.seg.active i{width:100%;animation:fill var(--dur,10s) linear var(--delay,0ms) backwards}
 .player.paused .seg.active i{animation-play-state:paused}.player.still .seg.active i{animation:none}
 @keyframes fill{from{width:0}to{width:100%}}
 .ctrl{display:flex;align-items:center;gap:.6rem}

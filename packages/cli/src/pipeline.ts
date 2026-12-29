@@ -408,6 +408,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const pub = {
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
+    slideSeconds: cfg.story.slide_seconds,
     demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
     // Next to the example person there is real activity: it can only be called “public” if nothing private was read.
     ...(cfg.demo_user && !demoMode && onlyPublic(cfg) ? { publicData: true } : {}),

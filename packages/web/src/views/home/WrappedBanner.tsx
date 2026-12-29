@@ -20,7 +20,6 @@ export function WrappedBanner({ bundleKey, bundle }: { bundleKey: string; bundle
     <section class="wrapped-banner" aria-labelledby="wb-h">
       <div class="ribbons" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <div class="wb-copy">
-        <p class="eyebrow">{t('home.banner.eyebrow')}</p>
         <h2 id="wb-h"><span class="wb-title">{t('home.banner.title')}</span><span class="wb-year">{bundleYear(bundle)}</span></h2>
         <p class="wb-lede">{t('home.banner.lede')}</p>
         <LinkButton variant="light" size="lg" icon="play" href={hrefs.wrapped(bundleKey)}>{t('home.banner.open')}</LinkButton>

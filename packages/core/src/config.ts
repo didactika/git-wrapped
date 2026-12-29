@@ -7,6 +7,7 @@ import { ACCOUNT_PLATFORMS, PLATFORMS, SOURCE_SCHEMAS, accountHostIssue, serverH
 import { ConfigError, issueOf, msg, type ConfigIssue, type MessageCode, type MessageParams } from './messages';
 import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
+import { SLIDE_SECONDS } from './bundle';
 
 /** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
@@ -184,6 +185,10 @@ export const ConfigSchema = z.object({
   people_mode: z.enum(['all-contributors', 'list']).default('all-contributors'),
   /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
+  story: z.object({
+    /** Seconds a normal screen stays; the longer ones keep their proportion to it. */
+    slide_seconds: z.number().int().min(SLIDE_SECONDS.min).max(SLIDE_SECONDS.max).default(SLIDE_SECONDS.default),
+  }).prefault({}),
   /** Own domain for GitHub Pages (writes the CNAME file). */
   domain: serverHost.optional(),
   sources: z.array(source).default([]),

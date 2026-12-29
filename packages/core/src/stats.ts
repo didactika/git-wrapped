@@ -235,9 +235,9 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
     if (t.weekday >= 5) weekend++;
     const minutes = t.hour * 60 + t.minute;
     const lab = `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`;
-    if (minutes >= 4 * 60 && (!earliest || minutes < earliest.m)) earliest = { m: minutes, label: lab };
-    const lateKey = minutes < 4 * 60 ? minutes + 1440 : minutes;
-    if (!latest || lateKey > latest.m) latest = { m: lateKey, label: lab };
+    // The calendar day of the instance's time zone: the earliest is the closest to 00:00 and the latest the closest to 23:59.
+    if (!earliest || minutes < earliest.m) earliest = { m: minutes, label: lab };
+    if (!latest || minutes > latest.m) latest = { m: minutes, label: lab };
     const msg = c.message ?? '';
     const first = msg.split('\n')[0] ?? '';
     msgLen += first.length; maxLen = Math.max(maxLen, msg.length);
