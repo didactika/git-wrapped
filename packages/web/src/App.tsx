@@ -3,7 +3,7 @@ import { available, makeT, pickLocale, remember } from './i18n';
 import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf, type SignInFailure, type Target } from './auth/oauth';
 import { fetchAccess } from './auth/access';
 import { demoSession, resolveRoles } from './auth/roles';
-import { SESSION_MS, loadSession, rememberNext, saveSession, signOut as clearAll, takeNext, type Role, type Session } from './auth/session';
+import { SESSION_MS, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
 import { Ctx, type AppCtx, type PersonState } from './ctx';
 import { load, loadPerson } from './data';
 import { parseRoute, hrefs, needsSession, type Route } from './route';
@@ -17,13 +17,19 @@ import { Journey } from './views/Journey';
 import { AdminHome } from './views/admin/AdminHome';
 import { Button, EmptyState, Skeleton } from './ui/kit';
 import { Icon } from './ui/icons';
+import { PwaLayer } from './pwa/Layer';
+import { purgePrivateCaches } from './pwa/purge';
+
+/** Ends the session: what the page kept is forgotten and nothing personal is left in Cache Storage. */
+const clearAll = (): void => { clearStored(); void purgePrivateCaches(); };
 
 type Boot = { cfg: PublicConfig } | { error: true };
 export type LoginNotice = { kind: SignInFailure | 'badLink' | 'keys' | 'expired' } | null;
 
 function useHash(): string {
   const [h, setH] = useState(location.hash);
-  useEffect(() => { const f = () => setH(location.hash); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  // The address is read again once the listener is attached: a change between the first draw and the effect would otherwise be lost.
+  useEffect(() => { const f = () => setH(location.hash); window.addEventListener('hashchange', f); f(); return () => window.removeEventListener('hashchange', f); }, []);
   return h;
 }
 const go = (hash: string, replace = false) => { if (replace) history.replaceState(null, '', location.pathname + location.search + hash), window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
@@ -170,6 +176,7 @@ export function App() {
     return (
       <Ctx.Provider value={null}>
         <Login cfg={c} t={t} locale={locale} setLocale={setLocale} busy={busy || !ready} notice={notice} dismiss={() => setNotice(null)} signIn={signIn} onLink={(h) => go(h)} />
+        <PwaLayer t={t} name={c.title} routeName={route.name} signedIn={false} />
       </Ctx.Provider>
     );
   }
@@ -193,6 +200,7 @@ export function App() {
       {c.demo && <div class="banner" role="note"><Icon name="info" size={16} />{t('app.demoBanner')}</div>}
       <TopBar route={route} />
       <main id="main" tabIndex={-1}>{body}</main>
+      <PwaLayer t={t} name={c.title} routeName={route.name} signedIn />
     </Ctx.Provider>
   );
 }

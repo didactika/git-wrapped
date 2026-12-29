@@ -1,3 +1,4 @@
+import './zodcfg';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME, LANG_CODE, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';

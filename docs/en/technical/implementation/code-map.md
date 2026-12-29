@@ -59,6 +59,7 @@ sourceOfTruth: code
 | UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:131` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Send reminders | `packages/cli/src/cli.ts:89` | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
 
 ## Business rules
 

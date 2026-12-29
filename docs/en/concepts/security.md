@@ -50,7 +50,7 @@ Every generated site carries a strict Content Security Policy in a `<meta>` tag 
 ```
 default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline';
 img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com;
-media-src 'none'; manifest-src 'self'; object-src 'none'; frame-src 'none';
+media-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none';
 base-uri 'none'; form-action 'none'
 ```
 
@@ -66,6 +66,23 @@ git-wrapped build --config config/wrapped.yml --out dist --csp-connect https://a
 A wildcard that covers every host, or an address that does not use `https`, is rejected. `--csp-style-inline` also allows style elements; use it only if a customisation requires it.
 
 The build also writes a `_headers` file with the headers that a `<meta>` tag cannot express: `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (camera, microphone, geolocation and similar features disabled), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and cross-origin isolation headers. Netlify and Cloudflare Pages apply this file as it is. GitHub Pages does not support custom headers; there the policy in the `<meta>` tag is the protection. For other servers, copy the values of `_headers` into the server configuration.
+
+## Service worker and offline use
+
+The site registers a service worker (`sw.js`, a script of the site itself and never an inline one; the policy allows it with `worker-src 'self'`) so that it can be installed as an app and open without a connection. The worker is deliberately narrow.
+
+| It keeps | It never keeps and never touches |
+|---|---|
+| The page, the compiled scripts and styles (their names carry a hash), the fonts, the icons, the manifest and the offline page. | `data/people/*` (the Wrapped of each person, in plain text or encrypted), every `.enc` file, `data/index.json` and `data/summary.json`. |
+| `data/config.json`, the public configuration. The network is asked first; the stored copy is used only when there is no connection or the network is slow. | The answers of the sign-in service, the key service, the GitHub API and the GitLab hosts; any other origin; any request with an `Authorization` header; any method other than GET. |
+
+- Only the files listed when the site was built are stored. Everything else is left to the browser, as if there were no worker. The worker reads the list again and drops anything that looks private.
+- A page load is always answered with the stored page. The address that was asked for, for example the one a sign-in returns to with its one-time code, is never stored.
+- A response is stored only if it is complete, comes from the same origin and does not ask not to be kept (`no-store`, `private`).
+- Each version of the site has its own cache, named after a hash of its files. When a new version takes over, the caches of the previous one are deleted. Two sites on the same origin keep separate caches.
+- A new version waits until the visitor chooses to update. The page never reloads by itself.
+- Signing out removes the session from the tab and, as a second safeguard, deletes from the caches of the site any stored response that holds personal data.
+- In an encrypted instance the encrypted files and the keys travel as before and are never stored by the worker.
 
 ## Protections during the build
 

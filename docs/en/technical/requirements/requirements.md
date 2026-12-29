@@ -24,6 +24,7 @@ sourceOfTruth: code
 | RF-011 | The build can publish each person's data encrypted with their own key and produce the keys files. | High | UC-011 |
 | RF-012 | A scheduled workflow can ask how many days are left until `publish_on` and which reminder is due. | Low | UC-013 |
 | RF-013 | The sign-in service delivers the personal file and key of an encrypted instance to the account that owns them. | High | UC-012 |
+| RF-014 | A person installs the site as an app from the browser and opens it in its own window; the static files of the site are kept on the device so that it opens without a connection, and no personal data is ever kept. | Medium | UC-014 |
 
 ## Non-functional
 

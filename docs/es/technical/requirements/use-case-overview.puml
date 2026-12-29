@@ -12,6 +12,7 @@ rectangle "git-wrapped" {
   package "Acceso" {
     usecase "Iniciar sesión" as UC_signIn
     usecase "Entregar mi clave personal" as UC_deliverPersonalKey
+    usecase "Instalar como app" as UC_installAsApp
   }
   package "Wrapped" {
     usecase "Ver mi Wrapped" as UC_viewMyWrapped
@@ -42,6 +43,7 @@ A_Administrador --> UC_syncSite
 A_Planificador --> UC_encryptAndPublishPrivateData
 A_Persona --> UC_deliverPersonalKey
 A_Planificador --> UC_sendReminders
+A_Persona --> UC_installAsApp
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>

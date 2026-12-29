@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Persona" as v
+participant "Navegador" as b
+participant "state (pwa)" as s
+participant "Layer (InstallCard)" as c
+participant "sw.js" as w
+database "Cache Storage" as k
+
+b -> s : beforeinstallprompt (se conserva)
+s -> w : registra ./sw.js
+w -> k : guarda el esqueleto de esta versión
+v -> c : primer toque en la portada
+c -> c : shouldShowCard(modo, portada, respuesta)
+c --> v : invitación
+alt Instalar
+v -> c : Instalar
+c -> s : promptInstall()
+s -> b : prompt()
+b --> s : aceptado
+s --> c : instalada, controles ocultos
+else Ahora no / No volver a mostrar
+v -> c : dismiss / dismissForever
+c -> s : guarda la respuesta (localStorage)
+end
+v -> b : abre la aplicación
+b -> w : navegación
+w -> k : página guardada
+k --> w : index.html
+w --> b : el esqueleto, con la configuración pública primero por red
+@enduml

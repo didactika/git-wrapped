@@ -9,6 +9,9 @@ order: 70
 | Archivo | Qué contiene |
 |---|---|
 | `index.html` y la aplicación compilada | El sitio estático, con su política de seguridad de contenido en una etiqueta `<meta>` |
+| `manifest.webmanifest` | El manifiesto de la aplicación: nombre, idioma, iconos y los dos accesos directos. Todas sus direcciones son relativas. |
+| `sw.js` | El service worker. Enumera los archivos estáticos que se conservan en el dispositivo y lleva una versión derivada de su contenido. |
+| `offline.html`, `offline.css`, `offline.js` | La página que muestra el navegador cuando se pide una página sin conexión y no hay nada guardado |
 | `_headers` | Las cabeceras HTTP que una etiqueta `<meta>` no puede expresar, para los alojamientos que aplican el archivo |
 | `CNAME` | Solo cuando se establece `domain` (dominio propio en GitHub Pages) |
 | `.nojekyll` | Indica a GitHub Pages que no procese la carpeta |

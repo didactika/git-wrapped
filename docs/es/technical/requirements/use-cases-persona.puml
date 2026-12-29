@@ -10,6 +10,7 @@ rectangle "git-wrapped" {
   package "Acceso" {
     usecase "Iniciar sesión" as UC_signIn
     usecase "Entregar mi clave personal" as UC_deliverPersonalKey
+    usecase "Instalar como app" as UC_installAsApp
   }
   package "Wrapped" {
     usecase "Ver mi Wrapped" as UC_viewMyWrapped
@@ -22,6 +23,7 @@ A_Persona --> UC_viewMyWrapped
 A_Persona --> UC_viewJourney
 A_Persona --> UC_updateMyData
 A_Persona --> UC_deliverPersonalKey
+A_Persona --> UC_installAsApp
 UC_deliverPersonalKey ..> UC_signIn : <<extend>>
 
 @enduml

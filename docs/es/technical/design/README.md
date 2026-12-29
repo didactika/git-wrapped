@@ -67,6 +67,7 @@ La capa **pública** contiene las contribuciones a repositorios públicos y se c
 | UC-011 | [Cifrar y publicar datos privados](./use-cases/encryptAndPublishPrivateData/README.md) | [sequence](./use-cases/encryptAndPublishPrivateData/sequence.svg) |
 | UC-012 | [Entregar mi clave personal](./use-cases/deliverPersonalKey/README.md) | [sequence](./use-cases/deliverPersonalKey/sequence.svg) |
 | UC-013 | [Enviar recordatorios](./use-cases/sendReminders/README.md) | [sequence](./use-cases/sendReminders/sequence.svg) |
+| UC-014 | [Instalar como app](./use-cases/installAsApp/README.md) | [sequence](./use-cases/installAsApp/sequence.svg) |
 
 ## Configuración del proyecto
 

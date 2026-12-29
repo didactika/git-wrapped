@@ -30,3 +30,4 @@ Stereotypes: `<<boundary>>` interface, `<<control>>` coordination, `<<entity>>` 
 | UC-011 | [Encrypt and publish private data](./use-cases/encryptAndPublishPrivateData/README.md) | [collaboration](./use-cases/encryptAndPublishPrivateData/collaboration.svg) |
 | UC-012 | [Deliver my personal key](./use-cases/deliverPersonalKey/README.md) | [collaboration](./use-cases/deliverPersonalKey/collaboration.svg) |
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | [collaboration](./use-cases/sendReminders/collaboration.svg) |
+| UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | [collaboration](./use-cases/installAsApp/collaboration.svg) |
