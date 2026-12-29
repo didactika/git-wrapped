@@ -1,6 +1,6 @@
 import { useId } from 'preact/hooks';
 
-/** The mark of git-wrapped: a four-point white star on the blue, violet and cyan gradient. It is the same drawing as the favicon. */
+/** The mark of git-wrapped: a git graph (a branch that leaves the main line) ending in the four-point star of the Wrapped, on the blue, violet and cyan gradient. It is the same drawing as the favicon. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   const g = useId();
   return (
@@ -13,7 +13,15 @@ export function BrandMark({ size = 32 }: { size?: number }) {
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="16" fill={`url(#${g})`} />
-      <path d="M32 12l5.2 14.8L52 32l-14.8 5.2L32 52l-5.2-14.8L12 32l14.8-5.2z" fill="#fff" />
+      <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+        <path d="M21 15v34" />
+        <path d="M21 42c0-11 22-8 22-21" />
+      </g>
+      <circle cx="21" cy="15" r="6.5" fill="#fff" />
+      <circle cx="21" cy="49" r="6.5" fill="#fff" />
+      <circle cx="21" cy="15" r="2.6" style={{ fill: 'var(--brand-2)' }} />
+      <circle cx="21" cy="49" r="2.6" style={{ fill: 'var(--brand-2)' }} />
+      <path d="M44 7l3.6 9.4L57 20l-9.4 3.6L44 33l-3.6-9.4L31 20l9.4-3.6z" fill="#fff" />
     </svg>
   );
 }
