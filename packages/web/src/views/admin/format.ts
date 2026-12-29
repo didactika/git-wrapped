@@ -1,5 +1,6 @@
 /** Small formatters shared by the administration pages. All of them follow the language of the interface. */
-export const numberFmt = (locale: string) => new Intl.NumberFormat(locale);
+/** Thousands are always separated, also in four figures, where some languages would not. */
+export const numberFmt = (locale: string) => new Intl.NumberFormat(locale, { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 export const compactFmt = (locale: string) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 export const monthText = (locale: string, ym: string, style: 'short' | 'long' = 'short'): string => {
   if (!/^\d{4}-\d{2}$/.test(ym)) return ym;

@@ -101,14 +101,18 @@ export async function adminIdentities(admins: string[], identify: Identify, opts
   return out;
 }
 
-/** Quien tiene una cuenta nombrada en `admins`. */
-export function administers(accounts: Account[], admins: string[]): boolean {
-  const set = new Set(admins.map((x) => x.toLowerCase()));
-  return loginAccounts(accounts).some((a) => set.has(adminName(a)));
+/** Las cuentas, escritas como en `admins`, que no tienen el rol aunque otra de la misma persona sí figure en `admins`. */
+export function accountsWithoutRole(people: { accounts: Account[] }[], admins: string[]): string[] {
+  const listed = new Set(admins.map((x) => x.toLowerCase()));
+  return [...new Set(people.flatMap((p) => {
+    const names = loginAccounts(p.accounts).map(adminName);
+    return names.some((n) => listed.has(n)) ? names.filter((n) => !listed.has(n)) : [];
+  }))];
 }
 
 /**
  * Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave.
+ * El rol de administración es de la cuenta escrita en `admins`, no de la persona: sus demás cuentas abren su Wrapped sin él.
  * Quien está en `admins` y no tiene Wrapped recibe una entrada solo con el rol; `unresolved` son las entradas de `admins`
  * de las que no se puede saber la cuenta. Una cuenta de GitHub, GitLab o Gitea sin identificador, o cuyo identificador ha cambiado,
  * queda fuera: no se entrega ninguna clave por un nombre de usuario.
@@ -120,16 +124,16 @@ export function workerAccounts(
 ): { accounts: Record<string, WorkerAccount>; unresolved: string[] } {
   const identify = opts.identify ?? pinnedOnly;
   const withId = (id: string) => (id ? { id } : {});
+  const adminSet = new Set(admins.map((x) => x.toLowerCase()));
   const map: Record<string, WorkerAccount> = {};
   const found = new Set<string>();
   for (const p of people) {
-    const accs = loginAccounts(p.accounts);
-    const admin = administers(p.accounts, admins);
-    for (const a of accs) {
+    for (const a of loginAccounts(p.accounts)) {
       const k = workerKey(a);
       const id = usable(a, identify);
       if (!k || id === undefined) continue;
-      map[k] = { file: p.file, key: p.key, admin, ...withId(id) };
+      // La misma clave escrita dos veces es la misma cuenta: basta con que una de las dos figure en `admins`.
+      map[k] = { file: p.file, key: p.key, admin: adminSet.has(adminName(a)) || !!map[k]?.admin, ...withId(id) };
       found.add(adminName(a));
     }
   }

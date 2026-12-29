@@ -84,6 +84,22 @@ const go = async (page, base, hash) => { await page.goto(`${base}/${hash}`); awa
 const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: false }); };
 const shotFull = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true }); };
 
+const NAMED = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'slider', 'listbox', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option']);
+/** Controls without an accessible name, read from the accessibility tree: text hidden by width no longer names anything. */
+async function nameless(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const out = [];
+  for (const n of nodes) {
+    if (n.ignored || !NAMED.has(n.role?.value) || String(n.name?.value || '').trim()) continue;
+    const { node } = await cdp.send('DOM.describeNode', { backendNodeId: n.backendDOMNodeId }).catch(() => ({ node: null }));
+    const a = node?.attributes || []; const cls = a.indexOf('class');
+    out.push(`control sin nombre accesible: ${n.role.value} ${node ? node.localName : '?'}${cls < 0 ? '' : '.' + a[cls + 1].trim().replace(/\s+/g, '.')}`);
+  }
+  await cdp.detach();
+  return out;
+}
+
 /** Automatic checks of what is on screen. */
 async function audit(page, where, w) {
   const r = await page.evaluate((narrow) => {
@@ -101,13 +117,13 @@ async function audit(page, where, w) {
       for (const el of scope.querySelectorAll('button, a.btn, a.snav-link, select, input:not([type=hidden]), .chip, .nav-link, [role=tab], [role=menuitem], .more-link, .bnav-link, summary')) {
         if (!vis(el)) continue; if (el.closest('thead') && el.closest('thead').getBoundingClientRect().width < 3) continue; if (el.closest('.sr') || el.classList.contains('sr') || getComputedStyle(el).position === 'absolute' && el.getBoundingClientRect().width < 3) continue;
         const r = el.getBoundingClientRect(); const box = el.matches('input[type=checkbox],input[type=radio]') ? (el.closest('label,td,th') || el).getBoundingClientRect() : r;
-        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('.token-x, .token-input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
+        if ((box.height < 43.5 || box.width < 43.5) && !el.matches('[data-region=tokens] .badge .btn, [data-region=tokens] input, .radio-card input, .switch input, .search-box input')) { const k = name(el) + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18); if (!seen.has(k)) { seen.add(k); out.push(`objetivo táctil pequeño ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}»`); } }
       }
     }
     // buttons, chips and switches of one group never touch: at least 6 px between neighbours, sideways and when they wrap
     const tight = new Set();
     for (const parent of [...scope.querySelectorAll('*'), ...document.querySelectorAll('.topbar, .topbar *')]) {
-      if (parent.matches('.btn-group, .nav-tabs, .bnav, .dtable-sort, thead, .th-sort, .snav, .snav-group, .more-list, .crumbs, .stepper, .token-box, .pager, .menu-list, .menu-pop, .dropdown-menu')) continue;
+      if (parent.matches('.btn-group, .nav-tabs, .bnav, .dtable-sort, thead, .th-sort, .snav, .snav-group, .more-list, .crumbs, .stepper, [data-region=tokens], .pager, .menu-list, .menu-pop, .dropdown-menu')) continue;
       const kids = [...parent.children].filter((k) => k.matches('button, a.btn, .chip, .switch, .menu > button') && vis(k));
       for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
         const a = kids[i].getBoundingClientRect(), b = kids[j].getBoundingClientRect();
@@ -130,6 +146,7 @@ async function audit(page, where, w) {
     for (const [id, n] of ids) if (n > 1) out.push(`id repetido: ${id}`);
     return out;
   }, w < 768);
+  if (w === 360) for (const m of await nameless(page)) r.push(m);
   for (const m of r) bad(where, m);
   const csp = await page.evaluate(() => window.__csp || []);
   for (const c of csp) bad(where, `CSP: ${c}`);
@@ -204,6 +221,8 @@ async function walk(browser, mode, base, w, scheme, locale) {
   }
   // the menu of the narrow screens
   if (w < 900 && en) { await page.locator('.bnav button.bnav-link').click(); await page.waitForSelector('.drawer'); await shot(page, `${tag}-23-more-menu`); await audit(page, `${tag} more-menu`, w); await page.keyboard.press('Escape'); }
+  // The person side shares the top bar: its controls keep their names on the narrowest screen too.
+  if (!real && w === 360) for (const hash of ['#/home', '#/journey', '#/wrapped']) { await page.goto(`${base}/${hash}`); await page.waitForTimeout(1500); for (const m of await nameless(page)) bad(`${tag} ${hash}`, m); }
   const errs = s.errors.filter((e) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|status of 404/.test(e));
   for (const e of errs) bad(tag, e);
   await s.ctx.close();
@@ -290,7 +309,8 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
   await page.keyboard.press('Escape');
   // the filter of accounts
   if (en) {
-    if (w < 900) await page.locator('.filters-toggle').click().catch(() => {});
+    // a phone folds the filters into one button, and so does the width beside the sidebar when there are five of them
+    const folded = page.locator('.adm-toolbar .filters-toggle'); if (await folded.isVisible()) await folded.click();
     await page.locator('#ppl-filters').getByRole('button', { name: /^Accounts/ }).first().click(); await tall('people-filter'); await page.keyboard.press('Escape');
   }
   // sources
@@ -335,6 +355,277 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
   for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|gitlab\.example\.com|status of 404/.test(x))) bad(tag, e);
   await s.ctx.close();
   ok(`plataformas ${tag}`);
+}
+
+/** The people page, its panel and the fields that hold lists: states, links to profiles, keyboard and paste. */
+async function peopleFlows(browser, w) {
+  const api = {}; const s = await session(browser, { w, seed: adminSession() }); const { page, ctx } = s;
+  await mockGithub(page, api);
+  await ctx.route(/^https:\/\/(github\.com|gitlab\.example\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>profile</title>' }));
+  await page.route('**/data/index.json', async (route) => {
+    const res = await route.fetch(); const rows = await res.json();
+    rows[0] = { ...rows[0], accounts: [...rows[0].accounts, { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana.dev' }, { platform: 'git', login: 'ana' }] };
+    await route.fulfill({ response: res, json: rows });
+  });
+  await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+  const drawers = () => page.locator('.drawer').count();
+  const focused = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
+  const draft = () => page.evaluate(() => sessionStorage.getItem('gw:draft') || '[]');
+
+  // states: a word, an icon and the rule, by keyboard
+  const words = await page.locator('.dtable .status-why .badge').allInnerTexts();
+  if (!words.length || words.some((x) => !['Active', 'Inactive', 'Few commits'].includes(x.trim()))) bad('estados', `palabras ${[...new Set(words)]}`);
+  if ((await page.locator('.dtable .status-why .badge .icon').count()) < words.length) bad('estados', 'falta el icono');
+  const why = page.locator('.dtable .status-why').first();
+  await why.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  const pop = page.locator('.popover:popover-open');
+  if (!(await pop.count()) || !/Last commit/.test(await pop.innerText())) bad('estados', 'la regla no se abre con el teclado'); else ok('estado: la regla se abre con el teclado');
+  await shot(page, `flow-${w}-status-rule`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  if (await pop.count()) bad('estados', 'Escape no cierra la regla');
+  await why.click(); await page.mouse.click(5, 300); if (await pop.count()) bad('estados', 'un clic fuera no cierra la regla');
+
+  // profiles
+  const link = (name) => page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: name }).first();
+  const gl = link('gitlab.example.com/ana.dev');
+  if ((await gl.getAttribute('href')) !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `GitLab propio: ${await gl.getAttribute('href')}`);
+  if ((await gl.getAttribute('target')) !== '_blank' || (await gl.getAttribute('rel')) !== 'noopener noreferrer') bad('perfiles', 'sin pestaña nueva segura');
+  if (!/profile on GitLab, opens in a new tab/.test(await gl.getAttribute('aria-label'))) bad('perfiles', 'nombre accesible');
+  if (await page.locator('.dtable .acct-list:not(.acct-under) a[data-region="profile"]', { hasText: /^ana$/ }).count() > 1) bad('perfiles', 'la cuenta de git es un enlace');
+  if (!(await page.locator('.dtable .acct-list:not(.acct-under) .account-plain').count())) bad('perfiles', 'la cuenta de git no se ve como texto');
+  const [tab] = await Promise.all([ctx.waitForEvent('page'), gl.click()]); await tab.waitForLoadState();
+  if (tab.url() !== 'https://gitlab.example.com/ana.dev') bad('perfiles', `la pestaña abre ${tab.url()}`); else ok('perfil: se abre en otra pestaña');
+  await tab.close();
+  if ((await drawers()) || (await page.locator('.dtable tbody input:checked').count())) bad('perfiles', 'el clic en el enlace abre el panel o marca la fila');
+  await gl.hover(); await shot(page, `flow-${w}-profile-hover`);
+  await gl.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await shot(page, `flow-${w}-profile-focus`);
+
+  // the panel by keyboard
+  const person = page.locator('.dtable a.person-cell').first();
+  await person.focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.drawer'); await focusInDialog(page);
+  if ((await focused()) !== 'Close') bad('panel', `el foco empieza en «${await focused()}»`);
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) { bad('panel', 'el foco sale del panel'); break; } }
+  const before = await page.locator('.drawer h2').innerText();
+  const next = page.locator('.drawer .overlay-foot').getByRole('button', { name: 'Next' });
+  await next.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  if ((await page.locator('.drawer h2').innerText()) === before) bad('panel', 'no pasa a la siguiente persona');
+  if (!(await page.evaluate(() => !!document.activeElement?.closest('.drawer')))) bad('panel', 'se pierde el foco al cambiar de persona');
+  const dwhy = page.locator('.drawer .status-why'); await dwhy.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(100); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if ((await drawers()) !== 1) bad('panel', 'Escape sobre la regla cierra el panel');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'Escape no lo cierra');
+  if (!(await page.evaluate(() => document.activeElement?.matches('a.person-cell')))) bad('panel', `el foco no vuelve a la fila (${await focused()})`); else ok('panel: teclado, anterior y siguiente, foco');
+  await person.click(); await page.waitForSelector('.drawer'); await page.mouse.click(10, 200); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'el fondo no lo cierra');
+  await person.click(); await page.waitForSelector('.drawer'); await page.locator('.drawer .overlay-close').click(); await page.waitForTimeout(250);
+  if (await drawers()) bad('panel', 'la cruz no lo cierra');
+
+  // a list field: Enter, Backspace, paste, refused values and text still written
+  const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text', t); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, text);
+  await go(page, REAL, '#/admin/data'); await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
+  const modal = page.locator('.modal');
+  await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
+  const groups = modal.getByLabel('Groups', { exact: true });
+  const chips = async () => modal.locator('.field', { has: page.getByLabel('Groups', { exact: true }) }).locator('.badge code').allInnerTexts();
+  const save = modal.getByRole('button', { name: 'Save source' });
+  await groups.fill('tools'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  if (`${await chips()}` !== 'tools' || !(await modal.count())) bad('listas', `Intro: ${await chips()}`);
+  await groups.fill('tools'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  if (`${await chips()}` !== 'tools') bad('listas', `repetidos o vacíos: ${await chips()}`);
+  await groups.focus(); await page.keyboard.press('Backspace'); await page.waitForTimeout(100);
+  if ((await chips()).length) bad('listas', 'Retroceso no quita el último');
+  await groups.focus(); await paste('a b, c\nd a'); await page.waitForTimeout(150);
+  if (`${await chips()}` !== 'a,b,c,d') bad('listas', `pegar: ${await chips()}`);
+  await groups.fill('no!valid'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  if (!(await modal.locator('.form-error', { hasText: 'no!valid' }).count()) || (await groups.inputValue()) !== 'no!valid') bad('listas', 'un valor no válido no se explica o se pierde');
+  await shot(page, `flow-${w}-list-error`);
+  await modal.getByRole('button', { name: 'Remove b' }).click(); await page.waitForTimeout(100);
+  await groups.fill('pending-group'); await page.waitForTimeout(150); await save.click(); await page.waitForSelector('.modal', { state: 'detached' });
+  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('listas', `lo escrito sin Intro se pierde: ${await draft()}`); else ok('listas: Intro, retroceso, pegar, errores y guardar');
+  // the only value, still written: saving is possible
+  await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
+  await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
+  await modal.getByLabel('Groups', { exact: true }).fill('only-group'); await page.waitForTimeout(150);
+  if (await save.isDisabled()) bad('listas', 'con el texto pendiente no se puede guardar'); else await save.click();
+  await page.waitForTimeout(200);
+  if (!(await draft()).includes('"groups":["only-group"]')) bad('listas', 'el valor pendiente no llega a la lista');
+  // closing the panel keeps what was written in the aliases
+  await go(page, REAL, '#/admin/people/org-0'); await page.waitForSelector('.drawer');
+  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('listas', `cerrar el panel pierde el alias: ${await draft()}`);
+
+  for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('personas', e);
+  for (const c of await page.evaluate(() => window.__csp || [])) bad('personas', `CSP: ${c}`);
+  // the list fits its box and the filters stay on one row beside the sidebar
+  await page.keyboard.press('Escape');
+  for (const width of [1440, 1366, 1280, 1152, 1101, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 }); await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const fit = await page.evaluate(() => {
+      const box = document.querySelector('.dtable .tablewrap');
+      const tops = [...document.querySelectorAll('.adm-toolbar .search-box, .adm-toolbar .filter')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
+      return { over: box.scrollWidth - box.clientWidth, rows: new Set(tops).size, at: [...document.querySelectorAll(".adm-toolbar, .adm-toolbar .search-box, .adm-toolbar .filter")].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${r.y},${r.width}x${r.height}`; }).join(" ") };
+    });
+    if (fit.over > 1) bad('lista', `a ${width}px la tabla se sale ${fit.over}px`); else ok(`lista: la tabla cabe a ${width}px`);
+    if (fit.rows > 1) bad('lista', `a ${width}px los filtros ocupan ${fit.rows} filas (${fit.at})`); else ok(`lista: filtros en una fila a ${width}px`);
+    await shot(page, `flow-${width}-list`);
+  }
+  await ctx.close();
+}
+
+/** Number, sparkline and text of a row sit on one centre line. */
+async function oneLine(page, w) {
+  const off = await page.evaluate(() => {
+    const mid = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+    const box = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+    const shown = (el) => el && el.getClientRects().length > 0;
+    return [...document.querySelectorAll('.dtable tbody tr')].slice(0, 6).flatMap((tr) => {
+      const n = tr.querySelector('.cell-spark b'); const at = mid(n); const out = [];
+      const svg = tr.querySelector('.cell-spark svg'); if (shown(svg)) out.push(['sparkline', box(svg) - at]);
+      const date = tr.querySelector('.cell-date'); if (shown(date) && getComputedStyle(tr).display === 'table-row') out.push(['date', mid(date) - at]);
+      out.push(['cell', box(n.closest('td')) - at]);
+      return out.filter(([, d]) => Math.abs(d) > 1).map(([k, d]) => `${k} ${d.toFixed(1)}px`);
+    });
+  });
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.dtable .person-name b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+  if (cut.length) bad('nombres', `a ${w}px se cortan: ${cut.slice(0, 4).join(', ')}`); else ok(`nombres: enteros a ${w}px`);
+  if (off.length) bad('alineación', `a ${w}px: ${[...new Set(off)].slice(0, 4).join(', ')}`); else ok(`alineación: una sola línea a ${w}px`);
+}
+
+/** The finishing details: alignment, steady columns, merging without losing anything, the organisations of a person, focus rings. */
+async function finishing(browser) {
+  // one centre line, at every width
+  for (const w of WIDTHS) {
+    const s = await session(browser, { w, seed: adminSession() }); await mockGithub(s.page, {});
+    await go(s.page, REAL, '#/admin/people'); await s.page.waitForSelector('.dtable'); await oneLine(s.page, w); await s.ctx.close();
+  }
+
+  // the columns do not move with a sort, a filter, a search or a page
+  for (const w of [1440, 1280, 1024]) {
+    const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    const long = (i) => (i % 7 === 0 ? `Maximiliana-Alexandra Fernández de la Santísima Trinidad ${i}` : `Zed ${i}`);
+    for (const file of ['index', 'summary']) {
+      await page.route(`**/data/${file}.json`, async (route) => {
+        const res = await route.fetch(); const rows = await res.json();
+        const more = Array.from({ length: 24 }, (_, i) => { const r = rows[i % rows.length]; return { ...r, id: `more-${i}`, name: long(i), login: `zed${i}`, ...(file === 'index' ? { accounts: i % 7 === 0 ? [{ platform: 'gitlab', host: 'git.internal.engineering.example-company.test', login: 'maximiliana.alexandra.fernandez' }] : r.accounts } : {}) }; });
+        await route.fulfill({ response: res, json: [...rows, ...more] });
+      });
+    }
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable'); await page.waitForTimeout(300);
+    const read = () => page.evaluate(() => {
+      const heads = [...document.querySelectorAll('.dtable thead th')].filter((h) => h.getClientRects().length).map((h) => Math.round(h.getBoundingClientRect().left));
+      const spill = [...document.querySelectorAll('.dtable tbody td')].filter((td) => td.getClientRects().length && [...td.querySelectorAll('*')].some((c) => c.getClientRects().length && !c.closest('[popover]') && c.getBoundingClientRect().right > td.getBoundingClientRect().right + 1.5)).map((td) => td.getAttribute('data-label'));
+      const box = document.querySelector('.dtable .tablewrap');
+      return { heads: heads.join(' '), spill: [...new Set(spill)].join(' '), over: box.scrollWidth - box.clientWidth };
+    });
+    const first = await read(); const moved = []; const spilled = new Set();
+    const check = async (what) => { await page.waitForTimeout(150); const now = await read(); if (now.heads !== first.heads) moved.push(`${what}: ${now.heads}`); if (now.spill) spilled.add(`${what}: ${now.spill}`); if (now.over > 1) spilled.add(`${what}: caja +${now.over}`); };
+    await check('al abrir');
+    await page.locator('.th-sort', { hasText: 'Person' }).click(); await check('ordenar al revés');
+    await page.locator('.th-sort', { hasText: 'Commits' }).click(); await check('ordenar por commits');
+    await page.getByRole('button', { name: 'Next page' }).click(); await check('otra página');
+    const search = page.getByLabel('Search a person').first();
+    await search.fill('Maximiliana'); await check('buscar'); await shot(page, `flow-${w}-columns-search`);
+    await search.fill('nobody at all'); await page.waitForTimeout(150); await search.fill(''); await check('tras el vacío');
+    if (moved.length) bad('columnas', `a ${w}px se mueven (${first.heads}) ${moved.join(' | ')}`); else ok(`columnas: quietas a ${w}px`);
+    if (spilled.size) bad('columnas', `a ${w}px se desborda ${[...spilled].join(' | ')}`); else ok(`columnas: nada se desborda a ${w}px`);
+    await s.ctx.close();
+  }
+
+  // merging from the dialog keeps the «id», the tenant, the subject and the whole address
+  {
+    const state = { config: ['title: Acme Wrapped', 'sources:', '  - { type: github, org: acme }', 'people:',
+      '  - { id: org-0, name: Ana (demo), accounts: [{ platform: github, login: ana, id: "111" }] }',
+      '  - { id: org-1, name: Eva Azure, accounts: [{ platform: azure-devops, login: eva@contoso.com, tenant: 11111111-2222-3333-4444-555555555555, subject: 66666666-7777-8888-9999-000000000000 }] }',
+      'admins: [ana]', ''].join('\n') };
+    const s = await session(browser, { w: 1440, seed: adminSession() }); const { page } = s; await mockGithub(page, state);
+    await page.route('**/data/index.json', async (route) => {
+      const res = await route.fetch(); const rows = await res.json();
+      const set = (id, v) => { Object.assign(rows.find((r) => r.id === id), v); };
+      // what the site publishes: no «id», no tenant, and only the part before the at sign
+      set('org-0', { accounts: [{ platform: 'github', login: 'ana', uid: '111' }] });
+      set('org-1', { name: 'Eva Azure', accounts: [{ platform: 'azure-devops', login: 'eva' }] });
+      await route.fulfill({ response: res, json: rows });
+    });
+    let written = '';
+    page.on('request', (r) => { if (r.method() === 'PUT' && /wrapped\.yml/.test(r.url())) written = Buffer.from(JSON.parse(r.postData()).content, 'base64').toString(); });
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    await page.getByRole('button', { name: 'Merge Ana (demo) with another person' }).click(); await page.waitForSelector('.modal');
+    await page.locator('.modal .select-field').nth(1).locator('button.select-btn').click(); await page.getByRole('option', { name: /Eva Azure/ }).click();
+    await page.locator('.modal .btn-primary').last().click(); await page.waitForSelector('.modal', { state: 'detached' });
+    // a second change of the same person must not undo what the first one kept
+    await page.locator('.dtable a.person-cell', { hasText: 'Ana (demo)' }).click(); await page.waitForSelector('.drawer');
+    await page.getByLabel('Name shown').fill('Ana Merged'); await page.getByLabel('Name shown').press('Tab'); await page.waitForTimeout(700); await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin/changes');
+    await page.waitForSelector('.diff'); await shot(page, 'flow-merge-changes');
+    await page.getByRole('button', { name: 'Open a pull request' }).click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Open a pull request' }).last().click();
+    await page.waitForSelector('text=Pull request opened', { timeout: 10000 }).catch(() => {});
+    const lost = ['id: "111"', 'eva@contoso.com', 'tenant: 11111111-2222-3333-4444-555555555555', 'subject: 66666666-7777-8888-9999-000000000000', 'Ana Merged'].filter((x) => !written.includes(x));
+    if (lost.length || /id: org-1/.test(written)) bad('fusión', `se pierde ${lost.join(', ')} :: ${written}`); else ok('fusión: conserva id, tenant, subject y la dirección entera');
+    await s.ctx.close();
+  }
+
+  // focus rings: none after the pointer, there with the keyboard
+  {
+    const s = await session(browser, { w: 1440, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    const by = async (what, open) => { await open(); await page.waitForTimeout(350); const r = await ring(); if (r !== 'none') bad('foco', `${what}: anillo ${r}`); else ok(`foco: ${what}, sin anillo`); };
+    await page.getByLabel('Search a person').first().click(); await page.keyboard.type('a'); await page.keyboard.press('Backspace');
+    await by('panel abierto con el puntero', () => page.locator('.dtable a.person-cell').first().click());
+    await page.locator('.overlay-close').click();
+    await by('fusión abierta con el puntero', () => page.getByRole('button', { name: 'Merge people' }).click());
+    await page.keyboard.press('Tab'); if ((await ring()) === 'none') bad('foco', 'con el teclado no hay anillo en el diálogo'); else ok('foco: con el teclado, anillo');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    await page.locator('.dtable a.person-cell').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(350);
+    if ((await ring()) === 'none') bad('foco', 'panel abierto con el teclado sin anillo'); else ok('foco: panel por teclado, anillo');
+    await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin/studio'); await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Import rules' }).click(); await page.waitForSelector('.modal'); await page.waitForTimeout(350);
+    const file = await page.evaluate(() => getComputedStyle(document.querySelector('.modal .file-btn')).outlineStyle);
+    if (file !== 'none') bad('foco', `importar abierto con el puntero: anillo ${file}`); else ok('foco: importar abierto con el puntero, sin anillo');
+    await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin'); await page.waitForSelector('.team-person');
+    const face = page.locator('.team-person').first(); const name = await face.getAttribute('aria-label');
+    await face.click(); await page.waitForSelector('.drawer');
+    if (!(await page.locator('.drawer h2').innerText()).includes(name)) bad('panel', 'la cara del equipo no abre su panel'); else ok('panel: el equipo abre el panel de cada persona');
+    await s.ctx.close();
+  }
+
+  // the quiet badge can be told apart from its card in the dark
+  {
+    const s = await session(browser, { w: 1440, scheme: 'dark', seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    await go(page, REAL, '#/admin/people'); await page.waitForSelector('.dtable');
+    const bg = await page.locator('.dtable .badge-secondary', { hasText: 'Inactive' }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    if (/rgba\(.*, 0\)$|transparent|rgb\(52, 58, 64\)/.test(bg)) bad('oscuro', `la insignia Inactive no tiene fondo: ${bg}`); else ok('oscuro: la insignia Inactive tiene fondo');
+    await s.ctx.close();
+  }
+
+  // the organisations of «update my data» are added one by one
+  for (const w of [1440, 360]) {
+    const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    const sent = [];
+    // GitHub answers enough for the whole update: who is signed in, and organisations with no repositories.
+    const answer = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
+    await page.route('https://api.github.com/graphql', (route) => answer(route, { data: { viewer: { login: 'ana', id: 'U_ana', name: 'Ana (demo)' } } }));
+    await page.route('https://api.github.com/orgs/**', (route) => answer(route, []));
+    page.on('request', (r) => { if (r.url().startsWith('https://api.github.com/')) sent.push(`${r.url()} ${r.postData() || ''}`); });
+    await go(page, REAL, '#/home'); await page.locator('#update summary').click();
+    const field = page.getByLabel('Organizations', { exact: true });
+    await field.fill('acme'); await field.press('Enter'); await field.fill('globex,initech'); await field.press('Enter');
+    await field.press('Backspace');
+    await field.fill('not_valid!'); await field.press('Enter');
+    if (!(await page.locator('#update .form-error').count())) bad('organizaciones', 'un nombre no válido no se explica'); 
+    await field.fill('pending-org'); await page.waitForTimeout(100);
+    const chips = await page.locator('#update [data-region=tokens] .badge code').allInnerTexts();
+    if (chips.join() !== 'acme,globex') bad('organizaciones', `fichas: ${chips}`); else ok(`organizaciones: Intro, pegar y borrar a ${w}px`);
+    await shot(page, `flow-${w}-update-orgs`);
+    await page.locator('#update .update-actions .btn').first().click(); for (let i = 0; i < 40 && !['acme', 'globex', 'pending-org'].every((o) => sent.join(' ').includes(o)); i++) await page.waitForTimeout(500);
+    await shot(page, `flow-${w}-update-run`);
+    const asked = sent.join(' ');
+    if (!['acme', 'globex', 'pending-org'].every((o) => asked.includes(o))) bad('organizaciones', `no se piden todas: ${asked.slice(0, 600)}`); else ok('organizaciones: también la que quedaba escrita');
+    await page.locator('#update .alert-success').waitFor({ timeout: 15000 }).then(() => ok(`actualizar mis datos termina a ${w}px`), () => bad('organizaciones', 'la actualización no termina'));
+    await s.ctx.close();
+  }
 }
 
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
@@ -386,7 +677,7 @@ async function flows(browser, w = 1440) {
     const rowsN = async () => page.locator('.dtable tbody tr').count();
     const total = await rowsN();
     await page.getByLabel('Search a person').fill('lu'); await page.waitForTimeout(200); if ((await rowsN()) !== 1) bad('personas', `la búsqueda deja ${await rowsN()} filas`); await page.getByLabel('Search a person').fill('');
-    await page.getByRole('button', { name: 'Status' }).first().click(); await page.getByLabel('past').first().check().catch(() => {}); await page.keyboard.press('Escape');
+    await page.locator('#ppl-filters button.filter-btn', { hasText: 'Status' }).click(); await page.getByRole('checkbox', { name: /^Inactive/ }).check(); await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Clear all filters' }).first().click();
     if ((await rowsN()) !== total) bad('personas', 'limpiar filtros no devuelve todas las filas');
     await page.getByRole('button', { name: 'Select Ana (demo)' }).first().check({ force: true }).catch(async () => { await page.getByLabel('Select Ana (demo)').check({ force: true }); });
@@ -401,7 +692,7 @@ async function flows(browser, w = 1440) {
     if (!(await page.locator('.pending-pill.has-changes').count())) bad('personas', 'rehacer no funciona');
     await page.getByRole('button', { name: 'Undo' }).first().click();
     // exclude from a row menu with a confirmation
-    await page.getByRole('button', { name: 'Actions for Jun (demo)' }).click(); await page.getByRole('menuitem', { name: 'Leave out of the Wrapped' }).click();
+    await page.getByRole('button', { name: 'Leave Jun (demo) out' }).click();
     await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Leave out of the Wrapped' }).last().click(); await page.waitForTimeout(300);
     if (!(await page.locator('text=Will be left out').count())) bad('personas', 'no marca a la persona excluida'); else ok('excluir');
     await page.getByRole('button', { name: 'Undo' }).last().click().catch(() => {});
@@ -505,6 +796,7 @@ async function flows(browser, w = 1440) {
     const api = { noConfig: true }; const s = await session(browser, { w, seed: { ...adminSession(), 'gw:draft': JSON.stringify([{ k: 'set', file: 'config', key: 'visibility', value: 'maybe' }]) } }); await mockGithub(s.page, api);
     await go(s.page, REAL, '#/admin/changes'); await s.page.waitForSelector('.bad-line');
     if (!(await s.page.getByRole('button', { name: 'Download' }).isDisabled())) bad('validación', 'permite descargar un archivo inválido');
+    if (!/must be one of/.test(await s.page.locator('.changes, .adm').first().innerText())) bad('validación', 'el mensaje del esquema no está en el idioma de la administración');
     if (!(await s.page.locator('.source-note', { hasText: 'does not exist yet' }).count())) bad('validación', 'no avisa de que el archivo no existe'); else ok('validación con el esquema del núcleo');
     await s.ctx.close();
   } catch (e) { bad('validación', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
@@ -514,6 +806,8 @@ async function flows(browser, w = 1440) {
   const browser = await chromium.launch();
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
+    if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+    if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('acabado', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'platforms') {
       for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
       await platforms(browser, 1440, 'light', 'es-ES').catch((e) => bad('plataformas es', String(e.message).slice(0, 300)));

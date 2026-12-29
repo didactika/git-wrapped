@@ -10,7 +10,7 @@ order: 20
 
 ## Periodo y día de generación
 
-El periodo se elige entre seis tarjetas, cada una con su explicación: año natural, últimos 12 meses hasta hoy, segundo semestre, último trimestre, últimos tres años o personalizado. El periodo personalizado pide el día y el mes de inicio y cuántos meses abarca; los demás modos admiten un año. En el modo de año natural, un año vacío se elige según la fecha, y **Cambio de año** fija el día en que el año nuevo pasa a ser el actual (véase [Cómo funciona](page:concepts/how-it-works)); en los demás modos, un año vacío significa el año actual. **Comparar con el periodo anterior** escribe `period.compare_previous` en la configuración; no cambia el sitio. **Día de generación** establece el día del año en que se genera el Wrapped (`publish_on`), que también marca los recordatorios.
+El periodo se elige entre seis tarjetas, cada una con su explicación: año natural, últimos 12 meses hasta hoy, segundo semestre, último trimestre, últimos tres años o personalizado. El periodo personalizado pide el día y el mes de inicio y cuántos meses abarca; los demás modos admiten un año. En el modo de año natural, un año vacío se elige según la fecha, y **Cambio de año** fija el día en que el año nuevo pasa a ser el actual (véase [Cómo funciona](page:concepts/how-it-works)); en los demás modos, un año vacío significa el año actual. **Comparar con el periodo anterior** está activado de forma predeterminada; al desactivarlo, el sitio no muestra ninguna comparación con un periodo anterior (`period.compare_previous`). **Día de generación** establece el día del año en que se genera el Wrapped (`publish_on`), que también marca los recordatorios.
 
 ## Fuentes
 
@@ -21,6 +21,8 @@ Una fuente puede ser de cualquier [plataforma](page:reference/platforms) admitid
 La tarjeta **Credenciales** muestra lo que necesita cada fuente y el estado que encontró la última sincronización: presente, falta, rechazada o a punto de caducar. **Cómo se añade**, **Cómo se cambia** y **Cómo se corrige**, según el estado, presentan los pasos propios del despliegue de la instancia, cada valor con un botón para copiar. Bajo la tarjeta se lee cuándo se comprobaron los estados: tras cambiar una credencial, su estado cambia con la próxima sincronización. En una instancia cifrada, los estados solo los puede leer una persona administradora que tenga un Wrapped propio. Los estados se explican en [Credenciales](page:guides/developers/credentials).
 
 <Screenshot src="asset:es/admin-credentials.webp" alt="La tarjeta de credenciales con el estado de cada fuente y los pasos para añadir una" caption="El estado de cada credencial y los pasos para añadirla." url="#/admin/data" />
+
+En un campo que admite una lista (organizaciones, grupos, repositorios, patrones), escriba un valor y pulse Intro. Al pegar varios valores separados por comas o saltos de línea se añaden todos. La tecla Retroceso en el campo vacío quita el último valor, y cada valor tiene un botón que lo quita. Un valor no válido permanece en el campo con el motivo.
 
 ## Quién y qué entra
 

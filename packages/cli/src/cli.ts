@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
+import { CodedError, ConfigError, DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, messageLang, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
@@ -21,6 +21,8 @@ Uso:
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
   git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copia los datos a una base de datos propia (opcional)
         [--cache f] [--from-cache] [--dry-run]
+
+--lang es|en elige el idioma de los avisos y errores sobre la configuración (por defecto, el de LANG y, si no, inglés).
 
 Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
 Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; consulta «sources list») o del archivo
@@ -57,8 +59,12 @@ function learnCredentials(path: string): void {
   } catch { credentialNames = []; }
 }
 
+/** Idioma de los mensajes de validación: --lang, si no el de LANG y si no el inglés. */
+let lang = messageLang(process.env.LANG);
+
 async function main(): Promise<void> {
   const { cmd, pos, flags } = parseArgs(process.argv.slice(2));
+  if (typeof flags.lang === 'string') lang = messageLang(flags.lang);
   const log = (m: string) => console.log(redact(m, secrets()));
   if (cmd === 'collect' || cmd === 'build' || cmd === 'export') learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
   switch (cmd) {
@@ -89,7 +95,7 @@ async function main(): Promise<void> {
     case 'build': {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
-        fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, modules: names(flags.modules),
+        fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, lang, modules: names(flags.modules),
         requireMasterKey: flags['require-master-key'] === true, statusFile: str(flags['status-file']),
         csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
@@ -134,4 +140,8 @@ async function main(): Promise<void> {
 }
 
 /** Los mensajes de error nunca llevan tokens: se sustituyen los valores secretos del entorno y los formatos habituales. */
-main().catch((e: unknown) => { console.error(redact(e instanceof Error ? e.message : String(e), secrets())); process.exit(1); });
+main().catch((e: unknown) => {
+  const text = e instanceof ConfigError || e instanceof CodedError ? e.text(lang) : e instanceof Error ? e.message : String(e);
+  console.error(redact(text, secrets()));
+  process.exit(1);
+});

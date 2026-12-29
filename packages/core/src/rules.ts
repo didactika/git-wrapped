@@ -1,5 +1,6 @@
 import { getPath } from './ext';
 import type { Stats } from './stats';
+import { CodedError } from './messages';
 
 /**
  * Motor de reglas declarativas para arquetipos, modificadores e insignias.
@@ -66,9 +67,9 @@ export function allMetrics(): MetricDef[] { return [...Object.values(METRICS), .
  * No puede repetir el nombre de una métrica de serie ni de otro módulo.
  */
 export function registerExtMetric(def: { id: string; module: string; path: string; label: string; min: number; max: number }): void {
-  if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(def.id)) throw new Error(`Identificador de métrica no válido: «${def.id}».`);
-  if (getMetric(def.id)) throw new Error(`La métrica «${def.id}» ya existe.`);
-  if (!(def.max > def.min)) throw new Error(`La métrica «${def.id}» necesita un máximo mayor que el mínimo.`);
+  if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(def.id)) throw new CodedError('metric.id', { id: def.id });
+  if (getMetric(def.id)) throw new CodedError('metric.exists', { id: def.id });
+  if (!(def.max > def.min)) throw new CodedError('metric.range', { id: def.id });
   const { module, path } = def;
   EXT_METRICS.set(def.id, { id: def.id, label: def.label, min: def.min, max: def.max, get: (s) => { const v = getPath(s.ext?.[module], path); return typeof v === 'number' && Number.isFinite(v) ? v : null; } });
 }

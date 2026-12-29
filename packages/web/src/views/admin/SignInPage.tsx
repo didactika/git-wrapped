@@ -3,10 +3,13 @@ import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
 import { authPatch, hasErrors, move, validateDrafts, type Draft, type DraftErrors } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
+import { issueText } from '../../admin/ops';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
 import { SIGNIN_PLATFORM_LIST, knownHosts, localized } from '../../admin/platforms';
+import { visibleProviders } from '../../auth/providers';
+import { AdminName } from './accounts';
 import { HOSTED } from '../../auth/providers';
 import { providerLabel } from '../Login';
 import { HostField } from './AccountForm';
@@ -15,6 +18,7 @@ import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../.
 import { Icon, platformIcon } from '../../ui/icons';
 import { TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
+import { initialsOf } from './format';
 import { CopyButton, PageHead, RadioCards, Stepper, cx } from './parts';
 import { useAdmin } from './state';
 
@@ -36,7 +40,7 @@ const nameOf = (d: Draft) => d.label || (hosted(d.type) && d.host) || PLATFORMS[
 const detailOf = (d: Draft) => (hosted(d.type) ? d.host : d.tenant || d.proxy) || '–';
 
 export function SignInPage({ sub }: { sub: string | null }) {
-  const { t, cfg, session } = useApp(); const a = useAdmin();
+  const { t, cfg, session, locale } = useApp(); const a = useAdmin();
   const raw = a.config.auth;
   const touched = a.ops.some((o) => o.key === 'auth');
   // Providers of a type this form does not know are set apart: shown read-only and written back untouched.
@@ -119,7 +123,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
               </ol>
             )}
             <p class="sr" role="status" aria-live="polite">{live}</p>
-            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => i.message).join('; ')}</Alert>}
+            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => issueText(i, locale)).join('; ')}</Alert>}
           </Card>
           <AdminsCard />
         </div>
@@ -156,7 +160,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
 }
 
 function AdminsCard() {
-  const { t, cfg, session } = useApp(); const a = useAdmin();
+  const { t, cfg, session, locale } = useApp(); const a = useAdmin();
   // An encrypted site publishes no names: without the configuration file the list is unknown, not empty.
   const unpublished = cfg.encrypted && !a.configKnown;
   const admins = ((a.config.admins as string[] | undefined) ?? []).map(String);
@@ -167,7 +171,7 @@ function AdminsCard() {
     <Card title={t('adm.admins.title')}>
       <p class="muted">{t('adm.admins.lede')}</p>
       <ul class="listing">
-        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><b>{x}</b>{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
+        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{initialsOf(x)}</span><span class="grow"><AdminName entry={x} />{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
         {!admins.length && <li class="muted">{t(unpublished ? 'adm.admins.unpublished' : 'adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>

@@ -33,6 +33,13 @@ describe('NOMBRE y NOMBRE_FILE', () => {
   it('el archivo tiene prioridad y no arrastra el salto de línea', () => {
     expect(credentialValue({ X: 'direct', X_FILE: file }, 'X', readSecretFile)).toBe('from-file');
   });
+  it('el error del archivo ilegible tiene código y texto en las dos lenguas', () => {
+    const error = new CredentialFileError('ACME_TOKEN');
+    expect(error).toMatchObject({ code: 'credential.unreadable', params: { variable: 'ACME_TOKEN' } });
+    expect(error.text('es')).toMatch(/No se puede leer el archivo que señala ACME_TOKEN_FILE/);
+    expect(error.text('en')).toBe('The file named by ACME_TOKEN_FILE cannot be read: check its permissions.');
+  });
+
   it('un archivo vacío o que no existe no cuenta', () => {
     for (const f of [empty, join(dir, 'missing')]) {
       expect(credentialValue({ X: 'direct', X_FILE: f }, 'X', readSecretFile)).toBe('direct');
@@ -159,6 +166,21 @@ describe('instancia cifrada', () => {
     expect((await read(keys.ana!)).sources[0]!.credentials[0]).toMatchObject({ name: 'ACME_TOKEN', state: 'present' });
     await expect(read(keys.bea!, keys.ana!.file)).rejects.toThrow();
     expect(everyFile(published).join('\n')).not.toContain('ACME_TOKEN');
+  });
+
+  it('el rol es de la cuenta escrita en admins: solo se cifra una copia para el Wrapped que abre esa cuenta', async () => {
+    // Bea tiene dos cuentas y «admins» nombra la de un servidor en el que no está Ana: la otra cuenta de Bea no da el rol a nadie más.
+    const yaml = ENCRYPTED.replace('accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }]', 'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }, { platform: gitlab, host: gitlab.com, login: bea, id: "9" }]')
+      .replace('admins: [git.example.com/ana]', 'admins: [gitlab.com/bea]');
+    const s = setup(yaml);
+    const keysOut = join(s.dir, 'keys', 'keys.json');
+    const published = join(s.dir, 'published');
+    await withFetch(gitea, () => buildFromConfig(s.cfg, { out: published, now, keysOut, env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER }, log: () => {} }));
+    const { people } = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string }> };
+    const map = JSON.parse(readFileSync(join(s.dir, 'keys', 'worker-accounts.json'), 'utf8')) as Record<string, { file?: string; admin: boolean }>;
+    expect(map['gitea:git.example.com:bea']).toMatchObject({ file: people.bea!.file, admin: false });
+    expect(map['gitlab:gitlab.com:bea']).toMatchObject({ file: people.bea!.file, admin: true });
+    expect(readdirSync(join(published, 'data/admin'))).toEqual([`${people.bea!.file}.enc`]);
   });
 
   it('una compilación fallida rehace la copia cifrada; sin la clave maestra no escribe nada', async () => {

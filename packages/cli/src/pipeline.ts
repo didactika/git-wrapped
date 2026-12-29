@@ -6,11 +6,11 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, offeredBundles, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
+  buildBundle, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
 } from '@git-wrapped/core';
-import { adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
+import { accountsWithoutRole, adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
@@ -191,7 +191,7 @@ export function periodsFor(events: PersonEvents, cfg: WrappedConfig, now: Date):
   const main = resolvePeriod(cfg.period, now, cfg.timezone);
   if (cfg.period.mode !== 'calendar-year' || cfg.history !== 'all') return [main];
   const dates = [...events.commits.map((c) => c.date), ...events.pulls.map((p) => p.createdAt), ...events.pulls.flatMap((p) => (p.mergedAt ? [p.mergedAt] : [])), ...events.reviews.map((r) => r.date), ...events.issues.map((i) => i.createdAt)];
-  const years = new Set(dates.map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
+  const years = new Set(dates.filter((d) => !(Date.parse(d) > now.getTime())).map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
   const others = [...years].sort().slice(-12).map((year) => resolvePeriod({ mode: 'calendar-year', year }, now, cfg.timezone));
   return [main, ...others.filter((p) => p.label !== main.label)];
 }
@@ -290,6 +290,8 @@ export interface WriteOptions {
   labels?: ReadonlyMap<string, string>;
   /** Política de seguridad de contenido del sitio: orígenes extra y opciones. Los de `auth` en la configuración se añaden solos. */
   csp?: CspOptions;
+  /** Idioma de los avisos de identidad; en español si no se dice. */
+  lang?: MessageLang;
   /** Para preguntar a los proveedores el identificador de las cuentas. Las pruebas lo sustituyen. */
   fetch?: typeof fetch;
 }
@@ -328,6 +330,10 @@ function bundlesFor(a: Assembled, cfg: WrappedConfig, now: Date, demo: boolean, 
 
 export async function writeSite(o: WriteOptions): Promise<{ people: number; files: string[] }> {
   const { cfg, out, now, log } = o;
+  // Lo fechado después de esta compilación no se cuenta.
+  let future = 0;
+  const assembled = o.assembled.map((a) => { const r = eventsUntil(a.events, now); future += r.ignored; return r.ignored ? { ...a, events: r.events } : a; });
+  if (future) log(`aviso: ${future} registros con fecha posterior a esta compilación no se cuentan`);
   const files: string[] = [];
   const data = join(out, 'data');
   mkdirSync(join(data, 'people'), { recursive: true });
@@ -348,13 +354,13 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const unused = cfg.encrypt && !cfg.auth.key_proxy;
   const who = needsIdentity
     ? await identify(identifiable(o.assembled.filter((a) => a.person.id !== 'demo').flatMap((a) => a.person.accounts), cfg.admins, { known, providers }), cfg, {
-      env: o.env, log, fetch: o.fetch, tokens, seen: o.ids,
+      env: o.env, log, fetch: o.fetch, tokens, seen: o.ids, lang: o.lang,
       // Con servicio de claves, un archivo de cuentas al que le falta gente la dejaría sin acceso.
       strict: cfg.encrypt && !unused, unused,
       wait: (source) => (unused ? { maxWaitSeconds: 5 } : { maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) }),
     })
     : undefined;
-  for (const a of o.assembled) {
+  for (const a of assembled) {
     if (!isSafeId(a.person.id)) throw new Error(`Identificador de persona no válido: «${a.person.id}».`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Identificador de persona repetido: «${a.person.id}».`);
     seenIds.add(a.person.id.toLowerCase());
@@ -384,6 +390,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
+    ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
     // La web recalcula en el navegador con la misma regla; solo hace falta decirle el día cuando no es el de siempre.
     ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),
   };
@@ -398,12 +405,21 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const adminIds = await adminIdentities(cfg.admins, who, { known, providers });
     if (Object.keys(adminIds).length) Object.assign(pub, { adminIds });
   }
+  // Solo en el registro de la compilación: nada de esto se publica.
+  const roleless = accountsWithoutRole(o.assembled.filter((a) => a.person.id !== 'demo').map((a) => a.person), cfg.admins);
+  if (roleless.length) log(`aviso: el rol de administración es de cada cuenta escrita en «admins», no de la persona; no lo tienen otras cuentas de quien administra: ${roleless.map((x) => `«${maskEmails(x)}»`).join(', ')}. Añádelas a «admins» si también deben administrar`);
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
+  // Lo que el servicio de claves dará a cada cuenta: su archivo, su clave y si esa cuenta administra.
+  const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;
   if (o.statuses?.length) {
     const report = credentialReport(o.statuses, now);
     // Qué credenciales hay y cuáles fallan solo lo leen quienes administran.
-    if (cfg.encrypt) await writeAdminReports(data, workerPeople.filter((x) => administers(x.accounts, cfg.admins)), report);
+    if (worker) {
+      // Una copia por cada Wrapped que abre una cuenta con el rol.
+      const admins = Object.values(worker.accounts).flatMap((a) => (a.admin && a.file && a.key ? [[a.file, a.key] as const] : []));
+      await writeAdminReports(data, [...new Map(admins)].map(([file, key]) => ({ file, key })), report);
+    }
     else writeFileSync(join(data, 'credentials.json'), JSON.stringify(report));
   }
   if (!cfg.encrypt) {
@@ -425,12 +441,12 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const shell = finishPwa(out);
   if (shell) log(`app instalable: ${shell.files.length} archivos del esqueleto en la caché sin conexión (versión ${shell.version})`);
   sec.warnings.forEach((w) => log(`aviso: ${w}`));
-  if (cfg.encrypt && o.keysOut) {
+  if (worker && o.keysOut) {
     mkdirSync(dirname(o.keysOut), { recursive: true });
     writePrivate(o.keysOut, { people: keys });
     log(`claves personales escritas en ${o.keysOut} (no se publican)`);
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
-    const { accounts, unresolved } = workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who });
+    const { accounts, unresolved } = worker;
     writePrivate(accountsFile, accounts);
     for (const a of unresolved) log(`aviso: el servicio de claves no puede reconocer al administrador «${maskEmails(a)}»: añade en «people» su cuenta (en Azure DevOps, con «tenant» y «subject»)`);
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
@@ -451,6 +467,8 @@ export interface BuildOptions {
   statusFile?: string;
   /** Rechaza una instancia cifrada sin WRAPPED_MASTER_KEY, en vez de usar una clave que no se guarda. */
   requireMasterKey?: boolean;
+  /** Idioma de los avisos sobre la configuración. */
+  lang?: MessageLang;
   /** Módulos adicionales a los de la configuración (rutas o paquetes), por ejemplo los de la entrada `modules` de la Action. */
   modules?: string[];
   /** Directorio de trabajo: las rutas de módulos y de sus archivos son relativas a él. Por defecto, el actual. */
@@ -473,7 +491,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const cwd = o.cwd ?? process.cwd();
   const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
   const cfg = parsed.config;
-  parsed.notes.forEach((n) => log(`aviso: ${n}`));
+  const lang = o.lang ?? 'es';
+  parsed.notes.forEach((n) => log(`${lang === 'es' ? 'aviso' : 'warning'}: ${renderMessage(n.code, n.params, lang)}`));
   const { env, failed } = readCredentials(cfg, given);
   const statuses = sourceStatuses(cfg, env);
   const reportFailure = async () => {
@@ -514,25 +533,27 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, statuses });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses });
 }
 
+/** La persona de demostración. Se inventa hasta el 31 de diciembre y se corta en el momento de compilar: nada ocurre después de "ahora". */
 export function demoAssembled(now: Date): Assembled {
   const year = now.getUTCFullYear();
-  const events = syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`);
+  const { events } = eventsUntil(syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`), now);
   return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events, sources: ['demo'] };
 }
 
 /** Sitio de demostración con datos sintéticos: una persona ficticia y una organización de ejemplo. Con módulos, también sus datos de demostración. */
 export async function buildDemo(o: { out: string; webDir?: string; now?: Date; title?: string; log?: Log; domain?: string; modules?: string[]; cwd?: string }): Promise<void> {
   const now = o.now ?? new Date();
-  const year = now.getUTCFullYear();
+  // El año actual según la regla de cambio de año: en enero todavía es el que acaba de terminar, que es el que tiene datos.
+  const year = Number(resolvePeriod({ mode: 'calendar-year' }, now).start.slice(0, 4));
   const from = `${year - 3}-01-01`; const to = `${year}-12-31`;
   const log = o.log ?? console.log;
   const cfg = parseConfig(`title: ${JSON.stringify(o.title ?? 'git-wrapped demo')}\ndemo: true\n${o.domain ? `domain: ${o.domain}\n` : ''}period:\n  mode: calendar-year\n  year: ${year}\n`);
   const cwd = o.cwd ?? process.cwd();
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, log });
   const assembled: Assembled[] = [demoAssembled(now)];
-  for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: p.events, sources: ['demo'] });
+  for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: eventsUntil(p.events, now).events, sources: ['demo'] });
   await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, demoId: 'demo', pack: modulePack(mods) === DEFAULT_PACK ? undefined : modulePack(mods), log, modules: mods });
 }

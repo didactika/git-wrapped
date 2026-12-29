@@ -2,12 +2,15 @@ import { HOSTNAME, PLATFORMS, SAFE_ID, accountKey as coreAccountKey, defaultHost
 import { ACCOUNT_PLATFORM_LIST, accountPlatformName, hostOfAccount } from './platforms';
 import type { IndexAccount, IndexRow, SummaryRow } from '../types';
 import { inRange, type Range } from './stats';
+import { statusRank, type Status } from './status';
 import type { Op } from './ops';
 
-export type Status = SummaryRow['status'];
+export type { Status };
 
 export interface PersonRow {
-  id: string; name: string; login: string; status: Status; first: string | null; last: string | null; prs: number; reviews: number;
+  id: string; name: string; login: string;
+  /** Null when the site publishes no summary of the person: nothing is assumed. */
+  status: Status | null; first: string | null; last: string | null; prs: number; reviews: number;
   /** Commits in the range, and in the whole history. */
   commits: number; total: number;
   accounts: IndexAccount[]; repos: { name: string; commits: number }[]; byYear: Record<string, number>;
@@ -36,7 +39,7 @@ function row(id: string, name: string, login: string, accounts: IndexAccount[], 
     commits += n; if (n) repos.push({ name, commits: n });
   }
   repos.sort((a, b) => b.commits - a.commits);
-  return { id, name, login, status: s?.status ?? 'puntual', first: s?.first ?? null, last: s?.last ?? null, prs: s?.prs ?? 0, reviews: s?.reviews ?? 0, commits: s ? commits : fallback, total: s ? total : fallback, accounts, repos, byYear, spark: spark.map((m) => month[m] ?? 0) };
+  return { id, name, login, status: s?.status ?? null, first: s?.first ?? null, last: s?.last ?? null, prs: s?.prs ?? 0, reviews: s?.reviews ?? 0, commits: s ? commits : fallback, total: s ? total : fallback, accounts, repos, byYear, spark: spark.map((m) => month[m] ?? 0) };
 }
 
 /** 'any', 'several', a platform, or a platform and its server (`gitea@git.example.com`). */
@@ -56,7 +59,7 @@ export function filterRows(rows: readonly PersonRow[], f: Filters, now: Date, to
   const limit = new Date(now.getTime() - 90 * 86_400_000).toISOString().slice(0, 10);
   return rows.filter((p) => {
     if (q && !fold(`${p.name} ${p.login} ${p.id} ${p.accounts.map((a) => a.login).join(' ')}`).includes(q)) return false;
-    if (f.status.size && !f.status.has(p.status)) return false;
+    if (f.status.size && !(p.status && f.status.has(p.status))) return false;
     if (f.accounts === 'several' ? p.accounts.length < 2 : f.accounts !== 'any' && !hasKind(p.accounts, f.accounts)) return false;
     if (f.activity === 'recent' && !(p.last && p.last >= limit)) return false;
     if (f.activity === 'quiet' && p.last && p.last >= limit) return false;
@@ -69,7 +72,7 @@ export function filterRows(rows: readonly PersonRow[], f: Filters, now: Date, to
 export type SortKey = 'name' | 'status' | 'commits' | 'repos' | 'last' | 'accounts';
 export function sortRows(rows: readonly PersonRow[], key: SortKey, dir: 1 | -1, locale: string): PersonRow[] {
   const cmp: Record<SortKey, (a: PersonRow, b: PersonRow) => number> = {
-    name: (a, b) => a.name.localeCompare(b.name, locale), status: (a, b) => a.status.localeCompare(b.status), commits: (a, b) => a.commits - b.commits,
+    name: (a, b) => a.name.localeCompare(b.name, locale), status: (a, b) => statusRank(a.status) - statusRank(b.status), commits: (a, b) => a.commits - b.commits,
     repos: (a, b) => a.repos.length - b.repos.length, last: (a, b) => (a.last ?? '').localeCompare(b.last ?? ''), accounts: (a, b) => a.accounts.length - b.accounts.length,
   };
   return [...rows].sort((a, b) => cmp[key](a, b) * dir || a.name.localeCompare(b.name, locale));
@@ -177,11 +180,13 @@ export const excludeOps = (p: Pick<PersonRow, 'accounts' | 'login'>): Op[] => {
 export const includeOps = (logins: readonly string[]): Op[] => logins.map((v) => ({ k: 'del' as const, file: 'config' as const, key: 'exclude', value: v }));
 
 /** Joins two people into one: the first keeps its identifier, takes the accounts of the other and the other disappears. */
-export function mergeOps(keep: PersonRow, other: PersonRow, configured: ReadonlySet<string>, name = keep.name): Op[] {
+export function mergeOps(keep: PersonRow, other: PersonRow, configured: ReadonlySet<string>, name = keep.name, written: readonly { id?: string; accounts?: IndexAccount[] }[] = []): Op[] {
+  // The published data has no «id», tenant or subject, and only the part before «@» of an address: what the file already says wins.
+  const accountsOf = (p: PersonRow): IndexAccount[] => written.find((w) => w.id === p.id)?.accounts ?? p.accounts.map(entry);
   const seen = new Set<string>(); const accounts: IndexAccount[] = [];
-  for (const a of [...keep.accounts, ...other.accounts]) { const k = accountKey(a); if (!seen.has(k)) { seen.add(k); accounts.push(a); } }
+  for (const a of [...accountsOf(keep), ...accountsOf(other)]) { const k = accountKey(a); if (!seen.has(k)) { seen.add(k); accounts.push(a); } }
   return [
-    { k: 'upsert', file: 'config', key: 'people', id: keep.id, value: { id: keep.id, name, accounts: accounts.map(entry) } },
+    { k: 'upsert', file: 'config', key: 'people', id: keep.id, value: { id: keep.id, name, accounts } },
     ...(configured.has(other.id) ? [{ k: 'drop' as const, file: 'config' as const, key: 'people', id: other.id }] : []),
   ];
 }

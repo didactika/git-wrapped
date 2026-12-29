@@ -55,7 +55,9 @@ git-wrapped <command> [options]
 
 Every credential variable of a source, and `GITHUB_APP_PRIVATE_KEY`, can also be given as a file with the suffix `_FILE`, which takes precedence.
 
-Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs. The messages are written in Spanish.
+Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs.
+
+
 
 ## Exit
 

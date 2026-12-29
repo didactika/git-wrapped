@@ -16,7 +16,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `period.year` | según la fecha | Año para los modos basados en el calendario. |
 | `period.rollover` | `02-01` | Con `calendar-year` y sin `period.year`: día y mes (`MM-DD`) en que el año nuevo pasa a ser el actual (véase [Cambio de año](page:concepts/how-it-works#cambio-de-año)). |
 | `period.start` y `period.months` | ninguno | Con `custom`: día y mes de inicio (`MM-DD`, un día que exista todos los años) y cuántos meses abarca. |
-| `period.compare_previous` | `false` | Lo escribe el interruptor **Comparar con el periodo anterior** de la página de datos. Se admite y no cambia el sitio. |
+| `period.compare_previous` | `true` | El interruptor **Comparar con el periodo anterior** de la página de datos. Con `false` ninguna pantalla compara con un periodo anterior: estadísticas, comparación de años, paneles de detalle, variación del panel e imágenes para compartir. Un periodo que sigue en curso se compara con el mismo tramo del año anterior, nunca con el año completo. Las comparaciones dentro de un mismo periodo, como un mes con el mes anterior, se mantienen. |
 | `publish_on` | ninguno | Día y mes (`MM-DD`) en que se genera el Wrapped. Lo usa `git-wrapped reminders`. |
 | `visibility` | `public` | `public` lee solo repositorios públicos. `all` lee todo lo que el token pueda leer. |
 | `publish_private_data_unencrypted` | `false` | Obligatoria con `visibility: all` y `encrypt: false`: confirma que el sitio publica, en archivos legibles, nombres de repositorios privados y mensajes de commit (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
@@ -32,7 +32,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
 | `analytics` | ninguno | Exportación opcional a una base de datos (véase [Exportación a base de datos](page:reference/analytics)). |
-| `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. |
+| `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. Solo recibe el rol la cuenta escrita, no las demás cuentas de la misma persona. |
 
 ## Fuentes
 

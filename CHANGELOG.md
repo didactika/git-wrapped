@@ -10,6 +10,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Every credential of a source can be given as `NAME_FILE`; Compose, Kubernetes and Helm take any source credential without editing templates.
 - `data/credentials.json` in the published site and the `--status-file` option of `build`; an encrypted instance publishes it encrypted for each administrator in `data/admin/`.
 - Messages of the command line also remove the credentials of the analytics database, the GitHub App key and passwords written inside an address.
+- Profile links in the administration area: every account opens the profile of the person on its platform.
+- The dashboard shows the faces of the team by status, each one opening the panel of that person, and names the administrators.
+- A redesigned panel of a person, with the key figures, the commits by month and the repositories.
 
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
@@ -33,13 +36,15 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - **Breaking:** the Compose file needs Docker Compose 2.24 or later.
 - **Breaking:** a `_FILE` variable takes precedence over the variable itself, also for the database connections of `export`.
-
+- The states of a person are Active, Inactive and Few commits, each with its icon and its rule within reach.
+- Fields that hold a list add each value with Enter and take pasted lists.
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
 - **Breaking:** Node.js 22.24 or later is required, as the MongoDB driver 8 does (#57).
 - GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
+- **Breaking:** the administration role belongs to the account written in `admins`, not to the person: the other accounts of that person open their own Wrapped without the role. Write in `admins` every account that must administer, build the site again and load the new `worker-accounts.json` into the sign-in service.
 - **Breaking:** GitHub, GitLab, Gitea, Forgejo and Codeberg accounts receive a key only when their numeric identifier matches. Build the site again and load the new `worker-accounts.json` into the sign-in service, updating the service and the site together.
 - **Breaking:** an encrypted build with `--keys-out` and `auth.key_proxy` stops when a provider keeps failing to give the identifier of an account without `id`.
 - **Breaking:** encrypted files have a new format bound to the file name; build the site again.
@@ -47,13 +52,25 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - **Breaking:** the git-wrapped Action stops an encrypted instance that has no `WRAPPED_MASTER_KEY`, instead of using a random key.
 - The interface in Spanish addresses people as "tú" (#47).
 - The cover banner no longer shows the number of screens (#35).
+- `period.compare_previous` is now honoured and is `true` when the configuration does not set it; with `false` no screen compares with an earlier period. A period still running is compared with the same days of the year before.
+- The command line accepts `--lang es` or `--lang en` for the messages about the configuration, and follows `LANG` without it.
 
 ### Fixed
 
+- **Update my data** works in the browser: it stopped before asking GitHub for anything.
+- Merging two people keeps the numeric identifier, the Azure DevOps tenant and subject and the whole address of their accounts.
+- The columns of the people list no longer move with a filter, a sort or a page.
+- A dialog or panel opened with the pointer shows no focus ring.
+- The switch between Administration and My Wrapped keeps its name on narrow screens, where only its icons show. The filters drawn with the same control show their text there again, and the “Rows per page” selector keeps its name.
 - With reduced motion, the cards of the home page appear at once instead of one after another.
 - An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.
 - A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
+- The messages that check the configuration follow the language of the reader instead of being written in Spanish.
+- While a period is running, the growth screen halves the days elapsed, not the whole period, and an unfinished month is no longer compared with a whole one in the story.
+- A change shows its sign once, reads “no change” when there is none, and the statistics name the two years they compare.
+- Nothing dated after the moment of the build is counted, so neither the demonstration nor a commit with a wrong date shows activity that has not happened or a year that has not started.
+- A badge no longer leaves its arrow alone on a line, long repository names break at their separators and the figure cards of the dashboard never draw over their text.
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).

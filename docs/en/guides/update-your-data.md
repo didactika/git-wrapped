@@ -23,7 +23,7 @@ The first sign-in only asks to read your public profile. To include private repo
 
 ## Include organizations
 
-Open **Also include organizations**, write the names separated by commas and update. Leave it empty to use your own repositories.
+Open **Also include organizations**, type a name and press Enter, and then update. Pasting several names separated by commas or line breaks adds them all, and each name has a button that removes it. Leave the field empty to use your own repositories.
 
 ## If it fails
 

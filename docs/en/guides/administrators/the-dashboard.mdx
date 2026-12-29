@@ -30,15 +30,15 @@ On a demonstration site, and on an instance that publishes the demo person (`dem
 
 ## Figures
 
-The selector chooses the period shown: the last 12 months, each calendar year of the data or everything. The figures are the active people, the commits (with the change against the previous period of the same length), the pull and merge requests and the reviews, the repositories with activity and the date of the last synchronisation, with the next one when the workflow of the repository has a schedule. Pull requests and reviews are only published as totals of the whole history, so they do not depend on the period.
+The selector chooses the period shown: the last 12 months, each calendar year of the data or everything. The figures are the active people, the commits (with the change against the previous period of the same length; while the last month is still running, the whole months are compared with the same months of the year before, and the card says which; no change is shown when the comparison with the previous period is turned off), the pull and merge requests and the reviews, the repositories with activity and the date of the last synchronisation, with the next one when the workflow of the repository has a schedule. Pull requests and reviews are only published as totals of the whole history, so they do not depend on the period.
 
 ## Charts
 
 - **Team activity**: the commits of every month. Move the pointer over it, or use the arrow keys when it has the focus, to read each month.
-- **Sign-in providers**: the providers that are on and the number of administrators.
+- **Sign-in providers**: the providers that are on and the administrators of the instance.
 - **Activity by month**: a map of years by months; the darker the cell, the more commits.
 - **Most active repositories**: commits and people of the period.
-- **The team**: active, past and occasional people.
+- **The team**: active people, inactive people and people with few commits (see [Status](page:guides/administrators/review-the-team)). Under each status are the faces of its people, in alphabetical order; a face opens the panel of that person. Select a status to read its rule.
 - **Most commits**: the ranking, off by default, because commit volume is not a measure of the value of anyone's work. The **Show ranking** switch turns it on and the browser remembers the choice.
 
 ## Your own Wrapped

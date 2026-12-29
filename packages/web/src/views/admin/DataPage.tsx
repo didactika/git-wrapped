@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { repoAllowed, resolvePeriod, DEFAULT_ROLLOVER, type PeriodConfig } from '@git-wrapped/core';
+import { issueText } from '../../admin/ops';
 import { platformName } from '../../admin/platforms';
 import { hasFilter, newSource, sourceTitle, type SourceEntry } from '../../admin/sources';
 import { knownSource, mainData } from '../../admin/unknown';
@@ -87,7 +88,7 @@ export function DataPage() {
                 <p class="form-hint">{t('adm.data.rolloverHint')}</p>
               </>
             )}
-            <div class="switches"><Switch label={t('adm.data.compare')} checked={period.compare_previous === true} onChange={(v) => setPeriod({ compare_previous: v ? true : undefined })} /></div>
+            <div class="switches"><Switch label={t('adm.data.compare')} checked={period.compare_previous !== false} onChange={(v) => setPeriod({ compare_previous: v ? undefined : false })} /></div>
           </Card>
 
           <Card title={t('adm.data.generated')}>
@@ -160,7 +161,7 @@ export function DataPage() {
             <p class="muted small">{t('adm.data.previewNote')}</p>
           </Card>
           <Card title={t('adm.data.check')}>
-            {dataIssues.length === 0 ? <p class="ok-line"><Icon name="check" size={18} />{t('admin.valid')}</p> : <ul class="issues">{dataIssues.map((i, k) => <li key={k}><Icon name="alert" size={16} /><span><code>{i.path}</code> {i.message}</span></li>)}</ul>}
+            {dataIssues.length === 0 ? <p class="ok-line"><Icon name="check" size={18} />{t('admin.valid')}</p> : <ul class="issues">{dataIssues.map((i, k) => <li key={k}><Icon name="alert" size={16} /><span><code>{i.path}</code> {issueText(i, locale)}</span></li>)}</ul>}
             <a class="btn btn-outline btn-sm" href={hrefs.admin('changes')}><Icon name="pr" size={16} />{a.ops.length ? t('adm.changes.pill', { n: a.ops.length }) : t('adm.changes.none')}</a>
           </Card>
         </aside>

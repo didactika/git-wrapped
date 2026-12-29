@@ -245,3 +245,15 @@ describe('compilación cifrada y sus consultas de identidad', () => {
     expect(r.logs).toMatch(/se espera hasta/);
   });
 });
+
+describe('idioma de los avisos de identidad', () => {
+  it('los da en el idioma que se le pide', async () => {
+    const f = spy(() => reply({ id: 1 }));
+    const pinned: Account = { ...ana, id: '2' };
+    expect((await run([pinned], f)).logs).toContain('aviso: la cuenta «Ana» (github, github.com)');
+    const logs: string[] = [];
+    await identify([pinned, { platform: 'github', login: 'leo' }], parseConfig('title: X\n'), { env: {}, log: (m) => logs.push(m), tokens: appTokens({}, { log: () => {} }), fetch: f as unknown as typeof fetch, wait: () => quick, lang: 'en' });
+    expect(logs[0]).toContain('warning: the account “Ana” (github, github.com)');
+    expect(logs[1]).toContain('warning: accounts without a fixed “id”: 1.');
+  });
+});

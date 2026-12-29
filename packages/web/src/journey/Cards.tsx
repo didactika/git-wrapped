@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
-import { METRIC_KEYS, metricOf, type MetricKey, type YearSummary } from '../stats/aggregate';
+import { METRIC_KEYS, metricOf, sameSpan, type MetricKey, type YearSummary } from '../stats/aggregate';
 import { seriesTable } from './a11y';
 import { CatChart, type Cat, type CatPin, type CatSeries } from './CatChart';
 import type { Pin } from './model';
-import { ChartCard, OTHER_COLOR, Seg, seriesColor, cx } from './parts';
+import { ChartCard, OTHER_COLOR, Seg, changeText, seriesColor, cx } from './parts';
 import { compact } from './scale';
 import { fmtMonthShort, fmtWeekday } from './time';
 import { hoursOf, languageStream, monthlyByYear, networkTop, repoStack } from './years';
 
-const pct = (a: number, b: number, nf: Intl.NumberFormat): { sub: string; tone?: 'up' | 'down' } | null => {
+const pct = (a: number, b: number, nf: Intl.NumberFormat, same: string): { sub: string; tone?: 'up' | 'down' } | null => {
   if (a === 0 && b === 0) return null;
-  const d = b - a; const p = a === 0 ? null : Math.round((d / a) * 100);
-  return { sub: `${d > 0 ? '+' : d < 0 ? '−' : ''}${p === null ? nf.format(Math.abs(d)) : `${Math.abs(p)} %`}`, tone: d > 0 ? 'up' : d < 0 ? 'down' : undefined };
+  const { text, dir } = changeText(a, b, nf, same);
+  return { sub: text, ...(dir === 'flat' ? {} : { tone: dir }) };
 };
 const useNf = () => { const { locale } = useApp(); return useMemo(() => new Intl.NumberFormat(locale), [locale]); };
 const colorOf = (list: YearSummary[], key: string) => seriesColor(Math.max(0, list.findIndex((y) => y.key === key)));
@@ -21,7 +21,8 @@ interface Common { list: YearSummary[]; years: ReadonlySet<string>; pin: Pin | n
 
 /** Each year as a line over the twelve months, so the shape of the years can be laid over each other. */
 export function YearOverYear({ list, years, pin, onPin }: Common) {
-  const { t, locale } = useApp(); const nf = useNf();
+  const { t, locale, cfg } = useApp(); const nf = useNf();
+  const compared = cfg.comparePrevious !== false;
   const data = useMemo(() => monthlyByYear(list, years), [list, years]);
   const cats: Cat[] = useMemo(() => Array.from({ length: 12 }, (_, m) => ({ key: String(m), label: fmtMonthShort(m, locale), long: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, m, 1))) })), [locale]);
   const series: CatSeries[] = data.map((d) => ({ key: d.key, name: d.year, color: colorOf(list, d.key), values: d.values }));
@@ -32,7 +33,7 @@ export function YearOverYear({ list, years, pin, onPin }: Common) {
     <ChartCard title={t('jx.yoy.title')} sub={t('jx.yoy.sub')} table={table}>
       <CatChart label={t('jx.yoy.title')} cats={cats} series={series} mode="lines" curve="monotone" h={250} fmt={(n) => nf.format(Math.round(n))} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')}
         pin={cp} onPin={(p) => onPin(p ? { kind: 'month', key: p.series ?? (series[series.length - 1] as CatSeries).key, m: p.cat } : null)}
-        rowSub={(c, s) => { const i = series.indexOf(s); const prev = series[i - 1]; const a = prev?.values[c]; const b = s.values[c]; return prev && a !== null && a !== undefined && b !== null && b !== undefined ? pct(a, b, nf) : null; }}
+        rowSub={(c, s) => { const i = series.indexOf(s); const until = data[i] && list.find((y) => y.key === data[i]!.key)?.until; if (!compared || (until && c >= Number(until.slice(5, 7)) - 1)) return null; const prev = series[i - 1]; const a = prev?.values[c]; const b = s.values[c]; return prev && a !== null && a !== undefined && b !== null && b !== undefined ? pct(a, b, nf, t('jx.same')) : null; }}
         notes={peak ? [{ cat: peak.m, series: peak.s, text: t('jx.peak', { n: nf.format(peak.v) }) }] : []} summary={t('jx.yoy.summary', { n: series.length })} />
     </ChartCard>
   );
@@ -40,26 +41,35 @@ export function YearOverYear({ list, years, pin, onPin }: Common) {
 
 /** One figure per year as bars, and the figure can be changed. */
 export function YearBars({ list, years, pin, onPin }: Common) {
-  const { t } = useApp(); const nf = useNf();
+  const { t, cfg } = useApp(); const nf = useNf();
+  const compared = cfg.comparePrevious !== false;
   const [metric, setMetric] = useState<MetricKey>('commits');
   const ys = list.filter((y) => years.has(y.key));
   const cats: Cat[] = ys.map((y) => ({ key: y.key, label: y.year, long: y.year }));
   const series: CatSeries[] = [{ key: metric, name: t(`journey.metric.${metric}`), color: 'var(--jx-c1)', values: ys.map((y) => metricOf(y, metric)) }, ...(metric === 'reviewsGiven' ? [{ key: 'received', name: t('journey.received'), color: 'var(--jx-c3)', values: ys.map((y) => y.reviewsReceived ?? 0) }] : [])];
   const cp: CatPin | null = pin?.kind === 'year' ? { cat: ys.findIndex((y) => y.key === pin.key), series: null } : null;
   const table = seriesTable(t('jx.col.year'), cats.map((c) => c.label), series.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n));
+  const running = compared ? ys.find((y, i) => i > 0 && y.until) : undefined;
   return (
-    <ChartCard title={t('jx.years.title')} sub={t('jx.years.sub')} table={table}
+    <ChartCard title={t('jx.years.title')} sub={running ? t('jx.years.running', { year: running.year, prev: ys[ys.indexOf(running) - 1]!.year }) : t('jx.years.sub')} table={table}
       tools={<div class="jx-metric"><select class="form-select form-select-sm" aria-label={t('journey.metric')} value={metric} onChange={(e) => setMetric((e.target as HTMLSelectElement).value as MetricKey)}>{METRIC_KEYS.map((k) => <option key={k} value={k}>{t(`journey.metric.${k}`)}</option>)}</select></div>}>
       <CatChart label={t('jx.years.title')} cats={cats} series={series} mode="bars" h={230} labels fmt={(n) => nf.format(Math.round(n))} axisFmt={(n) => compact(n, nf.resolvedOptions().locale)} idle={t('jx.idle')}
         pin={cp && cp.cat >= 0 ? cp : null} onPin={(p) => onPin(p ? { kind: 'year', key: (ys[p.cat] as YearSummary).key } : null)}
-        rowSub={(c, s) => (s.key === metric && c > 0 ? pct(s.values[c - 1] as number, s.values[c] as number, nf) : null)} summary={t('jx.years.summary')} />
+        rowSub={(c, s) => {
+          if (!compared || s.key !== metric || c <= 0) return null;
+          const y = ys[c] as YearSummary; const before = ys[c - 1] as YearSummary;
+          // A year under way: only what comes from the days can be measured against the same days of the one before.
+          if (y.until) return metric === 'commits' || metric === 'activeDays' || metric === 'streak' ? pct(metricOf(sameSpan(before, y), metric), metricOf(y, metric), nf, t('jx.same')) : null;
+          return pct(s.values[c - 1] as number, s.values[c] as number, nf, t('jx.same'));
+        }} summary={t('jx.years.summary')} />
     </ChartCard>
   );
 }
 
 /** How the languages changed from year to year: a stream (centred), a stack, or the share of each. */
 export function Languages({ list, years, pin, onPin }: Common) {
-  const { t, locale } = useApp(); const nf = useNf();
+  const { t, locale, cfg } = useApp(); const nf = useNf();
+  const compared = cfg.comparePrevious !== false;
   const [view, setView] = useState<'stream' | 'stack' | 'share'>('stream');
   const ls = useMemo(() => languageStream(list, years, 7, t('s.languages.other')), [list, years, locale]);
   const other = t('s.languages.other');
@@ -76,7 +86,7 @@ export function Languages({ list, years, pin, onPin }: Common) {
       <CatChart label={t('journey.languages')} cats={cats} series={series} h={250} mode={one ? 'stack' : 'stream'} offset={view === 'stream' ? 'silhouette' : view === 'share' ? 'expand' : 'zero'} edge={!one} curve="monotone"
         fmt={fmt} axisFmt={fmt} idle={t('jx.idle')} total={view !== 'share'} sort
         pin={cp && cp.cat >= 0 ? cp : null} onPin={(p) => onPin(p ? { kind: 'lang', name: p.series ?? series[0]?.name ?? '', year: (ls.years[p.cat] as { key: string }).key } : null)}
-        rowSub={(c, s) => { if (c === 0 || view === 'share') return null; return pct((s.values[c - 1] as number) ?? 0, (s.values[c] as number) ?? 0, nf); }} summary={t('jx.lang.summary')} />
+        rowSub={(c, s) => { if (!compared || c === 0 || view === 'share' || list.find((y) => y.key === ls.years[c]?.key)?.until) return null; return pct((s.values[c - 1] as number) ?? 0, (s.values[c] as number) ?? 0, nf, t('jx.same')); }} summary={t('jx.lang.summary')} />
     </ChartCard>
   );
 }

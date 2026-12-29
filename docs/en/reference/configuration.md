@@ -16,7 +16,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `period.year` | by the date | Year for the calendar-based modes. |
 | `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](page:concepts/how-it-works#change-of-year)). |
 | `period.start` and `period.months` | none | With `custom`: start day and month (`MM-DD`, a day that exists every year) and how many months it covers. |
-| `period.compare_previous` | `false` | Written by the **Compare with the previous period** switch of the Data page. It is accepted and does not change the site. |
+| `period.compare_previous` | `true` | The **Compare with the previous period** switch of the Data page. With `false` no screen compares with an earlier period: statistics, year comparison, detail panels, the change of the dashboard and the shared images. A period that is still running is compared with the same span of the year before, never with the whole year. Comparisons inside one period, such as one month with the month before, stay. |
 | `publish_on` | none | Day and month (`MM-DD`) on which the Wrapped is generated. Used by `git-wrapped reminders`. |
 | `visibility` | `public` | `public` reads public repositories only. `all` reads everything the token can read. |
 | `publish_private_data_unencrypted` | `false` | Required with `visibility: all` and `encrypt: false`: confirms that the site publishes, in readable files, the names of private repositories and commit messages (see [Privacy and access](page:concepts/privacy-and-access)). |
@@ -32,7 +32,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
 | `auth` | none | Sign-in providers and the key service (see [Sign-in configuration](page:reference/sign-in-configuration)). |
 | `analytics` | none | Optional export to a database (see [Database export](page:reference/analytics)). |
-| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. |
+| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. Only the listed account receives the role, not the other accounts of the same person. |
 
 ## Sources
 

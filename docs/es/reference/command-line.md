@@ -55,7 +55,11 @@ git-wrapped <orden> [opciones]
 
 Toda variable de credencial de una fuente, y `GITHUB_APP_PRIVATE_KEY`, puede entregarse también como archivo con el sufijo `_FILE`, que tiene prioridad.
 
-Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros. Los mensajes de la línea de órdenes están en español.
+Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros.
+
+## Idioma de los mensajes
+
+Los mensajes sobre una configuración no válida, una clave obsoleta o un secreto inutilizable se escriben en español o en inglés. Todas las órdenes admiten `--lang es` o `--lang en`; sin esa opción decide la variable de entorno `LANG`, y se usa el inglés cuando ninguna indica español. Los demás mensajes de la línea de órdenes están en español.
 
 ## Salida
 

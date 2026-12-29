@@ -1,18 +1,19 @@
 import { z } from 'zod';
-import { ENV_NAME, SAFE_ID, SAFE_ID_HELP, isSafeId } from './security';
+import { ENV_NAME, SAFE_ID, isSafeId } from './security';
+import { msg } from './messages';
 
 /** Motores a los que se pueden exportar los datos. El primero es el recomendado. */
 export const ANALYTICS_ENGINES = ['neo4j', 'mongodb', 'mysql', 'postgresql'] as const;
 export type AnalyticsEngine = (typeof ANALYTICS_ENGINES)[number];
 
-const env = z.string().regex(ENV_NAME, 'debe ser el nombre de una variable de entorno');
+const env = z.string().regex(ENV_NAME, msg('name.env'));
 
 /** Exportación opcional a una base de datos (`git-wrapped export`). Aquí solo van nombres de variables, nunca credenciales. */
 export const AnalyticsSchema = z.object({
   /** Motor por defecto; `--to` lo sustituye. */
   engine: z.enum(ANALYTICS_ENGINES).optional(),
   /** Nombre de esta instancia dentro de la base de datos: solo se cambian o borran los datos que llevan este nombre. */
-  instance: z.string({ error: 'es obligatorio: un nombre propio de esta instancia, por ejemplo «mi-equipo»' }).regex(SAFE_ID, `no válido: ${SAFE_ID_HELP}`).refine(isSafeId, 'no puede contener «..»'),
+  instance: z.string({ error: msg('analytics.instance') }).regex(SAFE_ID, msg('id.invalid')).refine(isSafeId, msg('id.dots')),
   url_env: env.default('ANALYTICS_URL'),
   user_env: env.default('ANALYTICS_USER'),
   password_env: env.default('ANALYTICS_PASSWORD'),

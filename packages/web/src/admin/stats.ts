@@ -115,3 +115,18 @@ export function healthNotes(i: { demo: boolean; encrypted: boolean; keyProxy: bo
   if (!i.configReadable && i.repository) out.push({ id: 'unreadableConfig', tone: 'info', page: 'changes' });
   return out;
 }
+
+export interface Comparison { current: Range; previous: Range; /** The stretch was cut to the months that have ended. */ partial: boolean }
+
+/**
+ * What the change of a stretch is measured on. A stretch that reaches the month the data was read in is still running: only its
+ * whole months are compared, with the same months a year before, never with a whole year.
+ */
+export function comparison(r: Range, months: readonly string[], readIn: string): Comparison | null {
+  if (r.from === null || r.to === null) return null;
+  if (r.to < readIn) { const before = previous(r, months); return before ? { current: r, previous: before, partial: false } : null; }
+  const to = shift(readIn, -1);
+  if (to < r.from) return null;
+  const before: Range = { id: `prev-${r.id}`, from: shift(r.from, -12), to: shift(to, -12) };
+  return months.some((m) => m <= (before.to as string)) ? { current: { ...r, to }, previous: before, partial: true } : null;
+}

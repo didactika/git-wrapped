@@ -1,5 +1,7 @@
 /** Cuenta atrás hacia el día en que se genera el Wrapped y avisos configurables. */
 
+import { CodedError } from './messages';
+
 const DAY = 86400000;
 
 /** Días hasta la próxima aparición de MM-DD (0 si es hoy). */
@@ -14,7 +16,7 @@ export function daysUntil(mmdd: string, today: Date = new Date()): number {
 /** Convierte "30d", "2w" o "1m" en días. */
 export function offsetDays(token: string): number {
   const m = /^(\d+)\s*([dwm])$/i.exec(token.trim());
-  if (!m) throw new Error(`Aviso no válido: ${token}`);
+  if (!m) throw new CodedError('reminder.invalid', { token });
   const n = Number(m[1]);
   return m[2]!.toLowerCase() === 'd' ? n : m[2]!.toLowerCase() === 'w' ? n * 7 : n * 30;
 }

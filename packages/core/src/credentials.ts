@@ -3,6 +3,8 @@
  * estado está cada una. No depende de Node: quien lee archivos aporta la función de lectura. Nada de aquí contiene un valor secreto,
  * salvo lo que devuelven `credentialValue` y `resolveCredentials`.
  */
+import { CodedError } from './messages';
+
 type Env = Record<string, string | undefined>;
 
 /** Cómo está desplegada la aplicación. Es lo único del entorno que se publica. */
@@ -19,8 +21,8 @@ export function deploymentOf(env: Env): Deployment {
 }
 
 /** El archivo de `NOMBRE_FILE` existe y no se puede leer. El mensaje nombra la variable y nada más. */
-export class CredentialFileError extends Error {
-  constructor(public variable: string) { super(`No se puede leer el archivo que señala ${variable}_FILE: comprueba sus permisos.`); }
+export class CredentialFileError extends CodedError {
+  constructor(readonly variable: string) { super('credential.unreadable', { variable }); }
 }
 
 /**

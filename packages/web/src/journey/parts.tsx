@@ -121,13 +121,20 @@ export function DataTable({ data, label }: { data: TableData; label: string }) {
 }
 
 /* ---------- small marks ---------- */
-/** A change as an arrow, a sign and a percentage; green when it goes up and red when it goes down (reversed with `invert`, for things where less is better). */
-export function Delta({ from, to, nf, invert, pctOnly }: { from: number; to: number; nf: Intl.NumberFormat; invert?: boolean; pctOnly?: boolean }) {
+/** A change as text: its sign and size, or `same` when there is none (also when it rounds to 0 %). */
+export function changeText(from: number, to: number, nf: Intl.NumberFormat, same: string): { text: string; dir: 'up' | 'down' | 'flat' } {
   const abs = to - from; const pct = from === 0 ? null : Math.round((abs / from) * 100);
-  const dir = abs > 0 ? 'up' : abs < 0 ? 'down' : 'flat';
+  const size = pct !== null ? Math.abs(pct) : Math.abs(abs);
+  if (size === 0) return { text: same, dir: 'flat' };
+  return { text: `${abs > 0 ? '+' : '−'}${nf.format(size)}${pct !== null ? ' %' : ''}`, dir: abs > 0 ? 'up' : 'down' };
+}
+
+/** A change; green when it goes up and red when it goes down (reversed with `invert`, for things where less is better). */
+export function Delta({ from, to, nf, invert }: { from: number; to: number; nf: Intl.NumberFormat; invert?: boolean }) {
+  const { t } = useApp();
+  const { text, dir } = changeText(from, to, nf, t('jx.same'));
   const good = dir === 'flat' ? '' : (dir === 'up') !== !!invert ? 'is-good' : 'is-bad';
-  const txt = pct !== null ? `${abs > 0 ? '+' : abs < 0 ? '−' : ''}${Math.abs(pct)} %` : `${abs > 0 ? '+' : abs < 0 ? '−' : ''}${nf.format(Math.abs(abs))}`;
-  return <span class={cx('jx-delta', good)}><JIcon name={dir} size={13} />{pctOnly || pct !== null ? txt : txt}</span>;
+  return <span class={cx('jx-delta', good)}>{text}</span>;
 }
 
 /** A tiny line with a soft area under it. No axes, no interaction: it only shows the shape. */

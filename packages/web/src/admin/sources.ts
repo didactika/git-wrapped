@@ -4,7 +4,7 @@
  */
 import { PLATFORMS, isPlatformId, normalizeHost, type PlatformField } from '@git-wrapped/core';
 import { stringify } from 'yaml';
-import { validateConfig } from './ops';
+import { issueText, validateConfig } from './ops';
 import { editedSource } from './unknown';
 
 export interface Repos { include?: string[]; exclude?: string[]; archived?: boolean; forks?: boolean }
@@ -39,7 +39,7 @@ export function cleanSource(s: SourceEntry): SourceEntry {
 export type FieldError = 'required' | 'host' | 'env' | 'url' | 'insecure' | 'knownHosts' | 'value';
 
 /** What the schema of the core says about one source, by field. `other` keeps what no field explains. */
-export function sourceErrors(s: SourceEntry): { fields: Record<string, FieldError>; other: string[] } {
+export function sourceErrors(s: SourceEntry, locale = 'en'): { fields: Record<string, FieldError>; other: string[] } {
   const fields: Record<string, FieldError> = {}; const other: string[] = [];
   const known = new Map(fieldsOf(s.type).map((f) => [f.name, f]));
   for (const f of known.values()) {
@@ -50,7 +50,7 @@ export function sourceErrors(s: SourceEntry): { fields: Record<string, FieldErro
     if (!issue.path.startsWith('sources')) continue;
     const name = issue.path.split('.')[2] ?? '';
     const f = known.get(name);
-    if (!f) { other.push(issue.message); continue; }
+    if (!f) { other.push(issueText(issue, locale)); continue; }
     fields[name] ??= name === 'url' ? 'url' : name === 'insecure' ? 'insecure' : name === 'known_hosts_env' ? 'knownHosts' : f.kind === 'host' ? (s[name] ? 'host' : 'required') : f.kind === 'env' ? 'env' : 'value';
   }
   return { fields, other };

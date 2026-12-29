@@ -72,7 +72,8 @@ export class GitHub {
   private gqlUrl: string;
   private access: (rejected?: string) => Promise<string>;
   constructor(private o: GitHubOptions) {
-    this.f = o.fetch ?? fetch;
+    // A browser only lets `fetch` be called on its own global, never as a method of this class.
+    this.f = o.fetch ?? ((input, init) => fetch(input, init));
     this.api = o.apiUrl ?? 'https://api.github.com';
     this.gqlUrl = o.graphqlUrl ?? 'https://api.github.com/graphql';
     const { token, now } = o;

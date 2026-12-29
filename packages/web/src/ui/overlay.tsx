@@ -3,6 +3,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
 
+/** Whether the last thing done on the page was with the keyboard: only then does what a dialog focuses show its ring. */
+let keyed = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) keyed = true; }, true);
+  document.addEventListener('pointerdown', () => { keyed = false; }, true);
+}
+
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -29,6 +36,12 @@ function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => voi
     };
     el?.addEventListener('focusin', reveal);
     const first = initial?.current ?? el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>('.overlay-body')?.querySelector<HTMLElement>(FOCUSABLE) ?? el;
+    // A field keeps its ring: it says where the typing goes.
+    if (first && !keyed && !first.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')) {
+      first.dataset.quiet = '';
+      const loud = () => { delete first.dataset.quiet; first.removeEventListener('blur', loud); document.removeEventListener('keydown', loud, true); };
+      first.addEventListener('blur', loud); document.addEventListener('keydown', loud, true);
+    }
     first?.focus({ preventScroll: true });
     return () => { document.removeEventListener('keydown', esc); el?.removeEventListener('focusin', reveal); document.documentElement.classList.remove('has-overlay'); if (before && document.contains(before)) before.focus({ preventScroll: true }); };
   }, []);
@@ -65,15 +78,16 @@ export function Modal({ title, onClose, closeLabel, children, footer, size = 'md
 }
 
 /** A panel that slides in from the side (from the bottom on narrow screens). */
-export function Drawer({ title, onClose, closeLabel, children, footer, eyebrow, lede, wide }: Omit<OverlayProps, 'size' | 'icon'> & { wide?: boolean }) {
+export function Drawer({ title, onClose, closeLabel, children, footer, eyebrow, lede, wide, media, meta, focusClose, class: cls }: Omit<OverlayProps, 'size' | 'icon'> & { wide?: boolean; /** A picture beside the title, and what goes under it. */ media?: ComponentChildren; meta?: ComponentChildren; /** The focus starts on the cross instead of the first control of the body. */ focusClose?: boolean; class?: string }) {
   const box = useRef<HTMLDivElement>(null); const id = useId();
   const key = useDialogFocus(box, onClose);
   return (
     <div class="overlay is-drawer" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div class={cx('drawer', wide && 'is-wide')} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
+      <div class={cx('drawer', wide && 'is-wide', cls)} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box} tabIndex={-1} onKeyDown={key}>
         <header class="overlay-head">
-          <div class="overlay-titles">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h2 id={`${id}-t`}>{title}</h2>{lede && <p class="muted">{lede}</p>}</div>
-          <Button round variant="link" icon="close" label={closeLabel} onClick={onClose} class="overlay-close" />
+          {media}
+          <div class="overlay-titles">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h2 id={`${id}-t`}>{title}</h2>{lede && <p class="muted">{lede}</p>}{meta}</div>
+          <Button round variant="link" icon="close" label={closeLabel} onClick={onClose} class="overlay-close" data-autofocus={focusClose || undefined} />
         </header>
         <div class="overlay-body">{children}</div>
         {footer && <footer class="overlay-foot">{footer}</footer>}
