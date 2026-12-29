@@ -20,12 +20,12 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Sign-in service, sign-in providers, GitHub App credentials and self-hosted deployment with Docker Compose, Kubernetes and Helm (#7).
 - Engine, collectors for GitHub, GitLab and local git, story player, reusable GitHub Action, Dockerfile, custom rules and demo (#1, #2, #3, #4, #5, #6).
 - User and technical documentation in English and Spanish (#29).
-- Optional network policies, private keys volume for encrypted self-hosted instances, contributing guide and issue forms (this change).
+- Optional network policies, private keys volume for encrypted self-hosted instances, contributing guide and issue forms (#51).
 
 ### Changed
 
 - **Breaking:** the impact option was replaced by extension modules (#40).
-- **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (this change).
+- **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
 - The interface in Spanish addresses people as "tú" (#47).
 - The cover banner no longer shows the number of screens (#35).
 
@@ -34,7 +34,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).
 - Near badges and the check of token ownership (#23).
-- Deployment files and documentation of encrypted self-hosted instances (this change).
+- Deployment files and documentation of encrypted self-hosted instances (#51).
 
 ### Security
 
