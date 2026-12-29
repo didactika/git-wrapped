@@ -64,7 +64,7 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 | A3 | 2 | El origen no está permitido. | Responde 403 antes que nada. | Fin |
 | A4 | 2 | Demasiadas peticiones desde una dirección. | Responde 429 con `Retry-After`. | Fin |
 | A5 | 2 | `ACCOUNTS` falta o está dañado, o faltan las credenciales de la GitHub App. | Responde 501 y no filtra nada. | Fin |
-| A6 | 3 | El proveedor es inalcanzable o responde algo inesperado, o el servidor de GitLab no está permitido. | Responde 502 o 400; el sitio muestra «No se pudo comprobar su acceso». | Fin |
+| A6 | 3 | El proveedor es inalcanzable o responde algo inesperado, o el servidor de GitLab no está permitido. | Responde 502 o 400; el sitio muestra «No se pudo comprobar tu acceso». | Fin |
 
 ## Reglas de negocio
 

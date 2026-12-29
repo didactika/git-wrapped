@@ -137,7 +137,7 @@ export function SyncPage() {
           <Card title={t('adm.sync.reminders')}>
             {cfg.publishOn ? (
               <>
-                <p class="ok-line"><Icon name="calendar" size={18} />{t('adm.sync.publishOn', { date: cfg.publishOn, days: left ?? 0 })}</p>
+                <p class="ok-line"><Icon name="calendar" size={18} />{t('adm.sync.publishOn', { date: cfg.publishOn, days: left ?? 0, n: left ?? 0 })}</p>
                 <p class="muted">{t('adm.sync.remindersText', { list: DEFAULT_REMINDERS.map((x) => x.replace('d', '')).join(', ') })}</p>
               </>
             ) : <p class="muted">{t('adm.sync.noPublishOn')}</p>}

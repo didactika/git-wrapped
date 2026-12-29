@@ -49,9 +49,9 @@ describe('fuentes de la configuración', () => {
     expect(src('{ type: github, org: acme, host: ghe.example.com }')).toMatchObject({ host: 'ghe.example.com' });
   });
   it('los errores nombran el campo y dicen qué falta', () => {
-    fails('sources:\n  - { type: svn }\n', /sources\.0\.type: tipo de fuente no válido; use uno de: github, gitlab/);
+    fails('sources:\n  - { type: svn }\n', /sources\.0\.type: tipo de fuente no válido; usa uno de: github, gitlab/);
     fails('sources:\n  - { type: gitea, owners: [a] }\n', /sources\.0\.host/);
-    fails('sources:\n  - { type: gitea, host: x.example.com, owners: [] }\n', /sources\.0\.owners: indique al menos/);
+    fails('sources:\n  - { type: gitea, host: x.example.com, owners: [] }\n', /sources\.0\.owners: indica al menos/);
     fails('sources:\n  - { type: bitbucket }\n', /sources\.0\.workspace/);
     fails('sources:\n  - { type: gerrit, host: "https://g.example.com" }\n', /sources\.0\.host: debe ser un nombre de servidor/);
     fails('sources:\n  - { type: gerrit, host: g.example.com, token_env: "no valido" }\n', /sources\.0\.token_env: debe ser el nombre de una variable/);

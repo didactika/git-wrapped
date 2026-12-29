@@ -63,8 +63,8 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | A3 | 3 | La persona rechaza el acceso. | Muestra «Inicio de sesión cancelado». | Paso 1 |
 | A4 | 3 | El `state` falta o es distinto. | Muestra «No se pudo verificar el inicio de sesión» y no guarda nada. | Paso 1 |
 | A5 | 4 | Falla el intercambio, el perfil o la red, o el proveedor no está configurado. | Muestra el mensaje de ese fallo: el proveedor no completó el inicio de sesión, no se pudo leer el perfil, sin conexión, o inicio de sesión no disponible. | Paso 1 |
-| A6 | 5 | La instancia está cifrada y el servicio de claves no responde. | Cierra la sesión y muestra «No se pudo comprobar su acceso». | Paso 1 |
-| A7 | Any | La sesión llega a su fin, o se abre sin sesión una dirección que la necesita. | Termina la sesión con «Su sesión terminó», o envía a la persona a la pantalla de inicio de sesión y la devuelve después a esa dirección. | Paso 1 o 5 |
+| A6 | 5 | La instancia está cifrada y el servicio de claves no responde. | Cierra la sesión y muestra «No se pudo comprobar tu acceso». | Paso 1 |
+| A7 | Any | La sesión llega a su fin, o se abre sin sesión una dirección que la necesita. | Termina la sesión con «Tu sesión terminó», o envía a la persona a la pantalla de inicio de sesión y la devuelve después a esa dirección. | Paso 1 o 5 |
 
 ## Reglas de negocio
 

@@ -168,7 +168,7 @@ export function App() {
   if (!boot) return <div class="boot"><Skeleton lines={4} /></div>;
   if ('error' in boot) {
     const es = /^es/i.test(navigator.language);
-    return <div class="boot"><EmptyState icon="alert" title={es ? 'No se encontraron datos' : 'No data found'}>{es ? 'Ejecute primero git-wrapped build y publique la carpeta resultante.' : 'Run git-wrapped build first and publish the folder it creates.'}</EmptyState></div>;
+    return <div class="boot"><EmptyState icon="alert" title={es ? 'No se encontraron datos' : 'No data found'}>{es ? 'Ejecuta primero git-wrapped build y publica la carpeta resultante.' : 'Run git-wrapped build first and publish the folder it creates.'}</EmptyState></div>;
   }
   const c = boot.cfg;
   const base = { cfg: c, t, locale, setLocale, signOut, signIn };

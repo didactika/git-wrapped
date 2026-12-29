@@ -59,9 +59,9 @@ Tras iniciar sesión, la persona ve las cifras de su año como una historia y pu
 
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
-| A1 | 1 | La cuenta no está en los datos publicados. | Muestra «Aún no hay un Wrapped publicado para su cuenta» y, con GitHub, ofrece **Actualizar mis datos**. | Fin |
+| A1 | 1 | La cuenta no está en los datos publicados. | Muestra «Aún no hay un Wrapped publicado para tu cuenta» y, con GitHub, ofrece **Actualizar mis datos**. | Fin |
 | A2 | 1 | La instancia está cifrada y la cuenta no es miembro. | Muestra «Esta cuenta no es miembro» y el área de administración si la cuenta es de administración. | Fin |
-| A3 | 1 | No se puede cargar o descifrar el archivo. | Muestra «No se pudo cargar su Wrapped». | Fin |
+| A3 | 1 | No se puede cargar o descifrar el archivo. | Muestra «No se pudo cargar tu Wrapped». | Fin |
 | A4 | 3 | El año tiene menos de dos pantallas. | Muestra «Todavía no hay datos suficientes» y no ofrece la historia. | Paso 2 |
 | A5 | 6 | No se puede crear la imagen. | Muestra un mensaje breve al pie de la historia. | Paso 4 |
 

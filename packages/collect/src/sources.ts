@@ -30,6 +30,6 @@ export async function collectApiSource(src: Exclude<Source, { type: 'github' | '
       const { events, names } = await collectLocalGit(src.path, src.name ?? folderName(src.path), ctx.since);
       return { ...emptyResult(), events, names };
     }
-    default: throw new Error(`Tipo de fuente no admitido: ${(src as { type: string }).type} (véase ${Object.keys(PLATFORMS).join(', ')})`);
+    default: throw new Error(`Tipo de fuente no admitido: ${(src as { type: string }).type} (consulta ${Object.keys(PLATFORMS).join(', ')})`);
   }
 }

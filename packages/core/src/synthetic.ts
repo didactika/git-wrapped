@@ -126,7 +126,7 @@ export function syntheticOrg(seed: number, from: string, to: string): OrgPerson[
   return NAMES.map((n, i) => {
     const status = STATUS[i] as (typeof STATUS)[number];
     const persona: Persona = {
-      id: `org-${i}`, name: `${n} (ejemplo)`, login: n.toLowerCase(),
+      id: `org-${i}`, name: `${n} (demo)`, login: n.toLowerCase(),
       perYear: status === 'activa' ? 300 + Math.floor(r() * 1100) : status === 'pasada' ? 150 : 25,
       night: r() * 0.5, repos: DEMO_PERSONA.repos.slice(0, 2 + Math.floor(r() * 4)),
       peers: NAMES.filter((x) => x !== n).map((x) => x.toLowerCase()),
