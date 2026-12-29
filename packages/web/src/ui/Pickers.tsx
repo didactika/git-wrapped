@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
 import { available } from '../i18n';
-import { currentPref, setPref, subscribePref, type ThemePref } from '../theme';
+import { drawnTheme, subscribePref, toggleTheme, type Theme } from '../theme';
+import { Icon } from './icons';
 import { languageOptions } from './langs';
 import { Menu } from './Menu';
 
@@ -13,11 +14,15 @@ export function LangMenu({ langs, locale, onChange, t }: { langs: readonly strin
     items={options.map((o) => ({ value: o.code, label: o.name, hint: o.code.toUpperCase(), lang: o.code }))} />;
 }
 
-/** The theme menu: light, dark or the system's. The choice is remembered and applied at once. */
-export function ThemeMenu({ t }: { t: TFn }) {
-  const [pref, setP] = useState<ThemePref>(currentPref());
-  useEffect(() => subscribePref(setP), []);
-  const icon = pref === 'light' ? 'sun' : pref === 'dark' ? 'moon' : 'monitor';
-  return <Menu label={t('app.theme')} icon={icon} value={pref} onChange={(v) => setPref(v as ThemePref)}
-    items={[{ value: 'light', label: t('theme.light'), icon: 'sun', tone: 6 }, { value: 'dark', label: t('theme.dark'), icon: 'moon', tone: 1 }, { value: 'system', label: t('theme.system'), icon: 'monitor', tone: 5 }]} />;
+/** One press changes between light and dark. It shows where the press leads: a sun while the page is dark, a moon while it is light. */
+export function ThemeToggle({ t }: { t: TFn }) {
+  const [theme, setTheme] = useState<Theme>(drawnTheme);
+  const [turn, setTurn] = useState(false);
+  useEffect(() => subscribePref(() => setTheme(drawnTheme())), []);
+  const label = t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark');
+  return (
+    <button type="button" class={`menu-btn theme-btn${turn ? ' is-turning' : ''}`} aria-label={label} title={label} onClick={() => { setTurn(true); toggleTheme(); }}>
+      <Icon key={theme} name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+    </button>
+  );
 }

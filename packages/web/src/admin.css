@@ -13,10 +13,16 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .snav-link.is-current,.more-link.is-current{background:color-mix(in srgb,var(--bs-primary) 13%,var(--bs-card-bg));color:var(--bs-link-color)}
 .snav-link .icon,.bnav-link .icon{flex:none}
 .snav-count{margin-left:auto;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:var(--r-pill);display:inline-grid;place-items:center;font-size:.6875rem;font-weight:700;background:var(--bs-primary);color:var(--bs-on-solid)}
-.snav-fold{margin-top:auto;display:flex;align-items:center;gap:.7rem;min-height:2.5rem;padding:.4rem .65rem;border:0;border-radius:var(--r-pill);background:none;color:var(--bs-secondary-color);font-weight:550;white-space:nowrap}
-.snav-fold:hover{background:color-mix(in srgb,var(--bs-primary) 8%,transparent);color:var(--bs-body-color)}
+/* The button that folds the menu sits on the line of the first group title, so it takes no row of its own. */
+.snav-fold{position:absolute;top:.625rem;right:.75rem;display:grid;place-items:center;width:1.75rem;height:1.75rem;padding:0;border:0;border-radius:50%;background:none;color:var(--bs-secondary-color)}
+.snav-fold:hover{background:color-mix(in srgb,var(--bs-primary) 10%,transparent)}
+.snav-group:first-of-type .snav-title{padding-right:2.25rem}
+@media (pointer:coarse){.snav-fold::after{content:"";position:absolute;inset:-.375rem}}
 .adm.is-collapsed .snav-label,.adm.is-collapsed .snav-title{display:none}
-.adm.is-collapsed .snav-link,.adm.is-collapsed .snav-fold{justify-content:center;padding-inline:0}
+/* The first title keeps its line, empty, under the button: the first item does not move when the menu folds. */
+.adm.is-collapsed .snav-group:first-of-type .snav-title{display:block;visibility:hidden;padding-inline:0}
+.adm.is-collapsed .snav-fold{right:auto;left:calc(50% - .875rem)}
+.adm.is-collapsed .snav-link{justify-content:center;padding-inline:0}
 .adm.is-collapsed .snav-count{position:absolute;top:.1rem;right:.2rem;margin:0;min-width:1.1rem;height:1.1rem;font-size:.625rem}
 .adm.is-collapsed .snav{padding-inline:.6rem}
 .adm.is-collapsed .snav-group+.snav-group{border-top:1px solid var(--bs-border-color);padding-top:.5rem}
