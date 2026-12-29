@@ -290,7 +290,8 @@ async function platforms(browser, w, scheme, locale = 'en-US') {
   await page.keyboard.press('Escape');
   // the filter of accounts
   if (en) {
-    if (w < 900) await page.locator('.filters-toggle').click().catch(() => {});
+    // a phone folds the filters into one button, and so does the width beside the sidebar when there are five of them
+    const folded = page.locator('.adm-toolbar .filters-toggle'); if (await folded.isVisible()) await folded.click();
     await page.locator('#ppl-filters').getByRole('button', { name: /^Accounts/ }).first().click(); await tall('people-filter'); await page.keyboard.press('Escape');
   }
   // sources
