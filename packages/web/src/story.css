@@ -444,7 +444,7 @@ button.pname::after{content:" \203A"}
 .story-wrap{transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s}
 .story-wrap.dt-behind{transform:scale(.97);opacity:.55}
 .dt-layer{--dt-primary:#0f6cbf;--dt-bg:#fff;--dt-fg:#0f1220;--dt-muted:#59607a;--dt-line:#d3d8e6;--dt-soft:#eef0f6;--dt-r1:.5rem;--dt-r2:.625rem;--dt-r3:2rem;position:fixed;inset:0;z-index:1000;font:400 15px/1.5 "Noto Sans",var(--text,system-ui,sans-serif);color:var(--dt-fg);-webkit-font-smoothing:antialiased}
-@media (prefers-color-scheme:dark){.dt-layer{--dt-primary:#135ced;--dt-bg:#141728;--dt-fg:#ecedf8;--dt-muted:#a3aac8;--dt-line:#2a3050;--dt-soft:#1d2238}}
+:root[data-theme="dark"] .dt-layer{--dt-primary:#135ced;--dt-bg:#141728;--dt-fg:#ecedf8;--dt-muted:#a3aac8;--dt-line:#2a3050;--dt-soft:#1d2238}
 .dt-layer [hidden]{display:none!important}
 .dt-layer *{box-sizing:border-box}
 .dt-scrim{position:absolute;inset:0;background:rgba(8,10,24,.55)}
@@ -474,7 +474,7 @@ button.pname::after{content:" \203A"}
 .dt-medal svg{width:1.75rem;height:1.75rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dt-ht{min-width:0}
 .dt-kicker{margin:0;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dt-primary)}
-@media (prefers-color-scheme:dark){.dt-kicker{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}}
+:root[data-theme="dark"] .dt-kicker{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}
 .dt-title{margin:0;font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
 .dt-sub{margin:.125rem 0 0;color:var(--dt-muted);font-size:.9375rem}
 .dt-blk{margin-bottom:1.5rem}
@@ -487,7 +487,7 @@ button.pname::after{content:" \203A"}
 .dt-metrics.one .dt-m{grid-column:1/-1}
 .dt-num{display:block;font-size:1.5rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .dt-m:first-child .dt-num{font-size:2.75rem;line-height:1.05;color:var(--dt-primary)}
-@media (prefers-color-scheme:dark){.dt-m:first-child .dt-num{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}}
+:root[data-theme="dark"] .dt-m:first-child .dt-num{color:color-mix(in srgb,var(--dt-primary) 55%,#fff)}
 .dt-num.long{font-size:1.1rem;line-height:1.3;overflow-wrap:normal}
 .dt-m:first-child .dt-num.long{font-size:2rem}
 .dt-ml{display:block;font-size:.8125rem;color:var(--dt-muted)}

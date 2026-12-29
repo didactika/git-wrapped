@@ -1,19 +1,19 @@
 @startsalt
 {
-  Didactika Wrapped | ^EN^
+  Didactika Wrapped | ^Theme^ | ^EN^
   ==
   Your year in code
   --
   {+
-    Sign in
+    Jump in
     [ Continue with GitHub ]
     [ Continue with GitLab (host) ]
     ..
-    Demo
-    [ Enter as a person (demo) ]
-    [ Enter as administration (demo) ]
+    Just looking?
+    [ Explore as a person ]
+    [ Explore as admin ]
     ..
-    "I have a personal link"
+    "Sign in with a personal link"
   }
 }
 @endsalt

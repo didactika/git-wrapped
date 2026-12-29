@@ -111,7 +111,7 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
   for (const [w, h] of [[360, 640], [768, 1024]]) {
     const m = await fresh({ viewport: { width: w, height: h }, tag: `enlace ${w}` });
-    await m.page.goto(base + '#/login'); await sleep(1500); await m.page.locator('.login-link').click(); await sleep(500);
+    await m.page.goto(base + '#/login'); await sleep(1500); await m.page.locator('.login-link').click(); await sleep(1000);
     const box = await m.page.locator('dialog .dlg-in').boundingBox();
     ok(box && box.x >= 0 && box.x + box.width <= w + 1 && box.y >= 0 && box.y + box.height <= h + 1, `enlace ${w}px: la ventana cabe en la pantalla`);
     await snap(m.page, `link-${w}`);
@@ -175,6 +175,7 @@ for (const scheme of ['light', 'dark']) {
   await page.locator('[role=menuitemradio]', { hasText: 'Sistema' }).click(); await sleep(300);
   ok((await theme(page)) === 'light' && await page.evaluate(() => localStorage.getItem('git-wrapped:theme')) === null, 'tema: «Sistema» vuelve al del sistema y borra la elección');
   await page.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 4000 }).catch(() => {});
   ok((await theme(page)) === 'dark', 'tema: en «Sistema» sigue los cambios del sistema');
   await page.emulateMedia({ colorScheme: 'light' }); await sleep(300);
   await btn.click(); await sleep(150); await page.locator('[role=menuitemradio]', { hasText: 'Claro' }).click(); await sleep(300);
