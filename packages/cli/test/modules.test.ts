@@ -133,12 +133,16 @@ defineModule({ id: 'mine', data: { provide: ({ period }) => ({ data: period.labe
   it('gives the provider the activity of each person in each period, and only of those who did something', async () => {
     const { cwd, cfg } = repository('  - id: idle\n    name: Idle\n    accounts: [{ platform: github, login: idle }]\nmodules: [./m]\n');
     mkdirSync(join(cwd, 'm'));
+    // A commit dated after the build is left out, as in the Wrapped of the person.
+    const src = JSON.parse(/path: (".*")/.exec(readFileSync(cfg, 'utf8'))![1]!) as string;
+    execFileSync('git', ['-C', src, 'commit', '--allow-empty', '-q', '-m', 'feat: later'], { env: { ...process.env, GIT_AUTHOR_NAME: 'Ana Dev', GIT_AUTHOR_EMAIL: 'ana@x.io', GIT_COMMITTER_NAME: 'Ana Dev', GIT_COMMITTER_EMAIL: 'ana@x.io', GIT_AUTHOR_DATE: '2026-12-30T10:00:00Z', GIT_COMMITTER_DATE: '2026-12-30T10:00:00Z' } });
     // The module hands back to Ana everything it was given.
     writeFileSync(join(cwd, 'm/index.ts'), `import { defineModule } from '@git-wrapped/module-api';
 defineModule({ id: 'mine', data: { provide: ({ activity }) => ({ data: { ana: { activity } } }) } });
 `);
     const { ana } = await build(cwd, cfg);
     expect(ana().stats.ext.mine).toEqual({ activity: { ana: { commits: 4, reviews: 0, pullRequests: 0, activeDays: 4, longestStreak: 4, repositories: 1, languages: 1, monthly: [{ month: '2026-03', commits: 4 }] } } });
+    expect(ana().stats['volume.commits']).toBe(4);
   });
 
   it('leaves out of the activity whoever is excluded or not part of the instance', async () => {
