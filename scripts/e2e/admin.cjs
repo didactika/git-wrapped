@@ -212,6 +212,7 @@ async function walk(browser, mode, base, w, scheme, locale) {
   await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal'); await shot(page, `${tag}-09-source-modal`); await audit(page, `${tag} source-modal`, w); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'See the list' }).first().click().catch(() => {}); await page.waitForTimeout(150); await shot(page, `${tag}-10-repos-modal`); await audit(page, `${tag} repos-modal`, w); await page.keyboard.press('Escape');
   }
+  await open('#/admin/years', '11-years');
   await open('#/admin/settings', '11-settings');
   await open('#/admin/studio', '12-studio');
   await open('#/admin/studio/new', '13-badge-editor', async () => { await page.waitForSelector('.modal'); await page.waitForTimeout(500); });

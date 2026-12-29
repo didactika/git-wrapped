@@ -53,6 +53,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
         const credentials = page.locator('.card', { has: page.locator('li.source details') }).first();
         await credentials.locator('summary').first().click(); await credentials.screenshot({ path: `${OUT}/${lang}/admin-credentials.png` });
         await go('#/admin/settings'); await page.waitForSelector('.screen-list'); await shot('admin-settings');
+        await go('#/admin/years'); await page.waitForSelector('.years-table'); await shot('admin-years');
         await go('#/admin/studio'); await shot('admin-studio');
         await go('#/admin/studio/new');
         const names = page.locator('.modal .float-field input[type=text]'); await names.nth(0).fill('Guerrero del fin de semana'); await names.nth(1).fill('Weekend warrior');

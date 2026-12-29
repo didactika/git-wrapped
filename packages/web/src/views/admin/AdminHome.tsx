@@ -15,11 +15,12 @@ import { SignInPage } from './SignInPage';
 import { AdminProvider, useAdmin } from './state';
 import { Studio } from './Studio';
 import { SyncPage } from './SyncPage';
+import { YearsPage } from './YearsPage';
 
 const GROUPS: { id: string; items: { id: AdminPage; icon: IconName }[] }[] = [
   { id: 'overview', items: [{ id: 'dashboard', icon: 'dashboard' }] },
   { id: 'team', items: [{ id: 'people', icon: 'users' }] },
-  { id: 'wrapped', items: [{ id: 'data', icon: 'sliders' }, { id: 'settings', icon: 'sparkle' }, { id: 'studio', icon: 'award' }] },
+  { id: 'wrapped', items: [{ id: 'data', icon: 'sliders' }, { id: 'years', icon: 'calendar' }, { id: 'settings', icon: 'sparkle' }, { id: 'studio', icon: 'award' }] },
   { id: 'access', items: [{ id: 'signin', icon: 'lock' }] },
   { id: 'operations', items: [{ id: 'sync', icon: 'refresh' }, { id: 'changes', icon: 'pr' }] },
 ];
@@ -105,6 +106,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
           {page === 'dashboard' && <Dashboard />}
           {page === 'people' && <People sub={sub} />}
           {page === 'data' && <DataPage />}
+          {page === 'years' && <YearsPage />}
           {page === 'settings' && <SettingsPage />}
           {page === 'studio' && <Studio sub={sub} />}
           {page === 'signin' && <SignInPage sub={sub} />}

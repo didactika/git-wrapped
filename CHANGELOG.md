@@ -12,6 +12,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- A **Years** page in the administration chooses the published years: all, the last ones, from a year or one by one, whether the following ones open by themselves, and a preview of the administrator's own hidden years.
 - `years` chooses which years are published (`open`, `automatic_from`, `closed`); without it every year is, and the build says so. `init` writes it so that a new instance publishes the following years only. On an encrypted instance administrators get a preview of their own hidden years.
 - The administration of an encrypted instance shows the dashboard, the people, the previews and the current configuration: they travel encrypted so that only administrators open them. It is drawn once that file has been decrypted. Load the new `worker-accounts.json` into the sign-in service after upgrading.
 - `admin_by_link` (off by default): on an encrypted instance, the personal link of a person listed in `admins` also opens the administration area, to set the instance up before sign-in exists.

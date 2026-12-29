@@ -17,6 +17,7 @@ El sitio es una sola página. Sus pantallas se eligen con la parte de la direcci
 | `#/admin/people` | Administración, Personas | Administración |
 | `#/admin/people/<id>` | El panel de una persona; `#/admin/people/new` abre el asistente para añadir una persona | Administración |
 | `#/admin/data` | Administración, Selección de datos | Administración |
+| `#/admin/years` | Administración, Años | Administración |
 | `#/admin/settings` | Administración, Ajustes y pantallas | Administración |
 | `#/admin/studio` | Administración, Insignias y arquetipos; `#/admin/studio/new` y `#/admin/studio/new-archetype` abren el editor | Administración |
 | `#/admin/signin` | Administración, Inicio de sesión; `#/admin/signin/new` abre el asistente para añadir un proveedor | Administración |

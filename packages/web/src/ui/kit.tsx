@@ -149,10 +149,10 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Switch({ label, checked, onChange, disabled, title }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; /** Why it is disabled. */ title?: string }) {
   return (
-    <label class="switch">
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange((e.target as HTMLInputElement).checked)} />
+    <label class="switch" title={title}>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange((e.target as HTMLInputElement).checked)} />
       <span class="switch-track" aria-hidden="true" />
       <span>{label}</span>
     </label>

@@ -1,0 +1,30 @@
+---
+title: "Elegir los años publicados"
+summary: "Qué años publica el sitio, cómo se abren los siguientes y cómo previsualizar un año oculto."
+order: 22
+---
+
+**Años** edita qué años publica el sitio (la clave `years` de la configuración). Se aplica a las instancias cuyo periodo es el año natural. La regla se describe en [Años publicados](page:reference/configuration#años-publicados).
+
+<Screenshot src="asset:es/admin-years.webp" alt="La página Años con la regla que selecciona los años publicados y la lista de años con su estado" caption="Los años publicados y la lista de todos los años." url="#/admin/years" />
+
+## La regla
+
+| Qué años | Qué se publica |
+|---|---|
+| Todos los años | Todos los años con actividad, incluidos los siguientes. |
+| Los más recientes | El número indicado de años, contados desde el actual. |
+| Desde un año | El año indicado y todos los posteriores. |
+| Elegidos uno a uno | Los años cuyo interruptor está activado en la lista. **No publicar ninguno** los desactiva todos. |
+
+**Publicar cada año siguiente automáticamente** abre cada año nuevo el día en que se genera.
+
+## La lista
+
+Cada fila muestra un año, su estado (publicado, oculto, cerrado o la fecha en que se abre) y, en las instancias cifradas, el número de personas con actividad en él. Una instancia sin cifrado no contiene información sobre los años ocultos y ofrece **Listar cinco años anteriores** para llegar a ellos.
+
+El interruptor de una fila publica o retira ese año. Un año al que la regla no llega no se puede activar hasta que la regla cambie.
+
+En una instancia cifrada, una persona administradora con actividad en un año oculto puede abrir una vista previa de su propio Wrapped de ese año con el botón del ojo de la fila.
+
+Los cambios pasan a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)) y se aplican con la siguiente compilación del sitio.

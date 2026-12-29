@@ -9,7 +9,7 @@ import { useApp } from '../../ctx';
 import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../data';
 import type { IndexRow, SummaryRow } from '../../types';
 
-export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null }
+export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null }
 export type { PersonStats };
 export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
@@ -55,7 +55,7 @@ const store = (): Storage | null => { try { return typeof sessionStorage === 'un
 
 export function AdminProvider({ children }: { children: ComponentChildren }) {
   const { cfg, session } = useApp();
-  const [data, setData] = useState<SiteData>({ status: 'loading', index: null, summary: null });
+  const [data, setData] = useState<SiteData>({ status: 'loading', index: null, summary: null, years: null });
   const [files, setFiles] = useState<Record<FileId, FileState | null>>({ config: null, rules: null });
   const [nonce, setNonce] = useState(0);
   const [hist, setHist] = useState<History>(() => emptyHistory(loadDraft(store(), DRAFT)));
@@ -63,7 +63,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const seq = useRef(0);
   const configPath = cfg.configPath ?? 'config/wrapped.yml';
 
-  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
+  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;

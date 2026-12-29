@@ -396,6 +396,22 @@ function bundlesFor(a: Assembled, o: WriteOptions, shown: Shown): { file: Person
   return { file: { ...person, ...(open ?? { bundles: {}, current: '' }) }, hidden: Object.values(hidden?.bundles ?? {}) };
 }
 
+/**
+ * Every year with something in it, published or not, and for how many people: what the administrators of an encrypted
+ * instance see before enabling one. With “history: period”, only the chosen period counts.
+ */
+function activeYears(assembled: Assembled[], cfg: WrappedConfig, now: Date): { year: number; people: number }[] {
+  const main = resolvePeriod(cfg.period, now, cfg.timezone);
+  const count = new Map<number, number>();
+  for (const a of assembled) {
+    if (a.person.id === 'demo') continue;
+    const dates = [...a.events.commits.map((c) => c.date), ...a.events.pulls.map((p) => p.createdAt), ...a.events.reviews.map((r) => r.date)];
+    const years = new Set(dates.filter((d) => cfg.history === 'all' || inPeriod(d, main.start, main.end, cfg.timezone)).map((d) => Number(localTime(d, cfg.timezone).date.slice(0, 4))));
+    for (const y of years) count.set(y, (count.get(y) ?? 0) + 1);
+  }
+  return [...count].map(([year, people]) => ({ year, people })).sort((a, b) => b.year - a.year);
+}
+
 /** Whether everything the build reads is public. A repository read from a path or an address may be private whatever «visibility» says. */
 const onlyPublic = (cfg: WrappedConfig): boolean => cfg.visibility === 'public' && !cfg.sources.some((s) => s.type === 'git' || s.type === 'git-remote');
 
@@ -446,6 +462,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   /** The size of each light file, to give the one of an administrator without a Wrapped a size like the others. */
   const sizes: number[] = [];
   let previews = 0;
+  const yearPeople = activeYears(assembled, cfg, now);
   for (const a of assembled) {
     if (!isSafeId(a.person.id)) throw new Error(`Invalid person identifier: “${a.person.id}”.`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Repeated person identifier: “${a.person.id}”.`);
@@ -570,7 +587,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       admins: [...new Map(admins.map((a) => [a.file, a])).values()],
       others: [...workerPeople.map((p) => p.file), ...Object.values(adminOnly).map((a) => a.file)],
       report,
-      site: { v: 1, index, summary, config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
+      site: { v: 1, index, summary, years: yearPeople, config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
       stats: adminStats,
     });
   }
