@@ -15,7 +15,7 @@ export function Timeline({ file }: { file: PersonFile }) {
     <ol class="timeline" aria-label={t('journey.timeline')}>
       {years.map((y, i) => (
         <li key={y.key}>
-          <a class={`year-card${y.key === file.current ? ' is-current' : ''}`} href={hrefs.wrapped(y.key)} style={{ '--i': i }}>
+          <a class={`year-card${y.key === file.current ? ' is-current' : ''}`} href={hrefs.wrapped(y.key)} data-tone={[7, 1, 3, 2, 4, 5][i % 6]} style={{ '--i': i }}>
             <b class="year">{y.year}</b>
             {archetypeName(t, locale, file.bundles[y.key] as never) && <span class="arch"><Icon name="sparkle" size={13} /> {archetypeName(t, locale, file.bundles[y.key] as never)}</span>}
             <dl>

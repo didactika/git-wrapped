@@ -35,7 +35,7 @@ Never publish either file and keep them out of the repository.
 
 There are two ways, and they can be used together.
 
-- **Personal links.** Send each person their link privately. They paste it under **I have a personal link** or open it. Anyone who holds the link can open that person's file. To revoke every link, build with a new master secret.
+- **Personal links.** Send each person their link privately. They paste it in the window of **Sign in with a personal link** or open it. Anyone who holds the link can open that person's file. To revoke every link, build with a new master secret.
 - **Sign-in with the key service.** Run the [sign-in service](page:reference/sign-in-service) with `ACCOUNTS` set to the content of `worker-accounts.json`, add its address as `key_proxy` and sign-in providers to the configuration (see [Sign-in configuration](page:reference/sign-in-configuration)). After signing in, the service checks the account with the provider and returns that person's file and key, and nobody else's.
 
 Build again and update the secret whenever the master key changes or people are added.

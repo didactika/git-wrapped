@@ -1,0 +1,114 @@
+/* Design tokens of git-wrapped.
+ *
+ * The brand colour is the Didactika primary (--bs-primary): buttons, links and focus. Around it there is a support palette
+ * of warm and cool accents so the app is not all blue. Use the tokens, never a hexadecimal value, in CSS and in TSX.
+ *
+ *   Theme        :root is light; :root[data-theme="dark"] is dark. The script public/theme-init.js sets data-theme before the first
+ *                paint (stored choice, else the system one). Without that script the media query below still follows the system.
+ *   Surfaces     --bs-body-bg (page) < --bs-tertiary-bg < --bs-card-bg (cards) ; --surface-tint-* are cards washed with one accent.
+ *   Text         --bs-body-color, --bs-secondary-color (muted). On a coloured background always use the accent's -ink pair.
+ *   Accents      --accent-N is the solid colour (icons, bars, dots, fills, 3:1 or more on the card).
+ *                --accent-N-ink is the text version (4.5:1 or more on the card and on the page): use it for words and small icons.
+ *                --accent-N-soft is the pale wash for backgrounds (the accent over the card).
+ *                1 violet · 2 orange · 3 mint · 4 pink · 5 cyan · 6 amber · 7 blue (the primary)
+ *   Series       --series-1 … --series-8 are the colours of the charts, in the order they should be used (distinct hues, 3:1 on the card).
+ *   Semantic     --ok / --warn / --err and their -ink and -soft pairs for success, warning and error.
+ *   Brand        --brand-1/2/3 are the colours of the logo (the same in both themes); --brand-grad and --brand-grad-soft are the gradients.
+ *   Hero         --hero-grad and --hero-grad-2 are the deep gradients of the Wrapped banner and the login deck (always dark, white text).
+ *   Shape        --r-control .5rem · --r-card .625rem · --r-pill 2rem · --ctl-h 2.375rem.
+ */
+:root{
+  --bs-primary:#0f6cbf;--bs-link-color:#0f6cbf;--bs-success:#357a32;--bs-warning:#f0ad4e;--bs-warning-text-emphasis:#60451f;--bs-danger:#ca3120;--bs-danger-text-emphasis:#51140d;--bs-info:#008196;--bs-info-text-emphasis:#00343c;
+  --bs-body-bg:#f8f9fa;--bs-card-bg:#ffffff;--bs-tertiary-bg:#f8f9fa;--bs-secondary-bg:#e9ecef;--bs-body-color:#1d2125;--bs-secondary-color:rgba(29,33,37,.75);--bs-border-color:#dee2e6;--bs-on-solid:#ffffff;
+  --bs-focus:#0f6cbf;
+  --bs-font-sans:"Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Liberation Sans",Arial,sans-serif;--bs-font-mono:SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+  --font-display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --r-control:.5rem;--r-card:.625rem;--r-pill:2rem;
+  --shadow-ink:15,40,90;
+  --shadow-card:0 1px 2px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.04);--shadow-raised:0 .125rem .5rem rgba(0,0,0,.16);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.22);
+  --ctl-h:2.375rem;--topbar-h:3.5rem;
+
+  /* brand */
+  --brand-1:#135ced;--brand-2:#6a3df0;--brand-3:#19b5d8;
+  --brand-grad:linear-gradient(135deg,var(--brand-1),var(--brand-2) 55%,var(--brand-3));
+  --brand-grad-soft:linear-gradient(135deg,color-mix(in srgb,var(--brand-1) 14%,var(--bs-card-bg)),color-mix(in srgb,var(--brand-2) 12%,var(--bs-card-bg)) 55%,color-mix(in srgb,var(--brand-3) 14%,var(--bs-card-bg)));
+  --hero-grad:linear-gradient(135deg,#10121c,#1c2160 55%,#4a2fd0);
+  --hero-grad-2:linear-gradient(135deg,#10121c,#2a1a5e 50%,#0a6f8f);
+
+  /* accents: solid, ink (text) and soft (wash) */
+  --accent-1:#6a3df0;--accent-1-ink:#5b2fd6;
+  --accent-2:#f26a1b;--accent-2-ink:#ad4300;
+  --accent-3:#12a57a;--accent-3-ink:#0a7255;
+  --accent-4:#e5398f;--accent-4-ink:#b01f6b;
+  --accent-5:#0891b2;--accent-5-ink:#006f87;
+  --accent-6:#c27c00;--accent-6-ink:#855500;
+  --accent-7:#0f6cbf;--accent-7-ink:#0f6cbf;
+  --accent-1-soft:color-mix(in srgb,var(--accent-1) 13%,var(--bs-card-bg));--accent-2-soft:color-mix(in srgb,var(--accent-2) 14%,var(--bs-card-bg));
+  --accent-3-soft:color-mix(in srgb,var(--accent-3) 14%,var(--bs-card-bg));--accent-4-soft:color-mix(in srgb,var(--accent-4) 12%,var(--bs-card-bg));
+  --accent-5-soft:color-mix(in srgb,var(--accent-5) 14%,var(--bs-card-bg));--accent-6-soft:color-mix(in srgb,var(--accent-6) 16%,var(--bs-card-bg));
+  --accent-7-soft:color-mix(in srgb,var(--accent-7) 12%,var(--bs-card-bg));
+  --surface-tint-1:color-mix(in srgb,var(--accent-1) 6%,var(--bs-card-bg));--surface-tint-2:color-mix(in srgb,var(--accent-2) 7%,var(--bs-card-bg));
+  --surface-tint-3:color-mix(in srgb,var(--accent-3) 7%,var(--bs-card-bg));--surface-tint-4:color-mix(in srgb,var(--accent-4) 6%,var(--bs-card-bg));
+  --surface-tint-5:color-mix(in srgb,var(--accent-5) 7%,var(--bs-card-bg));--surface-tint-6:color-mix(in srgb,var(--accent-6) 8%,var(--bs-card-bg));
+
+  /* charts */
+  --series-1:#0f6cbf;--series-2:#f26a1b;--series-3:#12a57a;--series-4:#6a3df0;--series-5:#e5398f;--series-6:#0891b2;--series-7:#c27c00;--series-8:#6c757d;
+
+  /* semantic */
+  --ok:var(--bs-success);--ok-ink:#2b6a28;--ok-soft:color-mix(in srgb,var(--bs-success) 14%,var(--bs-card-bg));
+  --warn:var(--bs-warning);--warn-ink:var(--bs-warning-text-emphasis);--warn-soft:color-mix(in srgb,var(--bs-warning) 18%,var(--bs-card-bg));
+  --err:var(--bs-danger);--err-ink:#ca3120;--err-soft:color-mix(in srgb,var(--bs-danger) 10%,var(--bs-card-bg));
+
+  /* page washes: soft, varied backgrounds */
+  --wash-1:color-mix(in srgb,var(--accent-1) 9%,var(--bs-body-bg));
+  --wash-2:color-mix(in srgb,var(--accent-2) 8%,var(--bs-body-bg));
+  --wash-3:color-mix(in srgb,var(--accent-5) 9%,var(--bs-body-bg));
+  --aurora-a:color-mix(in srgb,var(--accent-1) 34%,transparent);--aurora-b:color-mix(in srgb,var(--accent-5) 30%,transparent);
+  --aurora-c:color-mix(in srgb,var(--accent-2) 26%,transparent);--aurora-d:color-mix(in srgb,var(--accent-4) 24%,transparent);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bs-primary:#135ced;--bs-link-color:#78afde;--bs-warning-text-emphasis:#f6ce95;--bs-danger-text-emphasis:#ee9d94;--bs-info-text-emphasis:#66b3c0;
+  --bs-body-bg:#1d2125;--bs-card-bg:#343a40;--bs-tertiary-bg:#292e33;--bs-secondary-bg:#343a40;--bs-body-color:#dee2e6;--bs-secondary-color:rgba(222,226,230,.75);--bs-border-color:#495057;--bs-focus:#78afde;
+  --shadow-ink:0,0,0;
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.25);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.5);
+  --accent-1:#8f73ff;--accent-1-ink:#b3a0ff;--accent-2:#ff8a45;--accent-2-ink:#ffab7a;--accent-3:#2fd3a0;--accent-3-ink:#66e3bd;--accent-4:#ff5fae;--accent-4-ink:#ff8cc6;
+  --accent-5:#2ec6e6;--accent-5-ink:#6fdcf2;--accent-6:#ffbf3d;--accent-6-ink:#ffd27a;--accent-7:#4d8ff5;--accent-7-ink:#8cb8ff;
+  --accent-1-soft:color-mix(in srgb,var(--accent-1) 20%,var(--bs-card-bg));--accent-2-soft:color-mix(in srgb,var(--accent-2) 20%,var(--bs-card-bg));--accent-3-soft:color-mix(in srgb,var(--accent-3) 18%,var(--bs-card-bg));
+  --accent-4-soft:color-mix(in srgb,var(--accent-4) 20%,var(--bs-card-bg));--accent-5-soft:color-mix(in srgb,var(--accent-5) 18%,var(--bs-card-bg));--accent-6-soft:color-mix(in srgb,var(--accent-6) 18%,var(--bs-card-bg));--accent-7-soft:color-mix(in srgb,var(--accent-7) 22%,var(--bs-card-bg));
+  --surface-tint-1:color-mix(in srgb,var(--accent-1) 11%,var(--bs-card-bg));--surface-tint-2:color-mix(in srgb,var(--accent-2) 10%,var(--bs-card-bg));--surface-tint-3:color-mix(in srgb,var(--accent-3) 10%,var(--bs-card-bg));
+  --surface-tint-4:color-mix(in srgb,var(--accent-4) 10%,var(--bs-card-bg));--surface-tint-5:color-mix(in srgb,var(--accent-5) 10%,var(--bs-card-bg));--surface-tint-6:color-mix(in srgb,var(--accent-6) 10%,var(--bs-card-bg));
+  --series-1:#4d8ff5;--series-2:#ff8a45;--series-3:#2fd3a0;--series-4:#8f73ff;--series-5:#ff5fae;--series-6:#2ec6e6;--series-7:#ffbf3d;--series-8:#9aa5b1;
+  --ok-ink:#8fd08c;--err-ink:#ee9d94;
+  --wash-1:color-mix(in srgb,var(--accent-1) 14%,var(--bs-body-bg));--wash-2:color-mix(in srgb,var(--accent-2) 10%,var(--bs-body-bg));--wash-3:color-mix(in srgb,var(--accent-5) 12%,var(--bs-body-bg));
+  --aurora-a:color-mix(in srgb,var(--accent-1) 42%,transparent);--aurora-b:color-mix(in srgb,var(--accent-5) 30%,transparent);
+  --aurora-c:color-mix(in srgb,var(--accent-2) 24%,transparent);--aurora-d:color-mix(in srgb,var(--accent-4) 26%,transparent);
+  color-scheme:dark;
+}
+/* Without the script that sets data-theme, the system decides. */
+@media (prefers-color-scheme:dark){:root:not([data-theme]){
+  --bs-primary:#135ced;--bs-link-color:#78afde;--bs-warning-text-emphasis:#f6ce95;--bs-danger-text-emphasis:#ee9d94;--bs-info-text-emphasis:#66b3c0;
+  --bs-body-bg:#1d2125;--bs-card-bg:#343a40;--bs-tertiary-bg:#292e33;--bs-secondary-bg:#343a40;--bs-body-color:#dee2e6;--bs-secondary-color:rgba(222,226,230,.75);--bs-border-color:#495057;--bs-focus:#78afde;
+  --shadow-ink:0,0,0;
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.25);--shadow-dropdown:0 1rem 2.5rem rgba(0,0,0,.5);
+  --accent-1:#8f73ff;--accent-1-ink:#b3a0ff;--accent-2:#ff8a45;--accent-2-ink:#ffab7a;--accent-3:#2fd3a0;--accent-3-ink:#66e3bd;--accent-4:#ff5fae;--accent-4-ink:#ff8cc6;
+  --accent-5:#2ec6e6;--accent-5-ink:#6fdcf2;--accent-6:#ffbf3d;--accent-6-ink:#ffd27a;--accent-7:#4d8ff5;--accent-7-ink:#8cb8ff;
+  --accent-1-soft:color-mix(in srgb,var(--accent-1) 20%,var(--bs-card-bg));--accent-2-soft:color-mix(in srgb,var(--accent-2) 20%,var(--bs-card-bg));--accent-3-soft:color-mix(in srgb,var(--accent-3) 18%,var(--bs-card-bg));
+  --accent-4-soft:color-mix(in srgb,var(--accent-4) 20%,var(--bs-card-bg));--accent-5-soft:color-mix(in srgb,var(--accent-5) 18%,var(--bs-card-bg));--accent-6-soft:color-mix(in srgb,var(--accent-6) 18%,var(--bs-card-bg));--accent-7-soft:color-mix(in srgb,var(--accent-7) 22%,var(--bs-card-bg));
+  --surface-tint-1:color-mix(in srgb,var(--accent-1) 11%,var(--bs-card-bg));--surface-tint-2:color-mix(in srgb,var(--accent-2) 10%,var(--bs-card-bg));--surface-tint-3:color-mix(in srgb,var(--accent-3) 10%,var(--bs-card-bg));
+  --surface-tint-4:color-mix(in srgb,var(--accent-4) 10%,var(--bs-card-bg));--surface-tint-5:color-mix(in srgb,var(--accent-5) 10%,var(--bs-card-bg));--surface-tint-6:color-mix(in srgb,var(--accent-6) 10%,var(--bs-card-bg));
+  --series-1:#4d8ff5;--series-2:#ff8a45;--series-3:#2fd3a0;--series-4:#8f73ff;--series-5:#ff5fae;--series-6:#2ec6e6;--series-7:#ffbf3d;--series-8:#9aa5b1;
+  --ok-ink:#8fd08c;--err-ink:#ee9d94;
+  --wash-1:color-mix(in srgb,var(--accent-1) 14%,var(--bs-body-bg));--wash-2:color-mix(in srgb,var(--accent-2) 10%,var(--bs-body-bg));--wash-3:color-mix(in srgb,var(--accent-5) 12%,var(--bs-body-bg));
+  --aurora-a:color-mix(in srgb,var(--accent-1) 42%,transparent);--aurora-b:color-mix(in srgb,var(--accent-5) 30%,transparent);
+  --aurora-c:color-mix(in srgb,var(--accent-2) 24%,transparent);--aurora-d:color-mix(in srgb,var(--accent-4) 26%,transparent);
+  color-scheme:dark}}
+
+/* data-tone="1…7" gives any element --tone (solid), --tone-ink (text) and --tone-soft (wash) of that accent: <span data-tone="3" style="color:var(--tone-ink)">. */
+[data-tone="1"]{--tone:var(--accent-1);--tone-ink:var(--accent-1-ink);--tone-soft:var(--accent-1-soft)}
+[data-tone="2"]{--tone:var(--accent-2);--tone-ink:var(--accent-2-ink);--tone-soft:var(--accent-2-soft)}
+[data-tone="3"]{--tone:var(--accent-3);--tone-ink:var(--accent-3-ink);--tone-soft:var(--accent-3-soft)}
+[data-tone="4"]{--tone:var(--accent-4);--tone-ink:var(--accent-4-ink);--tone-soft:var(--accent-4-soft)}
+[data-tone="5"]{--tone:var(--accent-5);--tone-ink:var(--accent-5-ink);--tone-soft:var(--accent-5-soft)}
+[data-tone="6"]{--tone:var(--accent-6);--tone-ink:var(--accent-6-ink);--tone-soft:var(--accent-6-soft)}
+[data-tone="7"]{--tone:var(--accent-7);--tone-ink:var(--accent-7-ink);--tone-soft:var(--accent-7-soft)}

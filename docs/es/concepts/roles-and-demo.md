@@ -21,7 +21,7 @@ Una cuenta que no es miembro ni administradora ve «Esta cuenta no tiene acceso 
 
 | | Demostración | Instancia real |
 |---|---|---|
-| Pantalla de acceso | **Entrar como persona (demostración)** y **Entrar como administración (demostración)**, junto a los proveedores si los hay | Los proveedores configurados y, en instancias cifradas, el enlace personal |
+| Pantalla de acceso | **Explora como persona** y **Explora como admin**, junto a los proveedores si los hay | Los proveedores configurados y, en instancias cifradas, el enlace personal |
 | Quién es usted | Un rol: la persona ficticia «Demo Persona» o la administración de demostración | Su propia cuenta |
 | Datos | Ficticios para la persona; el área de administración muestra la organización sintética o las personas colaboradoras públicas de la demostración | Las contribuciones reales |
 | Guardado | No se guarda nada. En un sitio creado con `git-wrapped demo`, un aviso en la parte superior lo indica. | Los cambios se producen como YAML, una solicitud de cambios o la ejecución de un flujo de trabajo |

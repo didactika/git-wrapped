@@ -49,8 +49,6 @@ export function CommitScene({ data }: { data: number[] }) {
         const scene = new T.Scene();
         const cam = new T.PerspectiveCamera(38, 1, 0.1, 100);
         const css = getComputedStyle(document.documentElement);
-        const base = new T.Color(css.getPropertyValue('--bs-primary').trim() || '#0f6cbf');
-        const hsl = { h: 0, s: 0, l: 0 }; base.getHSL(hsl);
         scene.add(new T.AmbientLight(0xffffff, 1.2));
         const sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 8, 6); scene.add(sun);
         const n = data.length; const max = Math.max(1, ...data);
@@ -59,7 +57,9 @@ export function CommitScene({ data }: { data: number[] }) {
         const mat = new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
         const mesh = new T.InstancedMesh(geo, mat, n);
         const col = new T.Color();
-        for (let i = 0; i < n; i++) { col.setHSL((hsl.h + (i / n) * 0.18) % 1, Math.min(1, hsl.s + 0.1), Math.min(0.62, hsl.l + 0.12 + (data[i] as number) / max * 0.12)); mesh.setColorAt(i, col); }
+        // The bars run through the support palette (cyan, violet, pink, orange), brighter the more commits the month has.
+        const stops = [5, 1, 4, 2].map((k) => new T.Color(css.getPropertyValue('--accent-' + k).trim() || '#6a3df0'));
+        for (let i = 0; i < n; i++) { const p = n > 1 ? (i / (n - 1)) * (stops.length - 1) : 0; const a = Math.min(stops.length - 2, Math.floor(p)); col.copy(stops[a] as InstanceType<typeof T.Color>).lerp(stops[a + 1] as InstanceType<typeof T.Color>, p - a); col.offsetHSL(0, 0, ((data[i] as number) / max - 0.5) * 0.12); mesh.setColorAt(i, col); }
         const grp = new T.Group(); grp.add(mesh); grp.position.x = 4.6; scene.add(grp);
         const dummy = new T.Object3D();
         let px = 0; let py = 0; let tx = 0; let ty = 0;
