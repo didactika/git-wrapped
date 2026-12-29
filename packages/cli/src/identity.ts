@@ -73,6 +73,8 @@ export interface IdentifyOptions {
   wait?: (source: string) => RequestOptions;
   /** Si el proveedor falla y la cuenta no tiene «id» fijado, se detiene en vez de dejarla fuera; a un servidor que ha fallado no se le pregunta más. */
   strict?: boolean;
+  /** Ningún servicio lee el archivo de cuentas: los fallos del proveedor se cuentan en un solo aviso y no se insiste. */
+  unused?: boolean;
 }
 
 /**
@@ -95,11 +97,11 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     if (!w) waits.set(source, (w = o.wait?.(source) ?? {}));
     return w;
   };
-  // Servidores que han fallado tras los reintentos: en modo estricto no se gasta más tiempo en ellos, porque la compilación se va a detener.
+  // Servidores que han fallado tras los reintentos: no se gasta más tiempo en ellos si la compilación se va a detener o nadie usa el dato.
   const down = new Map<string, string>();
   const ask = async (a: Account): Promise<Answer> => {
     const source = sourceOf(a);
-    const before = o.strict ? down.get(source) : undefined;
+    const before = o.strict || o.unused ? down.get(source) : undefined;
     if (before) return { failed: before };
     const answer = await lookUp(a, () => tokenFor(a, cfg, o.env, o.tokens), f, waitFor(a));
     if ('failed' in answer) down.set(source, answer.failed);
@@ -122,11 +124,13 @@ export async function identify(accounts: Account[], cfg: WrappedConfig, o: Ident
     else if (found) { known.set(k, { id: found }); unpinned += 1; }
     else {
       known.set(k, { problem: 'unresolved' });
-      if (o.strict && 'failed' in answer) failed.push(`${who}: ${answer.failed}`);
+      if ((o.strict || o.unused) && 'failed' in answer) failed.push(`${who}: ${answer.failed}`);
       else o.log(`aviso: no se ha podido saber el identificador de la cuenta ${who}${'failed' in answer ? ` (${answer.failed})` : ' porque el proveedor no la encuentra'}: no podrá obtener una clave al iniciar sesión. Comprueba el nombre y el token de esa plataforma, o fija «id» en la cuenta.`);
     }
   }
-  if (failed.length) {
+  if (failed.length && !o.strict) {
+    o.log(`aviso: no se ha podido saber el identificador de ${failed.length} cuentas. Sin «auth.key_proxy» ningún servicio usa el archivo de cuentas: se sigue sin ellas.\n${failed.slice(0, 5).map((l) => `  - ${l}`).join('\n')}`);
+  } else if (failed.length) {
     throw new Error(`No se ha podido preguntar el identificador de ${failed.length} cuentas sin «id» fijado, y publicar el archivo de cuentas sin ellas las dejaría sin clave. No se compila: vuelve a intentarlo, comprueba el token de la plataforma o fija «id» en esas cuentas.\n${failed.slice(0, 5).map((l) => `  - ${l}`).join('\n')}`);
   }
   if (unpinned) o.log(`aviso: ${unpinned} cuentas sin «id» fijado: cada compilación toma el de quien tiene en ese momento el nombre de usuario. Fíjalo en «people» para que un nombre reutilizado no cambie de persona.`);

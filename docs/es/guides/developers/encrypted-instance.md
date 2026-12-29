@@ -48,7 +48,7 @@ people:
 - Cuando el proveedor da para un nombre de usuario otro identificador distinto del escrito, la cuenta queda fuera de `worker-accounts.json`, no se adopta el nuevo identificador y el registro de la compilación nombra la cuenta.
 - Cuando el proveedor no encuentra el nombre de usuario, la cuenta también queda fuera: no se entrega ninguna clave solo por un nombre de usuario. El registro de la compilación nombra la cuenta.
 - Cuando el proveedor sigue fallando después de los reintentos y la cuenta no tiene `id`, la compilación de una instancia cifrada con `--keys-out` y `auth.key_proxy` se detiene, no pregunta nada más a ese servidor y no escribe el archivo de cuentas: un archivo al que le falten personas las dejaría sin acceso. Vuelva a compilar, compruebe el token de la plataforma o escriba `id` en la cuenta.
-- Sin `auth.key_proxy` ningún servicio usa el archivo de cuentas, así que la compilación continúa: deja fuera la cuenta y el registro la nombra.
+- Sin `auth.key_proxy` ningún servicio usa el archivo de cuentas, así que la compilación no espera a que se reponga un límite de uso: continúa sin las cuentas por las que no ha podido preguntar y lo indica en un solo aviso.
 - Sin `id`, cada compilación toma el identificador de quien tiene en ese momento el nombre de usuario. El registro de la compilación indica cuántas cuentas están en ese caso.
 
 ## 3. Entregue las claves

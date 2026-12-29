@@ -48,7 +48,7 @@ people:
 - When the provider reports another identifier for a user name than the one written, the account is left out of `worker-accounts.json`, the new identifier is not adopted and the build log names the account.
 - When the provider does not find the user name, the account is left out as well: no key is delivered for a user name alone. The build log names the account.
 - When the provider still fails after the retries and the account has no `id`, the build of an encrypted instance with `--keys-out` and `auth.key_proxy` stops, asks that server nothing more and writes no accounts file: a file that is missing people would leave them without access. Run the build again, check the token of the platform or write `id` in the account.
-- Without `auth.key_proxy` no service uses the accounts file, so the build continues: it leaves the account out and the log names it.
+- Without `auth.key_proxy` no service uses the accounts file, so the build does not wait for a usage limit to be restored: it continues without the accounts it could not ask about and says so in one warning.
 - Without `id`, each build takes the identifier of whoever holds the user name at that moment. The build log says how many accounts are in that case.
 
 ## 3. Deliver the keys

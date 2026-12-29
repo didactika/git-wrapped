@@ -63,7 +63,7 @@ Cuando los datos no deben poder leerse por quien tenga acceso al sitio, cada per
 | A1 | 1 | El secreto maestro no es base64url o tiene menos de 256 bits. | Se detiene indicando qué falla, sin el valor. | Fin |
 | A2 | 5 | `--keys-out` está dentro de la carpeta del sitio. | Se detiene: el archivo se publicaría. | Fin |
 | A3 | 5 | No se indica `--keys-out`. | No se escribe archivo de claves ni de cuentas; con un secreto maestro aleatorio las claves se pierden. | Paso 6 |
-| A4 | 5 | Un proveedor sigue sin dar, después de los reintentos, el identificador numérico de una cuenta sin `id`, en una instancia con `auth.key_proxy`. | No pregunta nada más a ese servidor y se detiene nombrando las cuentas; no se escribe el archivo de cuentas. Sin `auth.key_proxy` las deja fuera, las nombra en el registro y sigue. | Fin |
+| A4 | 5 | Un proveedor sigue sin dar, después de los reintentos, el identificador numérico de una cuenta sin `id`, en una instancia con `auth.key_proxy`. | No pregunta nada más a ese servidor y se detiene nombrando las cuentas; no se escribe el archivo de cuentas. Sin `auth.key_proxy` no espera a un límite de uso, las deja fuera, lo indica en un solo aviso y sigue. | Fin |
 | A5 | 5 | El proveedor no encuentra un nombre de usuario. | La cuenta queda fuera de `worker-accounts.json` y el registro la nombra. | Paso 6 |
 
 ## Reglas de negocio
