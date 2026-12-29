@@ -168,7 +168,7 @@ export interface WriteOptions {
 /** Secreto maestro: el de WRAPPED_MASTER_KEY (de al menos 256 bits) o uno nuevo aleatorio. */
 function masterKey(v: string | undefined, log: Log): string {
   if (!v) {
-    log('aviso: falta WRAPPED_MASTER_KEY: se usa una clave maestra aleatoria que no se guarda, así que las claves y los enlaces personales cambian en cada compilación. Cree la variable una vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdela como secreto.');
+    log('aviso: falta WRAPPED_MASTER_KEY: se usa una clave maestra aleatoria que no se guarda, así que las claves y los enlaces personales cambian en cada compilación. Crea la variable una vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdala como secreto.');
     return randomKey();
   }
   assertKey(v, 'WRAPPED_MASTER_KEY');
@@ -207,7 +207,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   mkdirSync(join(data, 'people'), { recursive: true });
   const demoMode = cfg.demo;
   const master = cfg.encrypt ? masterKey(o.env.WRAPPED_MASTER_KEY, log) : '';
-  if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`El archivo de claves (${o.keysOut}) está dentro del sitio (${out}) y se publicaría. Escríbalo fuera de la carpeta de salida.`);
+  if (o.keysOut && isInside(o.keysOut, out)) throw new Error(`El archivo de claves (${o.keysOut}) está dentro del sitio (${out}) y se publicaría. Escríbelo fuera de la carpeta de salida.`);
   const seenIds = new Set<string>();
   const keys: Record<string, { file: string; key: string; link: string }> = {};
   const index: { id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string }[]; commits: number; years: number[]; demo?: boolean }[] = [];
@@ -270,7 +270,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     const accountsFile = join(dirname(o.keysOut), 'worker-accounts.json');
     const { accounts, unresolved } = workerAccounts(workerPeople, cfg.admins, { known: cfg.people.flatMap((x) => x.accounts), providers: publicAuth(cfg).providers });
     writePrivate(accountsFile, accounts);
-    for (const a of unresolved) log(`aviso: el servicio de claves no puede reconocer al administrador «${maskEmails(a)}»: añada en «people» su cuenta (en Azure DevOps, con «tenant» y «subject»)`);
+    for (const a of unresolved) log(`aviso: el servicio de claves no puede reconocer al administrador «${maskEmails(a)}»: añade en «people» su cuenta (en Azure DevOps, con «tenant» y «subject»)`);
     log(`cuentas para el Worker de claves escritas en ${accountsFile} (no se publican)`);
     for (const p of workerPeople) {
       for (const a of p.accounts) {
@@ -306,12 +306,12 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
   const cfg = parsed.config;
   parsed.notes.forEach((n) => log(`aviso: ${n}`));
-  if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Use otra ruta con --cache.`);
+  if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Usa otra ruta con --cache.`);
   const baseDir = dirname(resolve(cfgPath));
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });
   const pack = loadPack(cfg, baseDir, modulePack(mods));
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
-  if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívelo en «modules».`);
+  if (unknown.length) log(`aviso: las reglas usan ${unknown.map((m) => `la métrica «${m}»`).join(', ')}, que no existe: esas condiciones no se evalúan. Si la aporta un módulo, actívalo en «modules».`);
   const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   if (dataset.unmatched.length) log(`aviso: ${dataset.unmatched.length} autores sin cuenta asociada, por ejemplo ${maskEmails(dataset.unmatched.slice(0, 3).join(', '))}`);

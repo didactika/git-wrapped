@@ -76,11 +76,11 @@ export function parseConnection(engine: AnalyticsEngine, cfg: AnalyticsConfig, e
   let tls = !exempt;
   if (engine === 'neo4j') {
     if (query) bad('no admite parámetros');
-    if (scheme.endsWith('+ssc') && !exempt) bad('«+ssc» no comprueba el certificado; use «+s» o añada el servidor a «analytics.allow_plaintext_to_hosts»');
+    if (scheme.endsWith('+ssc') && !exempt) bad('«+ssc» no comprueba el certificado; usa «+s» o añade el servidor a «analytics.allow_plaintext_to_hosts»');
     tls = scheme.includes('+') || !exempt;
   } else if (engine === 'mongodb') {
     const given = [...params].map(([k, v]) => `${k}=${v}`.toLowerCase());
-    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad('desactiva el cifrado o la comprobación del certificado; para admitirlo, añada el servidor a «analytics.allow_plaintext_to_hosts»');
+    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad('desactiva el cifrado o la comprobación del certificado; para admitirlo, añade el servidor a «analytics.allow_plaintext_to_hosts»');
     const asked = given.find((p) => p.startsWith('tls=') || p.startsWith('ssl='));
     tls = asked ? asked.endsWith('=true') : scheme === 'mongodb+srv' || !exempt;
   } else {

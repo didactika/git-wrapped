@@ -21,11 +21,11 @@ export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promi
   const now = o.now ?? new Date();
   const cfg = parseConfig(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
   const section = cfg.analytics;
-  if (!section) throw new Error('Para exportar, añada a la configuración la sección «analytics» con el nombre de la instancia, por ejemplo «analytics: { instance: mi-equipo }».');
+  if (!section) throw new Error('Para exportar, añade a la configuración la sección «analytics» con el nombre de la instancia, por ejemplo «analytics: { instance: mi-equipo }».');
   const engine = (o.to ?? section.engine) as AnalyticsEngine | undefined;
-  if (!engine || !ANALYTICS_ENGINES.includes(engine)) throw new Error(`Indique el motor con «--to» (o «analytics.engine»): ${ANALYTICS_ENGINES.join(', ')}.`);
+  if (!engine || !ANALYTICS_ENGINES.includes(engine)) throw new Error(`Indica el motor con «--to» (o «analytics.engine»): ${ANALYTICS_ENGINES.join(', ')}.`);
   if (cfg.encrypt && !section.export_readable_data_of_encrypted_instance) {
-    throw new Error('Esta instancia está cifrada («encrypt: true») y la base de datos guardaría sus datos legibles. Si es lo que quiere, añada «export_readable_data_of_encrypted_instance: true» en «analytics».');
+    throw new Error('Esta instancia está cifrada («encrypt: true») y la base de datos guardaría sus datos legibles. Si es lo que quiere, añade «export_readable_data_of_encrypted_instance: true» en «analytics».');
   }
   const { runExport } = await (o.load ?? bundled)();
   await runExport({

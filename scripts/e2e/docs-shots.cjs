@@ -23,7 +23,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
     for (const draft of [false, true]) {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, locale, colorScheme: 'light', reducedMotion: 'reduce' });
       const page = await ctx.newPage();
-      await page.addInitScript((o) => { sessionStorage.setItem('gw:session', JSON.stringify({ provider: 'github', login: 'ana', name: 'Ana (ejemplo)', token: 'ghs_fake', expiresAt: Date.now() + 8 * 3600e3, scope: '' })); if (o.draft) sessionStorage.setItem('gw:draft', o.seed); }, { draft, seed: SEED });
+      await page.addInitScript((o) => { sessionStorage.setItem('gw:session', JSON.stringify({ provider: 'github', login: 'ana', name: 'Ana (demo)', token: 'ghs_fake', expiresAt: Date.now() + 8 * 3600e3, scope: '' })); if (o.draft) sessionStorage.setItem('gw:draft', o.seed); }, { draft, seed: SEED });
       await page.route('https://api.github.com/**', (route) => {
         const p = new URL(route.request().url()).pathname; const json = (b, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
         if (p === '/repos/acme/wrapped/contents/config/wrapped.yml') return json({ content: b64(config), sha: 'a', encoding: 'base64' });

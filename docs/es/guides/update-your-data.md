@@ -10,7 +10,7 @@ El Wrapped publicado es tan antiguo como la última compilación del sitio. **Ac
 
 1. En su portada, vaya a **Actualizar mis datos** y seleccione **Actualizar mis datos**.
 2. La tarjeta muestra el avance mientras lee sus repositorios.
-3. Al terminar, «Su Wrapped está actualizado» indica cuántos periodos se calcularon y ofrece **Abrir**. La portada pasa a decir «Actualizado ahora desde su cuenta».
+3. Al terminar, «Tu Wrapped está actualizado» indica cuántos periodos se calcularon y ofrece **Abrir**. La portada pasa a decir «Actualizado ahora desde tu cuenta».
 
 No se envía nada a ningún servidor que no sea GitHub y no se guarda nada: el resultado permanece en la pestaña hasta que la cierre. Si recarga la página, vuelve el Wrapped publicado.
 

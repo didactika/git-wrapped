@@ -36,7 +36,7 @@ export function SettingsPage() {
   useEffect(() => { let live = true; if (a.data.status === 'ready') void a.people().then((p) => live && setPeople(p)); return () => { live = false; }; }, [a.data.status, a.data.index]);
   const domainErr = domain && !HOSTNAME.test(domain) ? t('adm.ed.err.domain') : null;
   const acts = actsOfSite();
-  // The story addresses the person ("usted" in Spanish); the administration talks about them, so that act has a name of its own here.
+  // The story addresses the person; the administration talks about them, so that act has a name of its own here.
   const actName = (act: number | string) => t(act === 5 ? 'adm.ed.actTeam' : `act.${act}`);
 
   return (
@@ -50,8 +50,10 @@ export function SettingsPage() {
               <SelectField label={t('adm.ed.timezone')} value={tz} onChange={(v) => a.setKey('timezone', v)} options={zoneList.map((z) => ({ value: z, label: z }))} />
               <TextField label={t('adm.ed.domain')} value={domain} onInput={(v) => a.setKey('domain', v.trim() || undefined, 'domain')} mono error={domainErr} ok={!!domain && !domainErr} hint={t('adm.ed.domainHint')} placeholder="wrapped.example.org" />
             </div>
+            <div class="field"><span class="form-label">{t('adm.ed.languages')}</span>
             <ChipToggles label={t('adm.ed.languages')} values={new Set(languages)} options={langOptions.map((l) => ({ value: l, label: l.toUpperCase() }))}
               onToggle={(l) => { const s = new Set(languages); if (s.has(l)) { if (s.size > 1) s.delete(l); } else s.add(l); a.setKey('languages', [...s]); }} />
+            </div>
             <p class="form-hint">{t('adm.ed.languagesHint')}</p>
           </Card>
           <Card title={t('adm.ed.privacy')}>
