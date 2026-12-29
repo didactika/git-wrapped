@@ -49,9 +49,9 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 | Step | Actor | System |
 | --- | --- | --- |
 | 1 | Opens the site. | Shows the sign-in screen with the providers that are switched on and complete, the demo roles when it is a demo, and the personal link. |
-| 2 | Chooses a provider. | Creates a random `state` (and a PKCE challenge for GitLab), keeps them in the session storage and sends the visitor to the provider. |
+| 2 | Chooses a provider. | Creates a random `state` (and a PKCE challenge where the provider offers it), keeps them in the session storage and sends the visitor to the provider. |
 | 3 | Authorises the application at the provider. | Receives the one-time code and the `state` in the address, removes them from the address bar and checks that the `state` is the one it stored. |
-| 4 | — | Exchanges the code for a token (GitHub through the sign-in service, GitLab with the PKCE verifier) and reads the profile. |
+| 4 | — | Exchanges the code for a token (GitHub and Bitbucket Cloud through the sign-in service; GitLab, Azure DevOps and Gitea with the PKCE verifier; an encrypted instance with Gitea exchanges through the service) and reads the profile. |
 | 5 | — | Creates the session (at most eight hours), works out the roles and opens the cover, the administration area or the address the visitor asked for. |
 
 ## Alternative flows
@@ -70,10 +70,10 @@ Nobody sees a Wrapped without signing in. A person signs in with the provider of
 
 | ID | Rule |
 | --- | --- |
-| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; GitLab also uses a PKCE challenge. The one-time code never stays in the address bar. |
+| RN-011 | Each sign-in attempt carries a random `state` that is checked once when the provider returns; every provider except GitHub and Bitbucket Cloud also uses a PKCE challenge. The one-time code never stays in the address bar. |
 | RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
-| RN-013 | An account is an administrator when its login is in `admins` (`login` for GitHub, `host/login` for GitLab) or when the key service says so. Demo visitors get exactly the role they chose. |
-| RN-014 | Only providers that are switched on and complete are offered and published. A GitHub provider needs the address of the sign-in service; a GitLab provider must not have one. |
+| RN-013 | An account is an administrator when its login is in `admins` (`login` for GitHub, `host/login` for any other platform) or when the key service says so. Demo visitors get exactly the role they chose. |
+| RN-014 | Only providers that are switched on and complete are offered and published. GitHub and Bitbucket Cloud providers need the address of the sign-in service; GitLab and Azure DevOps providers must not have one; Gitea, Forgejo and Codeberg providers may have it. |
 
 ## Specification
 

@@ -25,7 +25,7 @@ sourceOfTruth: code
 | --- | --- |
 | Actor | Administrator |
 | Package | Administration |
-| Goal | Decide which sign-in buttons the login screen shows, rename and order them, add a GitLab, check addresses and get the YAML of the `auth` section. |
+| Goal | Decide which sign-in buttons the login screen shows, rename and order them, add a GitHub or GitLab provider, check addresses and get the YAML of the `auth` section. |
 | Type | Primary, essential |
 | Level | User goal |
 | Requirement | RF-007, RF-008 |
@@ -66,7 +66,7 @@ Who can sign in depends on providers that only the configuration of the instance
 
 | ID | Rule |
 | --- | --- |
-| RN-014 | Only providers that are switched on and complete are offered and published. A GitHub provider needs the address of the sign-in service; a GitLab provider must not have one. |
+| RN-014 | Only providers that are switched on and complete are offered and published. GitHub and Bitbucket Cloud providers need the address of the sign-in service; GitLab and Azure DevOps providers must not have one; Gitea, Forgejo and Codeberg providers may have it. |
 
 ## Specification
 

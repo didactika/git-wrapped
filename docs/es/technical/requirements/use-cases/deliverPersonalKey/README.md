@@ -38,7 +38,7 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 ## Precondiciones
 
 - La instancia está cifrada y `auth.key_proxy` está establecido.
-- La sesión procede de GitHub o GitLab y el servicio tiene `ACCOUNTS`.
+- La sesión procede de un proveedor de inicio de sesión y el servicio tiene `ACCOUNTS`.
 
 ## Postcondiciones
 
@@ -49,10 +49,10 @@ En una instancia cifrada el sitio no puede mostrar nada sin una clave. El servic
 
 | Paso | Actor | Sistema |
 | --- | --- | --- |
-| 1 | — | Tras el inicio de sesión, pide al servicio `POST /key` con el token del proveedor en la cabecera `Authorization` y el proveedor (y el servidor en GitLab) en el cuerpo. |
+| 1 | — | Tras el inicio de sesión, pide al servicio `POST /key` con el token del proveedor en la cabecera `Authorization` y, en el cuerpo, el proveedor (y su servidor, cuando lo tiene) y, en Gitea, Forgejo, Codeberg y Bitbucket Cloud, la firma recibida en el canje. |
 | 2 | — | El servicio comprueba el origen, el límite de ritmo y el tamaño del cuerpo, y lee `ACCOUNTS`. |
-| 3 | — | Pregunta al proveedor quién es el propietario del token: GitHub, aceptando solo tokens emitidos a su propia App; GitLab, solo para los servidores que permite. |
-| 4 | — | Busca la cuenta (`github:<login>` o `gitlab:<host>:<login>`, en minúsculas) y responde `{ file, key, admin }`. |
+| 3 | — | Pregunta al proveedor quién es el propietario del token: GitHub, aceptando solo tokens emitidos a su propia App; GitLab, solo para los servidores que permite; Azure DevOps, solo tokens emitidos a su aplicación; Gitea, Forgejo, Codeberg y Bitbucket Cloud, solo tokens con la firma de un canje hecho por el servicio. |
+| 4 | — | Busca la cuenta (`github:<login>` o `<plataforma>:<servidor>:<login>`, en minúsculas; Forgejo y Codeberg cuentan como Gitea) y responde `{ file, key, admin }`. |
 | 5 | — | Comprueba que el nombre de archivo es seguro, guarda el acceso en la sesión, descarga `data/people/<archivo>.enc` y lo descifra con la clave. |
 
 ## Flujos alternativos

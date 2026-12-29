@@ -1,0 +1,35 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Visitante" as v
+participant "Login" as login
+participant "App" as app
+participant "oauth" as oauth
+participant "Proveedor" as p
+participant "Servicio de inicio de sesión" as s
+
+v -> login : Continuar con el proveedor
+login -> oauth : prepareSignIn(provider, host)
+oauth -> oauth : state y, si se ofrece, verificador PKCE
+oauth --> login : dirección de autorización
+login -> p : redirige a autorizar
+p --> app : ?code=&state=
+app -> oauth : completeSignIn(code, state)
+alt el state difiere o se rechaza
+  oauth --> app : denied / state
+else Bitbucket Cloud, Gitea con proxy o instancia cifrada
+  oauth -> s : POST /oauth/token
+  s -> p : canjear el código
+  p --> s : access_token
+  s --> oauth : access_token, key_proof (Gitea: y el perfil)
+  oauth -> p : leer el perfil
+else Gitea o Azure DevOps desde el navegador
+  oauth -> p : canjear el código { code, code_verifier }
+  p --> oauth : access_token
+  oauth -> p : leer el perfil
+end
+oauth --> app : session
+app --> v : portada o administración
+@enduml

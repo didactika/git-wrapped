@@ -17,7 +17,7 @@ node "Synchronisation" {
 }
 database "Site volume" as vol
 cloud "GitHub" as gh
-cloud "GitLab" as gl
+cloud "Other git platforms" as gl
 
 "Browser" --> site : HTTPS
 "Browser" --> auth : HTTPS

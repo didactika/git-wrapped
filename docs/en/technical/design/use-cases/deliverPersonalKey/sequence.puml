@@ -5,11 +5,12 @@ skinparam responseMessageBelowArrow true
 
 participant "App" as a
 participant "Sign-in service" as s
-participant "Provider (GitHub or GitLab)" as p
+participant "Provider of the sign-in" as p
 participant "Site files" as d
 
 a -> s : POST /key  Authorization: Bearer token
 s -> s : origin, rate limit, body size, ACCOUNTS
+s -> s : Gitea, Bitbucket: check the signature of the exchange
 s -> p : who owns the token?
 p --> s : login
 alt account in ACCOUNTS

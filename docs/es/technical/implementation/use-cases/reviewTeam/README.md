@@ -22,11 +22,11 @@ Diseño: [README](../../../design/use-cases/reviewTeam/README.md)
 | Overview | vista | `packages/web/src/views/admin/People.tsx:19` |
 | AdminHome | vista | `packages/web/src/views/admin/AdminHome.tsx:10` |
 | loadSummary | servicio | `packages/web/src/data.ts:18` |
-| summarize | compilación | `packages/cli/src/pipeline.ts:103` |
+| summarize | compilación | `packages/cli/src/pipeline.ts:168` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:201` |
+| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:936` |
 | una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | A1 | `packages/cli/test/auth.test.ts:91` |

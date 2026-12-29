@@ -5,11 +5,12 @@ skinparam responseMessageBelowArrow true
 
 participant "App" as a
 participant "Servicio de inicio de sesión" as s
-participant "Proveedor (GitHub o GitLab)" as p
+participant "Proveedor del inicio de sesión" as p
 participant "Archivos del sitio" as d
 
 a -> s : POST /key  Authorization: Bearer token
 s -> s : origen, ritmo, tamaño del cuerpo, ACCOUNTS
+s -> s : Gitea, Bitbucket: comprobar la firma del canje
 s -> p : ¿quién es el propietario del token?
 p --> s : login
 alt cuenta en ACCOUNTS

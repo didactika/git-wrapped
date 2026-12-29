@@ -2,7 +2,7 @@
 
 - [Project profile](./project-profile.md)
 - [Traceability](./traceability.csv)
-- Decisions: [DEC-001](./decisions/DEC-001.md), [DEC-002](./decisions/DEC-002.md), [DEC-003](./decisions/DEC-003.md), [DEC-004](./decisions/DEC-004.md), [DEC-005](./decisions/DEC-005.md), [DEC-006](./decisions/DEC-006.md)
+- Decisions: [DEC-001](./decisions/DEC-001.md), [DEC-002](./decisions/DEC-002.md), [DEC-003](./decisions/DEC-003.md), [DEC-004](./decisions/DEC-004.md), [DEC-005](./decisions/DEC-005.md), [DEC-006](./decisions/DEC-006.md), [DEC-007](./decisions/DEC-007.md), [DEC-008](./decisions/DEC-008.md)
 
 ## How the product is checked
 

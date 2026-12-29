@@ -19,14 +19,14 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| cli (`build`, `collect`, `demo`) | command | `packages/cli/src/cli.ts:77` |
-| collectDataset | pipeline | `packages/cli/src/pipeline.ts:22` |
-| collectGitHubOrg, collectGitLabGroups, collectLocalGit | collector | `packages/collect/src/github.ts:126` |
-| assemblePeople | collector | `packages/collect/src/merge.ts:26` |
-| writeSite | pipeline | `packages/cli/src/pipeline.ts:156` |
+| cli (`build`, `collect`, `demo`) | command | `packages/cli/src/cli.ts:75` |
+| collectDataset | pipeline | `packages/cli/src/pipeline.ts:77` |
+| collectGitHubOrg, collectGitLabGroups, collectApiSource | collector | `packages/collect/src/github.ts:126` |
+| assemblePeople | collector | `packages/collect/src/merge.ts:29` |
+| writeSite | pipeline | `packages/cli/src/pipeline.ts:221` |
 | buildBundle | core | `packages/core/src/bundle.ts:74` |
-| hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:163` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:19` |
+| hardenSite, assertNoSecrets | security | `packages/cli/src/harden.ts:168` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:23` |
 | Action | Action | `action.yml:30` |
 
 ## Sequence
@@ -44,7 +44,7 @@ Analysis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Data | Operation |
 | --- | --- |
-| Sources (GitHub, GitLab, git) | Read |
+| Sources of any platform of the catalogue | Read |
 | `config/wrapped.yml`, rules file, impact file | Read |
 | Output folder: `data/*`, web application, `_headers` | Create |
 | Cache of the collected data (outside the site) | Create or read |

@@ -21,7 +21,7 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 | --- | --- | --- |
 | DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
 | Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | esquema | `packages/core/src/config.ts:109` |
+| ConfigSchema | esquema | `packages/core/src/config.ts:128` |
 | autoRarity | núcleo | `packages/core/src/rules.ts:172` |
 
 ## Pruebas

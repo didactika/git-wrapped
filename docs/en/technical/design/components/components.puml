@@ -18,7 +18,7 @@ package "Access" {
 package "Static hosting" {
   component "Static site" as site
 }
-interface "GitHub and GitLab APIs" as api
+interface "APIs of the git platforms" as api
 interface "GitHub sign-in" as oauth
 
 web -down-> site : HTTPS

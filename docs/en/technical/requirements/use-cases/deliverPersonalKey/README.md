@@ -38,7 +38,7 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 ## Preconditions
 
 - The instance is encrypted and `auth.key_proxy` is set.
-- The session comes from GitHub or GitLab and the service holds `ACCOUNTS`.
+- The session comes from a sign-in provider and the service holds `ACCOUNTS`.
 
 ## Postconditions
 
@@ -49,10 +49,10 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | — | After the sign-in, asks the service `POST /key` with the token of the provider in the `Authorization` header and the provider (and host for GitLab) in the body. |
+| 1 | — | After the sign-in, asks the service `POST /key` with the token of the provider in the `Authorization` header the provider (and its host, when it has one) and, for Gitea, Forgejo, Codeberg and Bitbucket Cloud, the signature received at the exchange in the body. |
 | 2 | — | The service checks the origin, the rate limit and the size of the body, and reads `ACCOUNTS`. |
-| 3 | — | Asks the provider who owns the token: GitHub, accepting only tokens issued to its own App; GitLab, only for the hosts it allows. |
-| 4 | — | Looks the account up (`github:<login>` or `gitlab:<host>:<login>`, in lower case) and answers `{ file, key, admin }`. |
+| 3 | — | Asks the provider who owns the token: GitHub, accepting only tokens issued to its own App; GitLab, only for the hosts it allows; Azure DevOps, only tokens issued to its application; Gitea, Forgejo, Codeberg and Bitbucket Cloud, only tokens with the signature of an exchange made by the service. |
+| 4 | — | Looks the account up (`github:<login>` or `<platform>:<host>:<login>`, in lower case; Forgejo and Codeberg count as Gitea) and answers `{ file, key, admin }`. |
 | 5 | — | Checks that the file name is safe, keeps the access in the session, downloads `data/people/<file>.enc` and decrypts it with the key. |
 
 ## Alternative flows

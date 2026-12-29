@@ -14,7 +14,7 @@ database "Output folder" as f
 s -> c : build --config --out
 c -> p : buildFromConfig
 p -> e : parseConfig (schema)
-p -> k : collectDataset: GitHub, GitLab, git
+p -> k : collectDataset: every source of the configuration
 k --> p : events by account
 p -> k : assemblePeople(events, people)
 p -> e : buildBundle for each person and period

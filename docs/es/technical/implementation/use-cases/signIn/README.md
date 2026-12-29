@@ -20,13 +20,13 @@ Diseño: [README](../../../design/use-cases/signIn/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | App (routing and callback) | vista | `packages/web/src/App.tsx:32` |
-| Login | vista | `packages/web/src/views/Login.tsx:20` |
-| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:35` |
-| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:56` |
-| parseCallback | servicio | `packages/web/src/auth/oauth.ts:25` |
-| resolveRoles, isAdmin | servicio | `packages/web/src/auth/roles.ts:18` |
-| session store | servicio | `packages/web/src/auth/session.ts:47` |
-| githubToken | punto de acceso | `auth/worker/src/index.ts:98` |
+| Login | vista | `packages/web/src/views/Login.tsx:21` |
+| prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:59` |
+| completeSignIn | servicio | `packages/web/src/auth/oauth.ts:103` |
+| parseCallback | servicio | `packages/web/src/auth/oauth.ts:49` |
+| resolveRoles, isAdmin | servicio | `packages/web/src/auth/roles.ts:21` |
+| session store | servicio | `packages/web/src/auth/session.ts:50` |
+| githubToken | punto de acceso | `auth/worker/src/index.ts:107` |
 
 ## Pruebas
 
@@ -39,4 +39,4 @@ Diseño: [README](../../../design/use-cases/signIn/README.md)
 | vive en el almacén dado, caduca y se borra | A7, RN-012 | `packages/web/test/auth.test.ts:86` |
 | da persona y administración juntas cuando ambas aplican, y la demostración exactamente una | A2, RN-013 | `packages/web/test/auth.test.ts:105` |
 | lee las rutas de la aplicación | A1, A2, A7 | `packages/web/test/route.test.ts:5` |
-| intercambia el código y devuelve solo el token y el alcance | Servicio, flujo principal | `auth/worker/test/index.test.ts:70` |
+| intercambia el código y devuelve solo el token y el alcance | Servicio, flujo principal | `auth/worker/test/index.test.ts:233` |

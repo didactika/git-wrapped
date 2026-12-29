@@ -22,7 +22,7 @@ Diseño: [README](../../../design/use-cases/viewMyWrapped/README.md)
 | PersonHome | vista | `packages/web/src/views/PersonHome.tsx:16` |
 | WrappedView | vista | `packages/web/src/views/WrappedView.tsx:19` |
 | loadPerson | servicio | `packages/web/src/data.ts:25` |
-| findRow | servicio | `packages/web/src/auth/roles.ts:28` |
+| findRow | servicio | `packages/web/src/auth/roles.ts:31` |
 | mountStory | reproductor | `packages/web/src/story/engine.ts:14` |
 | SLIDE_DEFS | pantallas | `packages/web/src/story/slides.ts:121` |
 | availableSlides | regla | `packages/core/src/bundle.ts:40` |

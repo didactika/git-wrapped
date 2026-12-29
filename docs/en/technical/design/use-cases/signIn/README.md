@@ -20,19 +20,21 @@ Analysis: [README](../../../analysis/use-cases/signIn/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | App | view | `packages/web/src/App.tsx:32` |
-| Login | view | `packages/web/src/views/Login.tsx:20` |
-| prepareSignIn | service | `packages/web/src/auth/oauth.ts:35` |
-| completeSignIn | service | `packages/web/src/auth/oauth.ts:56` |
-| resolveRoles | service | `packages/web/src/auth/roles.ts:18` |
-| saveSession, loadSession | service | `packages/web/src/auth/session.ts:47` |
-| visibleProviders | service | `packages/web/src/auth/providers.ts:20` |
-| githubToken (`POST /github/token`) | endpoint | `auth/worker/src/index.ts:98` |
+| Login | view | `packages/web/src/views/Login.tsx:21` |
+| prepareSignIn | service | `packages/web/src/auth/oauth.ts:59` |
+| completeSignIn | service | `packages/web/src/auth/oauth.ts:103` |
+| resolveRoles | service | `packages/web/src/auth/roles.ts:21` |
+| saveSession, loadSession | service | `packages/web/src/auth/session.ts:50` |
+| visibleProviders | service | `packages/web/src/auth/providers.ts:26` |
+| githubToken (`POST /github/token`) | endpoint | `auth/worker/src/index.ts:107` |
 
 ## Sequence
 
 ![Sign-in with GitHub](./sequence.svg)
 
 ![Sign-in with GitLab](./sequence-gitlab.svg)
+
+![Sign-in with Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps](./sequence-platforms.svg)
 
 ## Contracts
 
