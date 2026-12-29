@@ -130,7 +130,7 @@ function open(parts: string[]): { defs: unknown[]; owner: number[]; call: (expr:
   let defs: unknown;
   try { defs = JSON.parse(dump); } catch { throw new Error('A module declared something that cannot be copied as JSON.'); }
   if (!Array.isArray(defs)) throw new Error('The modules did not register with defineModule().');
-  vm.runInContext(`globalThis.__gwCall = function (i, kind) { var m = globalThis.__gitWrappedModules[i]; var a = JSON.parse(globalThis.__gwIn); var r = kind === 'demo' ? m.data.demo(a.id, a.year) : m.data.provide(a); return JSON.stringify(r === undefined ? null : r); };`, ctx);
+  vm.runInContext(`globalThis.__gwCall = function (i, kind) { var m = globalThis.__gitWrappedModules[i]; var a = JSON.parse(globalThis.__gwIn); var r = kind === 'demo' ? m.data.demo(a) : m.data.provide(a); return JSON.stringify(r === undefined ? null : r); };`, ctx);
   return {
     defs, owner,
     call: (expr, vars) => {

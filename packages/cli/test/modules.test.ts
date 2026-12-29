@@ -236,6 +236,13 @@ defineModule({ id: 'mine', ${data} });
     expect(await bad(`fetch('https://x.test');\n${define('name: "a"')}`)).toMatch(/fetch/);
   });
 
+  it('calls the demonstration provider with one object, as its type says', async () => {
+    const cwd = tmp(); mkdirSync(join(cwd, 'm'));
+    writeFileSync(join(cwd, 'm/index.ts'), define('data: { provide: () => ({ data: {} }), demo: ({ id, year }) => ({ id, year }) }'));
+    const c = await loadModules([{ path: './m', options: {} }], { cwd });
+    expect(c!.demo(0, 'demo', 2026)).toEqual({ id: 'demo', year: 2026 });
+  });
+
   it('runs the provider with no access to the process', async () => {
     const cwd = tmp(); mkdirSync(join(cwd, 'm'));
     writeFileSync(join(cwd, 'm/index.ts'), define('data: { provide: () => ({ data: { a: { env: typeof (globalThis as any).process, req: typeof (globalThis as any).require } } }) }'));
