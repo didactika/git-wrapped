@@ -80,6 +80,9 @@ sync:
   # tokenFiles: variable de entorno de una fuente (sin el sufijo _FILE) y clave del Secret que la contiene, por ejemplo GITEA_TOKEN: gitea-token.
   existingSecret: ""
   tokenFiles: {}
+  # Credenciales de las fuentes: un Secret cuyas claves son los nombres de las variables (por ejemplo GITEA_TOKEN). Es opcional;
+  # sin este valor se usa «<nombre de la versión>-credentials» si existe.
+  credentialsSecret: ""
   # Con encrypt: true, escribe las claves personales (keys.json) y worker-accounts.json en un volumen privado que
   # solo monta la sincronización. Requiere la clave «master-key» en existingSecret.
   keys:

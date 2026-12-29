@@ -12,6 +12,10 @@ Cree estos archivos antes de `docker compose up`. No se publican: están en `.gi
 | `gitlab_token` | Token de acceso de grupo de GitLab con caducidad. Vacío si no se usa. |
 | `neo4j_password` | Contraseña (ocho caracteres o más) del Neo4j del perfil opcional `analytics`. Solo se necesita con ese perfil. |
 
+## Otras credenciales
+
+Cualquier credencial de una fuente se puede escribir en `.env` (`NOMBRE=valor`) o guardar en un archivo dentro de `sources/` y señalar en `.env` con `NOMBRE_FILE=/run/credentials/archivo`. El archivo tiene prioridad sobre la variable; uno que no existe o está vacío no cuenta. No hace falta modificar `docker-compose.yml`. Aplique a esos archivos los mismos permisos que a los demás (grupo 1000).
+
 ## Permisos
 
 Cada contenedor usa un usuario sin privilegios y solo necesita leer sus archivos. En un servidor Linux, deje la escritura a quien administra, la lectura al grupo del contenedor y nada al resto:

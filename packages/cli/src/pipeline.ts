@@ -8,12 +8,15 @@ import { dirname, join, resolve } from 'node:path';
 import {
   buildBundle, offeredBundles, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
-  localTime, dayOf, inPeriod, startOfDay,
+  localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
 } from '@git-wrapped/core';
 import { adminIdentities, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
+import {
+  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, sourceStatuses, writeStatusFile,
+} from './credentials';
 import {
   CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice, type TokenProvider,
 } from '@git-wrapped/collect/node';
@@ -56,7 +59,8 @@ export function aliasesFor(cfg: WrappedConfig, platform: string, host?: string, 
   return aliases;
 }
 
-export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; tokens?: AppTokens } = {}): Promise<Dataset> {
+export async function collectDataset(cfg: WrappedConfig, env: Record<string, string | undefined>, log: Log, now = new Date(), opts: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; tokens?: AppTokens; statuses?: SourceStatus[] } = {}): Promise<Dataset> {
+  env = resolveEnv(cfg, env);
   const tokens = opts.tokens ?? appTokens(env, { fetch: opts.fetch, sleep: opts.sleep, now: opts.now, minted: opts.minted, log });
   const ids = new Map<string, string>();
   const period = resolvePeriod(cfg.period, now, cfg.timezone);
@@ -68,43 +72,58 @@ export async function collectDataset(cfg: WrappedConfig, env: Record<string, str
   const names = new Map<string, string>();
   const unmatched: string[] = [];
   const add = (k: string, v: PersonEvents) => { const prev = events.get(k); events.set(k, prev ? mergeEvents(prev, v) : v); };
-  for (const src of cfg.sources) {
-    const source = src.type === 'github' ? `GitHub ${src.org}` : 'host' in src && src.host ? `${src.type} ${src.host}` : src.type;
-    const wait = { sleep: opts.sleep, now: opts.now, maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) };
-    if (src.type === 'github') {
-      let token: string | TokenProvider | undefined = env[src.token_env];
-      // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
-      if (!token && !src.host) token = tokens.provider(src.org) ?? undefined;
-      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
-      const gh = new GitHub({ token, fetch: opts.fetch, ...wait, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
-      const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log, warn });
-      for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
-      const logins = [...got.keys()].sort();
-      const step = { source: `GitHub ${src.org}`, step: 'nombres visibles' };
-      if (logins.length > 5000) warn({ ...step, reason: `solo se piden 5 000 nombres: ${logins.length - 5000} cuentas se muestran con su usuario` });
-      // El nombre es un adorno: sin él se muestra el usuario, así que un fallo se avisa y no detiene nada.
-      await mapLimit(logins.slice(0, 5000), CONCURRENCY, async (login) => {
-        try {
-          const u = await gh.rest<{ name: string | null; id?: unknown }>(`/users/${login}`);
-          const id = numericId(u.id);
-          if (id) ids.set(accountKey('github', login, src.host), id);
-          if (u.name) names.set(accountKey('github', login, src.host), u.name);
-        } catch (e) {
-          if (!(e instanceof HttpError && e.status === 404)) warn({ ...step, repo: login, reason: (e as Error).message.slice(0, 120) });
-        }
-      });
-    } else if (src.type === 'gitlab') {
-      const token = env[src.token_env];
-      if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
-      const aliases = aliasesFor(cfg, 'gitlab', src.host, warn);
-      const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch, ...wait }), src, { visibility: cfg.visibility, since, aliases, onProgress: log, warn });
-      for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
-      for (const [k, n] of um) unmatched.push(`${k} (${n})`);
-    } else {
-      const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined, warn), fetch: opts.fetch, ...wait, warn });
-      for (const [k, v] of got.events) add(k, v);
-      for (const [k, v] of got.names) names.set(k, v);
-      for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
+  const statuses = opts.statuses ?? sourceStatuses(cfg, env);
+  for (const [position, src] of cfg.sources.entries()) {
+    const status = statuses.find((x) => x.source === position);
+    try {
+      const source = src.type === 'github' ? `GitHub ${src.org}` : 'host' in src && src.host ? `${src.type} ${src.host}` : src.type;
+      const wait = { sleep: opts.sleep, now: opts.now, maxWaitSeconds: MAX_LIMIT_WAIT_SECONDS, onWait: waitNotice(source, cfg.timezone, log) };
+      if (src.type === 'github') {
+        let token: string | TokenProvider | undefined = env[src.token_env];
+        // La GitHub App es de github.com: nunca se usa con un GitHub Enterprise Server.
+        if (!token && !src.host) token = tokens.provider(src.org) ?? undefined;
+        if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitHub (o GITHUB_APP_ID y la clave privada de una GitHub App).`);
+        let expires: string | null = null;
+        const watch: typeof fetch = async (input, init) => {
+          const res = await (opts.fetch ?? fetch)(input, init);
+          expires = res.headers.get('github-authentication-token-expiration') ?? expires;
+          return res;
+        };
+        const gh = new GitHub({ token, fetch: watch, ...wait, ...(src.host ? { apiUrl: `https://${src.host}/api/v3`, graphqlUrl: `https://${src.host}/api/graphql` } : {}) });
+        const got = await collectGitHubOrg(gh, src, { visibility: cfg.visibility, since, onProgress: log, warn });
+        for (const [login, ev] of got) add(accountKey('github', login, src.host), ev);
+        noteExpiry(status, expires, now);
+        const logins = [...got.keys()].sort();
+        const step = { source: `GitHub ${src.org}`, step: 'nombres visibles' };
+        if (logins.length > 5000) warn({ ...step, reason: `solo se piden 5 000 nombres: ${logins.length - 5000} cuentas se muestran con su usuario` });
+        // El nombre es un adorno: sin él se muestra el usuario, así que un fallo se avisa y no detiene nada.
+        await mapLimit(logins.slice(0, 5000), CONCURRENCY, async (login) => {
+          try {
+            const u = await gh.rest<{ name: string | null; id?: unknown }>(`/users/${login}`);
+            const id = numericId(u.id);
+            if (id) ids.set(accountKey('github', login, src.host), id);
+            if (u.name) names.set(accountKey('github', login, src.host), u.name);
+          } catch (e) {
+            if (!(e instanceof HttpError && e.status === 404)) warn({ ...step, repo: login, reason: (e as Error).message.slice(0, 120) });
+          }
+        });
+      } else if (src.type === 'gitlab') {
+        const token = env[src.token_env];
+        if (!token) throw new Error(`Falta la variable ${src.token_env} con un token de solo lectura de GitLab.`);
+        const aliases = aliasesFor(cfg, 'gitlab', src.host, warn);
+        const { people, unmatched: um } = await collectGitLabGroups(new GitLab({ host: src.host, token, fetch: opts.fetch, ...wait }), src, { visibility: cfg.visibility, since, aliases, onProgress: log, warn });
+        for (const [login, ev] of people) add(accountKey('gitlab', login, src.host), ev);
+        for (const [k, n] of um) unmatched.push(`${k} (${n})`);
+        noteExpiry(status, await gitlabExpiry(src.host, token, opts.fetch ?? fetch), now);
+      } else {
+        const got = await collectApiSource(src, { visibility: cfg.visibility, since, env, onProgress: log, aliases: aliasesFor(cfg, src.type, 'host' in src ? src.host : undefined, warn), fetch: opts.fetch, ...wait, warn });
+        for (const [k, v] of got.events) add(k, v);
+        for (const [k, v] of got.names) names.set(k, v);
+        for (const [k, n] of got.unmatched) unmatched.push(`${k} (${n})`);
+      }
+    } catch (e) {
+      if (isRejection(e)) for (const c of status?.credentials ?? []) if (c.state !== 'missing') c.state = c.field === 'token_env' || c.field === 'ssh_key_env' ? 'rejected' : c.state;
+      throw e;
     }
   }
   return { events, names, unmatched, notices, ids };
@@ -257,6 +276,8 @@ export interface WriteOptions {
   secrets?: Iterable<string>;
   /** El acceso de la GitHub App de la compilación, para no pedir otro token al identificar las cuentas. */
   tokens?: AppTokens;
+  /** El estado de las credenciales de cada fuente, que lee la administración. */
+  statuses?: SourceStatus[];
   /** Identificadores que la recolección ya ha leído. */
   ids?: Map<string, string>;
   cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
@@ -360,7 +381,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const pub = {
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
-    demoId: o.demoId ?? null, ...repoInfo(o.env),
+    demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
     // La web recalcula en el navegador con la misma regla; solo hace falta decirle el día cuando no es el de siempre.
     ...(cfg.period.rollover !== DEFAULT_ROLLOVER ? { rollover: cfg.period.rollover } : {}),
   };
@@ -377,6 +398,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy) log('aviso: hay «admins» en una instancia cifrada sin «auth.key_proxy»: nadie podrá entrar en la administración');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
+  if (o.statuses?.length) writeFileSync(join(data, 'credentials.json'), JSON.stringify(credentialReport(o.statuses, now)));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
     writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
@@ -418,6 +440,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
 
 export interface BuildOptions {
   out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions;
+  /** Dónde dejar el estado de las credenciales si la compilación falla por una de ellas (el sitio que sigue publicado). */
+  statusFile?: string;
   /** Rechaza una instancia cifrada sin WRAPPED_MASTER_KEY, en vez de usar una clave que no se guarda. */
   requireMasterKey?: boolean;
   /** Módulos adicionales a los de la configuración (rutas o paquetes), por ejemplo los de la entrada `modules` de la Action. */
@@ -437,12 +461,18 @@ function allModuleRefs(cfg: WrappedConfig, extra: string[] = []): ReturnType<typ
 
 export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise<void> {
   const log = o.log ?? console.log;
-  const env = o.env ?? process.env;
+  const given = o.env ?? process.env;
   const now = o.now ?? new Date();
   const cwd = o.cwd ?? process.cwd();
   const parsed = parseConfigDetailed(readLimited(cfgPath, 1024 * 1024, 'El archivo de configuración'));
   const cfg = parsed.config;
   parsed.notes.forEach((n) => log(`aviso: ${n}`));
+  const { env, failed } = readCredentials(cfg, given);
+  const statuses = sourceStatuses(cfg, env);
+  const reportFailure = () => {
+    if (o.statusFile && statuses.some((s) => s.credentials.some((c) => c.state === 'missing' || c.state === 'rejected'))) writeStatusFile(o.statusFile, credentialReport(statuses, now));
+  };
+  if (failed[0]) { reportFailure(); throw failed[0]; }
   // Antes de recoger nada: una publicación automática con una clave aleatoria cambiaría todos los enlaces en cada compilación.
   if (o.requireMasterKey && cfg.encrypt && !env.WRAPPED_MASTER_KEY) throw new Error('La instancia está cifrada («encrypt: true») y falta WRAPPED_MASTER_KEY (o el archivo de WRAPPED_MASTER_KEY_FILE está vacío): no se compila ni se publica. Crea la clave una sola vez con «node -p "require(\'crypto\').randomBytes(32).toString(\'base64url\')"» y guárdala como secreto.');
   if (o.cache && isInside(o.cache, o.out)) throw new Error(`La caché (${o.cache}) está dentro del sitio (${o.out}) y se publicaría. Usa otra ruta con --cache.`);
@@ -454,7 +484,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   // Un solo acceso de la GitHub App para recolectar y para identificar cuentas. Sus tokens quedan en «minted», que no puede salir en el sitio.
   const minted = new Set<string>();
   const tokens = appTokens(env, { fetch: o.fetch, minted, log });
-  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens });
+  const dataset = o.fromCache && o.cache && existsSync(o.cache) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now, { fetch: o.fetch, tokens, statuses }).catch((e: unknown) => { reportFailure(); throw e; });
   if (o.cache && !o.fromCache) saveDataset(o.cache, dataset);
   reportDataset(dataset, log);
   const people: Person[] = cfg.people;
@@ -468,7 +498,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`cuenta de Bitbucket sin persona configurada: «${maskEmails(n)}», login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids });
+  await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, statuses });
 }
 
 export function demoAssembled(now: Date): Assembled {

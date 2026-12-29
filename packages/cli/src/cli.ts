@@ -4,6 +4,7 @@ import { DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUn
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
+import { readCredentials } from './credentials';
 
 const HELP = `git-wrapped: tu año en git, como un Wrapped.
 
@@ -14,7 +15,7 @@ Uso:
   git-wrapped build --config <yml> --out <dir>     calcula, cifra si se pide y escribe el sitio
         [--cache f] [--from-cache] [--keys-out f] [--web dir]
         [--csp-connect https://host,...] [--csp-style-inline]
-        [--modules ./ruta,paquete] [--require-master-key]
+        [--modules ./ruta,paquete] [--require-master-key] [--status-file f]
   git-wrapped demo --out <dir> [--domain d] [--modules ./ruta]   sitio con datos sintéticos
   git-wrapped reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]
   git-wrapped i18n new <código> [--dir packages/web/src/locales]
@@ -22,7 +23,8 @@ Uso:
         [--cache f] [--from-cache] [--dry-run]
 
 Plataformas: ${PLATFORM_LIST.map((p) => p.id).join(', ')}.
-Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; consulta «sources list»).`;
+Los tokens se leen de variables de entorno (por defecto GITHUB_TOKEN, GITLAB_TOKEN, etc.; consulta «sources list») o del archivo
+que señale NOMBRE_FILE, que tiene prioridad.`;
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string | true> } {
   const [cmd = 'help', ...rest] = argv;
@@ -43,12 +45,15 @@ const str = (v: string | true | undefined, d?: string): string | undefined => (t
 
 /** Nombres de las variables con credenciales que declara la configuración: sus valores no salen nunca en un mensaje. */
 let credentialNames: string[] = [];
-const secrets = (): string[] => secretsFromEnv(process.env, credentialNames);
+let resolved: Record<string, string | undefined> = process.env;
+const secrets = (): string[] => secretsFromEnv(resolved, credentialNames);
 /** Lee la configuración solo para saber qué variables contienen credenciales; si no se puede leer, el error lo da quien la use. */
 function learnCredentials(path: string): void {
   try {
     const cfg = parseConfig(readFileSync(path, 'utf8'));
     credentialNames = credentialEnvNames([...cfg.sources, ...(cfg.analytics ? [cfg.analytics] : [])]);
+    // Los valores que llegan por archivo tampoco pueden salir en un mensaje.
+    resolved = readCredentials(cfg, process.env).env;
   } catch { credentialNames = []; }
 }
 
@@ -85,7 +90,7 @@ async function main(): Promise<void> {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
         fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, modules: names(flags.modules),
-        requireMasterKey: flags['require-master-key'] === true,
+        requireMasterKey: flags['require-master-key'] === true, statusFile: str(flags['status-file']),
         csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
       });
       return;
