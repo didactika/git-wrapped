@@ -7,6 +7,7 @@ dist-*/
 .env
 .env.*
 worker-accounts.json
+worker-secrets.json
 .wrangler/
 !.env.example
 !.env.*.example

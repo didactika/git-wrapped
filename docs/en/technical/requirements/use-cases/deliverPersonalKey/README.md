@@ -50,7 +50,7 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 | Step | Actor | System |
 | --- | --- | --- |
 | 1 | — | After the sign-in, asks the service `POST /key` with the token of the provider in the `Authorization` header the provider (and its host, when it has one) and, for Gitea, Forgejo, Codeberg and Bitbucket Cloud, the signature received at the exchange in the body. |
-| 2 | — | The service checks the origin, the rate limit and the size of the body, and reads `ACCOUNTS`. |
+| 2 | — | The service checks the origin, the rate limit and the size of the body, and reads `ACCOUNTS`, or its parts when `ACCOUNTS_PARTS` is set. |
 | 3 | — | Asks the provider who owns the token: GitHub, accepting only tokens issued to its own App; GitLab, only for the hosts it allows and only tokens issued to the application configured for the host; Azure DevOps, only tokens issued to its application in an allowed directory; Gitea, Forgejo, Codeberg and Bitbucket Cloud, only tokens with the signature of an exchange made by the service. |
 | 4 | — | Looks the account up (`github:<login>` or `<platform>:<host>:<login>`, in lower case; Forgejo and Codeberg count as Gitea; Bitbucket Cloud uses the `account_id` as login and Azure DevOps uses `azure-devops:<tid>:<oid>`); on GitHub, GitLab and the Gitea family also requires the numeric identifier of the account to match; and answers `{ file, key, admin }`, or `{ admin: true }` for an administrator without a Wrapped. |
 | 5 | — | For an administrator without a Wrapped, keeps only the role and opens the administration area. Otherwise checks that the file name is safe, keeps the key as a non-extractable key in IndexedDB and the rest of the access in the session, downloads `data/people/<file>.enc` and decrypts it with the key and the file name. |
@@ -63,7 +63,7 @@ On an encrypted instance the site cannot show anything without a key. The sign-i
 | A2 | 3 | The token is missing, rejected or from another application. | Answers 401 without calling the provider when the header is badly formed. | End |
 | A3 | 2 | The origin is not allowed. | Answers 403 before anything else. | End |
 | A4 | 2 | Too many requests from one address. | Answers 429 with `Retry-After`. | End |
-| A5 | 2 | `ACCOUNTS` is missing or corrupt, or the GitHub App credentials are missing. | Answers 501 and leaks nothing. | End |
+| A5 | 2 | `ACCOUNTS`, or one of its declared parts, is missing or corrupt, or the GitHub App credentials are missing. | Answers 501 and leaks nothing. | End |
 | A6 | 3 | The provider is unreachable or answers something unexpected, or the GitLab host is not allowed. | Answers 502 or 400; the site shows "Your access could not be checked". | End |
 
 ## Business rules

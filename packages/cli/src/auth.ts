@@ -15,6 +15,34 @@ export interface WorkerAccount { file?: string; key?: string; admin: boolean; /*
 
 const trimSlash = trimSlashes;
 
+/** Bytes of one part of the accounts: a Cloudflare secret holds 5 KB, and this stays clear of it. */
+export const PART_BYTES = 4500;
+/** A Worker holds 64 variables and secrets; the rest are for the service itself and for parts left over from a bigger team. */
+export const MAX_PARTS = 50;
+
+/**
+ * The accounts map as the secrets of the sign-in service: `ACCOUNTS_1` … `ACCOUNTS_<n>`, each a JSON object of at most `size`
+ * bytes, and `ACCOUNTS_PARTS` with their number.
+ */
+export function accountSecrets(entries: [string, WorkerAccount][], size = PART_BYTES, max = MAX_PARTS): Record<string, string> {
+  const parts: string[][] = [[]];
+  const seen = new Set<string>();
+  let used = 2; // The braces.
+  for (const [name, account] of entries) {
+    if (seen.has(name)) throw new Error('The same sign-in account is twice in the accounts of the service.');
+    seen.add(name);
+    const item = `${JSON.stringify(name)}:${JSON.stringify(account)}`;
+    const bytes = Buffer.byteLength(item);
+    if (bytes + 2 > size) throw new Error('A sign-in account does not fit in one secret of the service.');
+    let part = parts[parts.length - 1] as string[];
+    if (part.length && used + bytes + 1 > size) { part = []; parts.push(part); used = 2; }
+    used += bytes + (part.length ? 1 : 0);
+    part.push(item);
+  }
+  if (parts.length > max) throw new Error(`The accounts need ${parts.length} secrets and the sign-in service takes ${max}.`);
+  return Object.fromEntries([['ACCOUNTS_PARTS', String(parts.length)], ...parts.map((x, i) => [`ACCOUNTS_${i + 1}`, `{${x.join(',')}}`])]);
+}
+
 
 /** Public part of the sign-in configuration (never holds secrets). Only configured and visible providers are published. */
 export function publicAuth(cfg: WrappedConfig): PublicAuth {

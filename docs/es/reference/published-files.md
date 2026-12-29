@@ -40,6 +40,7 @@ Una instancia cifrada no publica ni `index.json` ni `summary.json`.
 |---|---|
 | `keys.json` (`--keys-out`) | El archivo, la clave y el enlace personal de cada persona |
 | `worker-accounts.json` (junto a él) | Las cuentas y claves del servicio de inicio de sesión |
+| `worker-secrets.json` (junto a él) | Las mismas cuentas, repartidas en los secretos de un Worker de Cloudflare |
 | La caché (`--cache`) | Los datos recogidos |
 
 La compilación se detiene si alguno está dentro de la carpeta de salida, y busca en el sitio terminado los valores de los secretos antes de terminar.

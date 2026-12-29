@@ -28,6 +28,7 @@ WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config confi
 |---|---|---|
 | `keys.json` | Para cada persona, su archivo, su clave y su enlace personal (`#u=<archivo>&k=<clave>`) | Distribuir enlaces personales |
 | `worker-accounts.json` | Un mapa de la cuenta (`github:<login>`, `gitlab:<host>:<login>`, `gitea:<host>:<login>`, `bitbucket:bitbucket.org:<account_id>` o `azure-devops:<tenant>:<subject>`, en minúsculas) a `{ file, key, admin, id }`; una persona administradora sin Wrapped tiene `{ admin: true, id }` | El secreto `ACCOUNTS` del servicio de inicio de sesión |
+| `worker-secrets.json` | El mismo mapa repartido en partes de 4500 bytes como máximo: `ACCOUNTS_1` … `ACCOUNTS_<n>` y su número, `ACCOUNTS_PARTS` | Los secretos de un Worker de Cloudflare |
 
 Solo el propietario de cada archivo puede leerlo. Ninguno contiene el secreto maestro. No los publique nunca y manténgalos fuera del repositorio.
 
@@ -70,9 +71,9 @@ Entregue el secreto maestro al paso de la Action como variable de entorno; sin �
           WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
 ```
 
-`keys.json` y `worker-accounts.json` contienen la clave de cada persona: quien los obtenga puede abrir todos los archivos. Un archivo subido como artefacto de un flujo de trabajo lo puede descargar **toda persona con acceso de lectura al repositorio**; en un repositorio público, cualquier persona que haya iniciado sesión en GitHub. Permanece disponible hasta que termina su plazo de conservación.
+`keys.json`, `worker-accounts.json` y `worker-secrets.json` contienen la clave de cada persona: quien los obtenga puede abrir todos los archivos. Un archivo subido como artefacto de un flujo de trabajo lo puede descargar **toda persona con acceso de lectura al repositorio**; en un repositorio público, cualquier persona que haya iniciado sesión en GitHub. Permanece disponible hasta que termina su plazo de conservación.
 
-La forma más segura es no subir estos archivos y entregar las claves mediante el [servicio de inicio de sesión](page:reference/sign-in-service): en el mismo trabajo, después de compilar, cargue `worker-accounts.json` en el secreto `ACCOUNTS` del servicio y deje que la máquina de ejecución descarte ambos archivos. Con el Worker de Cloudflare, por ejemplo, `wrangler secret put ACCOUNTS` lee el archivo por la entrada estándar.
+La forma más segura es no subir estos archivos y entregar las claves mediante el [servicio de inicio de sesión](page:reference/sign-in-service): en el mismo trabajo, después de compilar, cargue las cuentas en el servicio y deje que la máquina de ejecución descarte los archivos. Con el Worker de Cloudflare, `wrangler secret bulk worker-secrets.json` guarda todas las partes en una sola versión; un contenedor lee `worker-accounts.json` como `ACCOUNTS`.
 
 Si necesita descargar los enlaces personales, use un repositorio privado con el acceso de lectura limitado a las personas que puedan ver todos los Wrapped, indique `retention-days: 1` en el paso de subida, cifre el archivo antes de subirlo y elimine el artefacto en cuanto lo tenga.
 
@@ -82,7 +83,7 @@ La sincronización no publica un sitio cifrado sin una clave maestra fija, y esc
 
 ## Personas administradoras
 
-Un sitio cifrado no publica nombres, así que el rol lo da el servicio de inicio de sesión: defina `key_proxy`, añada los usuarios a `admins` y copie `worker-accounts.json` en `ACCOUNTS`. Sin `key_proxy` nadie puede entrar en el área de administración, salvo que `admin_by_link` esté activado (véase [Administrar con un enlace personal](page:guides/administrators/configure-sign-in)), y el registro de la compilación lo indica.
+Un sitio cifrado no publica nombres, así que el rol lo da el servicio de inicio de sesión: defina `key_proxy`, añada los usuarios a `admins` y cargue las cuentas en el servicio. Sin `key_proxy` nadie puede entrar en el área de administración, salvo que `admin_by_link` esté activado (véase [Administrar con un enlace personal](page:guides/administrators/configure-sign-in)), y el registro de la compilación lo indica.
 
 El rol pertenece a cada cuenta escrita: las demás cuentas de la misma persona reciben su clave sin él. Quien administra no necesita tener un Wrapped: `worker-accounts.json` da a esa cuenta un archivo y una clave propios, que solo abren la administración. Cargue el nuevo `worker-accounts.json` en el servicio después de actualizar; con uno anterior, esa cuenta recibe un aviso al iniciar sesión. Si un usuario no pertenece a ninguna persona de los datos, la cuenta se toma de `admins` y de los proveedores de inicio de sesión. Quien administra con Azure DevOps debe figurar en `people` con `tenant` y `subject`. Para fijar el identificador de quien administra, escriba la cuenta en `people` con `id`. El registro de la compilación nombra cada entrada de `admins` cuya cuenta no se puede determinar.
 

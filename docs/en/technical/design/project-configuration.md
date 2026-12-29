@@ -26,4 +26,4 @@ sourceOfTruth: code
 | `WRAPPED_MASTER_KEY` | build | Encrypted instances | Master secret of at least 256 bits in base64url. |
 | `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW_REF`, `GW_WORKFLOW` | build | No | Repository and workflow that the Sync tab starts. |
 | `SITE_DIR`, `CONFIG`, `CACHE`, `KEYS_OUT`, `SYNC_ONCE`, `SYNC_INTERVAL_SECONDS`, `SYNC_RETRY_SECONDS`, `KEEP_RELEASES`, `GITLAB_TOKEN_FILE`, `WRAPPED_MASTER_KEY_FILE` | synchronisation | No | Folders, schedule and secrets mounted as files. |
-| `ALLOWED_ORIGINS`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITLAB_HOSTS`, `ACCOUNTS`, `RATE_LIMIT_PER_MINUTE`, `TRUSTED_PROXIES`, `PORT`, `HOST` | sign-in service | `ALLOWED_ORIGINS` | See the reference of the sign-in service. |
+| `ALLOWED_ORIGINS`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITLAB_HOSTS`, `ACCOUNTS` (or `ACCOUNTS_PARTS` with `ACCOUNTS_<n>`), `RATE_LIMIT_PER_MINUTE`, `TRUSTED_PROXIES`, `PORT`, `HOST` | sign-in service | `ALLOWED_ORIGINS` | See the reference of the sign-in service. |

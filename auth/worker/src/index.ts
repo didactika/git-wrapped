@@ -33,6 +33,12 @@ export interface Env {
   AZURE_TENANTS?: string;
   /** JSON `{ "github:<login>": {file,key,admin,id}, "gitlab:<host>:<login>": {...} }` (secret). */
   ACCOUNTS?: string;
+  /**
+   * The same map split into `ACCOUNTS_1` … `ACCOUNTS_<n>`, for a team that does not fit in one secret (a Cloudflare one holds 5 KB).
+   * When it is set only those parts are read, all of them or none; `ACCOUNTS` is then ignored.
+   */
+  ACCOUNTS_PARTS?: string;
+  [part: `ACCOUNTS_${number}`]: string | undefined;
   /** POST requests per minute and IP address. 0 turns the limit off. 30 by default. */
   RATE_LIMIT_PER_MINUTE?: string;
 }
@@ -66,6 +72,43 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
   'Permissions-Policy': 'interest-cohort=()',
 };
+
+/** Cloudflare takes 64 variables and secrets per Worker. */
+const MAX_PARTS = 64;
+
+const objectOf = (text: string | undefined): Record<string, unknown> | null => {
+  try {
+    const v: unknown = JSON.parse(text ?? '');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The accounts map and the text of its secrets, or `null` when it is missing or broken. With parts it fails closed: a partial
+ * list would tell the people left out that they have no Wrapped.
+ */
+function accountsOf(env: Env): { accounts: Record<string, AccountEntry>; secret: string } | null {
+  if (!env.ACCOUNTS_PARTS) {
+    const accounts = objectOf(env.ACCOUNTS);
+    return accounts && { accounts: accounts as Record<string, AccountEntry>, secret: env.ACCOUNTS as string };
+  }
+  const count = /^[1-9]\d?$/.test(env.ACCOUNTS_PARTS) ? Number(env.ACCOUNTS_PARTS) : 0;
+  if (!count || count > MAX_PARTS) return null;
+  const entries: [string, AccountEntry][] = [];
+  let secret = '';
+  for (let i = 1; i <= count; i++) {
+    const text = env[`ACCOUNTS_${i}`];
+    const part = objectOf(text);
+    if (!part) return null;
+    entries.push(...(Object.entries(part) as [string, AccountEntry][]));
+    secret += text;
+  }
+  const accounts = Object.fromEntries(entries);
+  // The same account in two parts means they are not of one build.
+  return Object.keys(accounts).length === entries.length ? { accounts, secret } : null;
+}
 
 const list = (s: string | undefined): string[] => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const trimSlashes = (s: string): string => {
@@ -217,13 +260,13 @@ const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
 /*
  * Gitea and Bitbucket do not say which application a token was issued to. As this service does the exchange with the configured application,
  * it signs the token there (HMAC) and /key demands that signature: a token of another application, or a personal one, gets no key. It stores nothing;
- * the signing key is derived from the ACCOUNTS secret for this single use.
+ * the signing key is derived from the accounts secrets for this single use.
  */
 const b64url = (b: ArrayBuffer): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hmacKey = async (secret: string): Promise<CryptoKey> => crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-/** Own key of the signatures, derived from ACCOUNTS: the secret is not used directly as a key. */
+/** Own key of the signatures, derived from the accounts: the secret is not used directly as a key. */
 async function proofKey(env: Env): Promise<CryptoKey> {
-  const derived = await crypto.subtle.sign('HMAC', await hmacKey(env.ACCOUNTS ?? ''), new TextEncoder().encode('git-wrapped/key-proof/v2'));
+  const derived = await crypto.subtle.sign('HMAC', await hmacKey(accountsOf(env)?.secret ?? ''), new TextEncoder().encode('git-wrapped/key-proof/v2'));
   return crypto.subtle.importKey('raw', derived, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 async function mac(env: Env, app: string, token: string, exp: number): Promise<string> {
@@ -322,7 +365,7 @@ async function oauthToken(req: Request, env: Env, f: Fetch, cors: Record<string,
       if (login) user = { login, ...(str(u.full_name) ? { name: str(u.full_name) as string } : {}), ...(numericId(u.id) ? { id: u.id as number } : {}) };
     } catch { /* the browser will try on its own */ }
   }
-  const app = env.ACCOUNTS ? pinnedApp(env, provider, normHost(str(body?.host) ?? '')) : undefined;
+  const app = accountsOf(env) ? pinnedApp(env, provider, normHost(str(body?.host) ?? '')) : undefined;
   const life = Math.min(8 * 3600, typeof data.expires_in === 'number' ? data.expires_in : 8 * 3600);
   const proof = app ? await signProof(env, app, token, life) : undefined;
   return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}), ...(user ? { user } : {}), ...(proof ? { key_proof: proof } : {}) }, 200, cors);
@@ -445,14 +488,8 @@ async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string
   const body = await readBody(req);
   const provider = str(body?.provider);
   if (!provider) return json({ error: 'invalid_request' }, 400, cors);
-  let accounts: Record<string, AccountEntry>;
-  try {
-    const parsed: unknown = JSON.parse(env.ACCOUNTS ?? '');
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('shape');
-    accounts = parsed as Record<string, AccountEntry>;
-  } catch {
-    return json({ error: 'accounts_not_configured' }, 501, cors);
-  }
+  const accounts = accountsOf(env)?.accounts;
+  if (!accounts) return json({ error: 'accounts_not_configured' }, 501, cors);
   if (provider === 'bitbucket' || GITEA_FAMILY.has(provider)) {
     const host = str(body?.host) ? normHost(str(body?.host) as string) : provider === 'codeberg' ? 'codeberg.org' : '';
     const app = pinnedApp(env, provider === 'bitbucket' ? 'bitbucket' : 'gitea', host);

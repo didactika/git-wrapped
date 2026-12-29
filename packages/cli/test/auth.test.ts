@@ -108,7 +108,11 @@ describe('auth: generated site', () => {
       'github:ana-dev': { file: ana.file, key: ana.key, admin: false, id: '11' },
       'gitlab:gitlab.example.com:ana-gl': { file: ana.file, key: ana.key, admin: true, id: '12' },
     });
+    const secrets = JSON.parse(readFileSync(join(keysDir, 'worker-secrets.json'), 'utf8')) as Record<string, string>;
+    expect(secrets.ACCOUNTS_PARTS).toBe('1');
+    expect(JSON.parse(secrets.ACCOUNTS_1 as string)).toEqual(acc);
     expect(existsSync(join(out, 'worker-accounts.json'))).toBe(false);
+    expect(existsSync(join(out, 'worker-secrets.json'))).toBe(false);
     expect(existsSync(join(out, 'data/index.json'))).toBe(false);
     const conf = JSON.stringify(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')));
     expect(conf).not.toContain(ana.key);

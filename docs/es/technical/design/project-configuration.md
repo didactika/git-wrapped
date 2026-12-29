@@ -26,4 +26,4 @@ sourceOfTruth: code
 | `WRAPPED_MASTER_KEY` | compilación | Instancias cifradas | Secreto maestro de al menos 256 bits en base64url. |
 | `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW_REF`, `GW_WORKFLOW` | compilación | No | Repositorio y flujo de trabajo que inicia la pestaña Sincronizar. |
 | `SITE_DIR`, `CONFIG`, `CACHE`, `KEYS_OUT`, `SYNC_ONCE`, `SYNC_INTERVAL_SECONDS`, `SYNC_RETRY_SECONDS`, `KEEP_RELEASES`, `GITLAB_TOKEN_FILE`, `WRAPPED_MASTER_KEY_FILE` | sincronización | No | Carpetas, calendario y secretos montados como archivos. |
-| `ALLOWED_ORIGINS`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITLAB_HOSTS`, `ACCOUNTS`, `RATE_LIMIT_PER_MINUTE`, `TRUSTED_PROXIES`, `PORT`, `HOST` | servicio de inicio de sesión | `ALLOWED_ORIGINS` | Véase la referencia del servicio de inicio de sesión. |
+| `ALLOWED_ORIGINS`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITLAB_HOSTS`, `ACCOUNTS` (o `ACCOUNTS_PARTS` con `ACCOUNTS_<n>`), `RATE_LIMIT_PER_MINUTE`, `TRUSTED_PROXIES`, `PORT`, `HOST` | servicio de inicio de sesión | `ALLOWED_ORIGINS` | Véase la referencia del servicio de inicio de sesión. |
