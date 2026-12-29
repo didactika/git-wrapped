@@ -42,6 +42,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- With reduced motion, the cards of the home page appear at once instead of one after another.
+- An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.
 - A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).

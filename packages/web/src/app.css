@@ -261,7 +261,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .summary-tile::after{content:"";position:absolute;left:1rem;right:1rem;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--tone,transparent);opacity:.85}
 
 
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.blob,.ribbons i{animation:none!important}.wb-card.c1{opacity:1!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}.blob,.ribbons i{animation:none!important}.wb-card.c1{opacity:1!important}}
 .float-box label,.float-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100% - 1.7rem)/.78)}
 .float-box .form-control:not(:focus):placeholder-shown+label,.select-btn+.float-label{max-width:calc(100% - 1.7rem)}
 .float-box .form-control:focus+label,.float-box .form-control:not(:placeholder-shown)+label,.float-label.is-up{max-width:calc((100% - 1.7rem)/.78)}

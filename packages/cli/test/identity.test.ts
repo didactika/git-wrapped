@@ -13,7 +13,7 @@ import { buildFromConfig } from '../src/pipeline';
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const spy = (fn: (url: string) => Response) => vi.fn(async (url: string, _init?: RequestInit) => fn(url));
 const quick = { sleep: async () => {} };
-type Extra = Partial<Pick<Parameters<typeof identify>[2], 'strict' | 'seen' | 'wait'>>;
+type Extra = Partial<Pick<Parameters<typeof identify>[2], 'strict' | 'unused' | 'seen' | 'wait'>>;
 const run = async (accounts: Account[], f: ReturnType<typeof spy>, yaml = 'title: X\n', env: Record<string, string> = {}, extra: Extra = {}) => {
   const logs: string[] = [];
   const log = (m: string) => { logs.push(m); };
@@ -214,6 +214,34 @@ describe('compilación cifrada y sus consultas de identidad', () => {
     const logs: string[] = [];
     await buildFromConfig(s.cfg, { out: s.out, keysOut: s.keysOut, now: new Date('2026-12-28T10:00:00Z'), env: { GITHUB_TOKEN: 'ghp_de_prueba' }, fetch: down() as unknown as typeof fetch, log: (m) => logs.push(m) });
     expect(JSON.parse(readFileSync(s.accounts, 'utf8'))).toEqual({});
-    expect(logs.join('\n')).toMatch(/no se ha podido saber el identificador de la cuenta «ana»/);
+    expect(logs.join('\n')).toMatch(/identificador de 1 cuentas\.[^]*«ana»/);
+  });
+  /** Un límite de uso que se repone dentro de una hora, y las pausas que se piden. */
+  const limited = async (yaml: string) => {
+    const s = setup(`admins: [ana, bo, cris, dani, eva, fran, gus, hugo]\n${yaml}sources:\n  - { type: github, org: acme }\n`);
+    const f = spy((url) => (url.includes('/users/') ? new Response('{"message":"API rate limit exceeded"}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600) } }) : reply([])));
+    const pauses: number[] = [];
+    const real = globalThis.setTimeout;
+    const timer = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => { if (ms) pauses.push(ms); return real(fn, 0); }) as typeof setTimeout);
+    const logs: string[] = [];
+    try {
+      const done = buildFromConfig(s.cfg, { out: s.out, keysOut: s.keysOut, now: new Date('2026-12-28T10:00:00Z'), env: { GITHUB_TOKEN: 'ghp_de_prueba' }, fetch: f as unknown as typeof fetch, log: (m) => logs.push(m) });
+      await done.catch((e) => logs.push(String(e)));
+    } finally { timer.mockRestore(); }
+    return { logs: logs.join('\n'), longest: Math.max(0, ...pauses), asked: f.mock.calls.filter(([u]) => u.includes('/users/')).length };
+  };
+  it('sin «auth.key_proxy» no espera a un límite de uso: avisa una vez y sigue', async () => {
+    const r = await limited('');
+    expect(r.longest).toBeLessThanOrEqual(5000);
+    expect(r.logs.match(/identificador de/g)).toHaveLength(1);
+    expect(r.logs).toMatch(/identificador de 8 cuentas\./);
+    expect(r.logs).not.toMatch(/se espera hasta/);
+    // Las cuatro en curso, con sus reintentos; a las demás ya no se pregunta.
+    expect(r.asked).toBe(16);
+  });
+  it('con «auth.key_proxy» espera a que se reponga el límite', async () => {
+    const r = await limited('auth: { key_proxy: "https://keys.example.org" }\n');
+    expect(r.longest).toBeGreaterThan(3_000_000);
+    expect(r.logs).toMatch(/se espera hasta/);
   });
 });
