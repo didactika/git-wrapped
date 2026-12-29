@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Scheduler" as actor <<actor>>
+class "Schedule" as Schedule <<boundary>>
+class "PeriodResolver" as PeriodResolver <<control>>
+class "Period" as Period <<entity>>
+class "Wrapped" as Wrapped <<entity>>
+
+actor --> Schedule : 1: starts
+Schedule --> PeriodResolver : 2: resolve
+PeriodResolver --> Period : 3: creates
+PeriodResolver --> Wrapped : 4: one for each period
+@enduml

@@ -1,0 +1,9 @@
+@startsalt
+{
+  config/wrapped.yml
+  --
+  period:
+    mode: calendar-year
+    rollover: "02-01"
+}
+@endsalt

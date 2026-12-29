@@ -19,23 +19,23 @@ Diseño: [README](../../../design/use-cases/deliverPersonalKey/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| fetchAccess | servicio | `packages/web/src/auth/access.ts:4` |
-| handle | punto de acceso | `auth/worker/src/index.ts:438` |
-| key | punto de acceso | `auth/worker/src/index.ts:403` |
-| providerLogin | punto de acceso | `auth/worker/src/index.ts:345` |
+| fetchAccess | servicio | `packages/web/src/auth/access.ts:7` |
+| handle | punto de acceso | `auth/worker/src/index.ts:440` |
+| key | punto de acceso | `auth/worker/src/index.ts:404` |
+| providerLogin | punto de acceso | `auth/worker/src/index.ts:346` |
 | RateLimiter | punto de acceso | `auth/worker/src/ratelimit.ts:2` |
-| server | servidor | `auth/worker/src/server.ts:7` |
+| server | servidor | `auth/worker/src/server.ts:53` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:142` |
-| refuses a file name that could escape the folder | Paso 5 | `packages/web/test/auth.test.ts:150` |
-| GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas) | Flujo principal | `auth/worker/test/index.test.ts:294` |
-| GitHub: un token válido de otra aplicación se rechaza con 401 | A2 | `auth/worker/test/index.test.ts:307` |
-| GitLab: solo las instancias de la lista; nunca se llama a otra | A6 | `auth/worker/test/index.test.ts:348` |
-| 404 si la cuenta no existe, sin revelar otras entradas | A1 | `auth/worker/test/index.test.ts:358` |
-| limita el ritmo por dirección y devuelve 429 con Retry-After | A4 | `auth/worker/test/index.test.ts:426` |
-| rechaza orígenes no permitidos y peticiones sin origen, sin llamar al proveedor | A3 | `auth/worker/test/index.test.ts:210` |
-| ACCOUNTS ausente o corrupto: 501 y nada se filtra | A5 | `auth/worker/test/index.test.ts:397` |
+| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:144` |
+| refuses a file name that could escape the folder | Paso 5 | `packages/web/test/auth.test.ts:152` |
+| GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas) | Flujo principal | `auth/worker/test/index.test.ts:135` |
+| GitHub: un token válido de otra aplicación se rechaza con 401 | A2 | `auth/worker/test/index.test.ts:154` |
+| GitLab: solo las instancias de la lista; nunca se llama a otra | A6 | `auth/worker/test/index.test.ts:195` |
+| 404 si la cuenta no existe, sin revelar otras entradas | A1 | `auth/worker/test/index.test.ts:205` |
+| limita el ritmo por dirección y devuelve 429 con Retry-After | A4 | `auth/worker/test/index.test.ts:273` |
+| rechaza orígenes no permitidos y peticiones sin origen, sin llamar al proveedor | A3 | `auth/worker/test/index.test.ts:49` |
+| ACCOUNTS ausente o corrupto: 501 y nada se filtra | A5 | `auth/worker/test/index.test.ts:244` |

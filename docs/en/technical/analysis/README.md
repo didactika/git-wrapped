@@ -22,7 +22,7 @@ Stereotypes: `<<boundary>>` interface, `<<control>>` coordination, `<<entity>>` 
 | UC-003 | [View my journey](./use-cases/viewJourney/README.md) | [collaboration](./use-cases/viewJourney/collaboration.svg) |
 | UC-004 | [Update my data](./use-cases/updateMyData/README.md) | [collaboration](./use-cases/updateMyData/collaboration.svg) |
 | UC-005 | [Review the team](./use-cases/reviewTeam/README.md) | [collaboration](./use-cases/reviewTeam/collaboration.svg) |
-| UC-006 | [Choose the data and design badges](./use-cases/chooseData/README.md) | [collaboration](./use-cases/chooseData/collaboration.svg) |
+| UC-006 | [Choose the data](./use-cases/chooseData/README.md) | [collaboration](./use-cases/chooseData/collaboration.svg) |
 | UC-007 | [Manage sign-in providers](./use-cases/manageSignInProviders/README.md) | [collaboration](./use-cases/manageSignInProviders/collaboration.svg) |
 | UC-008 | [Apply the configuration changes](./use-cases/applyConfiguration/README.md) | [collaboration](./use-cases/applyConfiguration/collaboration.svg) |
 | UC-009 | [Sync the site](./use-cases/syncSite/README.md) | [collaboration](./use-cases/syncSite/collaboration.svg) |
@@ -32,3 +32,6 @@ Stereotypes: `<<boundary>>` interface, `<<control>>` coordination, `<<entity>>` 
 | UC-013 | [Send reminders](./use-cases/sendReminders/README.md) | [collaboration](./use-cases/sendReminders/collaboration.svg) |
 | UC-014 | [Install as an app](./use-cases/installAsApp/README.md) | [collaboration](./use-cases/installAsApp/collaboration.svg) |
 | UC-015 | [Export the data to a database](./use-cases/exportData/README.md) | [collaboration](./use-cases/exportData/collaboration.svg) |
+| UC-016 | [Design badges and archetypes](./use-cases/designBadges/README.md) | [collaboration](./use-cases/designBadges/collaboration.svg) |
+| UC-017 | [Extend the site with a module](./use-cases/extendWithModules/README.md) | [collaboration](./use-cases/extendWithModules/collaboration.svg) |
+| UC-018 | [Move to the new year](./use-cases/changeYear/README.md) | [collaboration](./use-cases/changeYear/collaboration.svg) |

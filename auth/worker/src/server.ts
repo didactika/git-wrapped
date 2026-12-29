@@ -42,6 +42,14 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
+const ROUTES = ['/github/token', '/oauth/token', '/key', '/health'];
+
+/** Línea de registro de un fallo inesperado, sin nada que haya escrito el cliente fuera de las rutas conocidas. */
+function errorLine(req: IncomingMessage, e: unknown): string {
+  const path = (req.url ?? '').split('?')[0] as string;
+  return `error interno: ${req.method} ${ROUTES.includes(path) ? path : '(otra ruta)'} ${e instanceof Error ? e.name : typeof e}`;
+}
+
 export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch } = {}): Server {
   const limiter = new RateLimiter(env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0));
   const server = createServer(async (req, res) => {
@@ -55,8 +63,9 @@ export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?:
         env, { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch },
       );
       res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
-    } catch {
-      // Nunca se escribe el contenido de la petición: puede incluir tokens.
+    } catch (e) {
+      // Solo el método, la ruta conocida y el tipo de error: la petición y el mensaje pueden incluir tokens o datos personales.
+      console.error(errorLine(req, e));
       if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end('{"error":"internal_error"}');
     }

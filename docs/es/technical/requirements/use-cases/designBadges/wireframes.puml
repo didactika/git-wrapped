@@ -1,0 +1,14 @@
+@startsalt
+{
+  Insignias y arquetipos
+  --
+  { "Buscar" | ^Todos los orígenes^ | [ Nueva insignia ] }
+  { [ Icono ] Nombre | condición | "N personas" }
+  --
+  { "Nombre" | "Identificador" | ^Rareza^ }
+  { ^Medida^ | ^Al menos^ | "Valor" }
+  { [ ] Secreta hasta conseguirla }
+  Vista previa: N de M personas la conseguirían
+  { [ Cancelar ] | [ Guardar en los cambios ] }
+}
+@endsalt

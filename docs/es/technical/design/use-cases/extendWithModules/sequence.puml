@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "pipeline" as p
+participant "modules" as m
+participant "contexto aislado" as v
+
+a -> p : build
+p -> m : loadModules(refs)
+m -> m : empaquetar, forbiddenApis
+m -> v : ejecuta el módulo
+v --> m : definiciones como JSON
+p -> m : runProviders por periodo
+m -> v : provide(entradas, periodo)
+v --> m : datos por persona
+p --> a : sitio con modules.js y modules.css
+@enduml

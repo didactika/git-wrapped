@@ -1,0 +1,14 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "changeYear" as changeYear {
+  state " " as EndedYear
+  state " " as NewYear
+
+  [*] --> EndedYear : 1 January
+  EndedYear --> NewYear : The day of the change
+  NewYear --> [*] : 31 December
+}
+@enduml

@@ -1,0 +1,43 @@
+# OPCIONAL: no forma parte de la instalación básica. Requiere un complemento de red que aplique NetworkPolicy.
+# Las salidas permitidas dependen de sus proveedores: añada los puertos que usen (por ejemplo, un GitLab en el 8443).
+# El sitio solo admite entrada: nada sale de él.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wrapped-web
+  namespace: git-wrapped
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: wrapped-web }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8080, protocol: TCP }]
+---
+# El servicio de autenticación admite entrada y solo sale hacia la resolución de nombres y los proveedores (HTTPS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wrapped-auth
+  namespace: git-wrapped
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: wrapped-auth }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - ports: [{ port: 443, protocol: TCP }]
+---
+# La sincronización no admite ninguna entrada; la salida queda abierta (APIs, git por HTTPS o SSH, bases de datos).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wrapped-sync
+  namespace: git-wrapped
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: wrapped-sync }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - {}

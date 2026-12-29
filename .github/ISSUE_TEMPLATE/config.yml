@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/didactika/git-wrapped/security/advisories/new
+    about: Privately, never in a public issue.
+  - name: Documentation
+    url: https://docs.didactika.org/
+    about: Guides and reference.

@@ -20,7 +20,7 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Element | Kind | Location |
 | --- | --- | --- |
 | cli | command | `packages/cli/src/cli.ts:49` |
-| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:325` |
+| buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:327` |
 | collectDataset | pipeline | `packages/cli/src/pipeline.ts:41` |
 | writeSite | pipeline | `packages/cli/src/pipeline.ts:220` |
 | bundlesFor | pipeline | `packages/cli/src/pipeline.ts:204` |
@@ -30,17 +30,17 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | installationToken | credentials | `packages/cli/src/apptoken.ts:29` |
 | collectGitLabGroups | collector | `packages/collect/src/gitlab.ts:43` |
 | collectLocalGit | collector | `packages/collect/src/git.ts:16` |
-| buildDemo | pipeline | `packages/cli/src/pipeline.ts:361` |
+| buildDemo | pipeline | `packages/cli/src/pipeline.ts:365` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| lee el repositorio, une alias y escribe el sitio | Main flow | `packages/cli/test/pipeline.test.ts:46` |
+| lee el repositorio, une alias y escribe el sitio | Main flow | `packages/cli/test/pipeline.test.ts:40` |
 | atribuye commits por miembros y alias y registra los que no encajan | A3 | `packages/collect/test/collect.test.ts:55` |
 | adds data, screens, rules and its own script and styles to the site | Step 3 | `packages/cli/test/modules.test.ts:50` |
-| gives the data of each period to that period and to no other | Step 3, RN-027 | `packages/cli/test/modules.test.ts:101` |
-| aplica las insignias y arquetipos propios del archivo de reglas | Step 1, step 4 | `packages/cli/test/pipeline.test.ts:137` |
+| gives the data of each period to that period and to no other | Step 3, RN-027 | `packages/cli/test/modules.test.ts:102` |
+| aplica las insignias y arquetipos propios del archivo de reglas | Step 1, step 4 | `packages/cli/test/pipeline.test.ts:93` |
 | firma un JWT RS256 válido de 9 minutos con el identificador de la App | Step 2 | `packages/cli/test/apptoken.test.ts:12` |
 | sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:47` |
 | el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |

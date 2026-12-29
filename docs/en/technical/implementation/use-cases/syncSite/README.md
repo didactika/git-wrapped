@@ -28,8 +28,8 @@ Design: [README](../../../design/use-cases/syncSite/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| pide la rama por defecto y lanza el flujo sobre ella | Step 2 | `packages/web/test/sync.test.ts:19` |
-| envía el token solo en la cabecera Authorization y nunca en la dirección ni en el cuerpo | Step 2 | `packages/web/test/sync.test.ts:27` |
-| traduce los errores de GitHub a motivos que la web explica | A5 | `packages/web/test/sync.test.ts:37` |
-| avisa si no hay red y no deja pasar un repositorio que no es propietario/nombre | A3, A5 | `packages/web/test/sync.test.ts:51` |
-| escribe el repositorio y el flujo en config.json para el botón «Sincronizar ahora» | Precondition | `packages/cli/test/pipeline.test.ts:75` |
+| pide la rama por defecto y lanza el flujo sobre ella | Step 2 | `packages/web/test/sync.test.ts:18` |
+| envía el token solo en la cabecera Authorization y nunca en la dirección ni en el cuerpo | Step 2 | `packages/web/test/sync.test.ts:26` |
+| traduce los errores de GitHub a motivos que la web explica | A5 | `packages/web/test/sync.test.ts:36` |
+| avisa si no hay red y no deja pasar un repositorio que no es propietario/nombre | A3, A5 | `packages/web/test/sync.test.ts:50` |
+| escribe el repositorio y el flujo en config.json para el botón «Sincronizar ahora» | Precondition | `packages/cli/test/pipeline.test.ts:69` |

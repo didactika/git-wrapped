@@ -20,6 +20,7 @@ sources:
 | `organization` | Yes | Organization (or collection in Azure DevOps Server). |
 | `projects` | No | Projects to read. With none, every project of the organization. |
 | `token_env` | No | Name of the environment variable that holds the read-only token. Default: `AZURE_DEVOPS_TOKEN`. |
+| `insecure` | No | Allows http on a local server (localhost, 127.0.0.1) for tests. Never on a network. Default: `false`. |
 | `repos` | No | Which repositories to read: include, exclude (patterns with *), archived and forks. |
 
 ## Minimum permissions

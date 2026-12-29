@@ -19,14 +19,14 @@ Análisis: [README](../../../analysis/use-cases/signIn/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| App | vista | `packages/web/src/App.tsx:32` |
+| App | vista | `packages/web/src/App.tsx:38` |
 | Login | vista | `packages/web/src/views/Login.tsx:21` |
 | prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:59` |
 | completeSignIn | servicio | `packages/web/src/auth/oauth.ts:103` |
 | resolveRoles | servicio | `packages/web/src/auth/roles.ts:21` |
 | saveSession, loadSession | servicio | `packages/web/src/auth/session.ts:50` |
 | visibleProviders | servicio | `packages/web/src/auth/providers.ts:26` |
-| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:110` |
+| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:111` |
 
 ## Secuencia
 

@@ -1,13 +1,13 @@
 ---
 id: UC-006
 name: chooseData
-title: Choose the data and design badges
+title: Choose the data
 status: reviewed
 origin: code
 sourceOfTruth: code
 ---
 
-# UC-006 Choose the data and design badges — design realization
+# UC-006 Choose the data — design realization
 
 | Overview | Requirements | Analysis | Design | Implementation | Tests |
 | --- | --- | --- | --- | --- | --- |
@@ -19,25 +19,15 @@ Analysis: [README](../../../analysis/use-cases/chooseData/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:32` |
-| Studio | view | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | schema | `packages/core/src/config.ts:142` |
-| evalCond, autoRarity | core | `packages/core/src/rules.ts:65` |
-| METRICS | core | `packages/core/src/rules.ts:18` |
+| DataPage | view | `packages/web/src/views/admin/DataPage.tsx:33` |
+| ConfigSchema | schema | `packages/core/src/config.ts:154` |
 
 ## Sequence
 
-![Choose the data and design badges](./sequence.svg)
+![Choose the data](./sequence.svg)
 
 ## Contracts
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
 | ConfigSchema.safeParse | The patch with a title | Success, or the issue with the name of the field | Invalid options |
-| evalCond | Condition, statistics of a person | true, false or null (no data) | — |
-
-## Data touched
-
-| Data | Operation |
-| --- | --- |
-| `data/index.json` and the files of up to 40 people | Read (preview of the badge) |

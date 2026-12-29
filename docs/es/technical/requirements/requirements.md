@@ -16,9 +16,9 @@ sourceOfTruth: code
 | RF-003 | Una persona ve sus años en una línea de tiempo, las tendencias entre ellos y dos años lado a lado. | Media | UC-003 |
 | RF-004 | Una persona recalcula su Wrapped en el navegador con su cuenta de GitHub, con repositorios privados y organizaciones si lo desea. | Media | UC-004 |
 | RF-005 | La administración ve a todas las personas que han contribuido, con filtros, totales, un gráfico y detalles. | Media | UC-005 |
-| RF-006 | La administración elige el periodo, las fuentes y los filtros de repositorios, y diseña insignias probándolas con las personas de la instancia. | Media | UC-006 |
+| RF-006 | La administración elige el periodo, las fuentes y los filtros de repositorios. | Media | UC-006 |
 | RF-007 | La administración decide qué proveedores de acceso ofrece la instancia, en qué orden y con qué texto. | Alta | UC-007 |
-| RF-008 | Los cambios que produce el área de administración pueden aplicarse copiándolos, descargándolos o como una solicitud de cambios que no se fusiona. | Alta | UC-006, UC-007, UC-008 |
+| RF-008 | Los cambios que produce el área de administración pueden aplicarse copiándolos, descargándolos o como una solicitud de cambios que no se fusiona. | Alta | UC-006, UC-007, UC-008, UC-016 |
 | RF-009 | La administración inicia desde el sitio el flujo de publicación del repositorio. | Media | UC-009 |
 | RF-010 | La compilación lee GitHub, GitLab, Bitbucket, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit y cualquier repositorio git, une cuentas en personas, calcula cada Wrapped y escribe un sitio estático. | Alta | UC-010 |
 | RF-011 | La compilación puede publicar los datos de cada persona cifrados con su propia clave y producir los archivos de claves. | Alta | UC-011 |
@@ -26,6 +26,9 @@ sourceOfTruth: code
 | RF-013 | El servicio de inicio de sesión entrega el archivo y la clave personales de una instancia cifrada a la cuenta que es su propietaria. | Alta | UC-012 |
 | RF-014 | Una persona instala el sitio como aplicación desde el navegador y la abre en su propia ventana; los archivos estáticos del sitio se guardan en el dispositivo para que se abra sin conexión, y no se guarda nunca ningún dato personal. | Media | UC-014 |
 | RF-015 | Un administrador copia los datos de la instancia a Neo4j, MongoDB, MySQL o PostgreSQL, de forma repetible, sin que el sitio necesite una base de datos. | Baja | UC-015 |
+| RF-016 | La administración diseña insignias y arquetipos, ve quién los obtendría e importa o exporta el archivo de reglas. | Media | UC-016 |
+| RF-017 | Una instancia añade datos, pantallas, reglas y estilos propios con módulos de su repositorio. | Media | UC-017 |
+| RF-018 | Con un periodo de año natural, el año que termina sigue siendo el actual hasta el día del cambio y los anteriores siguen disponibles. | Media | UC-018 |
 
 ## No funcionales
 

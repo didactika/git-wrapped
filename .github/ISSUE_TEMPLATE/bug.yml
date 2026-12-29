@@ -1,0 +1,24 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste tokens, keys, personal links or personal data. Report vulnerabilities as described in SECURITY.md.
+  - type: textarea
+    id: what
+    attributes: { label: What happens, description: What you did, what you saw and what you expected. }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [GitHub Action, Command line, Docker Compose, Kubernetes, Helm, Sign-in service, Site in the browser]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: Commit of git-wrapped that you use. }
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes: { label: Configuration and log, description: The relevant part, without secrets or personal data., render: text }
