@@ -161,11 +161,15 @@ async function finishGitea(code: string, p: Pending, auth: AuthConfig | undefine
       body: new URLSearchParams({ client_id: cfg.clientId, code, grant_type: 'authorization_code', redirect_uri: p.redirectUri, code_verifier: p.verifier }),
     });
   if (!res.ok) return { ok: false, reason: 'exchange' };
-  const tok = (await res.json()) as { access_token?: string; expires_in?: number };
+  const tok = (await res.json()) as { access_token?: string; expires_in?: number; user?: { login?: string; name?: string } };
   if (!tok.access_token) return { ok: false, reason: 'exchange' };
-  const me = await f(`https://${p.host}/api/v1/user`, { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
-  if (!me.ok) return { ok: false, reason: 'profile' };
-  const u = (await me.json()) as { login?: string; full_name?: string | null };
+  // Through the sign-in service the profile already comes back; otherwise the server must allow this site (CORS) for its API.
+  let u: { login?: string; full_name?: string | null } = tok.user ? { login: tok.user.login, full_name: tok.user.name } : {};
+  if (!u.login) {
+    const me = await f(`https://${p.host}/api/v1/user`, { headers: { Authorization: `Bearer ${tok.access_token}`, Accept: 'application/json' } });
+    if (!me.ok) return { ok: false, reason: 'profile' };
+    u = (await me.json()) as typeof u;
+  }
   if (!u.login) return { ok: false, reason: 'profile' };
   const life = Math.min(SESSION_MS, (tok.expires_in ?? SESSION_MS / 1000) * 1000);
   return { ok: true, next: p.next, session: { provider: p.provider, host: p.host, login: u.login, name: u.full_name || u.login, token: tok.access_token, expiresAt: now + life, scope: p.scope } };

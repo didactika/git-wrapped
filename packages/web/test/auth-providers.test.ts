@@ -65,6 +65,15 @@ describe('flujos de entrada', () => {
     expect(calls[0]!.url).toBe('https://auth.example.com/oauth/token');
     expect(JSON.parse(calls[0]!.body as string)).toMatchObject({ provider: 'gitea', host: 'forge.example.org', client_id: 'fg-id', code: 'c' });
     expect(JSON.parse(calls[0]!.body as string).code_verifier).toMatch(/^[A-Za-z0-9_-]{64}$/);
+    expect(calls.map((c) => c.url)).toEqual(['https://auth.example.com/oauth/token', 'https://forge.example.org/api/v1/user']);
+  });
+  it('Forgejo con servicio: si el servicio ya devuelve el perfil, no se consulta la API del servidor', async () => {
+    const store = mem(); const urls: string[] = [];
+    const url = await prepareSignIn(auth, { provider: 'forgejo', host: 'forge.example.org' }, { next: '#/', redirectUri: 'https://x.test/' }, store);
+    const f = (async (u: string) => { urls.push(u); return json({ access_token: 'tk', user: { login: 'bo', name: 'Bo' } }); }) as unknown as typeof fetch;
+    const r = await completeSignIn({ kind: 'code', code: 'c', state: state(url) }, auth, { store, fetch: f });
+    expect(r.ok && r.session).toMatchObject({ provider: 'forgejo', login: 'bo', name: 'Bo', host: 'forge.example.org' });
+    expect(urls).toEqual(['https://auth.example.com/oauth/token']);
   });
   it('Bitbucket: el canje lo hace el servicio, que guarda el secreto; el navegador no envía ninguno', async () => {
     const store = mem(); const calls: { url: string; body?: string }[] = [];

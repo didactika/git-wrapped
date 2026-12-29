@@ -124,7 +124,7 @@ const ownersField = (name: string, help: Localized): PlatformField => ({ name, r
 
 // ---------------------------------------------------------------- esquemas de las fuentes
 
-const giteaLike = (type: 'gitea' | 'forgejo' | 'codeberg', env: string) =>
+const giteaLike = <T extends 'gitea' | 'forgejo' | 'codeberg'>(type: T, env: string) =>
   z.object({
     type: z.literal(type),
     host: serverHost.default(type === 'codeberg' ? 'codeberg.org' : '').refine((h) => h !== '', 'es obligatorio: nombre del servidor, por ejemplo git.example.com'),
@@ -220,7 +220,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     id: 'gitlab', name: 'GitLab', icon: 'gitlab', family: 'gitlab', kind: 'api', defaultHost: 'gitlab.com', hostRequired: false, tokenEnv: 'GITLAB_TOKEN',
     permissions: ['read_api', 'read_repository'],
     help: L('A personal, group or project access token with the Reporter role or higher. It works with gitlab.com and with self-managed servers.', 'Un token personal, de grupo o de proyecto con rol Reporter o superior. Sirve para gitlab.com y para servidores propios.'),
-    capabilities: { commits: true, lines: 'exact', languages: 'estimated', pulls: true, reviews: true, issues: true, pipelines: true },
+    capabilities: { commits: true, lines: 'exact', languages: 'none', pulls: true, reviews: true, issues: true, pipelines: true },
     oauth: { flow: 'pkce', scope: 'read_user', hostRequired: false, proxy: 'none' },
     fields: [ownersField('groups', L('Groups, with subgroups included.', 'Grupos, con sus subgrupos.')), hostField(false, 'gitlab.com'), tokenField('GITLAB_TOKEN'), filterField],
     botPattern: '\\[bot\\]$|^bot-|^project_\\d+_bot|_bot$|^ghost$|renovate|dependabot',
@@ -305,7 +305,7 @@ export const PLATFORMS: Record<PlatformId, PlatformInfo> = {
     help: L('Any server that speaks git over https or ssh. The repository is cloned without hooks into a temporary folder, read and deleted. Authors are identified by the local part of their email.', 'Cualquier servidor que hable git por https o ssh. El repositorio se clona sin hooks en una carpeta temporal, se lee y se borra. Los autores se identifican por la parte local de su correo.'),
     capabilities: { commits: true, lines: 'exact', languages: 'exact', pulls: false, reviews: false, issues: false, pipelines: false },
     oauth: null,
-    fields: [{ name: 'url', required: true, kind: 'text', help: L('https://, ssh:// or git@host:path address of the repository, without credentials.', 'Dirección https://, ssh:// o git@host:ruta del repositorio, sin credenciales.') }, { name: 'name', required: false, kind: 'text', help: L('Name shown for the repository.', 'Nombre con el que se muestra el repositorio.') }, { name: 'branch', required: false, kind: 'text', help: L('Branch to read. By default, the one the server marks as default.', 'Rama que se lee. Por defecto, la que marca el servidor.') }, { name: 'depth', required: false, kind: 'number', help: L('Reads only the last N commits.', 'Lee solo los últimos N commits.') }, tokenField('REPO_TOKEN'), { name: 'ssh_key_env', required: false, kind: 'env', help: L('Environment variable with the private deploy key (ssh).', 'Variable de entorno con la clave de despliegue privada (ssh).') }, { name: 'known_hosts_env', required: false, kind: 'env', help: L('Environment variable with the known_hosts line of the server (required with ssh).', 'Variable de entorno con la línea known_hosts del servidor (obligatoria con ssh).') }],
+    fields: [{ name: 'url', required: true, kind: 'text', help: L('https://, ssh:// or git@host:path address of the repository, without credentials.', 'Dirección https://, ssh:// o git@host:ruta del repositorio, sin credenciales.') }, { name: 'name', required: false, kind: 'text', help: L('Name shown for the repository.', 'Nombre con el que se muestra el repositorio.') }, { name: 'branch', required: false, kind: 'text', help: L('Branch to read. By default, the one the server marks as default.', 'Rama que se lee. Por defecto, la que marca el servidor.') }, { name: 'depth', required: false, kind: 'number', help: L('Reads only the last N commits.', 'Lee solo los últimos N commits.') }, { name: 'token_env', required: false, kind: 'env', help: L('Name of the environment variable that holds the token (https). Without it the repository is read anonymously.', 'Nombre de la variable de entorno que contiene el token (https). Sin ella, el repositorio se lee sin credenciales.') }, { name: 'token_user', required: false, kind: 'text', default: 'x-access-token', help: L('User name sent with the token, for servers that ask for a specific one (for example oauth2).', 'Nombre de usuario que acompaña al token, para los servidores que piden uno concreto (por ejemplo oauth2).') }, { name: 'ssh_key_env', required: false, kind: 'env', help: L('Environment variable with the private deploy key (ssh).', 'Variable de entorno con la clave de despliegue privada (ssh).') }, { name: 'known_hosts_env', required: false, kind: 'env', help: L('Environment variable with the known_hosts line of the server (required with ssh).', 'Variable de entorno con la línea known_hosts del servidor (obligatoria con ssh).') }],
     botPattern: 'bot$|^bot-|dependabot|renovate',
     example: 'type: git-remote\nurl: https://git.example.com/team/app.git\ntoken_env: REPO_TOKEN',
   },

@@ -55,6 +55,15 @@ describe('política de seguridad de contenido', () => {
   it('deriva los orígenes de conexión de la sección auth, si existe', () => {
     expect(connectOrigins({})).toEqual([]);
     expect(connectOrigins(parseConfig('title: x'))).toEqual([]);
+    const more = parseConfig('auth:
+  providers:
+    - { type: gitea, host: git.example.com, client_id: a }
+    - { type: codeberg, client_id: b }
+    - { type: bitbucket, client_id: c, proxy: "https://auth.example.org" }
+    - { type: azure-devops, client_id: d }
+    - { type: forgejo, host: hidden.example.com, client_id: e, visible: false }
+');
+    expect(connectOrigins(more).sort()).toEqual(['https://api.bitbucket.org', 'https://auth.example.org', 'https://codeberg.org', 'https://git.example.com', 'https://login.microsoftonline.com']);
     const cfg = { auth: { key_proxy: 'https://keys.example.org/', github: { client_id: 'a', proxy: 'https://gh.example.org/auth' }, gitlab: [{ host: 'gitlab.example.com', client_id: 'b' }],
       providers: [{ type: 'gitlab', client_id: 'c' }, { type: 'gitlab', host: 'hidden.example.com', visible: false, client_id: 'd' }, { type: 'github', proxy: 'https://gh2.example.org', client_id: 'e' }] } };
     expect(connectOrigins(cfg).sort()).toEqual(['https://gh.example.org', 'https://gh2.example.org', 'https://gitlab.com', 'https://gitlab.example.com', 'https://keys.example.org']);

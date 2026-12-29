@@ -240,7 +240,17 @@ async function oauthToken(req: Request, env: Env, f: Fetch, cors: Record<string,
     const err = typeof data.error === 'string' && /^[a-z_]{1,64}$/.test(data.error) ? data.error : 'exchange_failed';
     return json({ error: err }, res.status >= 500 ? 502 : 400, cors);
   }
-  return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}) }, 200, cors);
+  let user: { login: string; name?: string } | undefined;
+  if (provider === 'gitea') {
+    // Quien canjea el código también lee el perfil: así el servidor de Gitea no necesita permitir CORS para este sitio.
+    try {
+      const me = await f(`https://${normHost(str(body?.host) ?? '')}/api/v1/user`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
+      const u = me.ok ? ((await me.json()) as { login?: unknown; full_name?: unknown }) : {};
+      const login = str(u.login);
+      if (login) user = { login, ...(str(u.full_name) ? { name: str(u.full_name) as string } : {}) };
+    } catch { /* el navegador lo intentará por su cuenta */ }
+  }
+  return json({ access_token: token, ...(typeof data.expires_in === 'number' ? { expires_in: data.expires_in } : {}), ...(user ? { user } : {}) }, 200, cors);
 }
 
 /**

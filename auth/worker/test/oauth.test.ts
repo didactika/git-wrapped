@@ -32,6 +32,14 @@ describe('POST /oauth/token (Gitea, Forgejo, Codeberg y Bitbucket Cloud)', () =>
     expect(JSON.parse(init.body as string)).toEqual({ client_id: 'cid', grant_type: 'authorization_code', code: 'code1', redirect_uri: `${SITE}/`, code_verifier: VERIFIER });
     expect(JSON.stringify(init)).not.toMatch(/secret/i);
   });
+  it('Gitea: devuelve también el perfil leído en el servidor, para que Gitea no necesite CORS', async () => {
+    const ff = f((url) => (url.endsWith('/access_token') ? reply({ access_token: 'gto' }) : reply({ login: 'ana', full_name: 'Ana P', email: 'privado@x.io' })));
+    const r = await handle(post('/oauth/token', { provider: 'gitea', host: 'git.example.com', client_id: 'cid', code: 'c', redirect_uri: `${SITE}/`, code_verifier: VERIFIER }), env, ff);
+    expect(await r.json()).toEqual({ access_token: 'gto', user: { login: 'ana', name: 'Ana P' } });
+    const calls = (ff as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;
+    expect(calls[1]![0]).toBe('https://git.example.com/api/v1/user');
+    expect(calls[1]![1].redirect).toBe('manual');
+  });
   it('Gitea: servidor no permitido, otra aplicación o sin verificador, sin llamar al proveedor', async () => {
     const ff = f(() => reply({}));
     const base = { provider: 'gitea', client_id: 'cid', code: 'c', redirect_uri: `${SITE}/`, code_verifier: VERIFIER };
