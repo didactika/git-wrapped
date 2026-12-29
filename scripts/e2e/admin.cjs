@@ -420,7 +420,11 @@ async function flows(browser, w = 1440) {
     if (await page.locator('.modal').count()) bad('asistente', 'no cierra tras añadir'); else ok('asistente de persona');
     // focus trap and restore
     await page.goto(`${REAL}/#/admin/people`); await settle(page);
-    await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal'); await focusInDialog(page);
+    // The focus is in the dialog as soon as it is in the page: a key pressed right after opening it must not reach what is behind.
+    await page.evaluate(() => { window.__late = null; new MutationObserver((_, o) => { const d = document.querySelector('.modal'); if (d) { o.disconnect(); window.__late = !d.contains(document.activeElement); } }).observe(document.body, { childList: true, subtree: true }); });
+    await page.getByRole('link', { name: 'Add a person' }).first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.modal');
+    if ((await page.evaluate(() => window.__late)) !== false) bad('foco', 'el modal aparece antes de recibir el foco');
+    await focusInDialog(page);
     const inside = async () => page.evaluate(() => !!document.activeElement?.closest('.modal'));
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Tab'); break; } }
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!(await inside())) { bad('foco', 'el foco sale del modal con Mayús+Tab'); break; } }
