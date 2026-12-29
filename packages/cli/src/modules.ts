@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
-  DEFAULT_PACK, SLIDES, clearExtMetrics, mergeRulePack, registerExtMetric,
+  CodedError, DEFAULT_PACK, SLIDES, clearExtMetrics, mergeRulePack, registerExtMetric,
   type ExtraSlide, type ModuleRef, type RulePack, type Requirement,
 } from '@git-wrapped/core';
 import { FUNCTION_MARK, MODULE_ID, validateModule, type ModuleDefinition, type PersonActivity, type PersonRef } from '@git-wrapped/module-api';
@@ -140,6 +140,18 @@ function open(parts: string[]): { defs: unknown[]; owner: number[]; call: (expr:
   };
 }
 
+/**
+ * Keyframes names are global across every sheet of the site, and modules.css is loaded last: a name the engine or another module
+ * also uses would replace that animation. So each one has to start with the id of its module.
+ */
+function checkKeyframes(id: string, css: string): void {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/@(?:-[a-z]+-)?keyframes\s+("[^"]*"|'[^']*'|[^\s{]+)/gi);
+  for (const [, raw = ''] of rules) {
+    const name = raw.replace(/^["']|["']$/g, '');
+    if (!name.startsWith(`${id}-`)) throw new CodedError('module.keyframes', { id, name });
+  }
+}
+
 /** Shape the engine needs from every module and the names that must not clash. */
 function crossCheck(mods: LoadedModule[]): void {
   const ids = new Set<string>(); const slides = new Set(SLIDES.map((s) => s.id)); const kinds = new Set<string>(); const metrics = new Set<string>();
@@ -188,6 +200,7 @@ export async function loadModules(refs: ModuleRef[], o: { cwd?: string; baseDir?
     if (problems.length) throw new Error(`The module “${(d as { id?: string } | null)?.id ?? i}” is not valid:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     const def = d as LoadedModule['def'];
     if (!MODULE_ID.test(def.id)) throw new Error(`Invalid module identifier: “${def.id}”.`);
+    checkKeyframes(def.id, def.styles ?? '');
     return { id: def.id, def, ref: refs[owner[i] as number] as ModuleRef };
   });
   crossCheck(modules);

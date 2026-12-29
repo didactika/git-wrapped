@@ -114,6 +114,9 @@ export const MESSAGES = {
   'legacy.edition': { es: 'La clave «edition» está obsoleta y se ignora: el motor tiene una sola edición. Elimínala de la configuración.', en: 'The “edition” key is obsolete and ignored: the engine has a single edition. Remove it from the configuration.' },
   'legacy.impact': { es: 'La clave «impact» está obsoleta y se ignora: los datos adicionales por persona los lee un módulo. Activa el módulo que los produce en «modules» y mueve allí la ruta del archivo (en «options») si hace falta.', en: 'The “impact” key is obsolete and ignored: a module reads the additional data of each person. Enable the module that produces it in “modules” and move the file path there (in “options”) if needed.' },
 
+  // Modules.
+  'module.keyframes': { es: 'El módulo «{id}» no es válido: en «styles», el nombre de «@keyframes {name}» debe empezar por «{id}-» (por ejemplo «{id}-{name}»). Los nombres de las animaciones son comunes a todas las hojas de estilos del sitio.', en: 'The module “{id}” is not valid: in “styles”, the name of “@keyframes {name}” must start with “{id}-” (for example “{id}-{name}”). Animation names are shared by every style sheet of the site.' },
+
   // Rules, keys and reminders.
   'metric.id': { es: 'Identificador de métrica no válido: «{id}».', en: 'Invalid metric identifier: “{id}”.' },
   'metric.exists': { es: 'La métrica «{id}» ya existe.', en: 'The metric “{id}” already exists.' },

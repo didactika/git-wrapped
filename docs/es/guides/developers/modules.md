@@ -77,7 +77,7 @@ Una entrada que declara `option: 'file'` lee la ruta indicada en esa opción. La
 | `texts` | Textos por idioma. El título de una pantalla es `slide.<id>` y el nombre de un acto es `act.<act>`. |
 | `details` | Vistas de detalle por tipo de clave, que se abren desde una pantalla. |
 | `rules` | `badges`, `archetypes`, `modifiers` y `metrics`, con el formato de [Reglas](page:reference/rules). |
-| `styles` | CSS del módulo. |
+| `styles` | CSS del módulo. El nombre de cada `@keyframes` empieza por el `id` del módulo y un guion. |
 
 Una pantalla sin `cue` suena con la música de la pantalla de commits. Una pantalla cuyo `when` no se cumple se omite para esa persona.
 
@@ -123,6 +123,7 @@ provide: ({ activity }) => {
 - Un módulo es código que se incorpora al sitio. Revíselo como cualquier otra dependencia.
 - La compilación reúne los módulos en `modules.js` y `modules.css`, que sirve el propio sitio. La política de seguridad de contenidos del sitio no cambia.
 - El proveedor de datos se ejecuta aislado: no tiene red, variables de entorno, tokens ni acceso a más archivos que las entradas declaradas. Las pantallas no reciben la sesión.
+- Los nombres de las animaciones son comunes a todas las hojas de estilos del sitio, por lo que cada `@keyframes` de `styles` lleva el nombre de su módulo, por ejemplo `talks-rise` en el módulo `talks`. La compilación se detiene ante cualquier otro nombre.
 - La ruta de un módulo debe quedar dentro del directorio de trabajo de la compilación.
 - No se admiten el almacenamiento del navegador, las peticiones de red ni el código dinámico.
 - Los datos de un módulo para una persona se limitan a 64 KB, y cada archivo de entrada a 4 MB salvo que el módulo indique `maxBytes` (8 MB como máximo).
