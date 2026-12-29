@@ -452,9 +452,10 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, labels: accountLabels(dataset.names), secrets: [...minted] });
 }
 
+/** La persona de demostración. Se inventa hasta el 31 de diciembre y se corta en el momento de compilar: nada ocurre después de "ahora". */
 export function demoAssembled(now: Date): Assembled {
   const year = now.getUTCFullYear();
-  const events = syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`);
+  const { events } = eventsUntil(syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`), now);
   return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events, sources: ['demo'] };
 }
 
@@ -469,6 +470,6 @@ export async function buildDemo(o: { out: string; webDir?: string; now?: Date; t
   const cwd = o.cwd ?? process.cwd();
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, log });
   const assembled: Assembled[] = [demoAssembled(now)];
-  for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: p.events, sources: ['demo'] });
+  for (const p of syntheticOrg(21, from, to)) assembled.push({ person: { id: p.id, name: p.name, accounts: [{ platform: 'github', login: p.name.split(' ')[0]!.toLowerCase() }] }, events: eventsUntil(p.events, now).events, sources: ['demo'] });
   await writeSite({ cfg, assembled, out: o.out, webDir: o.webDir, now, env: {}, demoId: 'demo', pack: modulePack(mods) === DEFAULT_PACK ? undefined : modulePack(mods), log, modules: mods });
 }

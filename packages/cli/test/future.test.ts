@@ -16,8 +16,9 @@ const read = (out: string, f: string) => JSON.parse(readFileSync(join(out, 'data
 describe('nothing after the moment of the build', () => {
   it('a demonstration person of a site east of Greenwich has no next year and no activity still to come', async () => {
     const demo = demoAssembled(now);
-    // The invented data runs to 31 December, and its last evening is already January in Madrid.
-    expect(demo.events.commits.some((c) => localTime(c.date, 'Europe/Madrid').date > '2027')).toBe(true);
+    // Invented up to 31 December and cut at the build: an evening of that day would already be January in Madrid.
+    expect(demo.events.commits.filter((c) => Date.parse(c.date) > now.getTime())).toEqual([]);
+    expect(demo.events.commits.every((c) => localTime(c.date, 'Europe/Madrid').date <= '2026-12-29')).toBe(true);
     const out = tmp();
     await writeSite({ cfg: parseConfig('timezone: Europe/Madrid\ndemo_user: true'), assembled: [demo], out, now, env: {}, demoId: 'demo', log: () => {}, webDir: web() });
     const pf = read(out, 'people/demo.json');
@@ -40,7 +41,10 @@ describe('nothing after the moment of the build', () => {
 
   it('the demonstration site of early January shows the year that has just ended', async () => {
     const out = tmp();
-    await buildDemo({ out, webDir: web(), now: new Date('2027-01-10T10:00:00Z'), log: () => {} });
+    const log: string[] = [];
+    await buildDemo({ out, webDir: web(), now: new Date('2027-01-10T10:00:00Z'), log: (m) => log.push(m) });
+    // Nothing invented is left to be discarded: the generator already stops at the build.
+    expect(log.join('\n')).not.toMatch(/fecha posterior/);
     const pf = read(out, 'people/demo.json');
     expect(pf.current).toBe('2026');
     expect(pf.bundles['2026'].stats['volume.commits']).toBeGreaterThan(500);
