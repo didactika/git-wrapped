@@ -20,15 +20,15 @@ Diseño: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
 | cli | orden | `packages/cli/src/cli.ts:75` |
-| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:315` |
+| buildFromConfig | canalización | `packages/cli/src/pipeline.ts:318` |
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:77` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:239` |
-| bundlesFor | canalización | `packages/cli/src/pipeline.ts:220` |
-| loadPack, attachImpact | canalización | `packages/cli/src/pipeline.ts:144` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:242` |
+| bundlesFor | canalización | `packages/cli/src/pipeline.ts:223` |
+| loadPack, attachImpact | canalización | `packages/cli/src/pipeline.ts:147` |
 | installationToken | credenciales | `packages/cli/src/apptoken.ts:29` |
 | collectGitLabGroups | recolector | `packages/collect/src/gitlab.ts:43` |
 | collectLocalGit | recolector | `packages/collect/src/git.ts:16` |
-| buildDemo | canalización | `packages/cli/src/pipeline.ts:338` |
+| buildDemo | canalización | `packages/cli/src/pipeline.ts:341` |
 
 ## Pruebas
 

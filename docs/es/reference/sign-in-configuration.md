@@ -50,7 +50,7 @@ admins: [login-de-github, gitlab.example.com/otro-login]
 | `auth.providers[].order` | Posición del botón, de menor a mayor. Por defecto, el orden de la lista. |
 | `auth.providers[].visible` | `false` mantiene el proveedor configurado, pero ni lo ofrece ni lo publica. Por defecto, `true`. |
 | `auth.key_proxy` | Dirección del servicio que entrega las claves personales. Solo para instancias cifradas. |
-| `admins` | Inicios de sesión con el rol de administración: `login` para GitHub, `servidor/usuario` para cualquier otra plataforma (`codeberg.org/ana`, `bitbucket.org/ana`, `dev.azure.com/ana@example.com`). |
+| `admins` | Inicios de sesión con el rol de administración: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra (`gitlab.com/ana`, `codeberg.org/ana`, `bitbucket.org/<account_id>`, `dev.azure.com/ana@example.com`). |
 
 Los campos desconocidos, los proveedores repetidos y las direcciones no válidas detienen la compilación con un mensaje que nombra el campo, por ejemplo `auth.providers.0.proxy`. Las formas cortas antiguas `auth.github` (`client_id` y `proxy`) y `auth.gitlab` (una lista de `host` y `client_id`) siguen funcionando y equivalen a entradas de `providers`.
 
@@ -83,4 +83,4 @@ Una instancia sin proveedores sigue abriendo los enlaces personales de una insta
 
 ## Administración
 
-`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. En una instancia cifrada, el rol forma parte de cada entrada de `worker-accounts.json`. La lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`.
+`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. Un nombre sin servidor corresponde solo a una cuenta de github.com: el mismo nombre de usuario en GitLab, Gitea, Codeberg, un GitHub Enterprise Server o cualquier otra plataforma necesita su entrada `servidor/usuario`. En una instancia cifrada, el rol forma parte de cada entrada de `worker-accounts.json`. La lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`.

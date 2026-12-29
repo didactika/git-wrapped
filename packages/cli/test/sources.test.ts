@@ -98,3 +98,22 @@ describe('lo que se publica de las identidades', () => {
     expect(folderName('.\\repos/x\\app\\')).toBe('app');
   });
 });
+
+describe('admins y exclude con direcciones de correo', () => {
+  it('un correo suelto en admins no se publica como un usuario de GitHub', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'gw-adm-'));
+    try {
+      const cfg = parseConfig('encrypt: false\nadmins: [ana@example.com, dev.azure.com/eve@example.com, bo]\n');
+      await writeSite({ cfg, assembled: [], out, webDir: join(out, 'no-web'), now: new Date('2026-12-01T00:00:00Z'), env: {}, log: () => {} });
+      expect(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')).admins).toEqual(['dev.azure.com/eve', 'bo']);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+  it('exclude vale en todas las plataformas, también con la parte publicada de una cuenta que es un correo', () => {
+    const d = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31', false);
+    const data = new Map([['github:ana', d], ['gitlab:gitlab.com:ana', d], ['azure-devops:dev.azure.com:eve@example.com', d], ['github:bo', d]]);
+    const out = assemblePeople(data, [], { mode: 'all-contributors', exclude: ['ana', 'eve'] });
+    expect(out.map((a) => a.person.accounts[0]!.login)).toEqual(['bo']);
+    const listed = [{ id: 'eve', name: 'Eve', accounts: [{ platform: 'azure-devops', login: 'eve@example.com' }] }];
+    expect(assemblePeople(data, listed, { mode: 'list', exclude: ['eve'] })).toEqual([]);
+  });
+});

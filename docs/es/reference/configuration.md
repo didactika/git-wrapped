@@ -21,7 +21,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |
 | `history` | `all` | `all` carga todo el historial para ver varios años. `period` carga solo el periodo elegido. |
 | `people` | `[]` | Personas con varias cuentas o alias (véase más abajo). |
-| `exclude` | `[]` | Usuarios que no deben tener Wrapped. |
+| `exclude` | `[]` | Usuarios que no deben tener Wrapped. Un nombre se aplica a las cuentas con ese usuario en todas las plataformas; en un usuario que es una dirección de correo, también se aplica la parte anterior a `@`. |
 | `rules` | ninguno | Ruta a un YAML con insignias y arquetipos propios (véase [Reglas](page:reference/rules)). |
 | `impact` | ninguno | Ruta, relativa al archivo de configuración, a un JSON con datos de impacto por persona (véase [Datos de impacto](#datos-de-impacto)). |
 | `encrypt` | `false` | Cifra los datos de cada persona con su propia clave (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
@@ -29,7 +29,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
-| `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para GitHub, `servidor/usuario` para cualquier otra plataforma. |
+| `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. |
 
 ## Fuentes
 

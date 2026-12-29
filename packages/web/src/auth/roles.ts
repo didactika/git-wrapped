@@ -7,12 +7,12 @@ const same = (a: string | undefined, b: string | undefined) => (a ?? '').toLower
 const family = (p: string): string => (isPlatformId(p) ? PLATFORMS[p].family : p);
 const defaultHost = (p: string) => defaultHostOf(p) || (p === 'gitlab' ? 'gitlab.com' : 'github.com');
 
-/** `login` names a GitHub account; `host/login` names an account of another platform on that host (gitlab.com/ana, codeberg.org/ana). */
+/** `login` names a github.com account; `host/login` names an account of another platform on that host (gitlab.com/ana, codeberg.org/ana). */
 export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 'provider' | 'host' | 'login'>): boolean {
   if (!admins?.length) return false;
   return admins.some((a) => {
     const slash = a.lastIndexOf('/');
-    if (slash < 0) return s.provider === 'github' && same(a, s.login);
+    if (slash < 0) return s.provider === 'github' && (!s.host || same(s.host, 'github.com')) && same(a, s.login);
     return s.provider !== 'github' && s.provider !== 'demo' && s.provider !== 'link' && same(a.slice(0, slash), s.host) && same(publicLogin(a.slice(slash + 1)), publicLogin(s.login));
   });
 }

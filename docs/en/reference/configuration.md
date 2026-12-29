@@ -21,7 +21,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |
 | `history` | `all` | `all` loads the whole history so visitors can see several years. `period` loads only the chosen period. |
 | `people` | `[]` | People with several accounts or aliases (see below). |
-| `exclude` | `[]` | Logins that must not get a Wrapped. |
+| `exclude` | `[]` | Logins that must not get a Wrapped. A name applies to the accounts with that login on every platform; for a login that is an e-mail address, the part before `@` also applies. |
 | `rules` | none | Path to a YAML file with your own badges and archetypes (see [Rules](page:reference/rules)). |
 | `impact` | none | Path to a JSON file with impact data per person, relative to the configuration file (see [Impact data](#impact-data)). |
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](page:concepts/privacy-and-access)). |
@@ -29,7 +29,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
 | `auth` | none | Sign-in providers and the key service (see [Sign-in configuration](page:reference/sign-in-configuration)). |
-| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for GitHub, `host/login` for any other platform. |
+| `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. |
 
 ## Sources
 

@@ -26,7 +26,7 @@ const AUTH = `auth:
   github: { client_id: Iv1.abc, proxy: "https://wrapped-auth.example.workers.dev/" }
   gitlab: [{ host: GitLab.Example.com, client_id: xyz }]
   key_proxy: https://wrapped-auth.example.workers.dev
-admins: [Ana-GL]
+admins: [gitlab.example.com/Ana-GL]
 `;
 const PEOPLE = `people_mode: list
 people:
@@ -75,7 +75,7 @@ describe('auth: sitio generado', () => {
     expect(conf.auth.providers.map((p: { type: string }) => p.type)).toEqual(['github', 'gitlab']);
     expect(conf.auth.github).toEqual({ clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' });
     expect(conf.auth.keyProxy).toBe('https://wrapped-auth.example.workers.dev');
-    expect(conf.admins).toEqual(['Ana-GL']);
+    expect(conf.admins).toEqual(['gitlab.example.com/Ana-GL']);
     expect(JSON.stringify(conf)).not.toMatch(/secret/i);
     const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; accounts: unknown[] }[];
     expect(index[0]?.accounts).toEqual([{ platform: 'github', login: 'Ana-Dev' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'Ana-GL' }]);
@@ -145,7 +145,7 @@ admins: []
       .toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
     const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
       { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
-    ] }], ['anap']);
+    ] }], ['git.example.com/ana']);
     expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
   });
 });
@@ -154,5 +154,45 @@ describe('administración en plataformas con servidor', () => {
   it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
     const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']);
     expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
+  });
+});
+
+describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
+  const G = 'aaaaaaaa-0000-0000-0000-000000000001';
+  const person = (file: string, account: Parameters<typeof workerAccounts>[0][number]['accounts'][number]) => ({ file, key: 'k', accounts: [account] });
+  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list)).map(([k, v]) => [k, v.admin]));
+  it('la misma «ana» en otra plataforma o en GitHub Enterprise no administra', () => {
+    expect(admins(['ana'], [
+      person('a', { platform: 'github', login: 'Ana' }),
+      person('b', { platform: 'gitlab', login: 'ana' }),
+      person('c', { platform: 'gitea', host: 'git.example.com', login: 'ana' }),
+      person('d', { platform: 'bitbucket', login: 'ana' }),
+      person('e', { platform: 'codeberg', login: 'ana' }),
+      person('f', { platform: 'github', host: 'ghe.example.com', login: 'ana' }),
+      person('g', { platform: 'azure-devops', login: 'ana', tenant: G, subject: G }),
+    ])).toEqual({
+      'github:ana': true, 'gitlab:gitlab.com:ana': false, 'gitea:git.example.com:ana': false, 'bitbucket:bitbucket.org:ana': false,
+      'gitea:codeberg.org:ana': false, 'github:ghe.example.com:ana': false, [`azure-devops:${G}:${G}`]: false,
+    });
+  });
+  it('«servidor/usuario» vale solo en ese servidor', () => {
+    expect(admins(['GitLab.example.com/Ana'], [
+      person('a', { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana' }),
+      person('b', { platform: 'gitlab', login: 'ana' }),
+      person('c', { platform: 'github', login: 'ana' }),
+    ])).toEqual({ 'gitlab:gitlab.example.com:ana': true, 'gitlab:gitlab.com:ana': false, 'github:ana': false });
+  });
+  it('las formas documentadas de cada plataforma', () => {
+    expect(admins(['gitlab.com/ana', 'codeberg.org/bo', 'git.example.com/cy', 'bitbucket.org/557058:dee', 'dev.azure.com/eve@example.com', 'ghe.example.com/fay'], [
+      person('a', { platform: 'gitlab', login: 'ana' }),
+      person('b', { platform: 'codeberg', login: 'bo' }),
+      person('c', { platform: 'forgejo', host: 'git.example.com', login: 'cy' }),
+      person('d', { platform: 'bitbucket', login: '557058:Dee' }),
+      person('e', { platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }),
+      person('f', { platform: 'github', host: 'ghe.example.com', login: 'fay' }),
+    ])).toEqual({
+      'gitlab:gitlab.com:ana': true, 'gitea:codeberg.org:bo': true, 'gitea:git.example.com:cy': true, 'bitbucket:bitbucket.org:557058:dee': true,
+      [`azure-devops:${G}:${G}`]: true, 'github:ghe.example.com:fay': true,
+    });
   });
 });

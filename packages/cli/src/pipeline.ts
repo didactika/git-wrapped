@@ -117,6 +117,9 @@ const shownLogin = (p: Person): string | undefined => {
   return a && a.platform !== 'bitbucket' ? publicLogin(a.login) : undefined;
 };
 
+/** Los administradores que se publican. Un correo suelto no es un usuario de GitHub: publicar su parte local nombraría a otra persona. */
+const publicAdmins = (admins: string[]): string[] => admins.filter((a) => a.includes('/') || !a.includes('@')).map(publicLogin);
+
 /** account_id de Bitbucket → nombre que se muestra. */
 export function accountLabels(names: ReadonlyMap<string, string>): Map<string, string> {
   const labels = new Map<string, string>();
@@ -222,7 +225,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
-  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.admins.map(publicLogin) });
+  Object.assign(pub, { auth: publicAuth(cfg), admins: publicAdmins(cfg.admins) });
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));

@@ -68,7 +68,7 @@ After a configuration change is merged, or when the data should be read again, a
 | ID | Rule |
 | --- | --- |
 | RN-012 | A session lasts at most eight hours (or the life of the provider token if shorter), lives in the session storage of the tab and is cleared on sign-out. |
-| RN-013 | An account is an administrator when its login is in `admins` (`login` for GitHub, `host/login` for any other platform) or when the key service says so. Demo visitors get exactly the role they chose. |
+| RN-013 | An account is an administrator when its login is in `admins` (`login` for github.com, `host/login` for any other) or when the key service says so. Demo visitors get exactly the role they chose. |
 
 ## Specification
 

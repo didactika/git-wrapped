@@ -19,11 +19,11 @@ Analysis: [README](../../../analysis/use-cases/encryptAndPublishPrivateData/READ
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| masterKey | pipeline | `packages/cli/src/pipeline.ts:214` |
-| writeSite (encrypt branch) | pipeline | `packages/cli/src/pipeline.ts:206` |
+| masterKey | pipeline | `packages/cli/src/pipeline.ts:217` |
+| writeSite (encrypt branch) | pipeline | `packages/cli/src/pipeline.ts:209` |
 | deriveKey, encryptJSON | core | `packages/core/src/crypto.ts:53` |
 | assertKey | core | `packages/core/src/crypto.ts:39` |
-| workerAccounts | build | `packages/cli/src/auth.ts:54` |
+| workerAccounts | build | `packages/cli/src/auth.ts:55` |
 | assertNoSecrets | security | `packages/cli/src/harden.ts:221` |
 
 ## Sequence

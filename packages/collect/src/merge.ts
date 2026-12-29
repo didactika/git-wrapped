@@ -35,11 +35,13 @@ export function assemblePeople(
   const out: Assembled[] = [];
   const taken = new Set<string>(people.map((p) => p.id.toLowerCase()));
   const excluded = new Set(opts.exclude.map((x) => x.toLowerCase()));
+  // En cualquier plataforma. De una cuenta que es un correo también vale la parte que se publica, que es la que ofrece la administración.
+  const isExcluded = (login: string): boolean => excluded.has(login.toLowerCase()) || excluded.has(publicLogin(login).toLowerCase());
   for (const p of people) {
     let ev = emptyEvents();
     const sources: string[] = [];
     const keys = [...p.accounts.map((a) => accountKey(a.platform, a.login, a.host)), ...(p.aliases ?? []).map((x) => x.toLowerCase())];
-    if (p.accounts.some((a) => excluded.has(a.login.toLowerCase()))) { keys.forEach((k) => used.add(k)); continue; }
+    if (p.accounts.some((a) => isExcluded(a.login))) { keys.forEach((k) => used.add(k)); continue; }
     for (const k of keys) {
       const got = dataset.get(k);
       if (got) { ev = mergeEvents(ev, got); sources.push(sourceOfKey(k)); used.add(k); }
@@ -52,7 +54,7 @@ export function assemblePeople(
       const acc = parseAccountKey(k);
       // Un account_id de Bitbucket no dice nada: la automatización se reconoce por su nombre.
       const botName = acc.platform === 'bitbucket' ? opts.names?.get(k) : undefined;
-      if (excluded.has(acc.login) || isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) continue;
+      if (isExcluded(acc.login) || isBotAccount(acc.platform === 'email' ? 'git' : acc.platform, acc.login.split('@')[0] ?? acc.login) || (botName && isBotAccount(acc.platform, botName))) continue;
       if (!ev.commits.length && !ev.pulls.length) continue; // solo revisa: suele ser una aplicación
       const platform = acc.platform === 'email' ? 'git' : acc.platform;
       // Una cuenta que solo es un correo no publica el correo: se muestra la parte local.

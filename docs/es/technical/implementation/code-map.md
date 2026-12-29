@@ -56,7 +56,7 @@ sourceOfTruth: code
 | UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:75` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
-| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:185` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
+| UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:188` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Instalar como app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |

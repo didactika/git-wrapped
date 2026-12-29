@@ -29,7 +29,8 @@ export function draftsFromRaw(auth: unknown): Draft[] {
 export const keyProxyOf = (auth: unknown): string | undefined => { const v = auth && typeof auth === 'object' ? (auth as Record<string, unknown>).key_proxy : undefined; return typeof v === 'string' && v ? v : undefined; };
 
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
-const GITLAB_ADMIN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/i;
-/** An administrator is written as `login` (GitHub) or `host/login` (GitLab). */
+// The user part also takes the «:» of a Bitbucket account_id and the «@» of an Azure DevOps sign-in name.
+const GITLAB_ADMIN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?\/[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,199}$/i;
+/** An administrator is written as `login` (GitHub) or `host/login` (any other platform). */
 export const validAdmin = (s: string): boolean => GITHUB_LOGIN.test(s) || GITLAB_ADMIN.test(s);
 export const sameAdmin = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();

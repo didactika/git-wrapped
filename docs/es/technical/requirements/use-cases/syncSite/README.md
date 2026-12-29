@@ -68,7 +68,7 @@ Tras fusionar un cambio de configuración, o cuando los datos deben leerse de nu
 | ID | Regla |
 | --- | --- |
 | RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. |
-| RN-013 | Una cuenta es de administración cuando su inicio de sesión está en `admins` (`login` en GitHub, `host/login` en cualquier otra plataforma) o cuando lo indica el servicio de claves. Quien visita una demostración recibe exactamente el rol que eligió. |
+| RN-013 | Una cuenta es de administración cuando su inicio de sesión está en `admins` (`login` en github.com, `host/login` en cualquier otro caso) o cuando lo indica el servicio de claves. Quien visita una demostración recibe exactamente el rol que eligió. |
 
 ## Especificación
 

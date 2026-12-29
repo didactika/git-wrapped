@@ -1,4 +1,4 @@
-import { AUTH_TYPES, accountKey, parseAccountKey, resolveProviders, trimSlashes, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
+import { AUTH_TYPES, accountKey, defaultHostOf, normalizeHost, resolveProviders, trimSlashes, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
 
 export interface PublicAuth {
   /** Proveedores visibles, en el orden en que se ofrecen. */
@@ -44,10 +44,11 @@ export function workerKey(a: Account): string | undefined {
   return accountKey(a.platform, a.login, a.host);
 }
 
-/** `servidor/usuario` de una cuenta, como se escribe en `admins`. */
-const hostLogin = (a: Account): string => {
-  const p = parseAccountKey(accountKey(a.platform, a.login, a.host));
-  return p.host ? `${p.host}/${p.login}` : p.login;
+/** Cómo se escribe una cuenta en `admins`: `usuario` si es de github.com y `servidor/usuario` si es de cualquier otro servidor o plataforma. */
+const adminName = (a: Account): string => {
+  const host = normalizeHost(a.host ?? '') || defaultHostOf(a.platform);
+  const login = a.login.toLowerCase();
+  return a.platform === 'github' && (!host || host === 'github.com') ? login : `${host}/${login}`;
 };
 
 /** Mapa `ACCOUNTS` del servicio: cada cuenta con inicio de sesión de una persona apunta a su archivo y su clave. */
@@ -59,8 +60,7 @@ export function workerAccounts(
   const map: Record<string, WorkerAccount> = {};
   for (const p of people) {
     const accs = loginAccounts(p.accounts);
-    // «login» (cuenta de GitHub) o «servidor/usuario» (el resto de plataformas).
-    const admin = accs.some((a) => adminSet.has(a.login.toLowerCase()) || adminSet.has(hostLogin(a)));
+    const admin = accs.some((a) => adminSet.has(adminName(a)));
     for (const a of accs) {
       const k = workerKey(a);
       if (k) map[k] = { file: p.file, key: p.key, admin };

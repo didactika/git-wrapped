@@ -182,3 +182,15 @@ describe('identidades que no se pueden editar', () => {
     expect(resolveRoles({ admins, encrypted: false }, s)).toEqual(['person', 'admin']);
   });
 });
+
+describe('admins en el sitio', () => {
+  const s = (provider: Session['provider'], login: string, host?: string): Session => ({ provider, login, host, name: login, token: 't', expiresAt: 1 });
+  it('un nombre suelto es solo de github.com y las formas documentadas valen', () => {
+    for (const other of [s('gitlab', 'ana', 'gitlab.com'), s('gitea', 'ana', 'git.example.com'), s('bitbucket', 'ana', 'bitbucket.org'), s('github', 'ana', 'ghe.example.com')]) {
+      expect(isAdmin(['ana'], other), other.provider).toBe(false);
+    }
+    expect(isAdmin(['ana'], s('github', 'Ana'))).toBe(true);
+    expect(isAdmin(['bitbucket.org/557058:dee'], s('bitbucket', '557058:Dee', 'bitbucket.org'))).toBe(true);
+    expect(isAdmin(['dev.azure.com/eve'], s('azure-devops', 'eve@example.com', 'dev.azure.com'))).toBe(true);
+  });
+});

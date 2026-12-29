@@ -50,7 +50,7 @@ admins: [github-login, gitlab.example.com/other-login]
 | `auth.providers[].order` | Position of the button, from lowest to highest. Default: the order of the list. |
 | `auth.providers[].visible` | `false` keeps the provider configured but neither offers nor publishes it. Default: `true`. |
 | `auth.key_proxy` | Address of the service that delivers personal keys. Only for encrypted instances. |
-| `admins` | Logins with the administration role: `login` for GitHub, `host/login` for any other platform (`codeberg.org/ana`, `bitbucket.org/ana`, `dev.azure.com/ana@example.com`). |
+| `admins` | Logins with the administration role: `login` for a github.com account, `host/login` for any other (`gitlab.com/ana`, `codeberg.org/ana`, `bitbucket.org/<account_id>`, `dev.azure.com/ana@example.com`). |
 
 Unknown fields, repeated providers and invalid addresses stop the build with a message that names the field, for example `auth.providers.0.proxy`. The older short forms `auth.github` (`client_id` and `proxy`) and `auth.gitlab` (a list of `host` and `client_id`) still work and are equivalent to entries of `providers`.
 
@@ -83,4 +83,4 @@ An instance without providers still opens personal links of an encrypted instanc
 
 ## Administrators
 
-`admins` lists the logins that receive the administration role after signing in. In an encrypted instance the role is part of each entry in `worker-accounts.json`. The list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published.
+`admins` lists the logins that receive the administration role after signing in. A name without a server matches only a github.com account: the same user name on GitLab, Gitea, Codeberg, a GitHub Enterprise Server or any other platform needs its `host/login` entry. In an encrypted instance the role is part of each entry in `worker-accounts.json`. The list is public, because user names on these platforms are public; of a name that is an e-mail address, only the part before `@` is published.

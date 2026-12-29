@@ -194,6 +194,7 @@ describe('sign-in drafts and administrators', () => {
     expect(draftsFromRaw(null)).toEqual([]); expect(draftsFromRaw('x')).toEqual([]);
   });
   it('validates the names of administrators', () => {
+    expect(validAdmin('bitbucket.org/557058:c0b72ad0-1cb5')).toBe(true); expect(validAdmin('dev.azure.com/ana@example.com')).toBe(true); expect(validAdmin('ana@example.com')).toBe(false);
     expect(validAdmin('ana')).toBe(true); expect(validAdmin('gitlab.example.com/ana')).toBe(true); expect(validAdmin('a b')).toBe(false); expect(validAdmin('-x')).toBe(false); expect(validAdmin('x/')).toBe(false);
     expect(sameAdmin('Ana', 'ana')).toBe(true);
   });
