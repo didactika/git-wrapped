@@ -29,7 +29,7 @@ export function WrappedBanner({ bundleKey, bundle }: { bundleKey: string; bundle
         <div class="wb-phone">
           {cards.map((c, i) => (
             <div key={c.k} class={`wb-card ${c.k}`} style={{ '--n': i, '--of': cards.length }}>
-              <small>{c.l}</small><b>{c.v}</b>
+              <small>{c.l}</small><b style={{ '--len': c.v.length }}>{c.v}</b>
             </div>
           ))}
         </div>

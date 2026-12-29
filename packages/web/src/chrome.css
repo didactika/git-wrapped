@@ -1,0 +1,86 @@
+/* Pieces of the app chrome that every screen shares: the brand mark, the menus of the top bar and the dialogs. Colours come from tokens.css. */
+
+/* theme change: no transition for a frame, so nothing flickers */
+:root.theme-switching *,:root.theme-switching *::before,:root.theme-switching *::after{transition:none!important}
+
+/* brand */
+.brand-mark{flex:none;display:block;line-height:0}
+.brand-svg{display:block;border-radius:.6rem;box-shadow:0 .35rem .9rem -.4rem color-mix(in srgb,var(--brand-2) 70%,transparent);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.brand:hover .brand-svg{transform:rotate(-8deg) scale(1.06)}
+
+/* menu: a pill button that opens a floating list of choices */
+.menu{position:relative;flex:none}
+.menu-btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.25rem;padding:.2rem .6rem;border-radius:var(--r-pill);border:1px solid var(--bs-border-color);background:color-mix(in srgb,var(--bs-card-bg) 82%,transparent);color:var(--bs-body-color);font-size:.8125rem;font-weight:650;letter-spacing:.02em;backdrop-filter:blur(8px);transition:border-color .15s,background-color .15s,box-shadow .15s,transform .15s}
+.menu-btn:hover{border-color:color-mix(in srgb,var(--bs-primary) 50%,var(--bs-border-color));background:var(--bs-card-bg)}
+.menu-btn:active{transform:scale(.97)}
+.menu.is-open .menu-btn{border-color:var(--bs-primary);background:var(--bs-card-bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--bs-primary) 18%,transparent)}
+.menu-btn .icon{flex:none}
+.menu-btn>.icon:first-child{color:var(--bs-link-color)}
+.menu-caret{opacity:.65;transition:transform .2s}.menu.is-open .menu-caret{transform:rotate(180deg)}
+.menu-pop{position:absolute;z-index:70;top:calc(100% + .45rem);min-width:11.5rem;padding:.35rem;background:var(--bs-card-bg);border:1px solid var(--bs-border-color);border-radius:var(--r-card);box-shadow:var(--shadow-dropdown);animation:menu-in .16s cubic-bezier(.2,.9,.3,1) both;display:grid;gap:.1rem}
+.menu-end{right:0;transform-origin:top right}.menu-start{left:0;transform-origin:top left}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.menu-item{display:flex;align-items:center;gap:.65rem;width:100%;padding:.5rem .65rem;border:0;border-radius:var(--r-control);background:none;color:var(--bs-body-color);font-size:.9375rem;text-align:left;transition:background-color .12s}
+.menu-item:hover,.menu-item:focus-visible{background:color-mix(in srgb,var(--bs-primary) 10%,transparent)}
+.menu-item:focus-visible{outline:2px solid var(--bs-focus);outline-offset:-2px}
+.menu-item[aria-checked="true"]{font-weight:650;background:color-mix(in srgb,var(--bs-primary) 8%,transparent)}
+.menu-item-icon{flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;background:var(--bs-secondary-bg);color:var(--bs-secondary-color)}
+.menu-item[data-tone] .menu-item-icon{background:var(--tone-soft);color:var(--tone-ink)}
+.menu-item-label{flex:1;min-width:0}
+.menu-hint{font-size:.75rem;font-weight:600;letter-spacing:.06em;color:var(--bs-secondary-color)}
+.menu-check{flex:none;color:var(--bs-link-color)}
+@media (pointer:coarse){.menu-btn{min-height:2.75rem}.menu-item{min-height:2.75rem}}
+
+/* dialog: a native <dialog>; a centred box on wide screens and a sheet from the bottom on narrow ones */
+.dlg{border:0;padding:0;background:transparent;color:var(--bs-body-color);width:min(30rem,calc(100vw - 2rem));max-width:none;overflow:visible}
+.dlg::backdrop{background:rgba(10,12,26,.55);backdrop-filter:blur(6px);animation:fade-in .2s both}
+@keyframes fade-in{from{opacity:0}}
+.dlg-in{position:relative;display:grid;gap:1rem;padding:1.5rem;background:var(--bs-card-bg);border:1px solid var(--bs-border-color);border-radius:1.1rem;box-shadow:0 2rem 4rem -1rem rgba(0,0,0,.5);overflow:hidden;animation:dlg-in .32s cubic-bezier(.2,.9,.25,1) both}
+.dlg-in::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--brand-grad)}
+@keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.dlg-title{font-family:var(--font-display);font-size:1.6rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;padding-right:2.5rem}
+.dlg-x{position:absolute;right:.6rem;top:.7rem}
+.dlg-lede{color:var(--bs-secondary-color);margin-top:-.35rem}
+.dlg-form{display:grid;gap:1.1rem}
+.dlg-actions{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;flex-wrap:wrap}
+.btn-end .icon{margin:0 0 0 .3rem}
+.link-field{display:grid;gap:.4rem}
+.link-input{position:relative;display:flex;align-items:center}
+.link-input .form-control{min-height:3.1rem;border-radius:var(--r-pill);padding-left:2.7rem;padding-right:5.5rem;transition:border-color .15s,box-shadow .15s}
+.link-lead{position:absolute;left:1rem;color:var(--bs-secondary-color);pointer-events:none}
+.link-paste{position:absolute;right:.4rem}
+.link-clear{position:absolute;right:.35rem}
+.link-field.is-invalid .form-control{border-color:var(--bs-danger)}.link-field.is-invalid .link-lead{color:var(--err-ink)}
+.link-field.is-valid .form-control{border-color:var(--ok)}.link-field.is-valid .link-lead{color:var(--ok-ink)}
+.form-ok{font-size:.8125rem;color:var(--ok-ink);display:flex;gap:.3rem;align-items:center}
+@media (max-width:639px){
+  .dlg{width:100vw;margin:auto 0 0;max-width:none}
+  .dlg-in{border-radius:1.25rem 1.25rem 0 0;padding:1.25rem 1.1rem max(1.25rem,env(safe-area-inset-bottom));animation-name:sheet-up}
+  .dlg-actions{display:grid;grid-template-columns:1fr 1fr}
+  .dlg-title{font-size:1.4rem}
+}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.menu-pop,.dlg-in,.dlg::backdrop{animation:none!important}.brand-svg{transition:none}}
+
+/* page washes: soft, varied colour behind the whole app (the colours come from the support palette) */
+body{background:radial-gradient(52rem 26rem at 100% -8rem,var(--wash-1),transparent 70%),radial-gradient(46rem 24rem at -10% 6rem,var(--wash-3),transparent 72%),var(--bs-body-bg);background-repeat:no-repeat}
+.topbar{border-bottom-color:color-mix(in srgb,var(--bs-border-color) 70%,var(--brand-2))}
+
+/* summary figures: a thin accent on the side of each tile, a different one for each */
+.tiles>.stat-tile{position:relative;overflow:hidden}
+.tiles>.stat-tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tone,var(--accent-7))}
+.tiles>.stat-tile:nth-child(6n+1){--tone:var(--accent-7)}.tiles>.stat-tile:nth-child(6n+2){--tone:var(--accent-3)}.tiles>.stat-tile:nth-child(6n+3){--tone:var(--accent-2)}
+.tiles>.stat-tile:nth-child(6n+4){--tone:var(--accent-1)}.tiles>.stat-tile:nth-child(6n+5){--tone:var(--accent-4)}.tiles>.stat-tile:nth-child(6n){--tone:var(--accent-5)}
+.empty-icon{background:var(--accent-1-soft);color:var(--accent-1-ink)}
+.badge-info{background:var(--accent-5-soft);color:var(--accent-5-ink)}
+.badge-warning{background:var(--accent-6-soft);color:var(--accent-6-ink)}
+.badge-primary{background:var(--accent-7-soft);color:var(--accent-7-ink)}
+.badge-success{background:var(--accent-3-soft);color:var(--accent-3-ink)}
+.badge-danger{background:var(--err-soft);color:var(--err-ink)}
+
+/* a modal open: the page behind does not scroll */
+body:has(dialog[open]){overflow:hidden}
+/* the name next to the mark stays on one line and gives way before the menus do */
+.topbar .brand{flex:0 1 auto;min-width:0}
+.topbar .brand-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+@media (max-width:420px){.topbar .brand-name{max-width:5.5rem}}

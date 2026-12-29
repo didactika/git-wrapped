@@ -35,7 +35,7 @@ No publique nunca ninguno de los dos y manténgalos fuera del repositorio.
 
 Hay dos formas, y pueden usarse juntas.
 
-- **Enlaces personales.** Envíe a cada persona su enlace de forma privada. La persona lo pega en **Tengo un enlace personal** o lo abre. Quien tenga el enlace puede abrir el archivo de esa persona. Para revocar todos los enlaces, compile con un secreto maestro nuevo.
+- **Enlaces personales.** Envíe a cada persona su enlace de forma privada. La persona lo pega en la ventana de **Entrar con enlace personal** o lo abre. Quien tenga el enlace puede abrir el archivo de esa persona. Para revocar todos los enlaces, compile con un secreto maestro nuevo.
 - **Inicio de sesión con el servicio de claves.** Ejecute el [servicio de inicio de sesión](page:reference/sign-in-service) con `ACCOUNTS` establecido al contenido de `worker-accounts.json`, añada su dirección como `key_proxy` y los proveedores de acceso a la configuración (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). Tras iniciar sesión, el servicio comprueba la cuenta con el proveedor y devuelve el archivo y la clave de esa persona, y de nadie más.
 
 Compile de nuevo y actualice el secreto siempre que cambie la clave maestra o se añadan personas.

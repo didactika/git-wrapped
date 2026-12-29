@@ -21,7 +21,7 @@ An account that is neither a member nor an administrator sees "This account has 
 
 | | Demo | Real instance |
 |---|---|---|
-| Sign-in screen | **Enter as a person (demo)** and **Enter as administration (demo)**, next to the providers if any | The configured providers and, on encrypted instances, the personal link |
+| Sign-in screen | **Explore as a person** and **Explore as admin**, next to the providers if any | The configured providers and, on encrypted instances, the personal link |
 | Who you are | A role: the fictional person "Demo Persona", or the demo administrator | Your own account |
 | Data | Fictional for the person; the administration area shows the synthetic organization or the public contributors of the demo | The real contributions |
 | Saving | Nothing is saved. On a site built with `git-wrapped demo` a banner at the top says so. | Changes are produced as YAML, a pull request or a workflow run |

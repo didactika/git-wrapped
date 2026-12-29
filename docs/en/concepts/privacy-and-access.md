@@ -12,8 +12,8 @@ The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in
 | How you sign in | What you see |
 |---|---|
 | **Continue with GitHub** or **Continue with GitLab** | Your own Wrapped, and the administration area if your account is an administrator. |
-| **I have a personal link** | Your own Wrapped, from the link you were sent (encrypted instances). |
-| **Enter as…** (demo only) | A demo role: a fictional person or the administration of a synthetic organization. You choose a role, not a person. |
+| **Sign in with a personal link** | Your own Wrapped, from the link you were sent (encrypted instances). |
+| **Explore as…** (demo only) | A demo role: a fictional person or the administration of a synthetic organization. You choose a role, not a person. |
 
 Only the sign-in providers that are configured appear. The sign-in reads your public profile (`read:user` on GitHub, `read_user` on GitLab) to recognize you. The token stays in the browser tab (`sessionStorage`), expires after a few hours and is deleted when you sign out. It is never written to the address bar or to local storage.
 
@@ -35,7 +35,7 @@ On the person home, **Update my data** recomputes the Wrapped in the browser wit
 
 ## Encrypted instances
 
-With `encrypt: true` each person's data is encrypted with AES-GCM using a key derived from a master secret and their id. The site publishes only ciphertext, with file names that do not reveal who they belong to, and no people list. After signing in, a small key service returns the person's file name and key (see Authentication). A person can also open the file with the personal link `https://your-site/#u=<file>&k=<key>`: paste it under **I have a personal link**, or open it directly. The part after `#` is never sent to the server and is removed from the address bar once it is read.
+With `encrypt: true` each person's data is encrypted with AES-GCM using a key derived from a master secret and their id. The site publishes only ciphertext, with file names that do not reveal who they belong to, and no people list. After signing in, a small key service returns the person's file name and key (see Authentication). A person can also open the file with the personal link `https://your-site/#u=<file>&k=<key>`: paste it in the window of **Sign in with a personal link**, or open it directly. The part after `#` is never sent to the server and is removed from the address bar once it is read.
 
 ```sh
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json

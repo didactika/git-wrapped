@@ -22,3 +22,27 @@ export function useMounted(): boolean {
   useEffect(() => { const id = requestAnimationFrame(() => setM(true)); return () => cancelAnimationFrame(id); }, []);
   return m;
 }
+
+/** A number that runs from 0 to `value` each time `active` turns on (a card that comes to the front). With reduced motion it is simply the value. */
+export function useCountWhen(value: number, active: boolean, ms = 1100): number {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    if (reducedMotion()) { setV(value); return; }
+    if (!active) return;
+    let raf = 0; const t0 = performance.now();
+    const step = (now: number) => { const p = Math.min(1, (now - t0) / ms); setV(Math.round(value * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
+    setV(0); raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, active, ms]);
+  return v;
+}
+
+/** Calls `fn` every `ms` while the page is visible and motion is allowed. */
+export function useTicker(fn: () => void, ms: number): void {
+  const f = useRef(fn); f.current = fn;
+  useEffect(() => {
+    if (reducedMotion()) return;
+    const id = window.setInterval(() => { if (!document.hidden) f.current(); }, ms);
+    return () => window.clearInterval(id);
+  }, [ms]);
+}

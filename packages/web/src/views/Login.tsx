@@ -1,15 +1,14 @@
 import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
 import type { LoginNotice } from '../App';
-import { visibleProviders } from '../auth/providers';
-import { demoRoles } from '../auth/providers';
+import { demoRoles, visibleProviders, type Provider } from '../auth/providers';
 import type { Target } from '../auth/oauth';
-import { available } from '../i18n';
-import { extractLinkHash } from '../route';
 import type { PublicConfig } from '../types';
-import { Alert, Button, Skeleton } from '../ui/kit';
+import { BrandMark } from '../ui/Brand';
+import { LangMenu, ThemeMenu } from '../ui/Pickers';
+import { Alert, Button } from '../ui/kit';
 import { Icon } from '../ui/icons';
-import { TextField } from '../ui/inputs';
+import { LinkDialog } from './LinkDialog';
 import { LoginHero } from './home/LoginHero';
 import { LoginScene } from './home/LoginScene';
 
@@ -19,16 +18,9 @@ interface Props { cfg: PublicConfig; t: TFn; locale: string; setLocale: (l: stri
 export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn, onLink }: Props) {
   const providers = visibleProviders(cfg.auth);
   const roles = demoRoles(cfg);
-  const langs = cfg.languages.filter((l) => available.includes(l));
-  const [link, setLink] = useState('');
-  const [linkErr, setLinkErr] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
-  const open = (e: Event) => {
-    e.preventDefault();
-    const h = extractLinkHash(link);
-    if (h) { setLinkErr(false); onLink(h); } else setLinkErr(true);
-  };
-  const start = (p: (typeof providers)[number]) => { setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
+  const [linkOpen, setLinkOpen] = useState(false);
+  const start = (p: Provider) => { setPending(p.id); void signIn(p.type === 'github' ? { provider: 'github' } : { provider: 'gitlab', host: p.host as string }).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
   const words = t('login.headline').split(' ');
@@ -37,45 +29,55 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
       <LoginScene />
       {cfg.demo && <div class="banner" role="note"><Icon name="info" size={16} />{t('app.demoBanner')}</div>}
       <header class="container login-top">
-        <span class="brand"><span class="brand-mark" aria-hidden="true"><Icon name="sparkle" size={16} /></span><span class="brand-name">{cfg.title}</span></span>
-        {langs.length > 1 && (
-          <select class="form-select form-select-sm lang" aria-label={t('app.language')} value={locale} onChange={(e) => setLocale((e.target as HTMLSelectElement).value)}>
-            {langs.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
-          </select>
-        )}
+        <span class="brand"><span class="brand-mark"><BrandMark size={34} /></span><span class="brand-name">{cfg.title}</span></span>
+        <div class="login-tools"><ThemeMenu t={t} /><LangMenu langs={cfg.languages} locale={locale} onChange={setLocale} t={t} /></div>
       </header>
       <main id="main" class="container login-grid" tabIndex={-1}>
         <section class="login-intro">
-          <p class="eyebrow">{cfg.period}</p>
-          <h1 aria-label={t('login.headline')}>{words.map((w, i) => <span key={i} class={`word${i >= words.length - 2 ? ' accent' : ''}`} style={{ '--w': i }} aria-hidden="true">{w}</span>)}</h1>
+          <p class="login-eyebrow"><Icon name="sparkle" size={14} />{cfg.period}</p>
+          <h1 aria-label={t('login.headline')}>{words.map((w, i) => <span key={i} class={`word${i === words.length - 1 ? ' accent' : ''}`} style={{ '--w': i }} aria-hidden="true">{w}</span>)}</h1>
           <p class="lede">{t('login.lead')}</p>
           <ul class="feature-list">
-            <li style={{ '--i': 0 }}><Icon name="play" size={16} /><span>{t('login.f1')}</span></li>
-            <li style={{ '--i': 1 }}><Icon name="chart" size={16} /><span>{t('login.f2')}</span></li>
-            <li style={{ '--i': 2 }}><Icon name="lock" size={16} /><span>{t('login.f3')}</span></li>
+            <li style={{ '--i': 0 }} data-tone="1"><Icon name="play" size={15} /><span>{t('login.f1')}</span></li>
+            <li style={{ '--i': 1 }} data-tone="3"><Icon name="chart" size={15} /><span>{t('login.f2')}</span></li>
+            <li style={{ '--i': 2 }} data-tone="4"><Icon name="lock" size={15} /><span>{t('login.f3')}</span></li>
           </ul>
-          <LoginHero t={t} year={cfg.period.slice(0, 4)} locale={locale} />
         </section>
+        <LoginHero t={t} year={cfg.period.slice(0, 4)} locale={locale} />
         <section class="card login-card" aria-labelledby="login-h">
           <div class="card-body">
-            <h2 id="login-h" class="card-title">{t('login.title')}</h2>
-            <p class="muted">{t(roles.length && providers.length ? 'login.subDemo' : 'login.sub')}</p>
-            {busy && <div class="login-busy"><Skeleton lines={2} /><span class="sr">{t('login.working')}</span></div>}
+            <div class="login-head">
+              <h2 id="login-h" class="card-title">{t('login.title')}</h2>
+              <p class="muted">{t(roles.length && providers.length ? 'login.subDemo' : 'login.sub')}</p>
+            </div>
+            {busy && <div class="login-busy" role="status"><span class="spinner" aria-hidden="true" /><span>{t('login.working')}</span></div>}
             {notice && (
-              <Alert tone={notice.kind === 'denied' ? 'info' : 'danger'} title={t(`login.err.${notice.kind}.title`)} actions={<Button size="sm" variant="link" onClick={dismiss}>{t('login.dismiss')}</Button>}>{t(`login.err.${notice.kind}.text`)}</Alert>
+              <Alert tone={notice.kind === 'denied' ? 'info' : 'danger'} title={t(`login.err.${notice.kind}.title`)}
+                actions={<span class="login-alert-actions">{notice.kind === 'badLink' && <Button size="sm" variant="outline" onClick={() => { dismiss(); setLinkOpen(true); }}>{t('login.link.retry')}</Button>}<Button size="sm" variant="link" onClick={dismiss}>{t('login.dismiss')}</Button></span>}>{t(`login.err.${notice.kind}.text`)}</Alert>
             )}
             {!busy && (
               <div class="login-actions">
                 {providers.map((p, i) => (
-                  <Button key={p.id} size="lg" variant={i === 0 ? 'primary' : 'outline'} icon={p.type} busy={pending === p.id} onClick={() => start(p)}>
-                    {p.label || (p.type === 'github' ? t('login.github') : t('login.gitlab', { host: p.host as string }))}
-                  </Button>
+                  <button type="button" key={p.id} class={`btn btn-lg login-provider ${i === 0 ? 'is-first' : ''}`} data-type={p.type} aria-busy={pending === p.id || undefined} disabled={pending !== null} onClick={() => start(p)}>
+                    <span class="lp-icon">{pending === p.id ? <span class="spinner" aria-hidden="true" /> : <Icon name={p.type} size={20} />}</span>
+                    <span class="lp-label">{p.label || (p.type === 'github' ? t('login.github') : t('login.gitlab', { host: p.host as string }))}</span>
+                    <Icon name="arrow" size={18} class="lp-go" />
+                  </button>
                 ))}
                 {providers.length > 0 && <p class="form-hint login-scope"><Icon name="lock" size={14} />{t('login.scope')}</p>}
                 {roles.length > 0 && (
                   <div class="login-demo">
+                    {providers.length > 0 && <p class="login-or"><span>{t('login.or')}</span></p>}
                     <p class="eyebrow">{t('login.demo.title')}</p>
-                    {roles.map((r, i) => <Button key={r} size="lg" variant={!providers.length && i === 0 ? 'primary' : 'outline'} icon={r === 'person' ? 'user' : 'shield'} onClick={() => enter(r)}>{t(`login.demo.${r}`)}</Button>)}
+                    <div class="login-tiles">
+                      {roles.map((r) => (
+                        <button type="button" key={r} class="login-tile" data-tone={r === 'person' ? 1 : 2} onClick={() => enter(r)}>
+                          <span class="lt-icon"><Icon name={r === 'person' ? 'user' : 'shield'} size={18} /></span>
+                          <span class="lt-title">{t(`login.demo.${r}`)}</span>
+                          <span class="lt-hint">{t(`login.demo.${r}Hint`)}</span>
+                        </button>
+                      ))}
+                    </div>
                     <p class="form-hint">{t('login.demo.note')}</p>
                   </div>
                 )}
@@ -83,17 +85,14 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
               </div>
             )}
             {!busy && (
-              <details class="login-link" open={notice?.kind === 'badLink' || undefined}>
-                <summary>{t('login.link.open')}</summary>
-                <form onSubmit={open} class="login-link-form">
-                  <TextField label={t('login.link.label')} value={link} onInput={setLink} error={linkErr ? t('login.link.bad') : null} placeholder="https://…/#u=…&k=…" />
-                  <Button variant="outline" type="submit">{t('login.link.go')}</Button>
-                </form>
-              </details>
+              <button type="button" class="login-link" onClick={() => setLinkOpen(true)} aria-haspopup="dialog">
+                <Icon name="link" size={16} />{t('login.link.open')}
+              </button>
             )}
           </div>
         </section>
       </main>
+      {linkOpen && <LinkDialog t={t} onClose={() => setLinkOpen(false)} onLink={(h) => { setLinkOpen(false); onLink(h); }} />}
     </div>
   );
 }
