@@ -4,7 +4,7 @@ skinparam linetype polyline
 skinparam responseMessageBelowArrow true
 
 actor "Administrador" as a
-participant "SyncTab" as t
+participant "SyncPage" as t
 participant "sync" as s
 participant "GitHub API" as g
 

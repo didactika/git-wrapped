@@ -50,11 +50,11 @@ sourceOfTruth: code
 | UC-002 View my Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
 | UC-003 View my journey | `packages/web/src/views/Journey.tsx:16` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Update my data | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
-| UC-005 Review the team | `packages/web/src/views/admin/Overview.tsx:12` | [reviewTeam](./use-cases/reviewTeam/README.md) |
-| UC-006 Choose the data and design badges | `packages/web/src/views/admin/DataTab.tsx:24` | [chooseData](./use-cases/chooseData/README.md) |
-| UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInTab.tsx:15` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
-| UC-008 Apply the configuration changes | `packages/web/src/views/admin/ConfigOutput.tsx:11` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
-| UC-009 Sync the site | `packages/web/src/views/admin/SyncTab.tsx:10` | [syncSite](./use-cases/syncSite/README.md) |
+| UC-005 Review the team | `packages/web/src/views/admin/People.tsx:19` | [reviewTeam](./use-cases/reviewTeam/README.md) |
+| UC-006 Choose the data and design badges | `packages/web/src/views/admin/DataPage.tsx:32` | [chooseData](./use-cases/chooseData/README.md) |
+| UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInPage.tsx:19` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
+| UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
+| UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:77` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
 | UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:131` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |

@@ -1,24 +1,31 @@
 ---
 title: "Choose the data"
-summary: "Set the period, the day the Wrapped is generated, the sources and the repository filters, and get the YAML that applies them."
+summary: "Set the period, the day the Wrapped is generated, the sources, the filters of repositories and who gets a Wrapped, and see what comes in before applying anything."
 order: 20
 ---
 
-The **Data selection** tab is a form for the data options of the configuration. Each field validates as you type and the page checks the result with the same schema the build uses.
+**Data selection** edits the data options of the configuration. The page reads the configuration file of the repository, so the forms start with its current values; when the file cannot be read they start empty and say so. Each change goes to the pending changes and is checked with the same schema the build uses.
 
-<Screenshot src="asset:en/admin-data.webp" alt="The data selection tab with period, sources and repositories on the left and the generated YAML on the right" caption="The form on the left and, on the right, the YAML it produces." url="#/admin/data" />
+<Screenshot src="asset:en/admin-data.webp" alt="The data selection page with the period options, the generation day and the sources on the left, and what comes in on the right" caption="The forms on the left and the preview on the right." url="#/admin/data" />
 
-## The fields
+## Period and generation day
 
-| Section | Field | What it sets |
-|---|---|---|
-| Period | **Period** | Calendar year, last 12 months to today, second half, last quarter, last three years or custom from a day and month. |
-| | **Starts on** and **Months back** | Only with the custom period: the day and month it starts and how many months it covers. |
-| | **Generated on** | The month and day the Wrapped is generated (`publish_on`). |
-| Where the data comes from | **GitHub organization** | The organization to read. |
-| | **GitLab host** and **GitLab groups** | A GitLab instance and its groups, separated by commas. |
-| | **Repositories** | Public only, or everything the token can read (`visibility`). |
-| Repositories | **Include** and **Exclude** | Patterns that match repository names, with `*` as a wildcard. |
-| | **Include archived**, **Include forks** | Whether archived repositories and forks are read. |
+The period is chosen among six cards, each one with its explanation: calendar year, last 12 months to today, second half, last quarter, last three years or custom. The custom period asks for the day and month it starts on and how many months it covers; the other modes accept a year (empty means the current year). **Compare with the previous period** keeps the figures of the period before. **Generation day** sets the day of the year the Wrapped is generated (`publish_on`), which also marks the reminders.
 
-The panel on the right shows "Valid configuration" or "Configuration error" with the reason, and the YAML to apply. How to apply it is in [Apply the changes](page:guides/administrators/apply-the-changes).
+## Sources
+
+A source is a GitHub organization or a GitLab host with its groups. **Add a source** opens a dialog with its options: the name of the organization or the host and groups, the **token variable** (the name of the secret that holds a read-only token, never the token itself) and the filters of repositories: patterns to include and exclude, with `*` as a wildcard, and whether archived repositories and forks are read. Each source can be edited and removed.
+
+## Who and what is included
+
+| Option | Choices |
+|---|---|
+| Repositories | Public only, or everything the token can read (`visibility`). |
+| History | All the history, so visitors can see several years, or only the period (`history`). |
+| Who gets a Wrapped | Everyone who contributed, or only the people of the list (`people_mode`). |
+
+## What comes in
+
+The panel on the right shows the dates of the period, how many of the repositories of the last synchronisation pass the filters of the sources (with the full list and a search) and how many people have activity in them. It is calculated with the published data, so it describes the last synchronisation. Below, the validation of this part of the configuration.
+
+How to apply the changes is in [Apply the changes](page:guides/administrators/apply-the-changes).

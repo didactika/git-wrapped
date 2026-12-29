@@ -19,7 +19,7 @@ Análisis: [README](../../../analysis/use-cases/applyConfiguration/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| ConfigOutput | vista | `packages/web/src/views/admin/ConfigOutput.tsx:11` |
+| Changes | vista | `packages/web/src/views/admin/Changes.tsx:50` |
 | openConfigPr | servicio | `packages/web/src/configpr.ts:18` |
 | mergeConfig | servicio | `packages/web/src/configpr.ts:4` |
 | canWriteRepo | servicio | `packages/web/src/auth/session.ts:78` |

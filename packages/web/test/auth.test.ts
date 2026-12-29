@@ -108,6 +108,8 @@ describe('roles', () => {
     expect(resolveRoles({}, { ...ana, denied: true, access: undefined })).toEqual([]);
     expect(resolveRoles({}, { ...ana, access: { file: 'f', key: 'k', admin: true } })).toEqual(['person', 'admin']);
     expect(resolveRoles({}, demoSession('admin'))).toEqual(['admin']); expect(resolveRoles({}, demoSession('person'))).toEqual(['person']);
+    // The demo administrator also has the demo Wrapped, like an owner who is part of the team.
+    expect(resolveRoles({ demoId: 'demo' }, demoSession('admin'))).toEqual(['person', 'admin']); expect(resolveRoles({ demoId: 'demo' }, demoSession('person'))).toEqual(['person']);
   });
   it('finds the row of the account by its accounts, never by name', () => {
     const rows: IndexRow[] = [{ id: 'a', name: 'Ana', commits: 1, years: [], accounts: [{ platform: 'github', login: 'ANA' }] }, { id: 'b', name: 'Bob', commits: 1, years: [], accounts: [{ platform: 'gitlab', host: 'gitlab.example.com', login: 'bob' }] }];

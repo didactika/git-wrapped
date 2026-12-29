@@ -19,7 +19,7 @@ Requisitos: [README](../../../requirements/use-cases/applyConfiguration/README.m
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| ConfigOutput | boundary | Muestra el YAML y las formas de aplicarlo. |
+| Changes | boundary | Muestra el YAML y las formas de aplicarlo. |
 | ConfigurationProposer | control | Fusiona los cambios en el archivo y abre la solicitud de cambios. |
 | Configuration | entity | El archivo que recibe los cambios. |
 | Session | entity | Guarda el token de GitHub y su permiso. |

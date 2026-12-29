@@ -5,13 +5,13 @@ skinparam linetype polyline
 top to bottom direction
 
 class "Administrator" as actor <<actor>>
-class "ConfigOutput" as ConfigOutput <<boundary>>
+class "Changes" as Changes <<boundary>>
 class "ConfigurationProposer" as ConfigurationProposer <<control>>
 class "Configuration" as Configuration <<entity>>
 class "Session" as Session <<entity>>
 
-actor --> ConfigOutput : 1: chooses how to apply
-ConfigOutput --> ConfigurationProposer : 2: opens the pull request
+actor --> Changes : 1: chooses how to apply
+Changes --> ConfigurationProposer : 2: opens the pull request
 ConfigurationProposer --> Session : 3: uses the token
 ConfigurationProposer --> Configuration : 4: reads and merges the file
 @enduml

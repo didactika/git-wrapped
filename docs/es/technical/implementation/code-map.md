@@ -50,11 +50,11 @@ sourceOfTruth: code
 | UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
 | UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:16` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Actualizar mis datos | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
-| UC-005 Revisar al equipo | `packages/web/src/views/admin/Overview.tsx:12` | [reviewTeam](./use-cases/reviewTeam/README.md) |
-| UC-006 Elegir los datos y diseñar insignias | `packages/web/src/views/admin/DataTab.tsx:24` | [chooseData](./use-cases/chooseData/README.md) |
-| UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInTab.tsx:15` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
-| UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/ConfigOutput.tsx:11` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
-| UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncTab.tsx:10` | [syncSite](./use-cases/syncSite/README.md) |
+| UC-005 Revisar al equipo | `packages/web/src/views/admin/People.tsx:19` | [reviewTeam](./use-cases/reviewTeam/README.md) |
+| UC-006 Elegir los datos y diseñar insignias | `packages/web/src/views/admin/DataPage.tsx:32` | [chooseData](./use-cases/chooseData/README.md) |
+| UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInPage.tsx:19` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
+| UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
+| UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
 | UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:77` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
 | UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:131` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |

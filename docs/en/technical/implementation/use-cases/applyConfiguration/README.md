@@ -19,7 +19,7 @@ Design: [README](../../../design/use-cases/applyConfiguration/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| ConfigOutput | view | `packages/web/src/views/admin/ConfigOutput.tsx:11` |
+| Changes | view | `packages/web/src/views/admin/Changes.tsx:50` |
 | openConfigPr | service | `packages/web/src/configpr.ts:18` |
 | mergeConfig | service | `packages/web/src/configpr.ts:4` |
 

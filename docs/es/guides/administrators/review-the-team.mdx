@@ -1,34 +1,55 @@
 ---
 title: "Revisar al equipo"
-summary: "El resumen de todas las personas que han contribuido: filtros, totales, commits por mes, la tabla de personas y el panel con los detalles."
+summary: "La página Personas: búsqueda, filtros, orden, selección, el panel de cada persona, la fusión de cuentas, dejar personas fuera y añadir una persona con el asistente."
 order: 10
 ---
 
-Las personas administradoras ven **Administración** tras iniciar sesión. La primera pestaña, **Resumen**, enumera a todas las personas que han contribuido a los proyectos seleccionados, ya sean activas, pasadas o puntuales.
+**Personas** enumera a todas las personas con contribuciones en el Wrapped, ya sean activas, pasadas o puntuales. Necesita el resumen público: en una instancia cifrada no se publica y la página lo indica.
 
-<Screenshot src="asset:es/admin-overview.webp" alt="La pestaña de resumen con un campo de búsqueda, el filtro de mes, los botones de proyecto y los totales de personas, commits, líneas, pull requests y revisiones" caption="El resumen: filtros, proyectos y totales." url="#/admin/overview" />
+<Screenshot src="asset:es/admin-people.webp" alt="La página Personas con un campo de búsqueda, filtros, la tabla de personas con sus cuentas y un pequeño gráfico de commits, y el paginador" caption="La lista de personas con sus filtros." url="#/admin/people" />
 
-## Filtrar
+## Encontrar personas
 
 | Control | Qué hace |
 |---|---|
-| Buscar una persona | Filtra por nombre. Sugiere nombres mientras escribe. |
-| Desde el mes | Cuenta solo a partir de ese mes. |
-| Botones de proyecto | Dejan proyectos fuera o los vuelven a incluir. Siempre queda al menos uno seleccionado. |
-| Quitar todos los filtros (la flecha redonda) | Vuelve a todos los proyectos, al primer mes y a sin búsqueda. |
+| Búsqueda | Filtra por nombre, usuario o identificador. |
+| Estado | Activas, pasadas o puntuales, con el número de personas de cada una. |
+| Cuentas | GitHub, GitLab o personas con varias cuentas. |
+| Actividad | Activas en los últimos 90 días, o sin actividad en 90 días o más. |
+| Proyectos | Personas que contribuyeron a un repositorio. |
+| Cambios | Solo las personas afectadas por cambios pendientes. Aparece cuando hay cambios. |
+| Quitar todos los filtros | Vuelve a la lista completa. |
 
-## Totales y gráfico
+Un filtro aplicado muestra su valor y una cruz para quitarlo. Las columnas se ordenan en ambos sentidos y el paginador ofrece los tamaños que caben en la lista. La lista no clasifica a las personas: se ordena por nombre hasta que se elige otra columna.
 
-Las tarjetas muestran las personas, los commits, las líneas añadidas, las pull y merge requests y las revisiones de la selección. **Commits por mes** muestra los últimos 24 meses desde el mes inicial. Seleccione una barra para ver en un panel a las personas que hicieron commits ese mes.
+## El panel de una persona
 
-## La tabla de personas
+Al seleccionar un nombre se abre su panel a un lado (en la parte inferior en una pantalla estrecha). Muestra los commits, pull requests, revisiones y primera y última actividad, las cuentas, los alias, los commits por año y los repositorios. Desde él se puede:
 
-Una tabla ordenable con la persona, el estado (activa, pasada o puntual), los proyectos, los commits, las líneas añadidas y la última actividad, con paginación. Las personas se listan por orden alfabético. El volumen de commits no mide el valor del trabajo de nadie, por lo que no hay clasificación, y la página lo indica bajo la tabla.
+- cambiar el **nombre que se muestra**;
+- **añadir una cuenta** (GitHub o GitLab) a la persona;
+- añadir **alias**: otros correos o nombres que unen commits hechos con otra identidad;
+- **fusionar** a la persona con otra, o **dejarla fuera** del Wrapped.
 
-Seleccione un nombre para abrir junto a la lista un panel con el estado, los commits, las líneas, las pull requests, las revisiones, la primera y la última actividad y los commits de cada proyecto. Las flechas del panel pasan a la persona anterior o siguiente.
+Las flechas de la parte inferior pasan a la persona anterior o siguiente de la lista.
 
-<Screenshot src="asset:es/admin-person.webp" alt="El resumen con un panel junto a la tabla que muestra los detalles de una persona" caption="El panel de una persona, junto a la lista." url="#/admin/overview" />
+<Screenshot src="asset:es/admin-person.webp" alt="El panel de una persona con las cifras, el nombre, las cuentas, los alias y los commits por año" caption="El panel de una persona." url="#/admin/people/org-0" />
 
-## Cuando no hay nada que mostrar
+## Fusionar y dejar fuera
 
-El resumen necesita el archivo de resumen público. En una instancia cifrada no se publica, y la pestaña lo indica. Una instancia que no publica un resumen de personas muestra «Esta instancia no publica un resumen de personas».
+**Fusionar personas** (también disponible en el menú de cada fila, y desde la selección cuando hay exactamente dos personas seleccionadas) pregunta qué persona se queda, cuál se une y qué nombre usar, y muestra las cuentas resultantes. La persona que se une desaparece del Wrapped tras la siguiente sincronización. La página sugiere personas que parecen la misma, por ejemplo con el mismo nombre.
+
+**Dejar fuera del Wrapped** añade la cuenta a la lista `exclude` tras una confirmación. La persona queda marcada como «Se dejará fuera» hasta que se aplique el cambio. La pestaña **Excluidas** enumera las cuentas excluidas del archivo de configuración y permite volver a incluirlas. Con varias filas seleccionadas, la barra superior aplica la acción a todas.
+
+## Añadir una persona
+
+**Añadir persona** abre un asistente de cuatro pasos:
+
+1. **Quién**: el nombre que se muestra, un identificador (propuesto a partir del nombre; da nombre al archivo de datos) y, opcionalmente, el idioma.
+2. **Cuentas**: cuentas de GitHub o GitLab, que se aceptan como usuario, `@nombre` o dirección de perfil. Cada una se valida, la página indica cuando ya pertenece a otra persona y cada cuenta de GitHub se comprueba en GitHub.
+3. **Detalles**: alias.
+4. **Revisión**: los datos y el YAML que se escribirá.
+
+<Screenshot src="asset:es/admin-add-person.webp" alt="El asistente para añadir una persona, en el paso de las cuentas, con una cuenta comprobada en GitHub" caption="El asistente, en el paso de las cuentas." url="#/admin/people/new" />
+
+Al realizar una acción no se guarda nada: cada una se añade a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)) y puede deshacerse. Las personas de la configuración se escriben en `people` (véase [Configuración](page:reference/configuration)).

@@ -10,7 +10,7 @@ import type { Ctx } from '../src/story/ctx';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'locales');
 const dicts: Record<string, Dict> = {};
-for (const f of readdirSync(dir)) dicts[f.replace('.json', '')] = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Dict;
+for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) dicts[f.replace('.json', '')] = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Dict;
 
 const today = new Date('2026-12-20T12:00:00Z');
 function ctxFor(b: WrappedBundle, locale = 'en'): Ctx {

@@ -1,27 +1,40 @@
 ---
 title: "Sincronizar el sitio"
-summary: "Inicie el flujo de trabajo de publicación desde el área de administración y configure recordatorios antes del día en que se genera el Wrapped."
+summary: "Inicie el flujo de trabajo de publicación con una confirmación y siga su progreso, consulte las ejecuciones recientes, lea la programación y los recordatorios."
 order: 60
 ---
 
-La pestaña **Sincronizar** inicia el flujo de trabajo que reconstruye y publica el sitio.
+**Sincronización** inicia el flujo de trabajo que recompila y publica el sitio, y explica cómo se ejecuta por sí solo.
 
-<Screenshot src="asset:es/admin-sync.webp" alt="La pestaña de sincronización en la demostración, que indica que no se publica nada desde ella" caption="En la demostración la pestaña explica que no hay un repositorio que sincronizar. En una instancia real muestra el repositorio, el flujo de trabajo y la fecha de la última generación, con el botón Sincronizar ahora." url="#/admin/sync" />
+<Screenshot src="asset:es/admin-sync.webp" alt="La página de sincronización con el estado de la última sincronización, las ejecuciones recientes, la programación y los recordatorios" caption="El estado, las ejecuciones recientes y la programación." url="#/admin/sync" />
 
 ## Sincronizar ahora
 
-**Sincronizar ahora** inicia el flujo de trabajo (`workflow_dispatch`) indicado por `workflow` en el repositorio indicado por `repository`, en su rama predeterminada, con su propia cuenta de GitHub. La tarjeta muestra ambos nombres y cuándo se generaron los datos. Cuando el flujo de trabajo se inicia, «Sincronización iniciada» ofrece **Ver ejecuciones** (la página de acciones del repositorio).
+**Sincronizar ahora** pide una confirmación y después inicia el flujo (`workflow_dispatch`) indicado por `workflow` en el repositorio indicado por `repository`, en su rama por defecto, con su propia cuenta de GitHub. Un indicador de progreso sigue la ejecución (en cola, en marcha, publicado) hasta que termina e informa de si fue correcta o fallida, con un enlace a la ejecución.
 
-Necesita acceso de escritura al repositorio. La primera vez, el botón dice **Permitir el acceso a GitHub para sincronizar**: GitHub le pide aprobar el permiso y usted vuelve a la pestaña.
+Necesita acceso de escritura al repositorio. La primera vez, el botón dice **Permitir el acceso a GitHub para sincronizar**: GitHub pide aprobar el permiso y se vuelve a la página.
 
-| Caso | Qué ve |
+| Caso | Qué se ve |
 |---|---|
 | Demostración | «No disponible en la demostración»: la demostración no tiene un repositorio que sincronizar. |
-| Sesión con GitLab o con un enlace personal | «Se necesita una cuenta de GitHub»: iniciar el flujo de trabajo requiere acceder con GitHub. |
+| Sesión con GitLab o con un enlace personal | «Hace falta una cuenta de GitHub»: iniciar el flujo requiere iniciar sesión con GitHub. |
 | El sitio no conoce su repositorio | «Repositorio no configurado». La compilación toma el repositorio del entorno de GitHub Actions. |
 
-El flujo de trabajo debe admitir `workflow_dispatch`, como en [Inicio rápido](page:getting-started/quick-start).
+El flujo debe admitir `workflow_dispatch`, como en [Inicio rápido](page:getting-started/quick-start).
+
+## Ejecuciones recientes
+
+Con una sesión de GitHub en una instancia real, la lista muestra las últimas ejecuciones del flujo: estado, número, si fue programada o manual, quién la inició, hace cuánto y cuánto duró, con un enlace a cada una. Si la cuenta no puede leer las acciones del repositorio, la página lo indica.
+
+## Programación
+
+La página lee el archivo del flujo del repositorio y explica su `schedule` con palabras (cada semana, cada mes, cada día), muestra las expresiones cron y la fecha de la siguiente ejecución. Las horas son UTC. Para cambiar la cadencia se edita la línea cron del flujo; la página ofrece las dos habituales para copiar:
+
+```yaml
+schedule: [{ cron: "0 5 * * 1" }]   # cada lunes
+schedule: [{ cron: "0 5 1 * *" }]   # el día 1 de cada mes
+```
 
 ## Recordatorios
 
-Establezca `publish_on` en la configuración y ejecute `git-wrapped reminders` en un flujo de trabajo programado para recibir avisos 30, 14, 7, 3, 2 y 1 días antes de ese día. La orden imprime `left` (días que faltan), `due` (el recordatorio que toca hoy, si lo hay) y `none`. Úselos en el flujo de trabajo para abrir una incidencia o enviar un mensaje. Los recordatorios se pueden cambiar con `--remind`, por ejemplo `--remind 30d,2w,1w`. Véase [Línea de órdenes](page:reference/command-line).
+Establezca `publish_on` en la configuración (**Selección de datos**, **Día de generación**) y ejecute `git-wrapped reminders` en un flujo programado para recibir un aviso 30, 14, 7, 3, 2 y 1 días antes de ese día. El comando imprime `left` (días que faltan), `due` (el recordatorio que toca hoy, si lo hay) y `none`. Úselos en el flujo para abrir una incidencia o enviar un mensaje. Los recordatorios se pueden cambiar con `--remind`, por ejemplo `--remind 30d,2w,1w`. Véase [Línea de comandos](page:reference/command-line). La página muestra el día y los días que faltan.

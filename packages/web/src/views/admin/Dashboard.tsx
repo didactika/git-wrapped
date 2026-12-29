@@ -1,0 +1,154 @@
+import { useMemo, useState } from 'preact/hooks';
+import type { WrappedBundle } from '@git-wrapped/core';
+import { change, healthNotes, heat, monthly, monthsOf, previous, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../../admin/stats';
+import { visibleProviders } from '../../auth/providers';
+import { useApp } from '../../ctx';
+import { hrefs } from '../../route';
+import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
+import { Icon } from '../../ui/icons';
+import { archetypeName, bundleYear } from '../../ui/labels';
+import { useCountUp } from '../../ui/hooks';
+import { compactFmt, dateText, firstName, monthText, monthsShort, numberFmt, relative } from './format';
+import { useSchedule } from './hooks';
+import { AreaChart, HBars, Heatmap, PageHead, SplitBar, Sparkline, cx } from './parts';
+import { useAdmin } from './state';
+import { cadenceOf } from '../../admin/runs';
+
+const RANK = 'gw:admin-rank';
+const rankOn = (): boolean => { try { return localStorage.getItem(RANK) === '1'; } catch { return false; } };
+
+function Kpi({ label, value, hint, delta, spark, deltaLabel }: { label: string; value: number | string; hint?: string; delta?: number | null; spark?: number[]; deltaLabel?: string }) {
+  const { locale } = useApp();
+  const [v, ref] = useCountUp(typeof value === 'number' ? value : 0);
+  return (
+    <div class="kpi">
+      <span class="eyebrow">{label}</span>
+      <b class="kpi-value" ref={ref as never}>{typeof value === 'number' ? numberFmt(locale).format(v) : value}</b>
+      <span class="kpi-foot">
+        {delta !== undefined && delta !== null && <span class={cx('kpi-delta', delta >= 0 ? 'is-up' : 'is-down')} title={deltaLabel}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} %</span>}
+        {hint && <span class="muted">{hint}</span>}
+      </span>
+      {spark && <span class="kpi-spark"><Sparkline values={spark} width={88} height={30} /></span>}
+    </div>
+  );
+}
+
+export function Dashboard() {
+  const { t, cfg, locale, session, roles, person } = useApp();
+  const a = useAdmin();
+  const { data } = a;
+  const nf = numberFmt(locale); const cf = compactFmt(locale);
+  const [rangeId, setRangeId] = useState('last12');
+  const [rank, setRank] = useState(rankOn);
+  const schedule = useSchedule();
+  const rows = data.summary ?? [];
+  const months = useMemo(() => monthsOf(rows), [rows]);
+  const ranges = useMemo(() => rangesFor(months), [months]);
+  const range: Range = ranges.find((r) => r.id === rangeId) ?? (ranges[0] as Range);
+  const now = useMemo(() => new Date(), []);
+
+  const view = useMemo(() => {
+    if (!rows.length) return null;
+    const prev = previous(range, months);
+    const tt = totals(rows, range); const pt = prev ? totals(rows, prev) : null;
+    const series = monthly(rows, range, months);
+    return { tt, pt, series, heat: heat(rows), repos: topRepos(rows, range, 6), rank: ranking(rows, range, 8), status: statusCounts(rows) };
+  }, [rows, range, months]);
+
+  const providers = visibleProviders(cfg.auth);
+  const notes = healthNotes({ demo: cfg.demo, encrypted: cfg.encrypted, keyProxy: !!cfg.auth?.keyProxy, providers: providers.length, repository: cfg.repository ?? null, generatedAt: cfg.generatedAt, people: cfg.people, hasSummary: !!data.summary, now, configReadable: a.configKnown });
+  const rangeName = (r: Range) => (r.id === 'last12' ? t('adm.dash.last12') : r.id === 'all' ? t('adm.dash.all') : r.id);
+  const bundle = person.status === 'ready' ? (person.file.bundles[person.file.current] as WrappedBundle | undefined) : undefined;
+  const synced = new Date(cfg.generatedAt);
+  const cad = schedule.state === 'ready' && schedule.crons[0] ? cadenceOf(schedule.crons[0]) : null;
+
+  return (
+    <div class="adm-stack">
+      <PageHead title={t('adm.dash.hello', { name: firstName(session.name) })} eyebrow={cfg.title}
+        lede={t('adm.dash.lede', { period: cfg.period, people: cfg.people })}
+        actions={<>
+          <LinkButton variant="primary" icon="refresh" href={hrefs.admin('sync')}>{t('adm.qa.sync')}</LinkButton>
+          <LinkButton variant="outline" icon="plus" href={hrefs.admin('people', 'new')}>{t('adm.qa.addPerson')}</LinkButton>
+          <LinkButton variant="outline" icon="calendar" href={hrefs.admin('data')}>{t('adm.qa.period')}</LinkButton>
+        </>} />
+
+      {notes.length > 0 && (
+        <section class="notes" aria-label={t('adm.dash.notes')}>
+          {notes.map((n) => (
+            <Alert key={n.id} tone={n.tone === 'info' ? 'info' : n.tone === 'danger' ? 'danger' : 'warning'} title={t(`adm.note.${n.id}.title`)}
+              actions={<LinkButton size="sm" variant="outline" href={hrefs.admin(n.page)}>{t(`adm.note.${n.id}.action`)}</LinkButton>}>{t(`adm.note.${n.id}.text`, n.vars)}</Alert>
+          ))}
+        </section>
+      )}
+
+      {roles.includes('person') && bundle && (
+        <section class="mine" aria-label={t('adm.dash.mine')}>
+          <span class="mine-badge" aria-hidden="true"><Icon name="sparkle" size={22} /></span>
+          <div class="mine-text"><b>{t('adm.dash.mineTitle', { year: bundleYear(bundle) })}</b><span class="muted">{t('adm.dash.mineText', { commits: nf.format(bundle.stats['volume.commits']), archetype: archetypeName(t, locale, bundle) ?? '–' })}</span></div>
+          <LinkButton variant="primary" icon="play" href={hrefs.wrapped(person.status === 'ready' ? person.file.current : bundleYear(bundle))}>{t('adm.dash.mineOpen')}</LinkButton>
+          <LinkButton variant="outline" href={hrefs.home}>{t('adm.dash.mineHome')}</LinkButton>
+        </section>
+      )}
+
+      {data.status === 'loading' ? (
+        <div class="kpis"><Skeleton height="6rem" /><Skeleton height="6rem" /><Skeleton height="6rem" /><Skeleton height="6rem" /></div>
+      ) : !view ? (
+        <EmptyState icon="info" title={t('dash.noSummary')} actions={<LinkButton variant="primary" href={hrefs.admin('sync')}>{t('adm.qa.sync')}</LinkButton>}>{cfg.encrypted ? t('dash.encrypted') : t('dash.noSummaryText')}</EmptyState>
+      ) : (
+        <>
+          <div class="range-bar">
+            <div class="chips" role="group" aria-label={t('adm.dash.range')}>
+              {ranges.map((r) => <button type="button" key={r.id} class="chip" aria-pressed={r.id === range.id} onClick={() => setRangeId(r.id)}>{rangeName(r)}</button>)}
+            </div>
+            <span class="muted small">{range.from ? `${monthText(locale, range.from, 'long')} – ${monthText(locale, range.to as string, 'long')}` : t('adm.dash.allHint')}</span>
+          </div>
+          <div class="kpis">
+            <Kpi label={t('adm.kpi.people')} value={view.status.activa} hint={t('adm.kpi.peopleOf', { n: rows.length, past: view.status.pasada })} />
+            <Kpi label={t('adm.kpi.commits')} value={view.tt.commits} delta={change(view.tt.commits, view.pt?.commits ?? null)} deltaLabel={t('adm.kpi.vsPrev')} spark={view.series.map((x) => x.commits)} />
+            <Kpi label={t('adm.kpi.prs')} value={view.tt.prs} hint={t('adm.kpi.history')} />
+            <Kpi label={t('adm.kpi.reviews')} value={view.tt.reviews} hint={t('adm.kpi.history')} />
+            <Kpi label={t('adm.kpi.repos')} value={view.tt.repos} hint={t('adm.kpi.reposHint', { n: view.tt.people })} />
+            <div class="kpi">
+              <span class="eyebrow">{t('adm.kpi.sync')}</span>
+              <b class="kpi-value kpi-text">{relative(locale, synced, now)}</b>
+              <span class="kpi-foot muted">{dateText(locale, cfg.generatedAt, true)}</span>
+              <span class="kpi-foot muted">{schedule.state === 'ready' && schedule.next ? t('adm.kpi.next', { when: relative(locale, schedule.next, now) }) : schedule.state === 'loading' ? t('adm.loading') : cad ? t('adm.kpi.cadence') : t('adm.kpi.noSchedule')}</span>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <Card title={t('adm.dash.activity')} class="span-8" actions={<Badge tone="primary">{rangeName(range)}</Badge>}>
+              <AreaChart data={view.series} label={t('adm.dash.activityAria')} format={(n) => t('u.commits', { n })} monthLabel={(m) => monthText(locale, m)} />
+            </Card>
+            <Card title={t('adm.dash.access')} class="span-4" actions={<a class="btn btn-link btn-sm" href={hrefs.admin('signin')}>{t('adm.dash.manage')}</a>}>
+              {providers.length ? (
+                <ul class="plist">
+                  {providers.map((p) => <li key={p.id}><span class="plist-icon"><Icon name={p.type} size={18} /></span><span class="plist-name">{p.label ?? (p.type === 'github' ? 'GitHub' : p.host)}</span><Badge tone="success">{t('adm.on')}</Badge></li>)}
+                </ul>
+              ) : <p class="muted">{cfg.demo ? t('adm.dash.demoAccess') : t('adm.dash.noAccess')}</p>}
+              <p class="muted small">{t('adm.dash.admins', { n: cfg.admins?.length ?? 0 })}</p>
+            </Card>
+
+            <Card title={t('adm.dash.heat')} class="span-12 heat-card">
+              <Heatmap years={view.heat.years} cells={view.heat.cells} max={view.heat.max} months={monthsShort(locale)} format={(n) => cf.format(n)} label={t('adm.dash.heatAria')} />
+            </Card>
+            <Card title={t('adm.dash.repos')} class="span-6">
+              <HBars label={t('adm.dash.repos')} rows={view.repos.map((r) => ({ key: r.name, name: r.name, value: r.commits, text: nf.format(r.commits), hint: t('adm.dash.repoPeople', { n: r.people }) }))} />
+            </Card>
+            <Card title={t('adm.dash.team')} class="span-6" actions={<Switch label={t('adm.dash.rank')} checked={rank} onChange={(v) => { setRank(v); try { localStorage.setItem(RANK, v ? '1' : '0'); } catch { /* not remembered */ } }} />}>
+              <SplitBar label={t('adm.dash.teamAria')} parts={[{ key: 'a', value: view.status.activa, name: t('dash.status.activa'), tone: 'primary' }, { key: 'p', value: view.status.pasada, name: t('dash.status.pasada'), tone: 'secondary' }, { key: 'o', value: view.status.puntual, name: t('dash.status.puntual'), tone: 'info' }]} />
+              {rank ? (
+                <>
+                  <h3 class="sub">{t('adm.dash.ranking')}</h3>
+                  <HBars label={t('adm.dash.ranking')} rows={view.rank.map((r) => ({ key: r.id, name: r.name, value: r.commits, text: nf.format(r.commits) }))} />
+                  <p class="muted small">{t('dash.note')}</p>
+                </>
+              ) : <p class="muted small">{t('adm.dash.rankOff')}</p>}
+              <div class="row-actions"><a class="btn btn-outline btn-sm" href={hrefs.admin('people')}><Icon name="users" size={16} />{t('adm.dash.seePeople')}</a></div>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

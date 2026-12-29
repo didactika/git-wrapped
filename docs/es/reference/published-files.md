@@ -24,7 +24,7 @@ order: 70
 | `data/people/<id>.json` | Instancias públicas | El Wrapped de una persona para cada periodo: un `PersonFile` con `v`, `id`, `name`, `login`, `current` (la clave del periodo actual) y `bundles`. |
 | `data/people/<archivo>.enc` | Instancias cifradas | El mismo contenido, cifrado. El nombre no revela a quién pertenece. |
 | `data/index.json` | Instancias públicas | Para cada persona: id, nombre, cuentas, commits y años. El sitio solo lo usa para encontrar el archivo de la cuenta que inició sesión. |
-| `data/summary.json` | Instancias públicas | Para cada persona: estado, primera y última actividad, pull requests, revisiones y, por proyecto y mes, commits y líneas. Alimenta el Resumen de administración. |
+| `data/summary.json` | Instancias públicas | Para cada persona: estado, primera y última actividad, pull requests, revisiones y, por proyecto y mes, commits y líneas. Alimenta el panel de administración y la lista de personas. |
 
 Una instancia cifrada no publica ni `index.json` ni `summary.json`.
 

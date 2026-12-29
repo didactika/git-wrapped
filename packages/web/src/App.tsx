@@ -6,7 +6,8 @@ import { demoSession, resolveRoles } from './auth/roles';
 import { SESSION_MS, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
 import { Ctx, type AppCtx, type PersonState } from './ctx';
 import { load, loadPerson } from './data';
-import { parseRoute, hrefs, needsSession, type Route } from './route';
+import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
+import { landing, recalledMode, rememberMode } from './admin/mode';
 import type { PersonFile, PublicConfig } from './types';
 import { decryptJSON } from '@git-wrapped/core';
 import { TopBar } from './views/TopBar';
@@ -148,11 +149,12 @@ export function App() {
       return;
     }
     if (!roles.length) return;
-    const home = roles.includes('person') ? hrefs.home : hrefs.admin();
-    if (route.name === 'root' || route.name === 'login') go(takeNext() ?? home, true);
-    else if (route.name === 'admin' && !roles.includes('admin')) go(hrefs.home, true);
-    else if ((route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') && !roles.includes('person')) go(hrefs.admin(), true);
-  }, [ready, cfg, busy, accessDone, session, roles.join(), route.name, route.name === 'admin' ? route.tab : '']);
+    if (route.name === 'root' || route.name === 'login') { go(takeNext() ?? landing(roles, recalledMode()), true); return; }
+    const access = routeAccess(route, roles);
+    if (!access.ok) go(access.to, true);
+    else if (route.name === 'admin') rememberMode('admin');
+    else if (route.name === 'home' || route.name === 'journey' || route.name === 'wrapped') rememberMode('person');
+  }, [ready, cfg, busy, accessDone, session, roles.join(), route.name, route.name === 'admin' ? route.page : '']);
 
   const signOut = useCallback(() => { clearAll(); setSession(null); setPerson({ status: 'loading' }); setNotice(null); go(hrefs.login, true); }, []);
   const signIn = useCallback(async (target: Target, o: { scope?: string; next?: string } = {}) => {
@@ -188,7 +190,7 @@ export function App() {
   const body = (() => {
     if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.login })}</EmptyState></div>;
-    if (route.name === 'admin' && roles.includes('admin')) return <AdminHome tab={route.tab} />;
+    if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;
     if (route.name === 'journey') return <Journey />;

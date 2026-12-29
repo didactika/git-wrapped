@@ -19,8 +19,8 @@ Diseño: [README](../../../design/use-cases/chooseData/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| DataTab | vista | `packages/web/src/views/admin/DataTab.tsx:24` |
-| StudioTab | vista | `packages/web/src/views/admin/StudioTab.tsx:17` |
+| DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
+| Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
 | ConfigSchema | esquema | `packages/core/src/config.ts:109` |
 | autoRarity | núcleo | `packages/core/src/rules.ts:172` |
 

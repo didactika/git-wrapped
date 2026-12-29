@@ -19,7 +19,7 @@ Requirements: [README](../../../requirements/use-cases/applyConfiguration/README
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
-| ConfigOutput | boundary | Shows the YAML and the ways to apply it. |
+| Changes | boundary | Shows the YAML and the ways to apply it. |
 | ConfigurationProposer | control | Merges the changes into the file and opens the pull request. |
 | Configuration | entity | The file that receives the changes. |
 | Session | entity | Holds the GitHub token and its permission. |

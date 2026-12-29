@@ -1,0 +1,45 @@
+---
+title: "El panel"
+summary: "La primera pantalla del área de administración: el estado de la instancia de un vistazo, los avisos que requieren atención, las acciones rápidas y la actividad del equipo."
+order: 5
+---
+
+Las personas administradoras abren el **panel** tras iniciar sesión. Lee los datos publicados (`data/summary.json`, `data/index.json` y `data/config.json`), de modo que todas las cifras proceden de la última sincronización.
+
+<Screenshot src="asset:es/admin-dashboard.webp" alt="El panel con las acciones rápidas, el selector de periodo, seis cifras, el gráfico de actividad, los proveedores de acceso, el mapa de actividad, los repositorios más activos y el equipo" caption="El panel de la demostración." url="#/admin" />
+
+## Acciones rápidas
+
+En la parte superior: **Sincronizar ahora**, **Añadir persona** y **Cambiar el periodo** llevan a sus páginas (véanse [Sincronizar el sitio](page:guides/administrators/sync-the-site), [Revisar al equipo](page:guides/administrators/review-the-team) y [Elegir los datos](page:guides/administrators/choose-the-data)).
+
+## Avisos
+
+Cuando algo requiere atención, un aviso lo explica y ofrece la acción que lo resuelve:
+
+| Aviso | Cuándo aparece |
+|---|---|
+| Nadie puede entrar | Ningún proveedor de acceso está activo. |
+| Cifrado sin servicio de claves | Los datos están cifrados y no se ha definido `auth.key_proxy`. |
+| Los datos están desactualizados | La última sincronización tiene más de 35 días. |
+| El sitio no conoce su repositorio | La compilación no encontró el repositorio, por lo que el sitio no puede iniciar el flujo ni abrir solicitudes de cambios. |
+| No hay nadie en el Wrapped | Los datos elegidos no tienen personas. |
+| Falta el resumen de personas | La compilación no publicó `summary.json`. |
+
+La demostración no muestra avisos.
+
+## Cifras
+
+El selector elige el periodo mostrado: los últimos 12 meses, cada año natural de los datos o todo. Las cifras son las personas activas, los commits (con la variación respecto al periodo anterior de la misma duración), las pull y merge requests y las revisiones, los repositorios con actividad y la fecha de la última sincronización, con la siguiente cuando el flujo del repositorio tiene programación. Las pull requests y las revisiones solo se publican como totales de todo el histórico, por lo que no dependen del periodo.
+
+## Gráficos
+
+- **Actividad del equipo**: los commits de cada mes. Al pasar el puntero, o con las flechas del teclado cuando tiene el foco, se lee cada mes.
+- **Proveedores de acceso**: los proveedores activos y el número de administradores.
+- **Actividad por mes**: un mapa de años por meses; cuanto más oscura la celda, más commits.
+- **Repositorios más activos**: commits y personas del periodo.
+- **El equipo**: personas activas, pasadas y puntuales.
+- **Clasificación**: desactivada por defecto, porque el volumen de commits no mide el valor del trabajo de nadie. El interruptor la activa y el navegador recuerda la elección.
+
+## Su propio Wrapped
+
+La persona administradora que también es miembro de los datos ve una tarjeta con su Wrapped y un botón para abrirlo. Véase [Roles y demostración](page:concepts/roles-and-demo).

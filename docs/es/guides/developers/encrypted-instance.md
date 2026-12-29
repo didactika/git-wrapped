@@ -46,7 +46,7 @@ Establezca `KEYS_OUT` para la sincronización (una carpeta en un volumen que no 
 
 ## Qué muestra el área de administración
 
-En una instancia cifrada, el **Resumen** no tiene un resumen público que mostrar y el estudio de insignias no tiene datos públicos con los que probar insignias; ambos lo indican. La administración sigue accediendo a las demás pestañas.
+En una instancia cifrada, el panel y la lista de personas no tienen un resumen público que mostrar y el editor de insignias no tiene datos públicos con los que probar reglas; lo indican. La administración sigue accediendo a las demás páginas.
 
 ## Detalles del cifrado
 

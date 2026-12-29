@@ -1,24 +1,31 @@
 ---
 title: "Elegir los datos"
-summary: "Establezca el periodo, el día en que se genera el Wrapped, las fuentes y los filtros de repositorios, y obtenga el YAML que los aplica."
+summary: "Establezca el periodo, el día en que se genera el Wrapped, las fuentes, los filtros de repositorios y quién tiene Wrapped, y vea lo que entra antes de aplicar nada."
 order: 20
 ---
 
-La pestaña **Selección de datos** es un formulario para las opciones de datos de la configuración. Cada campo se valida mientras escribe y la página comprueba el resultado con el mismo esquema que usa la compilación.
+**Selección de datos** edita las opciones de datos de la configuración. La página lee el archivo de configuración del repositorio, por lo que los formularios parten de sus valores actuales; cuando el archivo no se puede leer, parten vacíos y lo indican. Cada cambio pasa a los cambios pendientes y se comprueba con el mismo esquema que usa la compilación.
 
-<Screenshot src="asset:es/admin-data.webp" alt="La pestaña de selección de datos con periodo, fuentes y repositorios a la izquierda y el YAML generado a la derecha" caption="El formulario a la izquierda y, a la derecha, el YAML que produce." url="#/admin/data" />
+<Screenshot src="asset:es/admin-data.webp" alt="La página de selección de datos con las opciones de periodo, el día de generación y las fuentes a la izquierda, y lo que entra a la derecha" caption="Los formularios a la izquierda y la vista previa a la derecha." url="#/admin/data" />
 
-## Los campos
+## Periodo y día de generación
 
-| Sección | Campo | Qué establece |
-|---|---|---|
-| Periodo | **Periodo** | Año natural, últimos 12 meses hasta hoy, segundo semestre, último trimestre, últimos tres años o personalizado desde un día y mes. |
-| | **Empieza el** y **Meses hacia atrás** | Solo con el periodo personalizado: el día y el mes en que empieza y cuántos meses cubre. |
-| | **Se genera el** | El mes y el día en que se genera el Wrapped (`publish_on`). |
-| De dónde vienen los datos | **Organización de GitHub** | La organización que se lee. |
-| | **Servidor y grupos de GitLab** | Una instancia de GitLab y sus grupos, separados por comas. |
-| | **Repositorios** | Solo públicos, o todo lo que el token pueda leer (`visibility`). |
-| Repositorios | **Incluir** y **Excluir** | Patrones que coinciden con nombres de repositorio, con `*` como comodín. |
-| | **Incluir archivados**, **Incluir forks** | Si se leen los repositorios archivados y los forks. |
+El periodo se elige entre seis tarjetas, cada una con su explicación: año natural, últimos 12 meses hasta hoy, segundo semestre, último trimestre, últimos tres años o personalizado. El periodo personalizado pide el día y el mes de inicio y cuántos meses abarca; los demás modos admiten un año (vacío significa el año actual). **Comparar con el periodo anterior** conserva las cifras del periodo previo. **Día de generación** establece el día del año en que se genera el Wrapped (`publish_on`), que también marca los recordatorios.
 
-El panel de la derecha muestra «Configuración válida» o «Error de configuración» con el motivo, y el YAML que se aplicará. Cómo aplicarlo se explica en [Aplicar los cambios](page:guides/administrators/apply-the-changes).
+## Fuentes
+
+Una fuente es una organización de GitHub o un servidor de GitLab con sus grupos. **Añadir una fuente** abre un diálogo con sus opciones: el nombre de la organización o el servidor y los grupos, la **variable del token** (el nombre del secreto que guarda un token de solo lectura, nunca el token en sí) y los filtros de repositorios: patrones que incluir y excluir, con `*` como comodín, y si se leen los repositorios archivados y las bifurcaciones. Cada fuente puede editarse y quitarse.
+
+## Quién y qué entra
+
+| Opción | Alternativas |
+|---|---|
+| Repositorios | Solo los públicos, o todo lo que el token pueda leer (`visibility`). |
+| Histórico | Todo el histórico, para que se vean varios años, o solo el periodo (`history`). |
+| Quién tiene Wrapped | Todas las personas que contribuyeron, o solo las de la lista (`people_mode`). |
+
+## Qué entra
+
+El panel de la derecha muestra las fechas del periodo, cuántos de los repositorios de la última sincronización pasan los filtros de las fuentes (con la lista completa y un buscador) y cuántas personas tienen actividad en ellos. Se calcula con los datos publicados, por lo que describe la última sincronización. Debajo, la validación de esta parte de la configuración.
+
+La forma de aplicar los cambios está en [Aplicar los cambios](page:guides/administrators/apply-the-changes).
