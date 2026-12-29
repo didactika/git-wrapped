@@ -3,11 +3,26 @@
   "version": "0.1.0",
   "description": "Year-in-review \"Wrapped\" for any team that uses git. Works with GitHub, GitLab and any git remote.",
   "type": "module",
-  "bin": { "git-wrapped": "dist/cli.js" },
-  "files": ["dist"],
-  "scripts": { "build": "node build.mjs" },
-  "dependencies": { "@git-wrapped/core": "*", "@git-wrapped/collect": "*", "yaml": "^2.7.0", "zod": "^4.6.7" },
-  "devDependencies": { "esbuild": "^0.28.2" },
-  "engines": { "node": ">=22" },
+  "bin": {
+    "git-wrapped": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@git-wrapped/collect": "*",
+    "@git-wrapped/core": "*",
+    "yaml": "^2.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "Apache-2.0"
 }
