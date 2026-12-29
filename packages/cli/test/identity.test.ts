@@ -88,7 +88,7 @@ describe('identificador numérico de las cuentas', () => {
     const f = spy((url) => (url.includes('/api/v4/') ? reply([{ username: 'ana', id: 2 }]) : reply({}, 401)));
     await expect(run([...many.slice(0, 10), gitlab, ...many.slice(10)], f, 'title: X\n', {}, { strict: true })).rejects.toThrow(/20 cuentas sin «id» fijado/);
     // Las cuatro que ya estaban en curso y, después, solo las del otro servidor.
-    expect(f.mock.calls.filter(([u]) => u.includes('api.github.com'))).toHaveLength(4);
+    expect(f.mock.calls.filter(([u]) => new URL(u).host === 'api.github.com')).toHaveLength(4);
     expect(f.mock.calls.filter(([u]) => u.includes('/api/v4/'))).toHaveLength(1);
   });
   it('una cuenta que no existe se queda fuera con un aviso, también en una instancia cifrada', async () => {
