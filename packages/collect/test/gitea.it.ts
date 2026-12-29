@@ -43,7 +43,13 @@ describe.skipIf(!TOKEN)('Gitea real', () => {
     await put('app', 'lib/c.ts', 'export const c = 3;\nexport const d = 4;\n', 'feat: ts from bob', 'feat', 'bob');
     const pr = await api<{ number: number }>('POST', '/repos/acme/app/pulls', { head: 'feat', base: 'main', title: 'Add c' }, 'bob');
     await api('POST', `/repos/acme/app/pulls/${pr.number}/reviews`, { event: 'APPROVED', body: 'ok' });
-    await api('POST', `/repos/acme/app/pulls/${pr.number}/merge`, { Do: 'merge' });
+    // Gitea calcula en segundo plano si la PR se puede integrar; mientras, responde 405 «try again later».
+    for (let i = 0; ; i++) {
+      try { await api('POST', `/repos/acme/app/pulls/${pr.number}/merge`, { Do: 'merge' }); break; } catch (e) {
+        if (i >= 30 || !String(e).includes(': 405')) throw e;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
     await api('POST', '/repos/acme/app/issues', { title: 'Un problema' }, 'bob');
   });
 
