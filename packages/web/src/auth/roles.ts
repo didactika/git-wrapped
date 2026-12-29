@@ -13,7 +13,7 @@ export function isAdmin(admins: readonly string[] | undefined, s: Pick<Session, 
   return admins.some((a) => {
     const slash = a.lastIndexOf('/');
     if (slash < 0) return s.provider === 'github' && same(a, s.login);
-    return s.provider !== 'github' && s.provider !== 'demo' && s.provider !== 'link' && same(a.slice(0, slash), s.host) && same(a.slice(slash + 1), s.login);
+    return s.provider !== 'github' && s.provider !== 'demo' && s.provider !== 'link' && same(a.slice(0, slash), s.host) && same(publicLogin(a.slice(slash + 1)), publicLogin(s.login));
   });
 }
 

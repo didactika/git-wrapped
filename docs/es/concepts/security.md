@@ -13,10 +13,10 @@ git-wrapped genera un sitio estático a partir del historial de sus repositorios
 
 | Activo | Protección |
 |---|---|
-| Tokens de acceso (GitHub, GitLab) | Se leen de variables de entorno. Nunca se escriben en el sitio generado, en la caché ni en el registro. |
+| Tokens de acceso de las fuentes | Se leen de variables de entorno. Nunca se escriben en el sitio generado, en la caché ni en el registro. |
 | Datos personales de las personas colaboradoras | Las instancias públicas publican solo lo público. Las privadas publican archivos cifrados. Las direcciones de correo nunca se publican. |
 | Enlaces personales y clave maestra | Se escriben únicamente en el archivo indicado con `--keys-out`, que debe estar fuera de la carpeta del sitio. |
-| Personas que visitan el sitio | El sitio es estático, no ejecuta código de terceros y no envía nada a servidores distintos del suyo, la API de GitHub, las instancias de GitLab configuradas para el inicio de sesión y el servicio de inicio de sesión de la instancia. |
+| Personas que visitan el sitio | El sitio es estático, no ejecuta código de terceros y no envía nada a servidores distintos del suyo, la API de GitHub, los servidores de los proveedores de inicio de sesión configurados y el servicio de inicio de sesión de la instancia. |
 | El entorno de compilación | La compilación lee los archivos de configuración con límites de tamaño y rechaza las rutas que salen de la carpeta de trabajo. |
 
 El archivo de configuración es una entrada de confianza: quien puede modificarlo decide qué servidores reciben los tokens. Revise sus cambios como revisaría código.
@@ -25,7 +25,7 @@ El archivo de configuración es una entrada de confianza: quien puede modificarl
 
 | Dato | Origen | Destino | Observaciones |
 |---|---|---|---|
-| Commits, pull requests, revisiones e incidencias | API de GitHub o GitLab, o un repositorio git local | El entorno de compilación | Se leen con un token de solo lectura. Se rechazan las redirecciones a otro servidor, de modo que un token nunca se envía fuera del servidor configurado. |
+| Commits, pull requests, revisiones e incidencias | API de la plataforma, o un repositorio git | El entorno de compilación | Se leen con un token de solo lectura. Se rechazan las redirecciones a otro servidor, de modo que un token nunca se envía fuera del servidor configurado. |
 | Resultados por persona | La compilación | La carpeta `data` del sitio | JSON en claro en instancias públicas, archivos cifrados en las privadas. |
 | Mensajes de commit | La compilación | No se publican como texto | Solo aparecen las palabras más frecuentes y el título del mayor commit de cada persona. |
 | Token de inicio de sesión | GitHub o GitLab, mediante el inicio de sesión | El navegador de la persona y, después, `api.github.com`, el servidor de GitLab o el servicio de inicio de sesión | Se conserva en el almacenamiento de sesión de la pestaña hasta que se cierra o la persona cierra sesión. Nunca en la barra de direcciones, nunca en el almacenamiento local, nunca en otro servidor. |

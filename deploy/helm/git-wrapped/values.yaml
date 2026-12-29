@@ -35,7 +35,7 @@ auth:
   githubClientId: ""
   # Instancias de GitLab permitidas para entregar claves (instancias cifradas).
   gitlabHosts: []
-  # Servidores de Gitea, Forgejo y Codeberg permitidos para iniciar sesión (host o host=client_id).
+  # Servidores de Gitea, Forgejo y Codeberg permitidos para iniciar sesión (host o host=client_id; las instancias cifradas exigen host=client_id).
   giteaHosts: []
   # Consumidor OAuth de Bitbucket Cloud (Client ID público; el secreto va en la clave «bitbucket-client-secret»).
   bitbucketClientId: ""

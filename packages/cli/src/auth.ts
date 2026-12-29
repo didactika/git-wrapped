@@ -51,7 +51,8 @@ export function workerAccounts(
   const map: Record<string, WorkerAccount> = {};
   for (const p of people) {
     const accs = loginAccounts(p.accounts);
-    const admin = accs.some((a) => adminSet.has(a.login.toLowerCase()));
+    // «login» (cuenta de GitHub) o «servidor/usuario» (el resto de plataformas).
+    const admin = accs.some((a) => adminSet.has(a.login.toLowerCase()) || adminSet.has(accountKey(a.platform, a.login, a.host).split(':').slice(1).join('/')));
     for (const a of accs) map[workerKey(a)] = { file: p.file, key: p.key, admin };
   }
   return map;

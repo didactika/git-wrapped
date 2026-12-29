@@ -139,6 +139,7 @@ describe('roles y filas con plataformas nuevas', () => {
     expect(isAdmin(['bitbucket.org/anap'], s('bitbucket', 'anap', 'bitbucket.org'))).toBe(true);
     expect(isAdmin(['ana'], s('codeberg', 'ana', 'codeberg.org'))).toBe(false);
     expect(isAdmin(['git.example.com/ana'], s('gitea', 'ana', 'otro.example.com'))).toBe(false);
+    expect(isAdmin(['dev.azure.com/ana'], s('azure-devops', 'ana@contoso.com', 'dev.azure.com'))).toBe(true);
     expect(resolveRoles({ admins: ['codeberg.org/ana'] }, s('codeberg', 'ana', 'codeberg.org'))).toEqual(['person', 'admin']);
   });
 });

@@ -29,7 +29,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
-| `admins` | `[]` | Usuarios de GitHub o GitLab que reciben el rol de administración al iniciar sesión. |
+| `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para GitHub, `servidor/usuario` para cualquier otra plataforma. |
 
 ## Fuentes
 
@@ -47,6 +47,8 @@ sources:
     path: ./un-clon
 ```
 
+`type` es uno de `github`, `gitlab`, `bitbucket`, `bitbucket-server`, `gitea`, `forgejo`, `codeberg`, `gogs`, `azure-devops`, `sourcehut`, `gerrit`, `git` o `git-remote`. Los campos, las credenciales y los permisos de cada uno figuran en [Plataformas](page:reference/platforms).
+
 `include` y `exclude` admiten `*` como comodín y se comparan con el nombre del repositorio.
 
 ## Personas y cuentas
@@ -60,7 +62,10 @@ people:
     accounts:
       - { platform: github, login: ana-dev }
       - { platform: gitlab, host: gitlab.ejemplo.com, login: ana.perez }
+      - { platform: codeberg, login: ana }
 ```
+
+`platform` admite cualquiera de los tipos de fuente. `host` es obligatorio en las plataformas sin servidor propio: Bitbucket Server, Gitea, Forgejo, Gogs y Gerrit. Las cuentas automatizadas se reconocen por las convenciones de cada plataforma y no tienen Wrapped. Nunca se publica una dirección de correo: una cuenta que es un correo aparece con la parte anterior a `@`.
 
 En GitLab los commits llevan nombre y correo, pero no usuario. Se asocian con los miembros del proyecto y con `aliases` (nombres o correos). Los autores que no se pueden asociar aparecen en el registro de la compilación.
 

@@ -204,7 +204,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     demoId: o.demoId ?? null, ...repoInfo(o.env),
   };
-  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.admins });
+  Object.assign(pub, { auth: publicAuth(cfg), admins: cfg.admins.map(publicLogin) });
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   if (!cfg.encrypt) {
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));

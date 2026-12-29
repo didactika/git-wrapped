@@ -144,3 +144,10 @@ admins: []
     expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
   });
 });
+
+describe('administración en plataformas con servidor', () => {
+  it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
+    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']);
+    expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
+  });
+});

@@ -4,11 +4,11 @@ summary: "Las claves auth y admins, los proveedores, las configuraciones para in
 order: 20
 ---
 
-Las personas inician sesión con GitHub o GitLab. Iniciar sesión identifica a la persona, abre su propio Wrapped y, para los inicios de sesión enumerados en `admins`, desbloquea el área de administración. Un sitio compilado sin sección `auth` no tiene proveedores: su pantalla de acceso indica a la administración que añada uno, y los enlaces personales siguen funcionando.
+Las personas inician sesión con GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps. Iniciar sesión identifica a la persona, abre su propio Wrapped y, para los inicios de sesión enumerados en `admins`, desbloquea el área de administración. Un sitio compilado sin sección `auth` no tiene proveedores: su pantalla de acceso indica a la administración que añada uno, y los enlaces personales siguen funcionando.
 
 ## Qué hace el inicio de sesión
 
-- Indica al sitio quién es la persona visitante, por su nombre de usuario en GitHub o en una instancia de GitLab. El sitio hace coincidir ese nombre de usuario con las cuentas de cada persona (véase [Personas y cuentas](page:reference/configuration#personas-y-cuentas)).
+- Indica al sitio quién es la persona visitante, por su nombre de usuario en la plataforma y el servidor utilizados. El sitio hace coincidir ese nombre de usuario con las cuentas de cada persona (véase [Personas y cuentas](page:reference/configuration#personas-y-cuentas)).
 - En una instancia pública, abre el Wrapped propio de la persona y le permite añadir los datos que la compilación pública no contiene (véase [Actualizar sus datos](page:guides/update-your-data)).
 - En una instancia cifrada, entrega la clave personal de la persona, de modo que no necesita un enlace personal.
 - Otorga el rol de administración a los inicios de sesión enumerados en `admins`.
@@ -19,8 +19,13 @@ Solo se ofrecen los proveedores de `auth.providers` que son visibles, en el orde
 
 - **GitHub**: el inicio de sesión usa una GitHub App (véase [Credenciales](page:guides/developers/credentials)). Su token no tiene ámbitos: puede leer aquello en lo que está instalada la App y que la persona puede ver, con los permisos de solo lectura de la App. Con una aplicación OAuth, el inicio de sesión pide `read:user` y `repo` solo cuando la persona pide incluir repositorios privados o una persona administradora abre una solicitud de cambios o inicia la sincronización.
 - **GitLab**: solo el ámbito `read_user`.
+- **Gitea, Forgejo y Codeberg**: solo el ámbito `read:user`.
+- **Bitbucket Cloud**: el permiso **Account: Read** del consumidor OAuth.
+- **Azure DevOps**: el permiso delegado `user_impersonation`, con el perfil básico de la cuenta.
 
-El token de acceso se conserva en el almacenamiento de sesión de la pestaña. No se envía a ningún servidor que no sea GitHub, GitLab y el servicio de inicio de sesión descrito más abajo, y desaparece al cerrar la pestaña o al cerrar sesión.
+La preparación de cada aplicación figura en la página de su [plataforma](page:reference/platforms).
+
+El token de acceso se conserva en el almacenamiento de sesión de la pestaña. No se envía a ningún servidor que no sea el proveedor del inicio de sesión y el servicio de inicio de sesión descrito más abajo, y desaparece al cerrar la pestaña o al cerrar sesión.
 
 ## Proveedores
 
@@ -36,15 +41,16 @@ admins: [login-de-github, gitlab.example.com/otro-login]
 
 | Campo | Significado |
 |---|---|
-| `auth.providers[].type` | `github` o `gitlab`. |
-| `auth.providers[].label` | Texto del botón. Por defecto, `GitHub` o la dirección de la instancia de GitLab. |
-| `auth.providers[].host` | Solo GitLab, incluidas las instancias autoalojadas. Por defecto, `gitlab.com`. GitHub no lo admite. |
+| `auth.providers[].type` | `github`, `gitlab`, `gitea`, `forgejo`, `codeberg`, `bitbucket` o `azure-devops`. |
+| `auth.providers[].label` | Texto del botón. Por defecto, el nombre de la plataforma o la dirección del servidor. |
+| `auth.providers[].host` | Servidor de GitLab, Gitea, Forgejo o Codeberg, incluidos los autoalojados. Por defecto, `gitlab.com` o `codeberg.org`; obligatorio en Gitea y Forgejo. Los demás tipos no lo admiten. |
 | `auth.providers[].client_id` | Identificador público de la aplicación en ese proveedor. Obligatorio. |
-| `auth.providers[].proxy` | Solo GitHub, obligatorio: dirección del [servicio de inicio de sesión](page:reference/sign-in-service) que intercambia el código por un token. GitLab no lo admite: usa PKCE y no guarda ningún secreto. |
+| `auth.providers[].proxy` | Dirección del [servicio de inicio de sesión](page:reference/sign-in-service) que intercambia el código por un token. Obligatorio en GitHub y Bitbucket Cloud; opcional en Gitea, Forgejo y Codeberg. GitLab y Azure DevOps no lo admiten: usan PKCE y no guardan ningún secreto. |
+| `auth.providers[].tenant` | Solo Azure DevOps: inquilino de Microsoft Entra ID. Por defecto, `organizations`. |
 | `auth.providers[].order` | Posición del botón, de menor a mayor. Por defecto, el orden de la lista. |
 | `auth.providers[].visible` | `false` mantiene el proveedor configurado, pero ni lo ofrece ni lo publica. Por defecto, `true`. |
 | `auth.key_proxy` | Dirección del servicio que entrega las claves personales. Solo para instancias cifradas. |
-| `admins` | Inicios de sesión con el rol de administración: `login` para GitHub, `host/login` para GitLab. |
+| `admins` | Inicios de sesión con el rol de administración: `login` para GitHub, `servidor/usuario` para cualquier otra plataforma (`codeberg.org/ana`, `bitbucket.org/ana`, `dev.azure.com/ana@example.com`). |
 
 Los campos desconocidos, los proveedores repetidos y las direcciones no válidas detienen la compilación con un mensaje que nombra el campo, por ejemplo `auth.providers.0.proxy`. Las formas cortas antiguas `auth.github` (`client_id` y `proxy`) y `auth.gitlab` (una lista de `host` y `client_id`) siguen funcionando y equivalen a entradas de `providers`.
 
@@ -77,4 +83,4 @@ Una instancia sin proveedores sigue abriendo los enlaces personales de una insta
 
 ## Administración
 
-`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. En una instancia cifrada, el rol forma parte de cada entrada de `worker-accounts.json`. La lista es pública, porque los nombres de usuario de GitHub y GitLab son públicos.
+`admins` enumera los inicios de sesión que reciben el rol de administración tras iniciar sesión. En una instancia cifrada, el rol forma parte de cada entrada de `worker-accounts.json`. La lista es pública, porque los nombres de usuario de estas plataformas son públicos; de un nombre que es una dirección de correo solo se publica la parte anterior a `@`.

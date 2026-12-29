@@ -6,6 +6,7 @@ Este servicio permite que una persona inicie sesión con GitHub o GitLab en un s
 |---|---|
 | `POST /github/token` | Intercambia el código de OAuth de GitHub por un token. GitHub exige el secreto de la aplicación, que no puede estar en el navegador. |
 | `POST /key` | En una instancia cifrada, entrega a cada persona su archivo y su clave personal después de comprobar quién es. Con GitHub solo acepta tokens emitidos a la GitHub App configurada (se comprueban con su client ID y su secreto) y rechaza los demás con `401`. |
+| `POST /oauth/token` | Canjea el código de Gitea, Forgejo y Codeberg (PKCE, solo en los servidores de `GITEA_HOSTS`) o de Bitbucket Cloud (`BITBUCKET_CLIENT_ID` y `BITBUCKET_CLIENT_SECRET`). Para Azure DevOps, `/key` exige `AZURE_CLIENT_ID`. Para entregar claves de Gitea, el servidor se escribe como `host=client_id`. |
 | `GET /health` | Devuelve `{"ok":true}`. |
 
 GitLab no necesita este Worker para iniciar sesión: usa PKCE, sin secreto.
