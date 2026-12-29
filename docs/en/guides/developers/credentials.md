@@ -58,6 +58,21 @@ Store the Client ID as a repository variable (`WRAPPED_APP_CLIENT_ID`) and the p
 
 The token is limited to read access on contents, pull requests and issues, expires within one hour and is revoked when the job ends. `app-owner` selects another organization (default: the owner of the repository).
 
+### Long collections
+
+A collection can last more than one hour, above all when it waits for a usage limit, and an installation token is valid for one hour. When git-wrapped has the credentials of the App, as with the variables below, it creates a new token five minutes before the current one expires, after a long wait and once if GitHub rejects it.
+
+The token that the Action creates with `app-client-id` reaches git-wrapped already made and cannot be renewed: a collection that lasts longer ends with an error that says so. For those cases, give the credentials of the App to the Action as environment variables instead of the `app-client-id` and `app-private-key` inputs:
+
+```yaml
+- uses: didactika/git-wrapped@main
+  env:
+    GITHUB_APP_ID: ${{ vars.WRAPPED_APP_CLIENT_ID }}
+    GITHUB_APP_PRIVATE_KEY: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
+```
+
+In this form the private key is available to the whole step of the Action, so it must be that of an App with read permissions only. The organization is taken from `sources`, so `app-owner` is not used. A job of GitHub Actions lasts six hours at most.
+
 ### Reading the organization outside Actions
 
 Docker, Docker Compose and Kubernetes builds read the same App from environment variables:
@@ -67,6 +82,8 @@ Docker, Docker Compose and Kubernetes builds read the same App from environment 
 | `GITHUB_APP_ID` | App ID. |
 | `GITHUB_APP_PRIVATE_KEY_FILE` or `GITHUB_APP_PRIVATE_KEY` | Private key (a file is preferred). |
 | `GITHUB_APP_INSTALLATION_ID` | Optional. If omitted it is looked up from the organization name in `sources`. |
+
+git-wrapped creates the token with read access to Contents, Pull requests, Issues and Metadata only, whatever else the App is allowed to do. Contents is required: without it the build ends with an error that names the permission. Without Pull requests or Issues the build continues and writes a warning in its log.
 
 When the variable named by `token_env` (`GITHUB_TOKEN` by default) is set, it takes precedence over the App.
 
