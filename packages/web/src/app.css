@@ -243,7 +243,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .ribbons i:nth-child(1){background:linear-gradient(90deg,transparent,var(--pink),transparent)}.ribbons i:nth-child(2){background:linear-gradient(90deg,transparent,var(--orange),transparent);animation-duration:18s}.ribbons i:nth-child(3){background:linear-gradient(90deg,transparent,var(--lemon),transparent);animation-duration:11s}.ribbons i:nth-child(4){background:linear-gradient(90deg,transparent,var(--mint),transparent);animation-duration:16s}.ribbons i:nth-child(5){background:linear-gradient(90deg,transparent,var(--violet),transparent);animation-duration:21s}
 @keyframes slide{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
 .wrapped-banner::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(16,18,28,.78),rgba(16,18,28,.25))}
-.wb-copy{display:grid;gap:.75rem;justify-items:start}.wb-copy .eyebrow{color:rgba(255,255,255,.8)}
+.wb-copy{display:grid;gap:.75rem;justify-items:start}
 .wb-copy h2{display:grid;font-family:var(--display);line-height:.9}.wb-title{font-size:clamp(1.4rem,3vw,2rem);font-weight:700}.wb-year{font-size:clamp(4rem,12vw,7.5rem);font-weight:800;letter-spacing:-.05em;background:linear-gradient(90deg,var(--lemon),var(--pink),var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
 .wb-lede{color:rgba(255,255,255,.85);max-width:34ch}
 .wb-preview{display:none}@media (min-width:760px){.wb-preview{display:grid;justify-items:center}}

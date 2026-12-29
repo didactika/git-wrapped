@@ -10,11 +10,12 @@ import { openSheet } from './detail';
 import { roveKey } from './rove';
 import { TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, tapDir, type Mode } from './layout';
 import { fitText } from './fit';
+import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
 
-export interface StoryOptions { t: TFn; locale: string; /** Pantalla con la que empezar (0 por defecto). */ start?: number }
+export interface StoryOptions { t: TFn; locale: string; /** Pantalla con la que empezar (0 por defecto). */ start?: number; /** Seconds of a normal screen. */ seconds?: number }
 export interface StoryHandle { destroy(): void }
 
 export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
@@ -149,7 +150,9 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     });
     clearTimeout(pt); pt = window.setTimeout(() => slides[old]?.classList.remove('prev'), 950);
     const d = defs[idx] as SlideDef;
-    for (const list of [segs, rsegs]) list.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${d.dur ?? 6500}ms`); s.classList.add('active'); } });
+    // The clock starts when the screen has arrived.
+    const entry = reduce ? 0 : entryMs(slides[idx] as HTMLElement);
+    for (const list of [segs, rsegs]) list.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${slideMs(d.dur, o.seconds)}ms`); s.style.setProperty('--delay', `${entry}ms`); s.classList.add('active'); } });
     tiles.forEach((el, k) => { const on = k === idx; el.classList.toggle('on', on); el.tabIndex = on ? 0 : -1; if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
     const tip = d.interactive ? t('s.' + d.id + '.hint', tapVars(ctx)) : '';
     hint.textContent = tip;

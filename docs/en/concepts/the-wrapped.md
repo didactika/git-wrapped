@@ -43,7 +43,7 @@ A Wrapped has up to 23 screens in six acts. A screen exists only when there is d
 | The year buttons above the story | The Wrapped of another year |
 | The share button | Saves the current screen as a 1080 pixel wide image, or opens the sharing menu of your device when it has one |
 
-The story also pauses while the pointer is over it and while a detail is open. If your system asks for reduced motion, the story does not move by itself.
+A normal screen stays 10 seconds, and those with more to read somewhat longer; the administration of the site can change that time. The story also pauses while the pointer is over it and while a detail is open. If your system asks for reduced motion, the story does not move by itself.
 
 ## Details inside the story
 

@@ -46,6 +46,8 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .mono-area{font-family:var(--bs-font-mono);font-size:.8125rem;min-height:9rem;resize:vertical}
 .meter{display:block;height:.45rem;border-radius:var(--r-pill);background:var(--bs-border-color);overflow:hidden}.meter>span{display:block;height:100%;border-radius:inherit;background:var(--bs-primary);transition:width .4s ease}
 .small-meter{width:5rem;flex:none}
+.pace{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem}.pace .form-range{flex:1 1 12rem;min-width:0;accent-color:var(--bs-primary)}.pace .pace-number{width:5.5rem}.pace .form-range,.pace .pace-number{min-height:2.75rem}
+.meter.pace-preview>span{width:100%;animation:pace linear;transition:none}@keyframes pace{from{width:0}}
 
 /* ---- dashboard ---- */
 .notes{display:grid;gap:.6rem}

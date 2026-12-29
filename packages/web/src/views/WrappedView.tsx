@@ -12,7 +12,7 @@ import { bundleYear, sortedKeys } from '../ui/labels';
 
 /** The story. On a phone it fills the screen; from 900 px it is a wide stage over an ambient background, with its screens below and a side panel that opens next to it. */
 export function WrappedView({ year, start }: { year: string | null; start: number }) {
-  const { t, locale, person } = useApp();
+  const { t, locale, person, cfg } = useApp();
   const root = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
@@ -29,7 +29,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   useEffect(() => {
     if (!usable || !slot.current || !root.current || !bundle) return;
     const el = root.current;
-    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start });
+    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds });
     // The ambient colour follows the colour of the screen being shown.
     const stage = slot.current.querySelector<HTMLElement>('.stage');
     let shown = '';
@@ -52,7 +52,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     slot.current.querySelector<HTMLElement>('.player')?.focus({ preventScroll: true });
     const slotEl = slot.current;
     return () => { slotEl.removeEventListener('click', click); soundtrack.leave(); handle.destroy(); mo?.disconnect(); document.removeEventListener('fullscreenchange', fs); };
-  }, [usable, key, locale, start]);
+  }, [usable, key, locale, start, cfg.slideSeconds]);
 
   const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => {}); };
   useEffect(() => {

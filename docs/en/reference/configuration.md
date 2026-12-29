@@ -12,6 +12,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `title` | `Wrapped` | Name shown in the header. |
 | `languages` | `[en, es]` | Languages offered to visitors. A language is offered only if its file exists. |
 | `timezone` | `UTC` | Time zone used for hours, days and weekdays, for example `Europe/Madrid`. |
+| `story.slide_seconds` | `10` | Seconds a normal screen of the story stays before the next one, a whole number from 4 to 30. Screens with more to read stay longer in proportion. The time counts from the moment the screen has arrived. The **Pace of the Wrapped** of the [Settings and screens](page:guides/administrators/settings-and-screens) page sets it. |
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` or `custom`. |
 | `period.year` | by the date | Year for the calendar-based modes. |
 | `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](page:concepts/how-it-works#change-of-year)). |

@@ -54,7 +54,7 @@ export interface ModuleSlide {
   /** Screen it follows. Without it, it goes to the end of its act. */
   after?: string;
   colors: [SlideColor, SlideColor, SlideColor, SlideColor];
-  /** Milliseconds it stays when played on its own (6500 by default). */
+  /** Length relative to a normal screen, which is 6500 (the default): the time of a normal screen is configured by each instance. */
   dur?: number;
   /** Offers detail views or other interaction: the hint `s.<id>.hint` is shown. */
   interactive?: boolean;
