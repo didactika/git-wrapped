@@ -6,6 +6,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- The administration area asks for a credential and shows the steps for the deployment of the instance (GitHub Actions, GitLab CI, Docker Compose, Kubernetes, Helm or by hand), and the state of each one: present, missing, rejected or about to expire.
+- Every credential of a source can be given as `NAME_FILE`; Compose, Kubernetes and Helm take any source credential without editing templates.
+- `data/credentials.json` in the published site and the `--status-file` option of `build`.
+
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
 - Extension modules: data, screens and rules of your own. The impact screens became part of this mechanism and there is a single edition (#40).
@@ -25,6 +29,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - Optional `id` of an account, and `POST /github/revoke` in the sign-in service.
 
 ### Changed
+
+- **Breaking:** the Compose file needs Docker Compose 2.24 or later.
+- **Breaking:** a `_FILE` variable takes precedence over the variable itself, also for the database connections of `export`.
 
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
 - **Breaking:** Node.js 22.24 or later is required, as the MongoDB driver 8 does (#57).

@@ -14,7 +14,13 @@ El periodo se elige entre seis tarjetas, cada una con su explicación: año natu
 
 ## Fuentes
 
-Una fuente puede ser de cualquier [plataforma](page:reference/platforms) admitida. **Añadir una fuente** abre un diálogo en el que se elige la plataforma y se rellenan las opciones que necesita, como las organizaciones, propietarios, grupos o repositorios que leer, el servidor de una plataforma propia y la **variable del token** (el nombre del secreto que guarda un token de solo lectura, nunca el token en sí). Se ofrecen los servidores que la configuración ya usa. Cuando la plataforma enumera repositorios, el diálogo incluye además los filtros: patrones que incluir y excluir, con `*` como comodín, y si se leen los repositorios archivados y las bifurcaciones. Cada fuente puede editarse y quitarse.
+Una fuente puede ser de cualquier [plataforma](page:reference/platforms) admitida. **Añadir una fuente** abre un diálogo en el que se elige la plataforma y se rellenan las opciones que necesita, como las organizaciones, propietarios, grupos o repositorios que leer, el servidor de una plataforma propia y la **credencial**. El diálogo indica qué hacer según el despliegue de la instancia; el nombre de la variable está en **Avanzado** y ya tiene un valor por defecto. El valor de una credencial nunca se escribe aquí. Se ofrecen los servidores que la configuración ya usa. Cuando la plataforma enumera repositorios, el diálogo incluye además los filtros: patrones que incluir y excluir, con `*` como comodín, y si se leen los repositorios archivados y las bifurcaciones. Cada fuente puede editarse y quitarse.
+
+## Credenciales
+
+La tarjeta **Credenciales** muestra lo que necesita cada fuente y el estado que encontró la última sincronización: presente, falta, rechazada o a punto de caducar. **Cómo se añade** presenta los pasos propios del despliegue de la instancia, cada uno con un botón para copiar. Los estados se explican en [Credenciales](page:guides/developers/credentials).
+
+<Screenshot src="asset:es/admin-credentials.webp" alt="La tarjeta de credenciales con el estado de cada fuente y los pasos para añadir una" caption="El estado de cada credencial y los pasos para añadirla." url="#/admin/data" />
 
 ## Quién y qué entra
 

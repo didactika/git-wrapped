@@ -39,6 +39,7 @@ git-wrapped <orden> [opciones]
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
 | `--modules` | [Módulos](page:guides/developers/modules) adicionales, separados por comas, que se suman a los de la configuración. |
+| `--status-file` | Archivo en el que una compilación que falla escribe el estado de las credenciales, cuando falta una o se rechaza. Su carpeta debe existir. |
 | `--require-master-key` | En una instancia cifrada, se detiene sin compilar cuando falta `WRAPPED_MASTER_KEY`. La sincronización autoalojada y la Action de git-wrapped la usan siempre. |
 
 ## Variables de entorno
@@ -51,6 +52,8 @@ git-wrapped <orden> [opciones]
 | `WRAPPED_MASTER_KEY_FILE` | Solo en la sincronización autoalojada: archivo que contiene `WRAPPED_MASTER_KEY`. La orden lee la variable, no el archivo. |
 | `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la página **Sincronización**. |
 | `GW_WORKFLOW` | Nombre del archivo del flujo de trabajo que inicia la página **Sincronización**. Por defecto: el flujo que ejecuta la compilación en GitHub Actions, o `wrapped.yml`. |
+
+Toda variable de credencial de una fuente, y `GITHUB_APP_PRIVATE_KEY`, puede entregarse también como archivo con el sufijo `_FILE`, que tiene prioridad.
 
 Los tokens se leen del entorno, nunca del archivo de configuración, y no aparecen en la salida ni en los registros. Los mensajes de la línea de órdenes están en español.
 

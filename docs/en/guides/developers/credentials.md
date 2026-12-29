@@ -13,6 +13,35 @@ git-wrapped never needs a personal access token. It uses three kinds of credenti
 | Letting people sign in | The same GitHub App (user authorisation) | OAuth application (PKCE, no secret) |
 | Public demo or public repositories only | The `GITHUB_TOKEN` that Actions provides | None |
 
+## Where each deployment keeps a credential
+
+Each source reads its credential from an environment variable, whose name is its `token_env` (each [platform](page:reference/platforms) has a default). The configuration file holds the name only. Every variable can also be given as a file with the suffix `_FILE`: the file takes precedence over the variable, a file that is empty or absent counts as not provided, and a file that exists and cannot be read stops the build with an error that names the variable.
+
+| Deployment | Where the value goes |
+|---|---|
+| GitHub Actions | A secret of the repository, assigned to the variable under `env` of the git-wrapped step. GitHub does not accept a secret whose name starts with `GITHUB_`: for `GITHUB_TOKEN`, create `WRAPPED_GITHUB_TOKEN` and write `GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}`. |
+| GitLab CI | A protected and masked CI/CD variable with the same name. For a key or a `known_hosts` of several lines, a variable of type File named with the suffix `_FILE`. |
+| Docker Compose | A line of `deploy/compose/.env`, or a file in `deploy/compose/secrets/sources/` with the line `NAME_FILE=/run/credentials/<file>`. Docker Compose 2.24 or later is required. |
+| Kubernetes | A key of the Secret `wrapped-credentials`, named like the variable. |
+| Helm | A key of the Secret `<release>-git-wrapped-credentials`, or of the one named in `sync.credentialsSecret`. |
+
+No template needs to be edited to add a source.
+
+## State of the credentials
+
+The **Data selection** page of the administration area lists, for each source, the state that the last synchronisation found and the steps for the deployment of the instance.
+
+| State | Meaning |
+|---|---|
+| Present | The credential was given and the platform accepted it. |
+| Missing | The variable had no value. |
+| Rejected | The platform did not accept the credential or did not allow reading with it. |
+| Expires on | The token expires within 14 days. GitHub and GitLab report the date. |
+| GitHub App | GitHub is read with the App. |
+| Not checked | No synchronisation has reported on this source yet. |
+
+The states are published in `data/credentials.json`, which holds names, states and dates, never a value or a part of it. When a self-hosted synchronisation fails because a credential is missing or rejected, this file is updated on the site that stays published. In GitHub Actions and GitLab CI a failed run is seen in the history of the pipeline.
+
 ## GitHub App
 
 One App serves both purposes. Create it in the organization that owns the repositories.

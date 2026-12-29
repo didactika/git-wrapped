@@ -21,7 +21,8 @@ order: 70
 
 | File | When | What it holds |
 |---|---|---|
-| `data/config.json` | Always | Title, languages, time zone, period, the day of the change of year when it is not the default, publication day, whether it is encrypted or a demo, when it was generated, how many people it has, the sign-in providers, the administrators (an empty list on an encrypted instance) and the identifiers of their accounts, and the repository and workflow that the Sync tab starts. No secret. |
+| `data/config.json` | Always | Title, languages, time zone, period, the day of the change of year when it is not the default, publication day, whether it is encrypted or a demo, when it was generated, how many people it has, the sign-in providers, the administrators (an empty list on an encrypted instance) and the identifiers of their accounts, and the repository and workflow that the Sync tab starts, and the kind of deployment. No secret. |
+| `data/credentials.json` | When a source asks for a credential | For each source: its platform, the names of its credential variables, the state of each one and the expiry date when known. No value. On an encrypted instance, no names of organisations or servers. |
 | `data/people/<id>.json` | Public instances | The Wrapped of one person for every period: a `PersonFile` with `v`, `id`, `name`, `login`, `current` (the key of the current period) and `bundles`. |
 | `data/people/<file>.enc` | Encrypted instances | The same content, encrypted and bound to the file name. The name does not reveal who it belongs to. |
 | `data/index.json` | Public instances | For each person: id, name, accounts (with their numeric identifier, `uid`), commits and years. The site uses it only to find the file of the signed-in account. |

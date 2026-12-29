@@ -13,6 +13,35 @@ git-wrapped no necesita nunca un token personal de acceso. Usa tres tipos de cre
 | Iniciar sesión | La misma GitHub App (autorización de usuario) | Aplicación OAuth (PKCE, sin secreto) |
 | Demostración pública o solo repositorios públicos | El `GITHUB_TOKEN` que proporciona Actions | Ninguna |
 
+## Dónde guarda cada despliegue una credencial
+
+Cada fuente lee su credencial de una variable de entorno, cuyo nombre es su `token_env` (cada [plataforma](page:reference/platforms) tiene uno por defecto). El archivo de configuración solo guarda el nombre. Toda variable puede entregarse también como archivo con el sufijo `_FILE`: el archivo tiene prioridad sobre la variable, un archivo vacío o inexistente cuenta como no entregado, y un archivo que existe y no puede leerse detiene la compilación con un error que nombra la variable.
+
+| Despliegue | Dónde se escribe el valor |
+|---|---|
+| GitHub Actions | Un secreto del repositorio, asignado a la variable en `env` del paso de git-wrapped. GitHub no admite un secreto cuyo nombre empiece por `GITHUB_`: para `GITHUB_TOKEN`, cree `WRAPPED_GITHUB_TOKEN` y escriba `GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}`. |
+| GitLab CI | Una variable de CI/CD protegida y enmascarada con el mismo nombre. Para una clave o un `known_hosts` de varias líneas, una variable de tipo File con el sufijo `_FILE`. |
+| Docker Compose | Una línea de `deploy/compose/.env`, o un archivo en `deploy/compose/secrets/sources/` con la línea `NOMBRE_FILE=/run/credentials/<archivo>`. Se requiere Docker Compose 2.24 o posterior. |
+| Kubernetes | Una clave del Secret `wrapped-credentials`, con el nombre de la variable. |
+| Helm | Una clave del Secret `<release>-git-wrapped-credentials`, o del indicado en `sync.credentialsSecret`. |
+
+Añadir una fuente no requiere modificar ninguna plantilla.
+
+## Estado de las credenciales
+
+La página **Selección de datos** del área de administración muestra, para cada fuente, el estado que encontró la última sincronización y los pasos propios del despliegue de la instancia.
+
+| Estado | Significado |
+|---|---|
+| Presente | La credencial se entregó y la plataforma la aceptó. |
+| Falta | La variable no tenía valor. |
+| Rechazada | La plataforma no aceptó la credencial o no permitió leer con ella. |
+| Caduca el | El token caduca en 14 días o menos. GitHub y GitLab informan de la fecha. |
+| GitHub App | GitHub se lee con la App. |
+| Sin comprobar | Ninguna sincronización ha informado todavía sobre esta fuente. |
+
+Los estados se publican en `data/credentials.json`, que contiene nombres, estados y fechas, nunca un valor ni una parte de él. Cuando una sincronización autoalojada falla porque falta una credencial o se rechaza, este archivo se actualiza en el sitio que sigue publicado. En GitHub Actions y GitLab CI, una ejecución fallida se ve en el historial del flujo.
+
 ## GitHub App
 
 Una sola App sirve para ambas finalidades. Créela en la organización propietaria de los repositorios.

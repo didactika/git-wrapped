@@ -39,6 +39,7 @@ git-wrapped <command> [options]
 | `--csp-connect` | Extra origins, separated by commas, that the site may contact. Sign-in addresses of the configuration are added by themselves. |
 | `--csp-style-inline` | Allow style elements in the content security policy. |
 | `--modules` | Extra [modules](page:guides/developers/modules), separated by commas, added to those of the configuration. |
+| `--status-file` | File where a build that fails writes the state of the credentials, when one is missing or rejected. Its folder must exist. |
 | `--require-master-key` | On an encrypted instance, stop without building when `WRAPPED_MASTER_KEY` is missing. The self-hosted synchronisation and the git-wrapped Action always use it. |
 
 ## Environment variables
@@ -51,6 +52,8 @@ git-wrapped <command> [options]
 | `WRAPPED_MASTER_KEY_FILE` | Self-hosted synchronisation only: file that holds `WRAPPED_MASTER_KEY`. The command itself reads the variable, not the file. |
 | `GITHUB_REPOSITORY` | In GitHub Actions: the repository that the **Sync** page starts. |
 | `GW_WORKFLOW` | Name of the workflow file the **Sync** page starts. Default: the workflow that runs the build in GitHub Actions, or `wrapped.yml`. |
+
+Every credential variable of a source, and `GITHUB_APP_PRIVATE_KEY`, can also be given as a file with the suffix `_FILE`, which takes precedence.
 
 Tokens are read from the environment, never from the configuration file, and never appear in the output or the logs. The messages are written in Spanish.
 

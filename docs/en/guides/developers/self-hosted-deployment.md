@@ -26,7 +26,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 The `deploy/compose` folder starts the three parts. The site container also forwards `/github/token` and `/key` to the sign-in service, so the site and the service share one address and `proxy` is the address of the site itself.
 
-1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS` (each entry as `host=client_id`). Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. For other sources, pass the token variables to the synchronisation service.
+1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS` (each entry as `host=client_id`). Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. Credentials of other sources go in the same `.env`, or as files in `secrets/sources/`; the synchronisation receives both (Docker Compose 2.24 or later). See [Where each deployment keeps a credential](page:guides/developers/credentials).
 2. Create every file listed in `secrets/README.md` (client secrets, accounts, master key, App private key, GitLab token). Leave a file empty when it does not apply; `worker_accounts.json` contains `{}` on a public instance. The same file explains which permissions each one needs on Linux.
 3. Put your `wrapped.yml` in the folder named by `CONFIG_DIR`.
 4. Start it:
@@ -50,6 +50,12 @@ kubectl -n git-wrapped create job --from=cronjob/wrapped-sync wrapped-sync-first
 ```
 
 Set `GITHUB_APP_ID` in `60-sync.yaml` to the identifier of your App; it is empty in the file. The site is empty until the first synchronisation finishes. The `git-wrapped` namespace enforces the `restricted` Pod Security level, and every container satisfies it. The volumes are `ReadWriteOnce`: the CronJob is scheduled on the same node as the site through pod affinity. With a `ReadWriteMany` storage class, remove that affinity.
+
+Credentials of other sources go in the optional Secret `wrapped-credentials`, one key for each variable:
+
+```sh
+kubectl -n git-wrapped create secret generic wrapped-credentials --from-literal=GITEA_TOKEN='...'
+```
 
 ## Helm
 
@@ -78,6 +84,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `auth.rateLimitPerMinute`, `auth.trustedProxies` | Rate limit per address and number of trusted proxies in front of the service. |
 | `auth.existingSecret` | Secret with the keys `github-client-secret`, `accounts` and, for Bitbucket Cloud, `bitbucket-client-secret`. |
 | `sync.tokenFiles` | Token variables of other sources and the key of the Secret that holds each one, for example `GITEA_TOKEN: gitea-token`. |
+| `sync.credentialsSecret` | Optional Secret whose keys are credential variables of the sources. Default: `<release>-git-wrapped-credentials`. |
 | `sync.enabled`, `sync.image.*`, `sync.schedule` | The synchronisation and its cron schedule (UTC). |
 | `sync.activeDeadlineSeconds` | Maximum time of each synchronisation, in seconds (21600: six hours). It includes the waits for usage limits. |
 | `sync.githubApp.id`, `sync.githubApp.installationId` | The GitHub App that reads the organization. |
@@ -196,6 +203,7 @@ To send the personal links, read `/keys/keys.json` in the same way. Delete the l
 | `SITE_DIR` | `/site` | Volume of the site: `releases/` holds the builds and `current` points to the published one. |
 | `CACHE` | `/tmp/wrapped-dataset.json` | Data collected by the last build. It must lie outside the site folder. |
 | `KEYS_OUT` | none | File for the personal keys of an encrypted instance; `worker-accounts.json` is written next to it. It must lie outside `SITE_DIR`. Compose, the Kubernetes manifests and the chart (with `sync.keys.enabled`) set `/keys/keys.json`. |
+| `GW_DEPLOYMENT` | detected | Deployment that the administration area describes: `compose`, `kubernetes`, `github-actions`, `gitlab-ci` or `manual`. Compose, the manifests and the chart set it. |
 | `WRAPPED_MASTER_KEY_FILE` | none | File with the master key of an encrypted instance. `WRAPPED_MASTER_KEY` is accepted too. |
 | `SYNC_ONCE` | `0` | With `1`, build once and end (CronJob). |
 | `SYNC_INTERVAL_SECONDS` | `604800` | Time between builds when the process stays running (Compose). |
