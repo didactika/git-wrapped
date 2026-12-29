@@ -50,6 +50,11 @@ describe('settings', () => {
     const r = applySettingsOps(current, [{ k: 'set', file: 'config', key: 'languages', value: ['es', 'en', 'fr'] }]);
     expect(r).toMatchObject({ ok: true, files: { settings: 'title: Team\nlanguages: [es, en, fr]\n' } });
   });
+  it('lists stay unpadded beside padded maps, and nothing inside a quoted text changes', () => {
+    const current = { settings: 'languages: [es]\npeople:\n  - { id: ana, name: "Ana [ x ]", accounts: [{ platform: github, login: ana }] }\n', rules: null };
+    const r = applySettingsOps(current, [{ k: 'set', file: 'config', key: 'languages', value: ['es', 'en'] }]);
+    expect(r).toMatchObject({ ok: true, files: { settings: 'languages: [es, en]\npeople:\n  - { id: ana, name: "Ana [ x ]", accounts: [{ platform: github, login: ana }] }\n' } });
+  });
   it('exports the editable keys as they are written and imports them back', () => {
     const saved = exportSettings(CONFIG);
     expect(saved).toBe('# My team\ntitle: Team\nlanguages: [es, en]\nadmins: [ana]\npeople:\n  - id: ana\n    accounts: [{ platform: github, login: ana, id: "1" }]\n');

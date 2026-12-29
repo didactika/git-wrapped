@@ -107,9 +107,29 @@ export function writeYaml(doc: Document, before?: string | null): string {
   const map = before ? padding(before, '{') : undefined;
   const text = doc.toString({ lineWidth: 0, ...(list === false && map !== true ? { flowCollectionPadding: false } : {}) });
   if (list !== false || map !== true) return text;
-  // Quoted texts are matched first, so that nothing inside them is touched.
-  const tight = text.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\n]|'')*')|(\[) | (\])/g, (m, quoted: string | undefined, open: string | undefined, close: string | undefined) => quoted ?? open ?? close ?? m);
+  const tight = tightLists(text);
   return JSON.stringify(parse(tight)) === JSON.stringify(parse(text)) ? tight : text;
+}
+
+/** The text without the space inside the square brackets; quoted texts are left as they are. One pass, whatever the text holds. */
+function tightLists(text: string): string {
+  const out: string[] = [];
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i] as string;
+    if (quote) {
+      out.push(c);
+      if (quote === '"' && c === '\\') out.push(text[++i] ?? '');
+      else if (c === quote) quote = '';
+    } else if (c === ' ' && text[i + 1] === ']') continue;
+    else {
+      out.push(c);
+      // A quote opens a text only where a value can start.
+      if ((c === '"' || c === "'") && (i === 0 || ' [{\n'.includes(text[i - 1] as string))) quote = c;
+      else if (c === '[' && text[i + 1] === ' ') i++;
+    }
+  }
+  return out.join('');
 }
 
 /** Whether the author puts a space inside this kind of bracket; undefined if the file writes none. */
