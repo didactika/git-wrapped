@@ -1,0 +1,114 @@
+/**
+ * Saving from the administration. Every route is a POST, so that the browser names the origin also when the service is on the
+ * address of the site. Who may: an account that is an administrator of the service (ACCOUNTS, with the numeric identifier
+ * the provider gives) and, if the settings name administrators, is one of them. What: only the editable keys, checked as a whole.
+ * Changing who administers or whose accounts are whose also asks for a confirmation and a sign-in of the last ten minutes.
+ */
+import { parse } from 'yaml';
+import { LOOK_KEYS, applySettingsOps, checkFiles, identityOf, type Settings } from '../../../packages/core/src/settings';
+import { isOp, type Op } from '../../../packages/core/src/ops';
+import { adminName } from '../../../packages/core/src/platforms';
+import type { SettingsFiles, SettingsStore, Snapshot } from './store';
+
+export const RECENT_SECONDS = 10 * 60;
+export const ADMIN_BODY = 64 * 1024;
+export const ADMIN_ROUTES: readonly string[] = ['/admin/read', '/admin/settings', '/admin/history', '/admin/restore', '/settings/live'];
+
+/** Who the provider says is asking: the account of ACCOUNTS it is, and when it signed in (seconds) if that can be proved. */
+export interface Caller { account: string; admin: boolean; signedInAt?: number }
+
+export interface AdminContext {
+  store: SettingsStore;
+  /** The accounts of the service. */
+  accounts: Record<string, { admin?: boolean; id?: string }>;
+  identify: () => Promise<Caller | { status: number; error: string }>;
+  body: () => Promise<Record<string, unknown> | null>;
+  reply: (data: unknown, status?: number) => Response;
+  now: number;
+}
+
+/** “github:login” and “gitlab:host:login”, as the “admins” of the configuration write them. */
+export function nameOfAccount(account: string): string {
+  const [platform = '', ...rest] = account.split(':');
+  const login = rest.pop() ?? '';
+  return adminName({ platform, login, host: rest.join(':') || undefined });
+}
+
+const settingsOf = (text: string): Settings => (parse(text) ?? {}) as Settings;
+const adminsOf = (s: Settings): string[] | undefined => (Array.isArray(s.admins) ? s.admins.map((a) => String(a).toLowerCase()) : undefined);
+const allowed = (caller: Caller, current: Snapshot): boolean => {
+  const listed = adminsOf(settingsOf(current.settings));
+  return caller.admin && (!listed || listed.includes(nameOfAccount(caller.account)));
+};
+
+/** Why a change to who can see what is refused, if it is. */
+function refusal(ctx: AdminContext, caller: Caller, before: SettingsFiles, after: SettingsFiles, confirmed: boolean): { error: string; status: number } | undefined {
+  const was = settingsOf(before.settings);
+  const is = settingsOf(after.settings);
+  if (identityOf(was) === identityOf(is)) return undefined;
+  const admins = adminsOf(is);
+  // Someone who can sign in today must remain: a list of accounts the service does not know yet would lock everyone out.
+  const able = new Set(Object.entries(ctx.accounts).filter(([, a]) => a.admin === true && a.id).map(([k]) => nameOfAccount(k)));
+  if (admins ? !admins.some((a) => able.has(a)) : adminsOf(was) !== undefined) return { error: 'last_admin', status: 409 };
+  if (!confirmed) return { error: 'confirm_required', status: 403 };
+  const age = caller.signedInAt === undefined ? Infinity : ctx.now / 1000 - caller.signedInAt;
+  if (!(age < RECENT_SECONDS && age > -60)) return { error: 'recent_sign_in_required', status: 403 };
+  return undefined;
+}
+
+/** What the history says of a change: the keys and the identifiers of people, never a value, an address or a token. */
+export function describeOps(ops: readonly Op[]): string {
+  const safe = (s: string) => (/^[\w.-]{1,64}$/.test(s) ? s : '…');
+  const parts = ops.map((o) => `${o.file === 'rules' ? 'rules.' : ''}${safe(o.key)}${o.k === 'upsert' || o.k === 'drop' ? `.${safe(o.id)}` : ''}`);
+  const unique = [...new Set(parts)];
+  return `${unique.slice(0, 6).join(', ')}${unique.length > 6 ? ` and ${unique.length - 6} more` : ''}`;
+}
+
+const conflict = (ctx: AdminContext, s: Snapshot) => ctx.reply({ error: 'conflict', version: s.version, settings: s.settings, rules: s.rules }, 409);
+
+async function save(ctx: AdminContext, caller: Caller, current: Snapshot, next: SettingsFiles, what: string, confirmed: boolean): Promise<Response> {
+  const no = refusal(ctx, caller, current, next, confirmed);
+  if (no) return ctx.reply({ error: no.error }, no.status);
+  const written = await ctx.store.write(current.version, next, `Settings: ${what} (by ${caller.account})`);
+  if (written !== 'conflict') return ctx.reply({ version: written.version });
+  const latest = await ctx.store.read();
+  return latest ? conflict(ctx, latest) : ctx.reply({ error: 'settings_not_initialized' }, 501);
+}
+
+export async function adminRoute(path: string, ctx: AdminContext): Promise<Response> {
+  const caller = await ctx.identify();
+  if ('error' in caller) return ctx.reply({ error: caller.error }, caller.status);
+  const live = path === '/settings/live';
+  // Before reading anything of the store: an account that is no administrator learns nothing about it.
+  if (!live && !caller.admin) return ctx.reply({ error: 'not_admin' }, 403);
+  const current = await ctx.store.read();
+  if (!current) return ctx.reply({ error: 'settings_not_initialized' }, 501);
+  if (live) {
+    const s = settingsOf(current.settings);
+    return ctx.reply({ version: current.version, ...Object.fromEntries(LOOK_KEYS.filter((k) => k in s).map((k) => [k, s[k]])) });
+  }
+  if (!allowed(caller, current)) return ctx.reply({ error: 'not_admin' }, 403);
+  if (path === '/admin/history') return ctx.reply({ version: current.version, entries: await ctx.store.history() });
+  if (path === '/admin/read') return ctx.reply({ version: current.version, settings: current.settings, rules: current.rules });
+
+  const body = await ctx.body();
+  if (!body || typeof body.version !== 'string') return ctx.reply({ error: 'invalid_request' }, 400);
+  if (body.version !== current.version) return conflict(ctx, current);
+  const confirmed = body.confirm === true;
+
+  if (path === '/admin/restore') {
+    // Only a revision of the settings: not any commit that name may reach.
+    const revision = (await ctx.store.history()).find((r) => r.id === body.id);
+    const old = revision && (await ctx.store.read(revision.id));
+    if (!revision || !old) return ctx.reply({ error: 'unknown_revision' }, 404);
+    const checked = checkFiles({ settings: old.settings, rules: old.rules });
+    if (!checked.ok) return ctx.reply({ error: checked.error, issues: checked.issues }, 400);
+    return save(ctx, caller, current, checked.files, `restore of ${revision.id.slice(0, 7)}`, confirmed);
+  }
+
+  const ops = Array.isArray(body.ops) && body.ops.every(isOp) ? (body.ops as Op[]) : undefined;
+  if (!ops) return ctx.reply({ error: 'invalid_request' }, 400);
+  const applied = applySettingsOps(current, ops);
+  if (!applied.ok) return ctx.reply({ error: applied.error, ...(applied.issues ? { issues: applied.issues } : {}) }, 400);
+  return save(ctx, caller, current, applied.files, describeOps(ops), confirmed);
+}

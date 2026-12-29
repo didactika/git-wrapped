@@ -1,21 +1,8 @@
-import { Document, isMap, isNode, isSeq, parse, parseDocument, YAMLSeq, type Node } from 'yaml';
-import { accountKey, checkConfig, renderMessage, messageLang, type ConfigIssue } from '@git-wrapped/core';
+import { parse } from 'yaml';
+import { applyOps, checkConfig, isOp, messageLang, renderMessage, type ConfigIssue, type FileId, type Op } from '@git-wrapped/core';
 
-/**
- * The common draft of the administration area. Every form writes small, named changes (operations) instead of whole files:
- * they are applied to the configuration file of the repository only when the administrator chooses to, so what the page
- * does not know about (comments, other keys, people it cannot see) is never overwritten.
- */
-export type FileId = 'config' | 'rules';
-export type Op =
-  | { k: 'set'; file: FileId; key: string; value: unknown }
-  | { k: 'unset'; file: FileId; key: string }
-  /** Creates or updates (field by field) the item of a list of objects whose `id` matches. */
-  | { k: 'upsert'; file: FileId; key: string; id: string; value: Record<string, unknown>; replace?: boolean }
-  | { k: 'drop'; file: FileId; key: string; id: string }
-  /** Adds or removes a text in a list of texts (exclude, admins). */
-  | { k: 'add'; file: FileId; key: string; value: string }
-  | { k: 'del'; file: FileId; key: string; value: string };
+/** The draft of the administration area: the operations not yet written, with their history of undo and redo. */
+export { applyOps, isOp, keepWriting, writeYaml, type FileId, type Op } from '@git-wrapped/core';
 
 export const FILE_NAMES: Record<FileId, string> = { config: 'config/wrapped.yml', rules: 'config/rules.yml' };
 
@@ -55,101 +42,9 @@ function upsertInto(set: Extract<Op, { k: 'set' }>, u: Extract<Op, { k: 'upsert'
 
 export function removeOp(ops: readonly Op[], index: number): Op[] { return ops.filter((_, i) => i !== index); }
 
-const touches = (d: Document, key: string) => { const n = d.get(key, true); return isSeq(n) ? (n as YAMLSeq) : null; };
-/** Account fields that the published data never carries, so an edit made from it must not lose them. */
-const PRIVATE_ACCOUNT_FIELDS = ['id', 'tenant', 'subject'] as const;
-type AccountNode = Record<string, unknown>;
-// La misma clave que usa la compilación: el servidor por defecto puede estar escrito o no.
-const accountId = (a: AccountNode): string => accountKey(String(a.platform), String(a.login), a.host ? String(a.host) : undefined);
-
-/** The accounts of a person being written, with the private fields that any person of the file already has for the same account. */
-function keepPrivate(people: unknown, value: Record<string, unknown>): Record<string, unknown> {
-  if (!Array.isArray(value.accounts) || !Array.isArray(people)) return value;
-  const known = new Map<string, AccountNode>();
-  for (const p of people as { accounts?: AccountNode[] }[]) for (const a of p?.accounts ?? []) known.set(accountId(a), a);
-  const accounts = (value.accounts as AccountNode[]).map(({ uid: _published, ...a }) => {
-    const was = known.get(accountId(a));
-    const kept = PRIVATE_ACCOUNT_FIELDS.filter((f) => was?.[f] !== undefined && a[f] === undefined).map((f) => [f, was?.[f]]);
-    return kept.length ? { ...a, ...Object.fromEntries(kept) } : a;
-  });
-  return { ...value, accounts };
-}
-
-const same = (a: unknown, id: string) => a !== null && typeof a === 'object' && 'get' in (a as object) ? String((a as { get: (k: string) => unknown }).get('id')) === id : false;
-
-const plain = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => p.localeCompare(q))) : x)) ?? '';
-const equals = (n: unknown, v: unknown): boolean => { try { return isNode(n) && plain(n.toJSON()) === plain(v); } catch { return false; } };
-
-/** The node for a new value that keeps every part of the old one that did not change, with its comments and its way of writing. */
-function reuse(doc: Document, old: unknown, value: unknown): Node {
-  if (equals(old, value)) return old as Node;
-  if (isSeq(old) && Array.isArray(value)) {
-    const free: unknown[] = [...old.items];
-    if (!free.length) old.flow = false;
-    old.items = value.map((v) => { const at = free.findIndex((n) => equals(n, v)); return at >= 0 ? free.splice(at, 1)[0] : doc.createNode(v); });
-    return old;
-  }
-  if (isMap(old) && value && typeof value === 'object' && !Array.isArray(value)) {
-    const next = Object.entries(value).filter(([, v]) => v !== undefined);
-    const keys = new Set(next.map(([k]) => k));
-    for (const p of [...old.items]) { const k = String((p.key as { value?: unknown })?.value ?? p.key); if (!keys.has(k)) old.delete(k); }
-    for (const [k, v] of next) old.set(k, reuse(doc, old.get(k, true), v));
-    return old;
-  }
-  return doc.createNode(value) as Node;
-}
-
-/** Applies the operations of one file to its text (or to nothing, which gives only what the operations write). Comments and the rest of the file stay as they were. */
-export function applyOps(text: string | null, ops: readonly Op[], file: FileId): string {
-  const doc = text && text.trim() ? parseDocument(text) : new Document({});
-  if (doc.errors.length) throw new Error('invalid-yaml');
-  if (doc.contents === null) doc.contents = doc.createNode({}) as never;
-  else if (!('items' in (doc.contents as object)) || isSeq(doc.contents)) throw new Error('invalid-yaml');
-  const flowOut = (s: YAMLSeq) => { s.flow = false; };
-  for (const o of ops) {
-    if (o.file !== file) continue;
-    if (o.k === 'set') doc.set(o.key, reuse(doc, doc.get(o.key, true), o.value));
-    else if (o.k === 'unset') doc.delete(o.key);
-    else if (o.k === 'upsert') {
-      const seq = touches(doc, o.key);
-      if (!seq) { doc.set(o.key, doc.createNode([o.value])); const n = touches(doc, o.key); if (n) flowOut(n); continue; }
-      const at = seq.items.findIndex((i) => same(i, o.id)); const item = at >= 0 ? seq.items[at] : undefined;
-      const value = o.key === 'people' ? keepPrivate((doc.toJS() as AccountNode).people, o.value) : o.value;
-      if (item && o.replace) seq.items[at] = doc.createNode(value) as Node;
-      else if (item && 'set' in (item as object)) { for (const [f, v] of Object.entries(value)) { if (v === undefined) (item as unknown as { delete: (k: string) => void }).delete(f); else (item as unknown as { set: (k: string, v: unknown) => void }).set(f, reuse(doc, (item as unknown as { get: (k: string, keep: boolean) => unknown }).get(f, true), v)); } }
-      else seq.add(doc.createNode(value) as Node);
-      flowOut(seq);
-    } else if (o.k === 'drop') {
-      const seq = touches(doc, o.key);
-      if (seq) seq.items = seq.items.filter((i) => !same(i, o.id));
-    } else if (o.k === 'add') {
-      const seq = touches(doc, o.key);
-      if (!seq) { doc.set(o.key, doc.createNode([o.value])); const n = touches(doc, o.key); if (n) flowOut(n); continue; }
-      if (!seq.items.some((i) => lc(String((i as { value?: unknown })?.value ?? i)) === lc(o.value))) seq.add(doc.createNode(o.value) as Node);
-      flowOut(seq);
-    } else {
-      const seq = touches(doc, o.key);
-      if (seq) seq.items = seq.items.filter((i) => lc(String((i as { value?: unknown })?.value ?? i)) !== lc(o.value));
-    }
-  }
-  return keepWriting(text, writeYaml(doc));
-}
-
-/** The text of a document without folding: a long line the change does not touch stays one line. */
-export const writeYaml = (doc: Document): string => doc.toString({ lineWidth: 0 });
-
-/**
- * The YAML library rewrites the spacing of flow collections («[es, en]» becomes «[ es, en ]»). A line that only differs from the original
- * in spacing is put back as the author wrote it, so that the comparison shows what the draft changes and nothing else.
- */
-export function keepWriting(before: string | null, after: string): string {
-  if (!before) return after;
-  const squash = (l: string) => l.replace(/\s+/g, '');
-  const pool = new Map<string, string[]>();
-  for (const l of before.split('\n')) { const k = squash(l); if (k) pool.set(k, [...(pool.get(k) ?? []), l]); }
-  return after.split('\n').map((l) => { const k = squash(l); const list = pool.get(k); return !k || !list?.length ? l : (list.shift() as string); }).join('\n');
-}
-
+export type Issue = ConfigIssue;
+/** The text of a problem of the configuration in the language of the reader. */
+export const issueText = (i: Issue, locale: string): string => renderMessage(i.code, i.params, messageLang(locale));
 
 /** The texts of the files after the draft, for the files the draft touches. `base` holds the current text of each file when it is known. */
 export function result(base: Partial<Record<FileId, string | null>>, ops: readonly Op[]): Partial<Record<FileId, { before: string | null; after: string }>> {
@@ -161,10 +56,6 @@ export function result(base: Partial<Record<FileId, string | null>>, ops: readon
   }
   return out;
 }
-
-export type Issue = ConfigIssue;
-/** The text of a problem of the configuration in the language of the reader. */
-export const issueText = (i: Issue, locale: string): string => renderMessage(i.code, i.params, messageLang(locale));
 
 /** Checks the configuration with the same schema the command line uses. */
 export function validateConfig(text: string): Issue[] {
@@ -236,16 +127,6 @@ export const discard = (h: History): History => (h.present.length ? { past: [...
 
 /* ----- keeping the draft while the page reloads (it holds no secrets) ----- */
 
-const OP_KINDS = new Set(['set', 'unset', 'upsert', 'drop', 'add', 'del']);
-export function isOp(x: unknown): x is Op {
-  if (x === null || typeof x !== 'object') return false;
-  const o = x as Record<string, unknown>;
-  return typeof o.k === 'string' && OP_KINDS.has(o.k) && (o.file === 'config' || o.file === 'rules') && typeof o.key === 'string' && /^[\w-]{1,40}$/.test(o.key)
-    && (o.k !== 'upsert' && o.k !== 'drop' || typeof o.id === 'string')
-    && (o.k !== 'add' && o.k !== 'del' || typeof o.value === 'string')
-    && (o.k !== 'upsert' || (typeof o.value === 'object' && o.value !== null))
-    && (o.k !== 'set' || 'value' in o);
-}
 export function loadDraft(store: Pick<Storage, 'getItem'> | null, key: string): Op[] {
   try { const raw = store?.getItem(key); const v = raw ? (JSON.parse(raw) as unknown) : null; return Array.isArray(v) ? v.filter(isOp) : []; } catch { return []; }
 }

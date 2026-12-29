@@ -201,6 +201,11 @@ export const ConfigSchema = z.object({
    * Off without this key.
    */
   archive: z.object({ dir: z.string().trim().min(1).max(300) }).strict().optional(),
+  /**
+   * Folder (relative to the configuration file) with the settings the administration saves, kept in a store of their own.
+   * Their keys win over the ones written here.
+   */
+  settings: z.object({ dir: z.string().trim().min(1).max(300) }).strict().optional(),
   /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
   story: z.object({

@@ -7,6 +7,7 @@ import { restoreArchive } from './archive-branch';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
 import { secretValues } from './credentials';
+import { exportStore, importStore, readEffective } from './settings-store';
 
 const HELP = `git-wrapped: your year in git, as a Wrapped.
 
@@ -25,6 +26,8 @@ Usage:
   git-wrapped i18n new <code> [--dir packages/web/src/locales]
   git-wrapped export --to neo4j|mongodb|mysql|postgresql [--config <yml>]   copies the data to a database of your own (optional)
         [--cache f] [--from-cache] [--dry-run]
+  git-wrapped settings export --config <yml> --dir <dir>    writes the first settings of an instance from its configuration
+  git-wrapped settings import --config <yml> --from <dir>   writes the saved settings back into the configuration
 
 --lang es|en chooses the language of the warnings and errors about the configuration (by default, that of LANG and otherwise English).
 
@@ -115,7 +118,7 @@ async function main(): Promise<void> {
       return;
     }
     case 'reminders': {
-      const cfg = parseConfig(readFileSync(str(flags.config, 'config/wrapped.yml') as string, 'utf8'));
+      const cfg = readEffective(str(flags.config, 'config/wrapped.yml') as string).config;
       const publishOn = cfg.publish_on;
       if (!publishOn) { log('left=\ndue=\nnone=true'); return; }
       const today = flags.today ? new Date(`${flags.today}T00:00:00Z`) : new Date();
@@ -141,6 +144,13 @@ async function main(): Promise<void> {
       await exportFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         to: str(flags.to), cache: str(flags.cache, '.wrapped/dataset.json') as string, fromCache: flags['from-cache'] === true, dryRun: flags['dry-run'] === true, log,
       });
+      return;
+    }
+    case 'settings': {
+      const config = str(flags.config, 'config/wrapped.yml') as string;
+      const dir = str(pos[0] === 'export' ? flags.dir : flags.from);
+      if ((pos[0] !== 'export' && pos[0] !== 'import') || !dir) { log('Usage: git-wrapped settings export --config <yml> --dir <dir> | settings import --config <yml> --from <dir>'); process.exitCode = 1; return; }
+      (pos[0] === 'export' ? exportStore : importStore)(config, dir, log);
       return;
     }
     default:

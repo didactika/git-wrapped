@@ -1,0 +1,153 @@
+/**
+ * Where the administration saves. A store reads the settings with a version, writes them only over that same version and keeps their
+ * history. The one here is a private repository of its own on GitHub, written with a GitHub App installed only there.
+ */
+
+export interface SettingsFiles { settings: string; rules: string | null }
+export interface Snapshot extends SettingsFiles { version: string }
+export interface Revision { id: string; date: string; message: string }
+
+export interface SettingsStore {
+  /** The current settings, or those of a revision of the history. null: nothing has been saved there yet. */
+  read(id?: string): Promise<Snapshot | null>;
+  /** 'conflict' if the settings are no longer those of `expected`: nothing is written. */
+  write(expected: string, next: SettingsFiles, message: string): Promise<Snapshot | 'conflict'>;
+  /** The newest first. */
+  history(): Promise<Revision[]>;
+}
+
+/** A failure of the store. It never carries what the other side answered. */
+export class StoreError extends Error {
+  constructor(what: string) { super(`settings store: ${what}`); this.name = 'StoreError'; }
+}
+
+export interface GithubStoreOptions { repository: string; appId: string; privateKey: string; fetch: typeof fetch; now?: () => number }
+
+const API = 'https://api.github.com';
+const FILES = { settings: 'config/settings.yml', rules: 'config/rules.yml' } as const;
+const SHA = /^[0-9a-f]{40}$/;
+
+const base64url = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromBase64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+
+/** DER length and value: enough to wrap a PKCS#1 key. */
+const der = (tag: number, body: number[]): number[] => {
+  const n = body.length;
+  const length = n < 0x80 ? [n] : n < 0x100 ? [0x81, n] : [0x82, n >> 8, n & 0xff];
+  return [tag, ...length, ...body];
+};
+
+/** GitHub gives the key of an App as PKCS#1 (“RSA PRIVATE KEY”) and Web Crypto only reads PKCS#8: both are accepted. */
+async function appKey(pem: string): Promise<CryptoKey> {
+  const m = /-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]+?)-----END (?:RSA )?PRIVATE KEY-----/.exec(pem.replace(/\\n/g, '\n'));
+  if (!m) throw new StoreError('the private key of the App is not a PEM key');
+  let bytes = fromBase64(m[2] as string);
+  const rsa = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
+  if (m[1]) bytes = new Uint8Array(der(0x30, [0x02, 0x01, 0x00, ...rsa, ...der(0x04, [...bytes])]));
+  return crypto.subtle.importKey('pkcs8', bytes, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+}
+
+/** Installation tokens live an hour: one per App and repository is kept while the process lives. */
+const tokens = new Map<string, { token: string; until: number }>();
+export const forgetTokens = (): void => tokens.clear();
+
+export function githubStore(o: GithubStoreOptions): SettingsStore {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(o.repository)) throw new StoreError('the repository is not written as owner/name');
+  const now = o.now ?? Date.now;
+  const repo = `${API}/repos/${o.repository}`;
+
+  const send = async (url: string, auth: string, method = 'GET', body?: unknown): Promise<Response> => {
+    try {
+      return await o.fetch(url, {
+        method, redirect: 'manual', signal: AbortSignal.timeout(8000),
+        headers: { Authorization: `Bearer ${auth}`, Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped-auth', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch {
+      throw new StoreError('GitHub cannot be reached');
+    }
+  };
+  const read = async <T>(res: Response, what: string): Promise<T> => {
+    if (!res.ok) throw new StoreError(`${what} answered ${res.status}`);
+    try { return (await res.json()) as T; } catch { throw new StoreError(`${what} answered something unreadable`); }
+  };
+
+  async function token(): Promise<string> {
+    const at = `${o.appId}|${o.repository}`;
+    const kept = tokens.get(at);
+    if (kept && kept.until > now()) return kept.token;
+    const seconds = Math.floor(now() / 1000);
+    const enc = (v: unknown) => base64url(new TextEncoder().encode(JSON.stringify(v)));
+    const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({ iat: seconds - 60, exp: seconds + 540, iss: o.appId })}`;
+    const jwt = `${unsigned}.${base64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', await appKey(o.privateKey), new TextEncoder().encode(unsigned)))}`;
+    const installation = await read<{ id?: number }>(await send(`${repo}/installation`, jwt), 'the installation of the App');
+    // Narrowed to this repository and to its contents, whatever else the installation could reach.
+    const made = await read<{ token?: string }>(await send(`${API}/app/installations/${Number(installation.id)}/access_tokens`, jwt, 'POST', { repositories: [o.repository.split('/')[1]], permissions: { contents: 'write' } }), 'the token of the App');
+    if (!made.token) throw new StoreError('the token of the App answered without a token');
+    tokens.set(at, { token: made.token, until: now() + 50 * 60_000 });
+    return made.token;
+  }
+
+  async function branch(auth: string): Promise<{ name: string; head: string }> {
+    const info = await read<{ default_branch?: string }>(await send(repo, auth), 'the repository');
+    const name = encodeURIComponent(info.default_branch ?? 'main');
+    const ref = await read<{ object?: { sha?: string } }>(await send(`${repo}/git/ref/heads/${name}`, auth), 'the branch');
+    return { name, head: ref.object?.sha ?? '' };
+  }
+
+  async function file(auth: string, path: string, at: string): Promise<{ sha: string; text: string } | null> {
+    const res = await send(`${repo}/contents/${path}?ref=${at}`, auth);
+    if (res.status === 404) return null;
+    const data = await read<{ sha?: string; content?: string; encoding?: string }>(res, path);
+    if (data.encoding !== 'base64' || typeof data.content !== 'string' || !data.sha) throw new StoreError(`${path} is not a file of a size that can be read`);
+    return { sha: data.sha, text: new TextDecoder().decode(fromBase64(data.content)) };
+  }
+
+  /** The version is that of the two files, not of the commit: other files of the repository do not make a conflict. */
+  async function snapshot(auth: string, at: string): Promise<Snapshot | null> {
+    const [settings, rules] = await Promise.all([file(auth, FILES.settings, at), file(auth, FILES.rules, at)]);
+    return settings && { version: `${settings.sha}.${rules?.sha ?? '-'}`, settings: settings.text, rules: rules?.text ?? null };
+  }
+
+  return {
+    async read(id) {
+      if (id !== undefined && !SHA.test(id)) return null;
+      const auth = await token();
+      return snapshot(auth, id ?? (await branch(auth)).head);
+    },
+
+    async write(expected, next, message) {
+      const auth = await token();
+      // The branch may move between reading and writing (a change in another file): read again, a few times.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { name, head } = await branch(auth);
+        const current = await snapshot(auth, head);
+        if (!current || current.version !== expected) return 'conflict';
+        const commit = await read<{ tree?: { sha?: string } }>(await send(`${repo}/git/commits/${head}`, auth), 'the commit');
+        const entry = (path: string, content: string | null) => ({ path, mode: '100644', type: 'blob', ...(content === null ? { sha: null } : { content }) });
+        const changed = [
+          ...(next.settings === current.settings ? [] : [entry(FILES.settings, next.settings)]),
+          ...(next.rules === current.rules ? [] : [entry(FILES.rules, next.rules)]),
+        ];
+        if (!changed.length) return current;
+        const tree = await read<{ sha?: string }>(await send(`${repo}/git/trees`, auth, 'POST', { base_tree: commit.tree?.sha, tree: changed }), 'the new tree');
+        const made = await read<{ sha?: string }>(await send(`${repo}/git/commits`, auth, 'POST', { message, tree: tree.sha, parents: [head] }), 'the new commit');
+        const moved = await send(`${repo}/git/refs/heads/${name}`, auth, 'PATCH', { sha: made.sha, force: false });
+        // 422: no longer a fast forward. Both files of one commit, or neither.
+        if (moved.status === 422) continue;
+        await read(moved, 'moving the branch');
+        const written = await snapshot(auth, made.sha ?? '');
+        if (!written) throw new StoreError('what was written cannot be read');
+        return written;
+      }
+      return 'conflict';
+    },
+
+    async history() {
+      const auth = await token();
+      const { head } = await branch(auth);
+      const commits = await read<{ sha: string; commit?: { message?: string; committer?: { date?: string } } }[]>(await send(`${repo}/commits?sha=${head}&path=config&per_page=50`, auth), 'the history');
+      return commits.map((c) => ({ id: c.sha, date: c.commit?.committer?.date ?? '', message: (c.commit?.message ?? '').split('\n')[0] ?? '' }));
+    },
+  };
+}

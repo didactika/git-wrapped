@@ -2,14 +2,17 @@
  * git-wrapped sign-in service.
  *
  * It only uses web APIs (fetch, Request, Response, URL): the same logic runs as a Cloudflare Worker (`index.ts`)
- * and as a Node server in a container (`server.ts`). It stores nothing and logs no tokens. Its tasks:
+ * and as a Node server in a container (`server.ts`). It keeps nothing of its own and logs no tokens. Its tasks:
  *   POST /github/token  exchanges the OAuth code of the GitHub App (needs its client secret).
  *   POST /oauth/token   exchanges the code of Gitea, Forgejo, Codeberg (PKCE) or Bitbucket Cloud (with a secret).
  *   POST /github/revoke revokes a GitHub App token when signing out.
  *   POST /key           hands the personal key of an encrypted instance to whoever proves who they are.
+ *   /admin/*            saves the settings of the administration in their store, if one is configured (see `admin.ts`).
  */
 
+import { ADMIN_BODY, ADMIN_ROUTES, adminRoute, type Caller } from './admin';
 import { RateLimiter } from './ratelimit';
+import { StoreError, githubStore } from './store';
 
 export interface Env {
   /** Allowed site origins, separated by commas (for example `https://wrapped.example.org`). */
@@ -39,6 +42,13 @@ export interface Env {
    */
   ACCOUNTS_PARTS?: string;
   [part: `ACCOUNTS_${number}`]: string | undefined;
+  /**
+   * Where the administration saves: a private repository (`owner/name`) and the GitHub App with “Contents: write” installed only
+   * on it, with its private key (secret). Without the three, nothing can be saved from the site.
+   */
+  SETTINGS_REPOSITORY?: string;
+  SETTINGS_APP_ID?: string;
+  SETTINGS_APP_KEY?: string;
   /** POST requests per minute and IP address. 0 turns the limit off. 30 by default. */
   RATE_LIMIT_PER_MINUTE?: string;
 }
@@ -129,7 +139,7 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
   if (origin && allowedOrigins(env).includes(normOrigin(origin))) {
     h['Access-Control-Allow-Origin'] = normOrigin(origin);
     h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, X-Provider, X-Host, X-Signin-Proof';
     h['Access-Control-Max-Age'] = '600';
   }
   return h;
@@ -142,10 +152,10 @@ function json(data: unknown, status: number, cors: Record<string, string>, extra
   });
 }
 
-async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown> | null> {
   try {
     const text = await req.text();
-    if (text.length > MAX_BODY) return null;
+    if (text.length > max) return null;
     const v: unknown = JSON.parse(text);
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
@@ -184,7 +194,9 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
     const err = typeof data.error === 'string' && /^[a-z_]{1,64}$/.test(data.error) ? data.error : 'exchange_failed';
     return json({ error: err }, res.status >= 500 ? 502 : 400, cors);
   }
-  return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '' }, 200, cors);
+  // Where settings are saved, changing who sees what asks for a recent sign-in: the moment of this one is signed here.
+  const proof = storeConfigured(env) ? await signinProof(env, token, Math.floor(Date.now() / 1000)) : undefined;
+  return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '', ...(proof ? { signin_proof: proof } : {}) }, 200, cors);
 }
 
 /**
@@ -291,6 +303,25 @@ async function proofHolds(env: Env, app: string, token: string, proof: string): 
   let diff = sig.length ^ want.length;
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (sig.charCodeAt(i) || 0);
   return diff === 0;
+}
+
+const storeConfigured = (env: Env): boolean => !!(env.SETTINGS_REPOSITORY && env.SETTINGS_APP_ID && env.SETTINGS_APP_KEY);
+
+/** `<seconds>.<signature>`: that this token came out of a sign-in of that moment. The key is derived from the client secret. */
+async function signinProof(env: Env, token: string, at: number): Promise<string> {
+  const derived = await crypto.subtle.sign('HMAC', await hmacKey(env.GITHUB_CLIENT_SECRET ?? ''), new TextEncoder().encode('git-wrapped/signin-proof/v1'));
+  const key = await crypto.subtle.importKey('raw', derived, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const digest = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  return `${at}.${b64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`signin|${digest}|${at}`)))}`;
+}
+/** The moment of the sign-in a proof names, if the signature is of this service and of this token. */
+async function signedInAt(env: Env, token: string, proof: string): Promise<number | undefined> {
+  const at = Number(proof.split('.')[0]);
+  if (!Number.isSafeInteger(at) || at <= 0) return undefined;
+  const want = await signinProof(env, token, at);
+  let diff = proof.length ^ want.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (proof.charCodeAt(i) || 0);
+  return diff === 0 ? at : undefined;
 }
 
 /** Content of a JWT (signature not checked): only used to read which application it was issued to after the API itself accepted the token. */
@@ -405,8 +436,11 @@ async function azureLogin(token: string, env: Env, f: Fetch): Promise<{ key: str
   return { key: `azure-devops:${tid}:${oid}` };
 }
 
-/** Checks that the GitLab token was issued to the configured application. A personal token belongs to none and is rejected. */
-async function verifyGitlabToken(token: string, host: string, clientId: string, f: Fetch): Promise<{ status: number; error: string } | null> {
+/**
+ * Checks that the GitLab token was issued to the configured application. A personal token belongs to none and is rejected.
+ * Gives the moment the token was issued: the site asks for one at each sign-in and renews none.
+ */
+async function verifyGitlabToken(token: string, host: string, clientId: string, f: Fetch): Promise<{ status: number; error: string } | { createdAt?: number }> {
   let res: Response;
   try {
     res = await f(`https://${host}/oauth/token/info`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
@@ -415,16 +449,18 @@ async function verifyGitlabToken(token: string, host: string, clientId: string, 
   }
   if (res.status >= 500) return { status: 502, error: 'provider_error' };
   if (res.status !== 200) return { status: 401, error: 'invalid_token' };
-  let info: { application?: { uid?: unknown } | null } = {};
+  let info: { application?: { uid?: unknown } | null; created_at?: unknown } = {};
   try { info = (await res.json()) as typeof info; } catch { return { status: 502, error: 'provider_error' }; }
-  return info?.application?.uid === clientId ? null : { status: 401, error: 'invalid_token' };
+  if (info?.application?.uid !== clientId) return { status: 401, error: 'invalid_token' };
+  return { createdAt: typeof info.created_at === 'number' ? info.created_at : undefined };
 }
 
 /** Asks the provider who owns the token. Returns the lookup key of the account or an error status. */
 async function providerLogin(
   provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
-): Promise<{ key: string; id?: string } | { status: number; error: string }> {
+): Promise<{ key: string; id?: string; issuedAt?: number } | { status: number; error: string }> {
   let url: string;
+  let issuedAt: number | undefined;
   let accountKey: (login: string) => string;
   let field: 'login' | 'username' | 'account_id' = 'username';
   if (provider === 'github') {
@@ -442,8 +478,9 @@ async function providerLogin(
     if (!hosts.has(h)) return { status: 400, error: 'host_not_allowed' };
     const clientId = hosts.get(h);
     if (!clientId) return { status: 501, error: 'gitlab_client_not_configured' };
-    const refused = await verifyGitlabToken(token, h, clientId, f);
-    if (refused) return refused;
+    const checked = await verifyGitlabToken(token, h, clientId, f);
+    if ('error' in checked) return checked;
+    issuedAt = checked.createdAt;
     url = `https://${h}/api/v4/user`;
     accountKey = (l) => `gitlab:${h}:${l}`;
   } else if (GITEA_FAMILY.has(provider)) {
@@ -477,11 +514,16 @@ async function providerLogin(
   try { user = (await res.json()) as typeof user; } catch { return { status: 502, error: 'provider_error' }; }
   const login = str(user[field]);
   if (!login) return { status: 502, error: 'provider_error' };
-  return { key: accountKey(login.toLowerCase()), id: numericId(user.id) };
+  return { key: accountKey(login.toLowerCase()), id: numericId(user.id), issuedAt };
 }
 
 /** GitHub, GitLab and the Gitea family: the username can be reused, so the numeric identifier is demanded too. */
 const usesNumericId = (provider: string): boolean => provider === 'github' || provider === 'gitlab' || GITEA_FAMILY.has(provider);
+/** Without an identifier, or with another, the account now under that name is not that of the site. */
+function entryOf(accounts: Record<string, AccountEntry>, provider: string, who: { key: string; id?: string }): AccountEntry | undefined {
+  const found = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
+  return found && (!usesNumericId(provider) || (typeof found.id === 'string' && found.id === who.id)) ? found : undefined;
+}
 async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
   const m = /^Bearer\s+(\S{1,2048})$/i.exec(req.headers.get('Authorization') ?? '');
   if (!m) return json({ error: 'missing_token' }, 401, cors);
@@ -497,12 +539,45 @@ async function key(req: Request, env: Env, f: Fetch, cors: Record<string, string
   }
   const who = await providerLogin(provider, str(body?.host), m[1] as string, env, f);
   if ('error' in who) return json({ error: who.error }, who.status, cors);
-  const found = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
-  // Without an identifier, or with another, the account now under that name is not that of the site.
-  const entry = found && (!usesNumericId(provider) || (typeof found.id === 'string' && found.id === who.id)) ? found : undefined;
+  const entry = entryOf(accounts, provider, who);
   if (entry && entry.admin === true && entry.file === undefined && entry.key === undefined) return json({ admin: true }, 200, cors);
   if (!entry || typeof entry.file !== 'string' || typeof entry.key !== 'string') return json({ error: 'not_found' }, 404, cors);
   return json({ file: entry.file, key: entry.key, admin: entry.admin === true }, 200, cors);
+}
+
+/** Who is asking to read or save settings. Only GitHub and GitLab: their tokens can be tied to the application of the site. */
+async function caller(req: Request, env: Env, f: Fetch, accounts: Record<string, AccountEntry>): Promise<Caller | { status: number; error: string }> {
+  const m = /^Bearer\s+(\S{1,2048})$/i.exec(req.headers.get('Authorization') ?? '');
+  if (!m) return { status: 401, error: 'missing_token' };
+  const token = m[1] as string;
+  const provider = req.headers.get('X-Provider') ?? '';
+  if (provider !== 'github' && provider !== 'gitlab') return { status: 403, error: 'provider_not_supported' };
+  const who = await providerLogin(provider, req.headers.get('X-Host') ?? undefined, token, env, f);
+  if ('error' in who) return who;
+  const entry = entryOf(accounts, provider, who);
+  if (!entry) return { status: 403, error: 'not_of_this_site' };
+  const at = provider === 'gitlab' ? who.issuedAt : await signedInAt(env, token, req.headers.get('X-Signin-Proof') ?? '');
+  return { account: who.key, admin: entry.admin === true, signedInAt: at };
+}
+
+async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cors: Record<string, string>, now: number): Promise<Response> {
+  const accounts = accountsOf(env)?.accounts;
+  if (!storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
+  if (!accounts) return json({ error: 'accounts_not_configured' }, 501, cors);
+  try {
+    return await adminRoute(path, {
+      store: githubStore({ repository: env.SETTINGS_REPOSITORY as string, appId: env.SETTINGS_APP_ID as string, privateKey: env.SETTINGS_APP_KEY as string, fetch: f }),
+      accounts, now,
+      identify: () => caller(req, env, f, accounts),
+      body: () => readBody(req, ADMIN_BODY),
+      reply: (data, status = 200) => json(data, status, cors),
+    });
+  } catch (e) {
+    if (!(e instanceof StoreError)) throw e;
+    // Which step failed and with what status: never what was sent or answered.
+    console.error(e.message);
+    return json({ error: 'store_unavailable' }, 502, cors);
+  }
 }
 
 const limiters = new Map<number, RateLimiter>();
@@ -531,10 +606,12 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   // Everything else requires an allowed origin: browsers always send Origin on cross-site POST requests.
   if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
 
-  if (path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
+  const settings = ADMIN_ROUTES.includes(path);
+  if (!settings && path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
   const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
   if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
+  if (settings) return settingsRoute(path, req, env, f, cors, o.now ?? Date.now());
   const route = path === '/key' ? key : path === '/oauth/token' ? oauthToken : path === '/github/revoke' ? githubRevoke : githubToken;
   return route(req, env, f, cors);
 }

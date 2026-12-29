@@ -407,6 +407,13 @@ export function accountKey(platform: string, login: string, host?: string): stri
   return (h ? `${family}:${h}:${login}` : `${family}:${login}`).toLowerCase();
 }
 
+/** How an account is written in `admins`: `user` if it is of github.com and `server/user` for any other server or platform. */
+export function adminName(a: { platform: string; login: string; host?: string }): string {
+  const host = normalizeHost(a.host ?? '') || defaultHostOf(a.platform);
+  const login = a.login.toLowerCase();
+  return a.platform === 'github' && (!host || host === 'github.com') ? login : `${host}/${login}`;
+}
+
 /** Splits an account key into its parts. The login is what follows the last “:” of the server part. */
 export function parseAccountKey(key: string): { platform: string; host?: string; login: string } {
   const first = key.indexOf(':');

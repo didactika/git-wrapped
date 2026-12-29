@@ -18,7 +18,7 @@ All three run as an unprivileged user, with a read-only file system, no Linux ca
 Build the images from a clone of the repository and push them to your registry:
 
 ```sh
-docker build -t registry.example.org/git-wrapped-auth:1 auth/worker
+docker build -f auth/worker/Dockerfile -t registry.example.org/git-wrapped-auth:1 .
 docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 ```
 

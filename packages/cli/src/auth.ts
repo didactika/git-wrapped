@@ -1,4 +1,4 @@
-import { AUTH_TYPES, accountKey, azureIdentity, defaultHostOf, normalizeHost, publicLogin, resolveProviders, trimSlashes, usesNumericId, type Account, type ResolvedProvider, type WrappedConfig } from '@git-wrapped/core';
+import { AUTH_TYPES, accountKey, azureIdentity, defaultHostOf, normalizeHost, publicLogin, resolveProviders, trimSlashes, usesNumericId, type Account, type ResolvedProvider, type WrappedConfig, adminName, } from '@git-wrapped/core';
 import { pinnedOnly, type Identify } from './identity';
 
 export interface PublicAuth {
@@ -73,13 +73,6 @@ export function workerKey(a: Account): string | undefined {
   if (a.platform === 'azure-devops') return a.tenant && a.subject ? `azure-devops:${a.tenant}:${a.subject}`.toLowerCase() : undefined;
   return accountKey(a.platform, a.login, a.host);
 }
-
-/** How an account is written in `admins`: `user` if it is of github.com and `server/user` for any other server or platform. */
-const adminName = (a: Account): string => {
-  const host = normalizeHost(a.host ?? '') || defaultHostOf(a.platform);
-  const login = a.login.toLowerCase();
-  return a.platform === 'github' && (!host || host === 'github.com') ? login : `${host}/${login}`;
-};
 
 /** The account named by an entry of `admins` that is not in `people`, if the name is enough to know it. */
 function adminAccount(entry: string, providers: ResolvedProvider[]): Account | undefined {

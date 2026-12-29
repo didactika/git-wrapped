@@ -1,12 +1,13 @@
 import { repoInfo } from './repoinfo';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
+import { readEffective } from './settings-store';
 import { finishPwa, hardenOffline, preparePwa } from './pwa';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, parseConfigDetailed, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
+  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
@@ -192,9 +193,10 @@ export function reportBots(bots: readonly string[], log: Log): void {
 }
 
 /** Reads your own rules (YAML) and joins them with the built-in ones. */
-export function loadPack(cfg: WrappedConfig, baseDir: string, base: RulePack = DEFAULT_PACK): RulePack | undefined {
-  if (!cfg.rules) return base === DEFAULT_PACK ? undefined : base;
-  const raw = parseYaml(readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file')) as Partial<RulePack> & { replace_defaults?: boolean };
+export function loadPack(cfg: WrappedConfig, baseDir: string, base: RulePack = DEFAULT_PACK, saved?: string | null): RulePack | undefined {
+  const text = saved ?? (cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null);
+  if (text === null) return base === DEFAULT_PACK ? undefined : base;
+  const raw = parseYaml(text) as Partial<RulePack> & { replace_defaults?: boolean };
   return mergeRulePack(base, raw ?? {});
 }
 
@@ -712,11 +714,11 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const given = o.env ?? process.env;
   const now = o.now ?? new Date();
   const cwd = o.cwd ?? process.cwd();
-  const configText = readLimited(cfgPath, 1024 * 1024, 'The configuration file');
-  const parsed = parseConfigDetailed(configText);
+  const parsed = readEffective(cfgPath);
   const cfg = parsed.config;
   const lang = o.lang ?? 'en';
   parsed.notes.forEach((n) => log(`${lang === 'es' ? 'aviso' : 'warning'}: ${renderMessage(n.code, n.params, lang)}`));
+  if (parsed.overridden.length) log(`saved settings used instead of what the configuration says: ${parsed.overridden.join(', ')}`);
   const { env, failed } = readCredentials(cfg, given);
   const statuses = sourceStatuses(cfg, env);
   const reportFailure = async () => {
@@ -746,7 +748,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   if (publicOnly && !onlyPublic(cfg)) throw new Error('This repository can be read by others and the archive would be in plain text with data that is not only public. Turn on “encrypt: true”, run from a private repository, or remove “archive”.');
   const archive = archiveDir ? await openArchive(archiveDir, { encrypt: cfg.encrypt, master: cfg.encrypt ? env.WRAPPED_MASTER_KEY! : '', previous: cfg.encrypt ? env.WRAPPED_MASTER_KEY_PREVIOUS : undefined, log }) : undefined;
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });
-  const pack = loadPack(cfg, baseDir, modulePack(mods));
+  const pack = loadPack(cfg, baseDir, modulePack(mods), parsed.rules);
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
   if (unknown.length) log(`warning: the rules use ${unknown.map((m) => `the metric “${m}”`).join(', ')}, which does not exist: those conditions are not evaluated. If a module brings it, enable it in “modules”.`);
   // One GitHub App access to collect and to identify accounts. Its tokens stay in “minted”, which cannot appear in the site.
@@ -768,8 +770,7 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`Bitbucket account without a configured person: “${maskEmails(n)}”, login: ${parseAccountKey(k).login}`);
   }
   if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  const rulesText = cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null;
-  await writeSite({ texts: { config: configText, rules: rulesText }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses, archive: archive && { data: archive, rebuild: o.rebuild, force: o.force, forget: o.forget, publicOnly, incomplete: (dataset.notices ?? []).some((n) => !n.harmless) } });
+  await writeSite({ texts: { config: parsed.text, rules: parsed.rules }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses, archive: archive && { data: archive, rebuild: o.rebuild, force: o.force, forget: o.forget, publicOnly, incomplete: (dataset.notices ?? []).some((n) => !n.harmless) } });
 }
 
 /** The demonstration person. It is invented up to 31 December and cut at the time of the build: nothing happens after "now". */

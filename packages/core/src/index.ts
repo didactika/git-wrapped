@@ -17,3 +17,5 @@ export * from './until';
 export * from './identity';
 export * from './credentials';
 export * from './years';
+export * from './ops';
+export * from './settings';

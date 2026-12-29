@@ -18,7 +18,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: auth
-          # Build and publish the image: docker build -t registry.example.org/git-wrapped-auth:1 auth/worker
+          # Build and publish the image: docker build -f auth/worker/Dockerfile -t registry.example.org/git-wrapped-auth:1 .
           image: registry.example.org/git-wrapped-auth:1
           ports: [{ name: http, containerPort: 8080 }]
           env:
