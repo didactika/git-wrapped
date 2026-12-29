@@ -7,6 +7,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 ### Added
 
 - Profile links in the administration area: every account opens the profile of the person on its platform.
+- The dashboard shows the faces of the team by status, each one opening the panel of that person, and names the administrators.
 - A redesigned panel of a person, with the key figures, the commits by month and the repositories.
 - Export of the collected data to Neo4j, MongoDB, MySQL or PostgreSQL (#46).
 - Forms for the accounts, sources and sign-in providers of every platform in the administration area (#49).
@@ -46,6 +47,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- **Update my data** works in the browser: it stopped before asking GitHub for anything.
+- Merging two people keeps the numeric identifier, the Azure DevOps tenant and subject and the whole address of their accounts.
+- The columns of the people list no longer move with a filter, a sort or a page.
+- A dialog or panel opened with the pointer shows no focus ring.
 - With reduced motion, the cards of the home page appear at once instead of one after another.
 - An encrypted build without `auth.key_proxy` no longer waits up to an hour for a usage limit to look up identifiers.
 - A dialog of the administration area takes the focus before it is shown, so a key pressed right after opening it no longer reaches the page behind.

@@ -536,6 +536,7 @@
   "table.prev": "Página anterior",
   "table.next": "Página siguiente",
   "admin.studio.sample": "Mi insignia",
+  "admin.studio.sampleArchetype": "Mi arquetipo",
   "admin.studio.preview": "Vista previa",
   "admin.studio.noData": "No hay datos publicados con los que probar la insignia.",
   "dash.encrypted": "Esta instancia está cifrada, por lo que no hay un resumen de personas que mostrar.",

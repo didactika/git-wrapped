@@ -234,7 +234,7 @@ function RuleEditor({ initial, isNew, people, taken, langs, onClose, onSave, oth
         <aside class="editor-preview" aria-label={t('admin.studio.preview')} aria-live="polite">
           <div class="badge-preview">
             <span class={`hex rarity-${rar}`} aria-hidden="true">{badge ? <BadgeIcon shapes={shapesOf(badge.icon)} /> : <span class="emblem-dot" style={{ background: colorVar(arch?.color ?? "blue") }} />}</span>
-            <div><b class="badge-name">{first || t('admin.studio.sample')}</b><br /><span class="muted">{t('admin.studio.rarity')}: {t(`rarity.${rar}`)}</span></div>
+            <div><b class="badge-name">{first || t(arch ? 'admin.studio.sampleArchetype' : 'admin.studio.sample')}</b><br /><span class="muted">{t('admin.studio.rarity')}: {t(`rarity.${rar}`)}</span></div>
           </div>
           {people === null ? <Skeleton lines={3} /> : !people.length ? <p class="muted">{t('admin.studio.noData')}</p> : (
             <>

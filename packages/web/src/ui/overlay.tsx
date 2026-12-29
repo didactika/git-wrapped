@@ -37,7 +37,7 @@ function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => voi
     el?.addEventListener('focusin', reveal);
     const first = initial?.current ?? el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>('.overlay-body')?.querySelector<HTMLElement>(FOCUSABLE) ?? el;
     // A field keeps its ring: it says where the typing goes.
-    if (first && !keyed && !first.matches('input:not([type=checkbox]):not([type=radio]),textarea')) {
+    if (first && !keyed && !first.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')) {
       first.dataset.quiet = '';
       const loud = () => { delete first.dataset.quiet; first.removeEventListener('blur', loud); document.removeEventListener('keydown', loud, true); };
       first.addEventListener('blur', loud); document.addEventListener('keydown', loud, true);

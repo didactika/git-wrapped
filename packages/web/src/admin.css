@@ -172,7 +172,7 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 .dtable .acct-list{max-width:13rem}.dtable .account{max-width:13rem}
 .dtable .table th,.dtable .table td{padding-inline:.6rem}
 /* with the columns held, what is longer than its column is cut inside it (the name carries its whole text in a title) */
-.dtable .person-cell{max-width:100%}.dtable .person-name{min-width:0;grid-template-columns:minmax(0,1fr)}.dtable .person-cell .avatar{flex:none}
+.dtable .person-cell{max-width:100%}.dtable .person-name{min-width:7.5rem;grid-template-columns:minmax(0,1fr)}.dtable .person-cell .avatar{flex:none}
 /* what varies from row to row asks for the same room on every page, so the first widths serve them all */
 .dtable .cell-badges{min-width:8.75rem}.dtable .cell-date{display:inline-block;min-width:6.75rem}.dtable td .acct-list{width:12rem;max-width:100%}.dtable td .account{max-width:100%}
 @media (min-width:768px) and (max-width:1439px){.dtable td .acct-list{width:10rem}}
@@ -228,6 +228,7 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 .preview-count b{font-size:1.5rem}
 .yaml summary{cursor:pointer;color:var(--bs-link-color);font-weight:600;min-height:2rem;display:flex;align-items:center}.yaml .code{margin-top:.5rem;max-height:12rem}
 .file-btn{justify-self:start;cursor:pointer}.file-btn:focus-within{outline:2px solid var(--bs-focus);outline-offset:2px}
+.file-btn:has([data-quiet]:focus){outline:none}
 
 /* ---- sign-in ---- */
 .provider-cards{display:grid;gap:.7rem}
@@ -296,6 +297,7 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
   .overlay:not(.is-confirm) .overlay-head{padding-top:1.5rem}.overlay:not(.is-confirm) .overlay-head::before{content:"";position:absolute;left:50%;top:.5rem;width:2.5rem;height:.25rem;margin-left:-1.25rem;border-radius:var(--r-pill);background:var(--ctl-border-soft)}
   .modal .overlay-foot,.drawer .overlay-foot{border-radius:0;padding-bottom:max(.875rem,env(safe-area-inset-bottom))}.overlay-foot .btn:not(.btn-icon){flex:1 1 auto}
   .overlay.is-confirm{place-items:center;padding:1rem}.overlay.is-confirm .modal{border-radius:var(--r-overlay)}
+  .overlay.is-confirm .modal .overlay-foot{border-radius:0 0 var(--r-overlay) var(--r-overlay)}
   .overlay.is-drawer{place-items:end stretch}.drawer{width:100%;height:92dvh;border-left:0;border-radius:var(--r-overlay) var(--r-overlay) 0 0;animation:adm-sheet .25s cubic-bezier(.2,.9,.25,1) both}
   .cond-row{grid-template-columns:minmax(0,1fr) auto}.cond-row>.select-field,.cond-row>.float-field{grid-column:1/-1}.cond-row>.btn{grid-column:2;grid-row:1}
   .inline-form.is-row{grid-template-columns:minmax(0,1fr)}

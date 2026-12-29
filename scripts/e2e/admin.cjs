@@ -465,6 +465,8 @@ async function oneLine(page, w) {
       return out.filter(([, d]) => Math.abs(d) > 1).map(([k, d]) => `${k} ${d.toFixed(1)}px`);
     });
   });
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.dtable .person-name b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+  if (cut.length) bad('nombres', `a ${w}px se cortan: ${cut.slice(0, 4).join(', ')}`); else ok(`nombres: enteros a ${w}px`);
   if (off.length) bad('alineación', `a ${w}px: ${[...new Set(off)].slice(0, 4).join(', ')}`); else ok(`alineación: una sola línea a ${w}px`);
 }
 
@@ -555,6 +557,11 @@ async function finishing(browser) {
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     await page.locator('.dtable a.person-cell').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(350);
     if ((await ring()) === 'none') bad('foco', 'panel abierto con el teclado sin anillo'); else ok('foco: panel por teclado, anillo');
+    await page.keyboard.press('Escape');
+    await go(page, REAL, '#/admin/studio'); await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Import rules' }).click(); await page.waitForSelector('.modal'); await page.waitForTimeout(350);
+    const file = await page.evaluate(() => getComputedStyle(document.querySelector('.modal .file-btn')).outlineStyle);
+    if (file !== 'none') bad('foco', `importar abierto con el puntero: anillo ${file}`); else ok('foco: importar abierto con el puntero, sin anillo');
     await page.keyboard.press('Escape');
     await go(page, REAL, '#/admin'); await page.waitForSelector('.team-person');
     const face = page.locator('.team-person').first(); const name = await face.getAttribute('aria-label');

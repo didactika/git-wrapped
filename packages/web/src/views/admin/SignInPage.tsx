@@ -17,6 +17,7 @@ import { Alert, Badge, Button, Card, EmptyState, LinkButton, Switch } from '../.
 import { Icon, platformIcon } from '../../ui/icons';
 import { TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
+import { initialsOf } from './format';
 import { CopyButton, PageHead, RadioCards, Stepper, cx } from './parts';
 import { useAdmin } from './state';
 
@@ -169,7 +170,7 @@ function AdminsCard() {
     <Card title={t('adm.admins.title')}>
       <p class="muted">{t('adm.admins.lede')}</p>
       <ul class="listing">
-        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{x.slice(0, 2).toUpperCase()}</span><span class="grow"><AdminName entry={x} />{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
+        {admins.map((x) => <li key={x}><span class="avatar sm" aria-hidden="true">{initialsOf(x)}</span><span class="grow"><AdminName entry={x} />{isSelf(x, session) && <> <Badge tone="primary">{t('adm.admins.you')}</Badge></>}</span><Button round size="sm" variant="link" icon="trash" label={t('adm.remove', { name: x })} onClick={() => setDel(x)} /></li>)}
         {!admins.length && <li class="muted">{t(unpublished ? 'adm.admins.unpublished' : 'adm.admins.none')}</li>}
       </ul>
       <form class="inline-form is-row" onSubmit={(e) => { e.preventDefault(); add(); }}>

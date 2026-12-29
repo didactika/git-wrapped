@@ -536,6 +536,7 @@
   "table.prev": "Previous page",
   "table.next": "Next page",
   "admin.studio.sample": "My badge",
+  "admin.studio.sampleArchetype": "My archetype",
   "admin.studio.preview": "Preview",
   "admin.studio.noData": "There is no published data to try the badge on.",
   "dash.encrypted": "This instance is encrypted, so there is no summary of people to show.",
