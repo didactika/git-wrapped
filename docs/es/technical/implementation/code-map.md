@@ -60,6 +60,7 @@ sourceOfTruth: code
 | UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Instalar como app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
+| UC-015 Exportar los datos a una base de datos | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
 
 ## Reglas de negocio
 

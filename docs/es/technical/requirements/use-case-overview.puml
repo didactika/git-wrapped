@@ -30,6 +30,7 @@ rectangle "git-wrapped" {
     usecase "Recoger los datos y construir el sitio" as UC_collectAndBuildSite
     usecase "Cifrar y publicar datos privados" as UC_encryptAndPublishPrivateData
     usecase "Enviar recordatorios" as UC_sendReminders
+    usecase "Exportar los datos a una base de datos" as UC_exportData
   }
 }
 
@@ -44,6 +45,8 @@ A_Planificador --> UC_encryptAndPublishPrivateData
 A_Persona --> UC_deliverPersonalKey
 A_Planificador --> UC_sendReminders
 A_Persona --> UC_installAsApp
+A_Administrador --> UC_exportData
+A_Planificador --> UC_exportData
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>

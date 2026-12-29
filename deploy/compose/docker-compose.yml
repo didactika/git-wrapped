@@ -50,21 +50,63 @@ services:
   sync:
     <<: *hardening
     build: { context: ../.., target: sync }
-    environment:
+    environment: &sync-environment
       CONFIG: /config/wrapped.yml
       SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-604800}
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID:-}
       GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_app_private_key
       GITLAB_TOKEN_FILE: /run/secrets/gitlab_token
-    volumes:
+    volumes: &sync-volumes
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token]
 
+  # Opcional (docker compose --profile analytics up -d): copia los datos a un Neo4j propio. Requiere la sección «analytics»
+  # en wrapped.yml y el archivo secrets/neo4j_password. Neo4j no publica ningún puerto.
+  neo4j:
+    profiles: [analytics]
+    image: neo4j:5.26-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+    # La contraseña se lee del archivo de secreto; no queda en la configuración del contenedor.
+    entrypoint: ["/bin/bash", "-c", "export NEO4J_AUTH=\"neo4j/$$(cat /run/secrets/neo4j_password)\" && exec tini -g -- /startup/docker-entrypoint.sh neo4j"]
+    secrets: [neo4j_password]
+    volumes: [neo4j-data:/data]
+    networks: [analytics]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "NEO4J_PASSWORD=\"$$(cat /run/secrets/neo4j_password)\" cypher-shell -u neo4j 'RETURN 1' >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  export:
+    <<: *hardening
+    profiles: [analytics]
+    build: { context: ../.., target: sync }
+    environment:
+      <<: *sync-environment
+      SYNC_TASK: export
+      ANALYTICS_EXPORT: neo4j
+      ANALYTICS_URL: neo4j://neo4j:7687
+      ANALYTICS_PASSWORD_FILE: /run/secrets/neo4j_password
+    volumes: *sync-volumes
+    tmpfs: [/tmp]
+    secrets: [github_app_private_key, gitlab_token, neo4j_password]
+    networks: [default, analytics]
+    depends_on:
+      neo4j: { condition: service_healthy }
+
+# La red de la base de datos no tiene salida ni entrada desde fuera.
+networks:
+  analytics:
+    internal: true
+
 volumes:
   site:
+  neo4j-data:
 
 secrets:
   github_client_secret: { file: ./secrets/github_client_secret }
@@ -72,3 +114,4 @@ secrets:
   worker_accounts: { file: ./secrets/worker_accounts.json }
   github_app_private_key: { file: ./secrets/github_app_private_key.pem }
   gitlab_token: { file: ./secrets/gitlab_token }
+  neo4j_password: { file: ./secrets/neo4j_password }

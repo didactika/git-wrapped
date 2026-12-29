@@ -1,0 +1,9 @@
+@startsalt
+{
+  $ git-wrapped export ~--to neo4j ~--config config/wrapped.yml
+  --
+  {+
+    exportado a neo4j, instancia «my-team»: person 12, account 12, repository 6, ...
+  }
+}
+@endsalt

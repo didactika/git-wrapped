@@ -20,7 +20,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | 1 | Núcleo: el proyecto no puede existir sin ellas | Person, Wrapped | git-wrapped existe para dar a cada persona el resumen del año de su propio trabajo. |
 | 2 | Estructurales: dependen directamente del núcleo | Account, Period, ActivityEvent, Archetype, Badge | Un Wrapped se compone de la actividad de las cuentas de una persona durante un periodo, y muestra un arquetipo e insignias. |
 | 3 | Detalle: califican o especializan el nivel 2 | Statistics, RulePack, ImpactData, Source, PersonalKey | Describen cómo se calculan las cifras, cuáles son las reglas, de dónde se leen los datos y cómo se abren los archivos privados. |
-| 4 | Soporte: catálogos, auditoría, configuración | Configuration, SignInProvider, Session, Reminder | Configuran una instancia y su acceso sin cambiar lo que es un Wrapped. |
+| 4 | Soporte: catálogos, auditoría, configuración | Configuration, SignInProvider, Session, Reminder, DataExport | Configuran una instancia y su acceso sin cambiar lo que es un Wrapped. |
 
 ## Diagramas
 
@@ -48,6 +48,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | SignInProvider | 4 | Una forma de iniciar sesión: GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps, con su identificador de cliente público. | `type`, `host`, `tenant`, `client_id`, `proxy`, `order`, `visible` |  |
 | Session | 4 | El inicio de sesión de una persona visitante en una pestaña del navegador, con sus roles. | `provider`, `login`, `expiresAt`, `access` | El token no forma parte de ningún dato publicado. |
 | Reminder | 4 | Un aviso antes del día en que se genera el Wrapped. | `publish_on`, offsets |  |
+| DataExport | 4 | La copia de los datos de una instancia en una base de datos del equipo: personas, cuentas, repositorios, actividad y cifras del periodo. | `instance`, `engine` | La conexión es un secreto del entorno, no parte del modelo. |
 
 ## Reglas de negocio
 
@@ -70,10 +71,14 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-015 | El servicio de claves entrega un archivo y una clave solo a la cuenta que el proveedor indica como propietaria del token, solo a orígenes permitidos y con un límite de ritmo por dirección; con GitHub solo acepta tokens emitidos a su propia App. | PersonalKey, Session | `auth/worker/src/index.ts:403` |
 | RN-016 | Un recordatorio toca cuando los días que faltan para `publish_on` coinciden con uno de los desplazamientos de la lista (por defecto 30, 14, 7, 3, 2 y 1 días). | Reminder | `packages/core/src/reminders.ts:23` |
 | RN-017 | Una actualización en directo se calcula en el navegador a partir del token de GitHub de la sesión y nunca se guarda ni se envía a otro sitio. | Wrapped, Session | `packages/web/src/live.ts:6` |
-| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. | Configuration | `deploy/sync.sh:23` |
+| RN-018 | Una sincronización programada escribe cada compilación en su propia carpeta y la publica con un cambio atómico; cuando una compilación falla se mantiene el sitio anterior. | Configuration | `deploy/sync.sh:26` |
 | RN-019 | El service worker guarda solo los archivos estáticos enumerados cuando se compiló el sitio y la configuración pública. Los datos personales, los archivos cifrados, el índice y el resumen, las respuestas de acceso y de claves, otros orígenes y las peticiones con cabecera `Authorization` no se guardan nunca. | Configuration, Session | `packages/core/src/pwa.ts:60` |
 | RN-020 | La invitación a instalar aparece solo en la portada de una persona con sesión, tras la primera interacción, nunca en la pantalla de acceso ni dentro de la historia, y no cuando la página ya se ejecuta como aplicación. | Session | `packages/web/src/pwa/install.ts:104` |
 | RN-021 | Una versión nueva del sitio nunca sustituye por sí sola a la que está en marcha: espera a que la persona decida actualizar. | Configuration | `packages/web/src/pwa/sw.ts:114` |
+| RN-022 | La exportación contiene las personas que el sitio publica; nunca se escriben direcciones de correo, y los mensajes de commit solo si se piden. | DataExport, Person | `packages/analytics/src/model.ts:32` |
+| RN-023 | Una exportación solo cambia y borra datos que llevan su nombre de instancia, en estructuras creadas por la herramienta. | DataExport | `packages/analytics/src/writers/sql.ts:51` |
+| RN-024 | La conexión con la base de datos usa TLS con el certificado comprobado, salvo hacia el propio equipo y los servidores permitidos expresamente. | DataExport, Configuration | `packages/analytics/src/connection.ts:51` |
+| RN-025 | Una instancia cifrada solo se exporta cuando la configuración lo pide expresamente. | DataExport, Configuration | `packages/cli/src/export.ts:27` |
 
 ## Ciclos de vida
 

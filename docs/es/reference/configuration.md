@@ -29,6 +29,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
+| `analytics` | ninguno | Exportación opcional a una base de datos (véase [Exportación a base de datos](page:reference/analytics)). |
 | `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. |
 
 ## Fuentes

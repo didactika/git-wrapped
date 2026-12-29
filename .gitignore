@@ -13,3 +13,6 @@ worker-accounts.json
 keys.json
 **/keys.json
 *.pem
+# Secretos de Compose: en esa carpeta solo se publica la explicación.
+deploy/compose/secrets/*
+!deploy/compose/secrets/README.md

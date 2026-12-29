@@ -25,6 +25,7 @@ sourceOfTruth: code
 | RF-012 | Un flujo de trabajo programado puede preguntar cuántos días faltan para `publish_on` y qué recordatorio toca. | Baja | UC-013 |
 | RF-013 | El servicio de inicio de sesión entrega el archivo y la clave personales de una instancia cifrada a la cuenta que es su propietaria. | Alta | UC-012 |
 | RF-014 | Una persona instala el sitio como aplicación desde el navegador y la abre en su propia ventana; los archivos estáticos del sitio se guardan en el dispositivo para que se abra sin conexión, y no se guarda nunca ningún dato personal. | Media | UC-014 |
+| RF-015 | Un administrador copia los datos de la instancia a Neo4j, MongoDB, MySQL o PostgreSQL, de forma repetible, sin que el sitio necesite una base de datos. | Baja | UC-015 |
 
 ## No funcionales
 

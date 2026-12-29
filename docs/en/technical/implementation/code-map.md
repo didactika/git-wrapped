@@ -60,6 +60,7 @@ sourceOfTruth: code
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:4` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
 | UC-013 Send reminders | `packages/cli/src/cli.ts:87` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
+| UC-015 Export the data to a database | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
 
 ## Business rules
 
