@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
+import { useInside } from './inside';
 
 /** Whether the last thing done on the page was with the keyboard: only then does what a dialog focuses show its ring. */
 let keyed = false;
@@ -119,6 +120,7 @@ export interface MenuItem { id: string; label: string; icon?: IconName; onSelect
 export function Menu({ label, items, icon = 'sliders', align = 'end', text, variant = 'link' }: { label: string; items: MenuItem[]; icon?: IconName; align?: 'start' | 'end'; text?: string; variant?: 'link' | 'outline' }) {
   const [open, setOpen] = useState(false); const [cur, setCur] = useState(0);
   const box = useRef<HTMLDivElement>(null); const id = useId();
+  useInside(box, '.menu-list', open);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false); };

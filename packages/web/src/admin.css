@@ -62,6 +62,7 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .kpi-spark{position:absolute;right:.85rem;top:.9rem;color:var(--bs-primary);opacity:.9}
 .dash-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1rem}
 .dash-grid>.card{grid-column:span 12}
+.adm .card-access>.card-header{flex-wrap:nowrap}.adm .card-access .card-title{min-width:0}.adm .card-access .card-actions{flex:none}.adm .card-access .card-actions .btn{padding-inline:0}
 .plist{display:grid;gap:.5rem}.plist li{display:flex;align-items:center;gap:.65rem}.plist-icon{width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--bs-secondary-bg)}.plist-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .mini-line{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.mini-area{fill:currentColor;opacity:.14}
 .area{margin:0;display:grid;gap:.4rem}.area-read{display:flex;gap:.6rem;align-items:baseline;min-height:1.6rem}.area-read b{font-size:1.25rem;font-variant-numeric:tabular-nums}

@@ -172,9 +172,15 @@ export function likelyDuplicates(rows: readonly PersonRow[]): [PersonRow, Person
 export type PersonEntry = { id: string; name: string; accounts: { platform: string; host?: string; login: string }[]; aliases?: string[]; lang?: string };
 const entry = writtenAccount;
 
-/** Leaves a person out of the Wrapped: their account goes to the `exclude` list. */
-export const excludeOps = (p: Pick<PersonRow, 'accounts' | 'login'>): Op[] => {
-  const login = p.accounts[0]?.login ?? p.login;
+type Written = readonly { id?: string; accounts?: IndexAccount[] }[];
+
+/** Every name under which a person can be on the `exclude` list: as the file writes their accounts and as the site publishes them. */
+export const loginsOf = (p: Pick<PersonRow, 'id' | 'accounts' | 'login'>, written: Written = []): string[] =>
+  [...new Set([...(written.find((w) => w.id === p.id)?.accounts ?? []), ...p.accounts].map((a) => a.login).concat(p.login ? [p.login] : []).filter(Boolean))];
+
+/** Leaves a person out of the Wrapped: their account goes to the `exclude` list, as the file writes it when it does. */
+export const excludeOps = (p: Pick<PersonRow, 'id' | 'accounts' | 'login'>, written: Written = []): Op[] => {
+  const login = loginsOf(p, written)[0];
   return login ? [{ k: 'add', file: 'config', key: 'exclude', value: login }] : [];
 };
 export const includeOps = (logins: readonly string[]): Op[] => logins.map((v) => ({ k: 'del' as const, file: 'config' as const, key: 'exclude', value: v }));

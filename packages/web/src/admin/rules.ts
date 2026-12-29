@@ -63,6 +63,19 @@ export function archetypeFromRule(r: Record<string, unknown>): ArchetypeDraft {
   return { kind: 'archetype', id: String(r.id ?? ''), emblem: String(r.emblem ?? 'compass'), color: String(r.color ?? 'blue'), rarity: ([0, 1, 2, 3].includes(Number(r.rarity)) ? Number(r.rarity) : 0) as Rarity, name: labels(r.name), description: labels(r.description), score };
 }
 
+/**
+ * A rule of the product has no name of its own: the site takes it from the translations. The editor opens with those names,
+ * one for each language of the site that has one, so that saving a change to it keeps them.
+ */
+export function withBuiltinNames(d: RuleDraft, langs: readonly string[], texts: Readonly<Record<string, Readonly<Record<string, string>>>>): RuleDraft {
+  const name = { ...d.name };
+  for (const l of langs) { const text = texts[l]?.[`${d.kind}.${d.id}`]; if (!name[l] && text) name[l] = text; }
+  return { ...d, name };
+}
+
+/** Whether two states of a rule would be written the same: saving one over the other changes nothing. */
+export const sameRule = (a: RuleDraft, b: RuleDraft): boolean => JSON.stringify(toRule(a)) === JSON.stringify(toRule(b));
+
 /** The rule as the rules file keeps it. */
 export function toRule(d: RuleDraft): Record<string, unknown> {
   const name = outLabels(d.name); const description = outLabels(d.description);

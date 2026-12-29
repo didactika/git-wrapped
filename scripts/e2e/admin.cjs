@@ -86,9 +86,26 @@ const shotFull = async (page, name) => { await page.screenshot({ path: path.join
 
 const NAMED = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'slider', 'listbox', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option']);
 /** Controls without an accessible name, read from the accessibility tree: text hidden by width no longer names anything. */
+/**
+ * The accessibility tree of the page. Chromium sometimes never answers this call on the story player (#/wrapped), and the
+ * walk stayed there for good. The cause is not known: the call has a time limit, and running out of it is reported.
+ */
+async function axTree(cdp, ms = 30000) {
+  let timer;
+  const limit = new Promise((done) => { timer = setTimeout(() => done(null), ms); });
+  const tree = await Promise.race([cdp.send('Accessibility.getFullAXTree'), limit]);
+  clearTimeout(timer);
+  return tree;
+}
+
 async function nameless(page) {
   const cdp = await page.context().newCDPSession(page);
-  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const tree = await axTree(cdp);
+  if (!tree) {
+    cdp.detach().catch(() => {});
+    return [`sin árbol de accesibilidad tras 30 s en ${page.url()}: los nombres de sus controles quedan sin comprobar`];
+  }
+  const { nodes } = tree;
   const out = [];
   for (const n of nodes) {
     if (n.ignored || !NAMED.has(n.role?.value) || String(n.name?.value || '').trim()) continue;
@@ -626,6 +643,45 @@ async function finishing(browser) {
   }
 }
 
+/** Small things of the screens: menus at the edge, rules of the product in their editor, names of emblems and the head of a card. */
+async function details(browser) {
+  for (const w of [360, 420, 768, 1280]) for (const scheme of ['light', 'dark']) {
+    const s = await session(browser, { w, scheme, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
+    const snap = async (name) => { if (w === 360 || w === 1280) await shot(page, `details-${w}-${scheme}-${name}`); };
+    const at = `${w}px ${scheme}`;
+
+    await go(page, REAL, '#/admin/studio'); await page.waitForSelector('.gallery');
+    await page.getByRole('button', { name: 'More actions' }).click(); await page.waitForSelector('.menu-list'); await page.waitForTimeout(350); await snap('menu');
+    const list = await page.locator('.menu-list').boundingBox();
+    if (list.x < 0 || list.x + list.width > w) bad('menú', `a ${at} se sale: ${Math.round(list.x)}..${Math.round(list.x + list.width)}`); else ok(`menú: entero a ${at}`);
+    await page.keyboard.press('Escape');
+
+    for (const [id, name, kind] of [['palindrome', 'Palindrome hour', 'badge'], ['cartographer', 'Cartographer', 'archetype']]) {
+      await go(page, REAL, `#/admin/studio/${kind}:${id}`); await page.waitForSelector('.modal'); await page.waitForTimeout(350); await snap(`builtin-${kind}`);
+      const got = [await page.getByLabel('Name (EN)').inputValue(), await page.getByLabel('Name (ES)').inputValue(), await page.locator('.modal .badge-name').innerText()];
+      const errors = await page.locator('.modal .form-error').count();
+      if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('regla del producto', `${id} a ${at}: ${JSON.stringify(got)}, ${errors} errores`); else ok(`regla del producto: ${id} con sus nombres a ${at}`);
+      await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
+      const draft = await page.evaluate(() => sessionStorage.getItem('gw:draft'));
+      if (draft && draft !== '[]') bad('regla del producto', `guardar sin cambios escribe: ${draft.slice(0, 200)}`); else ok(`regla del producto: guardar sin cambios no escribe (${at})`);
+    }
+
+    await go(page, REAL, '#/admin/studio/archetype:cartographer'); await page.waitForSelector('.modal');
+    const emblem = page.locator('.modal .select-field button.select-btn').first(); await emblem.scrollIntoViewIfNeeded(); await emblem.click(); await page.waitForTimeout(300); await snap('emblems');
+    const options = await page.getByRole('option').allInnerTexts();
+    if (!options.length || options.some((o) => o.trim()[0] !== o.trim()[0].toUpperCase())) bad('emblemas', `${options}`); else ok(`emblemas: con nombre a ${at}`);
+    await s.ctx.close();
+
+    const es = await session(browser, { w, scheme, locale: 'es-ES', seed: adminSession() }); await mockGithub(es.page, {});
+    await go(es.page, REAL, '#/admin'); await es.page.waitForSelector('.card-access'); const card = es.page.locator('.card-access'); await card.scrollIntoViewIfNeeded();
+    if (w === 360 || w === 1280) await shot(es.page, `details-${w}-${scheme}-providers`);
+    const off = await card.evaluate((el) => { const t = el.querySelector('.card-title').getBoundingClientRect(); const b = el.querySelector('.card-actions').getBoundingClientRect(); return [b.top >= t.bottom, b.right > el.getBoundingClientRect().right]; });
+    if (off[0] || off[1]) bad('tarjeta de acceso', `a ${at}: ${off}`); else ok(`tarjeta de acceso: una línea a ${at}`);
+    for (const e of [...s.errors, ...es.errors].filter((e) => !/Refused to connect|auth\.example\.org|status of 404/.test(e))) bad(`detalles ${at}`, e);
+    await es.ctx.close();
+  }
+}
+
 /** The behaviour: use every control, do it and undo it. Runs at one width and one scheme. */
 async function flows(browser, w = 1440) {
   console.log(`flujos a ${w}px`);
@@ -805,6 +861,7 @@ async function flows(browser, w = 1440) {
   try {
     if (!ONLY || ONLY === 'flows') await flows(browser);
     if (!ONLY || ONLY === 'people') await peopleFlows(browser, 1440).catch((e) => bad('personas', String(e.message).replace(/\s+/g, ' ').slice(0, 300)));
+    if (!ONLY || ONLY === 'details') await details(browser).catch((e) => bad('detalles', String(e.message).slice(0, 300)));
     if (!ONLY || ONLY === 'people' || ONLY === 'finishing') await finishing(browser).catch((e) => bad('acabado', String(e.message).replace(/\s+/g, ' ').slice(0, 400)));
     if (!ONLY || ONLY === 'platforms') {
       for (const scheme of SCHEMES) for (const w of WIDTHS) await platforms(browser, w, scheme).catch((e) => bad(`plataformas ${w}-${scheme}`, String(e.message).replace(/\s+/g, ' ').slice(0, 300)));

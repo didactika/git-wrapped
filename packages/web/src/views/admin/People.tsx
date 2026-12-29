@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { buildRows, excludeOps, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountKinds, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey } from '../../admin/people';
+import { buildRows, excludeOps, loginsOf, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountKinds, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey } from '../../admin/people';
 import { STATUSES, STATUS_LOOK, type Status } from '../../admin/status';
 import { monthShift, monthsOf } from '../../admin/stats';
 import { useApp } from '../../ctx';
@@ -39,7 +39,8 @@ export function People({ sub }: { sub: string | null }) {
   const configured = useMemo(() => new Set(((a.config.people as { id?: string }[] | undefined) ?? []).map((p) => String(p?.id))), [a.config.people]);
   const pendingOut = useMemo(() => new Set(a.ops.filter((o) => o.k === 'add' && o.key === 'exclude').map((o) => (o as { value: string }).value.toLowerCase())), [a.ops]);
   const excludedList = useMemo(() => ((a.config.exclude as string[] | undefined) ?? []).map(String), [a.config.exclude]);
-  const isOut = (p: PersonRow) => p.accounts.some((x) => pendingOut.has(x.login.toLowerCase())) || (!!p.login && pendingOut.has(p.login.toLowerCase()));
+  const namesOf = (p: PersonRow) => loginsOf(p, a.config.people as Parameters<typeof loginsOf>[1]);
+  const isOut = (p: PersonRow) => namesOf(p).some((l) => pendingOut.has(l.toLowerCase()));
   const touched = useMemo(() => new Set([...a.ops.filter((o) => o.k === 'upsert' || o.k === 'drop').map((o) => (o as { id: string }).id), ...all.filter(isOut).map((p) => p.id)]), [a.ops, all, pendingOut]);
 
   const rows = useMemo(() => sortRows(filterRows(all, f, now, touched), sort.key as SortKey, sort.dir, locale), [all, f, sort, locale, touched]);
@@ -53,11 +54,11 @@ export function People({ sub }: { sub: string | null }) {
   const close = () => { location.hash = hrefs.admin('people'); };
 
   const leave = (ids: string[]) => {
-    const ops = ids.flatMap((id) => { const p = byId.get(id); return p && !isOut(p) ? excludeOps(p) : []; });
+    const ops = ids.flatMap((id) => { const p = byId.get(id); return p && !isOut(p) ? excludeOps(p, a.config.people as Parameters<typeof excludeOps>[1]) : []; });
     a.putMany(ops); setSel(new Set());
     a.notify(t('adm.people.excludedToast', { n: ids.length }), a.undo);
   };
-  const bring = (p: PersonRow) => a.putMany(includeOps(p.accounts.map((x) => x.login).concat(p.login ? [p.login] : []).filter((l) => pendingOut.has(l.toLowerCase()))));
+  const bring = (p: PersonRow) => a.putMany(includeOps(namesOf(p).filter((l) => pendingOut.has(l.toLowerCase()))));
 
   const chips = (p: PersonRow) => p.accounts.map((x) => <AccountChip key={x.platform + (x.host ?? '') + x.login} account={x} />);
   const cols: Col<PersonRow>[] = [

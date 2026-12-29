@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
+import { useInside } from './inside';
 
 export interface MenuItem { value: string; label: string; hint?: string; icon?: IconName; tone?: number; lang?: string }
 
@@ -24,6 +25,7 @@ export function Menu({ label, value, items, onChange, icon, text, align = 'end' 
   const at = useRef(0);
   const current = Math.max(0, items.findIndex((i) => i.value === value));
   const typed = useRef({ s: '', t: 0 });
+  useInside(root, '.menu-pop', open);
 
   const focusItem = (i: number) => { const n = items.length; at.current = (i + n) % n; (root.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[at.current])?.focus(); };
   const show = (i: number) => { at.current = i; setOpen(true); };
