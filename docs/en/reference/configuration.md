@@ -38,6 +38,8 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `admins` | `[]` | Logins that receive the administration role after signing in: `login` for a github.com account, `host/login` for any other. Only the listed account receives the role, not the other accounts of the same person. |
 | `admin_by_link` | `false` | Encrypted instances only. When `true`, the personal link of a person with an account in `admins` also opens the administration area. Use it to start administering before sign-in is configured: see [Administer with a personal link](page:guides/administrators/configure-sign-in). |
 | `personal_links` | `true` | Encrypted instances only. With `false` there are no personal links: the only way in is a sign-in provider with the key service. See [Turn off personal links](page:guides/administrators/configure-sign-in). |
+| `notifications` | none | Where the notices that a year is open are posted (see [Notices](#notices)). Only with `calendar-year`. |
+| `notify` | off | `{ enabled, except_years }`: the switch of the notices and the years that are not announced. |
 
 ## Sources
 
@@ -110,3 +112,36 @@ The `auth` and `admins` keys are described in [Sign-in configuration](page:refer
 ## Reminders
 
 `git-wrapped reminders --config config/wrapped.yml` prints how many days are left until `publish_on` and which reminder is due today (default: 30, 14, 7, 3, 2 and 1 days before). Use it in a scheduled workflow to open an issue and notify the administrators. See [Command line](page:reference/command-line).
+
+## Notices
+
+The notices say that the Wrapped of a year is open. They are sent only when `notifications` is configured **and** `notify.enabled` is `true`; both are absent by default. The switch and the years left out can also be changed on the **Settings and screens** page of the administration.
+
+```yaml
+notifications:
+  site_url: https://wrapped.example.org/
+  channels:
+    - type: github-issue          # repository: owner/name (by default, that of the workflow)
+    - type: gitlab-issue
+      host: gitlab.example.com
+      project: group/notices
+    - type: webhook               # address in WRAPPED_WEBHOOK_URL
+notify:
+  enabled: true
+  except_years: [2027]
+```
+
+- **Subscribing.** Each year that is still closed gets an issue. A person who subscribes to it is told when the year opens; unsubscribing stops it. An account that can open the repository or project of the issues is required.
+- **What is sent.** The year and `site_url`, and nothing else.
+- **Once.** The posted comment is the record of what was sent. A year that was already open when the notices were switched on is never announced.
+- **Webhook.** A Slack or Mattermost incoming webhook. It is sent once, from the first issue channel, and is not repeated if it fails.
+- **Verification.** When the identity of the token, its role or the record cannot be verified, nothing is sent.
+- **Watchers.** Whoever watches the repository or project receives the notifications of the platform for its issues. A repository used only for notices avoids it.
+
+| Channel | Credential |
+|---|---|
+| `github-issue` | The token of the workflow with `issues: write`, or that of a GitHub App with “Issues: read and write” installed only on the repository of the issues. Personal tokens are refused. |
+| `gitlab-issue` | A project access token with the role Guest and the scope `api`, in `GITLAB_NOTIFY_TOKEN`. Personal tokens are refused. |
+| `webhook` | Its address, in `WRAPPED_WEBHOOK_URL`. |
+
+Run `git-wrapped notify` after each publication. The job for GitHub Actions is in `deploy/github/notify.yml` and the one for GitLab CI in `deploy/gitlab/notify.gitlab-ci.yml`. `git-wrapped notify --config config/wrapped.yml --dry-run` prints what would be sent and contacts nobody.

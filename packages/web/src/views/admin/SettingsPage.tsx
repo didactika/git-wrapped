@@ -6,6 +6,7 @@ import { useApp } from '../../ctx';
 import { Alert, Button, Card, ChipToggles, Skeleton, Switch } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
 import { PageHead } from './parts';
+import { NoticesCard } from './NoticesCard';
 import { useAdmin, type PersonStats } from './state';
 import { numberFmt } from './format';
 
@@ -79,6 +80,7 @@ export function SettingsPage() {
             </div>
             <p class="form-hint">{t('adm.ed.languagesHint')}</p>
           </Card>
+          <NoticesCard />
           <Pace seconds={seconds} onChange={(n) => a.setKey('story', n === SLIDE_SECONDS.default ? undefined : { slide_seconds: n }, 'story')} />
           <Card title={t('adm.ed.privacy')}>
             <Switch label={t('adm.ed.encrypt')} checked={c.encrypt === true} onChange={(v) => a.setKey('encrypt', v ? true : undefined)} />

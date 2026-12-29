@@ -10,7 +10,7 @@ import {
   buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
-  eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
+  eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
 import { mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
 import { accountSecrets, accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
@@ -581,6 +581,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     ...(rule ? { years: rule } : {}),
   };
   // Which years are archived. An open site says it of the published ones only.
+  const notices = demoMode ? [] : noticeLinks(cfg, o.env.GITHUB_REPOSITORY);
+  if (notices.length) Object.assign(pub, { notices });
   if (synced && !cfg.encrypt) Object.assign(pub, { archive: synced.state.filter((s) => !shown || shown(s.year)) });
   if (!publicAuth(cfg).providers?.length && !demoMode && !cfg.demo_user) {
     log(cfg.encrypt

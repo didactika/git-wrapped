@@ -12,7 +12,7 @@ import { applyOps, keepWriting, writeYaml, type Op } from './ops';
 import { redact } from './security';
 
 export const EDITABLE_KEYS = [
-  'title', 'languages', 'timezone', 'period', 'publish_on', 'years', 'story', 'history', 'people_mode', 'people', 'exclude', 'admins', 'source_filters',
+  'title', 'languages', 'timezone', 'period', 'publish_on', 'years', 'story', 'history', 'people_mode', 'people', 'exclude', 'admins', 'source_filters', 'notify',
 ] as const;
 /** The ones that only change how the site looks: they can be shown to whoever is signed in before the next publication. */
 export const LOOK_KEYS = ['title', 'languages', 'story'] as const;
@@ -39,6 +39,7 @@ export const SettingsSchema = z.object({
   people: shape.people.optional(),
   exclude: shape.exclude.optional(),
   admins: shape.admins.optional(),
+  notify: shape.notify,
   /** Which repositories of a source of the configuration are read, by the identifier of the source. */
   source_filters: z.record(z.string().min(1).max(600), filter).optional(),
 }).strict();

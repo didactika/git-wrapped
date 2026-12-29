@@ -1,0 +1,24 @@
+# The notices that a year is open. Add this job to the workflow that publishes the site, so that it runs after the publication.
+# It needs “notifications” in config/wrapped.yml and the switch “notify: { enabled: true }”; without both it sends nothing.
+#
+# The token is that of the workflow: no personal token. For issues in another repository, use the token of a GitHub App with
+# “Issues: read and write” installed only there. For the webhook, add the secret WRAPPED_WEBHOOK_URL.
+# With saved settings (“settings.dir”), bring them after the checkout, as the build does.
+notify:
+  needs: deploy
+  if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+  runs-on: ubuntu-latest
+  # Two runs never cross, so nothing is posted twice.
+  concurrency:
+    group: wrapped-notify
+    cancel-in-progress: false
+  permissions:
+    contents: read
+    issues: write
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with: { persist-credentials: false }
+    - uses: didactika/git-wrapped/notify@main
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        WRAPPED_WEBHOOK_URL: ${{ secrets.WRAPPED_WEBHOOK_URL }}
