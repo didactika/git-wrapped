@@ -22,7 +22,7 @@ files: {}
 web:
   image:
     repository: nginxinc/nginx-unprivileged
-    tag: 1.27-alpine
+    tag: 1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
     pullPolicy: IfNotPresent
   replicas: 1
   resources:
@@ -69,6 +69,8 @@ sync:
     pullPolicy: IfNotPresent
   # Expresión cron (UTC). Por defecto, cada lunes a las 05:00.
   schedule: "0 5 * * 1"
+  # Tiempo máximo de cada sincronización, en segundos (6 horas): incluye las esperas a los límites de uso, de hasta 65 minutos cada una.
+  activeDeadlineSeconds: 21600
   # Con un volumen ReadWriteOnce, la tarea se programa en el mismo nodo que el sitio.
   colocateWithWeb: true
   githubApp:

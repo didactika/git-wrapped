@@ -21,7 +21,7 @@ Análisis: [README](../../../analysis/use-cases/updateMyData/README.md)
 | --- | --- | --- |
 | UpdateCard | vista | `packages/web/src/views/home/UpdateCard.tsx:12` |
 | buildLive | servicio | `packages/web/src/live.ts:9` |
-| collectViewer | recolector | `packages/collect/src/github.ts:269` |
+| collectViewer | recolector | `packages/collect/src/github.ts:294` |
 | buildBundle | núcleo | `packages/core/src/bundle.ts:92` |
 | hasScope, isAppToken | servicio | `packages/web/src/auth/session.ts:76` |
 

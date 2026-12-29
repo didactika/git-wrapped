@@ -9,12 +9,12 @@
   "dependencies": {
     "@git-wrapped/collect": "*",
     "@git-wrapped/core": "*",
-    "mongodb": "7.10.0",
-    "mysql2": "3.26.6",
+    "mongodb": "8.0.0",
+    "mysql2": "3.27.0",
     "neo4j-driver": "6.3.2",
     "pg": "8.23.1"
   },
   "devDependencies": { "@types/pg": "8.23.1", "esbuild": "^0.28.2" },
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.24.0" },
   "license": "Apache-2.0"
 }

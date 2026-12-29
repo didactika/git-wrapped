@@ -30,6 +30,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 - The states of a person are Active, Inactive and Few commits, each with its icon and its rule within reach.
 - Fields that hold a list add each value with Enter and take pasted lists.
 - **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
+- **Breaking:** Node.js 22.24 or later is required, as the MongoDB driver 8 does (#57).
 - GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
 - Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
@@ -39,6 +40,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- A long collection finishes: the installation token of a GitHub App is renewed before it expires, and the synchronisation of Kubernetes and Helm may last six hours (`sync.activeDeadlineSeconds`) (#55).
 - A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).
@@ -47,6 +49,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Security
 
+- The installation token that git-wrapped creates asks only for read access to contents, pull requests, issues and metadata, never for every permission of the App (#55).
 - The master key is not written to the keys file and an encrypted site names nobody (#45).
 - Content Security Policy, cryptography checks, safe identifiers and paths, secret guards, hardened workflows and images, and a security baseline (#8, #19).
 
@@ -54,3 +57,4 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - Updates of actions, images and packages (#10, #12, #13, #16, #25, #28, #41), and major upgrades of the toolchain kept out of Dependabot (#18).
 - Preact 11.3.0 (#49).
+- MongoDB driver 8.0.0, mysql2 3.27.0 and nginx 1.31, pinned by digest in Compose, Kubernetes and Helm (#57).

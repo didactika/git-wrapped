@@ -21,10 +21,10 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | --- | --- | --- |
 | cli (`build`, `collect`, `demo`) | orden | `packages/cli/src/cli.ts:49` |
 | collectDataset | canalización | `packages/cli/src/pipeline.ts:56` |
-| collectGitHubOrg, collectGitLabGroups, collectApiSource | recolector | `packages/collect/src/github.ts:240` |
+| collectGitHubOrg, collectGitLabGroups, collectApiSource | recolector | `packages/collect/src/github.ts:265` |
 | assemblePeople | recolector | `packages/collect/src/merge.ts:30` |
 | loadModules, runProviders, writeModuleAssets | canalización | `packages/cli/src/modules.ts:174` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:294` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:305` |
 | buildBundle | núcleo | `packages/core/src/bundle.ts:92` |
 | hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:171` |
 | wrapped-sync (`publish`) | script | `deploy/sync.sh:39` |
