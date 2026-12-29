@@ -5,7 +5,7 @@
   "description": "Servicio de autenticación de git-wrapped (solo se usa para fijar la versión de esbuild de la imagen).",
   "type": "module",
   "devDependencies": {
-    "esbuild": "0.25.0"
+    "esbuild": "0.28.2"
   },
   "license": "Apache-2.0"
 }

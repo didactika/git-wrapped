@@ -105,11 +105,11 @@ export function App() {
     if (!ready || !cfg) return;
     setAccessDone(false);
     const s = session;
-    if (!s || (s.provider !== 'github' && s.provider !== 'gitlab') || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
+    if (!s || s.provider === 'demo' || s.provider === 'link' || !cfg.encrypted || !cfg.auth?.keyProxy || s.access || s.denied) { setAccessDone(true); return; }
     let live = true;
     fetchAccess(cfg.auth.keyProxy, s).then((a) => {
       if (!live) return;
-      const n: Session = a ? { ...s, access: a } : { ...s, denied: true };
+      const n: Session = { ...s, ...(a ? { access: a } : {}), ...(a?.file ? {} : { denied: true }) };
       saveSession(n); setSession(n); setAccessDone(true);
     }).catch(() => { if (!live) return; setNotice({ kind: 'keys' }); clearAll(); setSession(null); setAccessDone(true); });
     return () => { live = false; };
@@ -189,7 +189,7 @@ export function App() {
   };
   const body = (() => {
     if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
-    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.login })}</EmptyState></div>;
+    if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
     if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;
     if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;

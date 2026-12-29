@@ -21,7 +21,7 @@ export function buildRows(index: readonly IndexRow[] | null, summary: readonly S
   const ids = new Set<string>();
   for (const p of index ?? []) {
     const s = sum.get(p.id); ids.add(p.id);
-    rows.push(row(p.id, p.name, p.login ?? p.accounts?.[0]?.login ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
+    rows.push(row(p.id, p.name, p.login ?? (p.accounts?.[0]?.platform === 'bitbucket' ? '' : p.accounts?.[0]?.login) ?? '', p.accounts ?? (p.login ? [{ platform: 'github', login: p.login }] : []), s, p.commits, r, sparkMonths));
   }
   for (const s of summary ?? []) if (!ids.has(s.id)) rows.push(row(s.id, s.name, s.login ?? '', s.login ? [{ platform: 'github', login: s.login }] : [], s, 0, r, sparkMonths));
   return rows;
@@ -42,6 +42,8 @@ export type AccountKind = 'any' | 'github' | 'gitlab' | 'git' | 'several';
 export type Activity = 'any' | 'recent' | 'quiet';
 export interface Filters { q: string; status: ReadonlySet<Status>; accounts: AccountKind; activity: Activity; repo: string | null; pending: 'any' | 'changed' }
 export const noFilters = (): Filters => ({ q: '', status: new Set(), accounts: 'any', activity: 'any', repo: null, pending: 'any' });
+/** How many filters beside the search box are on: what the «Filters» button of a narrow screen shows. */
+export const filterCount = (f: Filters): number => (f.status.size > 0 ? 1 : 0) + (f.accounts !== 'any' ? 1 : 0) + (f.activity !== 'any' ? 1 : 0) + (f.repo ? 1 : 0) + (f.pending !== 'any' ? 1 : 0);
 export const isFiltered = (f: Filters): boolean => !!f.q.trim() || f.status.size > 0 || f.accounts !== 'any' || f.activity !== 'any' || !!f.repo || f.pending !== 'any';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -95,7 +97,7 @@ export function parseAccount(input: string, platform: 'github' | 'gitlab', host 
   return { ok: true, account: { platform: 'gitlab', login: s, ...(h === 'gitlab.com' ? {} : { host: h }) } };
 }
 
-export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : ''}:${a.login}`.toLowerCase();
+export const accountKey = (a: IndexAccount): string => `${a.platform}:${a.platform === 'gitlab' ? (a.host ?? 'gitlab.com') : (a.host ?? '')}:${a.login}`.toLowerCase();
 export const accountLabel = (a: IndexAccount): string => (a.platform === 'gitlab' && a.host && a.host !== 'gitlab.com' ? `${a.host}/${a.login}` : a.login);
 
 /** Which person already holds this account, if any. */

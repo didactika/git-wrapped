@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,7 @@ const AUTH = `auth:
   github: { client_id: Iv1.abc, proxy: "https://wrapped-auth.example.workers.dev/" }
   gitlab: [{ host: GitLab.Example.com, client_id: xyz }]
   key_proxy: https://wrapped-auth.example.workers.dev
-admins: [Ana-GL]
+admins: [gitlab.example.com/Ana-GL]
 `;
 const PEOPLE = `people_mode: list
 people:
@@ -58,7 +58,7 @@ describe('auth: datos públicos y cuentas del Worker', () => {
     expect(workerKey({ platform: 'gitlab', host: 'GitLab.X.org', login: 'Ana' })).toBe('gitlab:gitlab.x.org:ana');
   });
   it('workerAccounts ignora cuentas git y marca a los administradores', () => {
-    const m = workerAccounts([
+    const { accounts: m } = workerAccounts([
       { accounts: [{ platform: 'git', login: 'x' }, { platform: 'github', login: 'Bo' }], file: 'f1', key: 'k1' },
       { accounts: [{ platform: 'gitlab', host: 'g.org', login: 'cy' }], file: 'f2', key: 'k2' },
     ], ['bo']);
@@ -75,7 +75,7 @@ describe('auth: sitio generado', () => {
     expect(conf.auth.providers.map((p: { type: string }) => p.type)).toEqual(['github', 'gitlab']);
     expect(conf.auth.github).toEqual({ clientId: 'Iv1.abc', proxy: 'https://wrapped-auth.example.workers.dev' });
     expect(conf.auth.keyProxy).toBe('https://wrapped-auth.example.workers.dev');
-    expect(conf.admins).toEqual(['Ana-GL']);
+    expect(conf.admins).toEqual(['gitlab.example.com/Ana-GL']);
     expect(JSON.stringify(conf)).not.toMatch(/secret/i);
     const index = JSON.parse(readFileSync(join(out, 'data/index.json'), 'utf8')) as { id: string; accounts: unknown[] }[];
     expect(index[0]?.accounts).toEqual([{ platform: 'github', login: 'Ana-Dev' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'Ana-GL' }]);
@@ -110,5 +110,147 @@ describe('auth: sitio generado', () => {
     writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
     await buildFromConfig(cfg, { out, now, log: () => {}, env: {} });
     expect(existsSync(join(cfgDir, 'worker-accounts.json'))).toBe(false);
+  });
+});
+
+describe('auth: proveedores y cuentas de las plataformas nuevas', () => {
+  const cfg = parseConfig(`auth:
+  key_proxy: https://auth.example.org
+  providers:
+    - { type: gitea, host: Git.Example.com, client_id: g }
+    - { type: codeberg, client_id: c }
+    - { type: bitbucket, client_id: b, proxy: "https://auth.example.org/" }
+    - { type: azure-devops, client_id: a, tenant: contoso.onmicrosoft.com }
+admins: []
+`);
+  it('publica los proveedores con servidor, inquilino y servicio, nunca secretos', () => {
+    const pub = publicAuth(cfg);
+    expect(pub.providers).toEqual([
+      { type: 'gitea', label: 'git.example.com', host: 'git.example.com', clientId: 'g', order: 0 },
+      { type: 'codeberg', label: 'Codeberg', host: 'codeberg.org', clientId: 'c', order: 1 },
+      { type: 'bitbucket', label: 'Bitbucket Cloud', clientId: 'b', proxy: 'https://auth.example.org', order: 2 },
+      { type: 'azure-devops', label: 'Azure DevOps', tenant: 'contoso.onmicrosoft.com', clientId: 'a', order: 3 },
+    ]);
+    expect(pub.github).toBeUndefined();
+  });
+  it('las cuentas de cada plataforma tienen su clave de búsqueda y se comparten entre Gitea, Forgejo y Codeberg', () => {
+    expect(workerKey({ platform: 'codeberg', login: 'Ana' })).toBe('gitea:codeberg.org:ana');
+    expect(workerKey({ platform: 'forgejo', host: 'git.example.com', login: 'Ana' })).toBe('gitea:git.example.com:ana');
+    expect(workerKey({ platform: 'bitbucket', login: 'AnaP' })).toBe('bitbucket:bitbucket.org:anap');
+    expect(workerKey({ platform: 'azure-devops', login: 'Ana@Contoso.com' })).toBeUndefined();
+    expect(workerKey({ platform: 'azure-devops', login: 'ana@contoso.com', tenant: 'AAAAAAAA-0000-0000-0000-000000000001', subject: 'BBBBBBBB-0000-0000-0000-000000000002' }))
+      .toBe('azure-devops:aaaaaaaa-0000-0000-0000-000000000001:bbbbbbbb-0000-0000-0000-000000000002');
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'azure-devops', login: 'ana@contoso.com' }] }], []).accounts).toEqual({});
+    expect(workerAccounts([{ file: 'f', key: 'k', accounts: [{ platform: 'bitbucket', login: '557058:Ana-ID' }] }], ['bitbucket.org/557058:ana-id'])
+      .accounts).toEqual({ 'bitbucket:bitbucket.org:557058:ana-id': { file: 'f', key: 'k', admin: true } });
+    const map = workerAccounts([{ file: 'f', key: 'k', accounts: [
+      { platform: 'gitea', host: 'git.example.com', login: 'ana' }, { platform: 'gerrit', host: 'g.example.com', login: 'ana' }, { platform: 'git', login: 'ana@x.io' }, { platform: 'bitbucket', login: 'anap' },
+    ] }], ['git.example.com/ana']).accounts;
+    expect(map).toEqual({ 'gitea:git.example.com:ana': { file: 'f', key: 'k', admin: true }, 'bitbucket:bitbucket.org:anap': { file: 'f', key: 'k', admin: true } });
+  });
+});
+
+describe('administración en plataformas con servidor', () => {
+  it('«servidor/usuario» marca la cuenta como administradora en el servicio de claves', () => {
+    const m = workerAccounts([{ accounts: [{ platform: 'codeberg', login: 'Ana' }], file: 'f', key: 'k' }], ['codeberg.org/ana']).accounts;
+    expect(m['gitea:codeberg.org:ana']?.admin).toBe(true);
+  });
+});
+
+describe('admins: un nombre suelto es solo una cuenta de github.com', () => {
+  const G = 'aaaaaaaa-0000-0000-0000-000000000001';
+  const person = (file: string, account: Parameters<typeof workerAccounts>[0][number]['accounts'][number]) => ({ file, key: 'k', accounts: [account] });
+  const admins = (list: string[], people: Parameters<typeof workerAccounts>[0]) => Object.fromEntries(Object.entries(workerAccounts(people, list).accounts).filter(([, v]) => v.file).map(([k, v]) => [k, v.admin]));
+  it('la misma «ana» en otra plataforma o en GitHub Enterprise no administra', () => {
+    expect(admins(['ana'], [
+      person('a', { platform: 'github', login: 'Ana' }),
+      person('b', { platform: 'gitlab', login: 'ana' }),
+      person('c', { platform: 'gitea', host: 'git.example.com', login: 'ana' }),
+      person('d', { platform: 'bitbucket', login: 'ana' }),
+      person('e', { platform: 'codeberg', login: 'ana' }),
+      person('f', { platform: 'github', host: 'ghe.example.com', login: 'ana' }),
+      person('g', { platform: 'azure-devops', login: 'ana', tenant: G, subject: G }),
+    ])).toEqual({
+      'github:ana': true, 'gitlab:gitlab.com:ana': false, 'gitea:git.example.com:ana': false, 'bitbucket:bitbucket.org:ana': false,
+      'gitea:codeberg.org:ana': false, 'github:ghe.example.com:ana': false, [`azure-devops:${G}:${G}`]: false,
+    });
+  });
+  it('«servidor/usuario» vale solo en ese servidor', () => {
+    expect(admins(['GitLab.example.com/Ana'], [
+      person('a', { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana' }),
+      person('b', { platform: 'gitlab', login: 'ana' }),
+      person('c', { platform: 'github', login: 'ana' }),
+    ])).toEqual({ 'gitlab:gitlab.example.com:ana': true, 'gitlab:gitlab.com:ana': false, 'github:ana': false });
+  });
+  it('las formas documentadas de cada plataforma', () => {
+    expect(admins(['gitlab.com/ana', 'codeberg.org/bo', 'git.example.com/cy', 'bitbucket.org/557058:dee', 'dev.azure.com/eve@example.com', 'ghe.example.com/fay'], [
+      person('a', { platform: 'gitlab', login: 'ana' }),
+      person('b', { platform: 'codeberg', login: 'bo' }),
+      person('c', { platform: 'forgejo', host: 'git.example.com', login: 'cy' }),
+      person('d', { platform: 'bitbucket', login: '557058:Dee' }),
+      person('e', { platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }),
+      person('f', { platform: 'github', host: 'ghe.example.com', login: 'fay' }),
+    ])).toEqual({
+      'gitlab:gitlab.com:ana': true, 'gitea:codeberg.org:bo': true, 'gitea:git.example.com:cy': true, 'bitbucket:bitbucket.org:557058:dee': true,
+      [`azure-devops:${G}:${G}`]: true, 'github:ghe.example.com:fay': true,
+    });
+  });
+});
+
+describe('instancia cifrada: ni la clave maestra en los archivos ni nombres en el sitio', () => {
+  const build = async (yaml: string, env: Record<string, string>, keys = true) => {
+    const dir = repo(); const out = tmp(); const cfgDir = tmp(); const cfg = join(cfgDir, 'wrapped.yml');
+    const keysDir = join(tmp(), 'secretos'); const keysOut = join(keysDir, 'keys.json'); const logs: string[] = [];
+    writeFileSync(cfg, `encrypt: true\nperiod: { mode: calendar-year, year: 2026 }\n${yaml}${PEOPLE}sources:\n  - type: git\n    path: ${JSON.stringify(dir)}\n`);
+    await buildFromConfig(cfg, { out, now, env, log: (m) => logs.push(m), ...(keys ? { keysOut } : {}) });
+    return { out, keysDir, keysOut, logs: logs.join('\n') };
+  };
+  const env = { WRAPPED_MASTER_KEY: 'M'.repeat(43) };
+
+  it('el archivo de claves contiene solo las personas, nunca la clave maestra', async () => {
+    const { keysDir, keysOut } = await build(AUTH, env);
+    const text = readFileSync(keysOut, 'utf8');
+    expect(Object.keys(JSON.parse(text))).toEqual(['people']);
+    expect(text + readFileSync(join(keysDir, 'worker-accounts.json'), 'utf8')).not.toContain(env.WRAPPED_MASTER_KEY);
+  });
+  it.skipIf(process.platform === 'win32')('los archivos de claves solo los puede leer su propietario', async () => {
+    const { keysDir, keysOut } = await build(AUTH, env);
+    for (const f of [keysOut, join(keysDir, 'worker-accounts.json')]) expect(statSync(f).mode & 0o777).toBe(0o600);
+  });
+  it('sin WRAPPED_MASTER_KEY avisa de cómo crearla y no escribe ninguna clave en el registro', async () => {
+    const { keysOut, logs } = await build(AUTH, {});
+    expect(logs).toMatch(/WRAPPED_MASTER_KEY.*randomBytes\(32\)/);
+    const ana = (JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { key: string }> }).people.ana!;
+    expect(logs).not.toContain(ana.key);
+  });
+  it('config.json no publica a quien administra', async () => {
+    const { out } = await build(AUTH, env);
+    const text = readFileSync(join(out, 'data/config.json'), 'utf8');
+    expect(JSON.parse(text).admins).toEqual([]);
+    expect(text.toLowerCase()).not.toContain('ana-gl');
+  });
+  it('avisa si hay administradores y no hay servicio de claves', async () => {
+    expect((await build('admins: [ana-dev]\n', env)).logs).toMatch(/nadie podrá entrar en la administración/);
+    expect((await build(AUTH, env)).logs).not.toMatch(/nadie podrá entrar/);
+  });
+});
+
+describe('quien administra sin tener Wrapped', () => {
+  const providers = publicAuth(parseConfig('auth:\n  gitlab: [{ host: gitlab.example.com, client_id: x }]\n  providers: [{ type: gitea, host: git.example.com, client_id: g }]\n')).providers;
+  const G = 'aaaaaaaa-0000-0000-0000-000000000001';
+
+  it('recibe en el servicio de claves una entrada solo con el rol', () => {
+    const { accounts, unresolved } = workerAccounts([], ['Boss', 'gitlab.example.com/Lead', 'git.example.com/cy', 'codeberg.org/bo', 'dev.azure.com/eve@example.com'], {
+      providers, known: [{ platform: 'azure-devops', login: 'Eve@example.com', tenant: G, subject: G }],
+    });
+    expect(accounts).toEqual({
+      'github:boss': { admin: true }, 'gitlab:gitlab.example.com:lead': { admin: true }, 'gitea:git.example.com:cy': { admin: true },
+      'gitea:codeberg.org:bo': { admin: true }, [`azure-devops:${G}:${G}`]: { admin: true },
+    });
+    expect(unresolved).toEqual([]);
+  });
+  it('señala las entradas cuya cuenta no se puede saber', () => {
+    expect(workerAccounts([], ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'], { providers }))
+      .toEqual({ accounts: {}, unresolved: ['dev.azure.com/eve@example.com', 'unknown.example.org/ana', 'ana@x.io'] });
   });
 });

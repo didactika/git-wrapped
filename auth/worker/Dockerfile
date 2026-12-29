@@ -10,7 +10,7 @@ COPY src ./src
 RUN ./node_modules/.bin/esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --minify --outfile=/out/server.mjs
 
 # Sin shell ni gestor de paquetes, usuario sin privilegios (uid 65532).
-FROM gcr.io/distroless/nodejs22-debian12@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
+FROM gcr.io/distroless/nodejs22-debian12@sha256:8a3e96fe3345b5d83ecec2066e7c498139a02a6d1214e4f6c39f9ce359f3f5bc
 COPY --from=build /out/server.mjs /app/server.mjs
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080

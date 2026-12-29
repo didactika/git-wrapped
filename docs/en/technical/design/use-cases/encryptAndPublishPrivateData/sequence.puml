@@ -16,7 +16,8 @@ else accepted
 p -> c : deriveKey(master, id) for each person
 p -> c : encryptJSON(file, key)
 p -> f : data/people/file.enc
-p -> k : keys.json, worker-accounts.json
+p -> f : data/config.json without administrators
+p -> k : keys.json (people), worker-accounts.json
 p -> h : assertNoSecrets(out, master, keys)
 end
 @enduml

@@ -21,7 +21,7 @@ Análisis: [README](../../../analysis/use-cases/chooseData/README.md)
 | --- | --- | --- |
 | DataPage | vista | `packages/web/src/views/admin/DataPage.tsx:32` |
 | Studio | vista | `packages/web/src/views/admin/Studio.tsx:20` |
-| ConfigSchema | esquema | `packages/core/src/config.ts:109` |
+| ConfigSchema | esquema | `packages/core/src/config.ts:142` |
 | evalCond, autoRarity | núcleo | `packages/core/src/rules.ts:65` |
 | METRICS | núcleo | `packages/core/src/rules.ts:18` |
 

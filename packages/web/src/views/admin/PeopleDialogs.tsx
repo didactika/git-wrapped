@@ -75,7 +75,7 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
       {step === 1 && (
         <div class="wiz-body">
           <p class="muted">{t('adm.wiz.accountsLede')}</p>
-          <div class="inline-form">
+          <div class="acct-form">
             <SelectField label={t('adm.acct.platform')} value={plat} onChange={setPlat} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }]} />
             {plat === 'gitlab' && <TextField label={t('adm.acct.host')} value={host} onInput={setHost} placeholder="gitlab.example.com" mono hint={t('adm.acct.hostHint')} />}
             <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={accErr} ok={!!parsed?.ok && !accErr} mono hint={t('adm.acct.loginHint')} />

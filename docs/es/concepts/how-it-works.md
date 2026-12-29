@@ -15,7 +15,7 @@ Fuentes -> Recoger -> Unir cuentas por persona -> Estadísticas, arquetipo e ins
         -> Sitio estático
 ```
 
-1. **Recoger.** La compilación lee organizaciones de GitHub, grupos de GitLab o repositorios locales con una credencial de solo lectura. Se reúnen commits, pull requests, revisiones, incidencias y pipelines de cada cuenta.
+1. **Recoger.** La compilación lee las [plataformas](page:reference/platforms) de la configuración (organizaciones, grupos, proyectos o repositorios) con una credencial de solo lectura. Se reúnen commits, pull requests, revisiones, incidencias y pipelines de cada cuenta.
 2. **Unir.** Las cuentas se unen en personas con la lista `people` de la configuración. Una persona se reconoce por su nombre de usuario en cada plataforma, no por su correo.
 3. **Calcular.** Para cada persona y cada periodo, la compilación calcula las estadísticas, elige el arquetipo y evalúa las insignias. Con `history: all` y un periodo de año natural, crea un Wrapped para cada uno de los últimos doce años con actividad.
 4. **Escribir.** Escribe el sitio: la aplicación web, `data/config.json` y un archivo por persona. Con `encrypt: true` cada archivo se cifra con su propia clave.
@@ -25,7 +25,7 @@ Una sincronización que usted ejecute repite estos pasos de forma programada y p
 
 ## El sitio
 
-Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el periodo, si es una demostración, si está cifrado, los proveedores de acceso y la lista de administradores. Nunca contiene un secreto.
+Al cargarse, el sitio lee `data/config.json`: el título, los idiomas, el periodo, si es una demostración, si está cifrado, los proveedores de acceso y, en una instancia sin cifrado, la lista de administradores. Nunca contiene un secreto.
 
 | Visitante | Qué hace el sitio |
 |---|---|

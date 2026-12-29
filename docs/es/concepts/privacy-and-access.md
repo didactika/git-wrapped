@@ -15,7 +15,7 @@ El sitio se abre en una pantalla de inicio de sesión. El Wrapped de nadie se mu
 | **Entrar con enlace personal** | Su propio Wrapped, desde el enlace que le enviaron (instancias cifradas). |
 | **Explora como…** (solo en la demostración) | Un rol de demostración: una persona ficticia o la administración de una organización sintética. Usted elige un rol, no una persona. |
 
-Solo aparecen los proveedores de acceso que están configurados. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. El token permanece en la pestaña del navegador (`sessionStorage`), caduca a las pocas horas y se elimina al cerrar la sesión. Nunca se escribe en la barra de direcciones ni en el almacenamiento local.
+Solo aparecen los proveedores de acceso que están configurados; también pueden ser Gitea, Forgejo, Codeberg, Bitbucket Cloud o Azure DevOps. El acceso lee su perfil público (`read:user` en GitHub, `read_user` en GitLab) para reconocerle. El token permanece en la pestaña del navegador (`sessionStorage`), caduca a las pocas horas y se elimina al cerrar la sesión. Nunca se escribe en la barra de direcciones ni en el almacenamiento local.
 
 ## Tres capas de datos
 
@@ -41,7 +41,7 @@ Con `encrypt: true`, los datos de cada persona se cifran con AES-GCM con una cla
 WRAPPED_MASTER_KEY=<43 caracteres en base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` contiene los enlaces personales. Distribúyalos de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
+`keys.json` contiene el archivo, la clave y el enlace personal de cada persona, y no el secreto maestro. Distribuya los enlaces de forma privada y no publique nunca ese archivo. Si no se define `WRAPPED_MASTER_KEY`, se genera una clave maestra aleatoria nueva en cada compilación.
 
 Con `--keys-out` la compilación escribe además `worker-accounts.json` junto a `keys.json`: las cuentas de cada persona y su clave, para el servicio de claves descrito en [Inicio de sesión](page:reference/sign-in-configuration). No lo publique nunca.
 

@@ -7,11 +7,13 @@ const env: Env = {
   ALLOWED_ORIGINS: `${SITE}, https://otro.example.org/`,
   GITHUB_CLIENT_ID: 'Iv1.public',
   GITHUB_CLIENT_SECRET: 'TOP-SECRET-VALUE',
-  GITLAB_HOSTS: 'gitlab.example.com, GitLab.com',
+  GITLAB_HOSTS: 'gitlab.example.com=gl-app, GitLab.com=gl-com',
   RATE_LIMIT_PER_MINUTE: '0',
   ACCOUNTS: JSON.stringify({
     'github:ana-dev': { file: 'f-ana', key: 'k-ana', admin: true },
     'github:bo': { file: 'f-bo', key: 'k-bo' },
+    'github:boss': { admin: true },
+    'github:nobody': { admin: false },
     'gitlab:gitlab.example.com:ana.gl': { file: 'f-ana', key: 'k-ana', admin: false },
   }),
 };
@@ -126,7 +128,9 @@ const githubApi = (login: string, o: { appClientId?: string; check?: number; use
   });
 
 describe('POST /key', () => {
-  const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async () => reply({ [key]: login, email: 'private@x.io' })));
+  const asUser = (login: string, key = 'login') => (key === 'login' ? githubApi(login) : vi.fn(async (url: string) => (url.endsWith('/oauth/token/info')
+    ? reply({ application: { uid: url.startsWith('https://gitlab.com/') ? 'gl-com' : 'gl-app' } })
+    : reply({ [key]: login, email: 'private@x.io' }))));
 
   it('GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas)', async () => {
     const f = asUser('Ana-Dev');
@@ -140,6 +144,12 @@ describe('POST /key', () => {
     expect(headers.Authorization).toBe(`Basic ${btoa('Iv1.public:TOP-SECRET-VALUE')}`);
     expect(JSON.parse(init.body as string)).toEqual({ access_token: 'gho_tok' });
     expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('quien administra sin Wrapped recibe solo el rol, y una entrada sin rol ni archivo no existe', async () => {
+    const ask = (login: string) => handle(post('/key', { provider: 'github' }, { Authorization: 'Bearer gho_tok' }), env, asUser(login) as unknown as typeof fetch);
+    const boss = await ask('Boss');
+    expect(boss.status).toBe(200); expect(await boss.json()).toEqual({ admin: true });
+    expect((await ask('nobody')).status).toBe(404);
   });
   it('GitHub: un token válido de otra aplicación se rechaza con 401', async () => {
     const other = githubApi('ana-dev', { check: 404 });
@@ -180,7 +190,7 @@ describe('POST /key', () => {
     const r = await handle(post('/key', { provider: 'gitlab', host: 'GitLab.Example.com' }, { Authorization: 'Bearer glpat' }), env, f as unknown as typeof fetch);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ file: 'f-ana', key: 'k-ana', admin: false });
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe('https://gitlab.example.com/api/v4/user');
+    expect(f.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(['https://gitlab.example.com/oauth/token/info', 'https://gitlab.example.com/api/v4/user']);
   });
   it('GitLab: solo las instancias de la lista; nunca se llama a otra', async () => {
     const f = vi.fn();
@@ -228,7 +238,7 @@ describe('POST /key', () => {
     expect((await handle(post('/key', { provider: 'github' }, h), env, s500 as unknown as typeof fetch)).status).toBe(502);
     const noLogin = vi.fn(async () => reply({ id: 1 }));
     expect((await handle(post('/key', { provider: 'github' }, h), env, noLogin as unknown as typeof fetch)).status).toBe(502);
-    expect((await handle(post('/key', { provider: 'bitbucket' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
+    expect((await handle(post('/key', { provider: 'svn' }, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
     expect((await handle(post('/key', {}, h), env, vi.fn() as unknown as typeof fetch)).status).toBe(400);
   });
   it('ACCOUNTS ausente o corrupto: 501 y nada se filtra', async () => {

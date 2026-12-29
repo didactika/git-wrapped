@@ -32,7 +32,7 @@ export async function loadPerson(cfg: PublicConfig, s: Session): Promise<PersonR
       if (!access) {
         if (!cfg.auth?.keyProxy) return { ok: false, reason: 'none' };
         const got = await fetchAccess(cfg.auth.keyProxy, s);
-        if (!got) return { ok: false, reason: 'denied' };
+        if (!got?.file) return { ok: false, reason: 'denied' };
         access = got;
       }
       const blob = await load<string>(`data/people/${safeId(access.file)}.enc`, true);

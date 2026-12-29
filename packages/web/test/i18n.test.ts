@@ -44,7 +44,7 @@ describe('textos usados por el área de administración', () => {
   const families: Record<string, string[]> = {
     'adm.nav': ['dashboard', 'people', 'data', 'edition', 'studio', 'signin', 'sync', 'changes'],
     'adm.group': ['overview', 'team', 'wrapped', 'access', 'operations'],
-    'adm.note': ['noProviders', 'noKeyProxy', 'staleSync', 'noRepo', 'noSummary', 'noPeople', 'unreadableConfig'],
+    'adm.note': ['demo', 'noProviders', 'noKeyProxy', 'staleSync', 'noRepo', 'noSummary', 'noPeople', 'unreadableConfig'],
     'adm.acct.err': ['empty', 'format', 'host'],
     'adm.rule.err': ['id', 'idTaken', 'name', 'condition', 'number', 'icon', 'score', 'weight', 'emblem', 'color'],
     'adm.op': ['gte', 'gt', 'lte', 'lt', 'eq'],
@@ -57,7 +57,7 @@ describe('textos usados por el área de administración', () => {
   };
   it('las familias de claves dinámicas están completas', () => {
     const miss: string[] = [];
-    for (const [p, ids] of Object.entries(families)) for (const id of ids) for (const k of p === 'adm.note' ? ['title', 'text', 'action'].map((x) => `${p}.${id}.${x}`) : [`${p}.${id}`]) if (!((dicts.es as Dict)[k] && (dicts.en as Dict)[k])) miss.push(k);
+    for (const [p, ids] of Object.entries(families)) for (const id of ids) for (const k of p === 'adm.note' ? (id === 'demo' ? ['title', 'text'] : ['title', 'text', 'action']).map((x) => `${p}.${id}.${x}`) : [`${p}.${id}`]) if (!((dicts.es as Dict)[k] && (dicts.en as Dict)[k])) miss.push(k);
     expect(miss).toEqual([]);
   });
   it('todas las métricas de las reglas tienen nombre', async () => {

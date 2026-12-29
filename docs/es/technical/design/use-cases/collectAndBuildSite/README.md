@@ -19,14 +19,14 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| cli (`build`, `collect`, `demo`) | orden | `packages/cli/src/cli.ts:77` |
-| collectDataset | canalización | `packages/cli/src/pipeline.ts:22` |
-| collectGitHubOrg, collectGitLabGroups, collectLocalGit | recolector | `packages/collect/src/github.ts:126` |
-| assemblePeople | recolector | `packages/collect/src/merge.ts:26` |
-| writeSite | canalización | `packages/cli/src/pipeline.ts:156` |
-| buildBundle | núcleo | `packages/core/src/bundle.ts:74` |
-| hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:163` |
-| wrapped-sync (`publish`) | script | `deploy/sync.sh:19` |
+| cli (`build`, `collect`, `demo`) | orden | `packages/cli/src/cli.ts:75` |
+| collectDataset | canalización | `packages/cli/src/pipeline.ts:77` |
+| collectGitHubOrg, collectGitLabGroups, collectApiSource | recolector | `packages/collect/src/github.ts:126` |
+| assemblePeople | recolector | `packages/collect/src/merge.ts:29` |
+| writeSite | canalización | `packages/cli/src/pipeline.ts:242` |
+| buildBundle | núcleo | `packages/core/src/bundle.ts:76` |
+| hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:168` |
+| wrapped-sync (`publish`) | script | `deploy/sync.sh:23` |
 | Action | Action | `action.yml:30` |
 
 ## Secuencia
@@ -44,7 +44,7 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 
 | Dato | Operación |
 | --- | --- |
-| Fuentes (GitHub, GitLab, git) | Leer |
+| Fuentes de cualquier plataforma del catálogo | Leer |
 | `config/wrapped.yml`, archivo de reglas, archivo de impacto | Leer |
 | Carpeta de salida: `data/*`, aplicación web, `_headers` | Crear |
 | Caché de los datos recogidos (fuera del sitio) | Crear o leer |

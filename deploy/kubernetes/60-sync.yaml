@@ -43,6 +43,7 @@ spec:
                 - { name: GITHUB_APP_INSTALLATION_ID, value: "" }
                 - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
+                # Otras fuentes: añada NOMBRE_TOKEN_FILE (por ejemplo GITEA_TOKEN_FILE) con la clave del Secret «wrapped-sync».
               resources:
                 requests: { cpu: 100m, memory: 256Mi }
                 limits: { memory: 1Gi }

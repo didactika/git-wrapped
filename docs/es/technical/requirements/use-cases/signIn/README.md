@@ -49,9 +49,9 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 | Paso | Actor | Sistema |
 | --- | --- | --- |
 | 1 | Abre el sitio. | Muestra la pantalla de inicio de sesión con los proveedores activados y completos, los roles de demostración si es una demostración y el enlace personal. |
-| 2 | Elige un proveedor. | Crea un `state` aleatorio (y un desafío PKCE con GitLab), los guarda en el almacenamiento de sesión y envía a la persona al proveedor. |
+| 2 | Elige un proveedor. | Crea un `state` aleatorio (y un desafío PKCE cuando el proveedor lo ofrece), los guarda en el almacenamiento de sesión y envía a la persona al proveedor. |
 | 3 | Autoriza la aplicación en el proveedor. | Recibe el código de un solo uso y el `state` en la dirección, los quita de la barra de direcciones y comprueba que el `state` es el que guardó. |
-| 4 | — | Intercambia el código por un token (GitHub mediante el servicio de inicio de sesión, GitLab con el verificador PKCE) y lee el perfil. |
+| 4 | — | Intercambia el código por un token (GitHub y Bitbucket Cloud mediante el servicio de inicio de sesión; GitLab, Azure DevOps y Gitea con el verificador PKCE; una instancia cifrada con Gitea hace el canje mediante el servicio) y lee el perfil. |
 | 5 | — | Crea la sesión (ocho horas como máximo), calcula los roles y abre la portada, el área de administración o la dirección que pidió la persona. |
 
 ## Flujos alternativos
@@ -70,10 +70,10 @@ Nadie ve un Wrapped sin iniciar sesión. La persona inicia sesión con el provee
 
 | ID | Regla |
 | --- | --- |
-| RN-011 | Cada intento de inicio de sesión lleva un `state` aleatorio que se comprueba una sola vez cuando el proveedor regresa; GitLab usa además un desafío PKCE. El código de un solo uso no permanece en la barra de direcciones. |
+| RN-011 | Cada intento de inicio de sesión lleva un `state` aleatorio que se comprueba una sola vez cuando el proveedor regresa; todos los proveedores salvo GitHub y Bitbucket Cloud usan además un desafío PKCE. El código de un solo uso no permanece en la barra de direcciones. |
 | RN-012 | Una sesión dura como máximo ocho horas (o la vida del token del proveedor si es menor), vive en el almacenamiento de sesión de la pestaña y se borra al cerrar sesión. |
-| RN-013 | Una cuenta es de administración cuando su inicio de sesión está en `admins` (`login` en GitHub, `host/login` en GitLab) o cuando lo indica el servicio de claves. Quien visita una demostración recibe exactamente el rol que eligió. |
-| RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Un proveedor de GitHub necesita la dirección del servicio de inicio de sesión; uno de GitLab no puede tenerla. |
+| RN-013 | Una cuenta es administradora cuando lo indica el servicio de claves o, en una instancia sin cifrado, cuando su inicio de sesión está en `admins` (`login` para github.com, `servidor/usuario` para cualquier otro). Quien visita una demostración recibe exactamente el rol que eligió. |
+| RN-014 | Solo se ofrecen y se publican los proveedores activados y completos. Los proveedores de GitHub y Bitbucket Cloud necesitan la dirección del servicio de inicio de sesión; los de GitLab y Azure DevOps no pueden tenerla; los de Gitea, Forgejo y Codeberg pueden tenerla. |
 
 ## Especificación
 

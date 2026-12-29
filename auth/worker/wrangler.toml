@@ -8,8 +8,8 @@ compatibility_date = "2025-01-01"
 ALLOWED_ORIGINS = "https://wrapped.example.org"
 # Client ID (público) de la GitHub App.
 GITHUB_CLIENT_ID = "Iv23xxxxxxxxxxxxxxxx"
-# Instancias de GitLab permitidas, separadas por comas.
-GITLAB_HOSTS = "gitlab.com"
+# Instancias de GitLab permitidas, separadas por comas, como host=client_id (sin el client id no se entregan claves).
+GITLAB_HOSTS = "gitlab.com=your-client-id"
 
 # Secretos (se crean con `wrangler secret put`, nunca aquí):
 #   GITHUB_CLIENT_SECRET   client secret de la GitHub App

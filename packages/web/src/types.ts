@@ -1,7 +1,7 @@
 import type { WrappedBundle } from '@git-wrapped/core';
 
 /** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
-export interface AuthProvider { type: 'github' | 'gitlab'; label?: string; host?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
+export interface AuthProvider { type: 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops'; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
 
 /** Sign-in settings published in data/config.json (no secrets: the client secret lives in the proxy). */
 export interface AuthConfig {
@@ -17,7 +17,7 @@ export interface PublicConfig {
   v: 1; title: string; edition: 'community' | 'team'; languages: string[]; timezone: string; period: string; publishOn: string | null;
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   auth?: AuthConfig;
-  /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. */
+  /** Logins of the people who administer the instance: «login» for GitHub, «host/login» for GitLab. Empty on an encrypted instance. */
   admins?: string[];
   /** Roles the demo offers (Enter as...). Both when absent. */
   demoRoles?: ('person' | 'admin')[];
@@ -27,7 +27,7 @@ export interface PublicConfig {
   repository?: string | null;
   workflow?: string;
 }
-export interface IndexAccount { platform: 'github' | 'gitlab' | 'git'; host?: string; login: string }
+export interface IndexAccount { platform: string; host?: string; login: string }
 export interface IndexRow { id: string; name: string; login?: string; commits: number; years: number[]; demo?: boolean; accounts?: IndexAccount[] }
 export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
 export interface SummaryRow {

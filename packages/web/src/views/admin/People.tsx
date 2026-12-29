@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { buildRows, excludeOps, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountLabel, accountOwner, parseAccount, personOps, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey, type Status } from '../../admin/people';
+import { buildRows, excludeOps, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountLabel, accountOwner, parseAccount, personOps, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey, type Status } from '../../admin/people';
 import { monthShift, monthsOf } from '../../admin/stats';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
@@ -24,6 +24,7 @@ export function People({ sub }: { sub: string | null }) {
   const [sort, setSort] = useState<Sort>({ key: 'name', dir: 1 });
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'in' | 'out'>('in');
+  const [fold, setFold] = useState(false);
   const [merge, setMerge] = useState<{ keep?: string; other?: string } | null>(null);
   const [ask, setAsk] = useState<null | { kind: 'exclude'; ids: string[] }>(null);
   const now = useMemo(() => new Date(), []);
@@ -75,6 +76,7 @@ export function People({ sub }: { sub: string | null }) {
   const loading = a.data.status === 'loading';
   const noData = !loading && !all.length;
   const filtered = isFiltered(f);
+  const activeFilters = filterCount(f);
 
   return (
     <div class="adm-stack">
@@ -91,12 +93,15 @@ export function People({ sub }: { sub: string | null }) {
             )}
             <div class="toolbar adm-toolbar">
               <SearchBox label={t('dash.search')} value={f.q} onInput={(q) => setF({ ...f, q })} clearLabel={t('ui.clear')} />
+              <button type="button" class="btn btn-outline filters-toggle" aria-expanded={fold} aria-controls="ppl-filters" onClick={() => setFold(!fold)}><Icon name="sliders" />{t('adm.filter.filters')}{activeFilters > 0 && <span class="badge badge-primary">{activeFilters}</span>}</button>
+              <div id="ppl-filters" class={cx('filters-group', fold && 'is-open')}>
               <FilterMenu multi label={t('dash.th.status')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.status} onChange={(s: Set<Status>) => setF({ ...f, status: s })} options={STATUSES.map((s) => ({ value: s, label: t(`dash.status.${s}`), count: counts[s] }))} />
               <FilterMenu label={t('adm.people.accounts')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.accounts} onChange={(v: AccountKind) => setF({ ...f, accounts: v })} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }, { value: 'several', label: t('adm.people.several') }]} />
               <FilterMenu label={t('adm.people.activity')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.activity} onChange={(v: Activity) => setF({ ...f, activity: v })} options={[{ value: 'recent', label: t('adm.people.recent') }, { value: 'quiet', label: t('adm.people.quiet') }]} />
               {repoNames.length > 1 && <FilterMenu label={t('dash.th.projects')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.repo ?? 'any'} onChange={(v: string) => setF({ ...f, repo: v === 'any' ? null : v })} options={repoNames.map((r) => ({ value: r, label: r }))} />}
               {a.ops.length > 0 && <FilterMenu label={t('adm.people.draftFilter')} allLabel={t('adm.filter.all')} clearLabel={t('adm.filter.clear')} value={f.pending} onChange={(v: 'any' | 'changed') => setF({ ...f, pending: v })} options={[{ value: 'changed', label: t('adm.people.onlyChanged') }]} />}
               <Button round variant="link" icon="refresh" label={t('ui.reset')} title={t('ui.reset')} disabled={!filtered} onClick={() => setF(noFilters())} />
+              </div>
             </div>
             {sel.size > 0 && (
               <div class="bulk" role="region" aria-label={t('adm.bulk.label')}>
@@ -189,10 +194,10 @@ function PersonDrawer({ row, list, onClose, configured, out, onExclude, onBring,
         <div class="sec-head"><h3>{t('adm.people.accounts')}</h3><Button size="sm" variant="outline" icon="plus" onClick={() => setAdding(!adding)} aria-expanded={adding}>{t('adm.acct.add')}</Button></div>
         <ul class="listing compact">{(entry?.accounts ?? row.accounts).map((x) => <li key={`${x.platform}:${x.login}`}><Icon name={x.platform === 'gitlab' ? 'gitlab' : x.platform === 'github' ? 'github' : 'code'} size={16} /><span class="grow">{accountLabel(x as never)}</span><span class="muted small">{x.platform}</span></li>)}{!(entry?.accounts ?? row.accounts).length && <li class="muted">{t('adm.acct.none')}</li>}</ul>
         {adding && (
-          <div class="inline-form">
+          <div class="acct-form">
             <SelectField label={t('adm.acct.platform')} value={plat} onChange={setPlat} options={[{ value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' }]} />
             {plat === 'gitlab' && <TextField label={t('adm.acct.host')} value={host} onInput={setHost} placeholder="gitlab.example.com" mono />}
-            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={err} ok={!!parsed?.ok && !err} mono />
+            <TextField label={t('adm.acct.login')} value={login} onInput={setLogin} error={err} ok={!!parsed?.ok && !err} mono hint={t('adm.acct.loginHint')} />
             <Button variant="primary" icon="plus" disabled={!parsed?.ok || !!err} onClick={addAccount}>{t('adm.acct.addDraft')}</Button>
           </div>
         )}

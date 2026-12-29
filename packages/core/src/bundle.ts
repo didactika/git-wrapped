@@ -64,6 +64,8 @@ export interface BuildInput {
   period: ResolvedPeriod;
   tz?: string;
   me?: string[];
+  /** Véase `ComputeOptions.labels`. */
+  labels?: ReadonlyMap<string, string>;
   pack?: RulePack;
   team?: boolean;
   sources?: string[];
@@ -73,7 +75,7 @@ export interface BuildInput {
 
 export function buildBundle(inp: BuildInput): WrappedBundle {
   const tz = inp.tz ?? 'UTC';
-  const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []) });
+  const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels });
   const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK, { team: inp.team });
   const years = new Map<number, { commits: number; additions: number; deletions: number }>();
   for (const c of inp.events.commits) {

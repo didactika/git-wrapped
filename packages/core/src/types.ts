@@ -1,12 +1,16 @@
 /** Tipos compartidos por todos los paquetes. Todo son datos planos serializables a JSON. */
 
-export type Platform = 'git' | 'github' | 'gitlab';
+/** Plataforma de una cuenta: cualquiera del catálogo (véase `PLATFORMS`). */
+export type Platform = string;
 
 export interface Account {
   platform: Platform;
   /** Instancia, por ejemplo gitlab.fbr.group. Vacío para github.com. */
   host?: string;
   login: string;
+  /** Solo Azure DevOps: inquilino (`tid`) y objeto (`oid`) de Microsoft Entra ID, con los que se inicia sesión. No se publican. */
+  tenant?: string;
+  subject?: string;
 }
 
 export interface Person {

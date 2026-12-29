@@ -15,7 +15,7 @@ The site opens on a sign-in screen. Nobody's Wrapped is shown without signing in
 | **Sign in with a personal link** | Your own Wrapped, from the link you were sent (encrypted instances). |
 | **Explore as…** (demo only) | A demo role: a fictional person or the administration of a synthetic organization. You choose a role, not a person. |
 
-Only the sign-in providers that are configured appear. The sign-in reads your public profile (`read:user` on GitHub, `read_user` on GitLab) to recognize you. The token stays in the browser tab (`sessionStorage`), expires after a few hours and is deleted when you sign out. It is never written to the address bar or to local storage.
+Only the sign-in providers that are configured appear; they can also be Gitea, Forgejo, Codeberg, Bitbucket Cloud or Azure DevOps. The sign-in reads your public profile (`read:user` on GitHub, `read_user` on GitLab) to recognize you. The token stays in the browser tab (`sessionStorage`), expires after a few hours and is deleted when you sign out. It is never written to the address bar or to local storage.
 
 ## Three layers of data
 
@@ -41,7 +41,7 @@ With `encrypt: true` each person's data is encrypted with AES-GCM using a key de
 WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
 
-`keys.json` holds the personal links. Distribute them privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
+`keys.json` holds the file, the key and the personal link of each person, and not the master secret. Distribute the links privately and never publish that file. If `WRAPPED_MASTER_KEY` is not set, a new random master key is generated on every build.
 
 With `--keys-out` the build also writes `worker-accounts.json` next to `keys.json`: the accounts of each person and their key, for the key service described in [Sign-in](page:reference/sign-in-configuration). Never publish it.
 

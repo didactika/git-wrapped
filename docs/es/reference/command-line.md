@@ -10,7 +10,8 @@ git-wrapped <orden> [opciones]
 
 | Orden | Qué hace |
 |---|---|
-| `init [--dir .]` | Crea un `config/wrapped.yml` de ejemplo. Nunca sobrescribe un archivo existente. |
+| `init [--dir .] [--platform github]` | Crea un `config/wrapped.yml` de ejemplo con una fuente de la [plataforma](page:reference/platforms) elegida. Nunca sobrescribe un archivo existente. |
+| `sources list [--json]` | Muestra las plataformas: campos, variable del token, permisos mínimos y cifras que aporta cada una. |
 | `collect --config <yml> [--cache f]` | Lee las fuentes y guarda los datos en un archivo de caché (por defecto `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
 | `demo --out <dir> [--team] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
@@ -25,7 +26,7 @@ git-wrapped <orden> [opciones]
 | `--out` | Carpeta de salida. Por defecto `dist`. |
 | `--cache` | Caché de los datos recogidos. Debe estar fuera de la carpeta de salida. Por defecto `.wrapped/dataset.json`. |
 | `--from-cache` | Reutiliza la caché en lugar de leer de nuevo las fuentes. |
-| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. |
+| `--keys-out` | Archivo para las claves personales de una instancia cifrada. Debe estar fuera de la carpeta de salida. Junto a él se escribe un segundo archivo, `worker-accounts.json`. Ninguno contiene el secreto maestro. |
 | `--web` | Carpeta con la aplicación web compilada, cuando no está junto a la orden. |
 | `--csp-connect` | Orígenes adicionales, separados por comas, con los que puede comunicarse el sitio. Las direcciones de acceso de la configuración se añaden solas. |
 | `--csp-style-inline` | Permite elementos de estilo en la política de seguridad de contenido. |
@@ -34,7 +35,7 @@ git-wrapped <orden> [opciones]
 
 | Variable | Se usa para |
 |---|---|
-| `GITHUB_TOKEN`, `GITLAB_TOKEN` | Tokens de solo lectura. Los nombres se pueden cambiar con `token_env` en cada fuente. |
+| `GITHUB_TOKEN`, `GITLAB_TOKEN` y similares | Tokens de solo lectura. Cada [plataforma](page:reference/platforms) tiene su propio nombre, que puede cambiarse con `token_env` en cada fuente. |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_FILE` o `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | Leer GitHub con una GitHub App en lugar de un token. Véase [Credenciales](page:guides/developers/credentials). |
 | `WRAPPED_MASTER_KEY` | Secreto maestro de una instancia cifrada (al menos 256 bits, base64url). |
 | `GITHUB_REPOSITORY` | En GitHub Actions: el repositorio que inicia la pestaña **Sincronizar**. |

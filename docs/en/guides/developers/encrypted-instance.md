@@ -14,7 +14,7 @@ The master secret is 43 characters or more in base64url (at least 256 bits). Kee
 WRAPPED_MASTER_KEY=<43 characters in base64url>
 ```
 
-Without it a new random secret is generated on every build and all earlier keys stop working. A shorter value stops the build.
+Create it once, for example with `node -p "require('crypto').randomBytes(32).toString('base64url')"`. Without it a new random secret, which is not stored anywhere, is generated on every build and all earlier keys stop working. A shorter value stops the build.
 
 ## 2. Build with a keys file
 
@@ -26,10 +26,10 @@ WRAPPED_MASTER_KEY=<43 characters in base64url> git-wrapped build --config confi
 
 | File | Holds | Used for |
 |---|---|---|
-| `keys.json` | The master secret and, for each person, their file, key and personal link (`#u=<file>&k=<key>`) | Distributing personal links |
-| `worker-accounts.json` | A map from `github:<login>` or `gitlab:<host>:<login>` (lower case) to `{ file, key, admin }` | The secret `ACCOUNTS` of the sign-in service |
+| `keys.json` | For each person, their file, key and personal link (`#u=<file>&k=<key>`) | Distributing personal links |
+| `worker-accounts.json` | A map from `github:<login>` or `gitlab:<host>:<login>` (lower case) to `{ file, key, admin }`; an administrator without a Wrapped has only `{ admin: true }` | The secret `ACCOUNTS` of the sign-in service |
 
-Never publish either file and keep them out of the repository.
+Both files can be read only by their owner. Neither holds the master secret. Never publish them and keep them out of the repository.
 
 ## 3. Deliver the keys
 
@@ -44,9 +44,15 @@ Build again and update the secret whenever the master key changes or people are 
 
 Set `KEYS_OUT` for the synchronisation (a folder on a volume that is not the site volume). Each build writes `keys.json` and `worker-accounts.json` there. Copy `worker-accounts.json` into the secret that the sign-in service reads (`accounts` in Kubernetes) and restart the service. Use a fixed `WRAPPED_MASTER_KEY` (secret `master-key`) so that the keys do not change on each build. See [Self-hosted deployment](page:guides/developers/self-hosted-deployment).
 
+## Administrators
+
+An encrypted site publishes no names, so the role comes only from the sign-in service: set `key_proxy`, add the logins to `admins` and copy `worker-accounts.json` into `ACCOUNTS`. Without `key_proxy` nobody can enter the administration area, and the build log says so.
+
+An administrator does not need to have a Wrapped. For a login that belongs to nobody in the data, the account is taken from `admins` and the sign-in providers. An Azure DevOps administrator must be listed in `people` with `tenant` and `subject`. The build log names every entry of `admins` whose account cannot be determined.
+
 ## What the administration area shows
 
-On an encrypted instance the dashboard and the list of people have no public summary to show and the badge editor has no public data to try rules on; they say so. Administrators still reach the other pages.
+On an encrypted instance the dashboard and the list of people have no public summary to show and the badge editor has no public data to try rules on; they say so. Administrators still reach the other pages. The list of administrators is read from the configuration file of the repository; when the session cannot read that file, the **Sign-in** page says that the list is not available.
 
 ## Details of the encryption
 
