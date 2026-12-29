@@ -1,5 +1,5 @@
-/* La página de la historia: escenario, mandos, índice de pantallas y panel lateral.
-   En vertical (móvil) el escenario es una pantalla; desde 900 px es un lienzo apaisado de 16:9 (el modo lo fija `data-mode`). */
+/* The story page: stage, controls, screen strip and side panel.
+   On a phone the stage is one upright screen; from 641 px it is a landscape canvas, between 4:3 and 16:9 (`data-mode` says which). */
 .stage-page{position:relative;isolation:isolate;min-height:calc(100dvh - var(--topbar-h));padding-bottom:1rem}
 .ambient{position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 70% at 50% 45%,color-mix(in srgb,var(--amb,var(--blue)) 55%,transparent),transparent 75%),color-mix(in srgb,var(--amb,var(--blue)) 12%,var(--bs-body-bg));transition:background .9s}
 .stage-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-block:.75rem}.stage-title{font-size:1rem;flex:1;min-width:8rem}
@@ -68,44 +68,51 @@
 
 /* ───────── tableta y escritorio: el escenario es un lienzo apaisado ───────── */
 @media (min-width:641px){
-  .stage-page{display:flex;flex-direction:column}
-  .stage-layout{flex:1;align-content:start;padding-inline:clamp(1rem,2.5vw,2.5rem)}
+  .stage-page{display:flex;flex-direction:column;padding-bottom:.5rem}
+  .stage-bar{padding-block:.2rem}
+  .stage-layout{flex:1;align-content:start;padding-inline:.75rem}
   .player{width:100%;display:grid;gap:.5rem;justify-items:stretch}
-  .sdeck{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:1rem}
+  .sdeck{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:.5rem}
   .phone{display:grid;justify-items:center;padding:0;border-radius:0;background:none;box-shadow:none}
   .stage{width:var(--stage-w,100%);height:var(--stage-ph,auto);aspect-ratio:4/3;border-radius:1rem;box-shadow:0 1.75rem 3.5rem -1.25rem rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--bs-body-color) 12%,transparent)}
-  /* mandos e indicación, juntos bajo el escenario */
-  .sbar{display:flex;align-items:center;justify-content:center;gap:.875rem;min-height:2.5rem}
-  .cap{max-width:none;font-size:.9375rem;color:var(--bs-body-color);text-align:left}
-  .rail{display:block;width:100%;min-width:0}
+  /* under the stage, one thin line: the controls and the screen strip, as wide as the stage; the hint sits over the stage */
+  .sfoot{position:relative;display:flex;align-items:center;gap:.75rem;width:var(--stage-w,100%);margin-inline:auto}
+  .sbar{display:contents}
+  .ctrl{flex:none;gap:.25rem}
+  .ctrl button{width:1.5rem;height:1.5rem}
+  .ctrl svg{width:.75rem;height:.75rem}
+  .cap{position:absolute;z-index:8;left:50%;bottom:calc(100% + .5rem + 4px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);min-height:0;padding:.05rem .7rem;border:1px solid color-mix(in srgb,var(--cap-fg,#fff) 25%,transparent);border-radius:var(--r-pill);background:var(--cap-bg,#10121c);color:var(--cap-fg,#fff);font-size:.8125rem;line-height:1.35;pointer-events:none}
+  .cap:empty{display:none}
+  .player:has(.stage.paneled) .cap{visibility:hidden}
+  .rail{display:block;flex:1;min-width:0}
 }
 @media (min-width:900px){
-  .sdeck{grid-template-columns:3rem minmax(0,1fr) 3rem}
+  .sdeck{grid-template-columns:2.5rem minmax(0,1fr) 2.5rem}
   .stage{aspect-ratio:16/9}
-  .nv{display:grid;place-items:center;width:3rem;height:3rem;padding:0;border-radius:50%;border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-body-color);box-shadow:var(--shadow-card);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,border-color .2s,color .2s}
+  .nv{display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border-radius:50%;border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-body-color);box-shadow:var(--shadow-card);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,border-color .2s,color .2s}
   .nv svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
   .nv:hover{border-color:var(--bs-primary);color:var(--bs-link-color);box-shadow:var(--shadow-raised)}
   .nv-prev:hover svg{transform:translateX(-3px)}.nv-next:hover svg{transform:translateX(3px)}
   .nv:active{transform:scale(.9)}
   .ctrl [data-a="prev"],.ctrl [data-a="next"]{display:none}
 }
-/* índice de pantallas: títulos de acto que no se cortan y bordes que solo se desvanecen si queda algo detrás */
-.rail-in{position:relative;display:flex;gap:1.25rem;overflow-x:auto;overscroll-behavior-x:contain;padding:.35rem .5rem .6rem;scrollbar-width:thin;scrollbar-color:var(--bs-border-color) transparent;mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent)}
-.rail-in.clip-l{--fl:3rem}.rail-in.clip-r{--fr:3rem}
-.rg{flex:none;display:grid;gap:.4rem;align-content:start;justify-items:start}
-.rl{position:sticky;left:calc(var(--fl,0px) + .25rem);font:700 .8125rem/1.25 var(--bs-font-sans);color:var(--bs-body-color);white-space:nowrap}
-.rt{display:flex;gap:.4rem}
-.th{position:relative;flex:none;display:grid;align-content:space-between;width:8rem;height:3.5rem;padding:.375rem .5rem .5rem;text-align:left;border:1px solid color-mix(in srgb,var(--bs-body-color) 18%,transparent);border-radius:.55rem;background:var(--bgc);color:var(--fgc);overflow:hidden;transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
-.th .tt{font:600 .75rem/1.2 var(--bs-font-sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.th .tb{position:absolute;left:0;right:0;bottom:0;flex:none;height:.25rem;border-radius:0;background:color-mix(in srgb,var(--fgc) 20%,transparent)}
-.th .tb i{background:var(--fgc)}
-.th:hover{transform:translateY(-2px)}
-.th:active{transform:scale(.96)}
-.th.on{box-shadow:0 0 0 2px var(--bs-body-bg),0 0 0 4px var(--bs-primary)}
-.th:focus-visible{outline:2px solid var(--bs-focus);outline-offset:3px}
+/* screen strip: one segment per screen in its colour, grouped by act; all of them fit, nothing scrolls. The name shows in a
+   label that floats above the strip (it takes no room) and leans inwards at both ends. */
+.rail-in{display:flex;gap:.5rem;width:100%}
+.rg{flex:var(--n) 1 0;display:flex;gap:2px;min-width:0}
+.th{flex:1;min-width:0;height:1.5rem;display:flex;align-items:center;padding:0;border:0;background:none}
+.th .tb{flex:1;height:.375rem;border-radius:2px;background:var(--bgc);box-shadow:0 0 0 1px color-mix(in srgb,var(--bs-body-color) 30%,transparent);transition:height .15s}
+.th .tb i{background:var(--fgc);opacity:.55}
+.th .tb.done i{width:0}
+.th:hover .tb{height:.625rem}
+.th.on .tb{height:.625rem;box-shadow:0 0 0 2px var(--bs-body-color)}
+.th:focus-visible{outline:2px solid var(--bs-focus);outline-offset:1px}
+.th .tt{position:absolute;z-index:20;bottom:calc(100% + .25rem);left:calc(var(--p) * 100%);translate:calc(var(--p) * -100%) 0;padding:.2rem .6rem;border-radius:var(--r-control);background:var(--bs-body-color);color:var(--bs-body-bg);font:600 .75rem/1.3 var(--bs-font-sans);white-space:nowrap;pointer-events:none;visibility:hidden}
+.th:hover .tt,.th:focus-visible .tt{visibility:visible}
+.rail-in:has(.th:hover) .th:not(:hover) .tt{visibility:hidden}
 .story-main.dt-behind{transform:scale(.97);opacity:.55}
 .story-main{transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s}
-@media (prefers-reduced-motion:reduce){.story-main{transition:none}.th,.nv,.shr-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.story-main{transition:none}.th .tb,.nv,.shr-btn{transition:none}}
 @media (min-width:641px){.stage-page{min-height:0}.story-main{justify-items:stretch}}
 @media (min-width:641px){
   /* la página llena la ventana: el fondo ambiental no deja una franja debajo */

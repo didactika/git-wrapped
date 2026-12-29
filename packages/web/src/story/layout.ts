@@ -8,8 +8,8 @@ export const WIDE_MIN = 900;
 export const WIDE_QUERY = `(min-width: ${WIDE_MIN}px)`;
 /** Proporción del escenario apaisado. */
 export const STAGE_RATIO = 16 / 9;
-/** El escenario no crece más allá de este ancho: en pantallas enormes se queda centrado sobre el fondo ambiental. */
-export const STAGE_MAX_W = 1600;
+/** The stage never grows wider than this: on huge screens it stays centred over the ambient background. */
+export const STAGE_MAX_W = 2400;
 
 /** Desde aquí (tableta) la pantalla usa la composición apaisada; las hojas siguen subiendo desde abajo hasta `WIDE_MIN`. */
 export const TABLET_MIN = 641;
@@ -20,7 +20,10 @@ export const TABLET_RATIO = 4 / 3;
 export type Mode = 'wide' | 'narrow';
 export const modeFor = (viewportWidth: number): Mode => (viewportWidth >= WIDE_MIN ? 'wide' : 'narrow');
 
-/** Mayor escenario 16:9 que cabe en la caja disponible. */
+/** The ratio that uses the box: the box's own, kept between 4:3 and 16:9. */
+export const stageRatio = (availW: number, availH: number): number => Math.max(TABLET_RATIO, Math.min(STAGE_RATIO, availW / Math.max(1, availH)));
+
+/** Largest stage of the given ratio (16:9 by default) that fits in the available box. */
 export function stageBox(availW: number, availH: number, ratio = STAGE_RATIO, maxW = STAGE_MAX_W): { w: number; h: number } {
   const w = Math.max(0, Math.min(availW, availH * ratio, maxW));
   return { w: Math.floor(w), h: Math.floor(w / ratio) };
@@ -60,12 +63,6 @@ export function tapDir(x: number, y: number, w: number, h: number): -1 | 0 | 1 {
   const fx = x / w;
   return fx < 0.14 ? -1 : fx > 0.86 ? 1 : 0;
 }
-
-/** Posición de desplazamiento que deja el elemento centrado en su contenedor sin salirse de los extremos. */
-export function centerScroll(boxW: number, scrollW: number, itemLeft: number, itemW: number): number {
-  return Math.max(0, Math.min(scrollW - boxW, itemLeft - (boxW - itemW) / 2));
-}
-
 
 /** Puntos de la racha que caben en la pantalla: cuatro filas de diez en el móvil, cinco de ocho en horizontal. */
 export const STREAK_DOTS = 40;

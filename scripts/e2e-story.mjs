@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Prueba de extremo a extremo del reproductor de la historia con Playwright (Chromium): recorre todas las pantallas, sus detalles
 // y la hoja de compartir a varios anchos, en claro y en oscuro, y falla si hay errores de consola, violaciones de la política de
-// seguridad (CSP), peticiones fallidas, scroll horizontal o contenido fuera del escenario. Guarda una captura de cada paso.
+// seguridad (CSP), peticiones fallidas, scroll horizontal o contenido fuera del escenario. In the panels the close button
+// overlaps neither the scroll bar (shown, as in a real browser) nor the title; on computers the screen strip fits whole and
+// the stage takes at least 75 % of the window height. Guarda una captura de cada paso.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/ruta/a/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 salida
@@ -18,7 +20,9 @@ const pw = await import(pathToFileURL(join(pwDir, 'index.mjs')).href);
 const { chromium } = pw.default ?? pw;
 
 const env = (k, d) => (process.env[k] ?? d).split(',').map((s) => s.trim()).filter(Boolean);
-const VIEWPORTS = { 1440: [1440, 900], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
+const VIEWPORTS = { 2560: [2560, 1440], 1920: [1920, 1080], 1440: [1440, 900], 1366: [1366, 768], 1280: [1280, 720], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
+/** Computer windows where the stage must use the height, and the share of it that it must take. */
+const PC = [1024, 1280, 1366, 1440, 1920, 2560]; const STAGE_SHARE = 0.75;
 const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share');
 const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
 const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
@@ -35,7 +39,7 @@ async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
   while (Date.now() - t0 < timeout) { if (await page.evaluate(fn, _arg)) return; await sleep(150); }
   throw new Error('tiempo agotado');
 }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 
 for (const vp of vps) for (const scheme of schemes) {
   const [width, height] = VIEWPORTS[vp] ?? [Number(vp), 800];
@@ -159,6 +163,44 @@ for (const vp of vps) for (const scheme of schemes) {
     if (bad.length) fail(cfg, `${name}: cifras partidas o fuera de su sitio: ${bad.slice(0, 4).join(' | ')}`);
   };
 
+  /** The head is fixed: the close button overlaps neither the scrolling body (nor its bar) nor the title, and can be clicked. */
+  const closeButton = async (name) => {
+    const bad = await page.evaluate(() => {
+      const x = document.querySelector('.dt-sheet .dt-x'); const sc = document.querySelector('.dt-sheet .dt-scroll'); const title = document.querySelector('.dt-sheet .dt-title');
+      if (!x || !sc || !title) return ['the close button, the body or the title is missing'];
+      const a = x.getBoundingClientRect(); const meets = (b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      const out = []; const s = sc.getBoundingClientRect();
+      if (meets(s)) out.push(`the close button overlaps the scrolling body (button ${Math.round(a.top)}-${Math.round(a.bottom)}, body from ${Math.round(s.top)})`);
+      if (meets(title.getBoundingClientRect())) out.push('the close button overlaps the title');
+      if (sc.contains(title)) out.push('the title scrolls with the body');
+      if (document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest('.dt-x') !== x) out.push('the close button is covered');
+      return out;
+    });
+    for (const b of bad) fail(cfg, `${name}: ${b}`);
+  };
+  /** The screen strip: every segment fits without scrolling, can be clicked and shows its name without moving the strip. */
+  const strip = async () => {
+    const r = await page.evaluate(() => {
+      const rail = document.querySelector('.rail'); const box = rail.querySelector('.rail-in'); const q = box.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect();
+      const th = [...box.querySelectorAll('.th')].map((e) => ({ r: e.getBoundingClientRect(), bar: e.querySelector('.tb').getBoundingClientRect().height, on: e.classList.contains('on') }));
+      return { over: box.scrollWidth - box.clientWidth, outside: th.filter((t) => t.r.left < q.left - 0.5 || t.r.right > q.right + 0.5).length, hit: Math.min(...th.map((t) => t.r.height)), width: Math.min(...th.map((t) => t.r.width)), bar: Math.min(...th.map((t) => t.bar)), maxBar: Math.max(...th.map((t) => t.bar)), inStage: q.left >= st.left - 1 && q.right <= st.right + 1, height: rail.getBoundingClientRect().height };
+    });
+    if (r.over > 0 || r.outside) fail(cfg, `strip does not fit: ${r.over}px over and ${r.outside} segments outside`);
+    if (!r.inStage) fail(cfg, 'the strip is wider than the stage');
+    if (r.hit < 24 || r.bar < 4 || r.maxBar > 10.5 || r.height > 32) fail(cfg, `strip: hit area ${r.hit}px, bar ${r.bar}-${r.maxBar}px, height ${r.height}px`);
+    if (r.width < 24) note(cfg, `segments are ${r.width.toFixed(1)}px wide`);
+    for (const k of [0, -1]) {
+      const th = page.locator('.rail .th').nth(k); const before = await th.boundingBox(); await th.hover(); await sleep(250);
+      const tip = await th.locator('.tt').evaluate((e) => { const q = e.getBoundingClientRect(); return { shown: getComputedStyle(e).visibility === 'visible', in: q.left >= 0 && q.right <= innerWidth }; });
+      const after = await th.boundingBox();
+      if (!tip.shown || !tip.in) fail(cfg, `strip: the label of segment ${k} is not fully visible`);
+      if (Math.abs(after.y - before.y) > 0.5 || Math.abs(after.x - before.x) > 0.5) fail(cfg, 'strip: something moves on hover');
+      if (k === 0) await page.screenshot({ path: join(dir, 'strip.png') });
+    }
+    await page.mouse.move(0, 0);
+  };
+  if (wide) await strip();
+
   const idxs = [...Array(count).keys()].filter((i) => !only || only.includes(i));
   if (steps.includes('slides')) {
     for (const i of idxs) {
@@ -202,10 +244,10 @@ for (const vp of vps) for (const scheme of schemes) {
       if (!desk && geo.side) fail(cfg, `${name}: en móvil y tableta el detalle debería ser una hoja inferior`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: el panel tapa ${c}`); }
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
-      await wholeNumbers(name); if (desk) await edgesCovered(`${name} con panel`);
+      await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} with panel`);
       // un nivel más: la primera fila pulsable del detalle
       const to = page.locator('.dt-sheet [data-to]').first();
-      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
       await page.keyboard.press("Escape"); await sleep(1300);
       if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró el detalle`);
       if (await page.locator('.stage.paneled').count()) fail(cfg, `${name}: la pantalla no vuelve a su ancho al cerrar`);
@@ -238,7 +280,7 @@ for (const vp of vps) for (const scheme of schemes) {
       const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth }; });
       if (geo.side && !geo.inside) fail(cfg, `${name}: la hoja de compartir se sale del escenario`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: la hoja de compartir tapa ${c}`); }
-      await contrast(name);
+      await closeButton(`${name} (share)`); await contrast(name);
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con la hoja de compartir`);
       if (i === shareIdx[0]) {
         // enlaces: llevan el sitio y nada personal
@@ -269,6 +311,22 @@ for (const vp of vps) for (const scheme of schemes) {
     const csp = (await page.evaluate(() => window.__csp)).filter((c) => !/^script-src eval \S+:\d+:\d+ *$/.test(c)); /* la sonda de zod (new Function) se captura y no ejecuta nada */ for (const c of csp) fail(cfg, `violación de CSP: ${c}`);
   }
   await ctx.close();
+}
+
+// The stage uses the window at every computer size, and the page does not have to scroll.
+if (steps.includes('slides') && !process.env.NO_SIZES) {
+  console.log('\n== stage size');
+  for (const vp of PC) {
+    const [width, height] = VIEWPORTS[vp]; const cfg = `${width}x${height}`;
+    const ctx = await browser.newContext({ viewport: { width, height }, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
+    const page = await ctx.newPage(); await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 }); await sleep(2500);
+    const g = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); return { w: Math.round(st.width), h: Math.round(st.height), share: st.height / innerHeight, sx: document.documentElement.scrollWidth - innerWidth, sy: document.documentElement.scrollHeight - innerHeight, over: document.querySelector('.rail-in').scrollWidth - document.querySelector('.rail-in').clientWidth }; });
+    console.log(`  ${cfg}: stage ${g.w}x${g.h}, ${(g.share * 100).toFixed(1)} % of the height`);
+    if (g.share < STAGE_SHARE) fail(cfg, `the stage takes ${(g.share * 100).toFixed(1)} % of the height (at least ${STAGE_SHARE * 100} %)`);
+    if (g.sx > 0 || g.sy > 0 || g.over > 0) fail(cfg, `overflow: horizontal ${g.sx}px, vertical ${g.sy}px, strip ${g.over}px`);
+    await page.screenshot({ path: join(out, `size-${cfg}.png`) });
+    await ctx.close();
+  }
 }
 
 // Selector nativo (Web Share con archivo), emulado, en una ventana de móvil

@@ -8,7 +8,7 @@ import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
-import { STAGE_RATIO, TABLET_QUERY, TABLET_RATIO, WIDE_QUERY, actGroups, autoNext, centerScroll, jumpAct, stageBox, tapDir, type Mode } from './layout';
+import { TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, tapDir, type Mode } from './layout';
 import { fitText } from './fit';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -29,7 +29,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY);
   let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches;
 
-  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]})" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
+  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
     <div class="sdeck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
     <div class="phone"><div class="stage" data-mode="${mode}">
@@ -42,13 +42,13 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
       }).join('')}
     </div></div>
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
-    <div class="sbar"><div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
+    <div class="sfoot"><div class="sbar"><div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
     <p class="cap" data-hint></p></div>
-    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g, n) => `<div class="rg" role="group" aria-label="${esc(actName(n))}"><span class="rl">${esc(actName(n))}</span><div class="rt">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div></div>`).join('')}</div></nav>
+    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g, n) => `<div class="rg" role="group" aria-label="${esc(actName(n))}" style="--n:${g.count}">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div>`).join('')}</div></nav></div>
   </div>
   <p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
 
-  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const railIn = $('.rail-in', root); const deck = $('.sdeck', root);
+  const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const deck = $('.sdeck', root);
   const slides = $$('.slide', root); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
   let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;
   let share: { close(): void; readonly isOpen: boolean } | null = null;
@@ -151,7 +151,6 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const d = defs[idx] as SlideDef;
     for (const list of [segs, rsegs]) list.forEach((s, k) => { s.classList.remove('done', 'active'); void s.offsetWidth; if (k < idx) s.classList.add('done'); else if (k === idx) { s.style.setProperty('--dur', `${d.dur ?? 6500}ms`); s.classList.add('active'); } });
     tiles.forEach((el, k) => { const on = k === idx; el.classList.toggle('on', on); el.tabIndex = on ? 0 : -1; if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
-    center(reduce || first);
     const tip = d.interactive ? t('s.' + d.id + '.hint', tapVars(ctx)) : '';
     hint.textContent = tip;
     if (announce || first) live.textContent = `${t('slide.' + d.id)}${tip ? '. ' + tip : ''}`;
@@ -164,14 +163,6 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     runCounts(slides[idx] as HTMLElement);
     startFx();
   }
-  // La pantalla actual queda centrada en el índice; los bordes solo se desvanecen por el lado en el que queda algo.
-  function edges(): void { railIn.classList.toggle('clip-l', railIn.scrollLeft > 2); railIn.classList.toggle('clip-r', railIn.scrollWidth - railIn.clientWidth - railIn.scrollLeft > 2); }
-  function center(instant: boolean): void {
-    const cur = tiles[idx]; if (!cur || rail.clientWidth === 0) return;
-    railIn.scrollTo({ left: centerScroll(railIn.clientWidth, railIn.scrollWidth, cur.offsetLeft, cur.offsetWidth), behavior: instant ? 'auto' : 'smooth' });
-    edges();
-  }
-  on(railIn, 'scroll', edges);
   // La historia avanza sola hasta la última pantalla y ahí se queda.
   const advance = (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce && autoNext(idx, defs.length) !== null) { wipe('50%', '88%'); go(idx + 1); } };
   on(prog, 'animationend', advance); on(rail, 'animationend', advance);
@@ -222,11 +213,11 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const layoutStage = () => {
     const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
     if (mode === 'wide') {
-      // El escenario 16:9 se dimensiona aquí, en píxeles: con porcentajes la altura de la fila dependía de sí misma y se descuadraba al abrir y cerrar el panel.
-      const rg = parseFloat(getComputedStyle($('.story-main', root)).rowGap) || 8;
-      const below = rail.offsetHeight + $('.sbar', root).offsetHeight + 2 * rg + 22;
+      // The landscape stage is sized here, in pixels: with percentages the row height depended on itself and broke when the panel opened and closed.
+      const rg = parseFloat(getComputedStyle(player).rowGap) || 8;
+      const below = $('.sfoot', root).offsetHeight + rg + 12;
       const availH = Math.max(240, window.innerHeight - fullTop - below);
-      const box = stageBox($('.phone', root).clientWidth, availH, side ? STAGE_RATIO : TABLET_RATIO);
+      const availW = $('.phone', root).clientWidth; const box = stageBox(availW, availH, stageRatio(availW, availH));
       slot.style.setProperty('--stage-h', `${availH}px`); slot.style.setProperty('--stage-w', `${box.w}px`); slot.style.setProperty('--stage-ph', `${box.h}px`);
       return;
     }
@@ -238,7 +229,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const wasSide = side; side = mq.matches; mode = mqTablet.matches ? 'wide' : 'narrow';
     for (const el of [player, stage, $('.story-wrap', root)]) { el.dataset.mode = mode; el.dataset.size = side ? 'desk' : mode === 'wide' ? 'tablet' : 'phone'; }
     if (wasSide !== side) { openSheet()?.close(); if (share?.isOpen) share.close(); }
-    layoutStage(); fit(); center(true);
+    layoutStage(); fit();
   };
   fit(); void document.fonts?.ready.then(() => { layoutStage(); fit(); });
   // Cuando la caja del escenario cambia (ventana, panel lateral, pantalla completa) los lienzos se vuelven a medir.
@@ -248,13 +239,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   // El ancho que queda para el escenario cambia cuando se abre o se cierra el panel lateral.
   let lastPw = 0; const pro = new ResizeObserver(() => { const w = $('.phone', root).clientWidth; if (w !== lastPw) { lastPw = w; layoutStage(); } });
   pro.observe($('.phone', root)); cleanups.push(() => pro.disconnect());
-  on(window, 'resize', () => { layoutStage(); center(true); }); on(document, 'fullscreenchange', () => { layoutStage(); });
+  on(window, 'resize', () => { layoutStage(); }); on(document, 'fullscreenchange', () => { layoutStage(); });
   on(mq, 'change', applyMode); on(mqTablet, 'change', applyMode);
 
-  // La rueda del ratón recorre el índice de lado a lado.
-  on(railIn, 'wheel', (e: WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && railIn.scrollWidth > railIn.clientWidth) { e.preventDefault(); railIn.scrollLeft += e.deltaY; } });
-
-  // Mandos: delegados en el reproductor (anterior, siguiente, pausa, compartir, y cualquier miniatura).
+  // Controls, delegated on the player: previous, next, pause, share and any segment of the strip.
   on(root, 'click', (e: MouseEvent) => {
     const el = e.target as HTMLElement;
     const a = el.closest('[data-a]')?.getAttribute('data-a');

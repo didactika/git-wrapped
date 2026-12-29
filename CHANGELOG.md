@@ -4,6 +4,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ## Unreleased
 
+### Changed
+
+- On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
+
 ### Added
 
 - The data provider of a module receives `activity`: the totals of each person in each period, to compare a person with the team.

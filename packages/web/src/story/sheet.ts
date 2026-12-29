@@ -50,7 +50,7 @@ export interface ShellOptions {
 }
 
 export interface Shell {
-  layer: HTMLElement; sheet: HTMLElement; scroll: HTMLElement; back: HTMLButtonElement; backLabel: HTMLElement; live: HTMLElement; side: boolean;
+  layer: HTMLElement; sheet: HTMLElement; head: HTMLElement; scroll: HTMLElement; back: HTMLButtonElement; backLabel: HTMLElement; live: HTMLElement; side: boolean;
   close(): void;
   readonly isOpen: boolean;
 }
@@ -68,16 +68,18 @@ export function openShell(o: ShellOptions): Shell {
   const bar = h('div', 'dt-top');
   const back = h('button', 'dt-back'); back.type = 'button'; const backLabel = h('span', 'dt-backl'); back.append(svgIcon(ICON.back), backLabel); back.setAttribute('aria-label', o.labels.back); back.hidden = true;
   const x = h('button', 'dt-x'); x.type = 'button'; x.append(svgIcon(ICON.close)); x.setAttribute('aria-label', o.labels.close);
-  bar.append(back, x); grab.append(handle, bar);
+  bar.append(back); grab.append(handle, bar);
+  // The head (icon, title and close) stays fixed above the body: only the body scrolls, so its scroll bar never runs under the close button.
+  const row = h('div', 'dt-hrow'); const head = h('div', 'dt-hslot'); row.append(head, x);
   const scroll = h('div', 'dt-scroll');
   const live = h('p', 'dt-sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
-  sheet.append(grab, scroll, live);
+  sheet.append(grab, row, scroll, live);
   if (!side) layer.append(scrim);
   layer.append(sheet);
   host.append(layer);
 
   // Aviso de que hay más contenido por debajo: el borde inferior se desvanece.
-  const edge = (): void => { scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4); };
+  const edge = (): void => { scroll.classList.toggle('under', scroll.scrollTop > 0); scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4); };
   scroll.addEventListener('scroll', edge, { passive: true });
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(edge) : null;
   const content = new MutationObserver(() => { sizes?.disconnect(); sizes?.observe(scroll); for (const c of scroll.children) sizes?.observe(c); edge(); });
@@ -185,7 +187,7 @@ export function openShell(o: ShellOptions): Shell {
     if (!reduce && typeof sheet.animate === 'function') sheet.animate([{ transform: cur }, { transform: 'none' }], { duration: 480, easing: EASE });
     sheet.style.transition = '';
   };
-  grab.addEventListener('pointerdown', (e) => onDown(e, 'grab'));
+  for (const el of [grab, row]) el.addEventListener('pointerdown', (e) => onDown(e, 'grab'));
   scroll.addEventListener('pointerdown', (e) => onDown(e, 'body'));
   sheet.addEventListener('pointermove', onMove);
   sheet.addEventListener('pointerup', onUp); sheet.addEventListener('pointercancel', onUp);
@@ -198,7 +200,7 @@ export function openShell(o: ShellOptions): Shell {
   }
 
   const shell: Shell = {
-    layer, sheet, scroll, back, backLabel, live, side, close,
+    layer, sheet, head, scroll, back, backLabel, live, side, close,
     get isOpen() {
       // Si la página se vuelve a pintar con la hoja abierta (cambio de ruta), desaparece sin pasar por close(): se limpia aquí.
       if (open && !layer.isConnected) { open = false; document.removeEventListener('keydown', onKey, true); o.onClose?.(); }
