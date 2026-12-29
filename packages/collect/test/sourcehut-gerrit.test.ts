@@ -128,7 +128,10 @@ describe('Gerrit (REST)', () => {
     const anon = srv.calls.filter((c) => /gerrit\.example\.com\/projects\//.test(c.url));
     expect(anon.length).toBeGreaterThan(0);
     expect(anon.every((c) => !c.headers.authorization)).toBe(true);
-    expect(res.events.get('gerrit:gerrit.example.com:luis')!.commits).toHaveLength(0);
+    // El cambio 4 se creó en 2025 y se integró en 2026: su commit es del periodo.
+    expect(res.events.get('gerrit:gerrit.example.com:luis')!.commits.map((c) => c.sha)).toEqual(['rev4']);
+    const later = await collectGerrit(ge(), ctx({ env: { GERRIT_USER: 'bot', GERRIT_TOKEN: 'http-pass-1234567' }, fetch: mockServer(routes()).fetch, visibility: 'public', since: '2026-03-03T00:00:00Z' }));
+    expect(later.events.size).toBe(0);
     expect(srv.calls.find((c) => c.url.includes('changes'))!.url).toContain('after%3A2026-01-01');
   });
 

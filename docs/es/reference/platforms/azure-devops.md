@@ -35,7 +35,7 @@ Cree un token de acceso personal con los alcances de la tabla anterior y guárde
 
 ## Qué se lee
 
-Los repositorios de los proyectos de `projects` (todos cuando la lista está vacía): commits, pull requests, revisiones y pipelines. Azure DevOps informa de los archivos modificados, no de las líneas. Con `visibility: public` solo se leen los proyectos públicos.
+Los repositorios de los proyectos de `projects` (todos cuando la lista está vacía): commits, pull requests, revisiones y pipelines. Azure DevOps informa de los archivos modificados, no de las líneas. Con `visibility: public` solo se leen los proyectos públicos. Una revisión lleva la fecha de cierre del pull request o, mientras sigue activo, la de apertura.
 
 ## Cuentas
 

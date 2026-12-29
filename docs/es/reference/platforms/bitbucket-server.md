@@ -34,7 +34,7 @@ Cree un token de acceso HTTP (personal, de proyecto o de repositorio) con permis
 
 ## Qué se lee
 
-Los repositorios de cada proyecto de `projects`: commits, pull requests y revisiones. No se leen líneas, lenguajes, incidencias ni pipelines. Con `visibility: public` solo se leen los repositorios públicos.
+Los repositorios de cada proyecto de `projects`: commits, pull requests y revisiones. No se leen líneas, lenguajes, incidencias ni pipelines. Con `visibility: public` solo se leen los repositorios públicos. Una revisión lleva la fecha de la última actualización del pull request.
 
 ## Cuentas
 

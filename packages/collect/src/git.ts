@@ -23,6 +23,8 @@ export async function collectLocalGit(
     ({ stdout } = await run('git', args, { maxBuffer: 1024 * 1024 * 512, env: opts.env ?? process.env }));
   } catch (e) {
     const err = e as { stderr?: string; message: string };
+    // Un repositorio vacío no tiene nada que contar.
+    if (/does not have any commits yet/.test(err.stderr ?? '')) return { events: new Map(), names: new Map() };
     throw new Error(redact(`git log falló en ${repoName}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`));
   }
   const events = new Map<string, PersonEvents>();

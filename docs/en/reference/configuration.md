@@ -15,10 +15,11 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `period.mode` | `calendar-year` | `calendar-year`, `rolling-12-months`, `half-year`, `quarter`, `three-years` or `custom`. |
 | `period.year` | by the date | Year for the calendar-based modes. |
 | `period.rollover` | `02-01` | With `calendar-year` and no `period.year`: day and month (`MM-DD`) on which the new year becomes the current one (see [Change of year](page:concepts/how-it-works#change-of-year)). |
-| `period.start` and `period.months` | none | With `custom`: start day and month (`MM-DD`) and how many months it covers. |
+| `period.start` and `period.months` | none | With `custom`: start day and month (`MM-DD`, a day that exists every year) and how many months it covers. |
 | `period.compare_previous` | `false` | Written by the **Compare with the previous period** switch of the Data page. It is accepted and does not change the site. |
 | `publish_on` | none | Day and month (`MM-DD`) on which the Wrapped is generated. Used by `git-wrapped reminders`. |
 | `visibility` | `public` | `public` reads public repositories only. `all` reads everything the token can read. |
+| `publish_private_data_unencrypted` | `false` | Required with `visibility: all` and `encrypt: false`: confirms that the site publishes, in readable files, the names of private repositories and commit messages (see [Privacy and access](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` creates a Wrapped for everyone with contributions. `list` only for `people`. |
 | `history` | `all` | `all` loads the whole history so visitors can see several years. `period` loads only the chosen period. |
 | `people` | `[]` | People with several accounts or aliases (see below). |
@@ -67,9 +68,9 @@ people:
       - { platform: codeberg, login: ana }
 ```
 
-`platform` accepts any of the source types. `host` is required for the platforms without a server of their own: Bitbucket Server, Gitea, Forgejo, Gogs and Gerrit. Bots are recognised by the conventions of each platform and get no Wrapped. E-mail addresses are never published: an account that is an address appears as the part before `@`.
+`platform` accepts any of the source types. `host` is required for the platforms without a server of their own: Bitbucket Server, Gitea, Forgejo, Gogs and Gerrit. Bots are recognised by the conventions of each platform (names that end in `[bot]`, `-bot` or `_bot`, that start with `bot-`, and the known automation accounts) and get no Wrapped. The build log names the accounts left out; to keep one that belongs to a person, add it to `people`. E-mail addresses are never published: an account that is an address appears as the part before `@`.
 
-On GitLab, commits carry a name and an email but not a user. They are matched with the project members and with `aliases` (names or emails). Authors that cannot be matched are listed in the build log.
+On GitLab, commits carry a name and an email but not a user. How they are assigned is described in [GitLab](page:reference/platforms/gitlab). A name or email that two people of `people` list in `aliases` is not assigned to either. Authors that cannot be matched are listed in the build log.
 
 ## Modules
 

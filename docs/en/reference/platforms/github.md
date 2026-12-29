@@ -33,7 +33,7 @@ Use a GitHub App or a fine-grained token with the permissions of the table above
 
 ## What is read
 
-The repositories of the organization or user in `org`: commits, pull requests, reviews and issues. The lines of each language are estimated.
+The repositories of the organization or user in `org`: commits of the default branch, pull requests with all their reviews, and issues. The lines of each language are estimated. Every permission of the table above is read-only. GitHub pipelines are not read.
 
 ## Accounts
 

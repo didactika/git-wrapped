@@ -25,6 +25,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Changed
 
+- **Breaking:** `visibility: all` without `encrypt: true` needs `publish_private_data_unencrypted: true` (#50).
+- GitLab reviews come from approvals and comments, forks of GitLab are excluded by default and commit authors are assigned only on unambiguous evidence (#50).
+- Every date is counted in the configured time zone, and pull requests and issues are selected by their last update (#50).
 - **Breaking:** the impact option was replaced by extension modules (#40).
 - **Breaking:** the self-hosted synchronisation does not publish an encrypted site without a fixed master key, and the Helm value `sync.keysOut` became `sync.keys` (#51).
 - The interface in Spanish addresses people as "tú" (#47).
@@ -32,6 +35,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Fixed
 
+- A failed read stops the build instead of publishing partial data; builds outside the browser wait for usage limits to be restored; limits are reported, repeated items count once and bot patterns no longer drop real people (#50).
 - Change of year, module data for each period and access on an instance without providers (#48).
 - Visual problems of the web application and of the administration area, which no longer rewrites what it cannot edit (#44, #47).
 - Near badges and the check of token ownership (#23).

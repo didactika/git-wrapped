@@ -63,7 +63,7 @@ export function DataPage() {
   }, [a.data.summary, JSON.stringify(sources)]);
 
   const saveSource = (i: number, src: SourceEntry) => { const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
-  const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|sources|history|people_mode)/.test(i.path));
+  const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|publish_private_data_unencrypted|sources|history|people_mode)/.test(i.path));
 
   return (
     <div class="adm-stack">
@@ -131,6 +131,12 @@ export function DataPage() {
             <h3 class="sub">{t('admin.visibility')}</h3>
             <RadioCards label={t('admin.visibility')} value={(a.config.visibility as string | undefined) ?? 'public'} onChange={(v) => a.setKey('visibility', v)}
               options={[{ value: 'public', label: t('admin.vis.public'), hint: t('adm.data.vis.public'), icon: 'globe' }, { value: 'all', label: t('admin.vis.all'), hint: t('adm.data.vis.all'), icon: 'lock' }]} />
+            {a.config.visibility === 'all' && a.config.encrypt !== true && (
+              <div class="field">
+                <div class="switches"><Switch label={t('adm.data.publishPrivate')} checked={a.config.publish_private_data_unencrypted === true} onChange={(v) => a.setKey('publish_private_data_unencrypted', v ? true : undefined)} /></div>
+                <p class="form-hint">{t('adm.data.publishPrivateHint')}</p>
+              </div>
+            )}
             <h3 class="sub">{t('adm.data.history')}</h3>
             <RadioCards label={t('adm.data.history')} value={(a.config.history as string | undefined) ?? 'all'} onChange={(v) => a.setKey('history', v)}
               options={[{ value: 'all', label: t('adm.data.history.all'), hint: t('adm.data.history.allHint'), icon: 'clock' }, { value: 'period', label: t('adm.data.history.period'), hint: t('adm.data.history.periodHint'), icon: 'calendar' }]} />
