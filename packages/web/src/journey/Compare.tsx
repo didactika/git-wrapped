@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import { compare, sameSpan, type YearSummary } from '../stats/aggregate';
 import { seriesTable } from './a11y';
 import { CatChart, type Cat, type CatSeries } from './CatChart';
@@ -9,6 +10,7 @@ import { compact } from './scale';
 import { fmtMonthShort, fmtWeekday } from './time';
 import { languageShift } from './years';
 import { monthsOfYear } from './data';
+import { MANY_YEARS, YearSelect } from '../ui/YearSelect';
 
 const PCT = new Set(['nightPct', 'weekendPct']);
 const LOWER_IS_BETTER = new Set(['deletions']);
@@ -28,12 +30,17 @@ const SIDE_COLORS = [seriesColor(0), seriesColor(1)] as const;
 /** Two years laid over each other: the months, the hours and the days of the week of both, how each figure changed, and where the languages moved. It takes two years or more. */
 export function CompareYears({ list }: { list: YearSummary[] }) {
   const { t, locale } = useApp();
-  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const nf = useMemo(() => numberFmt(locale), [locale]);
   // The two latest years with data.
   const [[a, b], setPair] = useState<Pair>([(list[list.length - 2] as YearSummary).key, (list[list.length - 1] as YearSummary).key]);
   const ya = list.find((y) => y.key === a) as YearSummary; const yb = list.find((y) => y.key === b) as YearSummary;
   const [ca, cb] = SIDE_COLORS;
-  const optionsFor = (other: string) => list.map((y) => ({ value: y.key, label: y.year, title: y.key === other ? t('jx.cmp.taken') : undefined }));
+  const optionsFor = (other: string) => [...list].reverse().map((y) => ({ value: y.key, label: y.year, title: y.key === other ? t('jx.cmp.taken') : undefined }));
+  const side = (i: 0 | 1, value: string, other: string) => {
+    const label = t(i === 0 ? 'journey.compare.a' : 'journey.compare.b');
+    const pick = (v: string) => setPair((p) => choose(p, i, v));
+    return list.length > MANY_YEARS ? <YearSelect label={label} value={value} options={optionsFor(other)} onChange={pick} /> : <Seg label={label} value={value} options={optionsFor(other)} onChange={pick} />;
+  };
   const rows = useMemo(() => compare(ya, yb), [ya, yb]);
   // A year under way is compared with the same days of the other one, and only in what comes from the days.
   const running = yb.until ? yb : ya.until ? ya : undefined;
@@ -62,9 +69,9 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
   return (
     <div class="jx-compare">
       <div class="jx-cmp-pick card">
-        <div class="jx-cmp-who" style={{ '--c': ca }}><span class="eyebrow">{t('journey.compare.a')}</span><Seg label={t('journey.compare.a')} value={a} options={optionsFor(b)} onChange={(v) => setPair((p) => choose(p, 0, v))} /></div>
+        <div class="jx-cmp-who" style={{ '--c': ca }}><span class="eyebrow">{t('journey.compare.a')}</span>{side(0, a, b)}</div>
         <button type="button" class="btn btn-outline btn-icon" aria-label={t('jx.cmp.swap')} title={t('jx.cmp.swap')} onClick={() => setPair([b, a])}><JIcon name="swap" /></button>
-        <div class="jx-cmp-who" style={{ '--c': cb }}><span class="eyebrow">{t('journey.compare.b')}</span><Seg label={t('journey.compare.b')} value={b} options={optionsFor(a)} onChange={(v) => setPair((p) => choose(p, 1, v))} /></div>
+        <div class="jx-cmp-who" style={{ '--c': cb }}><span class="eyebrow">{t('journey.compare.b')}</span>{side(1, b, a)}</div>
       </div>
       <section class="jx-cmp-hero card" aria-label={t('jx.cmp.hero')}>
         <div class="jx-cmp-num" style={{ '--c': ca }}><span>{ya.year}</span><b>{nf.format(head.a)}</b></div>
@@ -97,7 +104,7 @@ export function CompareYears({ list }: { list: YearSummary[] }) {
         {!running && <ChartCard title={t('journey.hours')} table={seriesTable(t('jx.col.hour'), hours.map((h) => h.label), hSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('journey.hours')} cats={hours} series={hSeries} mode="lines" curve="monotone" h={210} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} />
         </ChartCard>}
-        <ChartCard title={t('journey.weekdays')} table={seriesTable(t('jx.col.day'), days.map((d) => d.long), dSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
+        <ChartCard title={t('journey.weekdays')} class={running ? 'jx-span2' : undefined} table={seriesTable(t('jx.col.day'), days.map((d) => d.long), dSeries.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n))}>
           <CatChart label={t('journey.weekdays')} cats={days} series={dSeries} mode="bars" h={210} fmt={sep} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')} />
         </ChartCard>
         {!running && <ChartCard title={t('jx.cmp.langs')} sub={t('jx.cmp.langsSub')} class="jx-span2" table={{ head: [t('journey.languages'), ya.year, yb.year, t('jx.cmp.points')], rows: shift.map((s) => [s.name, `${Math.round(s.a * 10) / 10} %`, `${Math.round(s.b * 10) / 10} %`, `${s.delta > 0 ? '+' : ''}${Math.round(s.delta * 10) / 10}`]) }}>

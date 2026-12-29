@@ -8,8 +8,10 @@ export { summarizeBundle, type YearSummary } from '@git-wrapped/core';
  * ended by then carries it in `until`, and is only compared with the same days of another.
  */
 export function summarize(pf: PersonFile, asOf?: string): YearSummary[] {
-  const until = pf.bundles[pf.current]?.period.end;
-  return Object.entries(pf.bundles).map(([k, b]) => ({ ...summarizeBundle(k, b), ...(until && b.period.start > until ? { running: true } : {}), ...(asOf && b.period.end > asOf && b.period.start <= asOf ? { until: asOf } : {}) })).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+  // The light file of the site holds the summary of every year; after an update in the browser they come from the Wrapped of each.
+  const all = pf.light ? pf.light.years.map((y) => y.summary) : Object.entries(pf.bundles).map(([k, b]) => summarizeBundle(k, b));
+  const until = all.find((y) => y.key === pf.current)?.end;
+  return all.map((y) => ({ ...y, ...(until && y.start > until ? { running: true } : {}), ...(asOf && y.end > asOf && y.start <= asOf ? { until: asOf } : {}) })).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
 }
 
 /** The day the data of a person was read: the day of the build or, after an update in the browser, of the latest commit. */

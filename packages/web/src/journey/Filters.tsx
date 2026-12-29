@@ -1,6 +1,8 @@
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import type { YearSummary } from '../stats/aggregate';
 import { seriesColor, cx } from './parts';
+import { YEARS_AT_ONCE } from './years';
 
 export interface FilterProps {
   list: YearSummary[]; years: ReadonlySet<string>; onYears: (s: Set<string>) => void;
@@ -11,16 +13,16 @@ export interface FilterProps {
 /** The year and repository filters. Real checkboxes: the keyboard, the screen readers and the touch targets come with them. */
 export function Filters(p: FilterProps) {
   const { t, locale } = useApp();
-  const nf = new Intl.NumberFormat(locale);
+  const nf = numberFmt(locale);
   const maxC = Math.max(1, ...p.list.map((y) => y.commits));
   const flip = (s: ReadonlySet<string>, k: string, min: number): Set<string> => { const n = new Set(s); if (n.has(k)) { if (n.size > min) n.delete(k); } else n.add(k); return n; };
   const all = p.years.size === p.list.length;
   return (
     <div class="jx-filters">
-      <fieldset class="jx-fset">
+      {p.list.length > 1 && <fieldset class="jx-fset">
         <legend>{t('journey.years')}</legend>
-        <ul class="jx-checks">
-          {p.list.map((y, i) => (
+        <ul class={cx('jx-checks', p.list.length > YEARS_AT_ONCE && 'is-many')}>
+          {p.list.map((y, i) => ({ y, i })).reverse().map(({ y, i }) => (
             <li key={y.key}>
               <label class="jx-check">
                 <input type="checkbox" checked={p.years.has(y.key)} onChange={() => p.onYears(flip(p.years, y.key, 1))} />
@@ -36,9 +38,9 @@ export function Filters(p: FilterProps) {
         </ul>
         <div class="jx-fset-actions">
           <button type="button" class="btn btn-link btn-sm" disabled={all} onClick={() => p.onYears(new Set(p.list.map((y) => y.key)))}>{t('jx.f.all')}</button>
-          <button type="button" class="btn btn-link btn-sm" disabled={p.list.length < 2 || (p.years.size === 1 && p.years.has((p.list[p.list.length - 1] as YearSummary).key))} onClick={() => p.onYears(new Set([(p.list[p.list.length - 1] as YearSummary).key]))}>{t('jx.f.latest')}</button>
+          <button type="button" class="btn btn-link btn-sm" disabled={(p.years.size === 1 && p.years.has((p.list[p.list.length - 1] as YearSummary).key))} onClick={() => p.onYears(new Set([(p.list[p.list.length - 1] as YearSummary).key]))}>{t('jx.f.latest')}</button>
         </div>
-      </fieldset>
+      </fieldset>}
       {p.repoList.length > 0 && (
         <fieldset class="jx-fset">
           <legend>{t('journey.repos')}</legend>

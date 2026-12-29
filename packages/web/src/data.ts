@@ -85,14 +85,26 @@ export async function loadYear(ref: { file: string }, key?: string | CryptoKey):
 }
 
 /**
- * The whole file of a person, with every published year loaded, which is what the screens read today. `light` keeps what the site
- * says about them without loading anything.
+ * The file of a person. Only the Wrapped of the current year is loaded (the newest when none is current); `load` brings any other
+ * one when a screen needs it. `light` keeps what the site says about every year without loading anything.
  */
 export async function openPerson(stored: StoredPerson, key?: string | CryptoKey): Promise<PersonFile> {
   const light: LightPerson = unpackPerson(stored);
-  const bundles = await Promise.all(light.years.map(async (y) => [y.key, await loadYear(y, key)] as const));
+  const bundles: Record<string, WrappedBundle> = {};
+  const pending = new Map<string, Promise<WrappedBundle>>();
+  const load = (year: string): Promise<WrappedBundle> => {
+    const got = pending.get(year);
+    if (got) return got;
+    const ref = light.years.find((y) => y.key === year);
+    if (!ref) return Promise.reject(new Error('unknown-year'));
+    const next = loadYear(ref, key).then((b) => (bundles[year] = b), (e: unknown) => { pending.delete(year); throw e; });
+    pending.set(year, next);
+    return next;
+  };
+  const first = light.years.find((y) => y.key === light.current) ?? light.years[light.years.length - 1];
+  if (first) await load(first.key);
   return {
-    v: 1, id: light.id, name: light.name, login: light.login, current: light.current ?? '', bundles: Object.fromEntries(bundles), light,
+    v: 1, id: light.id, name: light.name, login: light.login, current: first?.key ?? '', bundles, load, light,
     ...(light.admin ? { admin: true as const } : {}), ...(light.noWrapped ? { noWrapped: true as const } : {}),
     ...(light.preview ? { loadPreview: (ref: { file: string }) => loadYear(ref, key) } : {}),
   };

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import { METRIC_KEYS, metricOf, sameSpan, type MetricKey, type YearSummary } from '../stats/aggregate';
 import { seriesTable } from './a11y';
 import { CatChart, type Cat, type CatPin, type CatSeries } from './CatChart';
@@ -7,14 +8,14 @@ import type { Pin } from './model';
 import { ChartCard, OTHER_COLOR, Seg, changeText, seriesColor, cx } from './parts';
 import { compact } from './scale';
 import { fmtMonthShort, fmtWeekday } from './time';
-import { hoursOf, languageStream, monthlyByYear, networkTop, repoStack } from './years';
+import { YEARS_IN_LINES, hoursOf, languageStream, monthlyByYear, networkTop, repoStack } from './years';
 
 const pct = (a: number, b: number, nf: Intl.NumberFormat, same: string): { sub: string; tone?: 'up' | 'down' } | null => {
   if (a === 0 && b === 0) return null;
   const { text, dir } = changeText(a, b, nf, same);
   return { sub: text, ...(dir === 'flat' ? {} : { tone: dir }) };
 };
-const useNf = () => { const { locale } = useApp(); return useMemo(() => new Intl.NumberFormat(locale), [locale]); };
+const useNf = () => { const { locale } = useApp(); return useMemo(() => numberFmt(locale), [locale]); };
 const colorOf = (list: YearSummary[], key: string) => seriesColor(Math.max(0, list.findIndex((y) => y.key === key)));
 
 interface Common { list: YearSummary[]; years: ReadonlySet<string>; pin: Pin | null; onPin: (p: Pin | null) => void }
@@ -23,14 +24,15 @@ interface Common { list: YearSummary[]; years: ReadonlySet<string>; pin: Pin | n
 export function YearOverYear({ list, years, pin, onPin }: Common) {
   const { t, locale, cfg } = useApp(); const nf = useNf();
   const compared = cfg.comparePrevious !== false;
-  const data = useMemo(() => monthlyByYear(list, years), [list, years]);
+  const all = useMemo(() => monthlyByYear(list, years), [list, years]);
+  const data = useMemo(() => all.slice(-YEARS_IN_LINES), [all]);
   const cats: Cat[] = useMemo(() => Array.from({ length: 12 }, (_, m) => ({ key: String(m), label: fmtMonthShort(m, locale), long: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, m, 1))) })), [locale]);
   const series: CatSeries[] = data.map((d) => ({ key: d.key, name: d.year, color: colorOf(list, d.key), values: d.values }));
   const peak = useMemo(() => { let b: { s: string; m: number; v: number } | null = null; for (const d of data) d.values.forEach((v, m) => { if (v !== null && (!b || v > b.v)) b = { s: d.key, m, v }; }); return b as { s: string; m: number; v: number } | null; }, [data]);
   const cp: CatPin | null = pin?.kind === 'month' ? { cat: pin.m, series: pin.key } : null;
   const table = seriesTable(t('jx.col.month'), cats.map((c) => c.long), series.map((s) => ({ name: s.name, values: s.values })), (n) => nf.format(n));
   return (
-    <ChartCard title={t('jx.yoy.title')} sub={t('jx.yoy.sub')} table={table}>
+    <ChartCard title={t('jx.yoy.title')} sub={all.length > data.length ? t('jx.yoy.subLatest', { n: data.length }) : t('jx.yoy.sub')} table={table}>
       <CatChart label={t('jx.yoy.title')} cats={cats} series={series} mode="lines" curve="monotone" h={250} fmt={(n) => nf.format(Math.round(n))} axisFmt={(n) => compact(n, locale)} idle={t('jx.idle')}
         pin={cp} onPin={(p) => onPin(p ? { kind: 'month', key: p.series ?? (series[series.length - 1] as CatSeries).key, m: p.cat } : null)}
         rowSub={(c, s) => { const i = series.indexOf(s); const until = data[i] && list.find((y) => y.key === data[i]!.key)?.until; if (!compared || (until && c >= Number(until.slice(5, 7)) - 1)) return null; const prev = series[i - 1]; const a = prev?.values[c]; const b = s.values[c]; return prev && a !== null && a !== undefined && b !== null && b !== undefined ? pct(a, b, nf, t('jx.same')) : null; }}

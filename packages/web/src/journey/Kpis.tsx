@@ -1,5 +1,6 @@
 import { useMemo } from 'preact/hooks';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import type { YearSummary } from '../stats/aggregate';
 import { rangeStats, type DaySeries, type RangeStats } from './data';
 import type { Win } from './brush';
@@ -27,7 +28,7 @@ function monthlySpark(ds: DaySeries, a: number, b: number): { commits: number[];
 export function Kpis({ list, years, ds, range, stats, ranged }: Props) {
   const { t, locale, cfg } = useApp();
   const compared = cfg.comparePrevious !== false;
-  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const nf = useMemo(() => numberFmt(locale), [locale]);
   const ys = list.filter((y) => years.has(y.key));
   const spark = useMemo(() => monthlySpark(ds, range.a, range.b), [ds, range.a, range.b]);
   // The stretch just before one of the same length, when all its days belong to a chosen year.

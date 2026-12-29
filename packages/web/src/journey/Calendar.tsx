@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import type { YearSummary } from '../stats/aggregate';
 import { calendarCells, levelOf, levelThresholds, ord, weekdayOf, type CalCell } from './data';
 import type { Win } from './brush';
@@ -10,19 +11,23 @@ import { ChartCard, Readout, Seg, cx, type ReadRow } from './parts';
 import { clamp } from './scale';
 import { fmtDate, fmtMonthShort, fmtWeekday } from './time';
 import { useEntrance } from './tween';
+import { YEARS_AT_ONCE } from './years';
+import { MANY_YEARS, YearSelect } from '../ui/YearSelect';
 
 const GAP = 3; const LABEL_W = 30; const HEAD = 18;
 
 /** The days of each chosen year as a calendar of weeks and weekdays, shaded by the commits of the day. A drag or a touch reads a day, a click pins it, and the arrow keys walk the days. */
 export function Calendar({ list, years, sel, pin, onPin }: { list: YearSummary[]; years: ReadonlySet<string>; sel: Win | null; pin: Pin | null; onPin: (p: Pin | null) => void }) {
   const { t, locale } = useApp();
-  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const nf = useMemo(() => numberFmt(locale), [locale]);
   const [wrap, size] = useSize<HTMLDivElement>();
   const narrow = useMedia('(max-width: 640px)');
   const shown = useMemo(() => list.filter((y) => years.has(y.key)), [list, years]);
   const [active, setActive] = useState<string>('');
   const cur = shown.find((y) => y.key === active) ?? shown[shown.length - 1];
-  const rows = narrow ? (cur ? [cur] : []) : shown;
+  // A phone, and more years than read well one under another, get one calendar at a time.
+  const single = narrow || shown.length > YEARS_AT_ONCE;
+  const rows = single ? (cur ? [cur] : []) : shown;
   const grids = useMemo(() => new Map(shown.map((y) => [y.key, calendarCells(y)])), [shown]);
   const thr = useMemo(() => levelThresholds(shown.flatMap((y) => Object.values(y.days))), [shown]);
   const ranks = useMemo(() => new Map(shown.map((y) => [y.key, [...Object.values(y.days)].sort((a, b) => b - a)])), [shown]);
@@ -60,7 +65,7 @@ export function Calendar({ list, years, sel, pin, onPin }: { list: YearSummary[]
   const pinDay = (o: number | null) => { if (o === null) return; if (pin?.kind === 'day' && pin.o === o) onPin(null); else { onPin({ kind: 'day', o }); const hit = byOrd.get(o); if (hit) setLive(`${fmtDate(o, locale, 'full')}: ${t('u.commits', { n: hit.cell.n })}`); } };
   const act = hv ?? (pin?.kind === 'day' ? pin.o : null);
   const first = shown[0]; const last = shown[shown.length - 1];
-  useEffect(() => { if (pin?.kind === 'day') { const hit = byOrd.get(pin.o); if (hit && narrow) setActive(hit.y.key); } }, [pin, narrow]);
+  useEffect(() => { if (pin?.kind === 'day') { const hit = byOrd.get(pin.o); if (hit && single) setActive(hit.y.key); } }, [pin, single]);
 
   const onKey = (e: KeyboardEvent) => {
     if (!first || !last) return;
@@ -73,7 +78,7 @@ export function Calendar({ list, years, sel, pin, onPin }: { list: YearSummary[]
     const base = act ?? ord((cur ?? first).start);
     let o = edge ?? (act === null ? base : base + d);
     if (!byOrd.has(o)) { const near = [...byOrd.keys()].sort((a, b) => Math.abs(a - o) - Math.abs(b - o))[0]; if (near === undefined) return; o = near; }
-    setHv(o); const hit = byOrd.get(o); if (hit && narrow) setActive(hit.y.key);
+    setHv(o); const hit = byOrd.get(o); if (hit && single) setActive(hit.y.key);
     if (hit) setLive(`${fmtDate(o, locale, 'full')}: ${t('u.commits', { n: hit.cell.n })}`);
   };
 
@@ -83,10 +88,11 @@ export function Calendar({ list, years, sel, pin, onPin }: { list: YearSummary[]
     rows: shown.map((y) => [y.year, nf.format(y.activeDays), nf.format(y.commits), y.busiest ? `${fmtDate(ord(y.busiest.date), locale, 'day')} · ${nf.format(y.busiest.commits)}` : '–']),
   }), [shown, locale]);
   const reading = act !== null ? byOrd.get(act) : null;
+  const options = [...shown].reverse().map((y) => ({ value: y.key, label: y.year }));
 
   return (
     <ChartCard title={t('jx.cal.title')} sub={t('jx.cal.sub')} table={table} class="jx-calendar"
-      tools={narrow && shown.length > 1 ? <Seg small label={t('jx.years')} value={cur?.key ?? ''} onChange={setActive} options={shown.map((y) => ({ value: y.key, label: y.year }))} /> : undefined}>
+      tools={!single || shown.length < 2 ? undefined : shown.length > MANY_YEARS ? <YearSelect label={t('jx.years')} value={cur?.key ?? ''} onChange={setActive} options={options} /> : <Seg small label={t('jx.years')} value={cur?.key ?? ''} onChange={setActive} options={options} />}>
       <Readout title={reading ? fmtDate(act as number, locale, 'full') : undefined} rows={reading ? infoAt(act as number) : undefined} idle={t('jx.cal.idle')} pinned={hv === null && pin?.kind === 'day'} onClear={() => onPin(null)} />
       <div class="jx-cal" ref={wrap} tabIndex={0} role="group" aria-label={t('jx.cal.title')} aria-describedby={`${uid}-h`} onKeyDown={onKey} onBlur={() => setHv(null)} data-chart="calendar">
         <div class="jx-cal-scroll">

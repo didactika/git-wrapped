@@ -1,4 +1,5 @@
 import type { WrappedBundle } from '@git-wrapped/core';
+import { numberFmt } from '../admin/format';
 import { useApp } from '../../ctx';
 import { useCountUp } from '../../ui/hooks';
 import { Icon, type IconName } from '../../ui/icons';
@@ -12,7 +13,7 @@ function Tile({ icon, label, value, suffix = '', index, tone }: { icon: IconName
   return (
     <div class="summary-tile" data-tone={tone} style={{ '--i': index }} ref={ref as never}>
       <span class="summary-icon"><Icon name={icon} size={20} /></span>
-      <b class="stat-value">{new Intl.NumberFormat(locale).format(v)}{suffix}</b>
+      <b class="stat-value">{numberFmt(locale).format(v)}{suffix}</b>
       <span class="eyebrow">{label}</span>
     </div>
   );
