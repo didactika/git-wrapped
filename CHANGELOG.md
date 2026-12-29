@@ -4,6 +4,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ## Unreleased
 
+### Changed
+
+- On computers and tablets the story uses the height of the window: the screen previews below it are now one thin line of segments, and the close button of a panel stays in a fixed header, clear of the scroll bar.
+
 ### Added
 
 - The administration area asks for a credential and shows the steps for the deployment of the instance (GitHub Actions, GitLab CI, Docker Compose, Kubernetes, Helm or by hand), and the state of each one: present, missing, rejected or about to expire.

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Prueba de extremo a extremo del reproductor de la historia con Playwright (Chromium): recorre todas las pantallas, sus detalles
 // y la hoja de compartir a varios anchos, en claro y en oscuro, y falla si hay errores de consola, violaciones de la política de
-// seguridad (CSP), peticiones fallidas, scroll horizontal o contenido fuera del escenario. Guarda una captura de cada paso.
+// seguridad (CSP), peticiones fallidas, scroll horizontal o contenido fuera del escenario. En las hojas, la x no puede pisar la barra
+// de desplazamiento (que se ve, como en un navegador real) ni el título; en ordenador, la tira de pantallas cabe entera y el
+// escenario ocupa al menos el 75 % del alto de la ventana. Guarda una captura de cada paso.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/ruta/a/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 salida
@@ -18,7 +20,9 @@ const pw = await import(pathToFileURL(join(pwDir, 'index.mjs')).href);
 const { chromium } = pw.default ?? pw;
 
 const env = (k, d) => (process.env[k] ?? d).split(',').map((s) => s.trim()).filter(Boolean);
-const VIEWPORTS = { 1440: [1440, 900], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
+const VIEWPORTS = { 2560: [2560, 1440], 1920: [1920, 1080], 1440: [1440, 900], 1366: [1366, 768], 1280: [1280, 720], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
+/** Ventanas de ordenador en las que el escenario debe aprovechar el alto. */
+const PC = [1024, 1280, 1366, 1440, 1920, 2560]; const STAGE_SHARE = 0.75;
 const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share');
 const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
 const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
@@ -35,7 +39,7 @@ async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
   while (Date.now() - t0 < timeout) { if (await page.evaluate(fn, _arg)) return; await sleep(150); }
   throw new Error('tiempo agotado');
 }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 
 for (const vp of vps) for (const scheme of schemes) {
   const [width, height] = VIEWPORTS[vp] ?? [Number(vp), 800];
@@ -159,6 +163,44 @@ for (const vp of vps) for (const scheme of schemes) {
     if (bad.length) fail(cfg, `${name}: cifras partidas o fuera de su sitio: ${bad.slice(0, 4).join(' | ')}`);
   };
 
+  /** La cabecera queda fija: la x no pisa el cuerpo que se desplaza (ni su barra) ni el título, y se puede pulsar. */
+  const closeButton = async (name) => {
+    const bad = await page.evaluate(() => {
+      const x = document.querySelector('.dt-sheet .dt-x'); const sc = document.querySelector('.dt-sheet .dt-scroll'); const title = document.querySelector('.dt-sheet .dt-title');
+      if (!x || !sc || !title) return ['falta la x, el cuerpo o el título'];
+      const a = x.getBoundingClientRect(); const meets = (b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      const out = []; const s = sc.getBoundingClientRect();
+      if (meets(s)) out.push(`la x pisa el cuerpo desplazable (x ${Math.round(a.top)}-${Math.round(a.bottom)}, cuerpo desde ${Math.round(s.top)})`);
+      if (meets(title.getBoundingClientRect())) out.push('la x pisa el título');
+      if (sc.contains(title)) out.push('el título se desplaza con el cuerpo');
+      if (document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest('.dt-x') !== x) out.push('la x está tapada');
+      return out;
+    });
+    for (const b of bad) fail(cfg, `${name}: ${b}`);
+  };
+  /** La tira de pantallas: todos los tramos caben sin desplazar nada, se pueden pulsar y su nombre sale sin mover la tira. */
+  const strip = async () => {
+    const r = await page.evaluate(() => {
+      const rail = document.querySelector('.rail'); const box = rail.querySelector('.rail-in'); const q = box.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect();
+      const th = [...box.querySelectorAll('.th')].map((e) => ({ r: e.getBoundingClientRect(), bar: e.querySelector('.tb').getBoundingClientRect().height, on: e.classList.contains('on') }));
+      return { over: box.scrollWidth - box.clientWidth, outside: th.filter((t) => t.r.left < q.left - 0.5 || t.r.right > q.right + 0.5).length, hit: Math.min(...th.map((t) => t.r.height)), width: Math.min(...th.map((t) => t.r.width)), bar: Math.min(...th.map((t) => t.bar)), maxBar: Math.max(...th.map((t) => t.bar)), inStage: q.left >= st.left - 1 && q.right <= st.right + 1, height: rail.getBoundingClientRect().height };
+    });
+    if (r.over > 0 || r.outside) fail(cfg, `la tira no cabe: sobran ${r.over}px y ${r.outside} tramos quedan fuera`);
+    if (!r.inStage) fail(cfg, 'la tira se sale del ancho del escenario');
+    if (r.hit < 24 || r.bar < 4 || r.maxBar > 10.5 || r.height > 32) fail(cfg, `tira: zona de pulsación ${r.hit}px, trazo ${r.bar}-${r.maxBar}px, alto ${r.height}px`);
+    if (r.width < 24) note(cfg, `los tramos miden ${r.width.toFixed(1)}px de ancho`);
+    for (const k of [0, -1]) {
+      const th = page.locator('.rail .th').nth(k); const before = await th.boundingBox(); await th.hover(); await sleep(250);
+      const tip = await th.locator('.tt').evaluate((e) => { const q = e.getBoundingClientRect(); return { shown: getComputedStyle(e).visibility === 'visible', in: q.left >= 0 && q.right <= innerWidth }; });
+      const after = await th.boundingBox();
+      if (!tip.shown || !tip.in) fail(cfg, `tira: la etiqueta del tramo ${k} no se ve entera`);
+      if (Math.abs(after.y - before.y) > 0.5 || Math.abs(after.x - before.x) > 0.5) fail(cfg, 'tira: algo se mueve al pasar el puntero');
+      if (k === 0) await page.screenshot({ path: join(dir, 'tira.png') });
+    }
+    await page.mouse.move(0, 0);
+  };
+  if (wide) await strip();
+
   const idxs = [...Array(count).keys()].filter((i) => !only || only.includes(i));
   if (steps.includes('slides')) {
     for (const i of idxs) {
@@ -202,10 +244,10 @@ for (const vp of vps) for (const scheme of schemes) {
       if (!desk && geo.side) fail(cfg, `${name}: en móvil y tableta el detalle debería ser una hoja inferior`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: el panel tapa ${c}`); }
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con el detalle abierto`);
-      await wholeNumbers(name); if (desk) await edgesCovered(`${name} con panel`);
+      await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} con panel`);
       // un nivel más: la primera fila pulsable del detalle
       const to = page.locator('.dt-sheet [data-to]').first();
-      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
       await page.keyboard.press("Escape"); await sleep(1300);
       if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape no cerró el detalle`);
       if (await page.locator('.stage.paneled').count()) fail(cfg, `${name}: la pantalla no vuelve a su ancho al cerrar`);
@@ -238,7 +280,7 @@ for (const vp of vps) for (const scheme of schemes) {
       const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth }; });
       if (geo.side && !geo.inside) fail(cfg, `${name}: la hoja de compartir se sale del escenario`);
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: la hoja de compartir tapa ${c}`); }
-      await contrast(name);
+      await closeButton(`${name} (compartir)`); await contrast(name);
       if (geo.sx > 0) fail(cfg, `${name}: scroll horizontal con la hoja de compartir`);
       if (i === shareIdx[0]) {
         // enlaces: llevan el sitio y nada personal
@@ -269,6 +311,22 @@ for (const vp of vps) for (const scheme of schemes) {
     const csp = (await page.evaluate(() => window.__csp)).filter((c) => !/^script-src eval \S+:\d+:\d+ *$/.test(c)); /* la sonda de zod (new Function) se captura y no ejecuta nada */ for (const c of csp) fail(cfg, `violación de CSP: ${c}`);
   }
   await ctx.close();
+}
+
+// El escenario aprovecha la ventana en todos los tamaños de ordenador, sin que la página tenga que desplazarse.
+if (steps.includes('slides') && !process.env.NO_SIZES) {
+  console.log('\n== tamaño del escenario');
+  for (const vp of PC) {
+    const [width, height] = VIEWPORTS[vp]; const cfg = `${width}x${height}`;
+    const ctx = await browser.newContext({ viewport: { width, height }, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
+    const page = await ctx.newPage(); await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 }); await sleep(2500);
+    const g = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); return { w: Math.round(st.width), h: Math.round(st.height), share: st.height / innerHeight, sx: document.documentElement.scrollWidth - innerWidth, sy: document.documentElement.scrollHeight - innerHeight, over: document.querySelector('.rail-in').scrollWidth - document.querySelector('.rail-in').clientWidth }; });
+    console.log(`  ${cfg}: escenario ${g.w}x${g.h}, ${(g.share * 100).toFixed(1)} % del alto`);
+    if (g.share < STAGE_SHARE) fail(cfg, `el escenario ocupa el ${(g.share * 100).toFixed(1)} % del alto (mínimo ${STAGE_SHARE * 100} %)`);
+    if (g.sx > 0 || g.sy > 0 || g.over > 0) fail(cfg, `desborda: horizontal ${g.sx}px, vertical ${g.sy}px, tira ${g.over}px`);
+    await page.screenshot({ path: join(out, `tamano-${cfg}.png`) });
+    await ctx.close();
+  }
 }
 
 // Selector nativo (Web Share con archivo), emulado, en una ventana de móvil

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, tapDir, centerScroll, jumpAct, modeFor, stageBox, wrapIndex } from '../src/story/layout';
+import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, tapDir, jumpAct, modeFor, stageBox, stageRatio, wrapIndex } from '../src/story/layout';
 import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../src/story/share';
 
 describe('modo del reproductor', () => {
@@ -12,6 +12,12 @@ describe('modo del reproductor', () => {
     expect(stageBox(5000, 5000).w).toBe(STAGE_MAX_W);
     expect(stageBox(0, 500)).toEqual({ w: 0, h: 0 });
     const b = stageBox(1024, 560); expect(b.w / b.h).toBeCloseTo(STAGE_RATIO, 1);
+  });
+  it('índices con vuelta', () => {
+    expect(wrapIndex(-1, 5)).toBe(4); expect(wrapIndex(5, 5)).toBe(0); expect(wrapIndex(2, 0)).toBe(0);
+  });
+  it('la proporción del escenario sigue a la caja entre 4:3 y 16:9', () => {
+    expect(stageRatio(1000, 1000)).toBeCloseTo(4 / 3); expect(stageRatio(900, 600)).toBe(1.5); expect(stageRatio(2000, 600)).toBeCloseTo(16 / 9); expect(stageRatio(800, 0)).toBeCloseTo(16 / 9);
   });
 });
 
@@ -43,10 +49,6 @@ describe('actos y saltos', () => {
     expect(jumpAct(g, 1, 1)).toBe(3); expect(jumpAct(g, 4, 1)).toBe(5); expect(jumpAct(g, 7, 1)).toBe(7);
     expect(jumpAct(g, 4, -1)).toBe(3); expect(jumpAct(g, 3, -1)).toBe(0); expect(jumpAct(g, 1, -1)).toBe(0); expect(jumpAct(g, 0, -1)).toBe(0);
     expect(jumpAct([], 0, 1)).toBe(0);
-  });
-  it('índices con vuelta y centrado del índice', () => {
-    expect(wrapIndex(-1, 5)).toBe(4); expect(wrapIndex(5, 5)).toBe(0); expect(wrapIndex(2, 0)).toBe(0);
-    expect(centerScroll(500, 2000, 900, 100)).toBe(700); expect(centerScroll(500, 2000, 10, 100)).toBe(0); expect(centerScroll(500, 2000, 1950, 100)).toBe(1500);
   });
 });
 

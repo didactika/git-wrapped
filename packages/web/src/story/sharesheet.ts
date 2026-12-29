@@ -72,7 +72,7 @@ export function openShare(o: ShareOptions): ShareHandle {
     fallbackFocus: o.root.querySelector<HTMLElement>('.player'), labels: { back: t('d.back'), close: t('d.close') }, cls: 'sh-layer', onClosing: o.onClosing,
     onClose: () => { open = false; for (const v of cache.values()) URL.revokeObjectURL(v.url); cache.clear(); pending.clear(); o.onClose?.(); },
   });
-  const { sheet, scroll } = shell;
+  const { sheet, head: headSlot, scroll } = shell;
   sheet.setAttribute('aria-labelledby', `${sheet.id}-t`);
   shell.layer.dataset.tone = o.tone ?? 'blue';
 
@@ -134,8 +134,8 @@ export function openShare(o: ShareOptions): ShareHandle {
   const igOpen = h('a', 'sh-btn'); igOpen.href = INSTAGRAM_URL; igOpen.target = '_blank'; igOpen.rel = 'noopener noreferrer'; igOpen.hidden = caps.nativeFiles; igOpen.append(icon('instagram'), h('span', '', t('share.ig.step2')), icon('open'));
   igRow.append(igNative, igDown, igOpen); igCard.append(igRow); ig.append(igCard);
 
-  view.append(head, prev, acts, status, nets, ig);
-  scroll.replaceChildren(view);
+  view.append(prev, acts, status, nets, ig);
+  headSlot.replaceChildren(head); scroll.replaceChildren(view);
   shell.live.textContent = o.slideTitle;
 
   // ───── imagen ─────

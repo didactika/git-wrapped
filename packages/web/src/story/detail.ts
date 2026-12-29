@@ -57,7 +57,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     onClosing: o.onClosing,
     onClose: () => { cancels.splice(0).forEach((c) => c()); o.onClose?.(); },
   });
-  const { sheet, scroll, back, live } = shell;
+  const { sheet, head: headSlot, scroll, back, live } = shell;
   const id = sheet.id;
 
   const nf = new Map<number, Intl.NumberFormat>();
@@ -229,9 +229,10 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     const h0 = sheet.getBoundingClientRect().height;
     const el = render(v);
     shell.layer.dataset.tone = v.tone ?? o.tone ?? 'blue';
-    scroll.replaceChildren(el); scroll.scrollTop = scrollTo;
+    const head = el.querySelector<HTMLElement>(':scope > .dt-head')!;
+    headSlot.replaceChildren(head); scroll.replaceChildren(el); scroll.scrollTop = scrollTo;
     chrome(v);
-    const title = el.querySelector<HTMLElement>('.dt-title');
+    const title = head.querySelector<HTMLElement>('.dt-title');
     if (dir !== 'in') title?.focus({ preventScroll: true });
     if (o.reduce || typeof el.animate !== 'function') return;
     if (dir !== 'in') {

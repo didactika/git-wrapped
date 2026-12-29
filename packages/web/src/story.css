@@ -418,28 +418,31 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .dt-grab{flex:none;padding:.5rem .75rem 0;touch-action:none;cursor:grab}
 .dt-handle{display:block;width:2.5rem;height:.3125rem;margin:0 auto .25rem;border-radius:9px;background:var(--dt-line)}
 .dt-side .dt-handle{display:none}
-.dt-side .dt-grab{padding-top:1rem}
-.dt-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.75rem}
+.dt-side .dt-grab{padding-top:.625rem}
+.dt-top{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
+.dt-top:has(.dt-back[hidden]){display:none}
+.dt-side .dt-grab:has(.dt-back[hidden]){display:none}
+.dt-bottom .dt-grab:has(.dt-back[hidden])+.dt-hrow{padding-top:.5rem}
+.dt-hrow{flex:none;display:flex;align-items:center;gap:.75rem;padding:.25rem .75rem .5rem 1.25rem;touch-action:none}
+.dt-side .dt-hrow{padding-top:.75rem}
+.dt-hslot{flex:1;min-width:0}
 :where(.dt-layer) button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dt-ic{display:inline-grid;place-items:center;flex:none}
 .dt-ic svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dt-x,.dt-back{display:inline-flex;align-items:center;gap:.25rem;height:2.5rem;border:0;border-radius:99px;background:var(--dt-soft);color:var(--dt-fg);transition:background .2s,scale .25s cubic-bezier(.3,1.6,.5,1)}
-.dt-x{width:2.5rem;justify-content:center;margin-left:auto}
+.dt-x{flex:none;width:2.5rem;justify-content:center}
 .dt-back{padding:0 .875rem 0 .5rem;max-width:calc(100% - 3.5rem);font-size:.875rem;font-weight:600}
 .dt-backl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dt-x:hover,.dt-back:hover{background:color-mix(in srgb,var(--dt-primary) 16%,var(--dt-soft))}
 .dt-x:active,.dt-back:active{scale:.92}
 .dt-layer :focus-visible{outline:2px solid var(--dt-primary);outline-offset:2px}
 .dt-layer :focus:not(:focus-visible),.dt-layer .dt-title:focus,.dt-layer .dt-title:focus-visible{outline:none}
-.dt-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:1rem;scroll-padding-top:5rem}
-.dt-scroll.more{mask-image:linear-gradient(#000 calc(100% - 2.75rem),transparent)}
-.dt-view{padding:0 1.25rem}
-.dt-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.75rem;margin:0 -1.25rem .5rem;padding:.25rem 1.25rem .5rem;background:var(--dt-bg)}
-.dt-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:.875rem;background:linear-gradient(var(--dt-bg),transparent);pointer-events:none}
-.dt-side .dt-grab:has(.dt-back[hidden]){position:absolute;z-index:4;top:0;right:0;padding:.625rem .625rem 0}
-.dt-side .dt-grab:has(.dt-back[hidden])+.dt-scroll{padding-top:.75rem}
-.dt-side .dt-grab:has(.dt-back[hidden])+.dt-scroll .dt-head{padding-right:3.75rem}
-.dt-side .dt-grab:not(:has(.dt-back[hidden])){padding-top:.5rem}
+.dt-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:1rem;border-top:1px solid transparent}
+.dt-scroll.under{border-top-color:var(--dt-line)}
+.dt-side .dt-scroll{margin-bottom:.375rem}
+.dt-scroll.more{mask:linear-gradient(#000 calc(100% - 2.75rem),transparent) left/calc(100% - 1rem) 100% no-repeat,linear-gradient(#000,#000) right/1rem 100% no-repeat}
+.dt-view{padding:.25rem 1.25rem 0}
+.dt-head{display:flex;align-items:center;gap:.75rem}
 .dt-medal{flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--dt-r2);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .dt-medal svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dt-ht{min-width:0}
