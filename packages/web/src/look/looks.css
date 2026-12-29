@@ -83,7 +83,7 @@
 
 /* commits: one line drawn across the screen, or a row per month filling from the left */
 .slide.sl-commits[data-v="1"] .mline{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.slide.sl-commits[data-v="1"] .mline polyline{fill:none;stroke:var(--fgc);stroke-width:.9cqw;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.slide.sl-commits[data-v="1"] .mline line{stroke:var(--fgc);stroke-width:.9cqw;stroke-linecap:round}
 .on.slide.sl-commits[data-v="1"] .mline{animation:mline 1.6s cubic-bezier(.6,0,.2,1) .5s both}
 @keyframes mline{from{clip-path:inset(-10% 100% -10% -2%)}to{clip-path:inset(-10% -2% -10% -2%)}}
 .slide.sl-commits[data-v="1"] .mbars :is(i,button),.slide.sl-commits[data-v="1"] .mbars button.pk{position:relative;background:none;box-shadow:none;animation:none}
