@@ -8,7 +8,8 @@ First release of git-wrapped: a year-in-review story for each person of a git te
 
 ### Added
 
-- A story for each person: commits, rhythm, languages, collaboration, archetype, badges and images to share, with details inside every screen and a soundtrack. Each year has its own look and screen compositions, and each archetype its own figure.
+- A story for each person: commits, rhythm, languages, collaboration, archetype, badges and images to share, with details inside every screen and a soundtrack. Each archetype has its own figure.
+- Ten designs of the whole story, each with its own screens, order, headlines and palettes. Every year of an instance is given one, the same for everybody, and keeps it; the administration can choose another.
 - A home, a journey through the published years, a statistics explorer and year comparison.
 - Published years chosen with `years`: all, the last ones, from a year or one by one, and whether the following ones open by themselves.
 - Sources: GitHub, GitLab, Bitbucket Cloud, Bitbucket Server / Data Center, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit and any git repository, local or by URL. One person can join accounts of several platforms.

@@ -592,6 +592,8 @@
   .stage[data-mode="wide"].paneled .ar-item{--s:1.7cqh}
   .stage[data-mode="wide"].paneled .ar-bag{grid-template-columns:repeat(3,minmax(0,1fr))}
   .stage[data-mode="wide"].paneled .ar-shelf:is([data-size="l"],[data-size="xl"]){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stage[data-mode="wide"].paneled .ar-traits{column-gap:2cqh}
+  .stage[data-mode="wide"].paneled .ar-trait{font-size:max(12px,2.2cqh)}
 
   /* motion: cells move by whole steps; everything rests complete without it */
   @media (prefers-reduced-motion:no-preference){

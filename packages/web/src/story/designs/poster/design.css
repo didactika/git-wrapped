@@ -474,6 +474,7 @@
   & .stage[data-mode="wide"] .po-stamps[data-size="xl"]{grid-template-columns:repeat(10,minmax(0,1fr))}
   & .stage[data-mode="wide"] .po-stamps .bd{font-size:max(11px,1.2cqw);gap:.6cqh}
   & .stage[data-mode="wide"] .po-stamps .bd .hx{max-height:14cqh}
+  & .stage[data-mode="wide"].paneled .po-stamps[data-size="xl"]{grid-template-columns:repeat(7,minmax(0,1fr))}
 
   & .stage[data-mode="wide"] .sl-archetype{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
   & .stage[data-mode="wide"] .sl-archetype .po-arch{font-size:min(16cqw,13cqh)}
