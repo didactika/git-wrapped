@@ -285,13 +285,17 @@ const screens: DesignModule['screens'] = {
   clock: (x) => {
     const h = x.s['rhythm.hours']; const max = Math.max(1, ...h); const peak = x.s['rhythm.peakHour'];
     const steps = h.map((v, i) => {
-      const st = `style="--h:${fx((v / max) * 100)}%;--i:${i}"`; const flag = i === peak ? `<span class="flag${i > 17 ? ' left' : ''}">${String(i).padStart(2, '0')}:00</span>` : '';
+      const st = `style="--h:${fx((v / max) * 92)}%;--i:${i}"`; const flag = i === peak ? `<span class="flag${i > 17 ? ' left' : ''}">${String(i).padStart(2, '0')}:00</span>` : '';
       return v > 0
         ? `<button type="button" class="st${i === peak ? ' pk' : ''}" ${st} data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${commits(x, v)}`)}"><span>${flag}</span></button>`
         : `<i class="st nil" ${st}><span></span></i>`;
     }).join('');
+    // The ground runs through the stations, one for each hour, from one edge of the sheet to the other.
+    const points = [h[0]!, ...h, h[23]!].map((v, i) => [Math.max(0, Math.min(240, i * 10 - 5)), 100 - (v / max) * 92] as const);
+    const line = points.map(([px, py], i) => `${i ? 'L' : 'M'}${fx(px)} ${fx(py)}`).join('');
+    const soil = points.map(([px, py]) => `${fx(px / 2.4)}% ${fx(py)}%`).join(',');
     return A(`${sheet(x.t('bp.clock.k'))}${title(x.t('bp.clock.l1'), x.t('bp.clock.l2', { h: `${peak}:00` }))}`)
-      + V(`<div class="bp-terrain"><div class="profile" data-rove>${steps}</div><div class="stations" aria-hidden="true">${[0, 6, 12, 18].map((v) => `<span>${String(v).padStart(2, '0')}</span>`).join('')}<span>24</span></div></div>`)
+      + V(`<div class="bp-terrain"><div class="profile" data-rove><span class="soil" style="--p:polygon(${soil},100% 100%,0 100%)" aria-hidden="true"></span><svg class="crest" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/></svg>${steps}</div><div class="stations" aria-hidden="true">${[0, 6, 12, 18].map((v) => `<span>${String(v).padStart(2, '0')}</span>`).join('')}<span>24</span></div></div>`)
       + B(`<p class="bp-notes fi" style="--i:8"><span>${esc(x.t('s.clock.night', { v: x.d(x.s['rhythm.nightPct']) }))}</span></p>`);
   },
 

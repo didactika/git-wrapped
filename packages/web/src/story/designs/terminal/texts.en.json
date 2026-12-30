@@ -46,5 +46,6 @@
   "tm.print.foot1": "Each square is one commit, in order. The tone changes with each month.",
   "tm.print.footN": "Each square holds up to {k} commits, in order. The tone changes with each month.",
   "s.print.hint": "{Tap} a month on the sheet.",
-  "tm.share.done": "Session closed. Thank you for this year."
+  "tm.share.done": "Session closed. Thank you for this year.",
+  "tm.streak.tab": "log"
 }

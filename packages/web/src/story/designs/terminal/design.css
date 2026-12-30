@@ -164,30 +164,27 @@
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-count{flex:none;min-width:0}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-streak .tm-count .tm-big{height:24cqh}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-streak .tm-unit{margin-top:.4em}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-trail{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.6em}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-before{font-size:.85em;color:var(--dim)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-chain{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4.2cqw}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-streak .tm-node{position:relative;grid-row:var(--r);grid-column:var(--c);aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--hi);font-size:.82em;font-weight:800;line-height:1;text-align:center}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node::after{content:"";position:absolute;background:var(--hi)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node.right::after{left:calc(100% + 2px);top:calc(50% - 1px);width:4.2cqw;height:2px}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node.left::after{right:calc(100% + 2px);top:calc(50% - 1px);width:4.2cqw;height:2px}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node.down::after{top:calc(100% + 2px);left:calc(50% - 1px);height:4.2cqw;width:2px}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node.end{display:grid;background:var(--hi);color:var(--bgc)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-node.end::after{display:none}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-streak button.tm-node:hover{background:var(--fgc);color:var(--bgc)}
-:is(.story-wrap,.snap)[data-design="terminal"] .on .tm-node{animation:tm-print .01s steps(1) both;animation-delay:calc(.5s + var(--i)*45ms)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-tail{flex:1;min-height:0;display:flex;flex-direction:column;gap:.4em;margin-top:.4em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-before{font-size:max(11px,.85em);color:var(--dim)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-entries{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-auto-columns:minmax(0,1fr);column-gap:1.4em;max-height:calc(var(--rows) * 2.4em)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-streak .tm-line{display:grid;grid-template-columns:2.4ch minmax(0,1fr) 3ch;align-items:center;gap:.6em;min-width:0;min-height:0;font-size:max(11px,.85em);line-height:1;text-align:left}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-no{color:var(--dim)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-load{display:block;height:.75em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-load i{display:block;width:var(--w);height:100%;background:repeating-linear-gradient(90deg,var(--hi) 0 5px,transparent 5px 7px)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-line .tm-val{text-align:right}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-line.end{color:var(--hi);font-weight:800}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-streak button.tm-line:hover{background:var(--fgc);color:var(--bgc)}
+:is(.story-wrap,.snap)[data-design="terminal"] .on .tm-line{animation:tm-print .01s steps(1) both;animation-delay:calc(.5s + var(--i)*45ms)}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head trail" "count trail" "facts trail";column-gap:6cqw}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-entries{grid-template-rows:repeat(var(--wide),minmax(0,1fr));max-height:calc(var(--wide) * 2.6em)}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-line{font-size:max(12px,2.3cqh)}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-head{grid-area:head}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-h{font-size:2.3em}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-count{grid-area:count;align-self:center}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-count .tm-big{height:40cqh}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-unit{font-size:2.2em}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-facts{grid-area:facts}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-trail{grid-area:trail;container-type:inline-size}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-chain{gap:min(3.6cqw,3.6cqh)}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-node{max-height:13cqh}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-node:is(.right,.left)::after{width:min(3.6cqw,3.6cqh)}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-node.down::after{height:min(3.6cqw,3.6cqh)}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-tail{grid-area:trail;align-self:center;max-height:100%;margin:0}
 
 /* ───────── commits: the total, and the log month by month ───────── */
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-commits .tm-count{display:flex;flex-direction:column;cursor:pointer}
@@ -280,20 +277,20 @@
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-mount{grid-area:mount}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-stat{grid-area:stat}
 
-/* ───────── lines: a split diff, what came in and what went out ───────── */
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-diff{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk{--tone:var(--hi);position:relative;flex:var(--s) 1 0;min-height:5.6em;display:flex;gap:.9em;align-items:center;overflow:hidden;border:2px solid var(--tone)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk.del{--tone:var(--lo)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-fill{position:absolute;inset:0;background:color-mix(in srgb,var(--tone) 17%,var(--bgc))}
-:is(.story-wrap,.snap)[data-design="terminal"] .on .tm-fill{animation:tm-fill 1s steps(16) both;animation-delay:calc(.4s + var(--i)*.35s)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-gutter{position:relative;flex:none;align-self:stretch;width:2.1em;overflow:hidden;text-align:center;font-weight:800;line-height:1.25;background:var(--tone);color:var(--bgc)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-gutter::before{white-space:pre;content:"+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+"}
-:is(.story-wrap,.snap)[data-design="terminal"] .del .tm-gutter::before{content:"−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−"}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk>div{position:relative;flex:1;min-width:0;container-type:inline-size}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk small{display:block;font-size:1em;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk b{display:block;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.06em;line-height:1.05;white-space:nowrap;margin-top:.1em;color:var(--tone)}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-diff{flex-direction:row;align-items:flex-end}
-:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-hunk{flex:1 1 0;height:calc(34% + var(--s)*66%);min-height:0;flex-direction:row}
+/* ───────── lines: the diff stat, a sign per share, over the whole screen ───────── */
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-totals{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-total{container-type:inline-size;min-width:0}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-total b{display:block;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.06em;line-height:1.05;white-space:nowrap;color:var(--hi)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-total.d b{color:var(--lo)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-total small{display:block;font-size:max(11px,.85em);font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-total.d{text-align:right}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-wall{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);place-items:center;font-weight:800;font-size:max(11px,min(5.4cqw,3cqh));line-height:1}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-wall i{font-style:normal}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-wall i.a{color:var(--hi)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-wall i.d{color:var(--lo)}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-wall{grid-template-columns:repeat(40,minmax(0,1fr));font-size:max(12px,min(2cqw,4cqh))}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-total b{font-size:min(calc(var(--fit)*1cqw),14cqh)}
+:is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-total small{font-size:1.1em}
 
 /* ───────── words: the word the search found most, and the rest as it lists them ───────── */
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-top{flex:none;container-type:inline-size}

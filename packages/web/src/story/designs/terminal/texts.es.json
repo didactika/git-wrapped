@@ -46,5 +46,6 @@
   "tm.print.foot1": "Cada cuadrado es un commit, en orden. El tono cambia con cada mes.",
   "tm.print.footN": "Cada cuadrado reúne hasta {k} commits, en orden. El tono cambia con cada mes.",
   "s.print.hint": "{Tap} un mes de la hoja.",
-  "tm.share.done": "Sesión terminada. Gracias por este año."
+  "tm.share.done": "Sesión terminada. Gracias por este año.",
+  "tm.streak.tab": "registro"
 }
