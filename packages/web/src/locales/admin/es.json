@@ -814,5 +814,17 @@
   "adm.live.fixed": "Solo se cambia en {path}.",
   "adm.live.fixedSources": "Las fuentes se añaden y se quitan en {path}. Aquí se elige qué repositorios de cada una se leen.",
   "adm.live.demoStart": "Demostración",
+  "adm.data.yearsNeedCalendar": "Elegir qué años se publican solo funciona con años naturales.",
+  "adm.data.everyYear": "Cambiarlo y publicar todos los años",
+  "adm.data.keepCalendar": "Mantener el año natural",
+  "adm.data.keepPeriod": "Mantener el periodo actual",
+  "adm.data.keepHistory": "Mantener todo el histórico",
+  "adm.issue.years.mode": "Elegir qué años se publican solo funciona con años naturales. Pon el periodo en año natural o publica todos los años.",
+  "adm.issue.years.both": "Un año no puede estar publicado y retirado a la vez.",
+  "adm.issue.notify.mode": "Los avisos de un año nuevo solo funcionan con años naturales.",
+  "adm.issue.archive.mode": "Este sitio guarda un archivo de los años cerrados, que necesita años naturales y todo el histórico.",
+  "adm.issue.visibility.publicData": "Sin cifrado, lo que se lee de los repositorios privados quedaría publicado a la vista de cualquiera. Activa el cifrado o confirma en Selección de datos que quieres publicarlo.",
+  "adm.issue.links.noSignIn": "Los enlaces personales están desactivados, así que un sitio cifrado necesita un proveedor de acceso y el servicio de claves: si no, nadie podría entrar.",
+  "adm.issue.links.adminByLink": "Abrir la administración con un enlace personal necesita los enlaces personales, desactivados en este sitio.",
   "adm.live.demoNote": "Esto es una demostración: lo que guardes se queda en esta pestaña del navegador y no se envía a ningún sitio."
 }
