@@ -9,7 +9,7 @@ export const SOCIAL_IMAGE = 'og-image.png';
 
 const COPY = {
   en: { locale: 'en_US', description: 'Your year in git, told as a story: commits, rhythm, languages, badges and your own archetype.', image: 'git-wrapped: your year in git, told as a story' },
-  es: { locale: 'es_ES', description: 'Su año en git, contado como una historia: commits, ritmo, lenguajes, insignias y un arquetipo propio.', image: 'git-wrapped: su año en git, contado como una historia' },
+  es: { locale: 'es_ES', description: 'Tu año en git, contado como una historia: commits, ritmo, lenguajes, insignias y un arquetipo propio.', image: 'git-wrapped: tu año en git, contado como una historia' },
 };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

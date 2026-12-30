@@ -30,7 +30,7 @@ The file is YAML and is validated when you build. An invalid file stops the buil
 | `rules` | none | Path to a YAML file with your own badges and archetypes (see [Rules](page:reference/rules)). |
 | `modules` | `[]` | Modules that add data, screens and rules: a path of the repository, or `{ path, options }` (see [Modules](page:guides/developers/modules)). |
 | `encrypt` | `false` | Encrypt each person's data with their own key (see [Privacy and access](page:concepts/privacy-and-access)). |
-| `demo` | `false` | Marks the whole site as a demo with fictional data: a banner says that nothing is saved. Without `sources`, `build` creates an invented team and an example person with a different year since 2022. Used by `git-wrapped demo`. |
+| `demo` | `false` | Marks the whole site as a demo with fictional data: a banner says that changes stay in the browser tab and are not sent anywhere. Without `sources`, `build` creates an invented team and an example person with a different year since 2022. Used by `git-wrapped demo`. |
 | `demo_user` | `false` | Adds a fictional person to an instance with real data. |
 | `domain` | none | Writes a `CNAME` file for a custom domain on GitHub Pages. |
 | `url` | from `domain` | Public address of the site, such as `https://example.org/wrapped/`. With it, a shared link shows a preview image. |

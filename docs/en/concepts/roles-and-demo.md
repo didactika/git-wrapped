@@ -24,7 +24,7 @@ A member who is not an administrator never sees the administration area: its add
 | Sign-in screen | **Explore as a person** and **Explore as admin**, next to the providers if any | The configured providers and, on encrypted instances, the personal link |
 | Who you are | A role: the fictional person "Demo Persona", or the demo administrator, who also has the Wrapped of the demo person and can switch between both sides | Your own account |
 | Data | Fictional for the person; the administration area shows the synthetic organization or the public contributors of the demo | The real contributions |
-| Saving | Nothing is saved. On a site built with `git-wrapped demo` a banner at the top says so. | Changes are produced as YAML, a pull request or a workflow run |
+| Saving | Changes stay in the browser tab and are not sent anywhere. On a demo site a banner at the top says so. | Changes are produced as YAML, a pull request or a workflow run |
 | **Update my data** | Needs a GitHub sign-in, so it does not apply | Available for GitHub accounts |
 | **Sync now** | Explains that nothing is published from the demo | Starts the publication workflow |
 

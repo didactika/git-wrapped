@@ -643,6 +643,7 @@
   "adm.sync.next": "Próxima ejecución: {when} ({rel})",
   "adm.sync.noSchedule": "El flujo no tiene programación: solo se ejecuta cuando lo inicias.",
   "adm.sync.scheduleUnknown": "No pudimos leer el archivo del flujo.",
+  "adm.sync.scheduleDemo": "Una instancia real muestra aquí cuándo se ejecuta sola. La demostración no tiene programación que leer.",
   "adm.sync.change": "Cambiar la programación",
   "adm.sync.changeText": "Edita la línea cron de .github/workflows/{workflow}. Dos habituales:",
   "adm.sync.weekly": "Cada lunes",
