@@ -15,9 +15,9 @@ import { fitText } from './fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
+const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7', close: 'M6 6l12 12M18 6L6 18' };
 
-export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule }
+export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule; /** Where leaving the story leads: the cross a phone shows over the stage. */ exit?: string }
 export interface StoryHandle { destroy(): void }
 
 export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
@@ -41,6 +41,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     <div class="phone"><div class="stage" data-mode="${mode}">
       <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
       <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
+      ${o.exit ? `<a class="shr-btn xit-btn" href="${esc(o.exit)}" aria-label="${esc(t('view.back'))}" title="${esc(t('view.back'))}">${SVG(P.close)}</a>` : ''}
       ${defs.map((d) => {
         const c = colors(d); const lit = ground(d) && c[1] === 'ink' ? ' lit' : '';
         const st = `--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})`;
