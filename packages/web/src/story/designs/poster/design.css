@@ -266,6 +266,8 @@
   & .po-stamps .bd:nth-child(6n) .hx{background:var(--hi)}
   & .po-stamps .bd.lock .hx{background:color-mix(in srgb,var(--fgc) 16%,var(--bgc));color:color-mix(in srgb,var(--fgc) 62%,var(--bgc))}
   & .po-stamps .bd.lock>span:last-child{color:color-mix(in srgb,var(--fgc) 72%,var(--bgc))}
+  & .stage[data-mode="narrow"] .po-stamps[data-size="xl"] .bd{gap:2px;font-size:9px;line-height:1.05}
+  & .stage[data-mode="narrow"] .po-stamps[data-size="xl"] .bd .hx{min-height:11px}
   & .po-stamps .bd:hover .hx{filter:brightness(1.15);scale:none}
 
   /* ───── archetype: the name, then its figure on a disc that the edge cuts ───── */
