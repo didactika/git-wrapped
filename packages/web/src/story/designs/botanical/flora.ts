@@ -54,7 +54,7 @@ export interface LeafOpts { kind?: Kind; /** Sideways bend of the midrib. */ ben
 export function leaf(len: number, w: number, o: LeafOpts = {}): string {
   const kind = o.kind ?? 'ovate'; const bend = o.bend ?? len * 0.06; const detail = o.detail ?? true;
   const mid = (t: number): number => bend * Math.sin(Math.PI * t);
-  const steps = kind === 'oak' || kind === 'serrate' ? 26 : 12;
+  const steps = Math.max(kind === 'oak' || kind === 'serrate' ? 26 : 12, Math.round(len / 12));
   const side = (s: 1 | -1): string => {
     let d = '';
     for (let i = 1; i <= steps; i++) { const t = i / steps; d += `L${f(t * len)} ${f(mid(t) + s * halfWidth(kind, t, w))}`; }

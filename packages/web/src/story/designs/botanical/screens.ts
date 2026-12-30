@@ -144,33 +144,35 @@ function flowerHead(x: Ctx, ym: string, max: number): string {
   return `<div class="bo-head">${svg}${foot}</div>`;
 }
 
-/* ───── streak: a vine with a leaf for every day in a row ───── */
-function vine(x: Ctx, per: number, cls: string): string {
-  const n = x.s['streak.longest']; const { first } = streakDots(n); const st0 = x.s['streak.start'];
-  const count = n - first + 1; const per2 = Math.min(per, Math.max(1, count)); const rows = Math.max(1, Math.ceil(count / per2));
-  const cell = 100; const rh = 118; const W = per * cell; const H = rows * rh;
-  const xOf = (col: number) => (W - per2 * cell) / 2 + col * cell + cell / 2;
-  const points: [number, number][] = [];
+/* ───── streak: a shoot that crosses the screen, a leaf for every day in a row ───── */
+function shoot(x: Ctx, wide: boolean): string {
+  const n = x.s['streak.longest']; const { first } = streakDots(n); const st0 = x.s['streak.start']; const count = Math.max(1, n - first + 1);
+  const W = wide ? 1100 : 360; const H = 520; const r = rand(x.b.person.id + 'shoot');
+  const parts: Curve[] = wide
+    ? [[[-30, 510], [190, 500], [230, 130], [440, 150]], [[440, 150], [650, 170], [640, 420], [840, 340]], [[840, 340], [1000, 280], [940, 80], [1070, 50]]]
+    : [[[40, 488], [330, 456], [340, 370], [200, 330]], [[200, 330], [40, 285], [30, 200], [160, 170]], [[160, 170], [300, 138], [300, 70], [240, 24]]];
+  const on = (t: number): [Curve, number] => { const k = Math.min(parts.length - 1, Math.floor(t * parts.length)); return [parts[k]!, t * parts.length - k]; };
+  let body = parts.map((c, k) => stem(c, (wide ? 17 : 11) - k * (wide ? 4 : 2.6), (wide ? 13 : 8.4) - k * (wide ? 4 : 2.6))).join('');
+  // Tendrils curl off the shoot where the leaves leave room.
+  for (const t of [0.2, 0.52, 0.8]) { const [c, u] = on(t); const [px, py] = at(c, u); const a = tangent(c, u); body += place(px, py, a + 100, '<path class="curl" d="M0 0C22 -4 38 6 36 20S18 32 16 22S24 14 28 19"/>'); }
+  let labels = '';
   for (let k = 0; k < count; k++) {
-    const row = Math.floor(k / per2); const i = k % per2; const col = row % 2 ? per2 - 1 - i : i;
-    points.push([xOf(col), row * rh + rh / 2 + Math.sin(col * 1.7 + row) * 9]);
+    const i = first + k; const [c, u] = on(0.03 + (0.94 * (k + 0.5)) / count); const [px, py] = at(c, u); const side = k % 2 ? 1 : -1;
+    const day = st0 ? addDays(st0, i - 1) : ''; const v = day ? (x.s['calendar.days'][day] ?? 0) : 0;
+    const angle = tangent(c, u) + side * (64 + r() * 22); const len = (wide ? 58 : 34) + (wide ? 36 : 20) * Math.min(1, v / 8) + r() * 6;
+    const blade = `<path class="hit" d="M0 0H${f(len)}"/>` + grow(leaf(len, len * 0.33, { kind: 'heart', bend: side * -len * 0.1, detail: wide && count < 30 }), k / 2);
+    const g = `translate(${f(px)} ${f(py)}) rotate(${f(angle)})`;
+    body += v > 0
+      ? `<g class="day${i === n ? ' hot' : ''}" transform="${g}" role="button" aria-label="${esc(`${dayLabel(x.locale, day)} · ${commits(x, v)}`)}" data-d="day:${day}">${blade}</g>`
+      : `<g class="day${i === n ? ' hot' : ''}" transform="${g}">${blade}</g>`;
+    if (k === 0 || i === n || (i % 7 === 0 && n - i > 3 && k > 3)) {
+      const a = (angle * Math.PI) / 180; const far = len + (wide ? 24 : 16);
+      labels += `<span class="bo-hr${i === n ? ' pk' : ''}" style="${spot(W, H, Math.max(12, Math.min(W - 12, px + Math.cos(a) * far)), Math.max(10, Math.min(H - 10, py + Math.sin(a) * far)))}">${x.n(i)}</span>`;
+    }
   }
-  let path = `M${f(points[0]![0] - (cell * 0.5))} ${f(points[0]![1] + 16)}Q${f(points[0]![0] - 30)} ${f(points[0]![1])} ${f(points[0]![0])} ${f(points[0]![1])}`;
-  for (let k = 1; k < count; k++) {
-    const [px, py] = points[k - 1]!; const [qx, qy] = points[k]!;
-    if (Math.floor(k / per2) !== Math.floor((k - 1) / per2)) { const out = (Math.floor((k - 1) / per2) % 2 ? -1 : 1) * cell * 0.46; path += `C${f(px + out)} ${f(py)} ${f(qx + out)} ${f(qy)} ${f(qx)} ${f(qy)}`; }
-    else path += `Q${f((px + qx) / 2)} ${f((py + qy) / 2 + (k % 2 ? -17 : 17))} ${f(qx)} ${f(qy)}`;
-  }
-  const r = rand(x.b.person.id + 'vine'); let leaves = `<path class="vine" d="${path}"/>`; let nodes = '';
-  points.forEach(([px, py], k) => {
-    const i = first + k; const day = st0 ? addDays(st0, i - 1) : ''; const v = day ? (x.s['calendar.days'][day] ?? 0) : 0; const s = k % 2 ? 1 : -1;
-    leaves += place(px, py, s * (62 + r() * 30) + (r() - 0.5) * 20, grow(leaf(52 + r() * 10, 19, { kind: 'heart', bend: s * -6, detail: false }), k / 2));
-    const style = `${spot(W, H, px, py)};--i:${k}`; const hot = i === n ? ' hot' : '';
-    nodes += v > 0
-      ? `<button type="button" class="knot${hot}" style="${style}" data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${commits(x, v)}`)}">${i}</button>`
-      : `<i class="knot${hot}" style="${style}">${i}</i>`;
-  });
-  return plate(W, H, leaves, nodes, `bo-vine ${cls}`);
+  const [ex, ey] = at(parts[parts.length - 1]!, 1);
+  body += place(ex, ey, -60, grow(bloom(wide ? 30 : 20, 8, r), count / 2));
+  return plate(W, H, body, labels, `bo-shoot ${wide ? '' : 'tall'}`, 'role="group"');
 }
 
 /* ───── clock: a frond of twenty-four leaflets, one for each hour ───── */
@@ -198,14 +200,14 @@ function frond(x: Ctx, wide: boolean): string {
 /* ───── chrono: a flower that leans towards the sun or towards the moon ───── */
 function leaning(x: Ctx, angle: number): string {
   const r = rand(x.b.person.id + 'chrono');
-  let arc = '';
-  for (let i = 0; i <= 20; i++) { const a = ((i * 9 - 180) * Math.PI) / 180; arc += `<g transform="translate(${f(100 + 87 * Math.cos(a))} ${f(100 + 87 * Math.sin(a))}) rotate(${i * 9 - 90})">${seed(i % 5 ? 1.3 : 2.4, i % 5 ? 2.4 : 4.4)}</g>`; }
-  const sun = `<g class="sunf" transform="translate(34 56)">${bloom(22, 12, r)}</g>`;
-  const moon = `<g class="moonf" transform="translate(166 56)">${bloom(19, 5, r, 'mf')}<path class="moon" d="M12 -34a9 9 0 1 0 9 14a7.4 7.4 0 0 1-9-14z"/></g>`;
-  const c: Curve = [[100, 100], [93, 86], [107, 72], [100, 57]];
-  const arm = stem(c, 5.4, 2.2) + place(98, 85, -150, leaf(27, 9, { kind: 'lance' })) + place(101, 74, -30, leaf(23, 8, { kind: 'lance' })) + place(100, 52, -90, bloom(12, 9, r, 'nb'));
-  const ground = `<path class="soil" d="M10 116C40 112 62 96 100 96S160 112 190 116Z"/>`;
-  return `<svg class="gauge bo-gauge" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}">${arc}${sun}${moon}<g class="needle" data-angle="${angle}" style="--a:${angle}deg">${arm}</g>${ground}<g transform="translate(100 101)">${seed(7, 9, 'sd big')}</g></svg>`;
+  const sun = `<g class="sunf" transform="translate(26 30)"><circle r="12"/>${Array.from({ length: 14 }, (_, i) => `<path transform="rotate(${f((i * 360) / 14)})" d="M15 0L${i % 2 ? 20 : 25} 0"/>`).join('')}</g>`;
+  let stars = '';
+  for (let i = 0; i < 16; i++) stars += `M${f(138 + r() * 60)} ${f(4 + r() * 60)}h.1`;
+  const moon = `<path class="stars" d="${stars}"/><path class="moon" d="M172 16a15 15 0 1 0 16 23a12.4 12.4 0 0 1-16-23z"/>`;
+  const c: Curve = [[100, 104], [86, 78], [114, 52], [100, 26]];
+  const arm = stem(c, 6.4, 2.6) + place(95, 82, -158, leaf(34, 13, { kind: 'ovate' })) + place(102, 66, -26, leaf(30, 12, { kind: 'ovate' })) + place(103, 48, -146, leaf(24, 9, { kind: 'ovate' })) + place(100, 24, -90, bloom(22, 11, r, 'nb'));
+  const ground = `<path class="soil" d="M-4 114C40 112 60 98 100 98S160 112 204 114V118H-4Z"/>`;
+  return `<svg class="gauge bo-gauge" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}">${sun}${moon}${ground}<g class="needle" data-angle="${angle}" style="--a:${angle}deg">${arm}</g><g transform="translate(100 104)">${seed(7, 9, 'sd big')}</g></svg>`;
 }
 
 /** What the flower keeps under the soil: drawn where a phone has room to spare. */
@@ -276,14 +278,16 @@ const personBtn = (x: Ctx, n: { login: string; count: number }, style: string, i
 
 function gardenWide(x: Ctx): string {
   const nodes = collaborators(x); const W = 1000; const H = 560; const G = 310;
-  const raw = nodes.map((n, i) => 92 + 122 * (i + 1) + 120 * (1 - n.closeness));
+  const step = Math.min(170, 800 / Math.max(1, nodes.length));
+  const raw = nodes.map((n, i) => 92 + step * (i + 1) + 110 * (1 - n.closeness));
   const last = raw.at(-1) ?? 92; const me = 92 + Math.max(0, (W - 76 - last) / 2);
   const xs = raw.map((v) => v - 92 + me);
   let body = `<path class="soil" d="M-600 ${G}C-100 ${G - 10} 300 ${G + 9} 520 ${G}S900 ${G - 8} 1600 ${G + 3}V900H-600Z"/>`;
   let labels = '';
   nodes.forEach((n, i) => {
-    const depth = G + 96 + i * 46;
-    body += `<g class="braid" style="--i:${i}">${braid([me, G + 4], [xs[i]!, G + 4], depth * 1.12 - 40, n.closeness, 1.8 + n.closeness * 2.8)}</g>`;
+    // The deepest root still ends above the foot of the plate.
+    const depth = G + 70 + ((i + 1) * 225) / Math.max(1, nodes.length);
+    body += `<g class="braid" style="--i:${i}">${braid([me, G + 4], [xs[i]!, G + 4], depth, n.closeness, 1.8 + n.closeness * 2.8)}</g>`;
     body += `<g transform="translate(${f(xs[i]!)} ${G})" data-d="person:${esc(n.login)}" aria-hidden="true">${neighbour(n.login, 90 + 140 * n.closeness, Math.round(4 + 5 * n.closeness), i)}</g>`;
     labels += personBtn(x, n, spot(W, H, xs[i]!, G + 6), i);
   });
@@ -308,46 +312,42 @@ function gardenTall(x: Ctx): string {
   return plate(W, H, body, labels, 'bo-garden tall', `role="group" aria-label="${esc(x.t('s.net.alt'))}"`);
 }
 
-/* ───── reviews: two flowers and the pollen that crosses from one to the other ───── */
-function pollination(x: Ctx, g: number, rv2: number, wide: boolean): string {
-  const W = wide ? 1000 : 360; const H = wide ? 520 : 380; const max = Math.max(1, g, rv2); const r = rand(x.b.person.id + 'pollen');
-  const k = (v: number) => (v ? 0.45 + 0.55 * Math.sqrt(v / max) : 0.3);
-  const R = wide ? 140 : 66; const lx = wide ? 190 : 82; const rx = W - lx; const fy = wide ? 270 : 200;
-  const plant = (px: number, v: number, s: 1 | -1) => {
-    const c: Curve = [[px - s * 30, H], [px + s * 30, H - 60], [px - s * 26, fy + 90], [px, fy]];
-    return stem(c, wide ? 18 : 10, wide ? 8 : 5) + place(...at(c, 0.3), s > 0 ? -150 : -30, grow(leaf(R * 1.1, R * 0.3, { kind: 'lance' }), 1)) + place(...at(c, 0.52), s > 0 ? -20 : -160, grow(leaf(R * 0.8, R * 0.24, { kind: 'lance' }), 2))
-      + `<g transform="translate(${px} ${fy})">${grow(bloom(R * k(v), s > 0 ? 9 : 7, r, s > 0 ? 'bl' : 'bl two'), 3)}</g>`;
-  };
-  let pollen = '';
-  const trail = (v: number, over: number, cls: string, from: number, to: number) => {
-    const c: Curve = [[from, fy - R * 0.5], [from + (to - from) * 0.25, over], [from + (to - from) * 0.75, over], [to, fy - R * 0.5]];
-    pollen += `<path class="trail ${cls}" d="M${c[0].join(' ')}C${c[1].join(' ')} ${c[2].join(' ')} ${c[3].join(' ')}"/>`;
-    const n = Math.min(26, v);
-    for (let i = 0; i < n; i++) { const [px, py] = at(c, 0.1 + (0.8 * (i + 0.5)) / n); pollen += `<circle class="grn ${cls}" style="--i:${i}" cx="${f(px + (r() - 0.5) * R * 0.14)}" cy="${f(py + (r() - 0.5) * R * 0.2)}" r="${f((wide ? 6 : 3.6) + r() * (wide ? 4 : 2))}"/>`; }
-    const [ax, ay] = at(c, 0.93); const a = tangent(c, 0.93);
-    pollen += `<path class="arrow ${cls}" transform="translate(${f(ax)} ${f(ay)}) rotate(${f(a)})" d="M${wide ? '-16 -11L4 0L-16 11' : '-9 -6L2 0L-9 6'}"/>`;
-  };
-  if (g) trail(g, wide ? 10 : 24, 'give', lx + R * 0.4, rx - R * 0.3);
-  if (rv2) trail(rv2, wide ? 130 : 96, 'take', rx - R * 0.6, lx + R * 0.6);
-  return plate(W, H, plant(lx, g, 1) + plant(rx, rv2, -1) + pollen, '', `bo-pollen ${wide ? '' : 'tall'}`);
+/* ───── reviews: two branches that reach in from opposite edges, a blossom for every few reviews ───── */
+function reaching(x: Ctx, v: number, max: number, mine: boolean): string {
+  const r = rand(x.b.person.id + (mine ? 'give' : 'take'));
+  const c: Curve = [[-40, 120], [120, 40], [280, 170], [520, 70]];
+  let body = sprig(c, { leaves: 11, len: 68, w: mine ? 24 : 15, kind: mine ? 'ovate' : 'lance', w0: 15, from: 0.1, spread: 56 }, r);
+  body += sprig([at(c, 0.34), [220, 160], [300, 190], [360, 176]], { leaves: 4, len: 44, w: mine ? 17 : 11, kind: mine ? 'ovate' : 'lance', w0: 5 }, r);
+  const flowers = v ? Math.max(1, Math.round((v / max) * 13)) : 0;
+  const spots = [1, 0.62, 0.38, 0.82, 0.22, 0.72, 0.5, 0.92, 0.3, 0.56, 0.16, 0.78, 0.44];
+  for (let i = 0; i < flowers; i++) {
+    const [px, py] = at(c, spots[i]!); const off = i === 0 ? 0 : (i % 2 ? -1 : 1) * (12 + r() * 16);
+    body += `<g transform="translate(${f(px)} ${f(py + off)})">${grow(bloom(i === 0 ? 30 : 19 + r() * 5, mine ? 8 : 5, r, mine ? 'bl' : 'bl two'), 8 + i)}</g>`;
+  }
+  // The second branch is the mirror of the first: it comes in from the other side.
+  return art(`bo-reach ${mine ? 'give' : 'take'}`, 540, 230, mine ? body : `<g transform="translate(540 0) scale(-1 1)">${body}</g>`, mine ? 'xMinYMid meet' : 'xMaxYMid meet');
 }
 
 /* ───── pipelines: a tray of a hundred seeds, as many sprouted as runs passed ───── */
 function tray(x: Ctx, pct: number, cols: number): string {
   const rows = 100 / cols; const s = 100; const r = rand(x.b.person.id + 'tray'); const ok = Math.round(pct);
-  // Which pots stayed closed is spread over the tray, the same every time.
+  // Which seeds stayed closed is spread over the field, the same every time.
   const order = Array.from({ length: 100 }, (_, i) => ({ i, k: r() })).sort((a, b) => a.k - b.k).map((o) => o.i);
   const up = new Set(order.slice(0, ok));
-  let body = `<rect class="box" x="2" y="2" width="${cols * s - 4}" height="${rows * s - 4}" rx="16"/>`;
-  for (let i = 0; i < 100; i++) {
-    const px = (i % cols) * s + 50; const py = Math.floor(i / cols) * s;
-    body += `<rect class="cell" x="${px - 42}" y="${py + 8}" width="84" height="84" rx="14"/><ellipse class="earth" cx="${px}" cy="${py + 76}" rx="32" ry="10"/>`;
-    if (up.has(i)) {
-      const t = 34 + r() * 16; const lean = (r() - 0.5) * 14;
-      body += `<g transform="translate(${px} ${py + 76})">${grow(`<path class="shoot" d="M0 0Q${f(lean)} ${f(-t / 2)} ${f(lean / 2)} ${f(-t)}"/>${place(lean / 2, -t, -158 + r() * 14, leaf(30, 13, { kind: 'round', detail: false }))}${place(lean / 2, -t, -28 + r() * 14, leaf(30, 13, { kind: 'round', detail: false }))}`, i % 20)}</g>`;
-    } else body += `<g transform="translate(${px} ${py + 70}) rotate(${f(r() * 180 - 90)})">${seed(8, 12)}</g>`;
+  const W = cols * s + 50; const H = rows * s;
+  let body = '';
+  for (let row = 0; row < rows; row++) {
+    const y = row * s + 84; const shift = row % 2 ? 50 : 0;
+    body += `<path class="furrow" d="M-400 ${y}Q${f(W * 0.25)} ${y - 9} ${f(W * 0.5)} ${y}T${W + 400} ${y}"/>`;
+    for (let col = 0; col < cols; col++) {
+      const i = row * cols + col; const px = col * s + 50 + shift; const py = y - 3 + Math.sin((col + row) * 1.7) * 3;
+      if (up.has(i)) {
+        const t = 36 + r() * 22; const lean = (r() - 0.5) * 20;
+        body += `<g transform="translate(${px} ${f(py)})">${grow(`<path class="shoot" d="M0 0Q${f(lean)} ${f(-t / 2)} ${f(lean / 2)} ${f(-t)}"/>${place(lean / 2, -t, -160 + r() * 16, leaf(33, 13, { kind: 'round', detail: false }))}${place(lean / 2, -t, -24 + r() * 16, leaf(33, 13, { kind: 'round', detail: false }))}`, i % 20)}</g>`;
+      } else body += `<g transform="translate(${px} ${f(py - 6)}) rotate(${f(70 + r() * 40)})">${seed(9, 14)}</g>`;
+    }
   }
-  return plate(cols * s, rows * s, body, '', `bo-tray ${cols > 10 ? 'long' : ''}`);
+  return plate(W, H, body, '', `bo-tray ${cols > 10 ? 'long' : ''}`);
 }
 
 /* ───── print: the whole period as one tree, a twig per day and a leaf per commit ───── */
@@ -382,15 +382,13 @@ function yearTree(x: Ctx, wide: boolean): string {
   return plate(W, H, wood + twigs, labels, `bo-tree ${wide ? '' : 'tall'}`, `role="group" aria-label="${esc(x.t('bo.print.alt'))}"`);
 }
 
-/* ───── archetype: the figure inside an arch of its own foliage ───── */
-function arch(x: Ctx, id: string): string {
-  const r = rand(id); let body = '';
-  for (const s of [-1, 1]) {
-    const c: Curve = [[250 + s * 16, 486], [250 + s * 250, 440], [250 + s * 270, 110], [250 + s * 34, 24]];
-    body += sprig(c, { leaves: 17, len: 70, w: 23, kind: s < 0 ? 'ovate' : 'lance', w0: 9, from: 0.08, spread: 46, i0: 0 }, r);
-    for (const t of [0.3, 0.62, 0.86]) { const [px, py] = at(c, t); body += `<g transform="translate(${f(px - s * 18)} ${f(py)})">${grow(bloom(17, 6, r), t * 20)}</g>`; }
-  }
-  return art('bo-arch', 500, 500, body);
+/* ───── archetype: the emblem pressed on a great leaf of its own species ───── */
+function greatLeaf(id: string): string {
+  const r = rand(id);
+  const blade = `<g transform="translate(96 440) rotate(-50)">${grow(leaf(520, 190, { kind: 'ovate', bend: -14 }), 0)}</g>`;
+  const stalk = stem([[-10, 526], [34, 516], [62, 484], [98, 438]], 22, 12);
+  const young = sprig([[40, 520], [120, 500], [250, 520], [330, 455]], { leaves: 5, len: 62, w: 19, kind: 'lance', w0: 7, i0: 4 }, r) + place(330, 455, -50, grow(bloom(26, 7, r), 10));
+  return art('bo-great', 500, 540, stalk + blade + young);
 }
 
 const archetypeName = (x: Ctx): string => {
@@ -465,7 +463,7 @@ const screens: DesignModule['screens'] = {
     const n = x.s['streak.longest']; const { before } = streakDots(n);
     const range = x.s['streak.start'] && x.s['streak.end'] ? `${dayLabel(x.locale, x.s['streak.start'])} – ${dayLabel(x.locale, x.s['streak.end'])}` : '';
     return A(`<p class="bo-k fi"><span>${esc(x.t('bo.streak.k'))}</span></p><div class="bo-count"><b class="huge" data-count="${n}">${x.n(n)}</b><h4 class="say bo-h">${rv(`<em>${esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days'))}</em>`, 1)}</h4></div>`)
-      + V(`<div class="bo-climb" data-rove>${before ? `<p class="bo-note before fi">${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}${vine(x, 6, 'bo-n')}${vine(x, 10, 'bo-w')}</div>`)
+      + V(`<div class="bo-climb" data-rove>${before ? `<p class="bo-note before fi">${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}${both(shoot(x, false), shoot(x, true))}</div>`)
       + B(`<p class="bo-notes fi" style="--i:8"><span>${esc(x.t('bo.streak.one'))}</span>${range ? `<span>${esc(range)}</span>` : ''}</p>${more(x, 'streak', 9)}`);
   },
 
@@ -477,10 +475,9 @@ const screens: DesignModule['screens'] = {
   },
 
   chrono: (x) => {
-    const foliage = corner(x.b.person.id + 'c1', 'lance', 'bl') + corner(x.b.person.id + 'c2', 'ovate', 'tr');
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
-    return foliage + A(head(x, 'bo.chrono.k', x.t('bo.chrono.l1'), x.t('bo.chrono.' + kind)))
+    return A(head(x, 'bo.chrono.k', x.t('bo.chrono.l1'), x.t('bo.chrono.' + kind)))
       + V(`<div class="bo-lean">${leaning(x, angle)}<p class="bo-ends" aria-hidden="true"><span>${esc(x.t('s.chrono.endLark'))}</span><span>${esc(x.t('s.chrono.endOwl'))}</span></p><p class="ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>${rootsUnder(x)}</div>`)
       + B(`<div class="bo-hours fi" style="--i:6"><p><b>${esc(x.s['rhythm.earliest'] ?? '–')}</b><span>${esc(x.t('s.chrono.earliest'))}</span></p><p><b>${esc(x.s['rhythm.latest'] ?? '–')}</b><span>${esc(x.t('s.chrono.latest'))}</span></p></div>`);
   },
@@ -535,8 +532,9 @@ const screens: DesignModule['screens'] = {
     const kind = !g && !r ? 'none' : g > r ? 'more' : g < r ? 'less' : 'even';
     const open = dd(x, 'reviews'); const tagName = open ? 'button' : 'div'; const attrs = open ? ` type="button"${open}` : '';
     const cell = (v: number, key: string, cls: string) => `<${tagName}${attrs} class="side ${cls}"><b class="huge" data-count="${v}">${x.n(v)}</b><span>${esc(x.t(key))}</span></${tagName}>`;
+    const max = Math.max(1, g, r);
     return A(head(x, 'bo.reviews.k', x.t(`bo.reviews.${kind}1`), x.t(`bo.reviews.${kind}2`)))
-      + V(`<div class="bo-cross">${both(pollination(x, g, r, false), pollination(x, g, r, true))}<div class="sides" data-rove>${cell(g, 's.reviews.given', 'give')}${cell(r, 's.reviews.received', 'take')}</div></div>`)
+      + V(`<div class="bo-cross" data-rove><div class="arm give">${reaching(x, g, max, true)}${cell(g, 's.reviews.given', 'give')}</div><div class="arm take">${cell(r, 's.reviews.received', 'take')}${reaching(x, r, max, false)}</div></div>`)
       + B(x.s['collab.avgFirstReviewHours'] !== null ? `<p class="bo-notes fi" style="--i:8"><span>${esc(x.t('s.reviews.first'))} ${esc(x.t('u.hours', { v: x.d(x.s['collab.avgFirstReviewHours'] as number) }))}</span></p>` : '');
   },
 
@@ -569,7 +567,7 @@ const screens: DesignModule['screens'] = {
     const name = label(x, 'archetype.' + a.id, a.id); const mod = x.b.profile.modifier;
     const sample = (v: number) => { let out = ''; for (let i = 0; i < 10; i++) out += `<g transform="translate(${i * 24 + 3} 20) rotate(${i % 2 ? 22 : -22})"><path class="${i < Math.round(v / 10) ? 'full' : 'off'}" d="M0 0C5 -12 18 -11 27 0C18 11 5 12 0 0Z"/></g>`; return `<svg viewBox="0 0 248 40" aria-hidden="true"><path class="rib" d="M0 20H244"/>${out}</svg>`; };
     return A(`<p class="bo-k fi"><span>${esc(x.t('bo.archetype.k'))}</span></p><p class="bo-you fi" style="--i:1">${esc(x.t('bo.archetype.you'))}</p><h4 class="say bo-h name">${rv(esc(name), 1)}</h4>${mod ? `<p class="bo-var">${rv(`var. <em>${esc(label(x, 'modifier.' + mod, mod))}</em>`, 2)}</p>` : ''}`)
-      + V(`<div class="bo-species">${arch(x, a.id)}<button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`)
+      + V(`<div class="bo-species">${greatLeaf(a.id)}<button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`)
       + B(`<div class="bo-traits" data-rove>${traits(x.s).map(([id, v], i) => `<button type="button" class="sample fi" style="--i:${i + 3}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b>${sample(v)}</button>`).join('')}</div>`);
   },
 
