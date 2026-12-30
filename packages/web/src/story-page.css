@@ -120,3 +120,19 @@
   html[data-view="wrapped"] #main{flex:1;display:flex;flex-direction:column}
   html[data-view="wrapped"] .stage-page{flex:1}
 }
+
+/* ───────── touch screens: a tap on an edge or a swipe moves through the story, so the arrows leave the screen ───────── */
+/* a swipe across the stage is ours: the browser keeps only the vertical scroll and the zoom */
+.stage{touch-action:pan-y pinch-zoom}
+@media (hover:none) and (pointer:coarse){
+  /* still there for a screen reader and a keyboard: out of sight until the keyboard reaches one */
+  .nv,.player-slot .ctrl button[data-a="prev"],.player-slot .ctrl button[data-a="next"]{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+  .player-slot .ctrl button[data-a="prev"]:focus-visible,.player-slot .ctrl button[data-a="next"]:focus-visible{position:static;width:2.75rem;height:2.75rem;margin:0;clip-path:none}
+  .nv:focus-visible{width:2.75rem;height:2.75rem;margin:0;clip-path:none;z-index:9;top:40%}
+  .nv-prev:focus-visible{left:.5rem}.nv-next:focus-visible{right:.5rem}
+  .sdeck{position:relative;grid-template-columns:minmax(0,1fr)}
+  /* with no motion there is no pause button either, and the pill would be empty */
+  .player-slot .ctrl:has(>[data-a="pp"][hidden]):not(:has(:focus-visible)){background:none;backdrop-filter:none;padding:0}
+  .stage[data-size="desk"] .on-side{display:none}
+  .stage[data-size="desk"] .on-tap{display:inline}
+}
