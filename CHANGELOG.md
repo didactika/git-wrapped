@@ -2,6 +2,12 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## 1.0.1
+
+### Fixed
+
+- The Wrapped keeps fitting the window when the browser is made narrower, lower or zoomed: the stage no longer stays at its old width, and its text and drawings are fitted again.
+
 ## 1.0.0
 
 First release of git-wrapped: a year-in-review story for each person of a git team, built as a static site that you host.

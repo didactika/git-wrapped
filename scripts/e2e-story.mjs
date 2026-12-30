@@ -3,12 +3,13 @@
 // and the share sheet at several widths, in light and dark, and fails on console errors, violations of the content
 // security policy (CSP), failed requests, sideways scroll or content outside the stage. In the panels the close button
 // overlaps neither the scroll bar (shown, as in a real browser) nor the title; on computers the screen strip fits whole and
-// the stage takes at least 75 % of the window height. Keeps a screenshot of each step.
+// the stage takes at least 75 % of the window height. One page resized many times ends up like a page opened at each size.
+// Keeps a screenshot of each step.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 out
 //
-// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch  SLIDES=0,3,5  HASH=#/demo/person/wrapped/2026
+// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  HASH=#/demo/person/wrapped/2026
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +24,7 @@ const env = (k, d) => (process.env[k] ?? d).split(',').map((s) => s.trim()).filt
 const VIEWPORTS = { 2560: [2560, 1440], 1920: [1920, 1080], 1440: [1440, 900], 1366: [1366, 768], 1280: [1280, 720], 1024: [1024, 768], 768: [768, 1024], 420: [420, 880], 360: [360, 740] };
 /** Computer windows where the stage must use the height, and the share of it that it must take. */
 const PC = [1024, 1280, 1366, 1440, 1920, 2560]; const STAGE_SHARE = 0.75;
-const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share,touch');
+const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share,touch,resize');
 const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
 const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
 const FORMATS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
@@ -326,6 +327,108 @@ if (steps.includes('slides') && !process.env.NO_SIZES) {
     if (g.sx > 0 || g.sy > 0 || g.over > 0) fail(cfg, `overflow: horizontal ${g.sx}px, vertical ${g.sy}px, strip ${g.over}px`);
     await page.screenshot({ path: join(out, `size-${cfg}.png`) });
     await ctx.close();
+  }
+}
+
+// One page, opened once and resized many times (narrower, wider, lower, zoomed, with a panel open, full screen), looks at every
+// size like a page opened there: no sideways scroll, the stage inside the window with the same size, mode, lettering and canvases.
+if (steps.includes('resize')) {
+  console.log('\n== resize');
+  const size = (width, height, scale = 1) => ({ width, height, scale });
+  const DOWN = [1440, 1100, 900, 700, 641, 640, 500, 390].map((w) => size(w, 900));
+  const WALK = [
+    ...DOWN, ...DOWN.slice(0, -1).reverse(),
+    size(1440, 500), size(1440, 900), size(700, 500), size(700, 900), size(500, 500), size(1440, 900),
+    /* browser zoom: fewer CSS px, each one drawn larger */ size(960, 600, 1.5), size(720, 450, 2), size(576, 360, 2.5), size(1440, 900),
+  ];
+  const url = (design) => `${base.replace(/\/$/, '')}/?design=${design}${hash}`;
+  const open = async (design, at) => {
+    /* with reduced motion the story does not advance by itself: every page stands on the same screen */
+    const ctx = await browser.newContext({ viewport: { width: at.width, height: at.height }, deviceScaleFactor: at.scale, reducedMotion: 'reduce', ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    await page.goto(url(design), { waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 });
+    await page.evaluate(() => document.fonts.ready); await sleep(900);
+    return { ctx, page, errs };
+  };
+  const state = (page) => page.evaluate(() => {
+    const stage = document.querySelector('.stage'); const r = stage.getBoundingClientRect(); const on = stage.querySelector('.slide.on');
+    const shown = (e) => { const q = e.getBoundingClientRect(); return q.width > 1 && q.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+    const controls = [...document.querySelectorAll('.nv,.ctrl button,.shr-btn,.cap,.rail')].filter(shown);
+    const boxes = controls.map((e) => e.getBoundingClientRect());
+    const sheet = document.querySelector('.dt-sheet')?.getBoundingClientRect();
+    return {
+      sx: document.documentElement.scrollWidth - innerWidth, x: r.left, y: r.top, right: r.right - innerWidth, bottom: r.bottom - innerHeight, w: r.width, h: r.height,
+      mode: `${stage.dataset.mode} ${stage.dataset.size}`,
+      text: [...on.querySelectorAll('.say,.mega,.h2,.arch,.huge,.k,.foot')].map((e) => parseFloat(getComputedStyle(e).fontSize)),
+      canvases: [...stage.querySelectorAll('canvas')].filter(shown).map((c) => [c.width, c.height]),
+      arrows: ['prev', 'next'].filter((a) => ![...document.querySelectorAll(`[data-a="${a}"]`)].some(shown)),
+      over: boxes.flatMap((a, i) => boxes.map((b, j) => (j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 ? `${controls[i].className} / ${controls[j].className}` : ''))).filter(Boolean),
+      sheet: sheet ? Math.max(-sheet.left, sheet.right - innerWidth, -sheet.top, sheet.bottom - innerHeight) : 0,
+    };
+  });
+  const label = (at) => `${at.width}x${at.height}${at.scale > 1 ? `@${at.scale}` : ''}`;
+  const compare = (cfg, got, want, panel) => {
+    if (got.sx > 0) fail(cfg, `sideways scroll of ${got.sx}px`);
+    if (got.x < -1 || got.right > 1 || (want.bottom <= 1 && got.bottom > 1)) fail(cfg, `the stage leaves the window: left ${got.x}, right +${got.right}, bottom +${got.bottom}`);
+    if (Math.abs(got.w - want.w) > 2 || Math.abs(got.h - want.h) > 2) fail(cfg, `stage ${Math.round(got.w)}x${Math.round(got.h)}, opened at this size ${Math.round(want.w)}x${Math.round(want.h)}`);
+    if (got.mode !== want.mode) fail(cfg, `mode ${got.mode}, opened at this size ${want.mode}`);
+    if (got.sheet > 1) fail(cfg, `the panel leaves the window by ${Math.round(got.sheet)}px`);
+    if (panel) return; /* the panel narrows the screen and covers the controls */
+    if (got.text.length !== want.text.length || got.text.some((v, i) => Math.abs(v - want.text[i]) > 1)) fail(cfg, `lettering ${got.text.map(Math.round)}, opened at this size ${want.text.map(Math.round)}`);
+    if (got.canvases.length !== want.canvases.length || got.canvases.some((c, i) => Math.abs(c[0] - want.canvases[i][0]) > 4 || Math.abs(c[1] - want.canvases[i][1]) > 4)) fail(cfg, `canvases ${JSON.stringify(got.canvases)}, opened at this size ${JSON.stringify(want.canvases)}`);
+    if (got.arrows.length) fail(cfg, `with a mouse there is no ${got.arrows.join(' nor ')} control`);
+    if (got.over.length) fail(cfg, `controls overlap: ${got.over.join(', ')}`);
+  };
+  /** Resizes the open page; a zoomed one is a smaller window with more device pixels per px. */
+  const resizer = async (ctx, page) => {
+    const cdp = await ctx.newCDPSession(page);
+    return async (at) => {
+      await page.setViewportSize({ width: at.width, height: at.height }); /* Playwright's own, so that screenshots follow */
+      if (at.scale > 1) await cdp.send('Emulation.setDeviceMetricsOverride', { width: at.width, height: at.height, deviceScaleFactor: at.scale, mobile: false });
+      await sleep(900);
+    };
+  };
+  const dir = join(out, 'resize'); mkdirSync(dir, { recursive: true });
+  for (const design of env('DESIGNS', 'classic,magazine,terminal')) {
+    const fresh = new Map();
+    for (const at of WALK) {
+      if (fresh.has(label(at))) continue;
+      const o = await open(design, at); fresh.set(label(at), await state(o.page)); await o.ctx.close();
+    }
+    const walk = async (name, sizes, before) => {
+      const { ctx, page, errs } = await open(design, sizes[0]); const resize = await resizer(ctx, page);
+      if (before) await before(page);
+      let from = label(sizes[0]);
+      for (const [i, at] of sizes.entries()) {
+        if (i) await resize(at);
+        const cfg = `resize ${design}${name} ${from} > ${label(at)}`; from = label(at);
+        const got = await state(page); compare(cfg, got, fresh.get(label(at)), !!before);
+        if (!before && [1100, 700, 500].includes(at.width) && at.height === 900 && i < DOWN.length) await page.screenshot({ path: join(dir, `${design}-${at.width}.png`) });
+        if (before && at.width === 1100) await page.screenshot({ path: join(dir, `${design}${name.replace(/ /g, '-')}-${at.width}.png`) });
+      }
+      for (const e of errs) fail(`resize ${design}${name}`, e);
+      await ctx.close();
+    };
+    await walk('', WALK);
+    if (design === 'classic') {
+      const panel = [size(1440, 900), size(1100, 900), size(900, 900), size(700, 900), size(500, 900), size(1440, 900)];
+      await walk(' with the share panel', panel, async (page) => { await page.locator('.shr-btn[data-a="share"]').click(); await page.waitForSelector('.dt-sheet'); await sleep(900); });
+      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await page.locator('.stage .slide.on [data-d]').first().click({ force: true }); await page.waitForSelector('.dt-sheet'); await sleep(900); });
+      /* full screen in and out, then narrower */
+      const { ctx, page } = await open(design, size(1440, 900)); const resize = await resizer(ctx, page);
+      await page.locator('.stage-bar button').last().click(); await sleep(1200);
+      if (!(await page.evaluate(() => !!document.fullscreenElement))) note('resize', 'the browser did not go full screen');
+      else {
+        const full = await state(page);
+        if (full.sx > 0 || full.x < -1 || full.right > 1 || full.bottom > 1) fail(`resize ${design} full screen`, `the stage does not fit: ${JSON.stringify(full)}`);
+        await page.evaluate(() => document.exitFullscreen()); await sleep(1200);
+        compare(`resize ${design} out of full screen`, await state(page), fresh.get('1440x900'));
+      }
+      await resize(size(700, 900)); compare(`resize ${design} after full screen > 700x900`, await state(page), fresh.get('700x900'));
+      await ctx.close();
+    }
+    console.log(`  ${design}: ${WALK.length} sizes`);
   }
 }
 

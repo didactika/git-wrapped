@@ -93,7 +93,9 @@
   .stage-page{display:flex;flex-direction:column;padding-bottom:.5rem}
   .stage-bar{padding-block:.2rem}
   .stage-layout{flex:1;align-content:start;padding-inline:.75rem}
-  .player{width:100%;display:grid;gap:.5rem;justify-items:stretch}
+  /* The column never takes its width from what is inside: the stage is sized in px from the room left here, and an
+     automatic minimum would keep the old width when the window gets narrower. */
+  .player{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;justify-items:stretch}
   .sdeck{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:.5rem}
   .phone{display:grid;justify-items:center;padding:0;border-radius:0;background:none;box-shadow:none}
   .stage{width:var(--stage-w,100%);height:var(--stage-ph,auto);aspect-ratio:4/3;border-radius:1rem;box-shadow:0 1.75rem 3.5rem -1.25rem rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--bs-body-color) 12%,transparent)}
