@@ -24,6 +24,7 @@ Análisis: [README](../../../analysis/use-cases/collectAndBuildSite/README.md)
 | collectGitHubOrg, collectGitLabGroups, collectApiSource | recolector | `packages/collect/src/github.ts:265` |
 | assemblePeople | recolector | `packages/collect/src/merge.ts:30` |
 | loadModules, runProviders, writeModuleAssets | canalización | `packages/cli/src/modules.ts:174` |
+| periodsFor, attachModuleData | canalización | `packages/cli/src/pipeline.ts:171` |
 | writeSite | canalización | `packages/cli/src/pipeline.ts:308` |
 | buildBundle | núcleo | `packages/core/src/bundle.ts:92` |
 | hardenSite, assertNoSecrets | seguridad | `packages/cli/src/harden.ts:171` |

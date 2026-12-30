@@ -28,5 +28,5 @@ Diseño: [README](../../../design/use-cases/updateMyData/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:165` |
+| tells GitHub App tokens (no scopes) from OAuth tokens | A1 | `packages/web/test/auth.test.ts:181` |
 | atribuye commits, PR y revisiones por usuario y filtra repositorios privados | Paso 1 | `packages/collect/test/collect.test.ts:14` |

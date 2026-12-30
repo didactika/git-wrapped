@@ -24,9 +24,21 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 
 ## Diagramas
 
-![Modelo de dominio](./domain-model.svg)
+### Vista general
 
-![Modelo de dominio simplificado](./domain-model-simple.svg)
+![Vista general](./domain-model-simple.svg)
+
+### Las personas y su Wrapped
+
+![Las personas y su Wrapped](./domain-people.svg)
+
+### Actividad, fuentes y reglas
+
+![Actividad, fuentes y reglas](./domain-activity.svg)
+
+### Configuración y acceso
+
+![Configuración y acceso](./domain-configuration.svg)
 
 ## Diccionario de entidades
 

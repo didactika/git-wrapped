@@ -1,0 +1,59 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+top to bottom direction
+
+class Person {
+  id
+  name
+}
+class Account {
+  platform
+  host
+  login
+  tenant
+  subject
+  id
+}
+class Wrapped {
+  period
+  slides
+  generatedAt
+}
+class Period {
+  start
+  end
+  label
+}
+class Archetype {
+  id
+  modifier
+}
+class Badge {
+  id
+  rarity
+}
+class PersonalKey {
+  file
+  key
+}
+class ArchivedYear {
+  year
+  statsVersion
+  digest
+  incomplete
+}
+
+Person "1" *-down- "1..*" Account : has
+Person "1" o-down- "0..*" Wrapped : has one per period
+Wrapped "0..*" -down-> "1" Period : covers
+Wrapped "1" -down-> "0..1" Archetype : shows
+Wrapped "1" -down-> "0..*" Badge : earns
+Account "1" -down- "0..1" PersonalKey : file and key
+Person "1" -down- "0..*" ArchivedYear
+ArchivedYear "0..1" -right- "1" Period
+@enduml

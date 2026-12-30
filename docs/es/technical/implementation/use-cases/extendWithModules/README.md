@@ -30,8 +30,8 @@ Diseño: [README](../../../design/use-cases/extendWithModules/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| adds data, screens, rules and its own script and styles to the site | Paso 2, 3 | `packages/cli/test/modules.test.ts:50` |
-| accepts modules from the command line and options from the configuration | Paso 1 | `packages/cli/test/modules.test.ts:68` |
-| gives the data of each period to that period and to no other | RN-027 | `packages/cli/test/modules.test.ts:102` |
-| rejects storage, network and dynamic code | A1 | `packages/cli/test/modules.test.ts:169` |
-| runs the provider with no access to the process | RN-029 | `packages/cli/test/modules.test.ts:174` |
+| adds data, screens, rules and its own script and styles to the site | Paso 2, 3 | `packages/cli/test/modules.test.ts:51` |
+| accepts modules from the command line and options from the configuration | Paso 1 | `packages/cli/test/modules.test.ts:69` |
+| gives the data of each period to that period and to no other | RN-027 | `packages/cli/test/modules.test.ts:103` |
+| rejects storage, network and dynamic code | A1 | `packages/cli/test/modules.test.ts:252` |
+| runs the provider with no access to the process | RN-029 | `packages/cli/test/modules.test.ts:264` |
