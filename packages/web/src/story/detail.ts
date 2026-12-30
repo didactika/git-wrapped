@@ -1,5 +1,6 @@
 import type { TFn } from '@git-wrapped/core';
 import { IC, breakParts } from './util';
+import { numberFmt } from '../views/admin/format';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
 import { roveKey, setupRove } from './rove';
 import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
@@ -71,7 +72,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   const id = sheet.id;
 
   const nf = new Map<number, Intl.NumberFormat>();
-  const fmt = (v: number, dec = 0) => { let f = nf.get(dec); if (!f) { f = new Intl.NumberFormat(o.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec }); nf.set(dec, f); } return f.format(v); };
+  const fmt = (v: number, dec = 0) => { let f = nf.get(dec); if (!f) { f = numberFmt(o.locale, { minimumFractionDigits: dec, maximumFractionDigits: dec }); nf.set(dec, f); } return f.format(v); };
   const metricText = (m: Metric, v: number) => `${m.prefix ?? ''}${fmt(v, m.decimals ?? 0)}${m.suffix ?? ''}`;
   const CHEVRON = ICON.chevron; const CHECK = ICON.check;
 

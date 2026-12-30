@@ -1,7 +1,18 @@
 import type { Stats, TFn, WrappedBundle } from '@git-wrapped/core';
+import { numberFmt } from '../views/admin/format';
 
 /** Everything a screen (or a detail view) needs to speak to the person. */
 export interface Ctx { b: WrappedBundle; s: Stats; t: TFn; n: (v: number) => string; /** Decimal with at most one decimal place, by language. */ d: (v: number) => string; locale: string; name: string; /** Coarse pointer (finger). */ touch?: boolean; /** The design that draws the story. */ design?: string }
+
+/**
+ * How the story writes its numbers: grouped as on the rest of the site, both those a screen writes with `n` and `d` and
+ * those a text takes as variables.
+ */
+export function figures(locale: string, t: TFn): Pick<Ctx, 'n' | 'd' | 't'> {
+  const whole = numberFmt(locale); const decimal = numberFmt(locale, { maximumFractionDigits: 1 });
+  const n = (v: number): string => whole.format(v);
+  return { n, d: (v) => decimal.format(v), t: (key, vars) => t(key, vars, n) };
+}
 
 /** Translated name if there is one; else the rule's own name (by language) or the identifier. */
 export function label(x: Ctx, key: string, id: string, field: 'name' | 'description' = 'name'): string {

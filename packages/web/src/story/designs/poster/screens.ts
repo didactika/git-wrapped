@@ -133,7 +133,7 @@ const screens: DesignModule['screens'] = {
     const cells = h.map((v, i) => {
       const cls = `po-hour${i >= 21 || i < 5 ? ' po-night' : ''}${i === peak ? ' po-peak' : ''}`; const n = `<span>${String(i).padStart(2, '0')}</span>`;
       return v > 0
-        ? `<button type="button" class="${cls}" style="--s:${f2(0.2 + 0.95 * Math.sqrt(v / max))};--i:${i}" data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${x.t('u.commits', { n: v })}`)}"><b></b>${n}</button>`
+        ? `<button type="button" class="${cls}" style="--s:${f2(0.16 + 0.76 * Math.sqrt(v / max))};--i:${i}" data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${x.t('u.commits', { n: v })}`)}"><b></b>${n}</button>`
         : `<div class="${cls}" style="--s:0;--i:${i}">${n}</div>`;
     }).join('');
     return A(`${kicker(x.t('po.clock.k'))}<div class="po-total">${figure(`${String(peak).padStart(2, '0')}:00`)}</div>`)
@@ -207,7 +207,7 @@ const screens: DesignModule['screens'] = {
     let discs = ''; const marks: string[] = [];
     people.forEach((p, i) => {
       const a = (-90 + (total < 3 ? 40 : 0) + (i * 360) / total) * (Math.PI / 180);
-      const r = 11 + 6 * p.closeness; const overlap = r * (0.12 + 1.2 * p.closeness); const far = 21 + r - overlap;
+      const r = 8 + 8 * p.closeness; const far = 38 - 18 * p.closeness;
       const at = (d: number) => [f2(50 + d * Math.cos(a)), f2(50 + d * Math.sin(a))] as const;
       const [cx, cy] = at(far); const [tx, ty] = at(Math.max(far + r * 0.38, 27));
       discs += `<g class="po-peer po-c${i}" style="--i:${i}" role="button" aria-label="${esc(`${p.login} · ${x.t('u.interactions', { n: p.count })}`)}"${dd(x, 'person:' + p.login)}><circle cx="${cx}" cy="${cy}" r="${f2(r)}"/></g>`;
@@ -215,7 +215,7 @@ const screens: DesignModule['screens'] = {
     });
     const list = people.map((p, i) => `<li><button type="button" class="po-who po-c${i}" data-d="person:${esc(p.login)}" aria-label="${esc(`${p.login} · ${x.t('u.interactions', { n: p.count })}`)}"><i aria-hidden="true">${esc(initials(p.login))}</i><span title="${esc(p.login)}">${esc(p.login)}</span><b>${x.n(p.count)}</b></button></li>`).join('');
     return A(`${kicker(x.t('s.net.k'))}${headline(esc(x.t('po.net.l1')), esc(x.t('po.net.l2')))}`)
-      + V(`<svg class="po-discs" viewBox="10 10 80 80" role="img" aria-label="${esc(x.t('s.net.alt'))}"><circle class="po-me" cx="50" cy="50" r="21"/>${discs}<g class="po-marks">${marks.join('')}<text class="po-you" x="50" y="50">${esc(x.t('s.net.me'))}</text></g></svg>`)
+      + V(`<svg class="po-discs" viewBox="5 5 90 90" role="img" aria-label="${esc(x.t('s.net.alt'))}"><circle class="po-me" cx="50" cy="50" r="21"/>${discs}<g class="po-marks">${marks.join('')}<text class="po-you" x="50" y="50">${esc(x.t('s.net.me'))}</text></g></svg>`)
       + B(`<ol class="po-people" data-rove>${list}</ol>`);
   },
   growth: (x) => {
@@ -223,7 +223,7 @@ const screens: DesignModule['screens'] = {
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lowerBetter = false) => {
       if (a === null || b === null) return '';
       const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
-      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`;
+      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${x.n(Math.abs(delta))} %`;
       const y = (v: number) => f2(100 - Math.max(6, (v / max) * 100));
       const up = lowerBetter ? delta < 0 : delta > 0;
       return `<li><button type="button" class="po-grow${up ? ' po-better' : ''}" data-d="growth:${id}" aria-label="${esc(`${name} · ${x.n(a)}${unit} → ${x.n(b)}${unit} · ${change}`)}">`
