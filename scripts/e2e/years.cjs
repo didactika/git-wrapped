@@ -113,6 +113,13 @@ async function walk(browser, data, n, width, scheme) {
     }
     const picker = await page.locator('.hero-copy .chips, .hero-copy .year-select').count();
     if (picker !== (n > 1 ? 1 : 0)) bad(where, `home has ${picker} year selectors`);
+    if (await page.locator('#update').count()) bad(where, 'a demonstration shows the update card');
+    if (n > 1) {
+      // The current year is whole and first; up to five years also fit whole on a wide screen.
+      const cut = await page.evaluate(() => { const box = document.querySelector('.timeline').getBoundingClientRect(); return [...document.querySelectorAll('.year-card')].map((c) => { const r = c.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }); });
+      if (cut[0] || !(await page.locator('.year-card').first().evaluate((c) => c.classList.contains('is-current')))) bad(where, 'the current year is not whole and first in the timeline');
+      if (width >= 1440 && n <= 5 && cut.some(Boolean)) bad(where, 'a year is cut in the timeline');
+    }
     await shot(page, `home-${where}`);
 
     if (n > 1) {
