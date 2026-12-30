@@ -63,9 +63,12 @@ export function firstAutomatic(c: YearsContext): number {
   return year;
 }
 
-export function setAutomatic(r: YearsKey, from: number | null): YearsKey {
-  return { open: r.open, ...(from !== null ? { automatic_from: from } : {}), ...(r.closed?.length ? { closed: r.closed } : {}) };
+export function setAutomatic({ automatic_from: _, ...r }: YearsKey, from: number | null): YearsKey {
+  return { ...r, ...(from !== null ? { automatic_from: from } : {}) };
 }
+
+/** What the key says of the designs, which no choice of years touches. */
+const looksOf = ({ designs, design_seed }: YearsKey): Partial<YearsKey> => ({ ...(designs ? { designs } : {}), ...(design_seed ? { design_seed } : {}) });
 
 /**
  * Every published year withdrawn. Whether the following ones open by themselves stays as it is: when it does, it starts again
@@ -74,14 +77,24 @@ export function setAutomatic(r: YearsKey, from: number | null): YearsKey {
 export function hideAll(r: YearsKey, c: YearsContext): YearsKey {
   const first = firstAutomatic(c);
   const from = modeOf(r) === 'all' || r.automatic_from !== undefined ? Math.max(r.automatic_from ?? first, first) : undefined;
-  return withClosed({ open: [], ...(from !== undefined ? { automatic_from: from } : {}) }, (r.closed ?? []).filter((y) => from !== undefined && y >= from));
+  return withClosed({ ...looksOf(r), open: [], ...(from !== undefined ? { automatic_from: from } : {}) }, (r.closed ?? []).filter((y) => from !== undefined && y >= from));
 }
 
-const canonical = (r: YearsKey): string => JSON.stringify([r.open, r.automatic_from ?? null, sorted(r.closed ?? [])]);
+const canonical = (r: YearsKey): string => JSON.stringify([r.open, r.automatic_from ?? null, sorted(r.closed ?? []), r.designs ?? {}, r.design_seed ?? null]);
 
 /** The value to write under `years`: that of the file when nothing changes, so that no change is left pending. */
 export function yearsValue(next: YearsKey, base: unknown): unknown {
   return canonical(next) === canonical(readRule(base)) ? base : next;
+}
+
+/**
+ * The key with the designs the years wear. A rule that publishes every year and nothing else leaves `open` out: the key then
+ * only speaks of designs, which goes with any period.
+ */
+export function withDesigns(value: unknown, designs: Record<string, DesignSetting>): unknown {
+  if (!Object.keys(designs).length) return value;
+  const { open, ...rest } = readRule(value);
+  return { ...(open === 'all' && rest.automatic_from === undefined && !rest.closed ? {} : { open }), ...rest, designs };
 }
 
 /** The years listed: those with activity, those the rule names and the current one; with `earlier`, more of them below. */

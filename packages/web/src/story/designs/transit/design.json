@@ -1,0 +1,45 @@
+{
+  "id": "transit",
+  "since": 0,
+  "name": {
+    "es": "Transporte",
+    "en": "Transit"
+  },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M6 66H28L60 34H74V26H92V48H74V46H65L33 78H6ZM6 22H38L60 44L52 52L33 34H6ZM60 66L68 58L76 66H94V78H71Z",
+  "palettes": [
+    {
+      "blue": "#1438a8",
+      "violet": "#56206e",
+      "ink": "#12151d",
+      "orange": "#ff8c3c",
+      "lemon": "#ffcc1f",
+      "mint": "#43d18e",
+      "pink": "#ff8f86",
+      "white": "#f4f1e8"
+    },
+    {
+      "blue": "#00514b",
+      "violet": "#741f2c",
+      "ink": "#1a1917",
+      "orange": "#ff9550",
+      "lemon": "#ffc845",
+      "mint": "#93d6a4",
+      "pink": "#f7a3b8",
+      "white": "#f7f0e0"
+    },
+    {
+      "blue": "#173f66",
+      "violet": "#44285e",
+      "ink": "#0b1020",
+      "orange": "#ffab66",
+      "lemon": "#f6e05a",
+      "mint": "#5fe0c4",
+      "pink": "#ff9ec6",
+      "white": "#edf1f0"
+    }
+  ]
+}

@@ -21,6 +21,8 @@ export function Journey() {
   // Comparing needs two years: with fewer there is no tab for it.
   const compared = cfg.comparePrevious !== false && withData.length > 1;
   if (person.status === 'loading') return <div class="container page jx-page"><JourneySkeleton /></div>;
+  // A file that could not be read (no connection, for one) is not a journey without years.
+  if (person.status === 'error') return <div class="container page jx-page"><EmptyState icon="alert" title={t('home.error.title')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>}>{t('home.error.text')}</EmptyState></div>;
   if (file && !list.length && !anyYearPublished(cfg)) return <div class="container page jx-page"><Welcome /></div>;
   if (!file || !list.length) return <div class="container page jx-page"><EmptyState icon="info" title={t('journey.empty.title')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>}>{t('journey.empty.text')}</EmptyState></div>;
   const shown = compared ? tab : 'trends';

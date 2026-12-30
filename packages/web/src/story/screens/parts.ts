@@ -80,14 +80,21 @@ export const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}"
 
 export const traits = (s: Stats): [string, number][] => traitValues(s).map(([id, v]) => [id, v]);
 
+/** How near the last of the people shown is; the first is 1. */
+const FARTHEST = 0.12;
+
 /**
- * The people somebody works with, each with how close they are (1 the closest, never the same for two of them, so no design
- * can draw everybody at one distance). A design places and sizes them by it.
+ * The people somebody works with, each with how close they are: from 1, the first, down to `FARTHEST`, the last, spread by
+ * both their share and their rank, so it is seen who is nearer and no two are at one distance. A design places and sizes them by it.
  */
 export function collaborators(x: Ctx): { login: string; count: number; closeness: number }[] {
   const nodes = [...(x.s['collab.network'] ?? [])].sort((a, b) => b.count - a.count).slice(0, 6);
-  const max = Math.max(1, ...nodes.map((n) => n.count));
-  return nodes.map((n, i) => ({ login: n.login, count: n.count, closeness: nodes.length > 1 ? 0.7 * (n.count / max) + 0.3 * (1 - i / (nodes.length - 1)) : 1 }));
+  const top = nodes[0]?.count ?? 0; const low = nodes.at(-1)?.count ?? 0;
+  return nodes.map((n, i) => {
+    const rank = nodes.length > 1 ? 1 - i / (nodes.length - 1) : 1;
+    const share = top > low ? (n.count - low) / (top - low) : rank;
+    return { login: n.login, count: n.count, closeness: FARTHEST + (1 - FARTHEST) * ((share + rank) / 2) };
+  });
 }
 
 /** The network: the closer somebody is, the nearer to the centre and the bigger. */
@@ -96,11 +103,11 @@ export function netHtml(x: Ctx): string {
   const total = nodes.length || 1;
   let lines = ''; let dots = '';
   nodes.forEach((n, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / total; const far = 41 - 19 * n.closeness;
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / total; const far = 44 - 25 * n.closeness;
     const px = (50 + far * Math.cos(a)).toFixed(1); const py = (50 + far * Math.sin(a)).toFixed(1);
     const ini = esc(n.login.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '?');
-    lines += `<line class="e" pathLength="1" x1="50" y1="50" x2="${px}" y2="${py}" stroke-width="${(0.6 + n.closeness * 2).toFixed(2)}" style="--i:${i}"/>`;
-    dots += `<g class="nd" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><circle cx="${px}" cy="${py}" r="${(4.6 + 3.4 * n.closeness).toFixed(1)}"/><text x="${px}" y="${py}">${ini}</text></g>`;
+    lines += `<line class="e" pathLength="1" x1="50" y1="50" x2="${px}" y2="${py}" stroke-width="${(0.3 + n.closeness * 2.5).toFixed(2)}" style="--i:${i}"/>`;
+    dots += `<g class="nd" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><circle cx="${px}" cy="${py}" r="${(3.6 + 4.6 * n.closeness).toFixed(1)}"/><text x="${px}" y="${py}">${ini}</text></g>`;
   });
   const me = `<circle class="pulse" cx="50" cy="50" r="9"/><circle class="me" cx="50" cy="50" r="9"/><text x="50" y="50">${esc(x.t('s.net.me'))}</text>`;
   return `<svg class="net" viewBox="0 0 100 100" role="img" aria-label="${esc(x.t('s.net.alt'))}">${lines}${dots}${me}</svg>`;
@@ -125,7 +132,7 @@ export function badgeCells(x: Ctx): { earned: number; locked: number; cells: str
   const earned = x.b.profile.badges; const locked = lockedBadges(x);
   const colors = ['var(--blue)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--violet)', 'var(--white)'];
   return { earned: earned.length, locked: locked.length, cells: [
-    ...earned.map((e, i) => `<button type="button" class="bd" style="--i:${i};--c:${colors[i % 6]}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.icon)}</span><span>${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
-    ...locked.map((e, i) => `<button type="button" class="bd lock" style="--i:${earned.length + i}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.secret ? 'key' : e.icon)}</span><span>${esc(badgeName(x, e))}</span></button>`),
+    ...earned.map((e, i) => `<button type="button" class="bd" style="--i:${i};--c:${colors[i % 6]}" title="${esc(label(x, 'badge.' + e.id, e.id))}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.icon)}</span><span>${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
+    ...locked.map((e, i) => `<button type="button" class="bd lock" style="--i:${earned.length + i}" title="${esc(badgeName(x, e))}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.secret ? 'key' : e.icon)}</span><span>${esc(badgeName(x, e))}</span></button>`),
   ] };
 }
