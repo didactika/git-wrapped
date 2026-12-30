@@ -35,6 +35,25 @@ describe('the folders of the designs', () => {
 });
 
 describe('the deal', () => {
+  it('hands out ten different designs in any ten years in a row that hold 2026, on both sides of it', () => {
+    const ten: DesignRef[] = ['classic', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map((id) => ({ id, since: 0, palettes: 2 }));
+    for (const seed of ['a', 'b', 'c', 'org/site', 'group/sub/site']) {
+      for (let from = 2017; from <= 2026; from++) expect(new Set(ids(ten, seed, from, from + 9)).size, `${seed} ${from}`).toBe(10);
+      // Recording what was dealt changes nothing, however the years are built.
+      const all = designsFor([2022, 2023, 2024, 2025, 2026, 2027], { catalogue: ten, seed });
+      for (const y of Object.keys(all)) expect(designsFor([Number(y)], { catalogue: ten, seed, recorded: all })[y]).toEqual(all[y]);
+      expect(designsFor([2025], { catalogue: ten, seed })['2025']).toEqual(all['2025']);
+    }
+  });
+  it('saving what each year wears changes no year, the earlier ones and their palettes included', () => {
+    for (const seed of ['a', 'org/site']) {
+      const years = [2019, 2021, 2024, 2025, 2026, 2027, 2040];
+      const before = designsFor(years, { catalogue: many, seed });
+      expect(designsFor(years, { catalogue: many, seed, configured: before })).toEqual(before);
+      // And with only some of them saved.
+      expect(designsFor(years, { catalogue: many, seed, configured: { 2021: before['2021']!, 2040: before['2040']! } })).toEqual(before);
+    }
+  });
   it('gives 2026 the first design and its first palette, whatever the seed', () => {
     for (const seed of ['a', 'org/site']) expect(dealDesign(2026, many, seed)).toEqual({ id: FIRST_DESIGN, palette: 0 });
   });
@@ -58,6 +77,7 @@ describe('the deal', () => {
     const got = designsFor([2027, 2028], o);
     expect(got['2027']).toEqual({ id: 'c', palette: 1 });
     expect(got['2028']).toEqual({ id: 'e', palette: 0 });
+    expect(designsFor([2028], { ...o, configured: { 2028: { id: 'e', palette: 1 } } })['2028']).toEqual({ id: 'e', palette: 1 });
     // Naming the design a year would be dealt anyway keeps its palette.
     const dealt = dealDesign(2030, many, 'a');
     expect(designsFor([2030], { catalogue: many, seed: 'a', configured: { 2030: dealt.id } })['2030']).toEqual(dealt);

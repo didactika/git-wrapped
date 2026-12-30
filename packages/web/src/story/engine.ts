@@ -110,7 +110,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     if ((z = tg.closest('[data-d]'))) { open(z.dataset.d as string, z); return; }
     if ((z = tg.closest('[data-replay]'))) replay(z);
     if ((z = tg.closest('.sc'))) { [...z.parentElement!.children].forEach((c) => c.classList.remove('top')); z.classList.add('top'); }
-    if (side || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
+    if ((side && !ctx.touch) || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
     const r = stage.getBoundingClientRect(); const dir = tapDir(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
     if (dir) nav(dir);
   });

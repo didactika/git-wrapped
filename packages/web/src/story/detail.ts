@@ -46,6 +46,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   let busy = false;
   const host = hostFor(root, side);
 
+  const worn = new Set(host.querySelectorAll('.dt-layer'));
   const shell: Shell = openShell({
     host, behind: root.querySelector<HTMLElement>('.story-main'), side, reduce: o.reduce, origin: o.origin ?? null,
     fallbackFocus: root.querySelector<HTMLElement>('.player'), labels: { back: t('d.back'), close: t('d.close') },
@@ -58,6 +59,13 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     },
     onClosing: o.onClosing,
     onClose: () => { cancels.splice(0).forEach((c) => c()); o.onClose?.(); },
+  });
+  // The sheet wears the look of the story it opens over.
+  const wrap = root.querySelector<HTMLElement>('.story-wrap');
+  host.querySelectorAll<HTMLElement>('.dt-layer').forEach((layer) => {
+    if (worn.has(layer) || !wrap) return;
+    for (const [k, v] of Object.entries(wrap.dataset)) if (k !== 'mode') layer.dataset[k] = v;
+    for (let n = 0; n < wrap.style.length; n++) layer.style.setProperty(wrap.style[n]!, wrap.style.getPropertyValue(wrap.style[n]!));
   });
   const { sheet, head: headSlot, scroll, back, live } = shell;
   const id = sheet.id;

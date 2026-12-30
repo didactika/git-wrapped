@@ -410,8 +410,8 @@ ol.snippets{list-style:decimal;padding-left:1.25rem}ol.snippets ol.snippets{list
 @media (min-width:768px) and (max-width:1000px){.cell-spark svg{display:none}.dtable .table th{white-space:normal}}
 /* one row of filters beside the sidebar too */
 @media (min-width:768px) and (max-width:1199px){.toolbar.adm-toolbar{gap:.5rem}.adm-toolbar>.search-box{flex:1 1 10rem}.adm-toolbar .filter{flex:1 1 6.5rem;min-width:6.5rem}}
-/* with the filter of pending changes there are five: where they do not fit they fold into one button, as on a phone */
-@media (min-width:768px) and (max-width:1100px){.adm-toolbar.is-crowded>.filters-toggle{display:inline-flex;flex:none}.adm-toolbar.is-crowded>.filters-group{display:none}.adm-toolbar.is-crowded>.filters-group.is-open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}.adm-toolbar.is-crowded .filters-group .filter{max-width:none;min-width:0}.adm-toolbar.is-crowded .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}}
+/* beside the sidebar the filters do not fit whole in one row, in every language: they fold into one button, as on a phone */
+@media (min-width:768px) and (max-width:1100px){.adm-toolbar>.filters-toggle{display:inline-flex;flex:none}.adm-toolbar>.filters-group{display:none}.adm-toolbar>.filters-group.is-open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}.adm-toolbar .filters-group .filter{max-width:none;min-width:0}.adm-toolbar .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}}
 @media (max-width:420px){
   .person-drawer .overlay-head>.avatar{display:none}.person-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* five destinations share the bar: the long names fit before they are cut */

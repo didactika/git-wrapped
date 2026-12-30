@@ -9,7 +9,7 @@ import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 import { SLIDE_SECONDS } from './bundle';
 import { NotificationsSchema, NotifySchema } from './notifications';
-import { DesignChoiceSchema } from './designs';
+import { DesignSettingSchema } from './designs';
 
 /** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
@@ -20,6 +20,9 @@ const isMonthDay = (v: string): boolean => {
 };
 
 const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/** The `years` keys that choose years, as opposed to those that only speak of designs. */
+const choosing = new WeakSet<object>();
 
 /** A module: “path-or-package” or `{ path, options }`. */
 const moduleSpec = z.union([
@@ -198,16 +201,19 @@ export const ConfigSchema = z.object({
   years: z.object({
     open: z.union([z.literal('all'), z.array(calendarYear), z.object({ last: z.number().int().min(1) }).strict(), z.object({ from: calendarYear }).strict()]).optional(),
     automatic_from: calendarYear.optional(),
-    closed: z.array(calendarYear).default([]),
+    closed: z.array(calendarYear).optional(),
     /** The design a year wears, when somebody has chosen it. */
-    designs: z.record(z.string().regex(/^\d{4}$/), DesignChoiceSchema.shape.id).optional(),
+    designs: z.record(z.string().regex(/^\d{4}$/), DesignSettingSchema).optional(),
     /** What the designs of the other years are dealt from. Without it, the identity of the deployment. */
     design_seed: z.string().trim().min(1).max(100).optional(),
-  }).strict().transform((y) => ({
-    ...y,
+  }).strict().transform((y) => {
+    const chooses = y.open !== undefined || y.automatic_from !== undefined || y.closed !== undefined;
+    const looks = Boolean(y.designs || y.design_seed);
     // A key that only speaks of designs hides nothing.
-    open: y.open ?? ((y.designs || y.design_seed) && y.automatic_from === undefined && !y.closed.length ? ('all' as const) : []),
-  })).optional(),
+    const out = { ...y, closed: y.closed ?? [], open: y.open ?? (looks && y.automatic_from === undefined && !y.closed?.length ? ('all' as const) : []) };
+    if (chooses || !looks) choosing.add(out);
+    return out;
+  }).optional(),
   /**
    * Keeps what was computed about each closed year in a folder (relative to the configuration file), so it outlives its sources.
    * Off without this key.
@@ -255,7 +261,7 @@ export const ConfigSchema = z.object({
     if (c.encrypt && !(c.auth.key_proxy && resolveProviders(c.auth).length)) ctx.addIssue({ code: 'custom', path: ['personal_links'], message: msg('links.noSignIn') });
   }
   if (c.notifications && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['notifications'], message: msg('notify.mode') });
-  if (c.years && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
+  if (c.years && choosing.has(c.years) && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
   if (c.archive && (c.period.mode !== 'calendar-year' || c.history !== 'all')) ctx.addIssue({ code: 'custom', path: ['archive'], message: msg('archive.mode') });
   const { open, closed } = c.years ?? {};
   if (Array.isArray(open) && open.some((y) => closed?.includes(y))) ctx.addIssue({ code: 'custom', path: ['years', 'closed'], message: msg('years.both') });

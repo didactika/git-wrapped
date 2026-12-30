@@ -2,7 +2,7 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
-import { effectiveText, EDITABLE_KEYS } from '@git-wrapped/core';
+import { effectiveText, EDITABLE_KEYS, type DesignChoice } from '@git-wrapped/core';
 import { canSave, completeOps, demoApi, settingsApi, type Saved } from '../../admin/live';
 import { keyProxyOf } from '../../admin/auth';
 import { useSaving, type Saving } from './saving';
@@ -13,7 +13,7 @@ import { useApp } from '../../ctx';
 import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../data';
 import type { IndexRow, SummaryRow } from '../../types';
 
-export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[] }
+export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[]; designs?: Record<string, DesignChoice> }
 export type { PersonStats };
 export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
@@ -40,6 +40,8 @@ export interface AdminCtx {
   putMany: (ops: Op[], coalesce?: string) => void;
   /** Sets a top-level key of the configuration; setting what the file already has takes the change back. */
   setKey: (key: string, value: unknown, coalesce?: string) => void;
+  /** Several of them in one change, undone together. */
+  setKeys: (values: Record<string, unknown>, coalesce?: string) => void;
   withdraw: (t: string) => void;
   removeAt: (i: number) => void;
   dropItem: (file: FileId, key: string, id: string) => void;
@@ -79,7 +81,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const fixed = stored && !demo;
   const [siteFiles, setSiteFiles] = useState<{ config: string; rules: string | null } | null>(null);
 
-  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
+  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive, designs: site?.designs }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;
@@ -186,15 +188,17 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const allowed = useCallback((list: Op[]) => (readOnly ? [] : fixed ? list.filter((o) => o.file === 'rules' || (EDITABLE_KEYS as readonly string[]).includes(o.key)) : list), [fixed, readOnly]);
   const putMany = useCallback((list: Op[], coalesce?: string) => { saving.touched(); setHist((h) => commit(h, allowed(list).reduce<Op[]>((a, o) => addOp(a, o), h.present), { coalesce })); }, [allowed]);
   const put = useCallback((op: Op, coalesce?: string) => putMany([op], coalesce), [putMany]);
-  const setKey = useCallback((key: string, value: unknown, coalesce?: string) => {
-    if (readOnly || (fixed && !(EDITABLE_KEYS as readonly string[]).includes(key))) return;
+  const setKeys = useCallback((values: Record<string, unknown>, coalesce?: string) => {
+    const list = Object.entries(values).filter(([key]) => !(readOnly || (fixed && !(EDITABLE_KEYS as readonly string[]).includes(key))));
+    if (!list.length) return;
     saving.touched();
-    setHist((h) => {
+    setHist((h) => commit(h, list.reduce<Op[]>((present, [key, value]) => {
       const own = `config:${key}`;
-      if (same(value, baseConfig[key]) && !sending.current.some((o) => o.file === 'config' && o.key === key)) return commit(h, h.present.filter((o) => !((o.k === 'set' || o.k === 'unset') && `${o.file}:${o.key}` === own)), { coalesce });
-      return commit(h, addOp(h.present, value === undefined ? { k: 'unset', file: 'config', key } : { k: 'set', file: 'config', key, value }), { coalesce });
-    });
+      if (same(value, baseConfig[key]) && !sending.current.some((o) => o.file === 'config' && o.key === key)) return present.filter((o) => !((o.k === 'set' || o.k === 'unset') && `${o.file}:${o.key}` === own));
+      return addOp(present, value === undefined ? { k: 'unset', file: 'config', key } : { k: 'set', file: 'config', key, value });
+    }, h.present), { coalesce }));
   }, [baseConfig, fixed, readOnly]);
+  const setKey = useCallback((key: string, value: unknown, coalesce?: string) => setKeys({ [key]: value }, coalesce), [setKeys]);
   const withdraw = useCallback((t: string) => setHist((h) => commit(h, h.present.filter((o) => target(o) !== t))), []);
   const removeAt = useCallback((i: number) => setHist((h) => commit(h, removeOp(h.present, i))), []);
   const dropItem = useCallback((file: FileId, key: string, id: string) => {
@@ -232,7 +236,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     data, files: view ? { config: view.config === null ? null : { state: 'ready', text: view.config, origin: 'site' }, rules: view.rules === null ? null : { state: 'ready', text: view.rules, origin: 'site' } } : files,
     paths, reloadFiles: () => setNonce((n) => n + 1), baseConfig, config: built.config, configKnown, rulesFile, baseRules, ops: unsaved, outputs: built.outputs, issues, ruleIssues, valid,
     saving: stored ? saving : null, fixed, readOnly,
-    put, putMany, setKey, withdraw, removeAt, dropItem,
+    put, putMany, setKey, setKeys, withdraw, removeAt, dropItem,
     undo: () => setHist(undo), redo: () => setHist(redo), canUndo: !stored && canUndo(hist), canRedo: !stored && canRedo(hist),
     discard: () => setHist(discard), clear: () => set([]),
     toasts, notify, dismiss, people,

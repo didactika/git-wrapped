@@ -98,7 +98,7 @@ export function People({ sub }: { sub: string | null }) {
                 {t('adm.people.dupText', { a: (dupes[0] as [PersonRow, PersonRow])[0].name, b: (dupes[0] as [PersonRow, PersonRow])[1].name })}
               </Alert>
             )}
-            <div class={cx('toolbar adm-toolbar', a.ops.length > 0 && 'is-crowded')}>
+            <div class="toolbar adm-toolbar">
               <SearchBox label={t('dash.search')} value={f.q} onInput={(q) => setF({ ...f, q })} clearLabel={t('ui.clear')} />
               <button type="button" class="btn btn-outline filters-toggle" aria-expanded={fold} aria-controls="ppl-filters" onClick={() => setFold(!fold)}><Icon name="sliders" />{t('adm.filter.filters')}{activeFilters > 0 && <span class="badge badge-primary">{activeFilters}</span>}</button>
               <div id="ppl-filters" class={cx('filters-group', fold && 'is-open')}>
