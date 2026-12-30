@@ -24,8 +24,8 @@
   "tr.languages.k": "Line diagram",
   "tr.languages.say": "Your main line is",
   "tr.languages.foot": "The width of each line is its share of the code.",
-  "tr.calendar.k": "Annual pass",
-  "tr.calendar.say": "Every trip, punched",
+  "tr.calendar.k": "Lines by month",
+  "tr.calendar.say": "Twelve lines, a stop for each active day",
   "tr.calendar.pass": "Season pass",
   "tr.clock.k": "Timetable",
   "tr.clock.say": "Your rush hour",
@@ -82,7 +82,7 @@
   "tr.badges.say1": "{n} station open",
   "tr.badges.grey": "In grey, the ones still closed.",
   "tr.archetype.k": "Your line",
-  "tr.archetype.you": "You are",
+  "tr.archetype.you": "You travel as",
   "tr.share.k": "End of the line",
   "tr.share.say": "Your journey ends here",
   "tr.share.card": "Travel card",
@@ -103,5 +103,6 @@
   "s.archetype.hint": "{Tap} the pictogram or a trait.",
   "s.badges.hint": "{Tap} a station.",
   "s.print.hint": "{Tap} a station to open its day.",
-  "s.share.hint": "Share this screen with the button above."
+  "s.share.hint": "Share this screen with the button above.",
+  "s.net.say": "Your closest connections"
 }

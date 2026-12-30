@@ -69,7 +69,7 @@
   "bp.print.k": "Point survey",
   "bp.print.l1_one": "{n} point surveyed,",
   "bp.print.l1_other": "{n} points surveyed,",
-  "bp.print.l2": "one per commit",
+  "bp.print.l2": "in a single survey",
   "bp.print.x": "Day of the period",
   "bp.print.y": "Hour of the day",
   "bp.print.alt": "Point cloud made of your commits",
@@ -96,5 +96,12 @@
   "s.pipes.hint": "{Tap} the run log.",
   "s.growth.hint": "{Tap} a row.",
   "s.archetype.hint": "{Tap} the figure or a dimension.",
-  "s.badges.hint": "{Tap} a part."
+  "s.badges.hint": "{Tap} a part.",
+  "s.streak.day1": "day of unbroken wall",
+  "s.streak.days": "days of unbroken wall",
+  "s.pipes.say": "of your pipelines passed inspection",
+  "s.reviews.more1": "The load sits",
+  "s.reviews.more2": "on what you reviewed",
+  "s.reviews.less1": "The load sits",
+  "s.reviews.less2": "on what others reviewed"
 }

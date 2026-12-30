@@ -56,7 +56,7 @@
   "cos.pipes.total": "Pipelines",
   "cos.pipes.fixed": "Brought back",
   "cos.net.k": "System",
-  "cos.net.say": "You do not orbit alone",
+  "cos.net.say": "Bodies that keep you company",
   "cos.net.alone": "A system still to be peopled",
   "cos.net.note": "The nearer the orbit, the more work you share.",
   "cos.reviews.k": "Double star",
@@ -96,5 +96,7 @@
   "s.growth.hint": "{Tap} a measure.",
   "s.badges.hint": "{Tap} a medal.",
   "s.print.hint": "{Tap} a star to open its day.",
-  "s.archetype.hint": "{Tap} the constellation or a trait."
+  "s.archetype.hint": "{Tap} the constellation or a trait.",
+  "s.streak.day1": "day in a chain",
+  "s.streak.days": "days in a chain"
 }

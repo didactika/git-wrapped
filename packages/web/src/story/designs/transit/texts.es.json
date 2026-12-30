@@ -24,8 +24,8 @@
   "tr.languages.k": "Plano de líneas",
   "tr.languages.say": "Tu línea principal es",
   "tr.languages.foot": "El grosor de cada línea es su parte del código.",
-  "tr.calendar.k": "Abono anual",
-  "tr.calendar.say": "Cada viaje, picado",
+  "tr.calendar.k": "Líneas del mes",
+  "tr.calendar.say": "Doce líneas, una parada por día activo",
   "tr.calendar.pass": "Abono",
   "tr.clock.k": "Horario",
   "tr.clock.say": "Tu hora punta",
@@ -82,7 +82,7 @@
   "tr.badges.say1": "{n} estación abierta",
   "tr.badges.grey": "En gris, las que siguen cerradas.",
   "tr.archetype.k": "Tu línea",
-  "tr.archetype.you": "Eres",
+  "tr.archetype.you": "Viajas como",
   "tr.share.k": "Fin de trayecto",
   "tr.share.say": "Aquí termina tu viaje",
   "tr.share.card": "Título de viaje",
@@ -103,5 +103,6 @@
   "s.archetype.hint": "{Tap} el pictograma o un rasgo.",
   "s.badges.hint": "{Tap} una estación.",
   "s.print.hint": "{Tap} una estación para abrir su día.",
-  "s.share.hint": "Comparte esta pantalla con el botón de arriba."
+  "s.share.hint": "Comparte esta pantalla con el botón de arriba.",
+  "s.net.say": "Tus transbordos de confianza"
 }
