@@ -350,8 +350,11 @@ button.form-control:focus:not(:focus-visible),button.form-select:focus:not(:focu
 .ghost-round{width:2.75rem;height:2.75rem;border-radius:50%}
 .ghost.btn{display:inline-flex}
 .ghost.form-select{background-image:none!important;justify-self:start}.ghost.chip{display:inline-flex}.ghost svg{visibility:hidden}
-.wrapped-banner.is-ghost{background:var(--bs-card-bg);border:1px solid var(--bs-border-color);color:var(--bs-body-color);box-shadow:var(--shadow-card)}
+.wrapped-banner.is-ghost{background:linear-gradient(135deg,var(--ink),color-mix(in srgb,var(--ink) 70%,var(--blue)));color:#fff}
+/* Light shapes on that dark ground; the block of the year is trimmed so it never covers the title above it. */
+.wrapped-banner.is-ghost .ghost{background:linear-gradient(90deg,rgba(255,255,255,.14) 25%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.14) 75%) 0 0/200% 100%!important}
+.wrapped-banner.is-ghost .year-mark.ghost{clip-path:inset(.17em 0 .06em round var(--r-control))}
 .wrapped-banner.is-ghost::after{content:none}
-.wrapped-banner.is-ghost .wb-lede{color:var(--bs-secondary-color)}
-.wrapped-banner.is-ghost .wb-phone{background:var(--bs-secondary-bg);box-shadow:none}
+.wrapped-banner.is-ghost .wb-lede{color:rgba(255,255,255,.85)}
+.wrapped-banner.is-ghost .wb-phone{background:rgba(255,255,255,.12);box-shadow:none}
 .adm-head .ghost.btn,.range-bar .ghost{animation:ghost 1.4s linear infinite}

@@ -1,4 +1,6 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
+import { h as vnode, render } from 'preact';
+import { Icon, type IconName } from '../../ui/icons';
 import { openDetail } from '../../story/detail';
 import { h } from '../../story/sheet';
 import { dayLong, monthLong, type Ctx } from '../../story/ctx';
@@ -6,6 +8,8 @@ import { numberFmt } from '../admin/format';
 import { activeDays, resolveSummary, summaryView, type SummaryKind } from './summaryViews';
 
 const STATE = 'summarySheet';
+/** The icon of each card, which its sheet carries in its head too. */
+const ICONS: Record<SummaryKind, IconName> = { commits: 'code', days: 'calendar', streak: 'flame', repos: 'globe', langs: 'sparkle', badges: 'award' };
 
 /** The year as one small calendar per month, darker the more commits a day has. */
 function calendar(x: Ctx): HTMLElement {
@@ -60,7 +64,11 @@ export function openSummary(kind: SummaryKind, card: HTMLElement, o: { bundle: W
   window.addEventListener('popstate', pop);
   const sheet = openDetail(document.body, first, {
     resolve: (key) => resolveSummary(x, key), t: o.t, locale: o.locale, reduce, origin: card,
-    decorate: (v, el) => { if (v.key === 'days') el.querySelector(':scope > .dt-blk')?.before(calendar(x)); },
+    decorate: (v, el) => {
+      const medal = el.querySelector('.dt-medal');
+      if (medal && Object.hasOwn(ICONS, v.key)) { medal.replaceChildren(); render(vnode(Icon, { name: ICONS[v.key as SummaryKind], size: 24 }), medal); }
+      if (v.key === 'days') el.querySelector(':scope > .dt-blk')?.before(calendar(x));
+    },
     onClose: () => {
       window.removeEventListener('popstate', pop);
       if (!popped && (history.state as Record<string, unknown> | null)?.[STATE]) history.back();
