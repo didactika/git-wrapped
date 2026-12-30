@@ -134,6 +134,7 @@ notify:
 - **Suscripción.** Cada año que sigue cerrado tiene una incidencia. Quien se suscribe a ella recibe el aviso cuando el año se abre; al cancelar la suscripción deja de recibirlo. Se necesita una cuenta que pueda abrir el repositorio o proyecto de las incidencias.
 - **Qué se envía.** El año y `site_url`, y nada más.
 - **Una sola vez.** El comentario publicado es el registro de lo enviado. Un año que ya estaba abierto al activar los avisos no se anuncia nunca.
+- **Plazo.** Un año se anuncia el día en que se genera o en los siete días siguientes. Si los avisos están desactivados durante ese tiempo, o el año se abre más tarde, no se envía aviso de él.
 - **Webhook.** Un webhook entrante de Slack o Mattermost. Se envía una vez, desde el primer canal de incidencias, y no se repite si falla.
 - **Comprobación.** Si no se puede comprobar la identidad del token, su rol o el registro, no se envía nada.
 - **Quien observa.** Quien observa el repositorio o proyecto recibe las notificaciones de la plataforma sobre sus incidencias. Un repositorio dedicado a los avisos lo evita.

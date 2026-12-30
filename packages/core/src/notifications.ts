@@ -5,7 +5,7 @@
  */
 import './zodcfg';
 import { z } from 'zod';
-import { msg } from './messages';
+import { MESSAGE_LANGS, msg, renderMessage, type MessageLang } from './messages';
 import { serverHost } from './platforms';
 import { dayOf } from './period';
 import { opensOn, yearAvailable, type YearsRule } from './years';
@@ -52,6 +52,20 @@ export function yearIsOpen(c: NotifyConfig, year: number, now: Date): boolean {
 
 export const yearIsAnnounced = (c: NotifyConfig, year: number): boolean => !c.notify?.except_years.includes(year) && !c.years?.closed.includes(year);
 
+/** How many days after its opening day a year can still be announced. */
+export const NOTICE_DAYS = 7;
+
+/**
+ * Whether the notice of a year goes out now: it is open and its opening day is not more than `NOTICE_DAYS` ago. A year that
+ * opened while the notices were off is therefore not announced long after, when they are switched on.
+ */
+export function noticeIsDue(c: NotifyConfig, year: number, now: Date): boolean {
+  if (!yearIsAnnounced(c, year) || !yearIsOpen(c, year, now)) return false;
+  const last = new Date(`${opensOn(year, context(c, now))}T00:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + NOTICE_DAYS);
+  return dayOf(now.toISOString(), c.timezone) <= last.toISOString().slice(0, 10);
+}
+
 /**
  * The years that get an issue to subscribe to: still closed and with their day ahead. A year that is already open when the
  * notices are switched on never gets one, so it is never announced.
@@ -62,24 +76,12 @@ export function yearsToWaitFor(c: NotifyConfig, now: Date): number[] {
   return [current - 1, current].filter((y) => yearIsAnnounced(c, y) && !yearIsOpen(c, y, now) && today < opensOn(y, context(c, now)));
 }
 
-const TEXTS = {
-  en: {
-    title: (y: number) => `Wrapped ${y}: notify me`,
-    body: (y: number) => `To be told when the Wrapped ${y} opens, subscribe to this issue. To stop, unsubscribe.`,
-    open: (y: number, url: string) => `Your Wrapped ${y} is open: ${url}`,
-  },
-  es: {
-    title: (y: number) => `Wrapped ${y}: avísame`,
-    body: (y: number) => `Para que te avisen cuando se abra el Wrapped ${y}, suscríbete a esta incidencia. Para dejar de recibir avisos, cancela la suscripción.`,
-    open: (y: number, url: string) => `Ya puedes ver tu Wrapped ${y}: ${url}`,
-  },
-};
-
 /** What is posted, in the languages of the instance that have a text. Nothing but the year and the address of the site. */
 export function noticeText(languages: readonly string[], year: number, url: string): { title: string; body: string; open: string } {
-  const known = languages.flatMap((l) => (l === 'es' || l === 'en' ? [TEXTS[l]] : []));
-  const list = known.length ? known : [TEXTS.en];
-  return { title: list[0]!.title(year), body: list.map((t) => t.body(year)).join('\n\n'), open: list.map((t) => t.open(year, url)).join('\n') };
+  const known = languages.flatMap((l) => MESSAGE_LANGS.filter((m) => m === l));
+  const list: MessageLang[] = known.length ? known : ['en'];
+  const all = (code: 'notice.body' | 'notice.open') => list.map((l) => renderMessage(code, { year, url }, l));
+  return { title: renderMessage('notice.title', { year }, list[0]), body: all('notice.body').join('\n\n'), open: all('notice.open').join('\n') };
 }
 
 export interface NoticeLink { platform: 'github' | 'gitlab'; name: string; url: string }
