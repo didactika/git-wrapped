@@ -33,6 +33,8 @@ function coverMap(): string {
   return `<svg class="tr-cover" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COVER.map(([c, d], i) => `<path class="ln ${c} tr-fade" style="--i:${i}" d="${d}"/>`).join('')}${coverStops.map(([cx, cy], i) => `<circle class="st tr-dot" style="--i:${i}" cx="${cx}" cy="${cy}" r="1.5"/>`).join('')}</svg>`;
 }
 
+/** A name too long for two rows of a phone keeps its two ends there, which tell it apart; a wide stage has room for all of it. */
+const ends = (name: string): string => (name.length > 22 ? `<span class="whole">${esc(name)}</span><span class="cut">${esc(`${name.slice(0, 9)}…${name.slice(-9)}`)}</span>` : esc(name));
 /** The repositories as lines from one interchange: past the boundary, the length of each is its commits. */
 function repoMap(x: Ctx): string {
   const r = x.s['code.repos'].slice(0, 5); const max = Math.max(1, ...r.map((v) => v.commits));
@@ -55,8 +57,8 @@ function repoMap(x: Ctx): string {
   };
   const tall = draw('tall', 100, 22); const flat = draw('flat', 150, 20);
   const labels = r.map((v, i) => {
-    const vars = `--i:${i};--t:${pct(((3 + i * 22) / tall.H) * 100)};--h:${pct((13 / tall.H) * 100)};--tw:${pct(((2 + i * 20) / flat.H) * 100)};--hw:${pct((12 / flat.H) * 100)}`;
-    return `<button type="button" class="tr-line c${i + 1} tr-in" style="${vars}" data-d="repo:${esc(v.name)}" aria-label="${esc(`${v.name} · ${x.t('u.commits', { n: v.commits })}`)}"><span class="num" aria-hidden="true">${i + 1}</span><b title="${esc(v.name)}">${esc(v.name)}</b><em>${x.n(v.commits)}</em></button>`;
+    const vars = `--i:${i};--t:${pct(((1 + i * 22) / tall.H) * 100)};--h:${pct((12.4 / tall.H) * 100)};--tw:${pct(((0.2 + i * 20) / flat.H) * 100)};--hw:${pct((11.6 / flat.H) * 100)}`;
+    return `<button type="button" class="tr-line c${i + 1} tr-in" style="${vars}" data-d="repo:${esc(v.name)}" aria-label="${esc(`${v.name} · ${x.t('u.commits', { n: v.commits })}`)}"><span class="num" aria-hidden="true">${i + 1}</span><b title="${esc(v.name)}">${ends(v.name)}</b><em>${x.n(v.commits)}</em></button>`;
   }).join('');
   return `<div class="tr-fit"><div class="tr-box tr-map" style="--r:${(100 / tall.H).toFixed(4)};--rw:${(150 / flat.H).toFixed(4)}" data-rove>${tall.svg}${flat.svg}${labels}</div></div>` + note(pl(x, 'tr.repos.scale', step), 8, 'tr-legend');
 }
@@ -128,16 +130,20 @@ function spiral(x: Ctx): string {
   return fit(1, 'tr-spiral', `<svg viewBox="0 0 100 100" role="group" aria-label="${t(x, 's.print.alt')}">${lines}${marks}<g data-rove>${stops}</g>${ends}</svg>`);
 }
 
-/** You in the middle; each person on a line of their own, the closer the fewer stops away, the more trips the thicker. */
+/**
+ * You in the middle of the fare zones, each person on a line of their own: the closer the collaboration, the shorter
+ * the line and the fewer the stops, and the more trips the thicker.
+ */
 function netMap(x: Ctx): string {
   const people = collaborators(x).sort((a, b) => b.closeness - a.closeness);
   const max = Math.max(1, ...people.map((p) => p.count));
   // Diagonals for the nearest, the sides for the farthest: the short lines never meet the labels of the long ones.
-  const slots = [-135, -45, 135, 45, 180, 0];
-  let art = ''; let labels = '';
+  const slots = [-140, -40, 140, 40, 180, 0];
+  let art = [46, 33, 20].map((r) => `<circle class="zone" cx="50" cy="50" r="${r}"/>`).join(''); let labels = '';
   people.forEach((p, i) => {
-    const deg = slots[i]!; const a = (deg * Math.PI) / 180; const stops = i + 1; const flat = deg === 0 || deg === 180;
-    const far = flat ? 24 + stops * 2.4 : 24 + stops * 4.6;
+    const deg = slots[i]!; const a = (deg * Math.PI) / 180; const stops = i + 1;
+    // The distance is the closeness itself: from inside the first zone for the closest to the edge of the last.
+    const far = 17 + (1 - p.closeness) * 31;
     const ex = 50 + far * Math.cos(a); const ey = 50 + far * Math.sin(a);
     let ticks = '';
     for (let k = 1; k < stops; k++) {
@@ -272,9 +278,9 @@ const screens: DesignModule['screens'] = {
     const cars = Math.max(1, Math.min(48, g.files)); const size = Math.max(1, g.additions + g.deletions);
     const added = Math.round((g.additions / size) * cars);
     const wagons = Array.from({ length: cars }, (_, i) => `<i class="${i < added ? 'add' : 'del'} tr-in" style="--i:${i % 16}"></i>`).join('');
-    const stat = (key: string, value: string) => `<div><small>${t(x, key)}</small><b class="${len(value)}">${value}</b></div>`;
+    const stat = (key: string, value: string, cls = '') => `<div class="${cls}"><small>${t(x, key)}</small><b class="${len(value)}">${value}</b></div>`;
     return A(`${kick(x, 'tr.biggest.k')}${head(t(x, 'tr.biggest.say'))}`)
-      + V(`<div class="tr-fit"><div class="tr-freight"><div class="tr-ticket tr-pop" style="--i:2"${dd(x, 'commit:biggest')}><p class="t1"><span>${t(x, 'tr.biggest.ticket')}</span><span>${esc(dayLabel(x.locale, g.date))}</span></p><p class="msg" title="${esc(g.message)}">${esc(g.message)}</p><p class="repo" title="${esc(g.repo)}">${esc(g.repo)} · ${esc(g.sha.slice(0, 7))}</p><div class="stats">${stat('s.lines.added', `+${x.n(g.additions)}`)}${stat('s.lines.deleted', `−${x.n(g.deletions)}`)}${stat('tr.biggest.files', x.n(g.files))}</div></div><div class="tr-wagons" aria-hidden="true" style="--cols:${cars <= 8 ? cars : cars <= 24 ? 8 : 12}">${wagons}</div></div></div>`)
+      + V(`<div class="tr-fit"><div class="tr-freight"><div class="tr-ticket tr-pop" style="--i:2"${dd(x, 'commit:biggest')}><p class="t1"><span>${t(x, 'tr.biggest.ticket')}</span><span>${esc(dayLabel(x.locale, g.date))}</span></p><p class="msg" title="${esc(g.message)}">${esc(g.message)}</p><p class="repo" title="${esc(g.repo)}">${esc(g.repo)} · ${esc(g.sha.slice(0, 7))}</p><div class="stats">${stat('s.lines.added', `+${x.n(g.additions)}`, 'add')}${stat('s.lines.deleted', `−${x.n(g.deletions)}`, 'del')}${stat('tr.biggest.files', x.n(g.files))}</div></div><div class="tr-wagons" aria-hidden="true" style="--cols:${cars <= 8 ? cars : cars <= 24 ? 8 : 12}">${wagons}</div></div></div>`)
       + B(note(esc(g.files <= cars ? pl(x, 'tr.biggest.cars', g.files) : x.t('tr.biggest.more', { n: x.n(cars) })), 8));
   },
 
