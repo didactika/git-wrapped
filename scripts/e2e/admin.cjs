@@ -231,11 +231,19 @@ async function walk(browser, mode, base, w, scheme, locale) {
   }
   await page.keyboard.press('Escape');
   await open('#/admin/sync', '20-sync');
-  await open('#/admin/changes', '21-changes');
-  if (en) {
-  await page.getByRole('button', { name: /Open a pull request|Discard all/ }).first().click().catch(() => {});
-  await page.waitForTimeout(200); await shot(page, `${tag}-22-confirm`); await audit(page, `${tag} confirm`, w);
-  await page.keyboard.press('Escape');
+  if (real) {
+    await open('#/admin/changes', '21-changes');
+    if (en) {
+      await page.getByRole('button', { name: /Open a pull request|Discard all/ }).first().click().catch(() => {});
+      await page.waitForTimeout(200); await shot(page, `${tag}-22-confirm`); await audit(page, `${tag} confirm`, w);
+      await page.keyboard.press('Escape');
+    }
+  } else {
+    // The demo behaves as if it saved: the same address holds the history, and the seeded changes are already in it.
+    await open('#/admin/changes', '21-history', async () => { await page.locator('.changes li').nth(1).waitFor(); });
+    await page.getByRole('button', { name: 'Restore' }).first().click(); await page.waitForSelector('[role=alertdialog]'); await page.waitForTimeout(200);
+    await shot(page, `${tag}-22-restore`); await audit(page, `${tag} restore`, w);
+    await page.keyboard.press('Escape');
   }
   // the menu of the narrow screens
   if (w < 900 && en) { await page.locator('.bnav button.bnav-link').click(); await page.waitForSelector('.drawer'); await shot(page, `${tag}-23-more-menu`); await audit(page, `${tag} more-menu`, w); await page.keyboard.press('Escape'); }
@@ -760,6 +768,27 @@ async function flows(browser, w = 1440) {
     if (!/#\/wrapped/.test(await page.evaluate(() => location.hash))) bad('dual role',  'the Tu Wrapped card does not open the Wrapped');
     await s.ctx.close();
   }
+  // ---- demo: it saves as it goes, keeps a history in the tab and calls no service
+  try {
+    const s = await session(browser, { w }); const { page } = s;
+    const away = []; page.on('request', (r) => { if (!r.url().startsWith(DEMO) && !/^(data|blob):/.test(r.url())) away.push(r.url()); });
+    await go(page, DEMO, '#/demo/admin'); await page.waitForSelector('.adm');
+    await go(page, DEMO, '#/admin/settings'); await page.getByLabel('Site name').waitFor();
+    const before = await page.getByLabel('Site name').inputValue();
+    await page.getByLabel('Site name').fill('Demo renamed'); await page.getByLabel('Site name').press('Tab');
+    await page.locator('.pending-pill', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+    if (await page.locator('.topbar').getByRole('button', { name: /^(Undo|Redo)$/ }).count()) bad('demo saving',  'undo and redo are offered where it saves');
+    await go(page, DEMO, '#/admin/changes'); await page.locator('.changes li').nth(1).waitFor();
+    const saved = await page.locator('.changes li').count();
+    await page.getByRole('button', { name: 'Restore' }).last().click(); await page.waitForSelector('[role=alertdialog]'); await page.getByRole('button', { name: 'Restore' }).last().click();
+    await page.locator('.changes li').nth(saved).waitFor({ timeout: 10000 });
+    await go(page, DEMO, '#/admin/settings'); await page.getByLabel('Site name').waitFor(); await page.waitForTimeout(300);
+    const after = await page.getByLabel('Site name').inputValue();
+    if (after !== before) bad('demo saving',  `restoring leaves “${after}”, it was “${before}”`); else ok('demo: saves, lists the save and restores it');
+    if (away.length) bad('demo saving',  `calls outside the site: ${away.slice(0, 3).join(' ')}`); else ok('demo: calls no service');
+    for (const e of s.errors) bad('demo saving',  e);
+    await s.ctx.close();
+  } catch (e) { bad('demo saving',  String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
   // ---- real instance, flows
   try {
     const api = {}; const s = await session(browser, { w, seed: adminSession() }); const { page } = s; await mockGithub(page, api);
