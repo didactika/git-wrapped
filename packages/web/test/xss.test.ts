@@ -4,13 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
 import coffee from '../../module-api/test/fixtures/coffee';
-import { slideDef as screenDef, type Ctx } from '../src/story/screens';
-import classic from '../src/story/designs/classic/screens';
+import { SCREENS, slideDef, type Ctx } from '../src/story/screens';
+import { DESIGNS, loadDesign } from '../src/story/designs';
+import { withTexts } from '../src/story/designs/use';
+import { figures } from '../src/story/ctx';
 import { addModuleTexts, registerModules } from '../src/modules';
 import { esc, icon } from '../src/story/util';
 
-const slideDef = (id: string) => screenDef(id, classic);
-
+/** A design drawn with every hostile value takes seconds, and several times that beside the rest of the suite. */
+const MATRIX_TIMEOUT = 120_000;
 const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;
 const dicts = { en: loc('en'), es: loc('es') };
@@ -19,7 +21,7 @@ addModuleTexts(dicts);
 const extraSlides = coffee.slides!.map((s) => ({ id: s.id, act: s.act, after: s.after, when: s.when, module: coffee.id }));
 
 /** Values that try to break out of the text, an attribute or a tag. */
-const EVIL = [`<img src=x onerror=PWN1>`, `"><svg onload=PWN2>`, `'><script>PWN3</script>`, `</span><iframe src=javascript:PWN4>`, `" style="x:expression(PWN5)" a="`];
+const EVIL = [`<img src=x onerror=PWN1>`, `"><svg onload=PWN2>`, `'><script>PWN3</script>`, `</span><iframe src=javascript:PWN4>`, `" style="x:expression(PWN5)" a="`, `javascript:alert('PWN6')`, `https://evil.example/PWN7.png`];
 
 function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
   const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-28T10:00:00Z'));
@@ -39,45 +41,62 @@ function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
   return b;
 }
 
-/** Attribute names the code may produce; any other (for example an injected onerror) makes the test fail. */
-const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|type|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title)$/;
-/** Names of the attributes of each tag, reading the quotes as a browser would. */
-function attributeNames(html: string): string[] {
-  const names: string[] = [];
-  const tagRe = /<[a-zA-Z][a-zA-Z0-9]*((?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*)\s*\/?>/g;
-  const attrRe = /\s+([^\s"'<>\/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?/g;
-  const opened = (html.match(/<[a-zA-Z]/g) ?? []).length;
-  if (opened !== [...html.matchAll(tagRe)].length) throw new Error(`HTML con etiquetas mal formadas: ${opened} abiertas, ${[...html.matchAll(tagRe)].length} reconocidas`);
-  for (const tag of html.matchAll(tagRe)) for (const a of (tag[1] as string).matchAll(attrRe)) names.push(a[1] as string);
-  return names;
+/** Tags and attribute names the screens may produce; any other (for example an injected `<img>` or `onerror`) makes the test fail. */
+const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button',
+  'blockquote', 'dd', 'dl', 'dt', 'ellipse', 'figcaption', 'figure', 'h3', 'header', 'pattern', 'q', 's', 'strong', 'sup', 'wbr']);
+const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|type|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title|font-size|patternTransform|patternUnits|preserveAspectRatio|ry|shape-rendering|transform)$/;
+/** An address that would run or load something from outside. The only links of a screen point inside itself. */
+const OUTSIDE = /^\s*(?:(?:javascript|data|vbscript):|(?:https?:)?\/\/)/i;
+
+/** What is wrong with the markup of a screen, read tag by tag with its quotes as a browser would. */
+function wrong(html: string): string[] {
+  const out: string[] = [];
+  const tags = [...html.matchAll(/<([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*)\s*\/?>/g)];
+  if ((html.match(/<[a-zA-Z]/g) ?? []).length !== tags.length) out.push('a malformed tag');
+  for (const [, , name] of html.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)/g)) if (!ALLOWED.has(name!.toLowerCase())) out.push(`unexpected <${name}>`);
+  for (const [, tag, rest] of tags) {
+    const seen = new Set<string>();
+    for (const a of rest!.matchAll(/\s+([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/g)) {
+      const name = a[1]!; const value = a[2] ?? a[3] ?? a[4] ?? '';
+      if (/^on|^srcdoc$|^formaction$/i.test(name) || !ATTRS.test(name)) out.push(`attribute ${name} on <${tag}>`);
+      if (seen.has(name)) out.push(`attribute ${name} twice on <${tag}>`);
+      seen.add(name);
+      if (name === 'href' && !value.startsWith('#')) out.push(`href="${value}" on <${tag}>`);
+      if (name === 'style' && (/PWN|expression\(|javascript:/i.test(value) || /url\((?!\s*#)/i.test(value))) out.push(`style="${value}" on <${tag}>`);
+      if (/^(?:src|xlink:href|action|poster|data)$/i.test(name) || (name !== 'style' && !/^(?:data-|aria-|title$)/.test(name) && OUTSIDE.test(value))) out.push(`${name}="${value}" on <${tag}>`);
+    }
+  }
+  return out;
 }
 
-const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button']);
+it('the check of the markup sees what is wrong', () => {
+  for (const bad of ['<img src=x>', '<p onclick="x">', '<svg><path href="https://evil.example/a"/></svg>', '<p style="background:url(https://evil.example/a)">', '<p class="a" class="b">', '<iframe srcdoc="x">', '<p fill="javascript:x">']) expect(wrong(bad), bad).not.toEqual([]);
+  expect(wrong('<svg viewBox="0 0 1 1"><path d="M0 0" data-d="word:javascript:x"/></svg><p title="https://a.example">&lt;img&gt;</p>')).toEqual([]);
+});
 
-describe('XSS: nothing that comes from the data reaches the HTML unescaped', () => {
-  for (const evil of EVIL) for (const locale of ['en', 'es'] as const) for (const withModule of [false, true]) {
-    it(`${locale}${withModule ? ' (with module)' : ''}: ${evil.slice(0, 22)}`, () => {
-      const b = hostileBundle(evil, withModule);
-      const x: Ctx = { b, s: b.stats, t: createT(dicts, locale, 'en'), n: (v) => String(v), d: (v) => String(v), locale, name: b.person.name };
-      let rendered = 0; let sawEscaped = false;
-      if (withModule) expect(b.slides).toEqual(expect.arrayContaining(['coffee', 'mugs']));
-      for (const def of b.slides.map((id) => slideDef(id)!)) {
-        const html = def.html(x); rendered++;
-        expect(html.length, def.id).toBeGreaterThan(0);
-        const tags = [...html.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9]*)/g)].map((m) => (m[1] as string).toLowerCase());
-        for (const t of tags) expect(ALLOWED.has(t), `${def.id}: etiqueta inesperada <${t}>`).toBe(true);
-        expect(html, def.id).not.toMatch(/<(?:script|img|iframe|object|embed|style|link|meta)\b/i);
-        expect(html, def.id).not.toContain('"><svg onload');
-        expect(html, def.id).not.toContain("'><script");
-        for (const name of attributeNames(html)) {
-          expect(name, `${def.id}: atributo inesperado`).not.toMatch(/^on|^srcdoc$|^formaction$/i);
-          expect(ATTRS.test(name), `${def.id}: atributo ${name}`).toBe(true);
+describe('XSS: nothing that comes from the data reaches the HTML of any design unescaped', () => {
+  for (const meta of DESIGNS) for (const locale of ['en', 'es'] as const) for (const withModule of [false, true]) {
+    it(`${meta.id} ${locale}${withModule ? ' (with module)' : ''}`, async () => {
+      const design = await loadDesign(meta.id);
+      const found = new Set<string>();
+      for (const evil of EVIL) {
+        const b = hostileBundle(evil, withModule);
+        const t = withTexts(createT(dicts, locale, 'en'), design, locale);
+        const x: Ctx = { b, s: b.stats, ...figures(locale, t), locale, name: b.person.name, design: meta.id };
+        expect(b.slides).toEqual(expect.arrayContaining(SCREENS.map((d) => d.id)));
+        if (withModule) expect(b.slides).toEqual(expect.arrayContaining(['coffee', 'mugs']));
+        let sawEscaped = false;
+        for (const id of b.slides) {
+          const html = slideDef(id, design.screens)!.html(x);
+          expect(html.length, id).toBeGreaterThan(0);
+          for (const w of wrong(html)) found.add(`${id}: ${w} (${evil.slice(0, 22)})`);
+          if (/[<>"']/.test(evil) && html.includes(evil)) found.add(`${id}: written as it came (${evil.slice(0, 22)})`);
+          if (/&lt;|&quot;|&#39;/.test(html)) sawEscaped = true;
         }
-        if (html.includes('&lt;') || html.includes('&quot;')) sawEscaped = true;
+        if (/[<>"']/.test(evil)) expect(sawEscaped, evil).toBe(true);
       }
-      expect(rendered).toBeGreaterThan(8);
-      expect(sawEscaped).toBe(true);
-    });
+      expect([...found]).toEqual([]);
+    }, MATRIX_TIMEOUT);
   }
   it('esc and icon are safe', () => {
     expect(esc(`<a href="x" onclick='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');

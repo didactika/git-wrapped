@@ -23,8 +23,9 @@
   .cos-nl.b{bottom:var(--in)}
   .cos-nl.l{left:var(--in)}
   .cos-nl.r{right:var(--in)}
-  .stage[data-mode="narrow"] .actl{top:9cqw;left:7.5cqw}
-  .stage[data-mode="narrow"] .shr-btn{top:max(8cqw,calc(env(safe-area-inset-top,0px) + 5cqw));right:6cqw}
+  .stage[data-mode="narrow"] .actl{top:7.5cqw;left:7.5cqw}
+  /* high enough to stay over the kicker of the plates, which is centred and runs wide */
+  .stage[data-mode="narrow"] .shr-btn{top:max(4cqw,calc(env(safe-area-inset-top,0px) + 2cqw));right:6cqw}
   .stage :focus-visible{outline:2px solid var(--hi,var(--fgc));outline-offset:2px;box-shadow:none}
 
   /* ───── plate heads ───── */
@@ -279,7 +280,10 @@
   .stage[data-mode="wide"] .cos-medals[data-size="xl"]{--cols:8;--rows:5}
   .stage[data-mode="wide"] .cos-medal{font-size:max(11px,min(1.9cqw,2.8cqh))}
   /* with a panel open: two columns */
-  .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw;padding-right:calc(var(--panel-w) + 2.5rem)}
+  .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw}
+  /* the medals are many and small: beside a panel they take the whole width, under the headline */
+  .stage[data-mode="wide"].paneled .slide.sl-badges{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pa" "pv" "pb"}
+  .stage[data-mode="wide"].paneled .cos-medals:is([data-size="l"],[data-size="xl"]){--cols:5;--rows:4}
 
   /* ───── motion: things are laid down, turned into place and drawn ───── */
   .on .cos-in{animation:cos-in .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i,0) * .08s)}

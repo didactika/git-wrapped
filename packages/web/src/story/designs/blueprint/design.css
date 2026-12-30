@@ -308,6 +308,7 @@
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .mn{font-size:max(11px,1.2cqw)}
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .scale .days span{font-size:max(11px,1.1cqw)}
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .days>button.top::after{width:2cqw;height:2cqw}
+.stage[data-mode="wide"].paneled .sl-calendar .bp-gantt .mr{grid-template-columns:max(5cqw,36px) minmax(0,1fr);max-height:5cqw}
 
 /* ───── streak: the wall ───── */
 .stage .bp-count{display:flex;align-items:flex-end;gap:3cqw;margin:2cqw 0 0;min-width:0}
@@ -567,6 +568,8 @@
 .stage[data-mode="wide"] .sl-archetype .fig{max-height:100%;max-width:100%;height:auto;width:min(100%,72cqh)}
 .stage[data-mode="wide"] .sl-archetype .trait{font-size:max(11px,4cqw);padding:1.6cqh 0}
 .stage[data-mode="wide"] .sl-archetype .trait b{font-size:max(12px,4.6cqw)}
+/* beside an open panel the names of the traits need their column; the figure gives it up */
+.stage[data-mode="wide"].paneled .sl-archetype{grid-template-columns:minmax(0,33fr) minmax(0,29fr) minmax(0,38fr)}
 
 /* ───── share: the handover record ───── */
 .stage .conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:.55}

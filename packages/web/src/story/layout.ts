@@ -20,7 +20,9 @@ export const TABLET_RATIO = 4 / 3;
 /** A phone on its side: the stage takes the whole screen. */
 export const LANDSCAPE_PHONE_QUERY = `(orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (min-width: ${TABLET_MIN}px)`;
 /** Height the stage is composed at on a phone on its side; it is then scaled down whole, so every px minimum shrinks with it. */
-export const LANDSCAPE_PHONE_H = 600;
+export const LANDSCAPE_PHONE_H = 480;
+/** The smallest text of a screen as it is seen there, in px: what comes out smaller once scaled is written larger. */
+export const LANDSCAPE_PHONE_TEXT = 9;
 /** A swipe that starts on something draggable moves the story only when it is a flick, no longer than this. */
 export const FLICK_MS = 300;
 

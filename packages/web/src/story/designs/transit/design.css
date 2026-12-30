@@ -241,7 +241,7 @@
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-at.below{align-items:flex-start}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person{flex:none;display:grid;justify-items:center;width:max-content;max-width:28cqw;padding:0;border:0;background:none;color:inherit;font-family:var(--text);line-height:1.15;text-align:center;cursor:pointer}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:.2em .5em;border-radius:.9cqw;background:var(--lc);color:var(--lt);font-size:max(11px,3.7cqw);font-weight:700}
-:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{font-size:max(11px,3cqw);font-weight:700;background:var(--bgc);padding:0 .3em;border-radius:.6cqw}
+:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{font-size:max(11px,3cqw);font-weight:700;background:var(--bgc);padding:0 .3em;border-radius:.6cqw;position:relative;z-index:1}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person:hover b{outline:max(2px,.6cqw) solid var(--fgc)}
 
 /* ───── 15 · growth: return tickets ───── */

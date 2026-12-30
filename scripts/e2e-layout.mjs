@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Measures the layout of every screen of the story, design by design: no text is covered or crossed by a figure, a card,
-// a control or another text, and nothing leaves the stage. Runs on the demonstration site, in which the years it has no data
+// a control or another text, nothing leaves the stage, and from 900 px the side panel, opened on every screen, covers nothing
+// and leaves a screen that measures as well as the whole one. Runs on the demonstration site, in which the years it has no data
 // for are its last one under another number.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
@@ -8,7 +9,8 @@
 //
 // Each design is walked with three sets of data: full (the demonstration), sparse (much of it missing) and stress (big
 // figures, long names, 40 badges, half of them not earned).
-// Options (environment): YEARS=2026  VP=360,390,420,768,1024,1440  LOCALES=en-GB,es-ES  DATA=full,sparse,stress  JOBS=3
+// Options (environment): YEARS=2026  VP=360,390,420,768,1024,1440,800x360,667x375  LOCALES=en-GB,es-ES  DATA=full,sparse,stress
+// JOBS=3. A width alone takes its usual height; a height of 500 or less is a phone on its side.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -29,16 +31,29 @@ function measure() {
   const hidden = (el) => { for (let e = el; e && e !== stage; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return true; } return false; };
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').split(' ').join('.')}`;
   const texts = [];
+  /** The box outside which a text is not painted on purpose: that of its clamped lines or of its own scroll box. */
+  const shown = (el) => {
+    const c = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+    for (let e = el; e && e !== slide; e = e.parentElement) {
+      const s = getComputedStyle(e); const r = e.getBoundingClientRect();
+      const clamp = s.webkitLineClamp !== 'none' || s.textOverflow === 'ellipsis';
+      if (clamp || (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1)) { c.left = Math.max(c.left, r.left); c.right = Math.min(c.right, r.right); }
+      if (s.webkitLineClamp !== 'none' || (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1)) { c.top = Math.max(c.top, r.top); c.bottom = Math.min(c.bottom, r.bottom); }
+    }
+    return c;
+  };
   const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
     if (!n.textContent.trim() || el.closest('.bgfx, .conf, .sr, svg, .odo') || hidden(el)) continue;
     const range = document.createRange(); range.selectNodeContents(n);
-    let clip = null; for (let e = el; e !== slide; e = e.parentElement) if (getComputedStyle(e).textOverflow === 'ellipsis') { clip = e.getBoundingClientRect(); break; }
+    const clip = shown(el);
     for (const r of range.getClientRects()) {
       // The line box of tight display type is taller than what it paints.
       const cut = r.height * 0.2;
-      const t = { el, left: r.left, right: clip ? Math.min(r.right, clip.right) : r.right, top: r.top + cut, bottom: r.bottom - cut };
+      // A line clamped or scrolled out of its box is not there to be covered.
+      if ((r.top + r.bottom) / 2 < clip.top || (r.top + r.bottom) / 2 > clip.bottom) continue;
+      const t = { el, left: Math.max(r.left, clip.left), right: Math.min(r.right, clip.right), top: r.top + cut, bottom: r.bottom - cut };
       if (t.right - t.left > 1) texts.push(t);
     }
   }
@@ -54,7 +69,10 @@ function measure() {
     const y = (t.top + t.bottom) / 2;
     for (const x of [t.left + 2, (t.left + t.right) / 2, t.right - 2]) {
       const top = document.elementFromPoint(x, y);
-      // The card or control the text is written on may be hit; anything else is over it.
+      // The card or control the text is written on may be hit; anything else is over it. Outside its own box a "see more"
+      // button is only its unseen touch area.
+      const b = top?.matches('.dtl, button[data-more]') ? top.getBoundingClientRect() : null;
+      if (b && (x < b.left || x > b.right || y < b.top || y > b.bottom)) continue;
       if (top && !top.contains(t.el) && !t.el.contains(top)) out.add(`${what} covered by ${name(top)}`);
     }
   }
@@ -65,6 +83,26 @@ function measure() {
   for (const f of figures) { const r = f.getBoundingClientRect(); if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.top < box.top - 1) out.add(`${name(f)} leaves the stage`); }
   const wide = document.documentElement.scrollWidth - innerWidth;
   if (wide > 0) out.add(`${wide}px of sideways scroll`);
+  return [...out].slice(0, 6);
+}
+
+/** What the open side panel lies on: texts, controls and drawings of the screen that is on. */
+function underPanel() {
+  const stage = document.querySelector('.stage'); const slide = stage.querySelector('.slide.on');
+  const panel = document.querySelector('.dt-side .dt-sheet').getBoundingClientRect();
+  const out = new Set();
+  for (const el of slide.querySelectorAll('*')) {
+    if (el.closest('.bgfx, .conf, .sr') || (el.closest('svg') && el.localName !== 'svg') || el.closest('[aria-hidden="true"]:not(svg)')) continue;
+    const text = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (!text && !el.matches('button, svg, canvas, img, [data-d]')) continue;
+    const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
+    let r = el.getBoundingClientRect();
+    if (text) { const range = document.createRange(); range.selectNodeContents(el); r = range.getBoundingClientRect(); }
+    // Whatever a box of its own cuts away is not seen under the panel.
+    let right = r.right; for (let e = text ? el : el.parentElement; e && e !== slide; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') right = Math.min(right, e.getBoundingClientRect().right);
+    if (r.width > 1 && r.height > 1 && right - panel.left > 2 && r.left < panel.right) out.add(`${el.localName}.${String(el.getAttribute('class') ?? '').split(' ').join('.')} is ${Math.round(right - panel.left)}px under the side panel`);
+  }
+  if (!stage.classList.contains('paneled')) out.add('the side panel did not recompose the stage');
   return [...out].slice(0, 6);
 }
 
@@ -87,10 +125,10 @@ function change(data, set) {
   }
 }
 
-async function walk(width, locale, year, set, only) {
-  const mobile = width < 700;
+async function walk([width, height], locale, year, set, only) {
+  const mobile = width < 700 || height <= 500;
   // The policy of the site refuses added style tags; it is bypassed for the measuring sheet only.
-  const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width] ?? 900 }, isMobile: mobile, hasTouch: mobile, locale, serviceWorkers: 'block', reducedMotion: 'reduce', bypassCSP: true });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale, serviceWorkers: 'block', reducedMotion: 'reduce', bypassCSP: true });
   await context.route(/\/data\/people\/demo\/\d+\.json/, async (route) => {
     const res = await route.fetch({ url: route.request().url().replace(`/${year}.json`, DEMO.includes(year) ? `/${year}.json` : '/2026.json') });
     const data = JSON.parse(DEMO.includes(year) ? await res.text() : (await res.text()).replace(/2026/g, String(year)));
@@ -100,7 +138,7 @@ async function walk(width, locale, year, set, only) {
   const page = await context.newPage();
   await page.goto(`${base}/?design=${design}#/demo/person/wrapped/${year}`);
   await page.waitForSelector('.stage .slide', { timeout: 90000 });
-  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast{display:none}' });
+  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast,.stage .cap{display:none}.stage .dt-side,.stage .dt-side *{pointer-events:none!important}' });
   await page.waitForTimeout(400);
   const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => [...s.classList].find((c) => c.startsWith('sl-')).slice(3)));
   await page.locator('.player').focus();
@@ -109,16 +147,31 @@ async function walk(width, locale, year, set, only) {
     if (only && id !== only) continue;
     await page.waitForTimeout(250);
     const on = await page.evaluate(() => document.querySelector('.stage .slide.on').className);
-    if (!on.includes(`sl-${id}`)) { problems.push(`${year} ${width} ${locale}: could not reach ${id}`); break; }
+    if (!on.includes(`sl-${id}`)) { problems.push(`${year} ${width}x${height} ${locale}: could not reach ${id}`); break; }
     seen++;
-    for (const p of await page.evaluate(measure)) problems.push(`${year} ${width} ${locale} ${id} (${set}): ${p}`);
+    const found = await page.evaluate(measure);
+    if (width >= 900 && !mobile) {
+      await page.keyboard.press('s');
+      await page.waitForSelector('.dt-side .dt-sheet', { timeout: 30000 });
+      // The screen recomposes and its large texts are fitted again once the panel is in.
+      await page.waitForTimeout(700);
+      found.push(...await page.evaluate(underPanel));
+      // The screen recomposed beside the panel is measured as the whole one was.
+      found.push(...(await page.evaluate(measure)).map((p) => `with the side panel: ${p}`));
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.dt-side .dt-sheet', { state: 'detached', timeout: 30000 });
+      await page.locator('.player').focus();
+      await page.waitForTimeout(600);
+    }
+    for (const p of found) problems.push(`${year} ${width}x${height} ${locale} ${id} (${set}): ${p}`);
   }
   await context.close();
 }
 
 const jobs = [];
-for (const locale of list('LOCALES', 'en-GB,es-ES')) for (const width of list('VP', '360,390,420,768,1024,1440').map(Number)) {
-  for (const year of list('YEARS', '2026').map(Number)) for (const set of list('DATA', 'full,sparse,stress')) jobs.push([width, locale, year, set]);
+const sizes = list('VP', '360,390,420,768,1024,1440,800x360,667x375').map((v) => { const [w, h] = v.split('x').map(Number); return [w, h ?? HEIGHTS[w] ?? 900]; });
+for (const locale of list('LOCALES', 'en-GB,es-ES')) for (const size of sizes) {
+  for (const year of list('YEARS', '2026').map(Number)) for (const set of list('DATA', 'full,sparse,stress')) jobs.push([size, locale, year, set]);
 }
 // JOBS walks that many pages at once.
 let next = 0;

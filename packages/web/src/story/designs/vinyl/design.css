@@ -20,8 +20,6 @@
   .sl-languages .vn-bend .b2,.sl-reviews .vn-bend .b2{fill:var(--mint)}
   .slide.sl-chrono .vn-bend .b1{fill:var(--lemon)}.slide.sl-print .vn-bend .b1{fill:var(--lemon)}
 
-  /* on a phone the hint starts past the bend, so its ground never cuts it */
-  .player:has(.stage[data-mode="narrow"]) .cap{left:max(.75rem,14vw)}
 
   /* what every screen is written with */
   .vn-tag{display:flex;align-items:center;gap:2.6cqw;max-width:calc(100% - 26cqw);font:800 max(11px,3.1cqw)/1.3 var(--text);letter-spacing:.16em;text-transform:uppercase}
@@ -293,7 +291,6 @@
   .vn-table .vn-day{fill:none;stroke:var(--lemon);cursor:pointer}
   .vn-table .vn-day.top{stroke:var(--white)}
   .vn-table .vn-day:hover{stroke:var(--mint)}
-  .vn-table .vn-day:active{scale:none}
   .vn-table .label{fill:var(--orange)}.vn-table .half{fill:var(--lemon)}.vn-table .hole{fill:var(--wax)}
   .vn-table text{fill:var(--ink);font:800 15px var(--display)}
   .vn-table .vn-arm{pointer-events:none;transform-origin:202px 18px}
@@ -559,7 +556,7 @@
   }
 
   /* with a panel open the stage is narrower: what counts in columns closes up */
-  .stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
+  .stage[data-mode="wide"].paneled .slide{column-gap:2.5cqw}
   .stage[data-mode="wide"].paneled :is(.sl-calendar .vn-waves){grid-template-columns:repeat(3,minmax(0,1fr))}
   .stage[data-mode="wide"].paneled .sl-calendar .vn-wave{height:9cqh}
   .stage[data-mode="wide"].paneled .sl-clock .vn-window{grid-template-columns:minmax(0,1fr)}

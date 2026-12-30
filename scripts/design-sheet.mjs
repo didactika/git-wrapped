@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// One image per design with every screen of the story at 1440 and 390 pixels, to look at it as a whole.
+// One image per design with every screen of the story, one row per size (1440 and 390 pixels by default), to look at it as a
+// whole.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/design-sheet.mjs http://localhost:8080 <design> [file.png]
+//
+// Options (environment): LOCALE=en-GB  VP=1440x900,390x844. A height of 500 or less is a phone on its side.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,8 +15,9 @@ const pw = await import(pathToFileURL(join(process.env.PW_MODULE ?? '/usr/local/
 const { chromium } = pw.default ?? pw;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const rows = [];
-for (const [width, height, cell] of [[1440, 900, 420], [390, 844, 200]]) {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700, serviceWorkers: 'block', reducedMotion: 'reduce' });
+for (const [width, height] of (process.env.VP ?? '1440x900,390x844').split(',').map((v) => v.split('x').map(Number))) {
+  const mobile = width < 700 || height <= 500; const cell = width > height ? 420 : 200;
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: process.env.LOCALE ?? 'en-GB', serviceWorkers: 'block', reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(`${base}/?design=${design}#/demo/person/wrapped/2026`);
   await page.waitForSelector('.stage .slide', { timeout: 90000 }); await page.waitForTimeout(600);
@@ -23,7 +27,8 @@ for (const [width, height, cell] of [[1440, 900, 420], [390, 844, 200]]) {
   for (let i = 0; i < count; i++) {
     if (i) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(900);
-    shots.push(await page.locator('.stage').screenshot());
+    // A phone on its side shows its buttons beside the stage: the whole window is the screen.
+    shots.push(await (height <= 500 ? page.screenshot() : page.locator('.stage').screenshot()));
   }
   rows.push(shots.map((b) => `<img src="data:image/png;base64,${b.toString('base64')}" width="${cell}">`).join(''));
   await context.close();

@@ -61,9 +61,9 @@ export async function renderSlide(o: SnapInput): Promise<Blob> {
   const stage = document.createElement('div'); stage.className = 'stage snap-stage'; stage.dataset.mode = 'narrow';
   stage.append(clone);
   if (o.fmt === 'story') {
-    stage.style.width = '360px'; stage.style.height = '640px';
-    const brand = document.createElement('span'); brand.className = 'snap-brand'; brand.textContent = o.brand; stage.append(brand);
-    frame.append(stage);
+    stage.style.width = `${card.w}px`; stage.style.height = `${card.h}px`;
+    const brand = document.createElement('span'); brand.className = 'snap-brand'; brand.textContent = o.brand;
+    frame.append(stage, brand);
   } else {
     const bg = document.createElement('div'); bg.className = 'snap-bg'; frame.append(bg);
     const holder = document.createElement('div'); holder.className = 'snap-card';

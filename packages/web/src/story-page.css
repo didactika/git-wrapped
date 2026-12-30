@@ -56,13 +56,17 @@
   .player-slot .cap:empty{display:none}
   .prog{top:max(1.2cqw,env(safe-area-inset-top))}
   .shr-btn{top:max(5.4cqw,calc(env(safe-area-inset-top) + 4cqw));right:max(4cqw,env(safe-area-inset-right))}
-  .shr-btn[data-a="share"]{right:calc(max(4cqw,env(safe-area-inset-right)) + max(2.25rem,9cqw) + .75rem)}
+  /* a margin, not `right`: a design moves both buttons with `right` and the share button still stands beside the cross */
+  .shr-btn[data-a="share"]{margin-right:calc(max(2.25rem,9cqw) + .75rem)}
+  /* the name of the act stops before the two buttons, wherever a design puts them (up to 8cqw from the edge) */
+  .stage .actl{right:calc(max(8cqw,env(safe-area-inset-right)) + 2 * max(2.25rem,9cqw) + 1.25rem);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .player-slot .slide{padding-bottom:calc(8cqw + 4.75rem + env(safe-area-inset-bottom,0px))} /* leaves at least 8 px between the content and the hint */
 }
 /* phone held in the hand: only the pause button is left in the bar, so it goes to the right and the hint shares its row */
 @media (max-width:640px) and (hover:none) and (pointer:coarse){
   .player-slot .ctrl{left:auto;right:max(.75rem,env(safe-area-inset-right));transform:none}
-  .player-slot .cap{left:max(.75rem,env(safe-area-inset-left));right:calc(max(.75rem,env(safe-area-inset-right)) + 4rem);max-width:calc(100% - 5.5rem);bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 1.425rem);translate:0 50%} /* centred on the middle of the pause pill, on one line or several */
+  /* the room of the pause pill on both sides, so the hint stands in the middle */
+  .player-slot .cap{left:calc(max(.75rem,env(safe-area-inset-left)) + 4rem);right:calc(max(.75rem,env(safe-area-inset-right)) + 4rem);max-width:calc(100% - 9.5rem);bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 1.425rem);translate:0 50%} /* centred on the middle of the pause pill, on one line or several */
   .player-slot .slide{padding-bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 3.35rem)} /* at least 8 px above the pause pill */
 }
 /* a phone, upright or on its side: the cross over the stage is the way out */
@@ -169,6 +173,14 @@
   .stage-page .sdeck{height:100%;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
   .stage-page .phone{display:block;justify-items:start;width:var(--box-w);height:var(--box-h)}
   .stage-page .stage{transform:scale(var(--stage-k,1));transform-origin:0 0}
+  /* composed this low, a large collection of badges scrolls inside its own box */
+  .stage-page .stage .slide [data-rove]:has([data-d^="badge:"]){min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content!important;align-content:safe center!important}
+  /* each as tall as its name asks: rows of a fixed height would lay one name over the next */
+  .stage-page .stage .slide [data-rove] [data-d^="badge:"]{height:auto!important}
+  .stage-page .stage .slide [data-rove]:has([data-d^="badge:"]),.stage-page .stage .slide [data-rove]:has([data-d^="badge:"]) *{touch-action:pan-y pinch-zoom}
+  /* a finger's worth of target around "see more", seen at 40 px whatever the scale; it takes no room */
+  .stage-page .stage :is(.dtl,button[data-more]){position:relative}
+  .stage-page .stage :is(.dtl,button[data-more])::before{content:"";position:absolute;inset:min(0px,calc((100% - 41px / var(--stage-k,1)) / 2))}
   /* the strip of screens and the hint would cover the stage; the bar inside it keeps the clock of each screen, unseen */
   .stage-page .sfoot{display:contents}
   .stage-page :is(.rail,.cap){display:none}

@@ -1,12 +1,17 @@
 /** How the story applies what a design says about texts and order. */
-import type { TFn } from '@git-wrapped/core';
+import { pluralKey, type TFn } from '@git-wrapped/core';
 import type { SlideDef } from '../screens';
 import type { DesignModule } from './types';
 
 /** The dictionary of the site, with the names of acts and the headlines of the design over it. */
 export function withTexts(t: TFn, design: DesignModule, locale: string): TFn {
   const own = design.texts[locale.startsWith('es') ? 'es' : 'en'];
-  return (key, vars, num = String) => (Object.hasOwn(own, key) ? own[key]!.replace(/\{(\w+)\}/g, (m, k: string) => { const v = vars?.[k]; return v === undefined ? m : typeof v === 'number' ? num(v) : v; }) : t(key, vars, num));
+  const rules = new Intl.PluralRules(locale);
+  return (key, vars, num = String) => {
+    const k = pluralKey(key, vars, rules, (c) => Object.hasOwn(own, c));
+    if (!Object.hasOwn(own, k)) return t(key, vars, num);
+    return own[k]!.replace(/\{(\w+)\}/g, (m, name: string) => { const v = vars?.[name]; return v === undefined ? m : typeof v === 'number' ? num(v) : v; });
+  };
 }
 
 /** The screens in the order of the design: each takes its act from it; what it does not name (a module) follows its act. */
