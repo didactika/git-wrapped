@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+top to bottom direction
+
+class Configuration
+class Source
+class RulePack
+class SignInProvider
+class Session
+class PersonalKey {
+  file
+  key
+}
+class Reminder
+class DataExport
+
+Configuration "1" -down-> "1..*" Source : reads
+Configuration -down-> RulePack : points to
+Configuration "1" -down-> "0..*" SignInProvider : offers
+Configuration -down-> Reminder : publish_on
+Configuration "1" -down-> "0..1" DataExport : analytics
+Session -down-> PersonalKey : holds
+SignInProvider -down- Session
+@enduml

@@ -24,9 +24,21 @@ The vertical position of an entity expresses its importance to the project objec
 
 ## Diagrams
 
-![Domain model](./domain-model.svg)
+### Overview
 
-![Simplified domain model](./domain-model-simple.svg)
+![Overview](./domain-model-simple.svg)
+
+### People and their Wrapped
+
+![People and their Wrapped](./domain-people.svg)
+
+### Activity, sources and rules
+
+![Activity, sources and rules](./domain-activity.svg)
+
+### Configuration and access
+
+![Configuration and access](./domain-configuration.svg)
 
 ## Entity dictionary
 

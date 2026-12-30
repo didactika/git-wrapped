@@ -1,0 +1,39 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+top to bottom direction
+
+class Source
+class Account
+class ActivityEvent {
+  repo
+  date
+}
+class CommitEvent
+class PullEvent
+class ReviewEvent
+class IssueEvent
+class PipelineEvent
+class ModuleData
+class Statistics
+class RulePack
+class Archetype
+class Badge
+
+Source "1" -down-> "0..*" ActivityEvent : aporta
+Account "1" -right-> "0..*" ActivityEvent : firma
+ActivityEvent <|-down- CommitEvent
+ActivityEvent <|-down- PullEvent
+ActivityEvent <|-down- ReviewEvent
+ActivityEvent <|-down- IssueEvent
+ActivityEvent <|-down- PipelineEvent
+ActivityEvent -down-> Statistics : alimenta
+ModuleData -left-> Statistics : añade datos
+RulePack -down-> Archetype : define
+RulePack -down-> Badge : define
+Statistics -[hidden]right- RulePack
+@enduml
