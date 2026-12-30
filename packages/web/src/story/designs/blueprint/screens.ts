@@ -2,9 +2,8 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import type { Ctx } from '../../ctx';
-import { figureSvg } from '../../figures';
 import { esc, hashStr, rng, rv } from '../../util';
-import { A, V, B, dd, more, chronoKind, traits, collaborators, badgeCells, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, traits, collaborators, badgeCells, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, archetypeArt } from '../../screens/parts';
 import { cloud, dim, fx, hatch, iso, prism, sheet, svg, title } from './draw';
 
 const commits = (x: Ctx, n: number) => x.t('u.commits', { n });
@@ -351,7 +350,7 @@ const screens: DesignModule['screens'] = {
     const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
     const name = label(x, 'archetype.' + a.id, a.id);
     return A(`${sheet(x.t('bp.archetype.k'))}<p class="bp-you fi" style="--i:1">${esc(x.t('bp.archetype.you'))}</p><h4 class="say bp-h name">${rv(`<b>${esc(name)}</b>`, 1)}</h4>${x.b.profile.modifier ? `<p class="bp-mod">${rv(esc(label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier)), 2)}</p>` : ''}`)
-      + V(`<div class="bp-front"><button type="button" class="fig" aria-label="${esc(name)}"><i class="guides" aria-hidden="true"></i>${figureSvg(a.id, a.emblem)}</button></div>`)
+      + V(`<div class="bp-front"><button type="button" class="fig" aria-label="${esc(name)}"><i class="guides" aria-hidden="true"></i>${archetypeArt(x, name)}</button></div>`)
       + B(`<div class="bp-dims" data-rove>${traits(x.s).map(([id, v], i) => `<button type="button" class="trait" style="--w:${v}%;--i:${i}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b><span class="t" aria-hidden="true"><i></i></span></button>`).join('')}</div>`);
   },
 

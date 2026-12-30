@@ -133,6 +133,13 @@ export const MESSAGES = {
   'module.keyframes': { es: 'El módulo «{id}» no es válido: en «styles», el nombre de «@keyframes {name}» debe empezar por «{id}-» (por ejemplo «{id}-{name}»). Los nombres de las animaciones son comunes a todas las hojas de estilos del sitio.', en: 'The module “{id}” is not valid: in “styles”, the name of “@keyframes {name}” must start with “{id}-” (for example “{id}-{name}”). Animation names are shared by every style sheet of the site.' },
 
   // Rules, keys and reminders.
+  'rules.image.id': { es: 'El identificador de la imagen «{id}» no es válido: hasta 40 letras minúsculas, números y guiones.', en: 'The id of the image “{id}” is not valid: up to 40 lower case letters, digits and hyphens.' },
+  'rules.image.format': { es: 'La imagen «{id}» debe ser una URI «data:» en base64 de un PNG, JPEG o WebP.', en: 'The image “{id}” must be a base64 “data:” URI of a PNG, JPEG or WebP.' },
+  'rules.image.type': { es: 'El contenido de la imagen «{id}» no es del tipo que declara: solo se admiten PNG, JPEG y WebP.', en: 'The content of the image “{id}” is not of the type it declares: only PNG, JPEG and WebP are accepted.' },
+  'rules.image.size': { es: 'La imagen «{id}» pesa más de 40 KB.', en: 'The image “{id}” weighs more than 40 KB.' },
+  'rules.image.dimensions': { es: 'La imagen «{id}» debe medir como mucho 256 × 256 píxeles.', en: 'The image “{id}” must be at most 256 × 256 pixels.' },
+  'rules.image.count': { es: 'No puede haber más de 24 imágenes propias.', en: 'There cannot be more than 24 own images.' },
+  'rules.image.total': { es: 'Entre todas, las imágenes propias pesan más de 512 KB.', en: 'All together, the own images weigh more than 512 KB.' },
   'metric.id': { es: 'Identificador de métrica no válido: «{id}».', en: 'Invalid metric identifier: “{id}”.' },
   'metric.exists': { es: 'La métrica «{id}» ya existe.', en: 'The metric “{id}” already exists.' },
   'metric.range': { es: 'La métrica «{id}» necesita un máximo mayor que el mínimo.', en: 'The metric “{id}” needs a maximum above its minimum.' },

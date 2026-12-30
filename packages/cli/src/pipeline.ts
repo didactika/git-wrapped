@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, designsFor, getMetric, type Cond,
+  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, designsFor, getMetric, condMetrics, imagesIssues, CodedError,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
@@ -198,15 +198,21 @@ export function reportBots(bots: readonly string[], log: Log): void {
 export function loadPack(cfg: WrappedConfig, baseDir: string, base: RulePack = DEFAULT_PACK, saved?: string | null): RulePack | undefined {
   const text = saved ?? (cfg.rules ? readLimited(resolveInside(baseDir, cfg.rules, undefined, 'The rules file'), 1024 * 1024, 'The rules file') : null);
   if (text === null) return base === DEFAULT_PACK ? undefined : base;
-  const raw = parseYaml(text) as Partial<RulePack> & { replace_defaults?: boolean };
-  return mergeRulePack(base, raw ?? {});
+  const raw = (parseYaml(text) as Partial<RulePack> & { replace_defaults?: boolean }) ?? {};
+  const bad = imagesIssues(raw.images)[0];
+  if (bad) throw new CodedError(`rules.image.${bad.problem}`, { id: bad.id });
+  return mergeRulePack(base, raw);
+}
+
+/** Ids of images that rules name and the file does not carry: those rules are drawn with their icon or figure. */
+export function missingImages(pack: RulePack): string[] {
+  return [...new Set([...pack.badges, ...pack.archetypes].flatMap((r) => (r.image && !(pack.images && Object.hasOwn(pack.images, r.image)) ? [String(r.image)] : [])))];
 }
 
 /** Metrics the rules name that neither the engine nor the loaded modules know. */
 export function unknownMetrics(pack: RulePack): string[] {
   const found = new Set<string>();
-  const walk = (c: Cond): void => { if ('all' in c) c.all.forEach(walk); else if ('any' in c) c.any.forEach(walk); else if ('metric' in c && !getMetric(c.metric)) found.add(c.metric); };
-  for (const r of [...pack.badges, ...pack.modifiers]) if (r.when) walk(r.when);
+  for (const r of [...pack.badges, ...pack.modifiers, ...pack.archetypes]) for (const m of condMetrics(r.when)) if (!getMetric(m)) found.add(m);
   for (const a of pack.archetypes) for (const p of a.score ?? []) if (!getMetric(p.metric)) found.add(p.metric);
   return [...found];
 }
@@ -770,6 +776,8 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const mods = await loadModules(allModuleRefs(cfg, o.modules), { cwd, baseDir, log });
   const pack = loadPack(cfg, baseDir, modulePack(mods), parsed.rules);
   const unknown = unknownMetrics(pack ?? DEFAULT_PACK);
+  const missing = missingImages(pack ?? DEFAULT_PACK);
+  if (missing.length) log(`warning: the rules name ${missing.map((m) => `the image “${m}”`).join(', ')}, which “images” does not have: the icon or the figure is drawn instead.`);
   if (unknown.length) log(`warning: the rules use ${unknown.map((m) => `the metric “${m}”`).join(', ')}, which does not exist: those conditions are not evaluated. If a module brings it, enable it in “modules”.`);
   // One GitHub App access to collect and to identify accounts. Its tokens stay in “minted”, which cannot appear in the site.
   const minted = new Set<string>();

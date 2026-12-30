@@ -72,7 +72,7 @@ describe('a condition in words', () => {
   it('uses the texts of the badge editor of the administration', () => {
     for (const lang of CONDITION_LANGS) {
       const editor = JSON.parse(readFileSync(new URL(`../../web/src/locales/admin/${lang}.json`, import.meta.url), 'utf8')) as Record<string, string>;
-      const shared = Object.fromEntries(Object.entries(editor).filter(([k]) => /^adm\.(metric|trivia)\.|^adm\.cond\.or$/.test(k)));
+      const shared = Object.fromEntries(Object.entries(editor).filter(([k]) => /^adm\.(metric|trivia|weekday)\.|^adm\.cond\.(or|not|date|weekday|hours|byHand|orByHand)$/.test(k)));
       expect(CONDITION_TEXTS[lang]).toEqual(shared);
     }
   });

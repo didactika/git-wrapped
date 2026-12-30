@@ -4,6 +4,12 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## Unreleased
 
+### Added
+
+- Own badges and archetypes have many more options: 110 icons grouped by category, eight badge shapes, a colour of the palette, 30 archetype figures and images of your own (PNG, JPEG or WebP; up to 24 of 256 × 256 pixels and 40 KB each). An image reaches only the Wrapped of those whose screens show it.
+- New conditions: between two values, groups inside groups, negation, a date, a day of the week, a range of hours and fourteen more measures.
+- A badge can be limited to some years or granted by hand to chosen people, and an archetype can require a minimum.
+
 ### Fixed
 
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing.

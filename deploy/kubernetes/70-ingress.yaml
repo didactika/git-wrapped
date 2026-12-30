@@ -5,7 +5,7 @@ metadata:
   name: wrapped
   namespace: git-wrapped
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 64k
+    nginx.ingress.kubernetes.io/proxy-body-size: 800k
 spec:
   ingressClassName: nginx
   tls:

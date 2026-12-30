@@ -1,9 +1,8 @@
 /** The first design: the screens as the site has always had them. */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
-import { figureSvg } from '../../figures';
 import { esc, odo, rv } from '../../util';
-import { A, V, B, hl, dd, more, calendarHtml, clockHtml, chronoKind, waffle, netHtml, tl, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, hl, dd, more, calendarHtml, clockHtml, chronoKind, waffle, netHtml, tl, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, archetypeArt } from '../../screens/parts';
 import { tapVars } from '../../screens';
 
 const screens: DesignModule['screens'] = {
@@ -102,7 +101,7 @@ const screens: DesignModule['screens'] = {
   archetype: (x) => {
     const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
     return A(`<p class="k fi">${esc(x.t('s.archetype.k'))}</p><p class="say">${rv(esc(x.t('s.archetype.you')), 0)}</p><p class="arch">${rv(esc(label(x, 'archetype.' + a.id, a.id)), 1)}</p>${x.b.profile.modifier ? `<p class="say" style="margin-top:1cqw;color:var(--hi)">${rv(esc(label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier)), 2)}</p>` : ''}`)
-      + V(`<button type="button" class="fig" aria-label="${esc(label(x, 'archetype.' + a.id, a.id))}">${figureSvg(a.id, a.emblem)}</button><div class="traits" data-rove>${traits(x.s).map((tr, i) => `<button type="button" class="trait" data-d="trait:${tr[0]}"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></button>`).join('')}</div>`);
+      + V(`<button type="button" class="fig" aria-label="${esc(label(x, 'archetype.' + a.id, a.id))}">${archetypeArt(x, label(x, 'archetype.' + a.id, a.id))}</button><div class="traits" data-rove>${traits(x.s).map((tr, i) => `<button type="button" class="trait" data-d="trait:${tr[0]}"><span>${esc(x.t('trait.' + tr[0]))}</span><b>${tr[1]}</b><span class="t"><i style="--w:${tr[1]}%;--i:${i}"></i></span></button>`).join('')}</div>`);
   },
   badges: (x) => {
     const { earned, locked, cells } = badgeCells(x);

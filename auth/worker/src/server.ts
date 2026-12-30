@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { ADMIN_BODY, ADMIN_ROUTES } from './admin';
+import { ADMIN_ROUTES, bodyLimit } from './admin';
 import { handle, type Env } from './index';
 import { RateLimiter } from './ratelimit';
 import type { SettingsStore } from './store';
@@ -47,7 +47,8 @@ export function clientIp(req: IncomingMessage, trustedProxies: number): string {
 }
 
 async function readBody(req: IncomingMessage): Promise<Buffer | null> {
-  const max = ADMIN_ROUTES.includes((req.url ?? '').split('?')[0] as string) ? ADMIN_BODY : MAX_BODY;
+  const path = (req.url ?? '').split('?')[0] as string;
+  const max = ADMIN_ROUTES.includes(path) ? bodyLimit(path) : MAX_BODY;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {

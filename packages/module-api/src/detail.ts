@@ -32,6 +32,8 @@ export interface DetailView {
   icon?: string;
   /** Palette of the sheet of this view; the one of the screen it was opened from by default. */
   tone?: Tone;
+  /** Shape, colour and own image (a `data:` URI) of the medal of a badge. */
+  look?: { shape?: string; color?: string; image?: string; locked?: boolean };
   /** CSS colour of the medal of the header; the primary one by default. */
   accent?: string;
   blocks: Block[];

@@ -12,7 +12,7 @@
  *   GET /health/settings  says whether that store can be read, and nothing of what it holds.
  */
 
-import { ADMIN_BODY, ADMIN_ROUTES, adminRoute, type Caller } from './admin';
+import { ADMIN_ROUTES, adminRoute, bodyLimit, type Caller } from './admin';
 import { RateLimiter } from './ratelimit';
 import { StoreError, githubStore, type SettingsStore, type StoreStep } from './store';
 
@@ -575,7 +575,7 @@ async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cor
       store: given ?? repositoryStore(env, f),
       accounts, now,
       identify: () => caller(req, env, f, accounts),
-      body: () => readBody(req, ADMIN_BODY),
+      body: () => readBody(req, bodyLimit(path)),
       reply: (data, status = 200) => json(data, status, cors),
     });
   } catch (e) {

@@ -2,12 +2,14 @@
  * What every design shares: the pieces bound to data, with their interactions and accessibility. A piece with no data is empty,
  * so what a design composes closes up.
  */
-import type { LockedBadge, Stats } from '@git-wrapped/core';
+import type { LockedBadge, EarnedBadge, Stats } from '@git-wrapped/core';
 import { streakDots } from '../layout';
 import { esc, icon } from '../util';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from '../ctx';
 import { traitValues, viewFor } from '../views';
 import { LANG_COLORS } from '../model';
+import { imageOf, medal, type Medal } from '../../art/medal';
+import { figureSvg } from '../figures';
 
 export { addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor };
 
@@ -127,12 +129,27 @@ export const lockedBadges = (x: Ctx): LockedBadge[] => x.b.profile.locked ?? [];
 /** A secret badge is never named: not even from its identifier. */
 export const badgeName = (x: Ctx, b: { id: string; secret?: boolean }): string => (b.secret ? x.t('d.badge.secret') : label(x, 'badge.' + b.id, b.id));
 
+/** The mark of a badge: what the design draws, or the look the rule chose. A secret one shows a key. */
+export const badgeArt = (x: Ctx, e: EarnedBadge | (LockedBadge & { secret?: boolean }), name: string, locked: boolean): Medal =>
+  medal(x.b.profile.images, 'secret' in e && e.secret ? { icon: 'key' } : e, { locked, alt: name });
+
+/** The figure of the archetype, or the image the rule gave it. */
+export const archetypeArt = (x: Ctx, name: string): string => {
+  const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
+  const src = imageOf(x.b.profile.images, a.image);
+  return src ? `<img class="emblem emblem-img" src="${esc(src)}" alt="${esc(name)}">` : figureSvg(a.id, a.emblem);
+};
+
 /** Every badge that exists: the earned ones in colour, the others in grey; pressing one says why. Every design draws them all. */
 export function badgeCells(x: Ctx): { earned: number; locked: number; cells: string[] } {
   const earned = x.b.profile.badges; const locked = lockedBadges(x);
   const colors = ['var(--blue)', 'var(--pink)', 'var(--mint)', 'var(--orange)', 'var(--violet)', 'var(--white)'];
+  const cell = (e: EarnedBadge | LockedBadge, name: string, lock: boolean, i: number) => {
+    const m = badgeArt(x, e, name, lock);
+    return `<button type="button" class="bd${lock ? ' lock' : ''}" style="--i:${i}${lock ? '' : `;--c:${colors[i % 6]}`}" title="${esc(name)}" data-d="badge:${esc(e.id)}"><span class="hx${m.cls}"${m.attr}>${m.inner}</span><span>${esc(name)}</span></button>`;
+  };
   return { earned: earned.length, locked: locked.length, cells: [
-    ...earned.map((e, i) => `<button type="button" class="bd" style="--i:${i};--c:${colors[i % 6]}" title="${esc(label(x, 'badge.' + e.id, e.id))}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.icon)}</span><span>${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
-    ...locked.map((e, i) => `<button type="button" class="bd lock" style="--i:${earned.length + i}" title="${esc(badgeName(x, e))}" data-d="badge:${esc(e.id)}"><span class="hx">${icon(e.secret ? 'key' : e.icon)}</span><span>${esc(badgeName(x, e))}</span></button>`),
+    ...earned.map((e, i) => cell(e, label(x, 'badge.' + e.id, e.id), false, i)),
+    ...locked.map((e, i) => cell(e, badgeName(x, e), true, earned.length + i)),
   ] };
 }

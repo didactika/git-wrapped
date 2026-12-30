@@ -253,6 +253,7 @@ h4{margin:0}
 .emblem .turn :is(path){transform-box:view-box;transform-origin:50px 54px}
 .on .emblem .turn{animation:rot 5s linear infinite}
 .on .emblem .turn.slow{animation-duration:22s}
+.on .emblem .spin{animation:rot 14s linear infinite}
 .on .emblem .strike{animation:fig-strike 2.2s steps(1) infinite}
 @keyframes fig-strike{55%{opacity:0}62%{opacity:1}70%{opacity:0}78%{opacity:1}}
 .on .emblem .cross{animation:fig-cross 4s ease-in-out infinite alternate}

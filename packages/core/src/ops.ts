@@ -71,6 +71,13 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
   const flowOut = (s: YAMLSeq) => { s.flow = false; };
   for (const o of ops) {
     if (o.file !== file) continue;
+    // The own images are a map, id → data URI: one is added or removed without sending the others again.
+    if (file === 'rules' && o.key === 'images' && (o.k === 'upsert' || o.k === 'drop')) {
+      if (o.k === 'drop') doc.deleteIn(['images', o.id]);
+      else if (!isMap(doc.get('images', true))) doc.set('images', doc.createNode({ [o.id]: o.value.data }));
+      else doc.setIn(['images', o.id], o.value.data);
+      continue;
+    }
     if (o.k === 'set') doc.set(o.key, reuse(doc, doc.get(o.key, true), o.value));
     else if (o.k === 'unset') doc.delete(o.key);
     else if (o.k === 'upsert') {
@@ -95,7 +102,18 @@ export function applyOps(text: string | null, ops: readonly Op[], file: FileId):
       if (seq) seq.items = seq.items.filter((i) => lc(String((i as { value?: unknown })?.value ?? i)) !== lc(o.value));
     }
   }
+  if (file === 'rules' && ops.some((o) => o.file === 'rules')) pruneImages(doc);
   return keepWriting(text, writeYaml(doc, text));
+}
+
+/** Drops the own images no badge or archetype names: what is not used is not kept. */
+function pruneImages(doc: Document): void {
+  const images = doc.get('images', true);
+  if (images === undefined) return;
+  const rules = doc.toJS() as { badges?: unknown; archetypes?: unknown };
+  const used = new Set([rules.badges, rules.archetypes].flatMap((list) => (Array.isArray(list) ? list.map((r) => (r as { image?: unknown } | null)?.image) : [])));
+  if (isMap(images)) for (const pair of [...images.items]) { const id = String((pair.key as { value?: unknown })?.value ?? pair.key); if (!used.has(id)) images.delete(id); }
+  if (!isMap(images) || !images.items.length) doc.delete('images');
 }
 
 /**

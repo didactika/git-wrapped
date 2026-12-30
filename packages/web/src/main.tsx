@@ -4,6 +4,7 @@ import './chrome.css';
 import './login.css';
 import './story-page.css';
 import './story-wide.css';
+import './art/art.css';
 import './share.css';
 import './look/looks.css';
 import { render } from 'preact';

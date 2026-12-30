@@ -20,7 +20,7 @@ export function pageOf(path: string): AdminPage {
   if (/^(period|publish_on|sources|visibility|publish_private_data_unencrypted|history|people_mode)$/.test(k)) return 'data';
   if (/^(auth|admins)$/.test(k)) return 'signin';
   if (/^(people|exclude)$/.test(k)) return 'people';
-  if (/^(rules|badges|archetypes|modifiers)$/.test(k)) return 'studio';
+  if (/^(rules|badges|archetypes|modifiers|images)$/.test(k)) return 'studio';
   return 'settings';
 }
 

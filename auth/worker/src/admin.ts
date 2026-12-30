@@ -6,12 +6,16 @@
  */
 import { parse } from 'yaml';
 import { LOOK_KEYS, applySettingsOps, checkFiles, identityOf, type Settings } from '../../../packages/core/src/settings';
+import { MAX_IMAGES_BYTES } from '../../../packages/core/src/images';
 import { isOp, type Op } from '../../../packages/core/src/ops';
 import { adminName } from '../../../packages/core/src/platforms';
 import type { SettingsFiles, SettingsStore, Snapshot } from './store';
 
 export const RECENT_SECONDS = 10 * 60;
 export const ADMIN_BODY = 64 * 1024;
+/** Saving may also carry own images, in base64, inside the operations of the rules file. Nothing else may weigh more than usual. */
+export const SAVE_BODY = ADMIN_BODY + Math.ceil(MAX_IMAGES_BYTES / 3) * 4;
+export const bodyLimit = (path: string): number => (path === '/admin/settings' ? SAVE_BODY : ADMIN_BODY);
 export const ADMIN_ROUTES: readonly string[] = ['/admin/read', '/admin/settings', '/admin/history', '/admin/restore', '/settings/live'];
 
 /** Who the provider says is asking: the account of ACCOUNTS it is, and when it signed in (seconds) if that can be proved. */
@@ -108,6 +112,7 @@ export async function adminRoute(path: string, ctx: AdminContext): Promise<Respo
 
   const ops = Array.isArray(body.ops) && body.ops.every(isOp) ? (body.ops as Op[]) : undefined;
   if (!ops) return ctx.reply({ error: 'invalid_request' }, 400);
+  if (new TextEncoder().encode(JSON.stringify({ ...body, ops: ops.filter((o) => o.file !== 'rules') })).length > ADMIN_BODY) return ctx.reply({ error: 'payload_too_large' }, 413);
   const applied = applySettingsOps(current, ops);
   if (!applied.ok) return ctx.reply({ error: applied.error, ...(applied.issues ? { issues: applied.issues } : {}) }, 400);
   return save(ctx, caller, current, applied.files, describeOps(ops), confirmed);
