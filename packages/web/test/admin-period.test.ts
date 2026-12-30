@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import en from '../src/locales/admin/en.json';
 import es from '../src/locales/admin/es.json';
-import { validateConfig } from '../src/admin/ops';
+import { applyOps, validateConfig } from '../src/admin/ops';
+import { withDesigns } from '../src/admin/years';
 import { everyYear, historyClash, periodClash, PLAIN_ISSUES, sayIssue } from '../src/admin/period';
 
 describe('settings that only work together', () => {
@@ -41,5 +42,34 @@ describe('settings that only work together', () => {
         expect(said).not.toMatch(/_|\.mode|auth\.|config\./);
       }
     }
+  });
+});
+
+describe('a key that only speaks of designs', () => {
+  const base = 'title: x\ntimezone: Europe/Madrid\nsources: [{ type: github, org: a, token_env: T }]\n';
+  const rolling = 'period: { mode: rolling-12-months }\n';
+  const codes = (years: string) => validateConfig(`${base}${rolling}years: ${years}\n`).map((i) => i.code);
+
+  it('goes with a period that chooses no years', () => {
+    for (const years of ['{ designs: { "2026": classic } }', '{ design_seed: s }', '{ designs: { "2026": { id: classic, palette: 1 } }, design_seed: s }']) expect(codes(years), years).toEqual([]);
+    for (const years of ['{}', '{ open: all, design_seed: s }', '{ closed: [], design_seed: s }', '{ automatic_from: 2027, designs: { "2026": classic } }']) expect(codes(years), years).toContain('years.mode');
+    expect(periodClash({ years: { designs: { 2026: 'classic' }, design_seed: 's' } }, 'quarter')).toBeNull();
+    expect(periodClash({ years: { open: 'all', designs: { 2026: 'classic' } } }, 'quarter')).toBe('years.mode');
+    expect(periodClash({ years: {} }, 'quarter')).toBe('years.mode');
+  });
+
+  it('is what the panel saves after the Years page recorded the designs and the period turns rolling', () => {
+    // The page records the designs while another year is withdrawn, and everything is published again.
+    const recorded = withDesigns({ open: 'all' }, { 2026: { id: 'classic', palette: 1 } }) as Record<string, unknown>;
+    expect(recorded).toEqual({ designs: { 2026: { id: 'classic', palette: 1 } } });
+    expect(periodClash({ years: recorded }, 'rolling-12-months')).toBeNull();
+    const file = applyOps(`${base}years: { open: [ 2025 ] }\n`, [{ k: 'set', file: 'config', key: 'years', value: recorded }, { k: 'set', file: 'config', key: 'period', value: { mode: 'rolling-12-months' } }], 'config');
+    expect(validateConfig(file)).toEqual([]);
+    // With years chosen the panel publishes every one of them, and keeps the designs.
+    const chosen = withDesigns({ open: [2025] }, { 2025: 'classic' });
+    expect(chosen).toEqual({ open: [2025], designs: { 2025: 'classic' } });
+    const kept = everyYear(chosen);
+    expect(kept).toEqual({ designs: { 2025: 'classic' } });
+    expect(validateConfig(`${base}${rolling}years: ${JSON.stringify(kept)}\n`)).toEqual([]);
   });
 });

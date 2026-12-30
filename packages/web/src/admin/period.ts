@@ -15,12 +15,18 @@ export const isPlain = (i: Issue): boolean => Object.hasOwn(PLAIN_ISSUES, i.code
 
 export const sayIssue = (i: Issue, t: (key: string) => string, locale: string): string => (isPlain(i) ? t(`adm.issue.${i.code}`) : issueText(i, locale));
 
+/** Whether `years` chooses years: a key that only speaks of designs goes with any period. */
+function choosesYears(years: unknown): boolean {
+  if (!years || typeof years !== 'object') return false;
+  return ['open', 'automatic_from', 'closed'].some((k) => k in years) || !('designs' in years || 'design_seed' in years);
+}
+
 /** Why a period cannot be chosen with the rest of the configuration as it is. Notices and the archive are only set in the file. */
 export function periodClash(config: Record<string, unknown>, mode: string): 'notify.mode' | 'archive.mode' | 'years.mode' | null {
   if (mode === 'calendar-year') return null;
   if (config.notifications) return 'notify.mode';
   if (config.archive) return 'archive.mode';
-  return config.years ? 'years.mode' : null;
+  return choosesYears(config.years) ? 'years.mode' : null;
 }
 
 /** The same for the history: an archive of years needs the whole of it. */
