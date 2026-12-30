@@ -3,7 +3,7 @@
  * large figures. Everything is flat fill: no gradients. Sizes are in cqw (the pane) and cqh (the stage).
  */
 :is(.story-wrap,.snap,.dt-layer)[data-design="vinyl"]{
-  .slide{--rust:color-mix(in srgb,var(--orange) 68%,var(--violet));--wax:color-mix(in srgb,var(--ink) 80%,black);--panel:color-mix(in srgb,var(--fgc) 10%,var(--bgc));--rule:color-mix(in srgb,var(--fgc) 34%,var(--bgc));--s1:var(--orange);--s2:var(--rust);font-family:var(--text)}
+  .slide{--rust:color-mix(in srgb,var(--orange) 68%,var(--violet));--brick:color-mix(in srgb,var(--rust) 70%,var(--ink));--wax:color-mix(in srgb,var(--ink) 80%,black);--panel:color-mix(in srgb,var(--fgc) 10%,var(--bgc));--rule:color-mix(in srgb,var(--fgc) 34%,var(--bgc));--s1:var(--orange);--s2:var(--rust);font-family:var(--text)}
   .slide.lit{--s1:var(--orange);--s2:var(--mint)}
   .stage::after,.stage::before{display:none}
   .stage[data-mode="narrow"] .slide{padding:15cqw 6cqw 17cqw}
@@ -62,7 +62,7 @@
   .vn-spine::before,.vn-spine::after{content:"";position:absolute;top:0;bottom:0;width:1.6cqw;background:var(--t);opacity:.85}
   .vn-spine::before{left:2.6cqw;box-shadow:2.4cqw 0 0 var(--t)}
   .vn-spine::after{right:4cqw;width:3cqw;opacity:.35}
-  .vn-spine.c1{--c:var(--rust);--t:var(--white)}.vn-spine.c2{--c:var(--white)}.vn-spine.c3{--c:var(--blue);--t:var(--white)}.vn-spine.c4{--c:var(--pink)}.vn-spine.c5{--c:var(--violet);--t:var(--white)}
+  .vn-spine.c1{--c:var(--brick);--t:var(--white)}.vn-spine.c2{--c:var(--white)}.vn-spine.c3{--c:var(--blue);--t:var(--white)}.vn-spine.c4{--c:var(--pink)}.vn-spine.c5{--c:var(--violet);--t:var(--white)}
   button.vn-spine:hover{filter:brightness(1.08)}
   .vn-sp-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 max(13px,4.6cqw)/1.2 var(--display)}
   .vn-sp-pct{flex:none;font:800 max(12px,3.8cqw)/1.2 var(--text);font-variant-numeric:tabular-nums}
@@ -92,7 +92,7 @@
   .vn-song .vn-sw{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 max(13px,4.6cqw)/1.35 var(--display);text-transform:uppercase}
   .vn-song small{flex:none;margin-left:auto;font:600 max(11px,3cqw)/1 var(--mono)}
   .vn-song.first{grid-column:1 / -1;align-items:center;margin:1cqw 0 2cqw;padding-bottom:2cqw;border-bottom:2px dashed var(--ink)}
-  .vn-song.first .vn-sw{font-size:min(17cqw,calc(100cqw / var(--len)));line-height:1.15;color:var(--rust);text-shadow:.04em .04em 0 var(--lemon)}
+  .vn-song.first .vn-sw{font-size:min(17cqw,calc(100cqw / var(--len)));line-height:1.15;color:var(--violet);text-shadow:.04em .04em 0 var(--lemon)}
   .vn-song.first small{font-size:max(12px,4cqw)}
   button.vn-song:hover .vn-sw{text-decoration:underline}
 
@@ -120,8 +120,8 @@
   .vn-path path{fill:none;stroke:var(--orange);stroke-width:2;vector-effect:non-scaling-stroke}
   .vn-head{position:absolute;left:41%;width:18%;bottom:0;height:12%;border-radius:2px;background:var(--lemon)}
   .vn-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));row-gap:2cqw;margin-top:3cqw}
-  .vn-frame{display:flex;align-items:center;justify-content:center;min-width:0;height:min(10cqw,5.6cqh);min-height:22px;background:var(--rust);border-top:2px dashed var(--bgc);border-bottom:2px dashed var(--bgc);box-shadow:inset -1px 0 0 var(--bgc);color:var(--white);font:700 max(11px,3cqw)/1 var(--mono)}
-  .slide button.vn-frame{background:var(--rust);color:var(--white)}
+  .vn-frame{display:flex;align-items:center;justify-content:center;min-width:0;height:min(10cqw,5.6cqh);min-height:22px;background:var(--brick);border-top:2px dashed var(--bgc);border-bottom:2px dashed var(--bgc);box-shadow:inset -1px 0 0 var(--bgc);color:var(--white);font:700 max(11px,3cqw)/1 var(--mono)}
+  .slide button.vn-frame{background:var(--brick);color:var(--white)}
   .slide .vn-frame.now{background:var(--lemon);color:var(--ink);font-weight:800}
   button.vn-frame:hover{transform:scale(1.15)}
 
@@ -272,7 +272,7 @@
   .vn-plectrum{position:relative;display:block;width:min(13cqw,100%);aspect-ratio:40/44;color:var(--t)}
   .vn-picks[data-size="xl"] .vn-plectrum{width:min(9cqw,100%)}
   .vn-pick{position:absolute;inset:0;width:100%;height:100%;fill:var(--c)}
-  .vn-plectrum>svg+svg{position:absolute;left:28%;top:20%;width:44%;height:40%}
+  .vn-plectrum>svg+svg{position:absolute;left:27%;top:19%;width:46%;height:42%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .vn-bdn{display:-webkit-box;width:100%;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;text-align:center;font:600 max(11px,2.7cqw)/1.2 var(--text);overflow-wrap:anywhere;hyphens:auto}
   .vn-picks[data-size="xl"] .vn-bdn{-webkit-line-clamp:2;font-size:11px}
   button.vn-bd:hover .vn-plectrum{transform:rotate(10deg)}
@@ -286,6 +286,7 @@
   .vn-table .vn-day{fill:none;stroke:var(--lemon);cursor:pointer}
   .vn-table .vn-day.top{stroke:var(--white)}
   .vn-table .vn-day:hover{stroke:var(--mint)}
+  .vn-table .vn-day:active{scale:none}
   .vn-table .label{fill:var(--orange)}.vn-table .half{fill:var(--lemon)}.vn-table .hole{fill:var(--wax)}
   .vn-table text{fill:var(--ink);font:800 15px var(--display)}
   .vn-table .vn-arm{pointer-events:none;transform-origin:202px 18px}
@@ -328,12 +329,25 @@
     .stage[data-mode="narrow"] .slide{padding-top:13cqw;padding-bottom:15cqw}
     .stage[data-mode="narrow"] .vn-say{font-size:6.2cqw}
     .stage[data-mode="narrow"] :is(.vn-crate,.vn-back,.vn-waves,.vn-deck,.vn-receiver,.vn-tapes,.vn-gate,.vn-desk,.vn-stereo,.vn-single,.vn-picks,.vn-paper){margin-top:3cqw}
+    .stage[data-mode="narrow"] .vn-reel{width:min(100%,14cqh)}
+    .stage[data-mode="narrow"] .vn-reels{padding-bottom:4cqw}
+    .stage[data-mode="narrow"] .vn-strip{grid-template-columns:repeat(10,minmax(0,1fr));row-gap:1.4cqw;margin-top:2cqw}
+    .stage[data-mode="narrow"] .vn-frame{height:22px}
+    .stage[data-mode="narrow"] .sl-streak .vn-fig{font-size:min(20cqw,11cqh)}
+    .stage[data-mode="narrow"] .vn-tapes{gap:1.6cqw}
+    .stage[data-mode="narrow"] .vn-picks[data-size="xl"]{gap:1cqw;margin-top:2cqw}
+    .stage[data-mode="narrow"] .vn-picks[data-size="xl"] .vn-plectrum{width:7cqw}
+    .stage[data-mode="narrow"] .vn-picks[data-size="xl"] .vn-bd{gap:0}
+    .stage[data-mode="narrow"] .vn-picks[data-size="xl"] .vn-bdn{line-height:1.1}
+    .stage[data-mode="narrow"] .vn-cass{gap:0;padding-bottom:1cqw !important}
+    .stage[data-mode="narrow"] .vn-spools{max-height:4.6cqh}
+    .stage[data-mode="narrow"] :is(.sl-streak,.sl-commits) :is(.dtl,.vn-chips,.vn-note){margin-top:1.4cqw}
   }
 
   /* wide: the text in a column, the object beside it, as large as the stage allows */
   .stage[data-mode="wide"]{
-    .vn-bend{width:13cqh;height:13cqh}
-    .slide{padding:10cqh 4.5cqw 8cqh}
+    .vn-bend{width:9cqh;height:9cqh}
+    .slide{padding:10cqh 4.5cqw 9cqh}
     .pa{align-self:center}
     .vn-tag{font-size:max(11px,2.6cqw);max-width:100%}
     .vn-tag i{width:6cqw;height:2.6cqw;border-width:.7cqw;background-size:100% .7cqw}

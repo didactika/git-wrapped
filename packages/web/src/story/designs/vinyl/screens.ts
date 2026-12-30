@@ -151,7 +151,7 @@ function lines(x: Ctx): string {
   const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const max = Math.max(1, a, d); const net = x.s['volume.net'];
   const leaf = (cls: string, side: string, name: string, figureText: string, v: number) => `<div class="vn-leaf ${cls}" style="--k:${(v > 0 ? Math.max(0.04, v / max) : 0).toFixed(3)}"><p class="vn-leafk">${esc(x.t('vn.side', { s: side }))}<span>${esc(name)}</span></p>${figure(figureText, 'vn-leafn')}<div class="vn-bands" aria-hidden="true"><div><i></i><i></i><i></i><i></i></div></div></div>`;
   return A(`${tag(x.t('vn.lines.k'))}${say(esc(x.t('s.lines.say')), 0)}`)
-    + V(`<div class="vn-gate">${leaf('up', 'A', x.t('s.lines.added'), `+${x.n(a)}`, a)}${leaf('down', 'B', x.t('s.lines.deleted'), `−${x.n(d)}`, d)}</div>`)
+    + V(`<div class="vn-gate">${leaf('up', 'A', x.t('s.lines.added'), a > 0 ? `+${x.n(a)}` : x.n(a), a)}${leaf('down', 'B', x.t('s.lines.deleted'), d > 0 ? `−${x.n(d)}` : x.n(d), d)}</div>`)
     + B(`${note(`${esc(x.t('s.lines.net'))} <b class="vn-hi">${net > 0 ? '+' : net < 0 ? '−' : ''}${x.n(Math.abs(net))}</b>`)}${more(x, 'lines', 8)}`);
 }
 
