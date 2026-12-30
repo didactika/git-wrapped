@@ -798,7 +798,7 @@
   "adm.live.failedTitle": "Tus cambios no se han guardado",
   "adm.live.failedText": "El servicio de acceso no pudo escribirlos. Se conservan en esta página.",
   "adm.live.unreachableText": "El servicio de acceso no puede conectar con GitHub, donde se guarda la configuración. Vuelve a intentarlo en unos minutos.",
-  "adm.live.appText": "El servicio de acceso no puede usar su aplicación de GitHub para abrir la configuración. Quien administra el servicio tiene que revisar la aplicación y su clave privada.",
+  "adm.live.appText": "El servicio de acceso no puede abrir la configuración con la aplicación de GitHub. Quien administra el servicio tiene que revisar la aplicación y la clave privada.",
   "adm.live.conflictTitle": "Se cambió en otro sitio",
   "adm.live.conflictText": "Otra persona, u otra pestaña, guardó la configuración mientras editabas.",
   "adm.live.keepMine": "Guardar también mis cambios",
