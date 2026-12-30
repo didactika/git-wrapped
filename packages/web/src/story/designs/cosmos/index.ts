@@ -15,8 +15,8 @@ export default {
   screens,
   texts: { es, en },
   grounds: {
-    open: NIGHT, calendar: PAPER, commits: PAPER, streak: NIGHT, clock: PAPER, chrono: NIGHT, lines: PAPER, biggest: NIGHT, words: PAPER, languages: NIGHT,
-    repos: PAPER, pipes: PAPER, net: NIGHT, reviews: PAPER, growth: PAPER, badges: PAPER, print: NIGHT, archetype: NIGHT, share: PAPER,
+    open: NIGHT, calendar: PAPER, commits: NIGHT, streak: NIGHT, clock: NIGHT, chrono: NIGHT, lines: NIGHT, biggest: NIGHT, words: PAPER, languages: NIGHT,
+    repos: NIGHT, pipes: NIGHT, net: NIGHT, reviews: NIGHT, growth: NIGHT, badges: PAPER, print: NIGHT, archetype: NIGHT, share: PAPER,
   },
   background: () => '<span class="cos-nl t"></span><span class="cos-nl b"></span><span class="cos-nl l"></span><span class="cos-nl r"></span><span class="cos-frame"></span>',
   acts: ACTS,

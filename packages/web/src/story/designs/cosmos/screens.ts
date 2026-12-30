@@ -110,7 +110,7 @@ function constellation(x: Ctx): { html: string; before: number } {
   let turn = -Math.PI / 2; let radius = count > 3 ? 11 : 9;
   const pts = Array.from({ length: count }, (_, i) => {
     if (i) { const step = 13.4 / radius; turn += step; radius += (step * 16) / (2 * Math.PI); }
-    const wobble = (r() - 0.5) * 4.5;
+    const wobble = (r() - 0.5) * 4.5 + (i && i === count - 1 ? 3 : 0);
     return [(radius + wobble) * Math.cos(turn), (radius + wobble) * Math.sin(turn), turn] as const;
   });
   let lines = ''; let stars = '';
@@ -121,9 +121,9 @@ function constellation(x: Ctx): { html: string; before: number } {
       lines += line(px + dx * gap, py + dy * gap, next[0] - dx * gap, next[1] - dy * gap, 'cos-ln bold cos-draw', ` style="--i:${i};transform-origin:${f(px)}px ${f(py)}px"`);
     }
     const day = first + i; const iso = start ? addDays(start, day - 1) : ''; const commits = iso ? (x.s['calendar.days'][iso] ?? 0) : 0;
-    const last = i === count - 1; const big = last ? 6.4 : 2.8 + (commits > 0 ? Math.min(1.8, Math.log2(commits + 1) * 0.4) : 0);
+    const last = i === count - 1; const big = last ? 5.8 : 2.8 + (commits > 0 ? Math.min(1.8, Math.log2(commits + 1) * 0.4) : 0);
     const off = last ? 11 : 6.6;
-    const body = circle(px, py, 6, 'cos-hit') + (last ? circle(px, py, 8, 'cos-ln hi') : '') + star(px, py, big, last ? 'cos-dot hi' : 'cos-dot', last ? 8 : 4, last ? 0.42 : 0.34) + text(px + off * Math.cos(out), py + off * Math.sin(out) + 1.5, String(day), 'cos-num');
+    const body = circle(px, py, 6, 'cos-hit') + (last ? circle(px, py, 7, 'cos-ln hi') : '') + star(px, py, big, last ? 'cos-dot hi' : 'cos-dot', last ? 8 : 4, last ? 0.42 : 0.34) + text(px + off * Math.cos(out), py + off * Math.sin(out) + 1.5, String(day), 'cos-num');
     stars += `<g class="cos-pop" style="--i:${i};transform-origin:${f(px)}px ${f(py)}px">${commits > 0 ? spot(x, `day:${iso}`, `${dayLabel(x.locale, iso)} · ${x.t('u.commits', { n: commits })}`, body) : body}</g>`;
   });
   // The plate is cut around the figure, never so tight that a lone star fills it.
@@ -147,7 +147,7 @@ function sunPath(x: Ctx): string {
     const px = X(i + 0.5); const py = path(i + 0.5);
     if (v <= 0) { stars += circle(px, py, 0.7, 'cos-knock'); return; }
     const r = 1 + Math.sqrt(v / max) * 2.2;
-    const body = circle(px, py, 3.4, 'cos-hit') + (i === peak ? circle(px, py, 6.4, 'cos-ln hi') + star(px, py, 5.6, 'cos-dot hi', 8, 0.45) : circle(px, py, r, 'cos-dot knocked'));
+    const body = circle(px, py, 3.4, 'cos-hit') + (i === peak ? circle(px, py, 4.8, 'cos-ln hi') + star(px, py, 4.4, 'cos-dot hi', 8, 0.45) : circle(px, py, r, 'cos-dot knocked'));
     stars += `<g class="cos-pop" style="--i:${i};transform-origin:${f(px)}px ${f(py)}px">${spot(x, `hour:${i}`, `${String(i).padStart(2, '0')}:00 · ${x.t('u.commits', { n: v })}`, body)}</g>`;
   });
   [0, 6, 12, 18, 24].forEach((t) => { marks += line(X(t), Y - 2, X(t), Y + 2, 'cos-ln bold') + text(X(t) + (t === 6 ? 5 : t === 18 ? -5 : 0), t === 12 || t === 0 || t === 24 ? Y - 4 : Y + 7, `${String(t).padStart(2, '0')}`, 'cos-num'); });
@@ -193,11 +193,11 @@ function balance(x: Ctx): string {
     }
     return `<g class="cos-hang">${circle(px, py, 1.4, 'cos-dot')}${line(px, py, px - 16, by, 'cos-ln')}${line(px, py, px + 16, by, 'cos-ln')}<path class="cos-ln bold" d="M${f(px - 17)} ${f(by)}Q${f(px)} ${f(by + 11)} ${f(px + 17)} ${f(by)}Z"/><g class="cos-rise" style="--i:4">${load}</g></g>`;
   };
-  let scale = ''; for (let i = -6; i <= 6; i++) { const [ax, ay] = polar(60, 22, 13, i * 4.5); const [bx, by] = polar(60, 22, i % 3 ? 15 : 17, i * 4.5); scale += line(ax, ay, bx, by, 'cos-tick'); }
+  let scale = ''; for (let i = -6; i <= 6; i++) { const [ax, ay] = polar(60, 22, 17, i * 4.5); const [bx, by] = polar(60, 22, i % 3 ? 19 : 20.6, i * 4.5); scale += line(ax, ay, bx, by, 'cos-tick'); }
   const [lx, ly] = end(-1); const [rx, ry] = end(1);
-  const stand = line(60, 22, 60, 84, 'cos-ln bold') + line(57.6, 30, 57.6, 82, 'cos-ln') + line(62.4, 30, 62.4, 82, 'cos-ln') + `<path class="cos-ln bold" d="M42 90Q60 78 78 90Z"/>` + line(36, 90, 84, 90, 'cos-ln') + star(60, 8, 5, 'cos-dot hi', 8, 0.4);
+  const stand = line(60, 22, 60, 84, 'cos-ln bold') + line(57.6, 30, 57.6, 82, 'cos-ln') + line(62.4, 30, 62.4, 82, 'cos-ln') + `<path class="cos-ln bold" d="M42 90Q60 78 78 90Z"/>` + line(36, 90, 84, 90, 'cos-ln');
   const beam = `<g class="cos-beam">${line(lx, ly, rx, ry, 'cos-ln heavy')}</g>`;
-  return svg('0 0 120 94', `${stand}${scale}${pan(-1, a, true)}${pan(1, d, false)}${beam}<g>${line(60, 22, ...polar(60, 22, 14, tilt), 'cos-ln hi bold')}</g>${circle(60, 22, 3, 'cos-knock')}${circle(60, 22, 1, 'cos-dot')}`);
+  return svg('0 0 120 94', `${stand}${scale}${pan(-1, a, true)}${pan(1, d, false)}${beam}<g>${line(60, 22, ...polar(60, 22, 16, tilt), 'cos-ln hi bold')}${star(...polar(60, 22, 14.5, tilt), 3.4, 'cos-dot hi', 4, 0.3)}</g>${circle(60, 22, 3, 'cos-knock')}${circle(60, 22, 1, 'cos-dot')}`);
 }
 
 /** A comet whose tail carries what the commit added (solid) and took away (broken). */
@@ -290,7 +290,7 @@ const screens: DesignModule['screens'] = {
     const key = `<p class="cos-key cos-in" style="--i:5">${[1.6, 2.6, 3.8].map((r, i) => `<span>${svg('-6 -6 12 12', i === 2 ? star(0, 0, 5.6, 'cos-dot', 4, 0.36) : circle(0, 0, r, 'cos-dot'))}</span>`).join('')}<span class="t">${esc(x.t('cos.calendar.key'))}</span></p>`;
     return A(head(x, 'calendar', esc(x.t('cos.calendar.say'))))
       + V(fig(wheel(x)))
-      + B(key + (bz ? note(`<i>${esc(x.t('cos.calendar.busiest'))}</i> <b>${esc(`${dayLabel(x.locale, bz.date)} · ${x.t('u.commits', { n: bz.commits })}`)}</b>`, 7, 'cos-mark') : ''));
+      + B(key + (bz ? note(`<i>${esc(x.t('cos.calendar.busiest'))}</i> <b class="cos-nw">${esc(`${dayLabel(x.locale, bz.date)} · ${x.t('u.commits', { n: bz.commits })}`)}</b>`, 7, 'cos-mark') : ''));
   },
 
   commits: (x) => {
@@ -404,18 +404,18 @@ const screens: DesignModule['screens'] = {
     let rays = ''; for (let i = 0; i < 96; i++) { const [ax, ay] = polar(52, 56, R + 3, i * 3.75); const [bx, by] = polar(52, 56, R + (i % 4 === 0 ? 24 : i % 2 ? 9 : 15), i * 3.75); rays += line(ax, ay, bx, by, 'cos-ln hi'); }
     const drawing = svg('0 0 120 108', `<g class="cos-turn" style="--d:100s;transform-origin:52px 56px">${rays}</g>${circle(52, 56, R, 'cos-sun')}${circle(52, 56, R, 'cos-ln bold')}${circle(52, 56, R - 3, 'cos-ln faint')}<g class="cos-moonin">${circle(mx, my, R, 'cos-knock')}${circle(mx, my, R, 'cos-ln bold')}<path class="cos-tick" d="${Array.from({ length: 13 }, (_, i) => { const k = -R + 3 + i * 3; const h = Math.sqrt(Math.max(0, R * R - k * k)) - 0.6; return `M${f(mx - h)} ${f(my + k)}H${f(mx + h)}`; }).join('')}"/></g>`);
     const items = [{ mark: 'I', name: x.t('cos.pipes.total'), value: x.n(n), ...(viewFor(x, 'pipes') ? { key: 'pipes' } : {}) }, ...(fixed ? [{ mark: 'II', name: x.t('cos.pipes.fixed'), value: x.n(fixed) }] : [])];
-    return A(head(x, 'pipes', esc(x.t('cos.pipes.say')), `<p class="cos-big huge"><span data-count="${Math.round(pct)}" data-suf=" %">${Math.round(pct)} %</span></p>`))
+    return A(head(x, 'pipes', `<span class="cos-lead" data-count="${Math.round(pct)}" data-suf=" %">${Math.round(pct)} %</span> ${esc(x.t('cos.pipes.say'))}`))
       + V(fig(drawing))
       + B(`<div class="cos-side">${note(esc(x.t(bad > 0 ? 'cos.pipes.note' : 'cos.pipes.clear')), 5)}${legend(items)}</div>`);
   },
 
   net: (x) => {
     const people = collaborators(x);
-    const cx = 60; const cy = 52; let radius = 12; let rings = ''; let planets = '';
+    const cx = 60; const cy = 60; let radius = 12; let rings = ''; let planets = '';
     people.forEach((p, i) => {
       // The nearer the closer, and never two orbits on top of each other.
-      radius = Math.max(radius + (i ? 6.6 : 2), 16 + (1 - p.closeness) * 44);
-      const rx = Math.min(radius, 55); const ry = rx * 0.82;
+      radius = Math.max(radius + (i ? 6.6 : 2), 17 + (1 - p.closeness) * 40);
+      const rx = Math.min(radius, 56); const ry = rx;
       const a = ((-62 + i * 137.5) * Math.PI) / 180; const px = cx + rx * Math.cos(a); const py = cy + ry * Math.sin(a);
       const size = 3.6 + p.closeness * 2.6;
       rings += `<ellipse class="cos-ln cos-rise" style="--i:${i};stroke-width:${f(0.3 + p.closeness * 0.9)}" cx="${cx}" cy="${cy}" rx="${f(rx)}" ry="${f(ry)}"/>`;
@@ -425,10 +425,10 @@ const screens: DesignModule['screens'] = {
     let sun = circle(cx, cy, 7.4, 'cos-sun');
     for (let i = 0; i < 24; i++) { const [ax, ay] = polar(cx, cy, 8.4, i * 15); const [bx, by] = polar(cx, cy, i % 2 ? 10 : 11.6, i * 15); sun += line(ax, ay, bx, by, 'cos-ln hi'); }
     sun += text(cx, cy + 1.6, x.t('s.net.me'), 'cos-me');
-    const drawing = svg('0 0 120 104', `${rings}${sun}<g data-rove>${planets}</g>`, '', ` role="group" aria-label="${esc(x.t('s.net.alt'))}"`);
+    const drawing = svg('0 0 120 120', `${rings}${sun}<g data-rove>${planets}</g>`, '', ` role="group" aria-label="${esc(x.t('s.net.alt'))}"`);
     return A(head(x, 'net', esc(x.t(people.length ? 'cos.net.say' : 'cos.net.alone'))))
       + V(fig(drawing))
-      + B(`<div class="cos-side">${legend(people.map((p, i) => ({ mark: roman(i + 1), name: p.login, value: x.n(p.count), ...(viewFor(x, `person:${p.login}`) ? { key: `person:${p.login}` } : {}) })), 'two')}${people.length ? note(esc(x.t('cos.net.note')), 9, 'small') : ''}</div>`);
+      + B(`<div class="cos-side">${legend(people.map((p, i) => ({ mark: roman(i + 1), name: p.login, value: x.n(p.count), ...(viewFor(x, `person:${p.login}`) ? { key: `person:${p.login}` } : {}) })), people.length < 2 || people.some((p) => p.login.length > 12) ? '' : 'two')}${people.length ? note(esc(x.t('cos.net.note')), 9, 'small') : ''}</div>`);
   },
 
   reviews: (x) => {
