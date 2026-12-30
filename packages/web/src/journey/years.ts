@@ -3,6 +3,23 @@ import { monthsOfYear } from './data';
 
 /** Aggregations by year for the cards of the explorer. All pure. */
 
+/** How many years the explorer chooses to start with and draws one calendar each for: beyond them the charts stop being readable. */
+export const YEARS_AT_ONCE = 5;
+/** How many years get a line of their own in one chart: one per colour. */
+export const YEARS_IN_LINES = 8;
+
+/** The years the explorer starts with: the latest ones. `list` is oldest first. */
+export const startYears = (list: YearSummary[]): Set<string> => new Set(list.slice(-YEARS_AT_ONCE).map((y) => y.key));
+
+/** The chosen years in words: a run as «2022–2026», a few by name; null when only their number says it. */
+export function yearsText(list: YearSummary[], years: ReadonlySet<string>): string | null {
+  const at = list.flatMap((y, i) => (years.has(y.key) ? [i] : []));
+  if (!at.length) return null;
+  const first = list[at[0] as number] as YearSummary; const last = list[at[at.length - 1] as number] as YearSummary;
+  if (at.length > 1 && (at[at.length - 1] as number) - (at[0] as number) === at.length - 1) return `${first.year}–${last.year}`;
+  return at.length > 3 ? null : at.map((i) => (list[i] as YearSummary).year).join(', ');
+}
+
 /** Commits of each month of the year, one series per chosen year. */
 export function monthlyByYear(list: YearSummary[], years: ReadonlySet<string>): { key: string; year: string; values: (number | null)[] }[] {
   return list.filter((y) => years.has(y.key)).map((y) => ({ key: y.key, year: y.year, values: monthsOfYear(y) }));

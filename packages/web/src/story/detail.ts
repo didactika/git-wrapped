@@ -22,6 +22,8 @@ export interface DetailOptions {
   origin?: HTMLElement | null;
   /** Paleta de la pantalla desde la que se abrió (`data-tone`); una vista puede traer la suya. */
   tone?: string;
+  /** Adds to a view what its blocks cannot say (the calendar of the active days). */
+  decorate?: (view: DetailView, el: HTMLElement) => void;
   onClosing?: () => void;
   onClose?: () => void;
 }
@@ -212,6 +214,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
       }
       root2.append(blk);
     });
+    o.decorate?.(v, root2);
     return root2;
   }
 

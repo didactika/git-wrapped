@@ -234,9 +234,27 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 @keyframes scene-rise{from{transform:scaleY(0)}}
 [data-live] .scene-fallback{opacity:0;transition:opacity .8s}
 .hero-copy{position:relative;display:grid;gap:.6rem;padding:1.5rem;background:linear-gradient(0deg,color-mix(in srgb,var(--bs-card-bg) 85%,transparent),transparent);justify-items:start}
-.hero-copy h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700}
+.hero-copy h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;overflow-wrap:anywhere}
+.year-select{width:auto;min-width:7rem;font-weight:650}
+/* a wide page: the text and the bars each have their half, so a long sentence never runs into them */
+@media (min-width:1101px){.hero-cover:not(.welcome){min-height:17rem}.hero-cover .scene{left:48%}.hero-cover:not(.welcome) .hero-copy{max-width:48%;padding-block:2rem;background:none}}
+/* the welcome of a site that has not opened its first year */
+.hero-cover.welcome{grid-template-columns:minmax(0,1fr);align-items:center;min-height:20rem}
+.welcome .hero-copy{background:none;grid-template-columns:minmax(0,1fr);min-width:0;gap:.75rem;padding:2rem}
+.welcome .lede{font-size:1.0625rem;max-width:34ch;text-wrap:pretty}
+.welcome-actions{display:flex;flex-wrap:wrap;gap:var(--gap-actions);margin-top:.5rem}
+.welcome-actions .btn{max-width:100%;white-space:normal;text-align:left}
+@media (max-width:640px){.welcome .hero-copy{padding:1.25rem}}
+.welcome-art{display:grid;justify-items:center;align-content:center;gap:.5rem;padding:0 2rem 2rem;min-width:0}
+.welcome-art svg{width:100%;max-width:24rem;height:auto;overflow:visible}
+.welcome-year{font-family:var(--display);font-size:clamp(4rem,14vw,9rem);line-height:.9;font-weight:800;letter-spacing:-.05em;background:linear-gradient(90deg,var(--brand-1),var(--brand-2),var(--accent-4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wa-main,.wa-branch,.wa-next{fill:none;stroke:var(--brand-2);stroke-width:3;stroke-linecap:round}
+.wa-branch{stroke:var(--accent-5)}.wa-next{stroke:var(--bs-border-color);stroke-dasharray:4 8}
+.wa-node{fill:var(--bs-card-bg);stroke:var(--brand-2);stroke-width:3}.wa-node.is-branch{stroke:var(--accent-5)}
+.wa-open{fill:none;stroke:var(--accent-4);stroke-width:3;stroke-dasharray:4 4}
+@media (min-width:760px){.hero-cover.welcome{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.welcome-art{padding:2rem}}
 /* En pantallas estrechas las barras no pasan por detrás del texto: tienen su franja encima. */
-@media (max-width:1100px){.hero-cover{display:flex;flex-direction:column;align-items:stretch}.hero-cover .scene{position:relative;inset:auto;height:9rem;overflow:hidden}.scene .scene-fallback{width:100%;height:100%}}
+@media (max-width:1100px){.hero-cover:not(.welcome){display:flex;flex-direction:column;align-items:stretch}.hero-cover .scene{position:relative;inset:auto;height:9rem;overflow:hidden}.scene .scene-fallback{width:100%;height:100%}}
 .wrapped-banner{position:relative;overflow:hidden;border-radius:var(--r-card);display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr);padding:1.75rem;color:#fff;--hi:var(--lemon);--lo:var(--pink);background:linear-gradient(135deg,var(--ink),var(--blue) 55%,var(--violet));isolation:isolate;box-shadow:var(--shadow-dropdown)}
 @media (min-width:760px){.wrapped-banner{grid-template-columns:minmax(0,1fr) 15rem;align-items:center;padding:2.25rem 2.5rem}}
 .wrapped-banner::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 80%,transparent),color-mix(in srgb,var(--ink) 20%,transparent))}
@@ -252,7 +270,10 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .wb-card b{font-family:var(--display);font-size:min(1.9rem,calc(8rem/(var(--len,6)*.6)));line-height:1;white-space:nowrap;overflow-wrap:normal;word-break:normal;hyphens:manual}.wb-card small{font-family:var(--mono);font-size:.55rem;letter-spacing:.14em;text-transform:uppercase}
 .wb-card.c1{background:linear-gradient(160deg,var(--violet),var(--blue))}.wb-card.c2{background:var(--lemon);color:var(--ink)}.wb-card.c3{background:linear-gradient(160deg,var(--orange),var(--pink));color:var(--ink)}
 @keyframes cycle{0%{opacity:0;transform:scale(1.08)}6%,30%{opacity:1;transform:none}36%,100%{opacity:0}}
-.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.75rem}
+/* six figures: two, three or six in a row, never one left alone */
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+@media (min-width:600px){.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:920px){.summary-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .summary-tile{display:grid;gap:.15rem;padding:1rem;border-radius:var(--r-card);background:var(--bs-card-bg);border:1px solid var(--bs-border-color);box-shadow:var(--shadow-card);animation:rise .5s ease both;animation-delay:calc(var(--i,0)*70ms);transition:transform .2s,box-shadow .2s}
 .summary-tile:hover{transform:translateY(-2px);box-shadow:var(--shadow-raised)}
 .summary-icon{width:2.25rem;height:2.25rem;border-radius:50%;display:grid;place-items:center;background:var(--tone-soft,var(--accent-7-soft));color:var(--tone-ink,var(--bs-link-color));margin-bottom:.35rem;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
@@ -278,7 +299,9 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .series-0{fill:var(--series-1);background:var(--series-1)}.series-1{fill:var(--series-3);background:var(--series-3)}.series-2{fill:var(--series-6);background:var(--series-6)}.series-3{fill:var(--series-7);background:var(--series-7)}.series-4{fill:var(--series-5);background:var(--series-5)}.series-5{fill:var(--series-4);background:var(--series-4)}.series-6{fill:var(--series-8);background:var(--series-8)}.series-7{fill:var(--series-2);background:var(--series-2)}
 .stack-seg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .15s}.chart-col:hover .stack-seg,.chart-col.is-selected .stack-seg{opacity:.8}
 .legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin-top:.5rem;font-size:.8125rem;color:var(--bs-secondary-color)}.legend li{display:inline-flex;align-items:center;gap:.4rem}.swatch{width:.7rem;height:.7rem;border-radius:50%;display:inline-block}
-.timeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(14rem,1fr);gap:.9rem;overflow-x:auto;padding:1.4rem .25rem .6rem;scroll-snap-type:x proximity;position:relative}
+.timeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(11.5rem,1fr);gap:.9rem;overflow-x:auto;scrollbar-width:thin;padding:1.4rem .25rem .6rem;scroll-snap-type:x proximity;position:relative}
+/* More years than fit: the next card shows its edge, so it is clear that the row scrolls. */
+.timeline.is-more{grid-auto-columns:max(11.5rem,calc((100% - 4.5rem) / 5.35))}
 .timeline::before{content:"";position:absolute;left:0;right:0;top:.55rem;height:2px;background:var(--bs-border-color)}
 .year-card{position:relative;display:grid;gap:.5rem;padding:1rem;border-radius:var(--r-card);background:var(--bs-card-bg);border:1px solid var(--bs-border-color);box-shadow:var(--shadow-card);text-decoration:none;color:var(--bs-body-color);scroll-snap-align:start;transition:transform .2s,box-shadow .2s,border-color .2s;animation:rise .45s ease both;animation-delay:calc(var(--i,0)*70ms)}
 .year-card::before{content:"";position:absolute;left:1rem;top:-.95rem;width:.7rem;height:.7rem;border-radius:50%;background:var(--tone,var(--bs-primary));box-shadow:0 0 0 4px var(--bs-body-bg)}
@@ -304,3 +327,34 @@ button.form-control:focus:not(:focus-visible),button.form-select:focus:not(:focu
 [data-quiet][data-quiet]:focus{outline:none}
 /* the quiet badge keeps a surface of its own on a card, in both themes */
 .badge-secondary{background:color-mix(in srgb,var(--bs-body-color) 13%,transparent)}
+/* The cards of the year are buttons that open the detail sheet; its calendar of active days. */
+.summary-tile{width:100%;min-width:0;justify-items:start;text-align:left;font:inherit;color:inherit;cursor:pointer;appearance:none}
+.summary-tile:focus-visible{outline:2px solid var(--bs-primary);outline-offset:2px}
+.summary-tile:active{transform:translateY(0)}
+.dt-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.875rem}
+.dt-cal figure{margin:0;display:grid;gap:.3rem;align-content:start}
+.dt-cal figcaption{font-size:.75rem;color:var(--dt-muted)}
+.dt-cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dt-cal-days>*{aspect-ratio:1;border-radius:2px}
+.dt-cal-days i{background:var(--dt-soft)}
+.dt-cal-days i[data-level="1"]{background:color-mix(in srgb,var(--dt-primary) 30%,var(--dt-bg))}
+.dt-cal-days i[data-level="2"]{background:color-mix(in srgb,var(--dt-primary) 52%,var(--dt-bg))}
+.dt-cal-days i[data-level="3"]{background:color-mix(in srgb,var(--dt-primary) 75%,var(--dt-bg))}
+.dt-cal-days i[data-level="4"]{background:var(--dt-primary)}
+.dt-cal-days i[data-to]{cursor:pointer}
+/* The page before its figures: the same boxes, with a shimmer where a figure is still to come. */
+.ghosts{display:contents}
+.ghosts :not(.ghost),.adm[aria-busy] :not(.ghost){animation:none!important}
+.ghost{display:inline-block;max-width:100%;color:transparent!important;-webkit-text-fill-color:transparent;user-select:none;pointer-events:none;border-color:transparent!important;border-radius:var(--r-control);background:linear-gradient(90deg,var(--bs-secondary-bg) 25%,color-mix(in srgb,var(--bs-body-color) 9%,var(--bs-secondary-bg)) 50%,var(--bs-secondary-bg) 75%) 0 0/200% 100%!important;animation:ghost 1.4s linear infinite}
+@keyframes ghost{to{background-position:-200% 0}}
+.ghost-round{width:2.75rem;height:2.75rem;border-radius:50%}
+.ghost.btn{display:inline-flex}
+.ghost.form-select{background-image:none!important;justify-self:start}.ghost.chip{display:inline-flex}.ghost svg{visibility:hidden}
+.wrapped-banner.is-ghost{background:linear-gradient(135deg,var(--ink),color-mix(in srgb,var(--ink) 70%,var(--blue)));color:#fff}
+/* Light shapes on that dark ground; the block of the year is trimmed so it never covers the title above it. */
+.wrapped-banner.is-ghost .ghost{background:linear-gradient(90deg,rgba(255,255,255,.14) 25%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.14) 75%) 0 0/200% 100%!important}
+.wrapped-banner.is-ghost .year-mark.ghost{clip-path:inset(.17em 0 .06em round var(--r-control))}
+.wrapped-banner.is-ghost::after{content:none}
+.wrapped-banner.is-ghost .wb-lede{color:rgba(255,255,255,.85)}
+.wrapped-banner.is-ghost .wb-phone{background:rgba(255,255,255,.12);box-shadow:none}
+.adm-head .ghost.btn,.range-bar .ghost{animation:ghost 1.4s linear infinite}

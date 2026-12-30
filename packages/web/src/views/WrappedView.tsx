@@ -8,7 +8,8 @@ import { hrefs } from '../route';
 import { openSheet } from '../story/detail';
 import { mountStory, type StoryHandle } from '../story/engine';
 import { Badge, Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
-import { bundleYear, sortedKeys } from '../ui/labels';
+import { bundleYear } from '../ui/labels';
+import { publishedYears, useYear } from '../years';
 
 /** The story. On a phone it fills the screen; from 900 px it is a wide stage over an ambient background, with its screens below and a side panel that opens next to it. */
 export function WrappedView({ year, start }: { year: string | null; start: number }) {
@@ -17,10 +18,12 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   const slot = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const file = person.status === 'ready' ? person.file : null;
-  const keys = useMemo(() => (file ? sortedKeys(file.bundles) : []), [file]);
-  const key = file ? (year && file.bundles[year] ? year : (year && keys.find((k) => bundleYear(file.bundles[k] as WrappedBundle) === year)) || (keys.includes(file.current) ? file.current : keys[keys.length - 1])) : undefined;
+  const years = useMemo(() => (file ? publishedYears(file) : []), [file]);
+  const keys = useMemo(() => years.map((y) => y.key), [years]);
+  const key = file ? (year && keys.includes(year) ? year : years.find((y) => y.year === year)?.key ?? (keys.includes(file.current) ? file.current : keys[keys.length - 1])) : undefined;
   // A year that is not published, which an administrator looks at before enabling it: only their own file lists it.
-  const preview = year && file && !file.bundles[year] ? file.light?.preview?.find((r) => r.key === year) : undefined;
+  const preview = year && file && !keys.includes(year) ? file.light?.preview?.find((r) => r.key === year) : undefined;
+  const own = useYear(file, preview ? undefined : key);
   const [seen, setSeen] = useState<{ file: string; bundle: WrappedBundle | null } | null>(null);
   useEffect(() => {
     if (!preview || !file?.loadPreview) return;
@@ -28,10 +31,13 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     void file.loadPreview(preview).then((b) => live && setSeen({ file: preview.file, bundle: b }), () => live && setSeen({ file: preview.file, bundle: null }));
     return () => { live = false; };
   }, [preview?.file, file]);
-  const loading = !!preview && !!file?.loadPreview && seen?.file !== preview.file;
-  const bundle = preview ? (seen?.file === preview.file ? seen.bundle : null) : file && key ? (file.bundles[key] as WrappedBundle) : null;
+  const loading = preview ? !!file?.loadPreview && seen?.file !== preview.file : own.loading;
+  const bundle = preview ? (seen?.file === preview.file ? seen.bundle : null) : own.bundle;
   const shownKey = preview ? preview.key : key;
   const usable = !!bundle && bundle.slides.length >= 2;
+  // With no year published there is no story to open: the cover says when there will be one.
+  const none = !!file && !years.length && !preview;
+  useEffect(() => { if (none) location.replace(hrefs.home); }, [none]);
   const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
   // The story fills the window in a phone and takes the page title out of the way.
@@ -79,6 +85,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   }, []);
 
   if (person.status === 'loading' || loading) return <div class="container page"><Skeleton lines={5} /></div>;
+  if (none) return null;
   if (!file || !bundle) return <div class="container page"><EmptyState icon="alert" title={t('view.empty')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>} /></div>;
   return (
     <div class={`stage-page${full ? ' is-full' : ''}`} ref={root}>
@@ -87,7 +94,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
         <LinkButton variant="outline" size="sm" icon="back" href={hrefs.home} class="stage-back">{t('view.back')}</LinkButton>
         <h1 class="stage-title">{t('view.title', { name: file.name, period: bundleYear(bundle) })}</h1>
         {preview && <Badge tone="warning">{t('view.preview')}</Badge>}
-        {keys.length > 1 && !preview && <ChipGroup label={t('view.year')} value={key as string} onChange={(k) => { location.hash = hrefs.wrapped(k); }} options={keys.map((k) => ({ value: k, label: bundleYear(file.bundles[k] as WrappedBundle) }))} />}
+        {keys.length > 1 && !preview && <ChipGroup label={t('view.year')} value={key as string} onChange={(k) => { location.hash = hrefs.wrapped(k); }} options={years.map((y) => ({ value: y.key, label: y.year }))} />}
         {canFull && <Button round variant="outline" icon={full ? 'shrink' : 'expand'} label={t(full ? 'wrapped.exitFull' : 'wrapped.full')} onClick={toggleFull} />}
       </div>
       {!usable && <EmptyState icon="info" title={t('view.empty')} />}

@@ -15,6 +15,8 @@ First release: a story for each person, their years and statistics, an administr
 ### Changed
 
 - The administration of an encrypted instance with personal links and no sign-in provider no longer says that nobody can sign in.
+- The home, the journey and the comparison work with any number of published years. From five years on a menu chooses the year, the newest first; the journey starts with the latest five; with one year there is no selector and no comparison. The browser loads only the year it shows. Before the first year is published, the home welcomes the person and says when the Wrapped will appear.
+- Each card of "Your year in figures" opens its detail, and the loading screen has the shape of the page that follows.
 - A personal link without the administrator role that asks for the administration is sent to the home at once, instead of waiting on an empty screen until the Wrapped has loaded.
 - The site holds one light file per person, with a summary of each published year, and one file per year that the browser loads from it. There is no longer a limit of twelve years. A tool that reads `data/people/` must follow the new format; rebuild the whole site after upgrading.
 - Each year has its own look, taken from the year alone and fixed for ever: colours, the lettering of its number, background, change between screens, motion of the texts and order of the screens. The story and the banner of the home use it; neighbouring years never share a trait.

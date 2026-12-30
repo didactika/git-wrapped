@@ -60,7 +60,7 @@ The published Wrapped is as old as the last build, and it may not contain privat
 | A2 | 1 | The visitor writes organizations. | Their repositories are read as well. | Step 2 |
 | A3 | 1 | GitHub answers 401 or 403. | Shows "GitHub rejected the access" with **Sign in again**. | End |
 | A4 | 1 | Any other failure. | Shows "The update did not finish" with **Try again**. | End |
-| A5 | 1 | The session is GitLab, a personal link or a demo. | The card explains that live updates need a GitHub sign-in and offers nothing to run. | End |
+| A5 | 1 | The session is GitLab, a personal link or a demo, or the instance is encrypted. | The cover shows no update card. | End |
 
 ## Business rules
 

@@ -2,10 +2,11 @@ import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import { hrefs } from '../route';
 import { sameSpan, type YearSummary } from '../stats/aggregate';
 import { breakParts } from '../story/util';
-import { archetypeName } from '../ui/labels';
+import { yearArchetype } from '../ui/labels';
 import { LinkButton } from '../ui/kit';
 import { bucketize, isoOf, ord, rangeStats, topStreaks, type DaySeries, type RangeStats } from './data';
 import type { Win } from './brush';
@@ -28,7 +29,7 @@ const Big = ({ value, unit, delta, nf, note }: { value: string; unit?: string; d
 export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | null {
   const { t, locale, cfg } = useApp();
   const compared = cfg.comparePrevious !== false;
-  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const nf = useMemo(() => numberFmt(locale), [locale]);
   const ycol = (k: string) => `var(--jx-c${(Math.max(0, c.list.findIndex((y) => y.key === k)) % 8) + 1})`;
   const ysel = c.list.filter((y) => c.years.has(y.key));
   const month = (y: YearSummary, m: number) => Object.entries(y.days).reduce((a, [d, n]) => (Number(d.slice(5, 7)) - 1 === m ? a + n : a), 0);
@@ -95,7 +96,7 @@ export function useDetailModel(pin: Pin | null, c: DetailCtx): DetailModel | nul
     case 'year': {
       const i = ysel.findIndex((y) => y.key === pin.key); const y = ysel[i]; if (!y) return null; const p = ysel[i - 1];
       const against = compared && p && (y.until || !y.running) ? (y.until ? sameSpan(p, y) : p) : null;
-      const arch = c.bundles[y.key] ? archetypeName(t, locale, c.bundles[y.key] as WrappedBundle) : null;
+      const arch = yearArchetype(t, locale, c.bundles, y);
       return {
         eyebrow: arch ?? t('jx.d.year'), title: y.year, position: `${i + 1} / ${ysel.length}`,
         prev: p ? { kind: 'year', key: p.key } : null, next: ysel[i + 1] ? { kind: 'year', key: (ysel[i + 1] as YearSummary).key } : null,
