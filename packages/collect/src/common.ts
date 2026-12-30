@@ -223,7 +223,7 @@ export class ApiClient {
   constructor(private o: ClientOptions) {
     assertSecureBase(o.base);
     this.base = trimSlashes(o.base);
-    this.f = o.fetch ?? fetch;
+    this.f = o.fetch ?? ((input, init) => fetch(input, init));
     this.ro = waiting(o);
   }
   /** Absolute address of an API path. A full address only counts if it is of the same origin. */

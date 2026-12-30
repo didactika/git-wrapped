@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSave, completeOps, demoApi, refusalOf, revisionOf, settingsApi, type Saved } from '../src/admin/live';
+import { canSave, completeOps, demoApi, refusalOf, revisionOf, settingsApi, stepText, type Saved } from '../src/admin/live';
 import type { Session } from '../src/auth/session';
 
 const session = (s: Partial<Session> = {}): Session => ({ provider: 'github', login: 'ana', name: 'Ana', token: 't', expiresAt: Date.now() + 1000, ...s });
@@ -48,6 +48,13 @@ describe('saving from the browser', () => {
     expect(refusalOf(400, { error: 'invalid_settings' }).kind).toBe('invalid');
     expect(refusalOf(403, { error: 'not_admin' }).kind).toBe('denied');
     expect(refusalOf(502, {}).kind).toBe('failed');
+  });
+
+  it('keeps the step at which the store failed and says what can be done', () => {
+    expect(refusalOf(502, { error: 'store_unavailable', step: 'key' })).toEqual({ kind: 'failed', step: 'key' });
+    expect(stepText('connect')).toBe('adm.live.unreachableText');
+    for (const step of ['key', 'app', 'token']) expect(stepText(step)).toBe('adm.live.appText');
+    for (const step of ['repository', 'read', 'write', undefined]) expect(stepText(step)).toBeUndefined();
   });
 
   it('sends the token, the platform and the proof of the sign-in, and asks to confirm only when told', async () => {
