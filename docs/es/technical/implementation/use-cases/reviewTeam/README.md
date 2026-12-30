@@ -28,5 +28,5 @@ Diseño: [README](../../../design/use-cases/reviewTeam/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:216` |
+| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:219` |
 | una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | A1 | `packages/cli/test/auth.test.ts:97` |

@@ -33,7 +33,7 @@ Diseño: [README](../../../design/use-cases/viewMyWrapped/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| halla la fila de la cuenta por sus cuentas, nunca por el nombre | Paso 1 | `packages/web/test/auth.test.ts:116` |
+| halla la fila de la cuenta por sus cuentas, nunca por el nombre | Paso 1 | `packages/web/test/auth.test.ts:132` |
 | Carga solo el año pedido | Paso 1 | `packages/web/test/years.test.ts:19` |
 | Distingue un sitio sin primer año de uno que ya lo tiene | A6 | `packages/web/test/years.test.ts:64` |
 | Cada tarjeta tiene detalle y ninguna fila queda sin destino | A8 | `packages/web/test/summary-views.test.ts:20` |
