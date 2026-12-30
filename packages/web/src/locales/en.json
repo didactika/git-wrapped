@@ -208,7 +208,7 @@
   "s.share.days": "Active days",
   "s.share.arch": "Archetype",
   "s.share.hint": "Share this screen with the button above.",
-  "app.demoBanner": "Demo with fictional data. Nothing you do here leaves your browser.",
+  "app.demoBanner": "Demo with fictional data. Your changes stay in this browser tab and are not sent anywhere.",
   "app.loading": "Loading…",
   "app.error": "Could not load the data. Check your connection and reload the page.",
   "pwa.card.title": "Install {name} and open it like an app",

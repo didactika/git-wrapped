@@ -221,6 +221,8 @@ export const ConfigSchema = z.object({
   }).prefault({}),
   /** Own domain for GitHub Pages (writes the CNAME file). */
   domain: serverHost.optional(),
+  /** Public address of the site, for the preview of a shared link. With “domain” it is not needed. */
+  url: httpsUrl.optional(),
   sources: z.array(source).default([]),
   people: z.array(person).default([]),
   exclude: z.array(z.string()).default([]),

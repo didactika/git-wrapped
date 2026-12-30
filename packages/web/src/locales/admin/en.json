@@ -643,6 +643,7 @@
   "adm.sync.next": "Next run: {when} ({rel})",
   "adm.sync.noSchedule": "The workflow has no schedule: it only runs when you start it.",
   "adm.sync.scheduleUnknown": "We could not read the workflow file.",
+  "adm.sync.scheduleDemo": "A real instance shows here when it runs by itself. The demo has no schedule to read.",
   "adm.sync.change": "Change the schedule",
   "adm.sync.changeText": "Edit the cron line of .github/workflows/{workflow}. Two common ones:",
   "adm.sync.weekly": "Every Monday",

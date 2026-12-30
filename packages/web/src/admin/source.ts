@@ -26,13 +26,16 @@ export async function readRepoFile(repository: string | null | undefined, path: 
 }
 
 /** The configuration file of the demonstration: an example of what a real instance keeps, so that every flow can be tried. */
-export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'languages' | 'timezone' | 'publishOn'>): string {
+export function demoConfigText(cfg: Pick<PublicConfig, 'title' | 'languages' | 'timezone' | 'publishOn' | 'years'>): string {
+  const rule = cfg.years;
   return stringify({
     title: cfg.title, languages: cfg.languages, timezone: cfg.timezone,
     period: { mode: 'calendar-year' }, ...(cfg.publishOn ? { publish_on: cfg.publishOn } : { publish_on: '12-01' }),
     visibility: 'public', people_mode: 'all-contributors', history: 'all',
-    sources: [{ type: 'github', org: 'acme', token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } }],
+    sources: [{ type: 'gitea', host: 'git.example.com', owners: ['example-org'], token_env: 'GITEA_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } }],
     people: [], exclude: [],
+    // The published years as the site was built with them, so that the Years page starts from what visitors see.
+    ...(rule ? { years: { open: rule.open, ...(rule.automaticFrom !== undefined ? { automatic_from: rule.automaticFrom } : {}), ...(rule.closed.length ? { closed: rule.closed } : {}) } } : {}),
   });
 }
 
