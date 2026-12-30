@@ -525,6 +525,18 @@
     .vn-credit.long b{font-size:max(15px,2.6cqh)}
   }
   /* with a panel open the stage is narrower: what counts in columns closes up */
+  .stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
+  .stage[data-mode="wide"].paneled :is(.sl-calendar .vn-waves){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stage[data-mode="wide"].paneled .sl-calendar .vn-wave{height:9cqh}
+  .stage[data-mode="wide"].paneled .sl-clock .vn-window{grid-template-columns:minmax(0,1fr)}
+  .stage[data-mode="wide"].paneled .sl-clock .vn-lamps{height:14cqh}
+  .stage[data-mode="wide"].paneled .sl-net .vn-ch{flex-basis:8cqh}
+  .stage[data-mode="wide"].paneled .dtl{visibility:hidden}
+  @media (max-width:1199px){
+    .stage[data-mode="wide"].paneled .vn-paper{width:100%;padding-inline:2cqw}
+    .stage[data-mode="wide"].paneled .vn-songs{column-gap:2cqw}
+    .stage[data-mode="wide"].paneled .vn-song:not(.first)::before,.stage[data-mode="wide"].paneled .vn-song:not(.first) small{display:none}
+  }
   .stage[data-mode="wide"].paneled .vn-tapes{grid-template-columns:repeat(3,minmax(0,1fr))}
   .stage[data-mode="wide"].paneled .vn-picks:is([data-size="s"],[data-size="m"],[data-size="l"]){grid-template-columns:repeat(5,minmax(0,1fr))}
 
