@@ -21,11 +21,11 @@ Analysis: [README](../../../analysis/use-cases/deliverPersonalKey/README.md)
 | --- | --- | --- |
 | fetchAccess | service | `packages/web/src/auth/access.ts:7` |
 | sealAccess | service | `packages/web/src/auth/keystore.ts:74` |
-| handle | endpoint | `auth/worker/src/index.ts:479` |
-| key | endpoint | `auth/worker/src/index.ts:441` |
-| providerLogin | endpoint | `auth/worker/src/index.ts:380` |
+| handle | endpoint | `auth/worker/src/index.ts:482` |
+| key | endpoint | `auth/worker/src/index.ts:444` |
+| providerLogin | endpoint | `auth/worker/src/index.ts:383` |
 | RateLimiter | endpoint | `auth/worker/src/ratelimit.ts:2` |
-| server (container) | server | `auth/worker/src/server.ts:53` |
+| server (container) | server | `auth/worker/src/server.ts:55` |
 
 ## Sequence
 

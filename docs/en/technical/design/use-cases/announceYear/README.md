@@ -17,7 +17,7 @@ sourceOfTruth: code
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| notify (command) | command | `packages/cli/src/cli.ts:133` |
+| notify (command) | command | `packages/cli/src/cli.ts:135` |
 | notify | control | `packages/cli/src/notify.ts:147` |
 | GitHub and GitLab boards | boundary | `packages/cli/src/notify.ts:55`, `packages/cli/src/notify.ts:96` |
 | yearsToWaitFor, yearIsOpen, noticeText | core | `packages/core/src/notifications.ts:48` |

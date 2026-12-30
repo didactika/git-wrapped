@@ -17,7 +17,7 @@ sourceOfTruth: code
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| notify (command) | command | `packages/cli/src/cli.ts:133` |
+| notify (command) | command | `packages/cli/src/cli.ts:135` |
 | notify | control | `packages/cli/src/notify.ts:147` |
 | Rules of the years | core | `packages/core/src/notifications.ts:48` |
 

@@ -60,10 +60,10 @@ sourceOfTruth: code
 | UC-007 Administrar los proveedores de acceso | `packages/web/src/views/admin/SignInPage.tsx:38` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
 | UC-008 Aplicar los cambios de configuración | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sincronizar el sitio | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
-| UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:88` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
+| UC-010 Recoger los datos y construir el sitio | `packages/cli/src/cli.ts:90` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
 | UC-011 Cifrar y publicar datos privados | `packages/cli/src/pipeline.ts:308` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Entregar mi clave personal | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
-| UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:101` | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-013 Enviar recordatorios | `packages/cli/src/cli.ts:103` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Instalar como app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
 | UC-015 Exportar los datos a una base de datos | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
 | UC-016 Diseñar insignias y arquetipos | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |

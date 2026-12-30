@@ -33,7 +33,7 @@ sourceOfTruth: code
 
 ## Context
 
-An instance with a settings store keeps the editable part of its configuration in a private repository. The administration saves each change there through the sign-in service.
+An instance with a settings store keeps the editable part of its configuration in a private repository, a folder or a database. The administration saves each change there through the sign-in service.
 
 ## Preconditions
 
@@ -42,7 +42,7 @@ An instance with a settings store keeps the editable part of its configuration i
 
 ## Postconditions
 
-- Success: The store holds a new commit with the change, and the publication of the site is requested.
+- Success: The store holds a new revision with the change, and the site is published again.
 - Failure: Nothing is written and the change stays on the page.
 
 ## Main flow
@@ -52,7 +52,7 @@ An instance with a settings store keeps the editable part of its configuration i
 | 1 | Changes a value in the administration. | Waits a moment and sends the operations with the version in view. |
 | 2 | — | Verifies the account and that it is an administrator. |
 | 3 | — | Applies the operations and checks the result as a whole. |
-| 4 | — | Writes one commit and answers with the new version. |
+| 4 | — | Writes one revision (a commit in a repository) and answers with the new version. |
 
 ## Alternative flows
 

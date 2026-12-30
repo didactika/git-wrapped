@@ -21,7 +21,12 @@ sourceOfTruth: code
 | History | view | `packages/web/src/views/admin/History.tsx:11` |
 | adminRoute | service | `auth/worker/src/admin.ts:78` |
 | applySettingsOps | core | `packages/core/src/settings.ts:169` |
-| githubStore | store | `auth/worker/src/store.ts:54` |
+| configuredStore | factory | `auth/worker/src/stores.ts:12` |
+| githubStore | store in a repository | `auth/worker/src/store.ts:54` |
+| revisionStore | store of numbered revisions | `auth/worker/src/revisions.ts:29` |
+| localLog | revisions in a folder | `auth/worker/src/store-local.ts:42` |
+| settingsDatabase | revisions in a database | `packages/analytics/src/settings-db.ts:28` |
+| pullStore | command `settings pull` | `packages/cli/src/settings-store.ts:108` |
 
 ## Sequence
 
@@ -38,4 +43,4 @@ sourceOfTruth: code
 
 | Data | Operation |
 | --- | --- |
-| `config/settings.yml`, `config/rules.yml` of the store | Read and write |
+| `settings.yml`, `rules.yml` of the store (files of a repository or folder, rows of `wrapped_settings` in a database) | Read and write |

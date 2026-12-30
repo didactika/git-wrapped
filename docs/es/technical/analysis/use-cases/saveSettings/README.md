@@ -19,7 +19,7 @@ sourceOfTruth: code
 | --- | --- | --- |
 | AdminPages | boundary | Reúne los cambios e indica cómo va el guardado. |
 | SettingsService | control | Verifica quién lo pide, aplica y comprueba el cambio. |
-| SettingsStore | boundary | El repositorio privado y su historial. |
+| SettingsStore | boundary | El repositorio, la carpeta o la base de datos que conserva los ajustes, con su historial. |
 | Configuration | entity | Las claves editables y las reglas. |
 
 ## Colaboración

@@ -19,7 +19,7 @@ sourceOfTruth: code
 | --- | --- | --- |
 | AdminPages | boundary | Collects the changes and says how the saving goes. |
 | SettingsService | control | Verifies who asks, applies and checks the change. |
-| SettingsStore | boundary | The private repository and its history. |
+| SettingsStore | boundary | The repository, folder or database that keeps the settings, with their history. |
 | Configuration | entity | The editable keys and the rules. |
 
 ## Collaboration

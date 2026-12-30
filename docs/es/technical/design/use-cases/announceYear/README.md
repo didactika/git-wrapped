@@ -17,7 +17,7 @@ sourceOfTruth: code
 
 | Elemento de diseño | Tipo | Código |
 | --- | --- | --- |
-| notify (comando) | comando | `packages/cli/src/cli.ts:133` |
+| notify (comando) | comando | `packages/cli/src/cli.ts:135` |
 | notify | control | `packages/cli/src/notify.ts:147` |
 | Tableros de GitHub y GitLab | boundary | `packages/cli/src/notify.ts:55`, `packages/cli/src/notify.ts:96` |
 | yearsToWaitFor, yearIsOpen, noticeText | núcleo | `packages/core/src/notifications.ts:48` |

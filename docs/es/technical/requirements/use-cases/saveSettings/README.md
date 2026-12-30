@@ -33,7 +33,7 @@ sourceOfTruth: code
 
 ## Contexto
 
-Una instancia con almacén de ajustes conserva la parte editable de su configuración en un repositorio privado. La administración guarda allí cada cambio a través del servicio de inicio de sesión.
+Una instancia con almacén de ajustes conserva la parte editable de su configuración en un repositorio privado, una carpeta o una base de datos. La administración guarda allí cada cambio a través del servicio de inicio de sesión.
 
 ## Precondiciones
 
@@ -42,7 +42,7 @@ Una instancia con almacén de ajustes conserva la parte editable de su configura
 
 ## Postcondiciones
 
-- Éxito: el almacén contiene un nuevo commit con el cambio y se solicita la publicación del sitio.
+- Éxito: el almacén contiene una nueva revisión con el cambio y el sitio se publica de nuevo.
 - Fallo: no se escribe nada y el cambio permanece en la página.
 
 ## Flujo principal
@@ -52,7 +52,7 @@ Una instancia con almacén de ajustes conserva la parte editable de su configura
 | 1 | Cambia un valor en la administración. | Espera un instante y envía las operaciones con la versión que está a la vista. |
 | 2 | — | Verifica la cuenta y que es de administración. |
 | 3 | — | Aplica las operaciones y comprueba el resultado en su conjunto. |
-| 4 | — | Escribe un commit y responde con la nueva versión. |
+| 4 | — | Escribe una revisión (un commit en un repositorio) y responde con la nueva versión. |
 
 ## Flujos alternativos
 

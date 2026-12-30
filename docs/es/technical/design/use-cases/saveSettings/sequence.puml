@@ -6,7 +6,7 @@ skinparam responseMessageBelowArrow true
 actor "Administrador" as a
 participant "useSaving" as w
 participant "adminRoute" as r
-participant "githubStore" as s
+participant "SettingsStore" as s
 
 a -> w : change
 w -> r : POST /admin/settings(version, ops)
