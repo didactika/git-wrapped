@@ -45,8 +45,8 @@
   "bo.languages.k": "Sheet of species",
   "bo.languages.l1": "Dominant species",
   "bo.biggest.k": "The largest fruit",
-  "bo.biggest.l1": "Your biggest",
-  "bo.biggest.l2": "commit",
+  "bo.biggest.l1": "Your largest",
+  "bo.biggest.l2": "fruit",
   "bo.biggest.msg": "Message",
   "bo.biggest.repo": "Repository",
   "bo.biggest.date": "Date",
@@ -86,7 +86,7 @@
   "bo.badges.l2_other": "{n} seeds collected",
   "bo.badges.l2_zero": "seeds yet to collect",
   "bo.archetype.k": "Species identified",
-  "bo.archetype.you": "You are",
+  "bo.archetype.you": "Your species is",
   "bo.share.k": "Herbarium record",
   "bo.share.l1": "A year",
   "bo.share.l2": "well pressed",
@@ -107,5 +107,9 @@
   "s.pipes.hint": "{Tap} the seed tray.",
   "s.growth.hint": "{Tap} a row.",
   "s.archetype.hint": "{Tap} the figure or a trait.",
-  "s.badges.hint": "{Tap} a seed."
+  "s.badges.hint": "{Tap} a seed.",
+  "s.streak.day1": "day of unbroken growth",
+  "s.streak.days": "days of unbroken growth",
+  "s.biggest.l1": "Your largest",
+  "s.biggest.l2": "fruit"
 }

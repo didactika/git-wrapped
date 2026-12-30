@@ -547,7 +547,7 @@
       .vn-stub{grid-template-columns:minmax(0,1fr);gap:4cqw;padding-block:8cqw}
       .vn-stub>span{display:flex;align-items:baseline;justify-content:space-between;gap:3cqw}
       .vn-stub .vn-mid{font-size:min(13cqw,calc(80cqw / var(--len)))}
-      .vn-stub small{font-size:4cqw}
+      .vn-stub small{font-size:max(11px,4cqw)}
       .vn-cab{max-height:none;height:auto}
       .vn-cab.std{display:none}
       .vn-cab.tower{display:block}

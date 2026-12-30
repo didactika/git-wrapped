@@ -23,9 +23,9 @@ function figure(text: string, cls = '', align = 'xMinYMid'): string {
   return `<svg class="po-fig ${cls}" viewBox="0 0 ${w} 86" preserveAspectRatio="${align} meet" role="img" aria-label="${esc(text)}"><text x="0" y="73.5" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 /** The same figure turned a quarter, reading from the foot of the sheet upwards. */
-function upright(text: string, fit = 'xMinYMax meet'): string {
+function upright(text: string, fit = 'xMinYMax meet', fat = 1): string {
   const w = measure(text);
-  return `<svg class="po-up" viewBox="0 0 86 ${w}" preserveAspectRatio="${fit}" role="img" aria-label="${esc(text)}"><text transform="translate(73.5 ${w}) rotate(-90)" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
+  return `<svg class="po-up" viewBox="0 0 ${f2(86 * fat)} ${w}" preserveAspectRatio="${fit}" role="img" aria-label="${esc(text)}"><text transform="translate(${f2(73.5 * fat)} ${w}) rotate(-90)${fat === 1 ? '' : ` scale(1 ${fat})`}" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 
 const kicker = (text: string): string => `<p class="po-k">${esc(text)}</p>`;
@@ -132,7 +132,7 @@ const screens: DesignModule['screens'] = {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const pct = Math.round(((clamp(Math.round(score * 2.4), -80, 80) + 90) / 180) * 100);
     const early = x.s['rhythm.earliest']; const late = x.s['rhythm.latest'];
-    const side = (cls: string, name: string, share: number) => `<div class="po-side ${cls}" style="--g:${f2(clamp(share, 18, 82))}">${upright(name, 'none')}</div>`;
+    const side = (cls: string, name: string, share: number) => `<div class="po-side ${cls}" style="--g:${f2(clamp(share, 18, 82))}">${name.includes(' ') ? upright(name, 'xMidYMax meet', 1.3) : upright(name, 'none')}</div>`;
     return A(`${kicker(x.t('s.chrono.k'))}${headline(esc(x.t('po.chrono.' + kind)))}<p class="po-ro">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
       + B(early || late ? `<div class="po-facts">${early ? fact(esc(early), esc(x.t('s.chrono.earliest'))) : ''}${late ? fact(esc(late), esc(x.t('s.chrono.latest'))) : ''}</div>` : '')
       + V(`<div class="po-split">${side('po-lark', x.t('s.chrono.endLark'), 100 - pct)}${side('po-owl', x.t('s.chrono.endOwl'), pct)}</div>`);
@@ -212,9 +212,10 @@ const screens: DesignModule['screens'] = {
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lowerBetter = false) => {
       if (a === null || b === null) return '';
       const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
-      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${x.n(Math.abs(delta))} %`;
+      const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       const y = (v: number) => f2(100 - Math.max(6, (v / max) * 100));
-      const up = lowerBetter ? delta < 0 : delta > 0;
+      const up = !same && (lowerBetter ? b < a : b > a);
       return `<li><button type="button" class="po-grow${up ? ' po-better' : ''}" data-d="growth:${id}" aria-label="${esc(`${name} · ${x.n(a)}${unit} → ${x.n(b)}${unit} · ${change}`)}">`
         + `<span class="po-gh"><span>${esc(name)}</span><b>${esc(change)}</b></span><span class="po-gv po-ga"><b>${x.n(a)}${esc(unit)}</b><small>${esc(x.t(g.until ? 's.growth.p1' : 's.growth.h1'))}</small></span>`
         + `<svg class="po-wedge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${y(a)}L100 ${y(b)}V100H0Z"/></svg>`
