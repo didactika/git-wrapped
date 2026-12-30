@@ -76,6 +76,11 @@ export const MESSAGES = {
   'notify.duplicate': { es: 'cada tipo de canal solo puede estar una vez', en: 'each kind of channel can be there only once' },
   'notify.mode': { es: 'los avisos necesitan «period.mode: calendar-year»', en: 'the notices need “period.mode: calendar-year”' },
 
+  // What the notices post.
+  'notice.title': { es: 'Wrapped {year}: avísame', en: 'Wrapped {year}: notify me' },
+  'notice.body': { es: 'Para que te avisen cuando se abra el Wrapped {year}, suscríbete a esta incidencia. Para dejar de recibir avisos, cancela la suscripción.', en: 'To be told when the Wrapped {year} opens, subscribe to this issue. To stop, unsubscribe.' },
+  'notice.open': { es: 'Ya puedes ver tu Wrapped {year}: {url}', en: 'Your Wrapped {year} is open: {url}' },
+
   // Sign-in.
   'url.full': { es: 'debe ser una URL completa, por ejemplo https://wrapped-auth.example.org', en: 'must be a full URL, for example https://wrapped-auth.example.org' },
   'url.protocol': { es: 'debe empezar por http:// o https://', en: 'must start with http:// or https://' },

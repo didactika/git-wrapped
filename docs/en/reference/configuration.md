@@ -134,6 +134,7 @@ notify:
 - **Subscribing.** Each year that is still closed gets an issue. A person who subscribes to it is told when the year opens; unsubscribing stops it. An account that can open the repository or project of the issues is required.
 - **What is sent.** The year and `site_url`, and nothing else.
 - **Once.** The posted comment is the record of what was sent. A year that was already open when the notices were switched on is never announced.
+- **Term.** A year is announced on its generation day or in the seven days that follow. If the notices are off during that time, or the year is opened later, no notice is sent for it.
 - **Webhook.** A Slack or Mattermost incoming webhook. It is sent once, from the first issue channel, and is not repeated if it fails.
 - **Verification.** When the identity of the token, its role or the record cannot be verified, nothing is sent.
 - **Watchers.** Whoever watches the repository or project receives the notifications of the platform for its issues. A repository used only for notices avoids it.

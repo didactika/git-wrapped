@@ -4,7 +4,7 @@
  * sent. No message carries anything but the year and the address of the site.
  */
 import {
-  noticeText, yearIsAnnounced, yearIsOpen, yearsToWaitFor, type NotificationChannel, type WrappedConfig,
+  noticeIsDue, noticeText, yearsToWaitFor, type NotificationChannel, type WrappedConfig,
 } from '@git-wrapped/core';
 import { readEffective } from './settings-store';
 
@@ -158,8 +158,8 @@ export async function notify(cfg: WrappedConfig, o: NotifyOptions = {}): Promise
     const year = Number(now.toISOString().slice(0, 4));
     log('dry run: nobody is contacted');
     for (const c of issues) log(`${nameOf(c, env)}: an issue to subscribe to for ${waiting.join(', ') || 'no year'} (if it has none)`);
-    const open = [year - 1, year].filter((y) => yearIsAnnounced(cfg, y) && yearIsOpen(cfg, y, now));
-    if (!open.length) log('no year of these two is open: no notice');
+    const open = [year - 1, year].filter((y) => noticeIsDue(cfg, y, now));
+    if (!open.length) log('no year opened in the last days: no notice is due');
     for (const y of open) log(`${y} is open. Posted once, only on an issue of ${y} made while it was closed${hook ? ', and then to the webhook' : ''}:\n${noticeText(cfg.languages, y, n.site_url).open}`);
     return;
   }
@@ -176,7 +176,7 @@ export async function notify(cfg: WrappedConfig, o: NotifyOptions = {}): Promise
       }
       for (const t of threads) {
         // With two issues of one year, the notice on either counts.
-        if (!yearIsAnnounced(cfg, t.year) || !yearIsOpen(cfg, t.year, now) || threads.find((x) => x.year === t.year) !== t) continue;
+        if (!noticeIsDue(cfg, t.year, now) || threads.find((x) => x.year === t.year) !== t) continue;
         let done = false;
         for (const same of threads.filter((x) => x.year === t.year)) done ||= await b.sent(same);
         if (done) continue;
