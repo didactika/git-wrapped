@@ -49,6 +49,17 @@ when:
 | `name`, `description` | Texto, o un mapa por idioma (`{ en: …, es: … }`). Si falta el idioma, se usa el inglés y después el identificador. |
 | `secret` | `true` oculta la insignia hasta que se obtiene. |
 
+## Insignias no conseguidas
+
+Cada año de una persona conserva también las insignias del paquete que no consiguió, en el orden del paquete, con lo necesario para obtener cada una:
+
+- La condición en palabras, en español e inglés, tal como la redacta el editor de insignias. Una métrica de un módulo conserva el nombre que le da el módulo.
+- Por cada número de la condición, el valor alcanzado ese año y el objetivo. Los hitos del calendario no tienen número.
+- Una insignia secreta solo indica que es secreta: ni su nombre ni su condición.
+- Una insignia cuya condición no puede evaluarse, porque faltan los datos que necesita (no hay pipelines, o un módulo sin su archivo), se omite.
+
+Solo se usan las cifras de la propia persona. Un año publicado antes de que se conservara esta información la recibe cuando se vuelve a generar.
+
 ## Métricas
 
 `commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.

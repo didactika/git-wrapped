@@ -1,3 +1,4 @@
+import { describeCond, type ConditionText } from './conditions';
 import { getPath } from './ext';
 import type { Stats } from './stats';
 import { CodedError } from './messages';
@@ -140,6 +141,20 @@ export interface ProfileResult {
   near: string[];
   /** Progress (0..1, never reaching 1) of each badge in `near`, to show it without computing it again. */
   nearProgress: Record<string, number>;
+  /** The badges not earned, in the order of the pack. Absent in a Wrapped built before it was kept. */
+  locked?: LockedBadge[];
+}
+
+/** A badge that was not earned, with what it takes to earn it. A secret one says only that it is secret. */
+export interface LockedBadge {
+  id: string;
+  icon: string;
+  rarity: Rarity;
+  secret?: true;
+  /** The condition in words. */
+  condition?: ConditionText;
+  /** Each number of the condition, in the order of its words: the value reached and the target. Calendar events have none. */
+  progress?: CondPart[];
 }
 
 /** Minimum progress (over the threshold of the condition) for a badge to count as almost earned. */
@@ -166,6 +181,20 @@ export function condProgress(c: Cond, s: Stats): CondRatio {
   return { ratio: met ? 1 : Math.min(0.99, ratio), parts: [{ id: c.metric, value: v, target, op, met }], known: true };
 }
 
+/** Two decimals, rounded towards the side that keeps an unmet target unmet: 94.996 never reads as 95. */
+const shown = (p: CondPart): CondPart => {
+  if (p.met) return { ...p, value: Math.round(p.value * 100) / 100 };
+  const round = p.op === 'lt' || p.op === 'lte' ? Math.ceil : Math.floor;
+  return { ...p, value: round(Math.round(p.value * 1e8) / 1e6) / 100 };
+};
+
+function lockedBadge(b: BadgeRule, s: Stats): LockedBadge {
+  const badge: LockedBadge = { id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity };
+  if (b.secret) return { ...badge, secret: true };
+  const progress = condProgress(b.when, s).parts.map(shown);
+  return { ...badge, condition: { es: describeCond(b.when, 'es'), en: describeCond(b.when, 'en') }, ...(progress.length ? { progress } : {}) };
+}
+
 export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
   const scored = pack.archetypes
     .map((a) => ({ a, v: archetypeScore(a, s) }))
@@ -179,10 +208,14 @@ export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
   for (const m of pack.modifiers) { if (evalCond(m.when, s) === true) { modifier = m.id; note(m); break; } }
   const badges: ProfileResult['badges'] = [];
   const close: { id: string; ratio: number }[] = [];
+  const locked: LockedBadge[] = [];
   for (const b of pack.badges) {
     const r = evalCond(b.when, s);
     if (r === true) { badges.push({ id: b.id, icon: b.icon, rarity: b.rarity === 'auto' ? 1 : b.rarity }); note(b); }
-    else if (r === false && !b.secret) {
+    // Without the data of the condition (null) nothing can be said about the badge: it is left out.
+    else if (r === false) {
+      locked.push(lockedBadge(b, s));
+      if (b.secret) continue;
       note(b);
       // Almost earned: it has measurable progress (it is not a calendar one) and has already covered much of the threshold.
       const p = condProgress(b.when, s);
@@ -193,7 +226,7 @@ export function evaluateProfile(s: Stats, pack: RulePack): ProfileResult {
   const top = close.slice(0, NEAR_MAX);
   const nearProgress: Record<string, number> = {};
   for (const e of top) nearProgress[e.id] = Math.min(0.99, Math.round(e.ratio * 100) / 100);
-  return { archetype, modifier, badges, near: top.map((e) => e.id), nearProgress, custom };
+  return { archetype, modifier, badges, near: top.map((e) => e.id), nearProgress, custom, locked };
 }
 
 /** Automatic rarity from how many people of the population earn the badge. */

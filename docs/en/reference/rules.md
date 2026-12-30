@@ -49,6 +49,17 @@ when:
 | `name`, `description` | Text, or a map by language (`{ en: …, es: … }`). If the language is missing, English is used, then the identifier. |
 | `secret` | `true` hides the badge until it is earned. |
 
+## Badges not earned
+
+Each year of a person also keeps the badges of the pack that were not earned, in the order of the pack, with what it takes to earn each one:
+
+- The condition in words, in English and Spanish, as the badge editor words it. A metric of a module keeps the name the module gives it.
+- For each number of the condition, the value reached that year and the target. Calendar events have no number.
+- A secret badge says only that it is secret: neither its name nor its condition.
+- A badge whose condition cannot be evaluated, because the data it needs are missing (no pipelines, or a module without its file), is left out.
+
+Only the figures of the person are used. A year published before this information was kept receives it when it is built again.
+
 ## Metrics
 
 `commits`, `streak`, `nightPct`, `dawnPct`, `weekendPct`, `prs`, `reviews`, `greenPct`, `langs`, `repos`, `activeDays`, `avgLines`, `deleteRatio`, `fixPct`, `reviewRatio`, `burst`, `network`, `firstReviewHours`, `pipelinesFixed`, `issuesClosed`, `additions`, `deletions`, `biggest`, `maxRepoCommits`, `monthsWith20`, `conventionalPct`, `wip`, `maxMsgLen`, `pipelines`.
