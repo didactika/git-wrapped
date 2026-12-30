@@ -116,7 +116,7 @@ The site registers a service worker (`sw.js`, a script of the site itself and ne
 1. Use a fine-grained, read-only token limited to the organisation, or a GitHub App with read-only permissions. Store it as a secret of the repository or of an environment, never in the configuration file.
 2. Run the workflow only on `schedule`, `workflow_dispatch` or pushes to protected branches. Never trigger it from pull requests of forks, and do not use `pull_request_target` with it.
 3. Protect the default branch and require review for changes to `config/` and to the workflow. Use a `CODEOWNERS` file for them.
-4. Pin the Action to a full commit instead of `@main` and let Dependabot update it.
+4. Pin the Action to a full commit instead of a tag and let Dependabot update it.
 5. For private instances, write the keys file outside the site folder, keep it out of the repository and distribute each link only to its owner.
 6. Serve the site over HTTPS only and, where the host allows it, enable HTTP Strict Transport Security.
 7. With Docker, run with `--user "$(id -u):$(id -g)"` so that the files you create belong to you.
