@@ -38,6 +38,14 @@ spec:
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: bitbucket-client-secret, optional: true } }
             - name: ACCOUNTS
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: accounts } }
+            # Optional: saving from the administration, in one of two places.
+            # A volume (also uncomment volumeMounts, volumes and, in the pod securityContext, “runAsUser: 65532” and “fsGroup: 1000”):
+            # - { name: SETTINGS_DIR, value: /settings }
+            # A database of yours:
+            # - name: SETTINGS_DATABASE_URL
+            #   valueFrom: { secretKeyRef: { name: wrapped-settings-database, key: database-url } }
+          # volumeMounts:
+          #   - { name: settings, mountPath: /settings }
           readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 30, initialDelaySeconds: 5 }
           resources:
@@ -47,6 +55,9 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
+      # With a ReadWriteOnce volume, this pod runs on the node of the site, as the synchronisation does (see 60-sync.yaml).
+      # volumes:
+      #   - { name: settings, persistentVolumeClaim: { claimName: wrapped-settings } }
 ---
 apiVersion: v1
 kind: Service

@@ -22,6 +22,19 @@ spec:
     requests:
       storage: 100Mi
 ---
+# Optional: what the administration saves, with a local store (see 40-auth.yaml and 60-sync.yaml). Worth a backup.
+# ---
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: wrapped-settings
+#   namespace: git-wrapped
+# spec:
+#   accessModes: [ReadWriteOnce]
+#   resources:
+#     requests:
+#       storage: 100Mi
+---
 # Closed years, with “archive: { dir: /archive }” in wrapped.yml. Private, and worth a backup: the sources may be gone.
 apiVersion: v1
 kind: PersistentVolumeClaim

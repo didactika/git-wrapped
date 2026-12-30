@@ -15,6 +15,15 @@ cmd=$2
 echo "$cmd" >> "$CALLS"
 echo "$*" >> "$CALLS.args"
 if [ "$cmd" = export ]; then [ "${EXPORT:-ok}" = ok ]; exit; fi
+# “settings pull” brings what the database holds, or fails if PULL=fail; “settings export” writes the first ones.
+if [ "$cmd" = settings ]; then
+  what=$3
+  [ "${PULL:-ok}" = ok ] || exit 1
+  while [ $# -gt 0 ]; do [ "$1" = --dir ] && dir=$2; shift; done
+  mkdir -p "$dir"
+  if [ "$what" = pull ]; then cp "$DATABASE" "$dir/settings.yml"; else echo first > "$dir/settings.yml"; fi
+  exit 0
+fi
 while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; shift; done
 case ${BUILD:-ok} in
   ok) echo site >  "$out/index.html" ;;
@@ -25,6 +34,8 @@ NODE
 # Every build has its own instant, although the tests do not wait a second between them.
 cat > "$T/bin/date" <<'DATE'
 #!/bin/sh
+# “date -u +%s” is the time the test sets.
+if [ "$2" = +%s ]; then cat "$NOW"; exit 0; fi
 n=$(($(cat "$CLOCK") + 1)); echo "$n" > "$CLOCK"; printf '2026010100%04d\n' "$n"
 DATE
 # In loop mode, the first wait records its length and stops the process.
@@ -34,8 +45,9 @@ echo "$1" > "$SLEPT"; kill "$PPID"
 SLEEP
 chmod +x "$T/bin/node" "$T/bin/date" "$T/bin/sleep"
 
-export CALLS="$T/calls" CLOCK="$T/clock" SLEPT="$T/slept"
+export CALLS="$T/calls" CLOCK="$T/clock" SLEPT="$T/slept" NOW="$T/now" DATABASE="$T/database"
 echo 0 > "$CLOCK"
+echo 1000 > "$NOW"
 failures=0
 check() { # description, command
   if sh -c "$2"; then echo "  ok: $1"; else echo "  FAIL: $1" >&2; failures=$((failures + 1)); fi
@@ -110,6 +122,56 @@ for keep in 2 3; do
   check "KEEP_RELEASES=$keep leaves $keep releases" "[ $(ls -1 "$SITE/releases" | wc -l) -eq $keep ]"
   check "the published one is the newest and is still on disk" "[ \"\$(readlink '$SITE/current')\" = \"releases/\$(ls -1 '$SITE/releases' | tail -1)\" ] && [ -f '$SITE/current/index.html' ]"
 done
+
+echo "saved settings in a folder"
+SITE="$T/site-settings"
+mkdir -p "$T/settings"
+echo 'title: One' > "$T/settings/settings.yml"
+watch() { run SETTINGS_DIR="$T/settings" SETTINGS_POLL_SECONDS=5 "$@"; }
+due() { watch SYNC_ONCE=1 SYNC_IF_DUE=1 "$@"; }
+built() { grep -cx build "$CALLS"; }
+due
+check "publishes the first time" "[ $status -eq 0 ] && [ $(built) -eq 1 ]"
+due
+check "nothing to do while the settings and the interval stay" "[ $status -eq 0 ] && [ $(built) -eq 0 ]"
+echo 'title: Two' > "$T/settings/settings.yml"
+due
+check "a save is published" "[ $(built) -eq 1 ]"
+echo 'badges: []' > "$T/settings/rules.yml"
+due
+check "rules that appear are published" "[ $(built) -eq 1 ]"
+echo 1111 > "$NOW"
+due
+check "the interval publishes again" "[ $(built) -eq 1 ]"
+echo 'title: Three' > "$T/settings/settings.yml"
+due BUILD=fail
+check "a failed build of a save ends with a code other than 0" "[ $status -ne 0 ]"
+due
+check "and waits the retry time" "[ $(built) -eq 0 ]"
+echo 1333 > "$NOW"
+due
+check "after which it is tried again" "[ $(built) -eq 1 ]"
+watch
+check "the loop only checks, after the poll time, when nothing changed" "[ \"\$(cat '$SLEPT')\" = 5 ] && [ $(built) -eq 0 ]"
+echo 'title: Four' > "$T/settings/settings.yml"
+watch
+check "the loop publishes a save" "[ $(built) -eq 1 ]"
+run SETTINGS_DIR="$T/empty" SYNC_ONCE=1
+check "an empty folder gets the first settings before the build" "[ $status -eq 0 ] && grep -q -- 'settings export --config wrapped.yml --dir $T/empty' '$CALLS.args'"
+
+echo "saved settings in a database"
+SITE="$T/site-database"
+echo 'title: One' > "$DATABASE"
+database() { run SETTINGS_DIR="$T/pulled" SETTINGS_DATABASE_URL_FILE="$T/url" SYNC_ONCE=1 SYNC_IF_DUE=1 "$@"; }
+database
+check "brings the settings before building" "[ $status -eq 0 ] && grep -q -- 'settings pull' '$CALLS.args' && [ $(built) -eq 1 ]"
+database
+check "nothing to do while they stay" "[ $(built) -eq 0 ]"
+echo 'title: Two' > "$DATABASE"
+database
+check "a save is published" "[ $(built) -eq 1 ]"
+database PULL=fail
+check "without the database nothing is built and the site stays" "[ $status -ne 0 ] && [ $(built) -eq 0 ] && [ -f '$SITE/current/index.html' ]"
 
 [ "$failures" -eq 0 ] || { echo "sync.sh: $failures checks failed" >&2; exit 1; }
 echo "sync.sh: all checks pass"

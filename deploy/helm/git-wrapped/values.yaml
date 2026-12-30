@@ -103,6 +103,24 @@ sync:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
 
+# Saving from the administration (off by default). “config” says “settings: { dir: /settings }”.
+settings:
+  # "" (nothing is saved from the site), "local" (a private volume) or "database" (one of yours: the chart installs none).
+  store: ""
+  # local: the volume that the sign-in service writes and the synchronisation reads.
+  size: 100Mi
+  # Use an existing PersistentVolumeClaim instead of creating one.
+  existingClaim: ""
+  # database: existing Secret with the keys “database-url” (postgresql://, mysql:// or mongodb://, with its user and password)
+  # and, optionally, “database-password”.
+  existingSecret: ""
+  # database: hosts reached without TLS. By default the connection is encrypted and the certificate verified.
+  plaintextHosts: []
+  # The synchronisation then runs on this schedule, and publishes when the settings changed or “fullSyncSeconds” passed
+  # (it replaces “sync.schedule”).
+  schedule: "*/5 * * * *"
+  fullSyncSeconds: 604800
+
 persistence:
   size: 1Gi
   storageClass: ""

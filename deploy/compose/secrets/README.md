@@ -10,6 +10,7 @@ Create these files before `docker compose up`. They are not published: they are 
 | `master_key` | Encrypted instances (`encrypt: true`): the master key, created once. Empty on a public instance. |
 | `github_app_private_key.pem` | Private key of the GitHub App that reads the organization. Empty if not used. |
 | `gitlab_token` | GitLab group access token with an expiry date. Empty if not used. |
+| `settings_database_url` | Address of the database that keeps the settings of the administration. Only needed with `settings-database.yml`; give it the permissions of the files of the sign-in service (`chgrp 65532`), which the synchronisation reads through that group. |
 | `neo4j_password` | Password (eight characters or more) of the Neo4j of the optional `analytics` profile. Only needed with that profile. |
 
 ## Other credentials

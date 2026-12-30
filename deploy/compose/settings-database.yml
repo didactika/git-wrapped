@@ -1,0 +1,18 @@
+# Optional: keeps what the administration saves in a database of yours (PostgreSQL, MySQL, MariaDB or MongoDB) instead of a
+# volume. The file secrets/settings_database_url holds its address, for example postgresql://user:password@db.example.org/wrapped.
+#   docker compose -f docker-compose.yml -f settings-database.yml up -d --build
+# Write the first settings once: see the guide of self-hosted deployment.
+services:
+  auth:
+    environment:
+      SETTINGS_DIR: ""
+      SETTINGS_DATABASE_URL_FILE: /run/secrets/settings_database_url
+    secrets: [settings_database_url]
+  sync:
+    environment:
+      SETTINGS_DIR: /settings
+      SETTINGS_DATABASE_URL_FILE: /run/secrets/settings_database_url
+    secrets: [settings_database_url]
+
+secrets:
+  settings_database_url: { file: ./secrets/settings_database_url }

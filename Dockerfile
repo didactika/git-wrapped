@@ -27,7 +27,8 @@ COPY --from=build /app/packages/cli/dist /opt/git-wrapped
 COPY --from=build /runtime/node_modules /opt/git-wrapped/node_modules
 COPY deploy/sync.sh /usr/local/bin/wrapped-sync
 # /keys receives the keys of an encrypted instance and /archive the closed years: a new volume inherits its owner and permissions.
-RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config /keys /archive && chown node:node /site /keys /archive && chmod 700 /keys /archive
+# /settings holds the settings of the administration: the sign-in service (user 65532) writes it in a local store.
+RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config /keys /archive /settings && chown node:node /site /keys /archive && chmod 700 /keys /archive && chown 65532:65532 /settings && chmod 2770 /settings
 USER node
 WORKDIR /tmp
 ENTRYPOINT ["/usr/local/bin/wrapped-sync"]

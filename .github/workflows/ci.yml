@@ -29,8 +29,9 @@ jobs:
       - name: Docker Compose file
         working-directory: deploy/compose
         run: |
-          touch secrets/github_client_secret secrets/bitbucket_client_secret secrets/worker_accounts.json secrets/github_app_private_key.pem secrets/gitlab_token secrets/master_key
+          touch secrets/github_client_secret secrets/bitbucket_client_secret secrets/worker_accounts.json secrets/github_app_private_key.pem secrets/gitlab_token secrets/master_key secrets/settings_database_url
           SITE_URL=https://wrapped.example.org docker compose config -q
+          SITE_URL=https://wrapped.example.org docker compose -f docker-compose.yml -f settings-database.yml config -q
       - name: Helm chart and Kubernetes manifests
         run: |
           set -e
@@ -48,6 +49,12 @@ jobs:
           grep -q "/keys/keys.json" rendered-options.yaml
           grep -q "mountPath: /archive" rendered-options.yaml
           docker run --rm -i "$kubeconform" -strict -summary -kubernetes-version 1.30.0 - < rendered-options.yaml
+          helm template wrapped /d/helm/git-wrapped $sets --set settings.store=local > rendered-local.yaml
+          grep -q "name: wrapped-git-wrapped-settings" rendered-local.yaml
+          docker run --rm -i "$kubeconform" -strict -summary -kubernetes-version 1.30.0 - < rendered-local.yaml
+          helm template wrapped /d/helm/git-wrapped $sets --set settings.store=database --set settings.existingSecret=wrapped-settings > rendered-database.yaml
+          grep -q "SETTINGS_DATABASE_URL" rendered-database.yaml
+          docker run --rm -i "$kubeconform" -strict -summary -kubernetes-version 1.30.0 - < rendered-database.yaml
           docker run --rm -v "$PWD/deploy/kubernetes:/k" "$kubeconform" -strict -summary -kubernetes-version 1.30.0 /k
       - name: Images
         run: |
@@ -56,7 +63,7 @@ jobs:
           docker build -t git-wrapped .
       - name: Modules in the images (unprivileged, read-only, no network)
         run: sh scripts/check-images.sh git-wrapped-sync git-wrapped
-  # `git-wrapped export` against a real server of each database engine, one job per engine.
+  # `git-wrapped export` and the database of the settings against a real server of each engine, one job per engine.
   analytics:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -64,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [neo4j, mongodb, mysql, postgresql]
+        engine: [neo4j, mongodb, mysql, mariadb, postgresql]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

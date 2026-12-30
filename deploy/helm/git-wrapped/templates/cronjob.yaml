@@ -1,6 +1,7 @@
 {{- if .Values.sync.enabled }}
 {{- if .Values.sync.keysOut }}{{ fail "sync.keysOut no longer exists: use sync.keys.enabled" }}{{- end }}
 {{- if .Values.sync.keys.enabled }}{{- $_ := required "sync.existingSecret (with the “master-key” key) is required with sync.keys.enabled" .Values.sync.existingSecret }}{{- end }}
+{{- $store := include "gw.settingsStore" . }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -8,7 +9,7 @@ metadata:
   labels: {{- include "gw.labels" . | nindent 4 }}
     app.kubernetes.io/component: sync
 spec:
-  schedule: {{ .Values.sync.schedule | quote }}
+  schedule: {{ ternary .Values.settings.schedule .Values.sync.schedule (ne $store "") | quote }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
@@ -49,6 +50,14 @@ spec:
                 - { name: GW_DEPLOYMENT, value: kubernetes }
                 - { name: SYNC_ONCE, value: "1" }
                 - { name: CONFIG, value: /config/wrapped.yml }
+                {{- if $store }}
+                - { name: SETTINGS_DIR, value: /settings }
+                - { name: SYNC_IF_DUE, value: "1" }
+                - { name: SYNC_INTERVAL_SECONDS, value: {{ .Values.settings.fullSyncSeconds | int | quote }} }
+                {{- end }}
+                {{- if eq $store "database" }}
+                {{- include "gw.settingsDatabaseEnv" . | nindent 16 }}
+                {{- end }}
                 - { name: GITHUB_APP_ID, value: {{ .Values.sync.githubApp.id | quote }} }
                 - { name: GITHUB_APP_INSTALLATION_ID, value: {{ .Values.sync.githubApp.installationId | quote }} }
                 {{- if .Values.sync.existingSecret }}
@@ -81,6 +90,9 @@ spec:
                 {{- if .Values.sync.archive.enabled }}
                 - { name: archive, mountPath: /archive }
                 {{- end }}
+                {{- if $store }}
+                - { name: settings, mountPath: /settings }
+                {{- end }}
                 - { name: config, mountPath: /config, readOnly: true }
                 {{- if .Values.sync.existingSecret }}
                 - { name: secrets, mountPath: /secrets, readOnly: true }
@@ -96,6 +108,13 @@ spec:
             {{- if .Values.sync.archive.enabled }}
             - name: archive
               persistentVolumeClaim: { claimName: {{ .Values.sync.archive.existingClaim | default (printf "%s-archive" (include "gw.fullname" .)) }} }
+            {{- end }}
+            {{- if eq $store "local" }}
+            - name: settings
+              persistentVolumeClaim: { claimName: {{ include "gw.settingsClaim" . }} }
+            {{- else if eq $store "database" }}
+            # The copy of the settings that the build reads.
+            - { name: settings, emptyDir: {} }
             {{- end }}
             - name: config
               configMap:
