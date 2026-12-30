@@ -1,0 +1,45 @@
+{
+  "id": "poster",
+  "since": 0,
+  "name": {
+    "es": "Cartel",
+    "en": "Poster"
+  },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M0 0H100V44H0ZM28 100A28 28 0 1 1 28 99.9ZM56 50H100V100H56Z",
+  "palettes": [
+    {
+      "ink": "#121110",
+      "white": "#f3eee2",
+      "blue": "#1c398e",
+      "violet": "#b0261a",
+      "lemon": "#ffd11f",
+      "orange": "#ff6b2c",
+      "pink": "#ffb4a6",
+      "mint": "#9ed8c2"
+    },
+    {
+      "ink": "#0f1426",
+      "white": "#f7f5ee",
+      "blue": "#1a34c2",
+      "violet": "#0b5a43",
+      "lemon": "#ffe24a",
+      "orange": "#ff7d1f",
+      "pink": "#ffabce",
+      "mint": "#8fe3b6"
+    },
+    {
+      "ink": "#1b1512",
+      "white": "#f1e6d2",
+      "blue": "#741c2a",
+      "violet": "#26276a",
+      "lemon": "#f4c21c",
+      "orange": "#f2662d",
+      "pink": "#f3b7ae",
+      "mint": "#a6cfc2"
+    }
+  ]
+}
