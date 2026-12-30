@@ -469,6 +469,7 @@
 .stage .rev-row .now .t i{border:1.5px solid var(--hi);background:repeating-linear-gradient(45deg,var(--hi) 0 1px,transparent 1px 5px)}
 .stage .on .bp-revs li{animation:bp-slide .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.35s + var(--i)*.15s)}
 .stage .on .rev-row .t i{animation:bp-growx 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.7s + var(--i,0)*.15s);transform-origin:0 50%}
+.stage .rev-row .delta i.fall{transform:scaleY(-1)}
 .stage[data-mode="wide"] .sl-growth{grid-template-columns:minmax(0,32fr) minmax(0,68fr)}
 .stage[data-mode="wide"] .sl-growth .bp-revs{gap:3cqh}
 .stage[data-mode="wide"] .sl-growth .rev-row{padding:2.6cqh 2.4cqw;gap:1.4cqh 3cqw}
