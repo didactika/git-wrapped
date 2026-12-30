@@ -7,7 +7,7 @@ import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, bad
 import { tapVars } from '../../screens';
 import type { Ctx } from '../../ctx';
 import { px, sprite, cells } from './pixel';
-import { at, ground, landscape, scene, seeded, BOMB, BUSH, CASTLE, COIN, CROWN, EMPTY, FIRE, FLAG, GOLEM, HALF, HEART, HERO, ITEMS, LARK, LOCK, MOON, OWL, PERSON_HEADS, PLACES, STAR, SUN, TREE, TROPHY } from './art';
+import { at, ground, landscape, scene, seeded, BOMB, BUSH, CASTLE, COIN, CROWN, EMPTY, FIRE, FLAG, GOLEM, HALF, HEART, HERO, ITEMS, LARK, LOCK, MOON, MATE, OWL, PARCEL, PLACES, STAR, SUN, TREE, TROPHY } from './art';
 
 /** The tag over a screen: where in the game it happens. */
 const tag = (text: string, art: readonly string[]): string => `<p class="ar-tag fi">${sprite(art, 'ar-tagic')}<span>${esc(text)}</span></p>`;
@@ -31,71 +31,92 @@ function open(x: Ctx): string {
     + B(`<p class="ar-start fi" data-more style="--i:5"><span class="on-tap">${esc(x.t('s.open.foot', tapVars(x)))}</span><span class="on-side">${esc(x.t('s.open.footSide'))}</span></p>`);
 }
 
-/** The combo: a staircase for a short one, a winding road of blocks for a long one. */
+/**
+ * The combo: a climb with a step for each day and the hero at the top. On a phone it zigzags up in short flights; on a wide
+ * stage it is one long staircase.
+ */
 function streak(x: Ctx): string {
   const n = x.s['streak.longest']; const { first, before } = streakDots(n); const start = x.s['streak.start'];
-  const stairs = n <= 8; const cols = stairs ? Math.max(3, n) : 8; const rows = stairs ? n : Math.ceil((n - first + 1) / cols);
-  let blocks = '';
+  const m = n - first + 1; const flight = Math.min(8, Math.max(4, m));
+  let steps = '';
   for (let i = first; i <= n; i++) {
     const k = i - first; const day = start ? addDays(start, i - 1) : '';
     const v = day ? commitsOn(x, day) : 0;
-    const row = stairs ? 0 : Math.floor(k / cols); const col = stairs ? k : (row % 2 ? cols - 1 - (k % cols) : k % cols);
-    const place = stairs ? `grid-column:${col + 1 + (cols - n >> 1)};grid-row:${n - k} / ${n + 1}` : `grid-column:${col + 1};grid-row:${rows - row}`;
-    const last = i === n;
-    const inner = `${last ? sprite(HERO, 'ar-runner') : ''}<span class="ar-num">${i}</span>`;
-    const cls = `ar-step${last ? ' hot' : ''}`;
-    blocks += v > 0 ? `<button type="button" class="${cls}" style="${place};--i:${k}" data-d="day:${day}" aria-label="${dayName(x, day, v)}">${inner}</button>` : `<i class="${cls}" style="${place};--i:${k}">${inner}</i>`;
+    const p = k % flight; const col = Math.floor(k / flight) % 2 ? flight - 1 - p : p;
+    const last = i === n; const mark = last || k === 0 || i % 10 === 0;
+    const inner = `${last ? sprite(HERO, 'ar-runner') : ''}<span class="ar-num${mark ? ' mark' : ''}">${x.n(i)}</span>`;
+    const cls = `ar-step${last ? ' hot' : ''}`; const place = `--k:${k};--c:${col};--i:${k}`;
+    steps += v > 0 ? `<button type="button" class="${cls}" style="${place}" data-d="day:${day}" aria-label="${dayName(x, day, v)}">${inner}</button>` : `<i class="${cls}" style="${place}">${inner}</i>`;
   }
   const range = start && x.s['streak.end'] ? `${dayLabel(x.locale, start)} – ${dayLabel(x.locale, x.s['streak.end'])}` : '';
-  return A(`${tag(x.t('s.streak.k'), FLAG)}<div class="ar-score"><div class="ar-huge">${big(String(n), 'ar-hugepx')}</div><p class="ar-unit">${esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days'))}</p></div>`)
-    + V(`<div class="ar-road${stairs ? ' stairs' : ''}" style="--cols:${cols};--rows:${rows}" data-rove>${blocks}</div>`)
+  return A(`${tag(x.t('s.streak.k'), FLAG)}<div class="ar-score"><div class="ar-huge">${big(x.n(n), 'ar-hugepx')}</div><p class="ar-unit">${esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days'))}</p></div>`)
+    + V(`<div class="ar-road" style="--m:${Math.max(4, m)};--flight:${flight}" data-rove>${steps}</div>`)
     + B(`${before ? note(esc(x.t('s.streak.before', { n: before })), 6) : ''}${range ? note(chip(range), 7) : ''}${more(x, 'streak', 8)}`);
 }
 
-/** The score: a tower of blocks for each month. */
+/** The score: a prize block for each month, with more coins over it the more was done. */
 function commits(x: Ctx): string {
   const total = x.s['volume.commits'];
   const months = periodMonths(x.b); const by = new Map(x.s['volume.monthly'].map((m) => [m.month, m.commits]));
   const vals = months.map((m) => by.get(m) ?? 0); const max = Math.max(1, ...vals);
-  const towers = months.map((m, i) => {
-    const v = vals[i]!; const h = share1(v, max, 14);
-    const stack = `${v === max && v > 0 ? sprite(STAR, 'ar-peak') : ''}${'<i></i>'.repeat(h)}`;
-    const name = esc(monthName(x.locale, m)); const ini = `<small>${esc(monthName(x.locale, m).slice(0, 1).toUpperCase())}</small>`;
+  const blocks = months.map((m, i) => {
+    const v = vals[i]!; const best = v === max && v > 0;
+    const coins = `<span class="ar-coins" aria-hidden="true">${sprite(COIN).repeat(share1(v, max, 5))}</span>`;
+    const name = esc(monthName(x.locale, m));
+    const box = `${coins}<span class="ar-q">${best ? sprite(STAR, 'ar-peak') : ''}<b>${x.n(v)}</b></span><small>${name}</small>`;
     return v > 0
-      ? `<button type="button" class="ar-tower${v === max ? ' pk' : ''}" style="--i:${i}" data-d="month:${m}" aria-label="${name} · ${esc(x.t('u.commits', { n: v }))}"><span class="ar-stack">${stack}</span>${ini}</button>`
-      : `<i class="ar-tower" style="--i:${i}" title="${name}"><span class="ar-stack"></span>${ini}</i>`;
+      ? `<button type="button" class="ar-box${best ? ' pk' : ''}" style="--i:${i}" data-d="month:${m}" aria-label="${name} · ${esc(x.t('u.commits', { n: v }))}">${box}</button>`
+      : `<i class="ar-box none" style="--i:${i}">${box}</i>`;
   }).join('');
   return A(`${tag(x.t('s.commits.k'), COIN)}<div class="ar-score">${say(esc(x.t('s.commits.say')), 0)}<div class="ar-huge" data-replay>${big(x.n(total), 'ar-hugepx')}</div><p class="ar-unit">${esc(total === 1 ? x.t('ar.commit') : x.t('u.commitsWord'))}</p></div>`)
-    + V(`<div class="ar-towers" data-rove>${towers}</div>`)
+    + V(`<div class="ar-boxes" data-rove>${blocks}</div>`)
     + B(`<p class="ar-chips fi" style="--i:7">${x.s['volume.perDay'] > 0 ? chip(x.t('s.commits.perDay', { v: x.d(x.s['volume.perDay']) })) : ''}${chip(x.t('s.commits.repos', { n: x.s['volume.repos'] }))}</p>${more(x, 'commits', 8)}`);
 }
 
-/** The level map: a room for each month, a tile for each day. */
+/** The places of a winding road of \`cols\` tiles for pieces of the given widths, never splitting one across a turn. */
+function road(widths: number[], cols: number): { c: number; r: number; turn: boolean }[] {
+  let at_ = 0;
+  const places = widths.map((w) => {
+    if ((at_ % cols) + w > cols) at_ += cols - (at_ % cols);
+    const r = Math.floor(at_ / cols); const p = at_ % cols; at_ += w;
+    return { c: (r % 2 ? cols - p - w : p) + 1, r: r + 1, turn: p + w === cols };
+  });
+  if (places.length) places[places.length - 1]!.turn = false;
+  return places;
+}
+
+/** The level map: the whole period as one winding road, a sign where each month begins and a tile for each day. */
 function calendar(x: Ctx): string {
   const days = x.s['calendar.days']; const max = Math.max(1, ...Object.values(days)); const bz = x.s['calendar.busiest'];
-  let d = 0;
-  const rooms = periodMonths(x.b).map((ym) => {
+  const pieces: { w: number; cls: string; tag: 'button' | 'i'; attrs: string; inner: string }[] = [];
+  for (const ym of periodMonths(x.b)) {
     const [y, m] = ym.split('-').map(Number) as [number, number];
-    const first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    let tiles = '<i class="q"></i>'.repeat(first); let total = 0;
-    for (let k = 1; k <= n; k++) {
-      const key = `${ym}-${String(k).padStart(2, '0')}`; const c = days[key] ?? 0; total += c;
-      const l = c === 0 ? 0 : Math.min(4, Math.ceil((c / max) * 4));
-      tiles += c > 0 ? `<button type="button" class="t l${l}${bz?.date === key ? ' top' : ''}" style="--d:${d++}" data-d="day:${key}" aria-label="${dayName(x, key, c)}">${bz?.date === key ? sprite(CROWN, 'ar-crown') : ''}</button>` : `<i style="--d:${d++}"></i>`;
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const total = Object.entries(days).filter(([k]) => k.startsWith(ym)).reduce((t, [, v]) => t + v, 0);
+    const name = monthName(x.locale, ym);
+    pieces.push({ w: 2, cls: 'mn', tag: total > 0 ? 'button' : 'i', attrs: total > 0 ? ` data-d="month:${ym}" aria-label="${esc(`${name} · ${x.t('u.commits', { n: total })}`)}"` : '', inner: esc(name) });
+    for (let k = 1; k <= last; k++) {
+      const key = `${ym}-${String(k).padStart(2, '0')}`; const c = days[key] ?? 0;
+      const top = bz?.date === key;
+      pieces.push({ w: 1, cls: `t l${c === 0 ? 0 : Math.min(4, Math.ceil((c / max) * 4))}${top ? ' top' : ''}`, tag: c > 0 ? 'button' : 'i', attrs: c > 0 ? ` data-d="day:${key}" aria-label="${dayName(x, key, c)}"` : '', inner: top ? sprite(CROWN, 'ar-crown') : '' });
     }
-    const name = esc(monthName(x.locale, ym));
-    const head = total > 0 ? `<button type="button" class="mn" data-d="month:${ym}" aria-label="${esc(`${monthName(x.locale, ym)} · ${x.t('u.commits', { n: total })}`)}">${name}</button>` : `<small class="mn">${name}</small>`;
-    return `<div class="ar-room">${head}<div>${tiles}</div></div>`;
+  }
+  const widths = pieces.map((p) => p.w);
+  const narrow = road(widths, 19); const wide = road(widths, 34);
+  const tiles = pieces.map((p, i) => {
+    const a = narrow[i]!; const b = wide[i]!;
+    const cls = `${p.cls}${a.turn ? ' turn' : ''}${b.turn ? ' wturn' : ''}`;
+    return `<${p.tag}${p.tag === 'button' ? ' type="button"' : ''} class="${cls}" style="--c:${a.c};--r:${a.r};--wc:${b.c};--wr:${b.r};--s:${p.w};--d:${i}"${p.attrs}>${p.inner}</${p.tag}>`;
   }).join('');
   return A(`${tag(x.t('s.calendar.k'), CROWN)}${say(esc(x.t('s.calendar.say')), 0)}`)
-    + V(`<div class="ar-rooms" data-rove>${rooms}</div>`)
+    + V(`<div class="ar-path" data-rove>${tiles}</div>`)
     + B(`<p class="ar-note fi" style="--i:8">${esc(x.t('s.calendar.days', { n: x.s['volume.activeDays'] }))}${bz ? `<br>${esc(x.t('s.calendar.busiest'))} <b class="ar-hl">${esc(dayLabel(x.locale, bz.date))} · ${esc(x.t('u.commits', { n: bz.commits }))}</b>` : ''}</p>`);
 }
 
-/** The world map: each repository a place along the road, the more visited the first. */
+/** The world map: each repository a place along the road, the more visited first; on a wide stage, each on ground as high as its commits. */
 function repos(x: Ctx): string {
   const list = x.s['code.repos'].slice(0, 5); const max = Math.max(1, ...list.map((r) => r.commits));
-  const places = list.map((r, i) => `<li style="--i:${i}"><button type="button" class="ar-place" data-d="repo:${esc(r.name)}" aria-label="${esc(`${r.name} · ${x.t('u.commits', { n: r.commits })}`)}"><span class="ar-house">${sprite(PLACES[i % PLACES.length]!)}</span><span class="ar-sign"><b title="${esc(r.name)}">${esc(r.name)}</b><span class="ar-row"><em>${esc(x.t('u.commits', { n: r.commits }))}</em>${meter(share1(r.commits, max, 8), 'ar-thin', 8)}</span></span></button></li>`).join('');
+  const places = list.map((r, i) => `<li style="--i:${i}"><button type="button" class="ar-place" data-d="repo:${esc(r.name)}" aria-label="${esc(`${r.name} · ${x.t('u.commits', { n: r.commits })}`)}"><span class="ar-house">${sprite(PLACES[i % PLACES.length]!)}</span><span class="ar-pillar" style="--k:${(r.commits / max).toFixed(2)}" aria-hidden="true"></span><span class="ar-sign"><b title="${esc(r.name)}">${esc(r.name)}</b><span class="ar-row"><em>${esc(x.t('u.commits', { n: r.commits }))}</em>${meter(share1(r.commits, max, 8), 'ar-thin', 8)}</span></span></button></li>`).join('');
   return A(`${tag(x.t('s.repos.k'), CASTLE)}${say(esc(list.length === 1 ? x.t('ar.repos.one') : `${x.t('s.repos.l1')} ${x.t('s.repos.l2')}`), 0)}`)
     + V(`<ol class="ar-world" data-rove>${places}</ol>`);
 }
@@ -167,10 +188,9 @@ function clock(x: Ctx): string {
 function chrono(x: Ctx): string {
   const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
   const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
-  const card = (who: 'lark' | 'owl', art: readonly string[], name: string) => `<div class="ar-pick ${who}${kind === who ? ' on' : kind === 'day' ? ' half' : ''}">${kind === who ? '<span class="ar-p1" aria-hidden="true"></span>' : ''}${sprite(art, 'bob')}<b>${esc(name)}</b></div>`;
-  const slots = 21; const mark = Math.round((pct / 100) * (slots - 1));
+  const card = (who: 'lark' | 'owl', art: readonly string[], name: string, v: number) => `<div class="ar-pick ${who}${kind === who ? ' on' : kind === 'day' ? ' half' : ''}">${kind === who ? '<span class="ar-p1" aria-hidden="true"></span>' : ''}${sprite(art, 'bob')}<b>${esc(name)}</b>${meter(Math.round(v / 10), 'ar-power')}</div>`;
   return A(`${tag(x.t('s.chrono.k'), OWL.slice(0, 8))}${say(esc(x.t('s.chrono.l1')), 0)}<p class="ar-name">${big(x.t(`ar.chrono.${kind}`), 'ar-namepx')}</p>`)
-    + V(`<div class="ar-select">${card('lark', LARK, x.t('s.chrono.endLark'))}${card('owl', OWL, x.t('s.chrono.endOwl'))}</div><div class="ar-scale" role="img" aria-label="${esc(x.t('s.chrono.alt'))}">${Array.from({ length: slots }, (_, i) => `<i${i === mark ? ' class="on"' : ''} style="--i:${i}"></i>`).join('')}</div><p class="ar-read">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
+    + V(`<div class="ar-select" role="img" aria-label="${esc(x.t('s.chrono.alt'))}">${card('lark', LARK, x.t('s.chrono.endLark'), 100 - pct)}${card('owl', OWL, x.t('s.chrono.endOwl'), pct)}</div><p class="ar-read">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
     + B(`<div class="ar-plates fi" style="--i:7"><p><b>${esc(x.s['rhythm.earliest'] ?? '–')}</b><span>${esc(x.t('s.chrono.earliest'))}</span></p><p><b>${esc(x.s['rhythm.latest'] ?? '–')}</b><span>${esc(x.t('s.chrono.latest'))}</span></p></div>`);
 }
 
@@ -194,41 +214,41 @@ function pipes(x: Ctx): string {
     + B(`<p class="ar-chips fi" style="--i:8">${viewFor(x, 'pipes') ? '' : chip(total)}${x.s['delivery.fixed'] ? chip(x.t('s.pipes.fixed', { n: x.s['delivery.fixed'] })) : ''}</p>${viewFor(x, 'pipes') ? `<button type="button" class="dtl fi" data-more style="--i:9" data-d="pipes"><span>${esc(total)}</span></button>` : ''}`);
 }
 
-/** The party round the fire: the closer somebody is, the nearer they stand and the more hearts. */
+/**
+ * The party around the player on rings of friendship: the closer somebody is, the nearer they stand and the more hearts they
+ * have. Everybody is the same figure with their initials on it.
+ */
 function net(x: Ctx): string {
   const people = collaborators(x);
-  // Places round the fire, from the top and on alternate sides, so the closest are spread.
-  const spots = [-90, 90, -28, 208, 28, 152];
-  let trail = ''; let members = '';
-  people.forEach((p, i) => {
-    const angle = (spots[i]! * Math.PI) / 180; const far = 1 - 0.4 * p.closeness;
-    const cx = 50 + 50 * far * Math.cos(angle) * 0.92; const cy = 50 + 50 * far * Math.sin(angle) * 0.98;
-    const dot = p.closeness > 0.66 ? 2.4 : p.closeness > 0.33 ? 1.8 : 1.2;
-    for (let k = 3; k < 9; k++) { const q = k / 10; trail += `M${(50 + (cx - 50) * q - dot / 2).toFixed(1)} ${(50 + (cy - 50) * q - dot / 2).toFixed(1)}h${dot}v${dot}h${-dot}z`; }
+  // Directions from the player, in an order that keeps the closest apart: upright on a phone, sideways on a wide stage.
+  const upright = [-90, 90, -30, 150, 30, 210]; const sideways = [180, 0, -120, 60, -60, 120];
+  const unit = (deg: number) => [Math.cos((deg * Math.PI) / 180).toFixed(3), Math.sin((deg * Math.PI) / 180).toFixed(3)] as const;
+  const members = people.map((p, i) => {
+    const [ux, uy] = unit(upright[i]!); const [wx, wy] = unit(sideways[i]!);
     const hearts = Math.max(1, Math.ceil(p.closeness * 3));
-    const h = hashStr(p.login);
-    const inner = `${sprite(PERSON_HEADS[h % PERSON_HEADS.length]!, `ar-mate dress${(i % 5) + 1}`)}<span class="ar-who" title="${esc(p.login)}">${esc(p.login)}</span><span class="ar-bond" aria-hidden="true">${sprite(HEART).repeat(hearts)}</span>`;
+    const initials = p.login.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase() || '?';
+    const inner = `<span class="ar-body">${sprite(MATE, `ar-mate suit${i + 1}`)}<span class="ar-ini" aria-hidden="true">${esc(initials)}</span></span><span class="ar-who" title="${esc(p.login)}">${esc(p.login)}</span><span class="ar-bond" aria-hidden="true">${sprite(HEART).repeat(hearts)}</span>`;
     const name = esc(`${p.login} · ${x.t('u.interactions', { n: p.count })}`);
-    const place = `left:${cx.toFixed(1)}%;top:${cy.toFixed(1)}%;--i:${i}`;
-    members += viewFor(x, `person:${p.login}`) ? `<button type="button" class="ar-member" style="${place}" data-d="person:${esc(p.login)}" aria-label="${name}">${inner}</button>` : `<div class="ar-member" style="${place}">${inner}</div>`;
-  });
+    const place = `--f:${((1 - p.closeness) / 0.88).toFixed(3)};--ux:${ux};--uy:${uy};--wx:${wx};--wy:${wy};--i:${i}`;
+    return viewFor(x, `person:${p.login}`) ? `<button type="button" class="ar-member" style="${place}" data-d="person:${esc(p.login)}" aria-label="${name}">${inner}</button>` : `<div class="ar-member" style="${place}">${inner}</div>`;
+  }).join('');
   const closest = people.slice(0, 2).map((p) => `<b class="ar-hl">${breakable(p.login)}</b>`).join(` ${esc(x.t('u.and'))} `);
   return A(`${tag(x.t('s.net.k'), FIRE.slice(0, 9))}${say(esc(x.t('s.net.say')), 0)}`)
-    + V(`<div class="ar-camp" role="group" aria-label="${esc(x.t('s.net.alt'))}"><svg class="ar-trail" viewBox="0 0 100 100" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path d="${trail}"/></svg><div class="ar-me">${sprite(HERO)}${sprite(FIRE, 'flicker')}<span class="ar-who">${esc(x.t('s.net.me'))}</span></div><div data-rove>${members}</div></div>`)
+    + V(`<div class="ar-camp" role="group" aria-label="${esc(x.t('s.net.alt'))}"><i class="ar-ring r0" aria-hidden="true"></i><i class="ar-ring r1" aria-hidden="true"></i><i class="ar-ring r2" aria-hidden="true"></i><div class="ar-me">${sprite(HERO, 'bob')}<span class="ar-who">${esc(x.t('s.net.me'))}</span></div><div data-rove>${members}</div></div>`)
     + B(closest ? note(`${esc(x.t('s.net.closest'))} ${closest}`, 8) : '');
 }
 
-/** The trade: what was given against what came back, on a seesaw. */
+/** The delivery round: the player carries parcels one way and a mate brings others back, as many as the reviews of each. */
 function reviews(x: Ctx): string {
   const g = x.s['collab.reviewsGiven'] ?? 0; const r = x.s['collab.reviewsReceived'] ?? 0; const gave = g >= r;
-  const tilt = g === r ? 0 : gave ? -1 : 1;
-  const load = (cls: string, v: number, name: string, max: number) => {
-    const inner = `<span class="ar-num">${big(x.n(v), 'ar-midpx')}</span><span class="ar-lbl">${esc(name)}</span><span class="ar-crates" aria-hidden="true">${'<i></i>'.repeat(share1(v, max, 9))}</span>`;
-    return viewFor(x, 'reviews') ? `<button type="button" class="ar-load ${cls}" data-d="reviews">${inner}</button>` : `<div class="ar-load ${cls}">${inner}</div>`;
-  };
   const max = Math.max(1, g, r); const first = x.s['collab.avgFirstReviewHours'];
-  return A(`${tag(x.t('s.reviews.k'), COIN)}${say(esc(`${x.t(gave ? 's.reviews.more1' : 's.reviews.less1')} ${x.t(gave ? 's.reviews.more2' : 's.reviews.less2')}`), 0)}`)
-    + V(`<div class="ar-seesaw" data-tilt="${tilt}" data-rove>${load('give', g, x.t('s.reviews.given'), max)}${load('get', r, x.t('s.reviews.received'), max)}<span class="ar-plank" aria-hidden="true"></span><span class="ar-pivot" aria-hidden="true"></span></div>`)
+  const lane = (cls: string, v: number, name: string, who: readonly string[]) => {
+    const parcels = Array.from({ length: share1(v, max, 8) }, (_, i) => `<i style="--i:${i}">${sprite(PARCEL)}</i>`).join('');
+    const inner = `<span class="ar-tally">${big(x.n(v), 'ar-midpx')}<span class="ar-lbl">${esc(name)}</span></span><span class="ar-belt" aria-hidden="true">${sprite(who, 'ar-porter')}<span class="ar-parcels">${parcels}</span><span class="ar-arrow"></span></span>`;
+    return viewFor(x, 'reviews') ? `<button type="button" class="ar-lane ${cls}" data-d="reviews">${inner}</button>` : `<div class="ar-lane ${cls}">${inner}</div>`;
+  };
+  return A(`${tag(x.t('s.reviews.k'), COIN)}${say(esc(g === r ? x.t('ar.reviews.even') : `${x.t(gave ? 's.reviews.more1' : 's.reviews.less1')} ${x.t(gave ? 's.reviews.more2' : 's.reviews.less2')}`), 0)}`)
+    + V(`<div class="ar-round" data-rove>${lane('give', g, x.t('s.reviews.given'), HERO)}${lane('get', r, x.t('s.reviews.received'), MATE)}</div>`)
     + B(first !== null ? note(`${esc(x.t('s.reviews.first'))} <b class="ar-hl">${esc(x.t('u.hours', { v: x.d(first as number) }))}</b>`, 8) : '');
 }
 
@@ -237,9 +257,11 @@ function growth(x: Ctx): string {
   const g = x.s.growth as NonNullable<Stats['growth']>;
   const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lower = false) => {
     if (a === null || b === null) return '';
-    const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? delta <= 0 : delta >= 0;
-    const half = (key: string, v: number, cls: string) => `<span class="ar-half"><span>${esc(x.t(key))}</span>${meter(share1(v, max, 10), cls)}<em>${x.n(v)}${esc(unit)}</em></span>`;
-    return `<li><button type="button" class="ar-stat" data-d="growth:${id}"><span class="ar-stath"><span>${esc(name)}</span><b class="${good ? 'up' : 'down'}">${delta === 0 ? esc(x.t('jx.same')) : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`}</b></span>${half(g.until ? 's.growth.p1' : 's.growth.h1', a, 'was')}${half(g.until ? 's.growth.p2' : 's.growth.h2', b, 'is')}</button></li>`;
+    const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? b <= a : b >= a;
+    // From nothing there is no percentage: the difference itself is shown.
+    const change = a === b || (a && !delta) ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
+    const half = (key: string, v: number, cls: string) => `<span class="ar-half ${cls}"><span class="ar-stv">${px(x.d(v), { cls: 'ar-statpx' })}${unit ? `<em>${esc(unit.trim())}</em>` : ''}</span><span>${esc(x.t(key))}</span></span>`;
+    return `<li><button type="button" class="ar-stat" data-d="growth:${id}"><span class="ar-stath"><span>${esc(name)}</span><b class="${good ? 'up' : 'down'}">${esc(change)}</b></span><span class="ar-evo">${half(g.until ? 's.growth.p1' : 's.growth.h1', a, 'was')}<span class="ar-arrow" aria-hidden="true"></span>${half(g.until ? 's.growth.p2' : 's.growth.h2', b, 'is')}</span></button></li>`;
   };
   return A(`${tag(x.t('s.growth.k'), STAR)}${say(esc(`${x.t('s.growth.l1')} ${x.t('s.growth.l2')}`), 0)}`)
     + V(`<ul class="ar-stats" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '')}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', true)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '')}</ul>`)
@@ -249,13 +271,13 @@ function growth(x: Ctx): string {
 /** The trophy shelf: every badge in its slot, the ones still to win in grey. */
 function badges(x: Ctx): string {
   const earned = x.b.profile.badges; const locked = lockedBadges(x); const all = earned.length + locked.length;
-  const size = all <= 8 ? 's' : all <= 15 ? 'm' : all <= 30 ? 'l' : 'xl';
-  const cell = (id: string, ic: string, name: string, lock: boolean, i: number) => `<button type="button" class="ar-bd${lock ? ' lock' : ''} k${i % 4}" style="--i:${i}" data-d="badge:${esc(id)}" aria-label="${esc(name)}"><span class="ar-medal">${icon(ic)}${lock ? sprite(LOCK, 'ar-lock') : ''}</span><span class="ar-bdn">${esc(name)}</span></button>`;
+  const size = all <= 8 ? 's' : all <= 15 ? 'm' : all <= 24 ? 'l' : 'xl';
+  const cell = (id: string, ic: string, name: string, lock: boolean, i: number) => `<button type="button" class="ar-bd${lock ? ' lock' : ''} k${i % 4}" style="--i:${i}" data-d="badge:${esc(id)}" title="${esc(name)}"><span class="ar-medal">${icon(ic)}${lock ? sprite(LOCK, 'ar-lock') : ''}</span><span class="ar-bdn">${esc(name)}</span></button>`;
   const slots = [
     ...earned.map((e, i) => cell(e.id, e.icon, label(x, 'badge.' + e.id, e.id), false, i)),
     ...locked.map((e, i) => cell(e.id, e.secret ? 'key' : e.icon, badgeName(x, e), true, earned.length + i)),
   ].join('');
-  return A(`${tag(x.t('s.badges.k'), TROPHY.slice(0, 9))}${say(esc(`${x.t('s.badges.l1')} ${x.t('s.badges.l2', { n: earned.length })}`), 0)}`)
+  return A(`${tag(x.t('s.badges.k'), TROPHY.slice(0, 9))}${say(esc(earned.length ? `${x.t('s.badges.l1')} ${x.t('s.badges.l2', { n: earned.length })}` : x.t('ar.badges.none')), 0)}`)
     + V(`<div class="ar-shelf" data-size="${size}" data-rove>${slots}</div>`)
     + B(note(esc(locked.length ? x.t('s.badges.grey') : x.t('s.badges.all')), 9));
 }
@@ -274,7 +296,7 @@ function print(x: Ctx): string {
   const isle = places.slice(0, days.length);
   const edge = Math.max(...isle.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) + 2;
   const taken = new Set(isle.map((p) => `${p.x},${p.y}`));
-  const at_ = (v: number) => (v + edge) * 4;
+  const cell = (v: number) => (v + edge) * 4;
   let shore = ''; let flat = ''; let land = ''; let flag = ''; let sea = '';
   for (let py = -edge; py <= edge; py++) for (let qx = -edge; qx <= edge; qx++) {
     if (taken.has(`${qx},${py}`)) continue;
@@ -287,12 +309,13 @@ function print(x: Ctx): string {
     if (v === 0) { flat += `M${ox} ${oy}h4v4h-4z`; return; }
     const k = v / max;
     const tile = k > 0.55 ? ['mkkm', 'kyyk', 'kwwk', 'gddg'] : k > 0.3 ? ['mggm', 'gggg', 'mggm', 'mdmm'] : k > 0.14 ? ['mmmm', 'mmgm', 'mgmm', 'mmmm'] : ['mmmm', 'mmmm', 'mmmm', 'mmmm'];
-    land += `<g data-d="day:${day}" transform="translate(${ox} ${oy})" aria-label="${dayName(x, day, v)}">${cells(tile)}</g>`;
+    // The place is set outside what is pressed, so a press effect acts on the tile where it is.
+    land += `<g transform="translate(${ox} ${oy})"><g data-d="day:${day}" aria-label="${dayName(x, day, v)}">${cells(tile)}</g></g>`;
     if (day === bz) flag = at(FLAG, ox + 1, oy - 8, 'bob');
   });
   const w = edge * 8 + 4;
   const island = `<svg class="ar-island" viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges" role="group" aria-label="${esc(x.t('s.print.alt'))}" data-rove><path class="c-u faint" d="${sea}"/><path class="c-y" d="${shore}"/><path class="ar-flat" d="${flat}"/>${land}<g class="ar-flag">${flag}</g></svg>`;
-  return A(`${tag(x.t('s.print.k'), FLAG)}${say(esc(x.t('s.print.l1', { n: x.n(x.s['volume.commits']) })), 0)}`)
+  return A(`${tag(x.t('s.print.k'), FLAG)}${say(esc(x.t('s.print.l1')), 0)}`)
     + V(island)
     + B(note(esc(x.t('s.print.foot'))));
 }

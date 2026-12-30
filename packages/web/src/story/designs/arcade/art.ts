@@ -1,13 +1,21 @@
 /**
  * The drawings of the world, all on the same grid. Letters are colours: k ink, w cream, y gold, m mint, p coral, o orange,
- * b sea, v plum, and the shades g leaf, d earth, u light plum, e stone, s skin; h, t and l are the hair, shirt and legs of a
- * character, which each place may dress otherwise.
+ * b sea, v plum, and the shades g leaf, d earth, u light plum, e stone; t and l are the suit and legs of a character, which
+ * each place may dress otherwise.
  */
 import { cells } from './pixel';
 
+/**
+ * Everybody in the world is the same figure in a helmet with a visor: no face, hair or skin to tell people apart. The player
+ * wears a gold crest; each of the others a plate on the chest where their initials go.
+ */
 export const HERO = [
-  '....kkkk....', '..kkhhhhkk..', '.khhhhhhhhk.', 'khhhhhhhhhhk', 'khhsssssshhk', 'khsskssksshk', 'khsskssksshk', '.kssssssssk.',
-  '..kksssskk..', '.kttkkkkttk.', 'ksttttttttsk', 'ksttttttttsk', '.kkttttttkk.', '..kllkkllk..', '..kllk.kllk.', '..kkk..kkk..',
+  '....kyyk....', '..kkttttkk..', '.kttttttttk.', 'kttkkkkkkttk', 'ktkkwkkwkktk', 'ktkkwkkwkktk', '.kttkkkkttk.', '..kkttttkk..',
+  '.kttkkkkttk.', 'kwkttttttkwk', 'kwkttyyttkwk', 'kwkttttttkwk', '.kkttttttkk.', '..kllkkllk..', '..kllk.kllk.', '..kkk..kkk..',
+];
+export const MATE = [
+  '....kkkk....', '..kkttttkk..', '.kttttttttk.', 'kttkkkkkkttk', 'ktkkwkkwkktk', 'ktkkwkkwkktk', '.kttkkkkttk.', '..kkttttkk..',
+  '.kkkkkkkkkk.', 'kwkwwwwwwkwk', 'kwkwwwwwwkwk', 'kwkwwwwwwkwk', '.kkwwwwwwkk.', '..kllkkllk..', '..kllk.kllk.', '..kkk..kkk..',
 ];
 export const OWL = [
   '..kk........kk..', '..kuk......kuk..', '..kuukkkkkkuuk..', '.kuuuuuuuuuuuuk.', '.kuwwwuuuuwwwuk.', 'kuwwyywuuwyywwuk', 'kuwwykwuuwkywwuk', 'kuuwwwuoouwwwuuk',
@@ -44,6 +52,7 @@ export const MILL = [
 ];
 export const PLACES = [CASTLE, TOWER, HOUSE, TENT, MILL];
 
+export const PARCEL = ['kkkkkkkk', 'koooyook', 'koooyook', 'kyyyyyyk', 'koooyook', 'koooyook', 'kkkkkkkk'];
 export const HEART = ['.kk.kk.', 'kppkppk', 'kwppppk', 'kpppppk', '.kpppk.', '..kpk..', '...k...'];
 export const HALF = ['.kk.kk.', 'kppkeek', 'kwppeek', 'kpppeek', '.kppek.', '..kpk..', '...k...'];
 export const EMPTY = ['.kk.kk.', 'keekeek', 'keeeeek', 'keeeeek', '.keeek.', '..kek..', '...k...'];
@@ -60,12 +69,6 @@ export const TREE = ['....kkk....', '..kkmmmkk..', '.kmmmmmmmk.', 'kmmwmmmmmgk',
 export const BUSH = ['...kkk.....', '.kkmmmkkk..', 'kmmmmmmmmk.', 'kmgmmmggmmk', 'kggggggggggk'];
 export const FIRE = ['.....y.....', '....yy..o..', '...oyy.....', '..ooyyoo...', '..ooywyoo..', '.ooyywwyoo.', '.oyywwwyyo.', '..oyywwyo..', 'kdkkooookkd', '.kdddkddddk', 'kddkkkkkddk'];
 export const TROPHY = ['.kkkkkkkkkk.', 'kkyyyyyyyykk', 'k.kywyyyyk.k', 'k.kywyyydk.k', '.kkywyyydkk.', '...kyyyyk...', '....kyyk....', '.....kk.....', '....kyyk....', '..kkyyyykk..', '..kddddddk..', '..kkkkkkkk..'];
-export const PERSON_HEADS = [
-  HERO,
-  [...['...kkkkkk...', '..khhhhhhk..', '.khhhhhhhhk.', '.khhhhhhhhk.', 'khhssssssshk', 'khsskssksshk', 'khsskssksshk', 'khssssssssshk'].map((r) => r.slice(0, 12)), ...HERO.slice(8)],
-  [...['............', '..kkkkkkkk..', '.kttttttttk.', 'kttttttttttk', 'kkkkkkkkkkkk', '.kssksskssk.', '.kssksskssk.', '.kssssssssk.'], ...HERO.slice(8)],
-];
-
 /** What each archetype carries, by the emblem of its figure. */
 export const ITEMS: Record<string, string[]> = {
   fire: ['.....k......', '....kyk.....', '...kyyok....', '..koywyok...', '..koywwok...', '...koyok....', '....kkk.....', '...kdddk....', '....kdk.....', '....kdk.....', '....kdk.....', '....kkk.....'],
@@ -125,15 +128,15 @@ export function landscape(cls: string, cols: number, rows: number): string {
   let stars = '';
   for (let i = 0; i < cols * 0.6; i++) stars += rect(r() < 0.2 ? 'y' : 'w', Math.floor(r() * cols), Math.floor(r() * (rows * 0.42)), 1, 1);
   const mid = Math.floor(cols / 2);
-  let blocks = '';
-  const block = (x: number, y: number) => rect('k', x, y, 8, 8) + rect('o', x + 1, y + 1, 6, 6) + rect('y', x + 1, y + 1, 6, 1) + rect('y', x + 1, y + 1, 1, 6) + rect('k', x + 3, y + 3, 2, 2);
-  blocks += block(mid + 8, gy - 30) + block(mid + 16, gy - 30) + block(mid + 24, gy - 30);
+  // Ledges of turf in the air, each a little higher than the last, on the way to the mill.
+  const ledge = (x: number, y: number) => rect('k', x, y, 12, 5) + rect('m', x + 1, y + 1, 10, 1) + rect('g', x + 1, y + 2, 10, 1) + rect('d', x + 1, y + 3, 10, 1);
+  const ledges = ledge(mid + 6, gy - 24) + ledge(mid + 20, gy - 34);
   return scene({
     cls, cols, rows,
     body: `<g class="tw">${stars}</g>${at(MOON, cols - 24, 6)}${at(CLOUD, 6, 16, 'float')}${at(CLOUD, cols - 44, 27, 'float late')}`
       + hills('v', cols, gy, 26, 11, 4) + hills('b', cols, gy, 14, 5, 3)
-      + at(CASTLE, cols - 27, gy - 13) + at(TREE, 4, gy - 11) + at(BUSH, 18, gy - 5) + at(TREE, cols - 40, gy - 11)
-      + blocks + at(COIN, mid + 16, gy - 40, 'bob') + at(HERO, mid - 16, gy - 16, 'hero bob') + at(COIN, mid + 2, gy - 12, 'bob late') + at(FLAG, mid + 30, gy - 10)
+      + at(MILL, cols - 25, gy - 15) + at(TREE, 4, gy - 11) + at(BUSH, 18, gy - 5) + at(TREE, cols - 40, gy - 11)
+      + ledges + at(COIN, mid + 22, gy - 43, 'bob') + at(HERO, mid - 16, gy - 16, 'hero bob') + at(COIN, mid + 2, gy - 12, 'bob late')
       + ground(cols, gy, 12),
   });
 }
