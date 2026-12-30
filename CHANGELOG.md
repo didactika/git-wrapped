@@ -4,7 +4,6 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## Unreleased
 
-
 ### Changed
 
 - The main screens of the story have three compositions each, chosen by the year; which screens are dark changes too. Every badge of the year is on the badges screen, each archetype has its own fixed figure in place of the crystal, and the digits of the year are no longer clipped.
