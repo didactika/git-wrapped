@@ -119,7 +119,8 @@
   .mz-row .c.l4::before{width:104%}
   .mz-row .c.best::before{background:var(--hi);box-shadow:0 0 0 .5cqw var(--bgc),0 0 0 .85cqw var(--hi)}
   .mz-scale{height:auto}
-  .mz-scale small{font:400 max(11px,2cqw)/1.6 var(--text);white-space:nowrap;pointer-events:none}
+  .mz-scale small{font:400 max(11px,2cqw)/1.6 var(--text);white-space:nowrap}
+  .mz-scale small:empty{visibility:hidden}
   .slide .mz-facts{display:flex;gap:5cqw;margin-top:3cqw}
   .mz-facts p{flex:1 1 0;min-width:0}
   .mz-facts p+p{padding-left:5cqw;border-left:1px solid var(--rule)}
@@ -502,7 +503,7 @@
     .mz-row .c.l4::before{height:88%}
     .mz-row .c.best::before{height:74%;box-shadow:0 0 0 2px var(--bgc),0 0 0 3.5px var(--hi)}
     .mz-scale{height:auto}
-    .mz-scale small{font-size:max(11px,1cqw);pointer-events:none}
+    .mz-scale small{font-size:max(11px,1cqw)}
 
     .sl-streak{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
     .sl-streak .huge{font-size:min(56cqw,40cqh)}
