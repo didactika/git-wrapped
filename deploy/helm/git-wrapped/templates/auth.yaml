@@ -1,5 +1,6 @@
 {{- if .Values.auth.enabled }}
 {{- $origins := include "gw.origins" . }}
+{{- $store := include "gw.settingsStore" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,6 +23,20 @@ spec:
       securityContext:
         runAsNonRoot: true
         seccompProfile: { type: RuntimeDefault }
+        {{- if eq $store "local" }}
+        # The group of the settings volume, shared with the synchronisation.
+        runAsUser: 65532
+        fsGroup: 1000
+        {{- end }}
+      {{- if and (eq $store "local") .Values.sync.colocateWithWeb }}
+      # With a ReadWriteOnce volume, the service and the synchronisation run on the node of the site.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {{- include "gw.selector" (dict "ctx" . "component" "web") | nindent 18 }}
+      {{- end }}
       containers:
         - name: auth
           image: "{{ required "auth.image.repository is required when auth.enabled is true" .Values.auth.image.repository }}:{{ .Values.auth.image.tag }}"
@@ -45,10 +60,24 @@ spec:
             - name: ACCOUNTS
               valueFrom: { secretKeyRef: { name: {{ .Values.auth.existingSecret }}, key: accounts, optional: true } }
             {{- end }}
+            {{- if eq $store "local" }}
+            - { name: SETTINGS_DIR, value: /settings }
+            {{- else if eq $store "database" }}
+            {{- include "gw.settingsDatabaseEnv" . | nindent 12 }}
+            {{- end }}
+          {{- if eq $store "local" }}
+          volumeMounts:
+            - { name: settings, mountPath: /settings }
+          {{- end }}
           readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 30, initialDelaySeconds: 5 }
           resources: {{- toYaml .Values.auth.resources | nindent 12 }}
           securityContext: {{- include "gw.containerSecurity" . | nindent 12 }}
+      {{- if eq $store "local" }}
+      volumes:
+        - name: settings
+          persistentVolumeClaim: { claimName: {{ include "gw.settingsClaim" . }} }
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}

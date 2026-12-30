@@ -196,6 +196,51 @@ Para enviar los enlaces personales, lea `/keys/keys.json` del mismo modo. Borre 
 2. Instale con `--set sync.keys.enabled=true`.
 3. Siga los pasos 3 y 4 de [Con Kubernetes](#con-kubernetes) con su espacio de nombres. En `keys-reader.yaml`, ponga en `claimName` el valor `<publicación>-git-wrapped-keys` (solo el nombre de la publicación cuando ya contiene `git-wrapped`). El Deployment del servicio de inicio de sesión se llama `<publicación>-git-wrapped-auth`.
 
+## Guardar desde la administración
+
+Además de mostrar los datos, la administración de una instancia cifrada puede guardar sus cambios. Se necesita una persona administradora que inicie sesión con GitHub o GitLab. Está desactivado hasta que se elige dónde guardar:
+
+| Lugar | Qué conserva | Cuándo usarlo |
+|---|---|---|
+| Una carpeta en un volumen | Los archivos vigentes y todas las revisiones anteriores. | Un solo servidor o un clúster con un volumen. |
+| Una base de datos: PostgreSQL, MySQL, MariaDB o MongoDB | Una tabla o colección, `wrapped_settings`, en la que solo se añaden revisiones. | Ya dispone de una base de datos con copias de seguridad. |
+
+Elija uno. Con dos configurados, el servicio de inicio de sesión no arranca.
+
+En ambos casos, añada lo siguiente a `wrapped.yml`, para que las compilaciones usen lo guardado:
+
+```yaml
+settings: { dir: /settings }
+```
+
+La sincronización publica de nuevo el sitio después de cada cambio guardado: en Compose comprueba los ajustes cada minuto (`SETTINGS_POLL_SECONDS`) y con el chart de Helm cada cinco minutos. Además sigue publicando con su intervalo habitual. La primera vez, cuando aún no se ha guardado nada, escribe los primeros ajustes a partir de `wrapped.yml`.
+
+### En un volumen
+
+Con Docker Compose, defina `SETTINGS_DIR=/settings` en `.env` y arranque:
+
+```sh
+docker compose up -d --build
+```
+
+Con Helm, defina `settings.store=local`. Con los manifiestos sin chart, quite el comentario a las líneas marcadas como opcionales en `30-storage.yaml`, `40-auth.yaml` y `60-sync.yaml`.
+
+La carpeta pertenece al usuario del servicio de inicio de sesión (65532) y a su grupo, al que se une la sincronización. Cambie los ajustes solo desde la administración: un archivo editado a mano se sustituye en el siguiente guardado.
+
+### En una base de datos
+
+Cree una base de datos vacía y un usuario para ella. La primera sincronización crea la tabla, por lo que necesita permiso para crearla; después el usuario solo necesita permiso para leer y añadir filas (`SELECT` e `INSERT`, o `find` e `insert`).
+
+La dirección se escribe como `postgresql://usuario:contraseña@servidor:5432/base`, `mysql://…` (también para MariaDB), `mongodb://…` o `mongodb+srv://…`. La conexión se cifra y se verifica el certificado del servidor, excepto en la misma máquina o en los servidores indicados en `SETTINGS_DATABASE_PLAINTEXT_HOSTS`.
+
+Con Docker Compose, escriba la dirección en `secrets/settings_database_url` y añada el segundo archivo:
+
+```sh
+docker compose -f docker-compose.yml -f settings-database.yml up -d --build
+```
+
+Con Helm, cree un Secret con la clave `database-url` (y, de forma opcional, `database-password`) y defina `settings.store=database` y `settings.existingSecret`. Con políticas de red, añada el puerto de la base de datos a `networkPolicy.authEgressPorts`.
+
 ## Variables de la sincronización
 
 | Variable | Por defecto | Significado |
@@ -210,6 +255,10 @@ Para enviar los enlaces personales, lea `/keys/keys.json` del mismo modo. Borre 
 | `SYNC_INTERVAL_SECONDS` | `604800` | Tiempo entre compilaciones cuando el proceso sigue en marcha (Compose). |
 | `SYNC_RETRY_SECONDS` | `600` | Espera tras una compilación fallida cuando el proceso sigue en marcha. |
 | `KEEP_RELEASES` | `2` | Número de compilaciones que se conservan en `releases/`. |
+| `SETTINGS_DIR` | ninguno | Carpeta de los [ajustes guardados](#guardar-desde-la-administración). Si está definida, el sitio se publica de nuevo cuando cambian. |
+| `SETTINGS_DATABASE_URL` o `SETTINGS_DATABASE_URL_FILE` | ninguno | Base de datos de los ajustes guardados; se copian en `SETTINGS_DIR` (`/settings`) antes de cada compilación. |
+| `SETTINGS_POLL_SECONDS` | `60` | Cada cuánto se comprueban los ajustes cuando el proceso sigue en marcha. |
+| `SYNC_IF_DUE` | `0` | Con `SYNC_ONCE` y `SETTINGS_DIR`: compila solo si los ajustes han cambiado, ha pasado el intervalo o la última compilación falló. |
 | `SYNC_TASK` | ninguno | Con `export`, solo copia los datos a la base de datos. |
 | `ANALYTICS_EXPORT` | ninguno | Motor de base de datos al que copiar los datos tras publicar (véase [Exportación a base de datos](page:reference/analytics)). |
 
@@ -249,6 +298,7 @@ La clave maestra no cambia al volver atrás, por lo que los enlaces personales s
 | Sitio | Volumen `site` (`wrapped-site` en Kubernetes) | No: la siguiente compilación lo crea de nuevo a partir de las fuentes. Guárdelo para conservar cifras de repositorios que puedan eliminarse. |
 | Claves | Volumen `keys` (`wrapped-keys` en Kubernetes) | No: una compilación con la misma clave maestra y configuración escribe las mismas claves. |
 | [Archivo de años cerrados](page:guides/administrators/keep-the-years), si está activado | Volumen `archive` (`wrapped-archive` en Kubernetes) | Sí, para los años cuyas fuentes ya no existen. |
+| Ajustes guardados, si se usan | Volumen `settings`, o la base de datos que los guarda | Sí: lo guardado desde la administración solo está ahí. |
 | Exportación a base de datos | Volumen `neo4j-data` (perfil `analytics`) | No: `git-wrapped export` lo llena de nuevo. |
 
 Con Docker Compose los volúmenes se llaman `git-wrapped_<volumen>`. Para guardar uno y restaurarlo, con los servicios detenidos (`docker compose stop`):

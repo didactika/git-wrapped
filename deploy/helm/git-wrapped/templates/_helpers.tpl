@@ -31,6 +31,28 @@ app.kubernetes.io/component: {{ .component }}
 {{- if .Values.persistence.existingClaim -}}{{ .Values.persistence.existingClaim }}{{- else -}}{{ include "gw.fullname" . }}-site{{- end -}}
 {{- end -}}
 
+{{- define "gw.settingsStore" -}}
+{{- $s := .Values.settings.store -}}
+{{- if and $s (ne $s "local") (ne $s "database") -}}{{- fail "settings.store must be empty, “local” or “database”" -}}{{- end -}}
+{{- if eq $s "database" -}}{{- $_ := required "settings.existingSecret (with the “database-url” key) is required with settings.store=database" .Values.settings.existingSecret -}}{{- end -}}
+{{- $s -}}
+{{- end -}}
+
+{{- define "gw.settingsClaim" -}}
+{{- .Values.settings.existingClaim | default (printf "%s-settings" (include "gw.fullname" .)) -}}
+{{- end -}}
+
+{{/* The variables of a database of settings, for the sign-in service and the synchronisation. */}}
+{{- define "gw.settingsDatabaseEnv" -}}
+- name: SETTINGS_DATABASE_URL
+  valueFrom: { secretKeyRef: { name: {{ .Values.settings.existingSecret }}, key: database-url } }
+- name: SETTINGS_DATABASE_PASSWORD
+  valueFrom: { secretKeyRef: { name: {{ .Values.settings.existingSecret }}, key: database-password, optional: true } }
+{{- with .Values.settings.plaintextHosts }}
+- { name: SETTINGS_DATABASE_PLAINTEXT_HOSTS, value: {{ join "," . | quote }} }
+{{- end }}
+{{- end -}}
+
 {{- define "gw.origins" -}}
 {{- $o := .Values.auth.allowedOrigins -}}
 {{- if $o -}}{{ join "," $o }}{{- else -}}{{ required "site.url is required (public address of the site)" .Values.site.url | trimSuffix "/" }}{{- end -}}

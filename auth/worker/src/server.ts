@@ -8,6 +8,8 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { ADMIN_BODY, ADMIN_ROUTES } from './admin';
 import { handle, type Env } from './index';
 import { RateLimiter } from './ratelimit';
+import type { SettingsStore } from './store';
+import { configuredStore } from './stores';
 
 const MAX_BODY = 8 * 1024;
 const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'ACCOUNTS_PARTS', 'SETTINGS_REPOSITORY', 'SETTINGS_APP_ID', 'SETTINGS_APP_KEY', 'RATE_LIMIT_PER_MINUTE'] as const;
@@ -64,7 +66,7 @@ function errorLine(req: IncomingMessage, e: unknown): string {
   return `internal error: ${req.method} ${ROUTES.includes(path) ? path : '(other route)'} ${e instanceof Error ? e.name : typeof e}`;
 }
 
-export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch } = {}): Server {
+export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch; store?: SettingsStore } = {}): Server {
   const limiter = new RateLimiter(env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0));
   const server = createServer(async (req, res) => {
     try {
@@ -74,7 +76,7 @@ export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?:
       for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
       const r = await handle(
         new Request(`http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { method: req.method, headers, body: body && body.length ? new Uint8Array(body) : undefined }),
-        env, { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch },
+        env, { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch, store: o.store },
       );
       res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     } catch (e) {
@@ -101,7 +103,10 @@ async function main(): Promise<void> {
   if (process.argv.includes('--healthcheck')) process.exit((await healthcheck(port)) ? 0 : 1);
   const env = envFromProcess(process.env);
   if (!env.ALLOWED_ORIGINS) { console.error('ALLOWED_ORIGINS is missing: the service would accept no origin.'); process.exit(1); }
-  const server = createAuthServer(env, { trustedProxies: Number(process.env.TRUSTED_PROXIES ?? 0) || 0 });
+  let store: SettingsStore | undefined;
+  // The message names variables, never the address of a database.
+  try { store = configuredStore(process.env, env.SETTINGS_REPOSITORY); } catch (e) { console.error((e as Error).message); process.exit(1); }
+  const server = createAuthServer(env, { trustedProxies: Number(process.env.TRUSTED_PROXIES ?? 0) || 0, store });
   server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`git-wrapped auth listening on port ${port}`));
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGTERM', stop);

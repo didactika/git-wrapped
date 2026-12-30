@@ -5,6 +5,11 @@
 #   ANALYTICS_EXPORT      optional: engine to copy the data to (“git-wrapped export”) after publishing.
 #   SYNC_TASK=export      does not build the site: only exports.
 #   KEYS_OUT              on an encrypted instance, file the personal keys are written to (next to it, worker-accounts.json).
+#   SETTINGS_DIR          optional: folder with the settings saved from the administration (“settings.dir” of the configuration).
+#                         The site is published again when they change: the folder is checked every SETTINGS_POLL_SECONDS (60).
+#   SETTINGS_DATABASE_URL (or …_FILE) optional: the settings are in a database and are brought into SETTINGS_DIR (/settings).
+#   SYNC_IF_DUE=1         with SYNC_ONCE and SETTINGS_DIR: publishes only if the settings changed, the interval passed or the
+#                         last try failed (Kubernetes CronJob that runs often).
 # Secrets (GITHUB_APP_PRIVATE_KEY_FILE, the source tokens, WRAPPED_MASTER_KEY) arrive only through the environment.
 # An encrypted instance without a fixed master key is not published: the personal links would change on every build.
 set -eu
@@ -15,6 +20,13 @@ INTERVAL=${SYNC_INTERVAL_SECONDS:-604800}
 RETRY=${SYNC_RETRY_SECONDS:-600}
 KEEP=${KEEP_RELEASES:-2}
 CACHE=${CACHE:-/tmp/wrapped-dataset.json}
+POLL=${SETTINGS_POLL_SECONDS:-60}
+FROM_DATABASE=${SETTINGS_DATABASE_URL:-}${SETTINGS_DATABASE_URL_FILE:-}
+SETTINGS=${SETTINGS_DIR:-}
+if [ -n "$FROM_DATABASE" ]; then
+  SETTINGS=${SETTINGS:-/settings}
+  export SETTINGS_DIR="$SETTINGS"
+fi
 
 # Secrets mounted as files are read without leaving them on the command line.
 # Any source credential mounted as a file (NAME_TOKEN_FILE, NAME_PASSWORD_FILE, NAME_SSH_KEY_FILE, NAME_KNOWN_HOSTS_FILE) is read the same way.
@@ -42,7 +54,7 @@ publish() {
   mkdir -p "$SITE_DIR/releases" || return 1
   # Without “-p”: if the folder already exists nothing is built over an earlier release.
   mkdir "$out" || return 1
-  if ! build_site "$out"; then
+  if ! pull_settings || ! build_site "$out"; then
     rm -rf "$out"
     return 1
   fi
@@ -69,16 +81,65 @@ switch_to() {
   mv -T "$SITE_DIR/current.tmp" "$SITE_DIR/current" || return 1
 }
 
+# With the settings in a database, a build reads the copy made here. A store that holds nothing yet gets the first settings
+# from the configuration.
+pull_settings() {
+  if [ -n "$FROM_DATABASE" ]; then
+    node /opt/git-wrapped/cli.js settings pull --dir "$SETTINGS" --config "$CONFIG" || return 1
+  elif [ -n "${SETTINGS_DIR:-}" ] && [ ! -e "$SETTINGS_DIR/settings.yml" ]; then
+    node /opt/git-wrapped/cli.js settings export --config "$CONFIG" --dir "$SETTINGS_DIR" || return 1
+  fi
+}
+
 export_data() {
   node /opt/git-wrapped/cli.js export --config "$CONFIG" ${ANALYTICS_EXPORT:+--to "$ANALYTICS_EXPORT"} "$@"
 }
 if [ "${SYNC_TASK:-}" = "export" ]; then
-  publish() { export_data; }
+  publish() { pull_settings || return 1; export_data; }
+  # An export runs when it is asked for, not when the settings change.
+  SETTINGS=
 fi
 
+# What the settings are now. A change of either file, or the rules appearing or going, gives another value.
+fingerprint() {
+  { cat "$SETTINGS/settings.yml" 2>/dev/null; echo "--- ${SETTINGS}"; cat "$SETTINGS/rules.yml" 2>/dev/null; } | sha256sum | cut -d ' ' -f 1
+}
+# Kept beside “current”, not inside: the web server does not serve it.
+STATE="$SITE_DIR/.settings-published"
+
+# Publishes and records which settings were used. They are read before the build: one saved meanwhile is published next.
+publish_settings() {
+  pull_settings || return 1
+  seen=$(fingerprint) || return 1
+  result=ok
+  publish || result=failed
+  mkdir -p "$SITE_DIR" && echo "$seen $(date -u +%s) $result" > "$STATE" || return 1
+  [ "$result" = ok ]
+}
+
+# Due: never published, other settings than last time, the interval passed or, after a failure, the retry time.
+due() {
+  pull_settings || return 0
+  [ -f "$STATE" ] || return 0
+  read -r last at result < "$STATE" || return 0
+  [ "$(fingerprint)" = "$last" ] || return 0
+  wait_for=$INTERVAL
+  [ "$result" = ok ] || wait_for=$RETRY
+  [ $(($(date -u +%s) - at)) -ge "$wait_for" ]
+}
+
 if [ "${SYNC_ONCE:-0}" = "1" ]; then
-  publish || exit 1
+  if [ -z "$SETTINGS" ]; then publish || exit 1; exit 0; fi
+  if [ "${SYNC_IF_DUE:-0}" = "1" ] && ! due; then exit 0; fi
+  publish_settings || exit 1
   exit 0
+fi
+
+if [ -n "$SETTINGS" ]; then
+  while true; do
+    if due && ! publish_settings; then echo "the synchronisation failed; the published site is kept and it is retried" >&2; fi
+    sleep "$POLL"
+  done
 fi
 
 while true; do

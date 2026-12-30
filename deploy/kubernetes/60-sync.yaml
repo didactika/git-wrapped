@@ -53,6 +53,14 @@ spec:
                 # - { name: ANALYTICS_EXPORT, value: postgresql }
                 # - { name: ANALYTICS_URL_FILE, value: /secrets/analytics-url }
                 # - { name: ANALYTICS_PASSWORD_FILE, value: /secrets/analytics-password }
+                # Optional: saved settings (see 40-auth.yaml). Also uncomment the “settings” volume below and set
+                # “schedule” to "*/5 * * * *": the job then publishes only after a save or once SYNC_INTERVAL_SECONDS have passed.
+                # - { name: SETTINGS_DIR, value: /settings }
+                # - { name: SYNC_IF_DUE, value: "1" }
+                # - { name: SYNC_INTERVAL_SECONDS, value: "604800" }
+                # With a database, besides:
+                # - name: SETTINGS_DATABASE_URL
+                #   valueFrom: { secretKeyRef: { name: wrapped-settings-database, key: database-url } }
               # Each key of this Secret is a variable: any source credential, without touching this file.
               envFrom:
                 - secretRef: { name: wrapped-credentials, optional: true }
@@ -67,6 +75,7 @@ spec:
                 - { name: site, mountPath: /site }
                 - { name: keys, mountPath: /keys }
                 - { name: archive, mountPath: /archive }
+                # - { name: settings, mountPath: /settings }
                 - { name: config, mountPath: /config, readOnly: true }
                 - { name: secrets, mountPath: /secrets, readOnly: true }
                 - { name: tmp, mountPath: /tmp }
@@ -74,6 +83,8 @@ spec:
             - { name: site, persistentVolumeClaim: { claimName: wrapped-site } }
             - { name: keys, persistentVolumeClaim: { claimName: wrapped-keys } }
             - { name: archive, persistentVolumeClaim: { claimName: wrapped-archive } }
+            # A volume store: the claim. A database: “emptyDir: {}”, for the copy the build reads.
+            # - { name: settings, persistentVolumeClaim: { claimName: wrapped-settings } }
             - { name: config, configMap: { name: wrapped-config, items: [{ key: wrapped.yml, path: wrapped.yml }] } }
             - { name: secrets, secret: { secretName: wrapped-sync, defaultMode: 0440 } }
             - { name: tmp, emptyDir: {} }

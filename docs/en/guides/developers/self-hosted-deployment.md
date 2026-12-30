@@ -196,6 +196,51 @@ To send the personal links, read `/keys/keys.json` in the same way. Delete the l
 2. Install with `--set sync.keys.enabled=true`.
 3. Follow steps 3 and 4 of [With Kubernetes](#with-kubernetes) with your namespace. In `keys-reader.yaml`, set `claimName` to `<release>-git-wrapped-keys` (the release name alone when it already contains `git-wrapped`). The Deployment of the sign-in service is named `<release>-git-wrapped-auth`.
 
+## Saving from the administration
+
+Besides showing the data, the administration of an encrypted instance can save its changes. It needs an administrator who signs in with GitHub or GitLab. It is off until you choose where to save:
+
+| Place | What it keeps | When to use it |
+|---|---|---|
+| A folder in a volume | The current files and every earlier revision. | A single server or a cluster with one volume. |
+| A database: PostgreSQL, MySQL, MariaDB or MongoDB | One table or collection, `wrapped_settings`, to which revisions are only added. | You already run a database with backups. |
+
+Choose one. With two configured, the sign-in service does not start.
+
+In both cases, add this to `wrapped.yml`, so that the builds use what is saved:
+
+```yaml
+settings: { dir: /settings }
+```
+
+The synchronisation publishes the site again after a save: it checks the settings every minute (`SETTINGS_POLL_SECONDS`) in Compose, and every five minutes with the Helm chart. It keeps publishing on its usual interval as well. The first time, when nothing has been saved yet, it writes the first settings from `wrapped.yml`.
+
+### In a volume
+
+With Docker Compose, set `SETTINGS_DIR=/settings` in `.env` and start:
+
+```sh
+docker compose up -d --build
+```
+
+With Helm, set `settings.store=local`. With the plain manifests, uncomment the lines marked as optional in `30-storage.yaml`, `40-auth.yaml` and `60-sync.yaml`.
+
+The folder belongs to the user of the sign-in service (65532) and its group, which the synchronisation joins. Change the settings in the administration only: a file edited by hand is replaced by the next save.
+
+### In a database
+
+Create an empty database and a user for it. The first synchronisation creates the table, so it needs permission to create it; afterwards the user needs only permission to read and add rows (`SELECT` and `INSERT`, or `find` and `insert`).
+
+The address is written as `postgresql://user:password@server:5432/database`, `mysql://…` (also for MariaDB), `mongodb://…` or `mongodb+srv://…`. The connection is encrypted and the certificate of the server is verified, except on the same machine or on the hosts listed in `SETTINGS_DATABASE_PLAINTEXT_HOSTS`.
+
+With Docker Compose, write the address in `secrets/settings_database_url` and add the second file:
+
+```sh
+docker compose -f docker-compose.yml -f settings-database.yml up -d --build
+```
+
+With Helm, create a Secret with the key `database-url` (and, optionally, `database-password`) and set `settings.store=database` and `settings.existingSecret`. With network policies, add the port of the database to `networkPolicy.authEgressPorts`.
+
 ## Synchronisation variables
 
 | Variable | Default | Meaning |
@@ -210,6 +255,10 @@ To send the personal links, read `/keys/keys.json` in the same way. Delete the l
 | `SYNC_INTERVAL_SECONDS` | `604800` | Time between builds when the process stays running (Compose). |
 | `SYNC_RETRY_SECONDS` | `600` | Wait after a failed build when the process stays running. |
 | `KEEP_RELEASES` | `2` | Number of builds kept in `releases/`. |
+| `SETTINGS_DIR` | none | Folder of the [saved settings](#saving-from-the-administration). When set, the site is published again after they change. |
+| `SETTINGS_DATABASE_URL` or `SETTINGS_DATABASE_URL_FILE` | none | Database of the saved settings; they are copied into `SETTINGS_DIR` (`/settings`) before each build. |
+| `SETTINGS_POLL_SECONDS` | `60` | How often the settings are checked when the process stays running. |
+| `SYNC_IF_DUE` | `0` | With `SYNC_ONCE` and `SETTINGS_DIR`: build only if the settings changed, the interval passed or the last build failed. |
 | `SYNC_TASK` | none | With `export`, only copy the data to the database. |
 | `ANALYTICS_EXPORT` | none | Database engine to copy the data to after publishing (see [Database export](page:reference/analytics)). |
 
@@ -249,6 +298,7 @@ The master key does not change in a rollback, so personal links keep working.
 | Site | Volume `site` (`wrapped-site` in Kubernetes) | No: the next build creates it again from the sources. Back it up to keep figures of repositories that may be deleted. |
 | Keys | Volume `keys` (`wrapped-keys` in Kubernetes) | No: a build with the same master key and configuration writes the same keys. |
 | [Archive of closed years](page:guides/administrators/keep-the-years), if on | Volume `archive` (`wrapped-archive` in Kubernetes) | Yes, for years whose sources are gone. |
+| Saved settings, if on | Volume `settings`, or the database that holds them | Yes: what was saved from the administration is only there. |
 | Database export | Volume `neo4j-data` (profile `analytics`) | No: `git-wrapped export` fills it again. |
 
 With Docker Compose the volumes are named `git-wrapped_<volume>`. To save one and restore it, with the services stopped (`docker compose stop`):
