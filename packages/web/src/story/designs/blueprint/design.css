@@ -391,7 +391,8 @@
 .stage .bp-explode{position:relative;flex:1 1 0;min-height:52cqh;width:100%;--axis:44%}
 .stage .bp-explode .axis{position:absolute;left:var(--axis);top:0;bottom:0;border-left:1.2px dashed var(--line)}
 .stage .bp-explode .me{position:absolute;left:var(--axis);top:6%;transform:translate(-50%,-100%);box-sizing:border-box;min-width:22%;padding:1cqw 3cqw;border-bottom:4px double var(--bgc);background:var(--fgc);color:var(--bgc);font:700 max(12px,min(4cqw,3cqh))/1.2 var(--mono);text-align:center;text-transform:uppercase}
-.stage .bp-explode .dm{position:absolute;top:6%;left:calc(var(--axis) - 14% - var(--i)*5.6%);width:calc(14% + var(--i)*5.6% - 7%);box-sizing:border-box;pointer-events:none;border-left:1px solid var(--line);border-bottom:1px solid var(--soft)}
+.stage .bp-explode .dm{position:absolute;top:6%;left:calc(var(--axis) - 14% - var(--i)*5.6%);width:5%;box-sizing:border-box;border-left:1px solid var(--line)}
+.stage .bp-explode .dm i{position:absolute;left:0;bottom:-1px;width:calc(140% + var(--i)*112%);border-bottom:1px solid var(--soft)}
 .stage .bp-explode .dm::before,.stage .bp-explode .dm::after{content:"";position:absolute;left:-4px;width:7px;border-top:1.2px solid var(--fgc);transform:rotate(-45deg)}
 .stage .bp-explode .dm::before{top:0}
 .stage .bp-explode .dm::after{bottom:-1px}

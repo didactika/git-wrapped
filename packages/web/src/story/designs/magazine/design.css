@@ -700,4 +700,4 @@
 @keyframes mz-glow{to{opacity:.7}}
 @keyframes mz-breathe{to{transform:scaleY(1.05)}}
 /* More than 24 stamps on a phone do not fit with their names at 11px: the stamps stand alone and each name is in its detail. */
-:is(.story-wrap,.snap,.dt-layer)[data-design="magazine"] .stage[data-mode="narrow"] .slide .mz-stamps[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.story-wrap,.snap,.dt-layer)[data-design="magazine"] .stage[data-mode="narrow"] .slide .mz-stamps[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}

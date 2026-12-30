@@ -109,7 +109,7 @@ function assembly(x: Ctx): string {
     // Down the sheet, in per cent: the closeness sets the distance, and a part is never drawn over the one before.
     const at = 16 + i * 8.6 + ((1 - n.closeness) / 0.88) * 34;
     const bolts = 1 + Math.round(n.closeness * 5);
-    dims += `<span class="dm" style="--i:${i};--at:${fx(at)};height:${fx(at - datum)}%" aria-hidden="true"><em>${Math.round(at - datum)}</em></span>`;
+    dims += `<span class="dm" style="--i:${i};--at:${fx(at)};height:${fx(at - datum)}%" aria-hidden="true"><i></i><em>${Math.round(at - datum)}</em></span>`;
     parts += `<button type="button" class="pt${i === 0 ? ' pk' : ''}" style="--i:${i};top:${fx(at)}%" data-d="person:${esc(n.login)}" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"><span class="plate" aria-hidden="true">${'<i></i>'.repeat(bolts)}</span><b title="${esc(n.login)}">${esc(n.login)}</b><em>${x.n(n.count)}</em></button>`;
   });
   return `<div class="bp-explode" data-rove><span class="axis" aria-hidden="true"></span><span class="me">${esc(x.t('s.net.me'))}</span>${dims}${parts}</div>`;

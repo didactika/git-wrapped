@@ -32,4 +32,4 @@
 /* More than 24 badges on a phone do not fit with their names at 11px: the hexagons stand alone and each name is in its detail. */
 :is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"]{width:100%;gap:2cqh .4cqw}
 :is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd .hx{width:min(13cqw,6.4cqh)}
-:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}
