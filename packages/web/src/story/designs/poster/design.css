@@ -370,6 +370,8 @@
   & .stage[data-mode="wide"] .sl-calendar .po-h{font-size:min(14cqw,10cqh)}
   & .stage[data-mode="wide"] .po-matrix{column-gap:1.2cqw}
   & .stage[data-mode="wide"] .po-mh{font-size:max(11px,2cqh);padding-bottom:1cqh}
+  & .stage[data-mode="wide"].paneled .sl-calendar{grid-template-columns:minmax(0,24fr) minmax(0,76fr)}
+  & .stage[data-mode="wide"].paneled .po-matrix{column-gap:.5cqw}
 
   /* streak: the figure at the left, the stripes on the whole foot */
   & .stage[data-mode="wide"] .sl-streak{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa pb" "pv pv"}
