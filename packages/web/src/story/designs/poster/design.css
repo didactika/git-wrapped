@@ -542,3 +542,6 @@
 @keyframes po-fade{from{opacity:0}}
 @keyframes po-stamp{from{opacity:0;transform:scale(1.6)}}
 @keyframes po-turn{from{transform:rotate(-70deg)}}
+
+/* The detail sheet opened over a screen: the same type, and square like the printed blocks. */
+.dt-layer[data-design="poster"]{--dt-r1:0;--dt-r2:0;--dt-r3:0;font-family:"Inter","Noto Sans",system-ui,sans-serif}
