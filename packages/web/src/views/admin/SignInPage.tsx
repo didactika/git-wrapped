@@ -3,7 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from '../../admin/auth';
 import { authPatch, hasErrors, move, validateDrafts, type Draft, type DraftErrors } from '../../auth/draft';
 import { redirectUriOf } from '../../auth/oauth';
-import { issueText } from '../../admin/ops';
+import { sayIssue } from '../../admin/period';
 import { isDemo } from '../../admin/stats';
 import { mainData, mergeAuth, publishedAuth, slots, splitAuth } from '../../admin/unknown';
 import { useApp } from '../../ctx';
@@ -124,7 +124,7 @@ export function SignInPage({ sub }: { sub: string | null }) {
               </ol>
             )}
             <p class="sr" role="status" aria-live="polite">{live}</p>
-            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => issueText(i, locale)).join('; ')}</Alert>}
+            {issues.length > 0 && <Alert tone="warning" title={t('admin.invalid')}>{issues.map((i) => sayIssue(i, t, locale)).join('; ')}</Alert>}
           </Card>
           <AdminsCard />
         </div>
