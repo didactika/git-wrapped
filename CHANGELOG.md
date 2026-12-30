@@ -2,6 +2,12 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing.
+
 ## 1.0.1
 
 ### Fixed
