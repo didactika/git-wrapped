@@ -22,13 +22,17 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
 if (shotsAt) mkdirSync(shotsAt, { recursive: true });
 
-// A copy of the site whose login also offers the two providers (the demo alone offers only roles).
+// A copy of the site as a real instance with an example person: its login also offers two providers and the personal link,
+// which a demonstration site does not have.
 const copy = mkdtempSync(join(tmpdir(), 'wrapped-site-'));
 cpSync(site, copy, { recursive: true });
 const cfgPath = join(copy, 'data', 'config.json');
 const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+cfg.demo = false;
 cfg.auth = { providers: [{ type: 'github', clientId: 'x', proxy: 'https://proxy.example' }, { type: 'gitlab', host: 'gitlab.example.com', clientId: 'y' }] };
 writeFileSync(cfgPath, JSON.stringify(cfg));
+// Outside a demonstration the page asks for the state of the credentials; this copy has none to report.
+writeFileSync(join(copy, 'data', 'credentials.json'), 'null');
 
 const port = 8098; const base = `http://localhost:${port}/`;
 const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), copy, String(port)], { stdio: 'ignore' });

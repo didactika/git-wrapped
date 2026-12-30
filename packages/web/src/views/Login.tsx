@@ -26,7 +26,8 @@ export function Login({ cfg, t, locale, setLocale, busy, notice, dismiss, signIn
   const start = (p: Provider) => { setPending(p.id); void signIn(targetOf(p)).finally(() => setPending(null)); };
   const enter = (role: 'person' | 'admin') => { location.hash = `#/demo/${role}`; };
   const none = !providers.length && !roles.length;
-  const links = cfg.personalLinks !== false;
+  // A demonstration has nobody to send a link to: its visitors enter with a role.
+  const links = cfg.personalLinks !== false && !cfg.demo;
   // Without providers, an encrypted site is entered with the personal link; otherwise it cannot be entered at all.
   const linkOnly = none && cfg.encrypted && links;
   const closed = none && !linkOnly;

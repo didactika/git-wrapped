@@ -27,6 +27,8 @@ export function History() {
 
   /** The keys a save names, in the words of the administration. */
   const whatText = (what: string): string => {
+    // The first version of a demonstration is written by nobody; its name is said in the language of the page.
+    if (session.provider === 'demo' && what === 'Demonstration') return t('adm.live.demoStart');
     if (what.startsWith('restore of ')) return t('adm.live.restoreOf', { id: what.slice('restore of '.length) });
     return what.split(', ').map((part) => {
       const [key = '', ...rest] = part.replace(/^rules\./, '').split('.');

@@ -14,6 +14,7 @@ First release: a story for each person, their years and statistics, an administr
 
 ### Changed
 
+- A demonstration site no longer offers to sign in with a personal link, and its history names its first version in the language of the page.
 - The administration of an encrypted instance with personal links and no sign-in provider no longer says that nobody can sign in.
 - The home, the journey and the comparison work with any number of published years. From five years on a menu chooses the year, the newest first; the journey starts with the latest five; with one year there is no selector and no comparison. The browser loads only the year it shows. Before the first year is published, the home welcomes the person and says when the Wrapped will appear.
 - Each card of "Your year in figures" opens its detail, and the loading screen has the shape of the page that follows.
