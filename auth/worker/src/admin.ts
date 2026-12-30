@@ -95,15 +95,18 @@ function normalise(value: string): string {
 }
 
 async function credentialRoute(path: string, ctx: AdminContext, caller: Caller): Promise<Response> {
+  // Listing without a key is no failure: the page asks it to know whether to offer anything.
+  const list = path === '/admin/credentials';
+  const off = () => (list ? ctx.reply({ enabled: false, entries: [] }) : ctx.reply({ error: 'credentials_not_configured' }, 501));
   let to: PublicKey;
   try {
-    if (!ctx.publicKey) return ctx.reply({ error: 'credentials_not_configured' }, 501);
+    if (!ctx.publicKey) return off();
     to = await readPublicKey(ctx.publicKey);
   } catch {
     console.error('CREDENTIALS_PUBLIC_KEY is not a public key: create the pair with “git-wrapped credentials keys”.');
-    return ctx.reply({ error: 'credentials_not_configured' }, 501);
+    return off();
   }
-  if (path === '/admin/credentials') return ctx.reply({ keyId: to.kid, entries: (await ctx.store.credentials()).map(summary) });
+  if (list) return ctx.reply({ enabled: true, keyId: to.kid, entries: (await ctx.store.credentials()).map(summary) });
 
   const body = await ctx.body();
   if (!body) return ctx.reply({ error: 'invalid_request' }, 400);

@@ -33,7 +33,7 @@ export function SavedCredentialControl({ binding, saved, environment, onSaved, o
   const [error, setError] = useState<string | null>(null);
   const { name, type, host, multiline, shared } = binding;
   if (!api) return null;
-  if (shared) return <p class="muted small">{t('adm.cred.save.shared', { name })}</p>;
+  if (shared) return <div class="cred-saved"><p class="muted small">{t('adm.cred.save.shared', { name })}</p></div>;
 
   const save = async () => {
     if (!value.trim() || busy) return;

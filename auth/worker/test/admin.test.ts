@@ -395,11 +395,11 @@ describe('saving credentials', () => {
 
   it('is off without a public key, or with one that cannot be read, and then saves nothing', async () => {
     const off = setup();
-    expect(await off.call('/admin/credentials')).toEqual({ status: 501, body: { error: 'credentials_not_configured' } });
+    expect(await off.call('/admin/credentials')).toEqual({ status: 200, body: { enabled: false, entries: [] } });
     expect((await off.call('/admin/credentials/save', { body: { ...binding, value: VALUE } })).status).toBe(501);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const wrong = setup(undefined, { CREDENTIALS_PUBLIC_KEY: (await generateSealingKeys()).privateKey });
-    expect((await wrong.call('/admin/credentials')).status).toBe(501);
+    expect((await wrong.call('/admin/credentials')).body).toEqual({ enabled: false, entries: [] });
     expect(log.mock.calls.flat().join(' ')).toContain('CREDENTIALS_PUBLIC_KEY');
     expect(off.repo.files()['config/credentials/GITEA_TOKEN.json']).toBeUndefined();
   });
@@ -413,7 +413,7 @@ describe('saving credentials', () => {
     expect(repo.message()).toBe('Credential: GITEA_TOKEN saved (by github:ana-dev)');
     expect(await open(JSON.parse(stored), [await readPrivateKey(pair.privateKey)], binding)).toBe(VALUE);
     const listed = await call('/admin/credentials');
-    expect(listed).toEqual({ status: 200, body: { keyId: pair.kid, entries: [summary] } });
+    expect(listed).toEqual({ status: 200, body: { enabled: true, keyId: pair.kid, entries: [summary] } });
     expect(JSON.stringify(listed.body)).not.toContain(JSON.parse(stored).ct);
     expect((await call('/admin/credentials/remove', { body: { name: 'GITEA_TOKEN' } })).body).toEqual({ name: 'GITEA_TOKEN' });
     expect(repo.files()['config/credentials/GITEA_TOKEN.json']).toBeUndefined();

@@ -67,7 +67,7 @@ export function CredentialsCard({ sources }: { sources: SourceEntry[] | null }) 
   const [report, setReport] = useState<unknown>(null);
   // null where no credential can be saved (no public key, or the service does not answer): nothing about it is shown.
   const [kept, setKept] = useState<SavedCredential[] | null>(null);
-  useEffect(() => { let live = true; setKept(null); void api?.credentials().then((r) => { if (live && r.ok) setKept(r.data.entries); }); return () => { live = false; }; }, [api]);
+  useEffect(() => { let live = true; setKept(null); void api?.credentials().then((r) => { if (live && r.ok && r.data.enabled) setKept(r.data.entries); }); return () => { live = false; }; }, [api]);
   useEffect(() => { let live = true; void loadCredentials(cfg, session).then((r) => { if (live) setReport(r); }); return () => { live = false; }; }, [cfg, session]);
   const at = checkedAt(report);
   // An encrypted instance gives each administrator their copy with the key of their own Wrapped: without one there is none to read.

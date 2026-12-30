@@ -86,8 +86,8 @@ export const settingsApi = (proxy: string, s: Session, f: typeof fetch = (...a) 
   history: () => call<{ version: string; entries: Revision[] }>(proxy, '/admin/history', s, {}, f),
   restore: (id: string, version: string, confirm: boolean) => call<{ version: string }>(proxy, '/admin/restore', s, { id, version, ...(confirm ? { confirm } : {}) }, f),
   look: () => call<{ title?: string; languages?: string[]; story?: { slide_seconds?: number } }>(proxy, '/settings/live', s, {}, f),
-  /** Fails where the service has no public key: nothing about saved credentials is shown then. */
-  credentials: () => call<{ entries: SavedCredential[] }>(proxy, '/admin/credentials', s, {}, f),
+  /** Where the service has no public key it is not enabled, and nothing about saved credentials is shown. */
+  credentials: () => call<{ enabled: boolean; entries: SavedCredential[] }>(proxy, '/admin/credentials', s, {}, f),
   saveCredential: (binding: { name: string; type: string; host: string }, value: string) => call<SavedCredential>(proxy, '/admin/credentials/save', s, { ...binding, value }, f),
   removeCredential: (name: string) => call<{ name: string }>(proxy, '/admin/credentials/remove', s, { name }, f),
 });
