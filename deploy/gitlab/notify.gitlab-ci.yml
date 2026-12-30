@@ -12,6 +12,6 @@ wrapped-notify:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "schedule"
   script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
-    - git clone -q --depth 1 --branch v1.0.0 https://github.com/didactika/git-wrapped /tmp/git-wrapped
+    - git clone -q --depth 1 --branch v1.0.1 https://github.com/didactika/git-wrapped /tmp/git-wrapped
     - (cd /tmp/git-wrapped && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run build)
     - node /tmp/git-wrapped/packages/cli/dist/cli.js notify --config config/wrapped.yml
