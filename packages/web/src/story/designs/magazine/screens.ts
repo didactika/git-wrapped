@@ -140,21 +140,17 @@ const clock: DesignModule['screens']['clock'] = (x) => {
 
 const chrono: DesignModule['screens']['chrono'] = (x) => {
   const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
-  const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
-  let ticks = '';
-  for (let i = 0; i <= 36; i++) {
-    const a = Math.PI + (i * Math.PI) / 36; const r = i % 6 === 0 ? 66 : 72;
-    ticks += `M${(100 + Math.cos(a) * r).toFixed(1)} ${(100 + Math.sin(a) * r).toFixed(1)}L${(100 + Math.cos(a) * 78).toFixed(1)} ${(100 + Math.sin(a) * 78).toFixed(1)}`;
-  }
-  const dial = `<svg class="gauge mz-art" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}">
-    <path class="w-mint" d="M100 100V22a78 78 0 0 1 78 78z"/><path class="w-orange" d="M22 100a78 78 0 0 1 78-78v78z"/>
-    <path class="line" d="M16 100a84 84 0 0 1 168 0M22 100a78 78 0 0 1 156 0M10 100h180"/><path class="thin" d="${ticks}"/>
-    ${lark(-2, 2)}${owl(164, 2)}
-    <g class="needle" data-angle="${angle}" style="--a:${angle}deg"><path class="hand" d="M97 100L100 28l3 72z"/><path class="line" d="M100 100v14"/></g><circle class="paper line" cx="100" cy="100" r="7"/><circle class="dot" cx="100" cy="100" r="2"/>
-    <text x="10" y="114">${esc(x.t('s.chrono.endLark').toUpperCase())}</text><text x="190" y="114" text-anchor="end">${esc(x.t('s.chrono.endOwl').toUpperCase())}</text></svg>`;
+  // The evening edition takes the share of the owl, the morning one that of the lark.
+  const night = Math.round(((Math.max(-80, Math.min(80, Math.round(score * 2.4))) + 90) / 180) * 100);
+  const edition = (cls: 'am' | 'pm', share: number, time: string | null, i: number) => {
+    const open = time ? dd(x, `hour:${Number(time.slice(0, 2))}`) : '';
+    const tag = open ? 'button' : 'div';
+    const when = x.t(cls === 'am' ? 's.chrono.earliest' : 's.chrono.latest');
+    const strap = x.t(cls === 'am' ? 's.chrono.larkPct' : 's.chrono.owlPct', { v: share });
+    return `<${tag}${open ? ` type="button" aria-label="${esc(`${strap} · ${when}: ${time}`)}"` : ''}${open} class="mz-ed ${cls}${share > 50 ? ' lead' : ''}" style="--s:${share};--i:${i}"><span class="mz-mast">${esc(x.t(`mz.chrono.${cls}`))}</span><svg class="mz-art mz-bird" viewBox="-4 -2 56 42" aria-hidden="true">${cls === 'am' ? lark(0, 0) : owl(0, 0)}</svg><span class="mz-strap">${esc(strap)}</span><b>${esc(time ?? '–')}</b><span class="mz-when">${esc(when)}</span></${tag}>`;
+  };
   return A(`${kicker(x, 'mz.chrono.k')}${headline([esc(x.t('s.chrono.l1')), em(esc(x.t('s.chrono.' + kind)))])}`)
-    + V(`${dial}<p class="ro mz-ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
-    + B(`<div class="mz-times2 fi" style="--i:6"><p><b>${esc(x.s['rhythm.earliest'] ?? '–')}</b><span>${esc(x.t('s.chrono.earliest'))}</span></p><p><b>${esc(x.s['rhythm.latest'] ?? '–')}</b><span>${esc(x.t('s.chrono.latest'))}</span></p></div>`);
+    + V(`<div class="mz-eds"><div class="mz-spread">${edition('am', 100 - night, x.s['rhythm.earliest'], 0)}${edition('pm', night, x.s['rhythm.latest'], 1)}</div></div>`);
 };
 
 const biggest: DesignModule['screens']['biggest'] = (x) => {

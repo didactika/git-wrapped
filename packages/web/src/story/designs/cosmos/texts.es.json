@@ -56,7 +56,7 @@
   "cos.pipes.total": "Pipelines",
   "cos.pipes.fixed": "Recuperados",
   "cos.net.k": "Sistema",
-  "cos.net.say": "No orbitas en solitario",
+  "cos.net.say": "Cuerpos que te acompañan",
   "cos.net.alone": "Un sistema aún por poblar",
   "cos.net.note": "Cuanto más cerca su órbita, más trabajo compartido.",
   "cos.reviews.k": "Estrella doble",
@@ -96,5 +96,7 @@
   "s.growth.hint": "{Tap} una medida.",
   "s.badges.hint": "{Tap} una medalla.",
   "s.print.hint": "{Tap} una estrella para abrir su día.",
-  "s.archetype.hint": "{Tap} la constelación o un rasgo."
+  "s.archetype.hint": "{Tap} la constelación o un rasgo.",
+  "s.streak.day1": "día encadenado",
+  "s.streak.days": "días encadenados"
 }

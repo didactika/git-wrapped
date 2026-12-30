@@ -45,8 +45,8 @@
   "bo.languages.k": "Pliego de especies",
   "bo.languages.l1": "Especie dominante",
   "bo.biggest.k": "El fruto mayor",
-  "bo.biggest.l1": "Tu commit",
-  "bo.biggest.l2": "más grande",
+  "bo.biggest.l1": "Tu fruto",
+  "bo.biggest.l2": "de mayor tamaño",
   "bo.biggest.msg": "Mensaje",
   "bo.biggest.repo": "Repositorio",
   "bo.biggest.date": "Fecha",
@@ -86,7 +86,7 @@
   "bo.badges.l2_other": "{n} semillas recogidas",
   "bo.badges.l2_zero": "semillas por recoger",
   "bo.archetype.k": "Especie identificada",
-  "bo.archetype.you": "Eres",
+  "bo.archetype.you": "Tu especie es",
   "bo.share.k": "Ficha del herbario",
   "bo.share.l1": "Un año",
   "bo.share.l2": "bien prensado",
@@ -107,5 +107,9 @@
   "s.pipes.hint": "{Tap} el semillero.",
   "s.growth.hint": "{Tap} una fila.",
   "s.archetype.hint": "{Tap} la figura o un rasgo.",
-  "s.badges.hint": "{Tap} una semilla."
+  "s.badges.hint": "{Tap} una semilla.",
+  "s.streak.day1": "día brotando sin pausa",
+  "s.streak.days": "días brotando sin pausa",
+  "s.biggest.l1": "Tu fruto",
+  "s.biggest.l2": "de mayor tamaño"
 }

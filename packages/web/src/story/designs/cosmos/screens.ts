@@ -456,9 +456,10 @@ const screens: DesignModule['screens'] = {
     const g = x.s.growth as NonNullable<Stats['growth']>;
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, i: number) => {
       if (a === null || b === null) return '';
-      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
+      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       const pa = (a / max) * 100; const pb = (b / max) * 100;
-      return `<li class="cos-in" style="--i:${i}"><button type="button" data-d="growth:${id}" aria-label="${esc(name)}"><span class="h"><span class="n">${esc(name)}</span><span class="v">${delta === 0 ? esc(x.t('jx.same')) : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`}</span></span><span class="cos-scale"><span class="cos-rule"></span><span class="cos-move" style="left:${f(Math.min(pa, pb))}%;width:${f(Math.abs(pb - pa))}%"></span><span class="cos-mag cos-was" style="left:${f(pa)}%">${svg('-12 -12 24 24', circle(0, 0, 7, 'cos-knock') + circle(0, 0, 7, 'cos-ln bold'))}</span><span class="cos-mag cos-now" style="left:${f(pb)}%">${svg('-12 -12 24 24', star(0, 0, 11, 'cos-dot hi', 8, 0.42))}</span></span><span class="f"><span>${x.n(a)}${esc(unit)}</span><span aria-hidden="true">→</span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
+      return `<li class="cos-in" style="--i:${i}"><button type="button" data-d="growth:${id}" aria-label="${esc(name)}"><span class="h"><span class="n">${esc(name)}</span><span class="v">${esc(change)}</span></span><span class="cos-scale"><span class="cos-rule"></span><span class="cos-move" style="left:${f(Math.min(pa, pb))}%;width:${f(Math.abs(pb - pa))}%"></span><span class="cos-mag cos-was" style="left:${f(pa)}%">${svg('-12 -12 24 24', circle(0, 0, 7, 'cos-knock') + circle(0, 0, 7, 'cos-ln bold'))}</span><span class="cos-mag cos-now" style="left:${f(pb)}%">${svg('-12 -12 24 24', star(0, 0, 11, 'cos-dot hi', 8, 0.42))}</span></span><span class="f"><span>${x.n(a)}${esc(unit)}</span><span aria-hidden="true">→</span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
     };
     const names = [x.t(g.until ? 's.growth.p1' : 's.growth.h1'), x.t(g.until ? 's.growth.p2' : 's.growth.h2')];
     return A(head(x, 'growth', esc(x.t('cos.growth.say'))))
