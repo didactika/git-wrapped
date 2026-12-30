@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "announceYear" as uc {
+  state " " as Read
+  state " " as Verify
+  state " " as Create
+  state " " as Post
+  [*] --> Read
+  Read --> [*] : Notices off or demonstration
+  Read --> Verify : Notices on
+  Verify --> [*] : Not verified
+  Verify --> Create : Identity of the token verified
+  Create --> Post : Issues of closed years created
+  Post --> [*] : Opened years without a notice announced
+}
+@enduml

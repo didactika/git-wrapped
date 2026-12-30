@@ -41,11 +41,12 @@ export function UpdateCard() {
     }
   };
 
+  // Only somebody signed in with GitHub can update here; a demonstration has nothing to update.
+  if (!github || cfg.demo) return null;
+
   return (
     <Card title={t('home.update.title')} id="update">
-      <p class="muted">{t(github ? 'home.update.text' : session.provider === 'gitlab' ? 'home.update.gitlab' : 'home.update.unavailable')}</p>
-      {github && (
-        <>
+      <p class="muted">{t('home.update.text')}</p>
           <div class="update-actions">
             <Button variant="outline" icon="refresh" busy={st.s === 'running'} onClick={run}>{t('home.update.run')}</Button>
             {app ? null : priv
@@ -64,15 +65,13 @@ export function UpdateCard() {
             </div>
           )}
           {st.s === 'done' && (
-            <Alert tone="success" title={t('home.update.done')} actions={<LinkButton size="sm" variant="outline" href={hrefs.wrapped(st.key)}>{t('home.update.open')}</LinkButton>}>{t('home.update.doneText', { n: st.years })}</Alert>
+            <Alert tone="success" title={t('home.update.done')} actions={st.years > 0 ? <LinkButton size="sm" variant="outline" href={hrefs.wrapped(st.key)}>{t('home.update.open')}</LinkButton> : undefined}>{t('home.update.doneText', { n: st.years })}</Alert>
           )}
           {st.s === 'error' && (
             <Alert tone="danger" title={t('home.update.failed')} actions={st.auth ? <Button size="sm" variant="outline" onClick={() => void signIn({ provider: 'github' }, { next: hrefs.home })}>{t('home.update.reauth')}</Button> : <Button size="sm" variant="outline" onClick={run}>{t('home.update.retry')}</Button>}>
               {t(st.auth ? 'home.update.failedAuth' : 'home.update.failedText')}
             </Alert>
           )}
-        </>
-      )}
     </Card>
   );
 }

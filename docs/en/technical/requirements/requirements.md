@@ -32,6 +32,8 @@ sourceOfTruth: code
 | RF-019 | An administrator sees, for each source, which credential it needs, how to give it in the deployment of the instance and the state found by the last build. | Medium | UC-006, UC-010 |
 | RF-020 | An instance chooses which years are published; a hidden year is in no published file. | High | UC-010, UC-011, UC-019 |
 | RF-021 | The build keeps what it computed about each closed year and publishes it when the sources no longer give it; a year is rebuilt or a person deleted only on request; a year computed when not everything could be read is replaced when a later build reads no less. | High | UC-020 |
+| RF-022 | The people who subscribe to the issue of a closed year are told once when that year opens. | Low | UC-021 |
+| RF-023 | With a settings store, an administrator saves what they edit, sees the history and restores an earlier entry. | Medium | UC-022 |
 
 ## Non-functional
 

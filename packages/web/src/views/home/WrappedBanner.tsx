@@ -4,11 +4,12 @@ import { lookData, lookVars, lookYear, yearLook } from '../../look/year';
 import { hrefs } from '../../route';
 import { LinkButton } from '../../ui/kit';
 import { archetypeName, bundleYear } from '../../ui/labels';
+import { numberFmt } from '../admin/format';
 
 /** The banner that opens the Wrapped: the look of its year, the number and a looping preview of the first screens. */
 export function WrappedBanner({ bundleKey, bundle }: { bundleKey: string; bundle: WrappedBundle }) {
   const { t, locale } = useApp();
-  const nf = new Intl.NumberFormat(locale);
+  const nf = numberFmt(locale);
   const s = bundle.stats;
   const arch = archetypeName(t, locale, bundle);
   const langs = s['code.languages'] ?? [];

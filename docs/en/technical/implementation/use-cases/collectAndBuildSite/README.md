@@ -19,7 +19,7 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| cli | command | `packages/cli/src/cli.ts:53` |
+| cli | command | `packages/cli/src/cli.ts:55` |
 | credentialValue | service | `packages/core/src/credentials.ts:30` |
 | credentialReport | service | `packages/cli/src/credentials.ts` |
 | buildFromConfig | pipeline | `packages/cli/src/pipeline.ts:449` |

@@ -60,7 +60,7 @@ El Wrapped publicado es tan antiguo como la última compilación y puede no incl
 | A2 | 1 | La persona escribe organizaciones. | También se leen sus repositorios. | Paso 2 |
 | A3 | 1 | GitHub responde 401 o 403. | Muestra «GitHub rechazó el acceso» con **Iniciar sesión de nuevo**. | Fin |
 | A4 | 1 | Cualquier otro fallo. | Muestra «La actualización no terminó» con **Reintentar**. | Fin |
-| A5 | 1 | La sesión es de GitLab, de un enlace personal o de demostración. | La tarjeta explica que la actualización en directo requiere iniciar sesión con GitHub y no ofrece nada que ejecutar. | Fin |
+| A5 | 1 | La sesión es de GitLab, de un enlace personal o de demostración, o la instancia está cifrada. | La portada no muestra la tarjeta de actualización. | Fin |
 
 ## Reglas de negocio
 

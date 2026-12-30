@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Scheduler" as s
+participant "cli" as c
+participant "notify" as n
+participant "Board" as b
+
+s -> c : notify --config
+c -> n : notify(config)
+loop channels
+n -> b : threads()
+n -> b : create(year)
+n -> b : sent(thread)
+alt no record
+n -> b : post(thread, notice)
+end
+end
+n --> s : log
+@enduml

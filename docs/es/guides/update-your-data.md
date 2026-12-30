@@ -34,4 +34,4 @@ Abra **Incluir también organizaciones**, escriba un nombre y pulse Intro, y act
 
 ## Quién puede usarla
 
-Está disponible cuando inició sesión con GitHub. En GitLab, la tarjeta indica que la actualización en directo solo está disponible para cuentas de GitHub, y con un enlace personal o en la demostración indica que requiere iniciar sesión con GitHub.
+La tarjeta se muestra en una instancia pública cuando inició sesión con GitHub. No se muestra con GitLab, con un enlace personal, en una demostración ni en una instancia cifrada.

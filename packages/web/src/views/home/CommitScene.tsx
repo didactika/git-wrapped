@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { WrappedBundle } from '@git-wrapped/core';
 
-/** Monthly commit counts across every Wrapped, oldest first. */
-export function monthlySeries(bundles: WrappedBundle[]): number[] {
+/** Monthly commit counts across every year, oldest first. */
+export function monthlySeries(years: { monthly: { month: string; commits: number }[] }[]): number[] {
   const seen = new Map<string, number>();
-  for (const b of bundles) for (const m of b.stats['volume.monthly'] ?? []) seen.set(m.month, Math.max(seen.get(m.month) ?? 0, m.commits));
+  for (const y of years) for (const m of y.monthly) seen.set(m.month, Math.max(seen.get(m.month) ?? 0, m.commits));
   return [...seen.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((e) => e[1]).slice(-48);
 }
 
@@ -66,8 +65,7 @@ export function CommitScene({ data }: { data: number[] }) {
         const move = (e: PointerEvent) => { const r = el!.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2; };
         window.addEventListener('pointermove', move, { passive: true });
         const size = () => { const w = el!.clientWidth; const h = el!.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, 7.5, 12.5);
-          // Beside the text on a wide page; in its own strip above it on a narrow one (see app.css), so centred there.
-          grp.position.x = matchMedia('(max-width: 1100px)').matches ? 0 : 4.6; cam.lookAt(0, 0.8, 0); cam.updateProjectionMatrix(); };
+cam.lookAt(0, 0.8, 0); cam.updateProjectionMatrix(); };
         const ro = new ResizeObserver(size); ro.observe(el!); size();
         el!.appendChild(canvas); canvas.className = 'scene-canvas'; setOn(true);
         let raf = 0; let visible = true; const t0 = performance.now(); let last = 0;

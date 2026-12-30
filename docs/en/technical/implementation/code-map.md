@@ -60,10 +60,10 @@ sourceOfTruth: code
 | UC-007 Manage sign-in providers | `packages/web/src/views/admin/SignInPage.tsx:38` | [manageSignInProviders](./use-cases/manageSignInProviders/README.md) |
 | UC-008 Apply the configuration changes | `packages/web/src/views/admin/Changes.tsx:50` | [applyConfiguration](./use-cases/applyConfiguration/README.md) |
 | UC-009 Sync the site | `packages/web/src/views/admin/SyncPage.tsx:19` | [syncSite](./use-cases/syncSite/README.md) |
-| UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:88` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
+| UC-010 Collect the data and build the site | `packages/cli/src/cli.ts:90` | [collectAndBuildSite](./use-cases/collectAndBuildSite/README.md) |
 | UC-011 Encrypt and publish private data | `packages/cli/src/pipeline.ts:308` | [encryptAndPublishPrivateData](./use-cases/encryptAndPublishPrivateData/README.md) |
 | UC-012 Deliver my personal key | `packages/web/src/auth/access.ts:7` | [deliverPersonalKey](./use-cases/deliverPersonalKey/README.md) |
-| UC-013 Send reminders | `packages/cli/src/cli.ts:101` | [sendReminders](./use-cases/sendReminders/README.md) |
+| UC-013 Send reminders | `packages/cli/src/cli.ts:103` | [sendReminders](./use-cases/sendReminders/README.md) |
 | UC-014 Install as an app | `packages/web/src/pwa/Layer.tsx:14` | [installAsApp](./use-cases/installAsApp/README.md) |
 | UC-015 Export the data to a database | `packages/cli/src/export.ts:18` | [exportData](./use-cases/exportData/README.md) |
 | UC-016 Design badges and archetypes | `packages/web/src/views/admin/Studio.tsx:23` | [designBadges](./use-cases/designBadges/README.md) |
@@ -71,6 +71,8 @@ sourceOfTruth: code
 | UC-018 Move to the new year | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
 | UC-019 Choose the published years | `packages/web/src/views/admin/YearsPage.tsx:16` | [chooseYears](./use-cases/chooseYears/README.md) |
 | UC-020 Keep the closed years | `packages/cli/src/archive.ts:212` | [keepClosedYears](./use-cases/keepClosedYears/README.md) |
+| UC-021 Announce an opened year | `packages/cli/src/notify.ts:147` | [announceYear](./use-cases/announceYear/README.md) |
+| UC-022 Save the settings | `auth/worker/src/admin.ts:78` | [saveSettings](./use-cases/saveSettings/README.md) |
 
 ## Business rules
 

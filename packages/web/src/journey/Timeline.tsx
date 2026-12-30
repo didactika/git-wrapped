@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../ctx';
+import { numberFmt } from '../views/admin/format';
 import { seriesTable, thin } from './a11y';
 import { brushRange, clampWin, moveEdge, panWin, pinchFactor, sameWin, zoomWin, type Win } from './brush';
 import { ord, bucketize, lastYearValues, movingAverage, pickGranularity, rangeStats, topStreaks, visibleRange, type Bucket, type DaySeries, type Gran } from './data';
@@ -21,7 +22,7 @@ export interface TimelineProps { ds: DaySeries; defWin: Win; yearsKey: string; s
 export function Timeline({ ds, defWin, yearsKey, sel, onSel, pin, onPin, asOf }: TimelineProps) {
   const { t, locale, cfg } = useApp();
   const compared = cfg.comparePrevious !== false;
-  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const nf = useMemo(() => numberFmt(locale), [locale]);
   const uid = useId();
   const [box, size] = useSize<HTMLDivElement>();
   const coarse = useMedia('(pointer: coarse)');

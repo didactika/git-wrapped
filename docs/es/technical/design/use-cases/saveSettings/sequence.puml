@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam responseMessageBelowArrow true
+
+actor "Administrador" as a
+participant "useSaving" as w
+participant "adminRoute" as r
+participant "SettingsStore" as s
+
+a -> w : change
+w -> r : POST /admin/settings(version, ops)
+r -> r : identify, apply, check
+alt accepted
+r -> s : write(version, files)
+s --> r : version
+r --> w : version
+else refused or conflict
+r --> w : error
+end
+w --> a : status
+@enduml

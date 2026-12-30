@@ -63,6 +63,11 @@
 .jx-yearchips{display:flex;gap:.4rem;overflow-x:auto;flex:1;min-width:0;padding:.2rem .1rem;scrollbar-width:thin}
 .jx-yearchips .chip{min-height:2.75rem;white-space:nowrap;padding-inline:.7rem}
 .jx-filterbtn{flex:none;min-height:2.75rem}
+.jx-toolbar:not(:has(.jx-yearchips,.jx-yearsbtn)){justify-content:flex-end}
+.jx-yearsbtn{flex:0 1 auto;min-width:0;min-height:2.75rem;margin-right:auto}
+.jx-yearsbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jx-checks.is-many{max-height:17rem;overflow:auto;scrollbar-width:thin}
+.jx-cmp-who .year-select{justify-self:start}
 
 /* ---------- kpis ---------- */
 .jx-kpis{display:grid;gap:.75rem;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -267,6 +272,8 @@
   .jx-cmp-pick>.btn{justify-self:center;transform:rotate(90deg)}
   .jx-cmp-hero{grid-template-columns:1fr 1fr;grid-template-areas:"a b" "v v"}.jx-cmp-hero .jx-cmp-vs{grid-area:v;grid-auto-flow:column;gap:.5rem;align-items:baseline}
   .jx-cmp-table td.jx-cmp-bars,.jx-cmp-table th.jx-cmp-bars{display:none}
+  .jx-table.jx-cmp-table th,.jx-table.jx-cmp-table td{padding-inline:.4rem}
+  .jx-table.jx-cmp-table tbody th{white-space:normal}
 }
 
 /* ---------- skeleton ---------- */

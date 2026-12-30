@@ -13,9 +13,10 @@ order: 25
 | General | The **site name** (`title`), the **time zone** used for hours and days, the optional **custom domain** and the **languages offered**. A language is offered only if its translation file exists. |
 | Pace of the Wrapped | The **seconds on each screen** (`story.slide_seconds`), from 4 to 30, 10 by default. **See how it feels** fills a bar in that time. |
 | Privacy | Whether each person's data is encrypted with their own key (see [Privacy and access](page:concepts/privacy-and-access)). Without a key service the people enter with their personal link; the page warns about it. |
+| Notices | **Announce when a year opens** switches the [notices](page:reference/configuration#notices) on, and **Years to announce** leaves years out. The channels are set with `notifications` in the configuration file. |
 
 ## Screens of the Wrapped
 
 The list shows every screen of the story by act, including those added by [modules](page:guides/developers/modules), and, for each one, how many people of the published data get it. A screen appears when the person has enough data for it, so the list is informative: screens cannot be switched on or off by hand.
 
-Changes are added to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)).
+With a [settings store](page:guides/administrators/save-changes) the changes are saved by themselves, and encryption and the custom domain are changed only in the configuration file. Without one they are added to the pending changes (see [Apply the changes](page:guides/administrators/apply-the-changes)).

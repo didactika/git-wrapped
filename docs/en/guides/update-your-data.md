@@ -34,4 +34,4 @@ Open **Also include organizations**, type a name and press Enter, and then updat
 
 ## Who can use it
 
-It is available when you signed in with GitHub. On GitLab the card says that live updates are available for GitHub accounts only, and with a personal link or in the demo it says they need a GitHub sign-in.
+The card is shown on a public instance when you signed in with GitHub. It is not shown with GitLab, with a personal link, in a demonstration or on an encrypted instance.
