@@ -13,7 +13,7 @@
   "s.streak.hint": "{Tap} un trazo para abrir su día.",
   "s.biggest.hint": "{Tap} el reportaje para abrir el commit.",
   "s.clock.hint": "{Tap} una hora de la agenda.",
-  "s.chrono.hint": "Arrastra la aguja.",
+  "s.chrono.hint": "{Tap} una edición para abrir su hora.",
   "s.languages.hint": "{Tap} un lomo o su nombre.",
   "s.repos.hint": "{Tap} una entrada del sumario.",
   "s.net.hint": "{Tap} una persona del retrato.",
@@ -113,5 +113,7 @@
   "s.badges.l1": "Tu colección:",
   "s.archetype.you": "Retrato de portada",
   "s.share.l1": "Llévate",
-  "s.share.l2": "tu ejemplar"
+  "s.share.l2": "tu ejemplar",
+  "mz.chrono.am": "Edición matutina",
+  "mz.chrono.pm": "Edición vespertina"
 }

@@ -100,28 +100,19 @@ function sitePlan(x: Ctx, repos: Stats['code.repos']): string {
   return `<svg class="bp-plan" viewBox="${fx(x0)} ${fx(y0)} ${fx(x1 - x0)} ${fx(y1 - y0)}" role="group">${body}</svg>`;
 }
 
-/** The assembly: your plate in the middle, a part per person, tied by a strip with as many bolts as the work in common. */
+/** The assembly pulled apart along one axis: your flange is the datum, and each part stands at its dimensioned distance from
+ * it, nearer and with more bolts the more work is shared. */
 function assembly(x: Ctx): string {
-  const nodes = collaborators(x); const total = nodes.length || 1;
-  let ties = ''; let plates = '';
+  const nodes = collaborators(x); const datum = 6;
+  let dims = ''; let parts = '';
   nodes.forEach((n, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / total + (total === 2 ? Math.PI / 2 : 0);
-    const far = 61 - 33 * n.closeness; const r = 4.6 + 4.2 * n.closeness; const me = 10;
-    const cx = 60 + far * Math.cos(a); const cy = 60 + far * Math.sin(a);
-    const pairs = 1 + Math.round(n.closeness * 2); const half = 2.6 + n.closeness * 1.4;
-    const from = me - 1; const to = far - r + 1.5; const len = Math.max(4, to - from);
-    let holes = '';
-    for (let k = 0; k < pairs; k++) for (const side of [-1, 1]) holes += `<circle cx="${fx(from + (len * (k + 1)) / (pairs + 1))}" cy="${fx(side * half * 0.48)}" r="${fx(Math.min(1.25, len / (pairs + 1) / 2.6))}"/>`;
-    ties += `<g class="tie" style="--i:${i}" transform="translate(60 60) rotate(${fx((a * 180) / Math.PI)})"><rect x="${from}" y="${fx(-half)}" width="${fx(len)}" height="${fx(half * 2)}"/>${holes}</g>`;
-    const letter = String.fromCharCode(65 + i);
-    plates += `<g class="part${i === 0 ? ' pk' : ''}" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><rect x="${fx(cx - r)}" y="${fx(cy - r)}" width="${fx(r * 2)}" height="${fx(r * 2)}" rx="1.4"/><text x="${fx(cx)}" y="${fx(cy + r * 0.34)}" font-size="${fx(Math.max(5.6, r * 0.95))}">${letter}</text></g>`;
+    // Down the sheet, in per cent: the closeness sets the distance, and a part is never drawn over the one before.
+    const at = 16 + i * 8.6 + ((1 - n.closeness) / 0.88) * 34;
+    const bolts = 1 + Math.round(n.closeness * 5);
+    dims += `<span class="dm" style="--i:${i};--at:${fx(at)};height:${fx(at - datum)}%" aria-hidden="true"><em>${Math.round(at - datum)}</em></span>`;
+    parts += `<button type="button" class="pt${i === 0 ? ' pk' : ''}" style="--i:${i};top:${fx(at)}%" data-d="person:${esc(n.login)}" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"><span class="plate" aria-hidden="true">${'<i></i>'.repeat(bolts)}</span><b title="${esc(n.login)}">${esc(n.login)}</b><em>${x.n(n.count)}</em></button>`;
   });
-  const hexa = Array.from({ length: 6 }, (_, k) => `${fx(60 + 11 * Math.cos((k * Math.PI) / 3))} ${fx(60 + 11 * Math.sin((k * Math.PI) / 3))}`).join('L');
-  const me = `<g class="me"><path d="M${hexa}Z"/><text x="60" y="62.4">${esc(x.t('s.net.me'))}</text></g>`;
-  return svg(120, 120, `<circle class="axis" cx="60" cy="60" r="38"/>${ties}${me}${plates}`, 'bp-assembly', `role="group" aria-label="${esc(x.t('s.net.alt'))}"`);
-}
-function partsList(x: Ctx): string {
-  return `<div class="bp-bom" data-rove><p class="cap-t">${esc(x.t('bp.net.table'))}</p>${collaborators(x).map((n, i) => `<button type="button" class="row" style="--i:${i}" data-d="person:${esc(n.login)}"><i>${String.fromCharCode(65 + i)}</i><b title="${esc(n.login)}">${esc(n.login)}</b><em>${x.n(n.count)}</em></button>`).join('')}</div>`;
+  return `<div class="bp-explode" data-rove><span class="axis" aria-hidden="true"></span><span class="me">${esc(x.t('s.net.me'))}</span>${dims}${parts}</div>`;
 }
 
 /** A beam on its support: the heavier load pulls its end down. */
@@ -172,16 +163,17 @@ function survey(x: Ctx): string {
   return `<div class="bp-chart"><div class="hours" aria-hidden="true">${['24', '18', '12', '06', '00'].map((h) => `<span>${h}</span>`).join('')}</div><svg class="bp-survey" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(x.t('bp.print.alt'))}">${grid}${marks}</svg><div class="when" aria-hidden="true">${months.filter((_, i) => i % step === 0).map((ym) => `<span>${esc(monthName(x.locale, ym).replace('.', ''))}</span>`).join('')}</div></div>`;
 }
 
-/** The protractor of the chronotype, with the needle the player lets anyone drag (centre at 100,100 of a 200 x 118 box). */
-function protractor(x: Ctx, angle: number): string {
-  let ticks = '';
-  for (let a = -90; a <= 90; a += 6) {
-    const rad = ((a - 90) * Math.PI) / 180; const r1 = a % 30 === 0 ? 70 : 76;
-    ticks += `M${fx(100 + r1 * Math.cos(rad))} ${fx(100 + r1 * Math.sin(rad))}L${fx(100 + 82 * Math.cos(rad))} ${fx(100 + 82 * Math.sin(rad))}`;
-  }
-  const sun = `<g class="sun" transform="translate(52 82)"><circle r="7"/><path d="M0-13v3M0 10v3M-13 0h3M10 0h3M-9-9l2 2M7 7l2 2M9-9l-2 2M-7 7l-2 2"/></g>`;
-  const moon = `<path class="moon" d="M152 73a10 10 0 1 0 6 16a8 8 0 0 1-6-16z"/>`;
-  return `<svg class="gauge bp-compass" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}"><path class="dial-a" d="M12 100A88 88 0 0 1 188 100Z"/><path class="thin" d="M18 100A82 82 0 0 1 182 100M44 100A56 56 0 0 1 156 100"/><path class="ticks" d="${ticks}"/>${sun}${moon}<g class="needle" data-angle="${angle}" style="--a:${angle}deg"><path class="arm" d="M100 22L106 100H94Z"/><circle cx="100" cy="100" r="8"/><circle class="pin" cx="100" cy="100" r="2.4"/></g><text x="12" y="114">${esc(x.t('s.chrono.endLark').toUpperCase())}</text><text x="188" y="114" text-anchor="end">${esc(x.t('s.chrono.endOwl').toUpperCase())}</text></svg>`;
+/** A section of a building under the path of the sun: the sun (or the moon) stands where the hours lean, and can be dragged
+ * along it (the player turns it about 100,100 of a 200 x 118 box). */
+function sunPath(x: Ctx, angle: number): string {
+  const at = (a: number, r: number) => `${fx(100 + r * Math.sin((a * Math.PI) / 180))} ${fx(100 - r * Math.cos((a * Math.PI) / 180))}`;
+  let marks = '';
+  for (let a = -90; a <= 90; a += 30) marks += `M${at(a, 80)}L${at(a, 88)}`;
+  const orb = angle > 0 ? '<circle class="disc" cx="100" cy="16" r="11"/><path class="moon full" d="M102 8.500a8 8 0 1 0 5 13a6.500 6.500 0 0 1-5-13z"/>'
+    : '<circle class="disc" cx="100" cy="16" r="11"/><circle class="moon" cx="100" cy="16" r="4"/><path class="moon" d="M100 7.500v2M100 22.500v2M91.500 16h2M106.500 16h2M94 10l1.500 1.500M104.500 20.500l1.500 1.500M106 10l-1.500 1.500M95.500 20.500l-1.500 1.500"/>';
+  // Walls and slabs are cut, so hatched; what lies beyond is drawn thin.
+  const cutParts = 'M66 100V60H71V100ZM129 100V60H134V100ZM71 78H112V81H71ZM62 60L100 38 138 60V64L100 43 62 64Z';
+  return `<svg class="gauge bp-sun" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}"><defs>${hatch('bp-sunwall', 3)}</defs><path class="path" d="M${at(-90, 84)}A84 84 0 0 1 ${at(90, 84)}"/><path class="thin" d="${marks}"/><path class="ground" d="M4 100H196"/><path class="thin" d="M14 106l6-6M30 106l6-6M46 106l6-6M148 106l6-6M164 106l6-6M180 106l6-6"/><path class="cutfill" d="${cutParts}"/><path fill="url(#bp-sunwall)" d="${cutParts}"/><path class="thin" d="M112 81L129 100M116 81v4.500h4v4.500h4v4.500h4V100M76 63h13v11H76zM82.500 63v11M106 68h14v10M84 100V86h11v14"/><rect class="lamp${angle > 0 ? ' lit' : ''}" x="76" y="63" width="13" height="11"/><g class="needle" data-angle="${angle}" style="--a:${angle}deg">${orb}</g><text x="4" y="115">${esc(x.t('s.chrono.endLark').toUpperCase())}</text><text x="196" y="115" text-anchor="end">${esc(x.t('s.chrono.endOwl').toUpperCase())}</text></svg>`;
 }
 
 const screens: DesignModule['screens'] = {
@@ -303,13 +295,13 @@ const screens: DesignModule['screens'] = {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
     return A(`${sheet(x.t('bp.chrono.k'))}${title(x.t('bp.chrono.l1'), x.t('bp.chrono.' + kind))}`)
-      + V(`<div class="bp-sunpath">${protractor(x, angle)}<p class="ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p></div>`)
+      + V(`<div class="bp-sunpath">${sunPath(x, angle)}<p class="ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p></div>`)
       + B(`<div class="bp-marks fi" style="--i:6"><p><b>${esc(x.s['rhythm.earliest'] ?? '–')}</b><span>${esc(x.t('s.chrono.earliest'))}</span></p><p><b>${esc(x.s['rhythm.latest'] ?? '–')}</b><span>${esc(x.t('s.chrono.latest'))}</span></p></div>`);
   },
 
   net: (x) => A(`${sheet(x.t('bp.net.k'))}${title(x.t('bp.net.l1'), x.t('bp.net.l2'))}`)
     + V(assembly(x))
-    + B(`${partsList(x)}<p class="bp-foot fi" style="--i:9">${esc(x.t('bp.net.bolts'))}</p>`),
+    + B(`<p class="bp-foot fi" style="--i:9">${esc(x.t('bp.net.bolts'))}</p>`),
 
   reviews: (x) => {
     const g = x.s['collab.reviewsGiven'] ?? 0; const r = x.s['collab.reviewsReceived'] ?? 0; const gave = g >= r;

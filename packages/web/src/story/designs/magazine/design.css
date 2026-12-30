@@ -172,17 +172,18 @@
   .mz-hour.peak .tr i{background:var(--hi)}
   .mz-hour.peak .nn{color:var(--hi);font-weight:700}
 
-  /* ── 8 · the balance of the birds ── */
-  .slide .gauge{width:100%;margin-top:6cqw}
-  .gauge text{font-style:italic;font-size:9px}
-  .gauge .needle{transform-origin:100px 100px;transform:rotate(var(--a))}
-  .gauge .line,.gauge .thin{vector-effect:none}
-  .slide .ro.mz-ro{font-family:var(--serif);letter-spacing:0;font-weight:400;margin-top:2cqw;font-style:italic;font-size:7cqw;text-align:center;color:var(--hi)}
-  .slide .mz-times2{display:flex;margin-top:4cqw;border-top:1px solid var(--fgc);border-bottom:1px solid var(--fgc);text-align:center}
-  .mz-times2 p{flex:1 1 0;min-width:0;padding:2.4cqw 1cqw}
-  .mz-times2 p+p{border-left:1px solid var(--rule)}
-  .mz-times2 b{display:block;font-weight:400;font-size:9cqw;line-height:1.05}
-  .mz-times2 span{font-style:italic;font-size:3.3cqw}
+  /* ── 8 · two facing editions, each as wide and as tall as its share of the clock ── */
+  .mz-eds{flex:1 1 0;min-height:48cqh;width:100%;container-type:size}
+  .mz-spread{display:flex;align-items:flex-end;justify-content:center;gap:3cqw;width:100%;height:100%;border-bottom:1px solid var(--fgc)}
+  .slide .mz-ed{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:min(2cqw,1.6cqh);flex:calc(var(--s) + 60) 1 0;min-width:0;height:calc(62% + var(--s)*.36%);box-sizing:border-box;padding:2.4cqw 1.6cqw;border:1px solid var(--fgc);border-bottom:0;background:var(--bgc);box-shadow:1.2cqw -1.2cqw 0 -1px var(--bgc),1.2cqw -1.2cqw 0 0 var(--rule);text-align:center}
+  .slide button.mz-ed:hover{border-color:var(--hi)}
+  .mz-mast{align-self:stretch;padding-bottom:1.6cqw;border-bottom:3px double var(--fgc);font:400 max(13px,min(5.4cqw,5cqh))/1.1 var(--serif);text-wrap:balance}
+  .mz-ed .mz-bird{width:min(72%,30cqh);height:auto;flex:1 1 0;min-height:0}
+  .mz-strap{font:700 max(11px,min(3cqw,3cqh))/1.3 var(--text);letter-spacing:.02em;text-transform:uppercase}
+  .mz-ed.lead .mz-strap{color:var(--hi)}
+  .mz-ed b{font-weight:400;font-size:min(9cqw,9cqh);line-height:1}
+  .mz-ed.lead b{font-size:min(13cqw,13cqh)}
+  .mz-when{font-style:italic;font-size:max(11px,min(3.4cqw,3cqh));line-height:1.3}
 
   /* ── 9 · the big story ── */
   .slide .mz-by{display:flex;flex-wrap:wrap;gap:.6cqw 3cqw;margin-top:3cqw;padding:1.6cqw 0;border-top:1px solid var(--fgc);border-bottom:1px solid var(--rule);font:700 max(9px,2.5cqw)/1.4 var(--text);letter-spacing:.12em;text-transform:uppercase;overflow-wrap:anywhere}
@@ -529,18 +530,10 @@
     .mz-orb{width:4cqw;height:4cqw}
     .mz-hour{grid-template-columns:4cqw minmax(0,1fr) 5cqw;height:5.2cqh;font-size:max(10px,2cqw)}
 
-    .sl-chrono{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pa" "pv" "pb";text-align:center}
-    .sl-chrono .mz-k{justify-content:center;font-size:max(10px,1.2cqw)}
-    .sl-chrono h3.say{margin-top:1cqh;font-size:min(5cqw,8cqh)}
-    .sl-chrono h3 .rv{display:inline-block;margin-right:.24em}
-    .sl-chrono .pv{align-items:center;min-height:0}
-    .sl-chrono .gauge{width:min(56cqw,80cqh);margin:0 auto}
-    .sl-chrono .mz-ro{margin:0;font-size:min(3cqw,4.6cqh)}
-    .sl-chrono .pb{align-self:end;justify-self:center;width:min(66cqw,100%)}
-    .sl-chrono .mz-times2{margin-top:1.6cqh}
-    .sl-chrono .mz-times2 p{padding:1.2cqh 1cqw}
-    .sl-chrono .mz-times2 b{font-size:min(3.4cqw,5.4cqh)}
-    .sl-chrono .mz-times2 span{font-size:max(11px,1.3cqw)}
+    .sl-chrono{grid-template-columns:minmax(0,34fr) minmax(0,66fr);grid-template-areas:"pa pv"}
+    .sl-chrono .pa{align-self:center}
+    .sl-chrono h3.say{font-size:min(15cqw,9cqh)}
+    .sl-chrono .mz-eds{min-height:0}
 
     .sl-biggest{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa" "pv";row-gap:3cqh}
     .sl-biggest .mz-k{font-size:max(10px,1.2cqw)}
@@ -675,7 +668,7 @@
     .on .mz-line{animation:mz-across .5s ease-out both;transform-origin:0 50%;animation-delay:calc(.5s + var(--i)*50ms)}
     .on .mz-line.out i::after{animation:mz-across .35s ease-out both;transform-origin:0 50%;animation-delay:calc(1.4s + var(--i)*70ms)}
     .on .mz-hour .tr i{transform-origin:0 50%;animation:mz-across .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(.6s + var(--i)*45ms)}
-    .on .gauge .needle{animation:mz-needle 2s cubic-bezier(.3,1.5,.4,1) .7s both}
+    .on .mz-ed{transform-origin:50% 100%;animation:mz-grow .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(.5s + var(--i)*.15s)}
     .on .mz-pages i{animation:mz-drop .35s ease-out both;animation-delay:calc(.9s + var(--i)*25ms)}
     .on .mz-spine{animation:mz-drop .6s cubic-bezier(.3,1.3,.4,1) both;animation-delay:calc(.6s + var(--i)*.1s)}
     .on .mz-seal{animation:mz-stamp .55s cubic-bezier(.5,0,.3,1.3) .8s both}
@@ -701,7 +694,6 @@
 @keyframes mz-drop{from{opacity:0;transform:translateY(-14%)}}
 @keyframes mz-rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes mz-stamp{from{opacity:0;transform:scale(1.5) rotate(9deg)}}
-@keyframes mz-needle{from{transform:rotate(-90deg)}}
 @keyframes mz-steam{0%{opacity:0;transform:translateY(5px)}40%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}
 @keyframes mz-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(3deg)}}
 @keyframes mz-float{from{transform:translateX(-4px)}to{transform:translateX(12px)}}

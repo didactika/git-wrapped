@@ -13,7 +13,7 @@
   "s.streak.hint": "{Tap} a stroke to open its day.",
   "s.biggest.hint": "{Tap} the story to open the commit.",
   "s.clock.hint": "{Tap} an hour in the diary.",
-  "s.chrono.hint": "Drag the needle.",
+  "s.chrono.hint": "{Tap} an edition to open its hour.",
   "s.languages.hint": "{Tap} a spine or its name.",
   "s.repos.hint": "{Tap} an entry of the contents.",
   "s.net.hint": "{Tap} a person in the portrait.",
@@ -113,5 +113,7 @@
   "s.badges.l1": "Your collection:",
   "s.archetype.you": "Cover profile",
   "s.share.l1": "Take",
-  "s.share.l2": "your copy"
+  "s.share.l2": "your copy",
+  "mz.chrono.am": "Morning edition",
+  "mz.chrono.pm": "Evening edition"
 }

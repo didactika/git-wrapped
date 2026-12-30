@@ -92,7 +92,7 @@
   "s.streak.hint": "{Tap} una estación.",
   "s.biggest.hint": "{Tap} el talón para abrir el commit.",
   "s.clock.hint": "{Tap} una hora.",
-  "s.chrono.hint": "Arrastra el tren por la vía.",
+  "s.chrono.hint": "{Tap} un término para abrir la hora de ese servicio.",
   "s.words.hint": "{Tap} una placa.",
   "s.languages.hint": "{Tap} una línea.",
   "s.repos.hint": "{Tap} una línea.",

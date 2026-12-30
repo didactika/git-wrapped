@@ -245,12 +245,15 @@ const screens: DesignModule['screens'] = {
   chrono: (x) => {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const p = Math.round(((angle + 90) / 180) * 100);
-    const stops = Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (1 + i / 6); return `<circle class="st" cx="${(100 + 80 * Math.cos(a)).toFixed(1)}" cy="${(100 + 80 * Math.sin(a)).toFixed(1)}" r="4.2"/>`; }).join('');
-    const svg = `<svg class="gauge tr-gauge" data-drag viewBox="0 0 200 118" role="img" aria-label="${t(x, 's.chrono.alt')}"><path class="tk a" d="M20 100A80 80 0 0 1 100 20"/><path class="tk b" d="M100 20A80 80 0 0 1 180 100"/>${stops}<g class="needle" data-angle="${angle}" style="--a:${angle}deg"><path class="spoke" d="M100 100V34"/><rect class="car" x="88" y="11" width="24" height="18" rx="6"/><path class="win" d="M93 17h5M102 17h5"/></g><circle class="pivot" cx="100" cy="100" r="7"/><text x="20" y="116" text-anchor="middle">${esc(x.t('s.chrono.endLark').toUpperCase())}</text><text x="180" y="116" text-anchor="middle">${esc(x.t('s.chrono.endOwl').toUpperCase())}</text></svg>`;
-    const board = (key: string, time: string | null, i: number) => `<div class="tr-sign tr-in" style="--i:${i}"><span>${t(x, key)}</span><b>${esc(time ?? '–')}</b></div>`;
+    const stops = Array.from({ length: 9 }, (_, i) => `<i class="st" style="top:${pct((i + 1) * 10)}"></i>`).join('');
+    const end = (cls: string, name: string, key: string, time: string | null, i: number) => {
+      const open = time ? dd(x, `hour:${Number(time.slice(0, 2))}`) : '';
+      const tag = open ? 'button' : 'div';
+      return `<${tag}${open ? ` type="button" aria-label="${esc(`${x.t(name)} · ${x.t(key)}: ${time}`)}"` : ''}${open} class="tr-end ${cls} tr-in" style="--i:${i}"><strong>${t(x, name)}</strong><b>${esc(time ?? '–')}</b><span>${t(x, key)}</span></${tag}>`;
+    };
+    const read = p >= 50 ? x.t('s.chrono.owlPct', { v: p }) : x.t('s.chrono.larkPct', { v: 100 - p });
     return A(`${kick(x, 'tr.chrono.k')}${head(`${t(x, 'tr.chrono.say')} <span class="tr-hi">${t(x, `tr.chrono.${kind}`)}</span>`)}`)
-      + V(`<div class="tr-cab">${svg}<p class="ro" data-ro="${p}">${esc(p >= 50 ? x.t('s.chrono.owlPct', { v: p }) : x.t('s.chrono.larkPct', { v: 100 - p }))}</p></div>`)
-      + B(`<div class="tr-signs">${board('tr.chrono.first', x.s['rhythm.earliest'], 6)}${board('tr.chrono.last', x.s['rhythm.latest'], 7)}</div>`);
+      + V(`<div class="tr-termini"><div class="tr-run" aria-hidden="true"><i class="tr-steel"></i>${stops}<span class="mover" style="--p:${p}"><span class="car"><i></i><i></i></span></span></div>${end('dawn', 's.chrono.endLark', 'tr.chrono.first', x.s['rhythm.earliest'], 4)}<p class="tr-here tr-pop" style="--i:6">${esc(read)}</p>${end('night', 's.chrono.endOwl', 'tr.chrono.last', x.s['rhythm.latest'], 5)}</div>`);
   },
 
   streak: (x) => {
