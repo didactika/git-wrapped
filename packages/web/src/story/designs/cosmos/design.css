@@ -256,6 +256,8 @@
   .stage[data-mode="wide"] .pane .cos-leg.two{grid-template-columns:minmax(0,1fr)}
   .stage[data-mode="wide"] .pane .cos-leg li>*>span{padding:1.2cqh 0}
   .stage[data-mode="wide"] .pane .cos-leg .n{white-space:normal;overflow-wrap:anywhere}
+  /* A login may have 39 characters: six wrapped names would push the headline over the list. The title holds each whole. */
+  .stage[data-mode="wide"] .sl-net .pane .cos-leg .n{white-space:nowrap}
   .stage[data-mode="wide"] .pane .cos-traits button{grid-template-columns:minmax(0,1fr) auto;row-gap:.3em;padding:1.3cqh 0}
   .stage[data-mode="wide"] .pane .cos-traits .n{grid-column:1/-1}
   .stage[data-mode="wide"] .pane .cos-colophon li{padding:1.6cqh 0}

@@ -13,6 +13,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 - The hint at the foot of a screen is left out where it would cover a button or a text of the screen.
 - Magazine: on low stages the double rule under the section line stays clear of the share button.
 - Poster: on a phone, badge names are no longer broken in the middle of a word.
+- Cosmos: with the side panel open, long logins no longer push the headline over the list of collaborators.
+- Vinyl: the words of the setlist are shown whole on a phone.
+- Administration: the design of each year is labelled in full, and the selects of the column have one width.
+- Demo: the address of a demo sign-in also works from a page of the administration.
 - No error in the console in a browser that blocks service workers.
 
 ## 1.0.0

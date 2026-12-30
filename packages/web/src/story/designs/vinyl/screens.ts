@@ -59,7 +59,7 @@ function repos(x: Ctx): string {
 /** The setlist taped to the floor of the stage: the word said most opens it. */
 function words(x: Ctx): string {
   const list = x.s['text.words']; const top = list[0]!;
-  const song = (w: (typeof list)[number], i: number) => `<button type="button" class="vn-song${i ? '' : ' first'}" style="--i:${i};--len:${Math.max(4, [...w.word].length)}" data-d="word:${esc(w.word)}" aria-label="${esc(`${w.word} · ${x.t('s.words.times', { n: w.count })}`)}"><span class="vn-sw" title="${esc(w.word)}">${esc(w.word)}</span><small>${x.n(w.count)}</small></button>`;
+  const song = (w: (typeof list)[number], i: number) => `<button type="button" class="vn-song${i ? ([...w.word].length > 11 ? ' wide' : '') : ' first'}" style="--i:${i};--len:${Math.max(4, [...w.word].length)}" data-d="word:${esc(w.word)}" aria-label="${esc(`${w.word} · ${x.t('s.words.times', { n: w.count })}`)}"><span class="vn-sw${i ? ' fit1' : ''}" title="${esc(w.word)}">${esc(w.word)}</span><small>${x.n(w.count)}</small></button>`;
   return A(`${tag(x.t('vn.words.k'))}${say(esc(x.t('vn.words.say')))}`)
     + V(`<div class="vn-paper"><i class="vn-tape a" aria-hidden="true"></i><i class="vn-tape b" aria-hidden="true"></i><p class="vn-paperk">${esc(x.t('vn.words.list'))}</p><div class="vn-songs" data-rove>${list.slice(0, 12).map(song).join('')}</div></div>`)
     + B(note(`<b>${breakable(top.word)}</b>: ${esc(x.t(top.count === 1 ? 'vn.words.once' : 'vn.words.times', { n: top.count }))}`));

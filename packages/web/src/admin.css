@@ -159,6 +159,8 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .dtable tr.is-leaving td{opacity:.62}
 .dtable-empty{min-height:18rem}
 .years-table{min-width:0}.year-actions{display:inline-flex;align-items:center;gap:.5rem}.year-actions .switch{min-width:9rem}
+/* The label floats over the value, so the box does not grow with it: one width holds it and lines the column up. */
+.years-table .year-actions .select-field{width:10rem;flex:none}
 /* The list of years has no selection, so its cards take the whole width; the switch sits at one end and the preview at the other. */
 /* With the side menu taking its share there is no room for the label of the switch: the column names it, and it is still read aloud. */
 @media (min-width:768px) and (max-width:1199px){.years-table .year-actions .switch{min-width:0}.years-table .year-actions .switch span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}

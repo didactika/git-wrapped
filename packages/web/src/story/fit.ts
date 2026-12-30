@@ -1,8 +1,8 @@
 /**
- * Large text that must fit on one line: it is reduced (in cqw, so it keeps scaling with its box) just enough.
+ * Large text, or a word marked `.fit1`, that must fit on one line: it is reduced (in cqw, so it keeps scaling with its box) just enough.
  * The box is the pane (`.pane`) of the screen in landscape and the whole stage upright.
  */
-export const FIT = '.mega,.h2,.arch,.say,.huge,.unit';
+export const FIT = '.mega,.h2,.arch,.say,.huge,.unit,.fit1';
 
 export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
   const cqOf = (el: HTMLElement): number => { const pane = el.closest<HTMLElement>('.pane'); return (pane && pane.clientWidth > 0 ? pane.clientWidth : stage.clientWidth) / 100; };
