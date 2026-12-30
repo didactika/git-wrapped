@@ -6,7 +6,7 @@
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-layout.mjs http://localhost:8080
 //
-// Options (environment): YEARS=2022,...  VP=360,390,768,1024,1440  LOCALES=en-GB,es-ES  BADGES=12,40
+// Options (environment): YEARS=2022,...  VP=360,390,768,1024,1440  LOCALES=en-GB,es-ES  BADGES=12,40  JOBS=3
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -102,11 +102,19 @@ async function walk(width, locale, year, badges, only) {
   await context.close();
 }
 
+const jobs = [];
 for (const locale of list('LOCALES', 'en-GB,es-ES')) for (const width of list('VP', '360,390,768,1024,1440').map(Number)) {
-  for (const year of list('YEARS', '2022,2023,2024,2025,2026,2027').map(Number)) await walk(width, locale, year);
-  for (const badges of list('BADGES', '12,40').map(Number)) await walk(width, locale, 2026, badges, 'badges');
-  console.log(`${locale} ${width}: ${seen} screens, ${problems.length} problems`);
+  for (const year of list('YEARS', '2022,2023,2024,2025,2026,2027').map(Number)) jobs.push([width, locale, year]);
+  for (const badges of list('BADGES', '12,40').map(Number)) jobs.push([width, locale, 2026, badges, 'badges']);
 }
+// JOBS walks that many pages at once.
+let next = 0;
+await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async () => {
+  while (next < jobs.length) {
+    await walk(...jobs[next++]);
+    console.log(`${next}/${jobs.length} walks: ${seen} screens, ${problems.length} problems`);
+  }
+}));
 await browser.close();
 console.log(problems.join('\n') || 'no problems');
 process.exit(problems.length ? 1 : 0);
