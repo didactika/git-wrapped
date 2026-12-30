@@ -178,8 +178,8 @@
   .stage-page .stage .slide [data-rove] [data-d^="badge:"]{height:auto!important}
   .stage-page .stage .slide [data-rove]:has([data-d^="badge:"]),.stage-page .stage .slide [data-rove]:has([data-d^="badge:"]) *{touch-action:pan-y pinch-zoom}
   /* a finger's worth of target around "see more", seen at 40 px whatever the scale; it takes no room */
-  .stage-page .stage .dtl{position:relative}
-  .stage-page .stage .dtl::before{content:"";position:absolute;inset:min(0px,calc((100% - 41px / var(--stage-k,1)) / 2))}
+  .stage-page .stage :is(.dtl,button[data-more]){position:relative}
+  .stage-page .stage :is(.dtl,button[data-more])::before{content:"";position:absolute;inset:min(0px,calc((100% - 41px / var(--stage-k,1)) / 2))}
   /* the strip of screens and the hint would cover the stage; the bar inside it keeps the clock of each screen, unseen */
   .stage-page .sfoot{display:contents}
   .stage-page :is(.rail,.cap){display:none}
