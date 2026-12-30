@@ -57,7 +57,10 @@ Pick one of three ways. All of them produce the same static site.
 
 The data are computed during the build and published as part of the Pages artifact. They are never committed to the repository.
 
-To let people sign in, add the `auth` and `admins` blocks of the configuration and run the sign-in service (see [Sign-in configuration](page:reference/sign-in-configuration)). You can create the YAML from the administration area of the site and apply it as a pull request (see [Apply the changes](page:guides/administrators/apply-the-changes)).
+The site opens on a sign-in screen, and with the configuration above nobody can enter it yet. Choose at least one way in:
+
+- **Sign-in with a platform.** Add the `auth` and `admins` blocks of the configuration and run the sign-in service (see [Sign-in configuration](page:reference/sign-in-configuration)).
+- **Personal links.** Set `encrypt: true` and keep a master secret in `WRAPPED_MASTER_KEY` (see [Encrypted instance](page:guides/developers/encrypted-instance), which also explains how to deliver the keys from GitHub Actions).
 
 ## 2. Command line with Docker
 
@@ -66,7 +69,9 @@ docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
 docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
 
-Serve the `dist` folder with any static server.
+Before the second command, set `GITHUB_TOKEN` to a read-only token with the [permissions of GitHub](page:reference/platforms/github) (see also [Credentials](page:guides/developers/credentials)). A public repository can also be read without a token, by its address, with the source [Git (remote URL)](page:reference/platforms/git-remote).
+
+Serve the `dist` folder with any static server. To enter the site, configure sign-in or personal links, as in the first way. With personal links, add `-e WRAPPED_MASTER_KEY` and `--keys-out .wrapped/keys.json` to the second command.
 
 ## 3. A local repository, no network
 

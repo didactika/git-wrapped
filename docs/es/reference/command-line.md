@@ -23,13 +23,11 @@ git-wrapped <orden> [opciones]
 | `archive-restore --config <yml>` | Solo en GitHub Actions: trae el [archivo de años cerrados](page:guides/administrators/keep-the-years) de la rama `wrapped-archive`. La Action lo ejecuta. |
 | `build --config <yml> --out <dir>` | Calcula, cifra si se solicita y escribe el sitio. |
 | `notify --config <yml> [--dry-run]` | Envía los [avisos](page:reference/configuration#avisos) de los años que se han abierto; `--dry-run` los muestra sin contactar con nadie. |
-| `settings export --config <yml> --dir <dir>` | Escribe el primer [almacén de ajustes](page:guides/developers/settings-store) a partir de la configuración; no sobrescribe. |
+| `settings export --config <yml> --dir <dir>` | Escribe el primer [almacén de ajustes](page:guides/developers/settings-store) en una carpeta a partir de la configuración; nunca sobrescribe. |
 | `settings import --config <yml> --from <dir>` | Escribe los ajustes guardados de nuevo en la configuración. |
 | `demo --out <dir> [--modules list] [--domain d]` | Escribe un sitio con una persona y una organización ficticias, con los dos roles de demostración. |
 | `export --to <motor> [--config <yml>] [--from-cache] [--dry-run]` | Copia los datos a una base de datos propia. Opcional. Véase [Exportación a base de datos](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today AAAA-MM-DD]` | Imprime los días que faltan para `publish_on` y el recordatorio que toca hoy. |
-| `settings export --config <yml> --dir <dir>` | Escribe en una carpeta los primeros [ajustes guardados](page:guides/developers/self-hosted-deployment#guardar-desde-la-administración) a partir de la configuración. Nunca sobrescribe. |
-| `settings import --config <yml> --from <dir>` | Escribe de nuevo en la configuración los ajustes guardados. |
 | `settings pull --dir <dir> [--config <yml>]` | Escribe en una carpeta los últimos ajustes de la base de datos de `SETTINGS_DATABASE_URL`. Con `--config`, escribe allí los primeros si no contiene ninguno. |
 | `i18n new <código> [--dir packages/web/src/locales]` | Copia los textos en inglés a un archivo de idioma nuevo. |
 

@@ -57,7 +57,10 @@ Elija una de las tres formas. Todas producen el mismo sitio estático.
 
 Los datos se calculan durante la compilación y se publican como parte del artefacto de Pages. Nunca se guardan en el repositorio.
 
-Para que las personas puedan iniciar sesión, añada los bloques `auth` y `admins` de la configuración y ejecute el servicio de inicio de sesión (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). Puede crear el YAML desde el área de administración del sitio y aplicarlo como una solicitud de cambios (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).
+El sitio se abre en una pantalla de inicio de sesión y, con la configuración anterior, todavía nadie puede entrar. Elija al menos una forma de acceso:
+
+- **Inicio de sesión con una plataforma.** Añada los bloques `auth` y `admins` de la configuración y ejecute el servicio de inicio de sesión (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)).
+- **Enlaces personales.** Indique `encrypt: true` y conserve un secreto maestro en `WRAPPED_MASTER_KEY` (véase [Instancia cifrada](page:guides/developers/encrypted-instance), que explica también cómo entregar las claves desde GitHub Actions).
 
 ## 2. Línea de órdenes con Docker
 
@@ -66,7 +69,9 @@ docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
 docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
 
-Sirva la carpeta `dist` con cualquier servidor estático.
+Antes de la segunda orden, asigne a `GITHUB_TOKEN` un token de solo lectura con los [permisos de GitHub](page:reference/platforms/github) (véase también [Credenciales](page:guides/developers/credentials)). Un repositorio público también puede leerse sin token, por su dirección, con la fuente [Git (URL remota)](page:reference/platforms/git-remote).
+
+Sirva la carpeta `dist` con cualquier servidor estático. Para entrar en el sitio, configure el inicio de sesión o los enlaces personales, como en la primera forma. Con enlaces personales, añada `-e WRAPPED_MASTER_KEY` y `--keys-out .wrapped/keys.json` a la segunda orden.
 
 ## 3. Un repositorio local, sin red
 
