@@ -20,12 +20,12 @@ const measure = (s: string): number => Math.max(46, Math.round([...s].reduce((t,
 /** A figure set as one solid block that fills its box whatever the number of digits. */
 function figure(text: string, cls = '', align = 'xMinYMid'): string {
   const w = measure(text);
-  return `<svg class="po-fig ${cls}" viewBox="0 0 ${w} 74" preserveAspectRatio="${align} meet" role="img" aria-label="${esc(text)}"><text x="0" y="73.5" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
+  return `<svg class="po-fig ${cls}" viewBox="0 0 ${w} 86" preserveAspectRatio="${align} meet" role="img" aria-label="${esc(text)}"><text x="0" y="73.5" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 /** The same figure turned a quarter, reading from the foot of the sheet upwards. */
 function upright(text: string): string {
   const w = measure(text);
-  return `<svg class="po-up" viewBox="0 0 74 ${w}" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${esc(text)}"><text transform="translate(73.5 ${w}) rotate(-90)" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
+  return `<svg class="po-up" viewBox="0 0 86 ${w}" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${esc(text)}"><text transform="translate(73.5 ${w}) rotate(-90)" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 
 const kicker = (text: string): string => `<p class="po-k">${esc(text)}</p>`;
@@ -166,7 +166,7 @@ const screens: DesignModule['screens'] = {
       + B(x.s['code.languagesEstimated'] ? `<p class="po-foot">${esc(x.t('s.languages.estimated'))}</p>` : '');
   },
   words: (x) => {
-    const w = x.s['text.words'].slice(0, 12); const top = w[0] as { word: string; count: number }; const max = Math.max(1, top.count);
+    const w = x.s['text.words'].slice(0, 11); const top = w[0] as { word: string; count: number }; const max = Math.max(1, top.count);
     const word = (v: { word: string; count: number }, i: number) => `<button type="button" class="po-word" style="--s:${f2(Math.sqrt(v.count / max))};--i:${i}" data-d="word:${esc(v.word)}" aria-label="${esc(`${v.word} · ${x.t('s.words.times', { n: v.count })}`)}"><span>${esc(v.word)}</span><small>${x.n(v.count)}</small></button>`;
     return A(`${kicker(x.t('s.words.k'))}${headline(esc(x.t('po.words.l1')), esc(x.t('po.words.l2')))}`)
       + V(`<div class="po-specimen" data-rove><button type="button" class="po-first" data-d="word:${esc(top.word)}" aria-label="${esc(`${top.word} · ${x.t('s.words.times', { n: top.count })}`)}">${wordFigure(top.word)}<small>${esc(x.t('s.words.times', { n: top.count }))}</small></button>${w.length > 1 ? `<div class="po-list">${w.slice(1).map(word).join('')}</div>` : ''}</div>`);
