@@ -26,3 +26,6 @@
 :is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"] .sl-badges .badges:is([data-size="l"],[data-size="xl"]) .bd{font-size:max(11px,1.8cqw)}
 /* On a phone the ring round the year shrinks with its box. */
 :is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-open .ring text{font-size:14px}
+/* A short phone: the hexagons give up some height so the foot stays above the hint, and the names keep their width. */
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"]{width:100%;column-gap:.4cqw}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"] .bd .hx{width:min(17cqw,7.8cqh)}
