@@ -338,6 +338,8 @@
     .stage[data-mode="narrow"] .vn-frame{height:22px}
     .stage[data-mode="narrow"] .sl-streak .vn-fig{font-size:min(20cqw,11cqh)}
     .stage[data-mode="narrow"] .vn-tapes{gap:1.6cqw}
+    .stage[data-mode="narrow"] .sl-commits .vn-fig{font-size:min(18cqw,9cqh,calc(150cqw / var(--len)))}
+    .stage[data-mode="narrow"] .sl-commits :is(.vn-score,.vn-unit){margin-top:1cqw}
     .stage[data-mode="narrow"] .vn-cass{gap:0;padding-bottom:1cqw !important}
     .stage[data-mode="narrow"] .vn-spools{max-height:4.6cqh}
     .stage[data-mode="narrow"] :is(.sl-streak,.sl-commits) :is(.dtl,.vn-chips,.vn-note){margin-top:1.4cqw}
