@@ -3,7 +3,7 @@
 #   docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config /work/config/wrapped.yml --out /work/dist
 #
 # The base image is pinned by digest (node:22-bookworm-slim); Dependabot proposes new digests weekly.
-# The container runs as the unprivileged user "node". Pass --user "$(id -u):$(id -g)" so that files written
+# The container runs as the unprivileged user "node" (1000). Pass --user "$(id -u):$(id -g)" so that files written
 # to the mounted folder belong to you and git accepts a repository that you own. No secret is ever copied into
 # the image: tokens are read from environment variables at run time.
 FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
@@ -29,7 +29,8 @@ COPY deploy/sync.sh /usr/local/bin/wrapped-sync
 # /keys receives the keys of an encrypted instance and /archive the closed years: a new volume inherits its owner and permissions.
 # /settings holds the settings of the administration: the sign-in service (user 65532) writes it in a local store.
 RUN chmod 755 /usr/local/bin/wrapped-sync && mkdir -p /site /config /keys /archive /settings && chown node:node /site /keys /archive && chmod 700 /keys /archive && chown 65532:65532 /settings && chmod 2770 /settings
-USER node
+# “node”, as a number: Kubernetes only then knows that it is not root.
+USER 1000:1000
 WORKDIR /tmp
 ENTRYPOINT ["/usr/local/bin/wrapped-sync"]
 
@@ -39,6 +40,7 @@ COPY --from=build /app/packages/cli/dist /opt/git-wrapped
 COPY --from=build /runtime/node_modules /opt/git-wrapped/node_modules
 RUN mkdir /work && chown node:node /work
 WORKDIR /work
-USER node
+# “node”, as a number: Kubernetes only then knows that it is not root.
+USER 1000:1000
 ENV NODE_ENV=production
 ENTRYPOINT ["node", "/opt/git-wrapped/cli.js"]

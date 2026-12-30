@@ -24,7 +24,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 ## Docker Compose
 
-The `deploy/compose` folder starts the three parts. The site container also forwards `/github/token` and `/key` to the sign-in service, so the site and the service share one address and `proxy` is the address of the site itself.
+The `deploy/compose` folder starts the three parts. The site container also forwards the paths of the sign-in service (`/github/token`, `/key`, `/admin/…` and the others), so the site and the service share one address and `proxy` is the address of the site itself.
 
 1. Copy `.env.example` to `.env` and fill in `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` and, if needed, `GITHUB_APP_INSTALLATION_ID` and `GITLAB_HOSTS` (each entry as `host=client_id`). Sign-in with other [platforms](page:reference/platforms) uses `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (with the secret file `bitbucket_client_secret`), `AZURE_CLIENT_ID` and `AZURE_TENANTS`. Credentials of other sources go in the same `.env`, written as `NAME='value'`, or as files in `secrets/sources/`; client secrets and keys of the sign-in service go only in their files, never in `.env`; the synchronisation receives both (Docker Compose 2.24 or later). See [Where each deployment keeps a credential](page:guides/developers/credentials).
 2. Create every file listed in `secrets/README.md` (client secrets, accounts, master key, App private key, GitLab token). Leave a file empty when it does not apply; `worker_accounts.json` contains `{}` on a public instance. The same file explains which permissions each one needs on Linux.
@@ -94,7 +94,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `sync.analyticsExport` | Database export after each build (see [Database export](page:reference/analytics)). |
 | `networkPolicy.enabled`, `networkPolicy.ingressFrom`, `networkPolicy.authEgressPorts` | Network policies (see [Network policies](#network-policies)). |
 | `persistence.*` | Size, storage class, access mode or an existing claim for the site volume. |
-| `ingress.*` | Class, annotations, host and TLS. `/github/token` and `/key` go to the service and everything else to the site. |
+| `ingress.*` | Class, annotations, host and TLS. The paths of the sign-in service go to it and everything else to the site. |
 
 Run `helm lint` and `helm template` with your values before installing.
 
@@ -231,7 +231,7 @@ The folder belongs to the user of the sign-in service (65532) and its group, whi
 
 Create an empty database and a user for it. The first synchronisation creates the table, so it needs permission to create it; afterwards the user needs only permission to read and add rows (`SELECT` and `INSERT`, or `find` and `insert`).
 
-The address is written as `postgresql://user:password@server:5432/database`, `mysql://…` (also for MariaDB), `mongodb://…` or `mongodb+srv://…`. The connection is encrypted and the certificate of the server is verified, except on the same machine or on the hosts listed in `SETTINGS_DATABASE_PLAINTEXT_HOSTS`.
+The address is written as `postgresql://user:password@server:5432/database`, `mysql://…` (also for MariaDB), `mongodb://…` or `mongodb+srv://…`. The connection is encrypted and the certificate of the server is verified, except on the same machine or on the hosts listed in `SETTINGS_DATABASE_PLAINTEXT_HOSTS`. When the certificate is signed by an authority of your own, give the sign-in service and the synchronisation its file with `NODE_EXTRA_CA_CERTS`.
 
 With Docker Compose, write the address in `secrets/settings_database_url` and add the second file:
 

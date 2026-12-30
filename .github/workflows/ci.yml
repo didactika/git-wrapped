@@ -61,6 +61,10 @@ jobs:
           docker build -f auth/worker/Dockerfile -t git-wrapped-auth .
           docker build --target sync -t git-wrapped-sync .
           docker build -t git-wrapped .
+      - name: Numeric users of the images
+        run: |
+          nginx=$(sed -nE 's#^ *image: (nginxinc/[^ ]+)$#\1#p' deploy/compose/docker-compose.yml)
+          sh scripts/check-image-users.sh git-wrapped-auth git-wrapped-sync git-wrapped "$nginx"
       - name: Modules in the images (unprivileged, read-only, no network)
         run: sh scripts/check-images.sh git-wrapped-sync git-wrapped
   # `git-wrapped export` and the database of the settings against a real server of each engine, one job per engine.

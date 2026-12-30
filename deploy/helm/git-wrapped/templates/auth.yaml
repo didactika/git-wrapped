@@ -25,7 +25,6 @@ spec:
         seccompProfile: { type: RuntimeDefault }
         {{- if eq $store "local" }}
         # The group of the settings volume, shared with the synchronisation.
-        runAsUser: 65532
         fsGroup: 1000
         {{- end }}
       {{- if and (eq $store "local") .Values.sync.colocateWithWeb }}
