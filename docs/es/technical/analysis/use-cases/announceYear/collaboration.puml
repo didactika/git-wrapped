@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Planificador" as actor <<actor>>
+class NotifyCommand <<boundary>>
+class Announcer <<control>>
+class IssueBoard <<boundary>>
+class Configuration <<entity>>
+
+actor --> NotifyCommand : 1: ejecuta tras una publicación
+NotifyCommand --> Announcer : 2: notify
+Announcer --> Configuration : 3: lee canales e interruptor
+Announcer --> IssueBoard : 4: crea incidencias y publica
+@enduml

@@ -9,4 +9,4 @@ Cuando la instancia tiene activados los avisos, su portada muestra la tarjeta **
 1. Seleccione **Abrir en GitHub** o **Abrir en GitLab** en la tarjeta.
 2. Suscríbase a la incidencia del año con el botón de notificaciones de la plataforma.
 
-Cuando el año se abre, se publica un comentario en la incidencia y la plataforma notifica a quienes están suscritos. El aviso indica únicamente el año y la dirección del sitio. Para dejar de recibirlo, cancele la suscripción a la incidencia. Necesita una cuenta que pueda abrir el repositorio o proyecto de las incidencias.
+Cuando el año se abre, el día en que se genera o en los siete días siguientes, se publica un comentario en la incidencia y la plataforma notifica a quienes están suscritos. El aviso indica únicamente el año y la dirección del sitio. Para dejar de recibirlo, cancele la suscripción a la incidencia. Necesita una cuenta que pueda abrir el repositorio o proyecto de las incidencias.

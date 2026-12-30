@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "saveSettings" as uc {
+  state " " as Edit
+  state " " as Who
+  state " " as Check
+  state " " as Confirm
+  state " " as Write
+  [*] --> Edit
+  Edit --> Who : La administración cambia un valor
+  Who --> [*] : No es de administración
+  Who --> Check : Aceptada
+  Check --> Confirm : Exige confirmación o acceso reciente
+  Confirm --> Check : Confirmado
+  Check --> Edit : No válido o último administrador
+  Check --> Write : Aceptada
+  Write --> Edit : Guardado en otro sitio entretanto
+  Write --> [*] : Escrito
+}
+@enduml

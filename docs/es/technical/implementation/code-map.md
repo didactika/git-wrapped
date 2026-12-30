@@ -71,6 +71,8 @@ sourceOfTruth: code
 | UC-018 Pasar al año nuevo | `packages/core/src/period.ts:31` | [changeYear](./use-cases/changeYear/README.md) |
 | UC-019 Elegir los años publicados | `packages/web/src/views/admin/YearsPage.tsx:16` | [chooseYears](./use-cases/chooseYears/README.md) |
 | UC-020 Conservar los años cerrados | `packages/cli/src/archive.ts:212` | [keepClosedYears](./use-cases/keepClosedYears/README.md) |
+| UC-021 Anunciar un año abierto | `packages/cli/src/notify.ts:147` | [announceYear](./use-cases/announceYear/README.md) |
+| UC-022 Guardar los ajustes | `auth/worker/src/admin.ts:78` | [saveSettings](./use-cases/saveSettings/README.md) |
 
 ## Reglas de negocio
 

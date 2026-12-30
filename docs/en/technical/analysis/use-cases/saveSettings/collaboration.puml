@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Administrator" as actor <<actor>>
+class AdminPages <<boundary>>
+class SettingsService <<control>>
+class SettingsStore <<boundary>>
+class Configuration <<entity>>
+
+actor --> AdminPages : 1: changes
+AdminPages --> SettingsService : 2: sends operations
+SettingsService --> Configuration : 3: applies to
+SettingsService --> SettingsStore : 4: writes
+@enduml

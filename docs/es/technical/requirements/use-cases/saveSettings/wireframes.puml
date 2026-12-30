@@ -1,0 +1,9 @@
+@startsalt
+{
+  Guardado
+  Cada cambio de esta página se guarda por sí solo.
+  { Nombre del sitio | "Mi equipo      " }
+  { Segundos en cada pantalla | "10   " }
+  [ Historial ]
+}
+@endsalt

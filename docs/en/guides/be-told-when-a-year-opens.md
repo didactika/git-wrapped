@@ -9,4 +9,4 @@ Where the instance has notices switched on, your cover shows a **Notices** card 
 1. Select **Open in GitHub** or **Open in GitLab** on the card.
 2. Subscribe to the issue of the year with the notifications button of the platform.
 
-When the year opens, one comment is posted on the issue and the platform notifies its subscribers. The notice says only the year and the address of the site. To stop it, unsubscribe from the issue. You need an account that can open the repository or project of the issues.
+When the year opens, on its generation day or in the seven days that follow, one comment is posted on the issue and the platform notifies its subscribers. The notice says only the year and the address of the site. To stop it, unsubscribe from the issue. You need an account that can open the repository or project of the issues.

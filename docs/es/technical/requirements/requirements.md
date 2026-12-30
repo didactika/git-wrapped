@@ -32,6 +32,8 @@ sourceOfTruth: code
 | RF-019 | Una persona administradora ve, para cada fuente, qué credencial necesita, cómo entregarla en el despliegue de la instancia y el estado que encontró la última compilación. | Media | UC-006, UC-010 |
 | RF-020 | Una instancia elige qué años se publican; un año oculto no está en ningún archivo publicado. | Alta | UC-010, UC-011, UC-019 |
 | RF-021 | La compilación conserva lo calculado sobre cada año cerrado y lo publica cuando las fuentes ya no lo dan; un año se reconstruye o una persona se borra solo a petición; un año calculado cuando no se pudo leer todo se sustituye cuando una compilación posterior lee al menos lo mismo. | Alta | UC-020 |
+| RF-022 | Quienes se suscriben a la incidencia de un año cerrado reciben un único aviso cuando ese año se abre. | Baja | UC-021 |
+| RF-023 | Con un almacén de ajustes, una persona administradora guarda lo que edita, ve el historial y restaura una entrada anterior. | Media | UC-022 |
 
 ## No funcionales
 

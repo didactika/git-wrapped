@@ -15,6 +15,7 @@ rectangle "git-wrapped" {
     usecase "Sincronizar el sitio" as UC_syncSite
     usecase "Diseñar insignias y arquetipos" as UC_designBadges
     usecase "Elegir los años publicados" as UC_chooseYears
+    usecase "Guardar los ajustes" as UC_saveSettings
   }
   package "Publicación" {
     usecase "Exportar los datos a una base de datos" as UC_exportData
@@ -30,6 +31,7 @@ A_Administrador --> UC_exportData
 A_Administrador --> UC_designBadges
 A_Administrador --> UC_extendWithModules
 A_Administrador --> UC_chooseYears
+A_Administrador --> UC_saveSettings
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 UC_designBadges ..> UC_applyConfiguration : <<include>>

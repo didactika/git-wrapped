@@ -38,6 +38,8 @@ sourceOfTruth: code
 | UC-018 | [Move to the new year](./use-cases/changeYear/README.md) | Scheduler | Publication | RF-018 | [card](../analysis/use-cases/changeYear/README.md) | [card](../design/use-cases/changeYear/README.md) | [card](../implementation/use-cases/changeYear/README.md) |
 | UC-019 | [Choose the published years](./use-cases/chooseYears/README.md) | Administrator | Administration | RF-020 | [card](../analysis/use-cases/chooseYears/README.md) | [card](../design/use-cases/chooseYears/README.md) | [card](../implementation/use-cases/chooseYears/README.md) |
 | UC-020 | [Keep the closed years](./use-cases/keepClosedYears/README.md) | Scheduler | Publication | RF-021 | [card](../analysis/use-cases/keepClosedYears/README.md) | [card](../design/use-cases/keepClosedYears/README.md) | [card](../implementation/use-cases/keepClosedYears/README.md) |
+| UC-021 | [Announce an opened year](./use-cases/announceYear/README.md) | Scheduler | Publication | RF-022 | [card](../analysis/use-cases/announceYear/README.md) | [card](../design/use-cases/announceYear/README.md) | [card](../implementation/use-cases/announceYear/README.md) |
+| UC-022 | [Save the settings](./use-cases/saveSettings/README.md) | Administrator | Administration | RF-023 | [card](../analysis/use-cases/saveSettings/README.md) | [card](../design/use-cases/saveSettings/README.md) | [card](../implementation/use-cases/saveSettings/README.md) |
 
 ### Use-case diagram
 

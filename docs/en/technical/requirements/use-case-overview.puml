@@ -27,6 +27,7 @@ rectangle "git-wrapped" {
     usecase "Sync the site" as UC_syncSite
     usecase "Design badges and archetypes" as UC_designBadges
     usecase "Choose the published years" as UC_chooseYears
+    usecase "Save the settings" as UC_saveSettings
   }
   package "Publication" {
     usecase "Collect the data and build the site" as UC_collectAndBuildSite
@@ -36,6 +37,7 @@ rectangle "git-wrapped" {
     usecase "Extend the site with a module" as UC_extendWithModules
     usecase "Move to the new year" as UC_changeYear
     usecase "Keep the closed years" as UC_keepClosedYears
+    usecase "Announce an opened year" as UC_announceYear
   }
 }
 
@@ -57,6 +59,8 @@ A_Administrator --> UC_extendWithModules
 A_Scheduler --> UC_changeYear
 A_Administrator --> UC_chooseYears
 A_Scheduler --> UC_keepClosedYears
+A_Scheduler --> UC_announceYear
+A_Administrator --> UC_saveSettings
 UC_chooseData ..> UC_applyConfiguration : <<include>>
 UC_manageSignInProviders ..> UC_applyConfiguration : <<include>>
 UC_encryptAndPublishPrivateData ..> UC_collectAndBuildSite : <<extend>>
