@@ -14,6 +14,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 ### Added
 
+- A shared link shows the title of the site, a description and, when the public address is known (`url` or `domain`), a preview image (Open Graph and Twitter tags).
+- A site with `demo: true` and no sources is built with an invented team and an example person whose years, from 2022, tell different stories.
 - The administration can keep what it edits in a store of its own, a private repository on GitHub: the sign-in service saves there (`/admin/*`), the build reads it with `settings: { dir }`, and `settings export` and `settings import` move the values out of the configuration and back. Without a store nothing changes. The container of the sign-in service is now built from the root of the repository: `docker build -f auth/worker/Dockerfile .`.
 - `personal_links: false` turns personal links off on an encrypted instance: none is written or offered, earlier ones open nothing after the next publication, and the key service needs the new `worker-accounts.json`.
 - `archive` (off by default) keeps what was computed about each closed year, so it outlives its repositories and credentials; a year computed when not everything could be read is marked and replaced later: in GitHub Actions in the branch `wrapped-archive` (see `deploy/github/wrapped-with-archive.yml`), self-hosted in a private volume. `--rebuild-years`, `--force` and `--forget` rebuild and delete, and the **Years** page shows the state of each year.

@@ -30,9 +30,10 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `rules` | ninguno | Ruta a un YAML con insignias y arquetipos propios (véase [Reglas](page:reference/rules)). |
 | `modules` | `[]` | Módulos que añaden datos, pantallas y reglas: una ruta del repositorio, o `{ path, options }` (véase [Módulos](page:guides/developers/modules)). |
 | `encrypt` | `false` | Cifra los datos de cada persona con su propia clave (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
-| `demo` | `false` | Marca todo el sitio como demostración con datos ficticios: un aviso indica que no se guarda nada. Lo usa `git-wrapped demo`. |
+| `demo` | `false` | Marca todo el sitio como demostración con datos ficticios: un aviso indica que no se guarda nada. Sin `sources`, `build` crea un equipo ficticio y una persona de ejemplo con un año distinto desde 2022. Lo usa `git-wrapped demo`. |
 | `demo_user` | `false` | Añade una persona ficticia a una instancia con datos reales. |
 | `domain` | ninguno | Escribe un archivo `CNAME` para un dominio propio en GitHub Pages. |
+| `url` | a partir de `domain` | Dirección pública del sitio, como `https://example.org/wrapped/`. Con ella, un enlace compartido muestra una imagen de vista previa. |
 | `auth` | ninguno | Proveedores de acceso y servicio de claves (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). |
 | `analytics` | ninguno | Exportación opcional a una base de datos (véase [Exportación a base de datos](page:reference/analytics)). |
 | `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. Solo recibe el rol la cuenta escrita, no las demás cuentas de la misma persona. |
