@@ -67,18 +67,17 @@ it('the check of the nesting sees what is wrong', () => {
 
 describe('the markup of every screen is balanced', () => {
   for (const meta of DESIGNS) {
-    it(meta.id, async () => {
+    // One test for each kind of data: a design with much to draw takes seconds by itself.
+    it.each(['full', 'scarce', 'stress'] as const)(`${meta.id} with %s data`, async (data) => {
       const design = await loadDesign(meta.id);
-      for (const data of ['full', 'scarce', 'stress'] as const) {
-        const b = bundle(data);
-        if (data === 'full') expect(b.slides).toEqual(expect.arrayContaining(SCREENS.map((s) => s.id)));
-        for (const locale of ['en', 'es'] as const) for (const touch of [false, true]) {
-          const t = withTexts(createT(dicts, locale, 'en'), design, locale);
-          const x: Ctx = { b, s: b.stats, ...figures(locale, t), locale, name: b.person.name, touch, design: meta.id };
-          for (const id of b.slides) {
-            const def = slideDef(id, design.screens)!;
-            expect(unbalanced(def.html(x)), `${meta.id} ${id} ${data} ${locale}`).toBeNull();
-          }
+      const b = bundle(data);
+      if (data === 'full') expect(b.slides).toEqual(expect.arrayContaining(SCREENS.map((s) => s.id)));
+      for (const locale of ['en', 'es'] as const) for (const touch of [false, true]) {
+        const t = withTexts(createT(dicts, locale, 'en'), design, locale);
+        const x: Ctx = { b, s: b.stats, ...figures(locale, t), locale, name: b.person.name, touch, design: meta.id };
+        for (const id of b.slides) {
+          const def = slideDef(id, design.screens)!;
+          expect(unbalanced(def.html(x)), `${meta.id} ${id} ${data} ${locale}`).toBeNull();
         }
       }
     });
