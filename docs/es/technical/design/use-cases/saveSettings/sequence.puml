@@ -8,15 +8,15 @@ participant "useSaving" as w
 participant "adminRoute" as r
 participant "SettingsStore" as s
 
-a -> w : change
+a -> w : cambia un valor
 w -> r : POST /admin/settings(version, ops)
-r -> r : identify, apply, check
-alt accepted
+r -> r : identificar, aplicar, comprobar
+alt aceptado
 r -> s : write(version, files)
 s --> r : version
 r --> w : version
-else refused or conflict
+else rechazado o conflicto
 r --> w : error
 end
-w --> a : status
+w --> a : estado del guardado
 @enduml
