@@ -159,7 +159,7 @@ const screens: DesignModule['screens'] = {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const max = Math.max(1, a, d);
     const hunk = (cls: string, sign: string, name: string, v: number, i: number) => {
       const figure = `${sign}${x.n(v)}`;
-      return `<div class="tm-hunk ${cls}" style="--s:${Math.max(0.12, v / max).toFixed(3)};--i:${i}"><span class="tm-fill" aria-hidden="true"></span><span class="tm-gutter" aria-hidden="true">${`${sign}<br>`.repeat(14)}</span><div><small>${esc(name)}</small><b style="${fitted(figure, 22)}" data-count="${v}" data-pre="${sign}">${figure}</b></div></div>`;
+      return `<div class="tm-hunk ${cls}" style="--s:${Math.max(0.12, v / max).toFixed(3)};--i:${i}"><span class="tm-fill" aria-hidden="true"></span><span class="tm-gutter" aria-hidden="true"></span><div><small>${esc(name)}</small><b style="${fitted(figure, 22)}" data-count="${v}" data-pre="${sign}">${figure}</b></div></div>`;
     };
     return screen('lines', head(x, 'git diff --shortstat', esc(x.t('tm.lines.h')))
       + `<div class="tm-diff">${hunk('add', '+', x.t('s.lines.added'), a, 0)}${hunk('del', '−', x.t('s.lines.deleted'), d, 1)}</div>`
@@ -263,7 +263,7 @@ const screens: DesignModule['screens'] = {
     const name = label(x, 'archetype.' + a.id, a.id);
     const mod = x.b.profile.modifier ? label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '';
     const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-    return screen('arch', `<header class="tm-head">${cmd(x, 'whoami')}<p class="tm-you tm-in" style="--i:2">${esc(x.t('s.archetype.you'))}</p><h4 class="tm-name tm-in" style="--i:4;--len:${longest}">${esc(name)}</h4>${mod ? `<p class="tm-mod tm-in" style="--i:6">${esc(mod)}</p>` : ''}</header>`
+    return screen('arch', `<header class="tm-head">${cmd(x, 'whoami')}<p class="tm-you tm-in" style="--i:2">${esc(x.t('s.archetype.you'))}</p><h4 class="tm-whoname tm-in" style="--i:4;--len:${longest}">${esc(name)}</h4>${mod ? `<p class="tm-mod tm-in" style="--i:6">${esc(mod)}</p>` : ''}</header>`
       + `<div class="tm-portrait"><button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`
       + `<div class="tm-traits" data-rove>${traits(x.s).map(([id, v], i) => `<button type="button" class="tm-trait" data-d="trait:${esc(id)}"><span>${esc(x.t('trait.' + id))}</span><span class="tm-track"><i style="--w:${v};--i:${i}"></i></span><b>${v}</b></button>`).join('')}</div>`);
   },

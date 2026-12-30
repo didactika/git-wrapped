@@ -287,9 +287,11 @@
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-fill{position:absolute;inset:0;background:color-mix(in srgb,var(--tone) 17%,var(--bgc))}
 :is(.story-wrap,.snap)[data-design="terminal"] .on .tm-fill{animation:tm-fill 1s steps(16) both;animation-delay:calc(.4s + var(--i)*.35s)}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-gutter{position:relative;flex:none;align-self:stretch;width:2.1em;overflow:hidden;text-align:center;font-weight:800;line-height:1.25;background:var(--tone);color:var(--bgc)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-gutter::before{white-space:pre;content:"+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+\A+"}
+:is(.story-wrap,.snap)[data-design="terminal"] .del .tm-gutter::before{content:"−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−\A−"}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk>div{position:relative;flex:1;min-width:0;container-type:inline-size}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk small{display:block;font-size:1em;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk b{display:block;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.06em;line-height:1.05;white-space:nowrap;color:var(--tone)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-hunk b{display:block;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.06em;line-height:1.05;white-space:nowrap;margin-top:.1em;color:var(--tone)}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-diff{flex-direction:row;align-items:flex-end}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-hunk{flex:1 1 0;height:calc(34% + var(--s)*66%);min-height:0;flex-direction:row}
 
@@ -336,7 +338,7 @@
 :is(.story-wrap,.snap)[data-design="terminal"] .tm .tm-side.in{align-items:flex-end;text-align:right;border-color:var(--line)}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-arrow{font-weight:800;color:var(--hi);letter-spacing:-.12em;font-size:2.2em;line-height:1}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm .tm-side.in .tm-arrow{color:var(--fgc)}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-side b{display:block;max-width:100%;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.07em;line-height:1;white-space:nowrap}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-side b{display:block;max-width:100%;font-weight:800;font-size:calc(var(--fit)*1cqw);letter-spacing:-.07em;line-height:1;white-space:nowrap;margin-top:.1em}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-side.out b{color:var(--hi)}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm button.tm-side:hover{background:var(--soft)}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-tug{flex:none;position:relative;height:2em;overflow:hidden;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--fgc) 45%,transparent) 0 .42em,var(--bgc) .42em .58em)}
@@ -438,7 +440,7 @@
 /* ───────── archetype: who am I ───────── */
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-you{margin-top:.6em;font-size:1.1em;font-weight:700}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-head{container-type:inline-size}
-:is(.story-wrap,.snap)[data-design="terminal"] .tm-name{font:800 min(19cqw,calc(158cqw / var(--len)))/1 var(--mono);letter-spacing:-.07em;color:var(--hi)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm .tm-whoname{margin-top:.12em;font:800 min(19cqw,calc(158cqw / var(--len)))/1 var(--mono);letter-spacing:-.07em;color:var(--hi)}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-mod{font-size:1.2em;font-weight:700;line-height:1.25;margin-top:.2em}
 :is(.story-wrap,.snap)[data-design="terminal"] .tm-portrait{flex:1;min-height:0;display:flex;justify-content:center;border:3px double var(--line);background:radial-gradient(circle,var(--line) 1px,transparent 1.5px) 0 0/1em 1em}
 :is(.story-wrap,.snap)[data-design="terminal"] .stage .tm-arch .fig{position:relative;flex:1;height:100%;width:100%;margin:0;color:var(--hi)}
