@@ -481,7 +481,7 @@
 .stage[data-mode="wide"] .sl-growth .bp-revs{gap:3cqh}
 .stage[data-mode="wide"] .sl-growth .rev-row{padding:2.6cqh 2.4cqw;gap:1.4cqh 3cqw}
 .stage[data-mode="wide"] .sl-growth .rev-row .name{font-size:max(13px,3cqw)}
-.stage[data-mode="wide"] .sl-growth .rev-row .delta{font-size:4.2cqw}
+.stage[data-mode="wide"] .sl-growth .rev-row .delta{font-size:max(11px,4.2cqw)}
 .stage[data-mode="wide"] .sl-growth .rev-row .bar{font-size:max(12px,2.5cqw)}
 .stage[data-mode="wide"] .sl-growth .rev-row .bar b{font-size:max(13px,3cqw)}
 .stage[data-mode="wide"] .sl-growth .rev-row .t{height:3.2cqw}
