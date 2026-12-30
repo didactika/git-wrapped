@@ -274,6 +274,9 @@
   .stage[data-mode="wide"] .cos-medal{font-size:max(10px,min(1.9cqw,2.8cqh))}
   /* with a panel open: two columns */
   .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw}
+  /* the medals are many and small: beside a panel they take the whole width, under the headline */
+  .stage[data-mode="wide"].paneled .slide.sl-badges{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pa" "pv" "pb"}
+  .stage[data-mode="wide"].paneled .cos-medals:is([data-size="l"],[data-size="xl"]){--cols:5;--rows:4}
 
   /* ───── motion: things are laid down, turned into place and drawn ───── */
   .on .cos-in{animation:cos-in .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i,0) * .08s)}

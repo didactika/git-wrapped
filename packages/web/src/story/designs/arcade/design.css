@@ -582,7 +582,8 @@
     .stage[data-mode="wide"] :is(.sl-streak .pv,.sl-streak .pb,.sl-words .pb){padding-right:7cqw}
   }
   /* with a panel open the screen is narrower: what counts in columns closes up */
-  .stage[data-mode="wide"].paneled .ar-boxes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stage[data-mode="wide"].paneled .sl-net{grid-template-columns:minmax(0,1fr);grid-template-areas:"pa" "pv" "pb";grid-template-rows:auto minmax(0,1fr) auto}
+  .stage[data-mode="wide"].paneled .ar-camp{width:min(100%,62cqh);height:100%;margin:0 auto}
   .stage[data-mode="wide"].paneled .ar-bag{grid-template-columns:repeat(3,minmax(0,1fr))}
   .stage[data-mode="wide"].paneled .ar-shelf:is([data-size="l"],[data-size="xl"]){grid-template-columns:repeat(6,minmax(0,1fr))}
 

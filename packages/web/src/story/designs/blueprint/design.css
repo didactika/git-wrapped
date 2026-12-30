@@ -308,6 +308,7 @@
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .mn{font-size:max(11px,1.2cqw)}
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .scale .days span{font-size:max(11px,1.1cqw)}
 .stage[data-mode="wide"] .sl-calendar .bp-gantt .days>button.top::after{width:2cqw;height:2cqw}
+.stage[data-mode="wide"].paneled .sl-calendar .bp-gantt .mr{grid-template-columns:max(5cqw,36px) minmax(0,1fr);max-height:5cqw}
 
 /* ───── streak: the wall ───── */
 .stage .bp-count{display:flex;align-items:flex-end;gap:3cqw;margin:2cqw 0 0;min-width:0}

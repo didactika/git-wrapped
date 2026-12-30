@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Measures the layout of every screen of the story, design by design: no text is covered or crossed by a figure, a card,
-// a control or another text, nothing leaves the stage, and from 900 px the side panel, opened on every screen, covers nothing. Runs on the demonstration site, in which the years it has no data
+// a control or another text, nothing leaves the stage, and from 900 px the side panel, opened on every screen, covers nothing
+// and leaves a screen that measures as well as the whole one. Runs on the demonstration site, in which the years it has no data
 // for are its last one under another number.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
@@ -137,7 +138,7 @@ async function walk([width, height], locale, year, set, only) {
   const page = await context.newPage();
   await page.goto(`${base}/?design=${design}#/demo/person/wrapped/${year}`);
   await page.waitForSelector('.stage .slide', { timeout: 90000 });
-  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast{display:none}' });
+  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast,.stage .cap{display:none}.stage .dt-side,.stage .dt-side *{pointer-events:none!important}' });
   await page.waitForTimeout(400);
   const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => [...s.classList].find((c) => c.startsWith('sl-')).slice(3)));
   await page.locator('.player').focus();
@@ -155,6 +156,8 @@ async function walk([width, height], locale, year, set, only) {
       // The screen recomposes and its large texts are fitted again once the panel is in.
       await page.waitForTimeout(700);
       found.push(...await page.evaluate(underPanel));
+      // The screen recomposed beside the panel is measured as the whole one was.
+      found.push(...(await page.evaluate(measure)).map((p) => `with the side panel: ${p}`));
       await page.keyboard.press('Escape');
       await page.waitForSelector('.dt-side .dt-sheet', { state: 'detached', timeout: 30000 });
       await page.locator('.player').focus();

@@ -300,7 +300,7 @@
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-at.below{align-items:flex-start}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person{flex:none;display:grid;justify-items:center;width:max-content;max-width:28cqw;padding:0;border:0;background:none;color:inherit;font-family:var(--text);line-height:1.15;text-align:center;cursor:pointer}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:.2em .5em;border-radius:.9cqw;background:var(--lc);color:var(--lt);font-size:max(10px,3.7cqw);font-weight:700}
-:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{font-size:max(9px,3cqw);font-weight:700;background:var(--bgc);padding:0 .3em;border-radius:.6cqw}
+:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{font-size:max(9px,3cqw);font-weight:700;background:var(--bgc);padding:0 .3em;border-radius:.6cqw;position:relative;z-index:1}
 :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person:hover b{outline:max(2px,.6cqw) solid var(--fgc)}
 
 /* ───── 15 · growth: return tickets ───── */
@@ -473,7 +473,3 @@
 .dt-layer[data-design="transit"] .dt-h3{padding-bottom:.25rem;border-bottom:3px solid var(--dt-fg);color:var(--dt-fg)}
 .dt-layer[data-design="transit"] :is(.dt-m,.dt-ring,.dt-chart,.dt-row,.dt-prog){border-radius:.375rem}
 .dt-layer[data-design="transit"] .dt-lead{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.25rem;background:var(--dt-fg);color:var(--dt-bg);font-size:.875rem}
-/* a phone on its side writes the stops larger: the count of one person stays over the box of the next */
-@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
-  :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{position:relative;z-index:1}
-}
