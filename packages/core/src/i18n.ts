@@ -10,7 +10,8 @@ export function detectLocale(preferred: readonly string[], supported: readonly s
   return supported.includes(fallback) ? fallback : (supported[0] ?? fallback);
 }
 
-export type TFn = (key: string, vars?: Record<string, string | number>) => string;
+/** `num` writes the variables that are numbers; the plural is still chosen by the number itself. */
+export type TFn = (key: string, vars?: Record<string, string | number>, num?: (v: number) => string) => string;
 
 /**
  * Translator with {name} interpolation and plurals by suffix: key_one, key_other (uses Intl.PluralRules).
@@ -18,7 +19,7 @@ export type TFn = (key: string, vars?: Record<string, string | number>) => strin
  */
 export function createT(dicts: Record<string, Dict>, locale: string, fallback = 'en'): TFn {
   const rules = new Intl.PluralRules(locale);
-  return (key, vars) => {
+  return (key, vars, num = String) => {
     let k = key;
     if (vars && typeof vars.n === 'number') {
       const cat = rules.select(vars.n);
@@ -27,7 +28,10 @@ export function createT(dicts: Record<string, Dict>, locale: string, fallback = 
       }
     }
     const raw = dicts[locale]?.[k] ?? dicts[fallback]?.[k] ?? key;
-    return raw.replace(/\{(\w+)\}/g, (_, name: string) => (vars && name in vars ? String(vars[name]) : `{${name}}`));
+    return raw.replace(/\{(\w+)\}/g, (_, name: string) => {
+      const v = vars?.[name];
+      return v === undefined ? `{${name}}` : typeof v === 'number' ? num(v) : v;
+    });
   };
 }
 

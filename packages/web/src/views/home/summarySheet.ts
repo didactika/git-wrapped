@@ -3,8 +3,7 @@ import { h as vnode, render } from 'preact';
 import { Icon, type IconName } from '../../ui/icons';
 import { openDetail } from '../../story/detail';
 import { h } from '../../story/sheet';
-import { dayLong, monthLong, type Ctx } from '../../story/ctx';
-import { numberFmt } from '../admin/format';
+import { dayLong, figures, monthLong, type Ctx } from '../../story/ctx';
 import { activeDays, resolveSummary, summaryView, type SummaryKind } from './summaryViews';
 
 const STATE = 'summarySheet';
@@ -52,8 +51,7 @@ function growFrom(card: DOMRect): void {
 /** Opens the sheet of one card. Back, Escape and the cross close it, and the focus returns to the card. */
 export function openSummary(kind: SummaryKind, card: HTMLElement, o: { bundle: WrappedBundle; t: TFn; locale: string }): { close(): void } | null {
   const b = o.bundle;
-  const n = numberFmt(o.locale);
-  const x: Ctx = { b, s: b.stats, t: o.t, locale: o.locale, name: b.person.name, n: (v) => n.format(v), d: (v) => new Intl.NumberFormat(o.locale, { maximumFractionDigits: 1 }).format(v), touch: matchMedia('(pointer: coarse)').matches };
+  const x: Ctx = { b, s: b.stats, ...figures(o.locale, o.t), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches };
   const first = summaryView(x, kind);
   if (!first) return null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +61,7 @@ export function openSummary(kind: SummaryKind, card: HTMLElement, o: { bundle: W
   const pop = () => { popped = true; sheet.close(); };
   window.addEventListener('popstate', pop);
   const sheet = openDetail(document.body, first, {
-    resolve: (key) => resolveSummary(x, key), t: o.t, locale: o.locale, reduce, origin: card,
+    resolve: (key) => resolveSummary(x, key), t: x.t, locale: o.locale, reduce, origin: card,
     decorate: (v, el) => {
       const medal = el.querySelector('.dt-medal');
       if (medal && Object.hasOwn(ICONS, v.key)) { medal.replaceChildren(); render(vnode(Icon, { name: ICONS[v.key as SummaryKind], size: 24 }), medal); }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { dayOf, opensOn, resolvePeriod, type YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type Mode, type YearsKey } from '../../admin/years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, withDesigns, yearsValue, type Mode, type YearsKey } from '../../admin/years';
 import { useApp } from '../../ctx';
 import { DESIGNS, lookOf } from '../../story/designs';
 import { hrefs } from '../../route';
@@ -46,8 +46,7 @@ export function YearsPage() {
   const known = { ...a.data.designs, ...cfg.designs };
   const write = (next: YearsKey) => {
     const value = yearsValue(next, a.baseConfig.years);
-    const designs = { ...known, ...next.designs };
-    a.setKey('years', value === a.baseConfig.years || !Object.keys(designs).length ? value : { ...(value as YearsKey), designs }, 'years');
+    a.setKey('years', value === a.baseConfig.years ? value : withDesigns(value, { ...known, ...next.designs }), 'years');
   };
   const designName = (d: (typeof DESIGNS)[number]) => d.name[locale.startsWith('es') ? 'es' : 'en'];
   const mode = modeOf(rule);

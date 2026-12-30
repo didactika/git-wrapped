@@ -92,3 +92,21 @@ describe('the published years in the administration', () => {
     expect(listedYears([], [{ open: [] }], c, 2)).toEqual([2027, 2026, 2025]);
   });
 });
+
+describe('the designs in the key of the years', () => {
+  const designs = { 2025: { id: 'classic', palette: 1 } };
+
+  it('keeps them through every choice of years', () => {
+    const r: YearsKey = { open: [2025], designs, design_seed: 's' };
+    for (const next of [setMode(r, 'all', years, c), setAutomatic(r, 2027), setAutomatic(r, null), hideAll(r, c), setYear(r, 2024, true, c)]) {
+      expect(next.designs).toEqual(designs);
+      expect(next.design_seed).toBe('s');
+    }
+  });
+
+  it('writes a design chosen when nothing else changes', () => {
+    const next: YearsKey = { open: 'all', designs };
+    expect(yearsValue(next, undefined)).toBe(next);
+    expect(yearsValue({ open: 'all', designs }, { designs })).toEqual({ designs });
+  });
+});

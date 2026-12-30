@@ -2,7 +2,7 @@ import type { TFn, WrappedBundle } from '@git-wrapped/core';
 import { slideDef, tapVars, type CoreScreenId, type SlideDef } from './screens';
 import { applyLook, type DesignModule, type Look } from './designs';
 import { inDesignOrder, withTexts } from './designs/use';
-import type { Ctx } from './ctx';
+import { figures, type Ctx } from './ctx';
 import { toneOf } from './model';
 import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
 import { moduleSlide } from '../modules';
@@ -15,18 +15,17 @@ import { fitText } from './fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
+const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7', close: 'M6 6l12 12M18 6L6 18' };
 
-export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule }
+export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule; /** Where leaving the story leads: the cross a phone shows over the stage. */ exit?: string }
 export interface StoryHandle { destroy(): void }
 
 export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const nf = new Intl.NumberFormat(o.locale); const df = new Intl.NumberFormat(o.locale, { maximumFractionDigits: 1 });
   // Colours, lettering, background, changes and motion are those of the design of the year; so are its texts and its order.
   const { look, design } = o;
   const t = withTexts(o.t, design, o.locale);
-  const ctx: Ctx = { b, s: b.stats, t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches, design: look.meta.id };
+  const ctx: Ctx = { b, s: b.stats, ...figures(o.locale, t), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches, design: look.meta.id };
   const defs = inDesignOrder(b.slides.map((id) => slideDef(id, design.screens)).filter((d): d is SlideDef => !!d), design);
   const groups = actGroups(defs.map((d) => d.act));
   const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
@@ -42,6 +41,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     <div class="phone"><div class="stage" data-mode="${mode}">
       <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
       <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
+      ${o.exit ? `<a class="shr-btn xit-btn" href="${esc(o.exit)}" aria-label="${esc(t('view.back'))}" title="${esc(t('view.back'))}">${SVG(P.close)}</a>` : ''}
       ${defs.map((d) => {
         const c = colors(d); const lit = ground(d) && c[1] === 'ink' ? ' lit' : '';
         const st = `--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})`;
@@ -110,7 +110,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     if ((z = tg.closest('[data-d]'))) { open(z.dataset.d as string, z); return; }
     if ((z = tg.closest('[data-replay]'))) replay(z);
     if ((z = tg.closest('.sc'))) { [...z.parentElement!.children].forEach((c) => c.classList.remove('top')); z.classList.add('top'); }
-    if (side || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
+    if ((side && !ctx.touch) || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
     const r = stage.getBoundingClientRect(); const dir = tapDir(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
     if (dir) nav(dir);
   });
@@ -133,7 +133,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const items = $$('[data-count]', el); cancelAnimationFrame(counter);
     if (reduce || !items.length) return;
     const t0 = performance.now();
-    const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / 1500)); const e = 1 - Math.pow(1 - p, 3); items.forEach((n) => { n.textContent = (n.dataset.pre ?? '') + nf.format(Math.round(Number(n.dataset.count) * e)) + (n.dataset.suf ?? ''); }); if (p < 1) counter = requestAnimationFrame(step); };
+    const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / 1500)); const e = 1 - Math.pow(1 - p, 3); items.forEach((n) => { n.textContent = (n.dataset.pre ?? '') + ctx.n(Math.round(Number(n.dataset.count) * e)) + (n.dataset.suf ?? ''); }); if (p < 1) counter = requestAnimationFrame(step); };
     step(t0);
   };
 

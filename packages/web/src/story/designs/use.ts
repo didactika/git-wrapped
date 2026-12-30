@@ -6,7 +6,7 @@ import type { DesignModule } from './types';
 /** The dictionary of the site, with the names of acts and the headlines of the design over it. */
 export function withTexts(t: TFn, design: DesignModule, locale: string): TFn {
   const own = design.texts[locale.startsWith('es') ? 'es' : 'en'];
-  return (key, vars) => (Object.hasOwn(own, key) ? own[key]!.replace(/\{(\w+)\}/g, (m, k: string) => (vars && k in vars ? String(vars[k]) : m)) : t(key, vars));
+  return (key, vars, num = String) => (Object.hasOwn(own, key) ? own[key]!.replace(/\{(\w+)\}/g, (m, k: string) => { const v = vars?.[k]; return v === undefined ? m : typeof v === 'number' ? num(v) : v; }) : t(key, vars, num));
 }
 
 /** The screens in the order of the design: each takes its act from it; what it does not name (a module) follows its act. */

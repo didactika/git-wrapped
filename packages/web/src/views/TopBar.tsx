@@ -15,7 +15,7 @@ export function TopBar({ route }: { route: Route }) {
   return (
     <header class="topbar">
       <div class={`container topbar-in${route.name === 'admin' ? ' is-wide' : ''}`}>
-        <a class="brand" href={landing(roles, recalledMode())}><span class="brand-mark"><BrandMark size={32} /></span><span class="brand-name">{cfg.title}</span></a>
+        <a class="brand" href={landing(roles, recalledMode())} title={cfg.title}><span class="brand-mark"><BrandMark size={32} /></span><span class="brand-name">{cfg.title}</span></a>
         <span class="topbar-gap" />
         {both && (
           <Segmented label={t('nav.roles')} value={active} onChange={(r: Mode) => { rememberMode(r); location.hash = r === 'admin' ? hrefs.admin() : hrefs.home; }}

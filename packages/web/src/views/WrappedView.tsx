@@ -59,7 +59,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   useEffect(() => {
     if (!usable || !slot.current || !root.current || !bundle || !look || drawn?.id !== look.meta.id) return;
     const el = root.current;
-    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds, look, design: drawn.design });
+    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds, look, design: drawn.design, exit: hrefs.home });
     // The ambient colour follows the colour of the screen being shown.
     const stage = slot.current.querySelector<HTMLElement>('.stage');
     let shown = '';
@@ -99,6 +99,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
 
   if (person.status === 'loading' || loading) return <div class="container page"><Skeleton lines={5} /></div>;
   if (none) return null;
+  // A file or a year that could not be read is not a Wrapped with too little data.
+  if (person.status === 'error' || own.failed) return <div class="container page"><EmptyState icon="alert" title={t('home.error.title')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>}>{t('home.error.text')}</EmptyState></div>;
   if (!file || !bundle) return <div class="container page"><EmptyState icon="alert" title={t('view.empty')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>} /></div>;
   return (
     <div class={`stage-page${full ? ' is-full' : ''}`} ref={root}>
@@ -114,7 +116,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       <div class="stage-layout">
         <div class="player-slot" ref={slot} />
       </div>
-      <LinkButton round variant="outline" icon="back" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
+      {/* for a phone with no story on the screen: the story draws its own cross */}
+      <LinkButton round variant="outline" icon="close" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
     </div>
   );
 }
