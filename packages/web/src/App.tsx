@@ -20,6 +20,8 @@ import { PersonHome } from './views/PersonHome';
 import { WrappedView } from './views/WrappedView';
 import { Journey } from './views/Journey';
 import { AdminHome } from './views/admin/AdminHome';
+import { AdminSkeleton, HomeSkeleton, TopSkeleton } from './views/PageSkeleton';
+import { JourneySkeleton } from './views/Journey';
 import { Button, EmptyState, Skeleton } from './ui/kit';
 import { Icon } from './ui/icons';
 import { PwaLayer } from './pwa/Layer';
@@ -236,7 +238,18 @@ export function App() {
     } catch { setNotice({ kind: 'config' }); }
   }, [cfg]);
 
-  if (!boot) return <div class="boot"><Skeleton lines={4} /></div>;
+  /** The shape of the page that is coming, so that nothing jumps when it arrives. */
+  const skeleton = (name: string, welcome = false) => {
+    if (route.name === 'admin' || (route.name !== 'home' && route.name !== 'journey' && route.name !== 'wrapped' && session?.access?.admin && recalledMode() === 'admin')) return <AdminSkeleton t={t} name={name} title={cfg?.title ?? document.title} period={cfg?.period ?? '0000'} people={cfg?.people ?? 0} />;
+    if (route.name === 'journey') return <div class="container page jx-page"><JourneySkeleton /></div>;
+    return <HomeSkeleton t={t} name={name} welcome={welcome} />;
+  };
+
+  if (!boot) {
+    return session && route.name !== 'login'
+      ? <><TopSkeleton wide={route.name === 'admin'} /><main>{skeleton(session.name)}</main></>
+      : <div class="boot"><Skeleton lines={4} /></div>;
+  }
   if ('error' in boot) {
     const es = /^es/i.test(navigator.language);
     return <div class="boot"><EmptyState icon="alert" title={es ? 'No se encontraron datos' : 'No data found'}>{es ? 'Ejecuta primero git-wrapped build y publica la carpeta resultante.' : 'Run git-wrapped build first and publish the folder it creates.'}</EmptyState></div>;
@@ -263,12 +276,12 @@ export function App() {
       const name = person.status === 'ready' ? person.file.name : session.name;
       return <div class="container page"><div role="alert"><EmptyState icon="alert" title={t('linkbad.title')} actions={<><Button variant="primary" onClick={() => setBadLink(false)}>{t('linkbad.keep', { name })}</Button><Button variant="outline" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button></>}>{t('linkbad.text', { name })}</EmptyState></div></div>;
     }
-    if (!accessDone) return <div class="container page"><Skeleton lines={5} /></div>;
-    if (!roles.length && roleUnknown) return <div class="container page"><Skeleton lines={5} /></div>;
+    if (!accessDone) return skeleton(session.name);
+    if (!roles.length && roleUnknown) return skeleton(session.name);
     // A key service that still holds the accounts of an older build gives an administrator the role and no key to read with.
     if (!roles.length) return <div class="container page"><EmptyState icon="lock" title={t('noaccess.title')} actions={<Button variant="primary" icon="logout" onClick={signOut}>{t('nav.signOut')}</Button>}>{c.encrypted && session.access?.admin && !session.access.file ? t('noaccess.oldAccounts') : t('noaccess.text', { login: session.provider === 'bitbucket' ? session.name : session.login })}</EmptyState></div>;
-    if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : <div class="container page"><Skeleton lines={5} /></div>;
-    if (!roles.includes('person')) return <div class="container page"><Skeleton lines={5} /></div>;
+    if (route.name === 'admin') return roles.includes('admin') ? <AdminHome page={route.page} sub={route.sub} /> : skeleton(session.name);
+    if (!roles.includes('person')) return skeleton(session.name);
     if (route.name === 'wrapped') return <WrappedView year={route.year} start={route.start} />;
     if (route.name === 'journey') return <Journey />;
     return <PersonHome />;

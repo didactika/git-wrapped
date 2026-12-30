@@ -41,7 +41,7 @@ export function Journey() {
 }
 
 /** What shows while the data loads: the shape of the page, so nothing jumps when it arrives. */
-function JourneySkeleton() {
+export function JourneySkeleton() {
   return (
     <div class="jx-skel" role="status" aria-busy="true" aria-live="polite">
       <Skeleton lines={2} />

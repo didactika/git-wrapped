@@ -13,7 +13,7 @@ export function Timeline({ file }: { file: PersonFile }) {
   const years = useMemo(() => summarize(file), [file]);
   const nf = numberFmt(locale);
   return (
-    <ol class="timeline" aria-label={t('journey.timeline')}>
+    <ol class={`timeline${years.length > 5 ? ' is-more' : ''}`} aria-label={t('journey.timeline')}>
       {years.map((y, i) => ({ y, tone: [7, 1, 3, 2, 4, 5][i % 6] })).reverse().map(({ y, tone }, i) => {
         const arch = yearArchetype(t, locale, file.bundles, y);
         return (

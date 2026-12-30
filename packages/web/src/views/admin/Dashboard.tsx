@@ -1,3 +1,4 @@
+import { KpisSkeleton } from '../PageSkeleton';
 import { useMemo, useState } from 'preact/hooks';
 import { PLATFORMS, dayOf, type WrappedBundle } from '@git-wrapped/core';
 import { STATUSES, STATUS_LOOK, type Status } from '../../admin/status';
@@ -5,7 +6,7 @@ import { change, comparison, healthNotes, heat, isDemo, monthly, monthsOf, range
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
-import { Alert, Badge, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
+import { Alert, Badge, Card, EmptyState, LinkButton, Switch } from '../../ui/kit';
 import { Icon, platformIcon } from '../../ui/icons';
 import { archetypeName, bundleYear } from '../../ui/labels';
 import { useCountUp } from '../../ui/hooks';
@@ -110,7 +111,7 @@ export function Dashboard() {
       )}
 
       {data.status === 'loading' ? (
-        <div class="kpis"><Skeleton height="6rem" /><Skeleton height="6rem" /><Skeleton height="6rem" /><Skeleton height="6rem" /></div>
+        <><div class="range-bar" aria-hidden="true"><span class="ghost chip">000000000000</span></div><KpisSkeleton t={t} /></>
       ) : !view ? (
         <EmptyState icon="info" title={t('dash.noSummary')} actions={<LinkButton variant="primary" href={hrefs.admin('sync')}>{t('adm.qa.sync')}</LinkButton>}>{cfg.encrypted ? t('dash.encrypted') : t('dash.noSummaryText')}</EmptyState>
       ) : (

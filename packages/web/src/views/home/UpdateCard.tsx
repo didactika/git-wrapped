@@ -41,11 +41,12 @@ export function UpdateCard() {
     }
   };
 
+  // Only somebody signed in with GitHub can update here; a demonstration has nothing to update.
+  if (!github || cfg.demo) return null;
+
   return (
     <Card title={t('home.update.title')} id="update">
-      <p class="muted">{t(github ? 'home.update.text' : session.provider === 'gitlab' ? 'home.update.gitlab' : 'home.update.unavailable')}</p>
-      {github && (
-        <>
+      <p class="muted">{t('home.update.text')}</p>
           <div class="update-actions">
             <Button variant="outline" icon="refresh" busy={st.s === 'running'} onClick={run}>{t('home.update.run')}</Button>
             {app ? null : priv
@@ -71,8 +72,6 @@ export function UpdateCard() {
               {t(st.auth ? 'home.update.failedAuth' : 'home.update.failedText')}
             </Alert>
           )}
-        </>
-      )}
     </Card>
   );
 }

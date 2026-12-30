@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
 import { useApp } from '../ctx';
+import { HomeSkeleton, rememberYears } from './PageSkeleton';
 import { ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
 import { hrefs } from '../route';
 import { summarize } from '../stats/aggregate';
@@ -31,6 +32,9 @@ export function PersonHome() {
   const series = useMemo(() => (file ? monthlySeries(summarize(file)) : []), [file]);
   const name = file?.name ?? session.name;
   const usable = !!shown && shown.bundle.slides.length >= 2;
+  useEffect(() => { if (file) rememberYears(years.length); }, [file, years.length]);
+
+  if (person.status === 'loading') return <HomeSkeleton t={t} name={name} welcome={!anyYearPublished(cfg)} />;
 
   if (file && !years.length && !anyYearPublished(cfg)) return <div class="container page home"><Welcome /></div>;
   const next = file?.light?.next;
@@ -51,7 +55,7 @@ export function PersonHome() {
         </div>
       </section>
 
-      {(person.status === 'loading' || (year.loading && !shown)) && <Skeleton lines={4} />}
+      {year.loading && !shown && <Skeleton lines={4} />}
       {usable && <WrappedBanner bundleKey={shown.key} bundle={shown.bundle} />}
       {year.failed && <EmptyState icon="alert" title={t('home.error.title')}>{t('home.error.text')}</EmptyState>}
       {shown && !usable && <EmptyState icon="info" title={t('home.empty.title')}>{t('home.empty.text')}</EmptyState>}
@@ -67,7 +71,7 @@ export function PersonHome() {
         </section>
       )}
       {/* Updating in the browser reads public data with an open site in view: an encrypted one has its own publication. */}
-      {person.status !== 'loading' && !cfg.encrypted && <UpdateCard />}
+      {!cfg.encrypted && <UpdateCard />}
       <NoticeCard />
     </div>
   );
