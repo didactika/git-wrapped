@@ -1,9 +1,9 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
 import { SLIDE_DEFS, slideDef, tapVars, type SlideDef } from './slides';
-import { applyLook, lookYear, yearLook, yearOrder } from '../look/year';
+import { applyLook, lookYear, slideGround, slideLayout, yearLook, yearOrder } from '../look/year';
 import type { Ctx } from './ctx';
 import { toneOf } from './model';
-import { confettiFx, crystalFx, printFx, snapshotCrystal, type FxCtx, type Stop } from './fx';
+import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
 import { moduleSlide } from '../modules';
 import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
@@ -34,16 +34,18 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY);
   let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches;
 
-  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
+  const colors = (d: SlideDef) => slideGround(d.id, look.year) ?? d.c;
+  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${colors(d)[0]});--fgc:var(--${colors(d)[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
     <div class="sdeck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
     <div class="phone"><div class="stage" data-mode="${mode}">
       <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
       <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
       ${defs.map((d) => {
-        const st = `--bgc:var(--${d.c[0]});--fgc:var(--${d.c[1]});--hi:var(--${d.c[2]});--lo:var(--${d.c[3]})`;
+        const c = colors(d); const lit = slideGround(d.id, look.year) && c[1] === 'ink' ? ' lit' : '';
+        const st = `--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})`;
         const html = d.html(ctx);
-        return `<article class="slide sl-${d.id}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
+        return `<article class="slide sl-${d.id}${lit}" data-v="${slideLayout(d.id, look.year)}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
       }).join('')}
     </div></div>
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
@@ -82,7 +84,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
     const req = ++shareReq; void import('./sharesheet').then((m) => {
       if (req !== shareReq) return; /* se pidió otra cosa o se cerró mientras cargaba */
-      share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, grab: (_live, cv) => (cv.closest('.crys') ? snapshotCrystal(cv) : null), onClosing: syncSheet, onClose: syncSheet });
+      share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, onClosing: syncSheet, onClose: syncSheet });
       syncSheet();
     }).catch(() => say(t('ui.shareError')));
   };
@@ -125,7 +127,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     gauge.addEventListener('pointerup', up); gauge.addEventListener('pointercancel', up);
   }
 
-  const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, crystal: crystalFx, confetti: confettiFx };
+  const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, figure: figureFx, confetti: confettiFx };
   const runCounts = (el: HTMLElement) => {
     const items = $$('[data-count]', el); cancelAnimationFrame(counter);
     if (reduce || !items.length) return;

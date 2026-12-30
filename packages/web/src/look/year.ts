@@ -106,3 +106,35 @@ export function yearOrder<T extends { id: string; act: number | string }>(screen
   const middle = rotate(shuffled.filter((a) => MOVABLE_ACTS.has(a[0]!.act)), turn);
   return shuffled.map((a) => (MOVABLE_ACTS.has(a[0]!.act) ? (middle.shift() as T[]) : a)).flat();
 }
+
+const mod = (n: number, m: number): number => ((n % m) + m) % m;
+
+/** Screens with three compositions, with the phase each one takes turns with, so they do not all move together. */
+const LAYOUTS: Record<string, number> = { open: 0, commits: 1, calendar: 2, archetype: 0, languages: 1, repos: 2, share: 0 };
+
+/** The composition (0, 1 or 2) of a screen in a year: never that of the year before, and 0 in the first look. */
+export function slideLayout(id: string, year: number): number {
+  const phase = LAYOUTS[id];
+  if (phase === undefined) return 0;
+  const k = year - FIRST_LOOK;
+  return mod(k + Math.floor((k + phase) / 3), 3);
+}
+
+/** Screen colours: ground, text, accent and second accent. */
+export type SlideColors = [string, string, string, string];
+
+/** The screens that are drawn on a dark ground; each year only one of the three groups stays dark. */
+const DARK_GROUPS = [['calendar', 'growth'], ['archetype', 'pipes'], ['biggest', 'chrono', 'print']];
+const RELIT = DARK_GROUPS.flat();
+const GROUNDS: SlideColors[] = [
+  ['lemon', 'ink', 'blue', 'violet'], ['blue', 'white', 'lemon', 'mint'], ['mint', 'ink', 'ink', 'blue'], ['violet', 'white', 'lemon', 'pink'],
+  ['white', 'ink', 'blue', 'violet'], ['pink', 'ink', 'ink', 'blue'], ['orange', 'ink', 'ink', 'white'],
+];
+
+/** The colours of a screen in a year, or `null` when it keeps its own. */
+export function slideGround(id: string, year: number): SlideColors | null {
+  const at = RELIT.indexOf(id);
+  const k = year - FIRST_LOOK;
+  if (at < 0 || (DARK_GROUPS[mod(k, DARK_GROUPS.length)] as string[]).includes(id)) return null;
+  return GROUNDS[mod(k + at, GROUNDS.length)] as SlideColors;
+}
