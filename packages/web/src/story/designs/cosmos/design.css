@@ -273,7 +273,7 @@
   .stage[data-mode="wide"] .cos-medals[data-size="xl"]{--cols:8;--rows:5}
   .stage[data-mode="wide"] .cos-medal{font-size:max(10px,min(1.9cqw,2.8cqh))}
   /* with a panel open: two columns */
-  .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw;padding-right:calc(var(--panel-w) + 2.5rem)}
+  .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw}
 
   /* ───── motion: things are laid down, turned into place and drawn ───── */
   .on .cos-in{animation:cos-in .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i,0) * .08s)}

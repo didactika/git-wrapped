@@ -98,7 +98,9 @@
 /* detail and share on desktop: a panel inside the canvas; the screen recomposes in the width left free */
 .stage{--panel-w:clamp(19rem,38%,25rem)}
 .stage[data-mode="wide"] .slide{transition:padding-right .42s cubic-bezier(.2,.9,.2,1)}
-.stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
+/* `!important`: a design sets the padding of its screens with selectors of any weight, and none may leave them under the panel.
+   A design that bleeds past the padding of its screens says by how much in `--bleed`. */
+.stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem + var(--bleed,0px))!important;column-gap:2.5cqw}
 .stage[data-mode="wide"].paneled .pa .k{font-size:max(11px,3.1cqw)}
 .stage[data-mode="wide"].paneled .foot{font-size:max(12px,4.1cqw)}
 @media (prefers-reduced-motion:reduce){.stage[data-mode="wide"] .slide{transition:none}}

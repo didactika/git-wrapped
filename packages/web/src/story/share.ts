@@ -20,10 +20,13 @@ export function canvasFor(fmt: ShareFormat): { w: number; h: number; ratio: numb
   return { w: CANVAS_W, h: Math.round(f.h / ratio), ratio };
 }
 
-/** The upright 360 × 640 screen is placed centred on the canvas; in story it fills it, in the others it is reduced with a margin. */
+/** Height of the strip under the screen where the story format writes the brand, so that it lies on no frame of a design. */
+export const BRAND_ROOM = 22;
+
+/** The upright 360 × 640 screen is placed centred on the canvas; in story it fills it but for the strip of the brand, in the others it is reduced with a margin. */
 export function cardFor(fmt: ShareFormat): { scale: number; w: number; h: number; x: number; y: number } {
   const c = canvasFor(fmt); const base = { w: 360, h: 640 };
-  if (fmt === 'story') return { scale: 1, w: base.w, h: base.h, x: 0, y: 0 };
+  if (fmt === 'story') return { scale: 1, w: base.w, h: base.h - BRAND_ROOM, x: 0, y: 0 };
   const margin = 22; const room = 26; // the margin above, the margin and the brand below
   const scale = (c.h - margin - margin - room) / base.h;
   const w = base.w * scale;

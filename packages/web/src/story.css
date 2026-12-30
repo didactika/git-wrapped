@@ -404,7 +404,9 @@ h4{margin:0}
 
 /* ───────── what can be pressed: opens a detail ───────── */
 .stage [data-d]{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.stage [data-d]:active{scale:.95}
+.stage [data-d]:not(svg,svg *):active{scale:.95}
+/* a scale would move a shape placed by its `transform` attribute out from under the finger */
+.stage svg[data-d]:active,.stage svg [data-d]:active{opacity:.7}
 /* month and day of the calendar */
 .mo .c{display:block;width:100%;border:0;padding:0}
 .mo .mn{display:block;max-width:100%;margin:0 0 1cqw;padding:0;border:0;background:none;color:inherit;opacity:.78;cursor:pointer;text-align:left;font:inherit;font-family:var(--mono);font-size:max(9px,2.4cqw);letter-spacing:.1em;text-transform:uppercase}

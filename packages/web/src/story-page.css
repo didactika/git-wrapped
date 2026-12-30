@@ -56,7 +56,10 @@
   .player-slot .cap:empty{display:none}
   .prog{top:max(1.2cqw,env(safe-area-inset-top))}
   .shr-btn{top:max(5.4cqw,calc(env(safe-area-inset-top) + 4cqw));right:max(4cqw,env(safe-area-inset-right))}
-  .shr-btn[data-a="share"]{right:calc(max(4cqw,env(safe-area-inset-right)) + max(2.25rem,9cqw) + .75rem)}
+  /* a margin, not `right`: a design moves both buttons with `right` and the share button still stands beside the cross */
+  .shr-btn[data-a="share"]{margin-right:calc(max(2.25rem,9cqw) + .75rem)}
+  /* the name of the act stops before the two buttons, wherever a design puts them (up to 8cqw from the edge) */
+  .stage .actl{right:calc(max(8cqw,env(safe-area-inset-right)) + 2 * max(2.25rem,9cqw) + 1.25rem);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .player-slot .slide{padding-bottom:calc(8cqw + 4.75rem + env(safe-area-inset-bottom,0px))} /* leaves at least 8 px between the content and the hint */
 }
 /* phone held in the hand: only the pause button is left in the bar, so it goes to the right and the hint shares its row */

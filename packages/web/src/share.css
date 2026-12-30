@@ -51,4 +51,7 @@
 .snap-card{position:absolute;transform-origin:0 0;overflow:hidden;border-radius:24px;box-shadow:0 20px 44px rgba(0,0,0,.38)}
 .snap-brand{position:absolute;left:0;right:0;bottom:7px;z-index:7;text-align:center;font:600 8.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fgc,#fff);opacity:.62}
 .snap-brand.out{bottom:13px}
-.snap .crys img.cv{position:absolute;inset:0;width:100%;height:100%}
+/* the screen ends above the brand: the strip below it keeps the colour of the screen */
+.snap[data-fmt="story"] .stage{background:var(--bgc,var(--ink))}
+/* the glows fade into the ground of the strip of the brand, so that no edge shows between them */
+.snap[data-fmt="story"][data-bg="glows"] .ybg{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
