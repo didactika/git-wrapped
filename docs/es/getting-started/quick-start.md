@@ -39,7 +39,7 @@ Elija una de las tres formas. Todas producen el mismo sitio estático.
        steps:
          - uses: actions/checkout@v4
            with: { persist-credentials: false }
-         - uses: didactika/git-wrapped@main
+         - uses: didactika/git-wrapped@v1.0.0
            with:
              app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
              app-private-key: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}

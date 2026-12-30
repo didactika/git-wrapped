@@ -8,7 +8,7 @@ The Wrapped is the year in review of one person for one period. It is an animate
 
 ## The screens
 
-A Wrapped has up to 23 screens in six acts. A screen exists only when there is data for it: a person with no pipelines does not get the delivery screen, and a person with a short history does not get the fingerprint.
+A Wrapped has up to 19 screens in five acts. A screen exists only when there is data for it: a person with no pipelines does not get the delivery screen, and a person with a short history does not get the fingerprint.
 
 | Act | Screen | Appears when |
 |---|---|---|
@@ -31,6 +31,10 @@ A Wrapped has up to 23 screens in six acts. A screen exists only when there is d
 | | Badges | At least five commits |
 | | Your fingerprint | At least 20 commits |
 | | Share | Always |
+
+## A look for each year
+
+Each year has its own look: its colours, the lettering of its number, the background, the change between screens, the motion of the texts and the order of the screens. The look comes from the year alone, so it is the same for everybody and on every device, needs no configuration and does not change over time. Two consecutive years differ in all of these traits. The story, the banner of the cover and every other place that announces a year use it.
 
 ## Moving through the story
 
@@ -55,7 +59,7 @@ The story has a soundtrack made on the spot by the browser, with no audio files.
 
 [Modules](page:guides/developers/modules) can add screens of their own, in an existing act or in a new one.
 
-## 
+## Archetypes
 Each person gets one archetype, the one whose traits fit the figures of their period best: consistency, collaboration, night rhythm and scale of changes. A modifier is added when its condition holds.
 
 | Archetypes | Modifiers |

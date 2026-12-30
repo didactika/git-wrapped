@@ -130,7 +130,7 @@ En PostgreSQL y MySQL toda la exportación es una transacción: quien lee ve los
 Añada la entrada `export-to` al paso que construye el sitio y facilite la dirección y la contraseña como secretos:
 
 ```yaml
-- uses: didactika/git-wrapped@main
+- uses: didactika/git-wrapped@v1.0.0
   with:
     export-to: neo4j
   env:

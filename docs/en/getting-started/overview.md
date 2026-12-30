@@ -20,7 +20,7 @@ git-wrapped turns the history of your repositories into a year in review. A buil
 |---|---|
 | Build (`git-wrapped build`) | Reads the sources, joins the accounts of each person, computes statistics, archetypes and badges, encrypts if asked and writes the site. |
 | Site | A static web application. After signing in it shows the cover, the story, the journey and, for administrators, the administration area. |
-| Sign-in service | A small service that exchanges the GitHub sign-in code for a token and delivers personal keys on encrypted instances. Optional: it is needed for GitHub sign-in and for encrypted instances. |
+| Sign-in service | A small service that exchanges the sign-in code of a provider for a token and delivers personal keys on encrypted instances. Optional: it is needed for signing in with a provider and for encrypted instances. |
 | Synchronisation | The scheduled task that rebuilds and publishes the site on your own servers. On GitHub Pages it is the workflow you already have. |
 
 ## Modules
@@ -31,7 +31,7 @@ A repository can add its own data, screens and badges with [modules](page:guides
 
 | Word | Meaning |
 |---|---|
-| Wrapped | The year in review of one person for one period: a story of up to 23 screens. |
+| Wrapped | The year in review of one person for one period: a story of up to 19 screens. |
 | Period | The span a Wrapped covers: a calendar year, the last 12 months, a half year, a quarter, three years or a custom span. |
 | Instance | One published site with its configuration, for example the one of your organization. |
 | Archetype | The profile that fits a person best, for example Firefighter or Cartographer, with a modifier such as "by night". |

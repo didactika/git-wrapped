@@ -67,7 +67,7 @@ Build again and update the secret whenever the master key changes, people are ad
 Give the master secret to the step of the Action as an environment variable; without it the Action stops and builds nothing.
 
 ```yaml
-      - uses: didactika/git-wrapped@main
+      - uses: didactika/git-wrapped@v1.0.0
         env:
           WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
 ```

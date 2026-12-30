@@ -71,7 +71,7 @@ El sitio es una página estática que las personas abren muchas veces al año. I
 | ID | Regla |
 | --- | --- |
 | RN-019 | El service worker guarda solo los archivos estáticos enumerados cuando se compiló el sitio y la configuración pública. Los datos personales, los archivos cifrados, el índice y el resumen, las respuestas de acceso y de claves, otros orígenes y las peticiones con cabecera `Authorization` no se guardan nunca. |
-| RN-020 | La invitación aparece solo en la portada de una persona con sesión, tras la primera interacción, nunca en la pantalla de acceso ni dentro de la historia, y no cuando la página ya se ejecuta como aplicación. |
+| RN-040 | La invitación aparece solo en la portada de una persona con sesión, tras la primera interacción, nunca en la pantalla de acceso ni dentro de la historia, y no cuando la página ya se ejecuta como aplicación. |
 | RN-021 | Una versión nueva del sitio nunca sustituye por sí sola a la que está en marcha: espera a que la persona decida actualizar. |
 
 ## Especificación

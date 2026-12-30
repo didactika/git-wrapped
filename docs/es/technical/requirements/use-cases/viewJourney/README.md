@@ -66,7 +66,7 @@ Una persona con datos de varios años quiere ver cómo cambió su trabajo, no so
 
 | ID | Regla |
 | --- | --- |
-| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. |
+| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada año con actividad. Una persona sin commits, pull requests ni revisiones no recibe archivo. |
 
 ## Especificación
 

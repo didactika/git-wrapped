@@ -116,7 +116,7 @@ El sitio registra un service worker (`sw.js`, un script del propio sitio y nunca
 1. Utilice un token de grano fino y solo lectura, limitado a la organización, o una GitHub App con permisos de solo lectura. Guárdelo como secreto del repositorio o de un entorno, nunca en el archivo de configuración.
 2. Ejecute el flujo únicamente con `schedule`, `workflow_dispatch` o cambios en ramas protegidas. No lo ejecute en pull requests de bifurcaciones ni use `pull_request_target` con él.
 3. Proteja la rama predeterminada y exija revisión para los cambios en `config/` y en el flujo de trabajo. Utilice un archivo `CODEOWNERS` para ellos.
-4. Fije la Action a un commit completo en lugar de `@main` y deje que Dependabot la actualice.
+4. Fije la Action a un commit completo en lugar de una etiqueta y deje que Dependabot la actualice.
 5. En instancias privadas, escriba el archivo de claves fuera de la carpeta del sitio, manténgalo fuera del repositorio y entregue cada enlace solo a su titular.
 6. Sirva el sitio únicamente por HTTPS y, si el servidor lo permite, active HTTP Strict Transport Security.
 7. Con Docker, ejecute con `--user "$(id -u):$(id -g)"` para que los archivos que se crean le pertenezcan.

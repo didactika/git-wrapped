@@ -8,7 +8,7 @@ El Wrapped es el resumen del año de una persona para un periodo. Es una histori
 
 ## Las pantallas
 
-Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuando hay datos para ella: una persona sin pipelines no recibe la pantalla de entrega, y una persona con poco historial no recibe la huella.
+Un Wrapped tiene hasta 19 pantallas en cinco actos. Una pantalla existe solo cuando hay datos para ella: una persona sin pipelines no recibe la pantalla de entrega, y una persona con poco historial no recibe la huella.
 
 | Acto | Pantalla | Aparece cuando |
 |---|---|---|
@@ -31,6 +31,10 @@ Un Wrapped tiene hasta 23 pantallas en seis actos. Una pantalla existe solo cuan
 | | Insignias | Al menos cinco commits |
 | | Su huella | Al menos 20 commits |
 | | Compartir | Siempre |
+
+## Una imagen para cada año
+
+Cada año tiene su propia imagen: sus colores, la rotulación de su número, el fondo, el cambio entre pantallas, el movimiento de los textos y el orden de las pantallas. La imagen se obtiene únicamente del año, de modo que es la misma para todas las personas y en todos los dispositivos, no requiere configuración y no cambia con el tiempo. Dos años consecutivos difieren en todos estos rasgos. La usan la historia, el anuncio de la portada y todos los demás lugares que presentan un año.
 
 ## Moverse por la historia
 
@@ -55,7 +59,7 @@ La historia tiene una banda sonora que el navegador genera al momento, sin archi
 
 Los [módulos](page:guides/developers/modules) pueden añadir pantallas propias, en un acto existente o en uno nuevo.
 
-## 
+## Arquetipos
 Cada persona recibe un arquetipo, el que mejor encaja con las cifras de su periodo: constancia, colaboración, ritmo nocturno y escala de los cambios. Se añade un modificador cuando se cumple su condición.
 
 | Arquetipos | Modificadores |

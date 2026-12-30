@@ -75,7 +75,7 @@ The site is static, so everything a visitor sees is computed ahead, in an enviro
 | --- | --- |
 | RN-001 | A person is recognised by their user name on each platform, never by email; a plain git repository, which has nothing else, identifies its authors by email. No email address is published. Accounts of one person on several platforms or instances are joined through the `people` list. |
 | RN-002 | The identifier of a person is used as a file name: letters, digits, dot, hyphen and underscore, at most 64 characters, not starting with a dot or a hyphen. A repeated identifier stops the build. |
-| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A year without activity is not offered, and a person with no activity in any period gets no file. |
+| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each year with activity. A year without activity is not offered, and a person with no activity in any period gets no file. |
 | RN-026 | With a calendar-year period and no year in the configuration, the year that has just ended remains current until the day of `period.rollover` (1 February by default) of the next year, counted in the time zone of the configuration. |
 | RN-027 | Data that a module provides reach only the Wrapped of the period for which its provider returned them. |
 | RN-007 | Commit messages are never published as text and email addresses are never published. |

@@ -4,7 +4,7 @@
 
 Please report vulnerabilities privately through GitHub: **Security → Report a vulnerability** in this repository. Do not open a public issue.
 
-You will receive an acknowledgement within five working days. Fixes are published on the `main` branch and recorded in the [changelog](CHANGELOG.md).
+You will receive an acknowledgement within five working days. Fixes are published on the `main` branch, released as a new 1.x version and recorded in the [changelog](CHANGELOG.md).
 
 ## Scope
 

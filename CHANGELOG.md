@@ -1,8 +1,10 @@
 # Changelog
 
-Notable changes of git-wrapped, taken from the merged pull requests. No version has been tagged yet: everything below is on the `main` branch.
+Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.0
+
+First release: a story for each person, their years and statistics, an administration area, custom rules and modules, eleven git platforms and any git repository, encrypted instances and self-hosting. The entries below include what changed for those who already ran the `main` branch.
 
 ### Changed
 

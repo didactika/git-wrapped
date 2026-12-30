@@ -81,7 +81,7 @@ Guarde el Client ID como variable del repositorio (`WRAPPED_APP_CLIENT_ID`) y la
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: didactika/git-wrapped@main
+- uses: didactika/git-wrapped@v1.0.0
   with:
     app-client-id: ${{ vars.WRAPPED_APP_CLIENT_ID }}
     app-private-key: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
@@ -96,7 +96,7 @@ Una recolección puede durar más de una hora, sobre todo cuando espera a un lí
 El token que la Action crea con `app-client-id` llega a git-wrapped ya hecho y no se puede renovar: una recolección que dure más termina con un error que lo indica. Para esos casos, entregue a la Action las credenciales de la App como variables de entorno en lugar de las entradas `app-client-id` y `app-private-key`:
 
 ```yaml
-- uses: didactika/git-wrapped@main
+- uses: didactika/git-wrapped@v1.0.0
   env:
     GITHUB_APP_ID: ${{ vars.WRAPPED_APP_CLIENT_ID }}
     GITHUB_APP_PRIVATE_KEY: ${{ secrets.WRAPPED_APP_PRIVATE_KEY }}
@@ -129,7 +129,7 @@ Si la variable indicada en `token_env` (`GITHUB_TOKEN` por defecto) está defini
 Con `visibility: public` solo se leen repositorios públicos. En GitHub Actions basta el `GITHUB_TOKEN` que recibe todo flujo de trabajo:
 
 ```yaml
-- uses: didactika/git-wrapped@main
+- uses: didactika/git-wrapped@v1.0.0
   env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
 ```
 
