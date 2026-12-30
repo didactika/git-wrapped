@@ -1,8 +1,9 @@
 /** The designs: each one draws every screen, and which one a year wears never changes once dealt. */
-import { BUILT_IN_DESIGNS, dealDesign, designsFor, FIRST_DESIGN, type DesignRef } from '@git-wrapped/core';
+import { BUILT_IN_DESIGNS, createT, dealDesign, designsFor, FIRST_DESIGN, type DesignRef } from '@git-wrapped/core';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS, loadDesign, lookOf, type Palette } from '../src/story/designs';
 import { SCREENS } from '../src/story/screens';
+import { figures } from '../src/story/ctx';
 import { badgeCells, collaborators } from '../src/story/screens/parts';
 
 const ids = (c: DesignRef[], seed: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => dealDesign(from + i, c, seed).id);
@@ -84,12 +85,37 @@ describe('the deal', () => {
   });
 });
 
-it('nobody in the network is as close as somebody else', () => {
-  const x = { s: { 'collab.network': [{ login: 'a', count: 4 }, { login: 'b', count: 4 }, { login: 'c', count: 4 }] } } as never;
-  const c = collaborators(x).map((n) => n.closeness);
-  expect(new Set(c).size).toBe(3);
-  expect(Math.max(...c)).toBeLessThanOrEqual(1);
-  expect(Math.min(...c)).toBeGreaterThan(0);
+describe('how near each collaborator is', () => {
+  const net = (...counts: number[]) => collaborators({ s: { 'collab.network': counts.map((count, i) => ({ login: `p${i}`, count })) } } as never).map((n) => n.closeness);
+  const falls = (c: number[]) => c.every((v, i) => !i || v < c[i - 1]!);
+  it('runs from 1, the first, to about 0.12, the last, by share and rank', () => {
+    const c = net(80, 53, 40, 22, 9, 4);
+    expect(c[0]).toBe(1);
+    expect(c.at(-1)).toBeCloseTo(0.12);
+    expect(falls(c)).toBe(true);
+    expect(c[0]! - c[1]!).toBeGreaterThan(0.2);
+  });
+  it('is never the same for two people, with equal counts too', () => {
+    for (const c of [net(4, 4, 4), net(9, 9, 1, 1), net(9, 1, 1)]) {
+      expect(c[0]).toBe(1);
+      expect(c.at(-1)).toBeCloseTo(0.12);
+      expect(falls(c)).toBe(true);
+    }
+  });
+  it('holds with one or two people', () => {
+    expect(net()).toEqual([]);
+    expect(net(3)).toEqual([1]);
+    for (const c of [net(5, 5), net(80, 53)]) expect(c.map((v) => v.toFixed(2))).toEqual(['1.00', '0.12']);
+  });
+});
+
+it('the story groups every number as the rest of the site, in texts too, and still picks the plural', () => {
+  const t = createT({ es: { u_one: '{n} commit', u_other: '{n} commits, {v} %' } }, 'es', 'es');
+  const f = figures('es', t);
+  expect(f.n(1542)).toBe('1.542');
+  expect(f.d(1542.25)).toBe('1.542,3');
+  expect(f.t('u', { n: 1542, v: '12' })).toBe('1.542 commits, 12 %');
+  expect(f.t('u', { n: 1 })).toBe('1 commit');
 });
 
 const lum = (hex: string): number => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i]!, 0);
@@ -115,5 +141,7 @@ it('a secret badge not earned is never named', () => {
   const x = { t: (k: string) => k, locale: 'en', b: { profile: { badges: [], locked: [{ id: 'hidden-one', icon: 'star', rarity: 3, secret: true }] } } } as never;
   const cell = badgeCells(x).cells.join('');
   expect(cell).toContain('d.badge.secret');
+  expect(cell).toContain('title="d.badge.secret"');
   expect(cell).not.toContain('badge.hidden-one</span>');
+  expect(cell).not.toContain('title="hidden-one');
 });

@@ -117,10 +117,10 @@
   & button.po-stripe{cursor:pointer}
   & button.po-stripe:hover{background:var(--bgc);outline:2px solid var(--fgc);outline-offset:-2px}
 
-  /* ───── clock: 24 squares of a grid, a circle in each that the square cuts; the night is printed in ink ───── */
+  /* ───── clock: 24 squares of a grid, a whole circle in each; the night is printed in ink ───── */
   & .po-hours{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr))}
   & .po-hour{position:relative;display:block;min-width:0;min-height:0;margin:0;padding:0;border:0;overflow:hidden;container-type:size;background:transparent;color:var(--fgc)}
-  & .po-hour b{position:absolute;left:50%;top:56%;width:calc(min(100cqw,100cqh) * var(--s));aspect-ratio:1;border-radius:50%;background:var(--lo);transform:translate(-50%,-50%)}
+  & .po-hour b{position:absolute;left:50%;top:50%;width:calc(min(100cqw,100cqh) * var(--s));aspect-ratio:1;border-radius:50%;background:var(--lo);transform:translate(-50%,-50%)}
   & .po-hour span{position:absolute;left:1.2cqw;top:1cqw;font-weight:900;font-size:max(10px,3cqw);line-height:1}
   & .po-hour.po-night{background:var(--fgc);color:var(--bgc)}
   & .po-night b{background:var(--bgc)}
