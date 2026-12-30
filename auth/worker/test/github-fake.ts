@@ -9,6 +9,17 @@ const sha = (s: string) => createHash('sha1').update(s).digest('hex');
 type Files = Record<string, string>;
 interface Commit { sha: string; message: string; files: Files; parent?: string }
 
+/**
+ * A fetch as strict as that of Workers: called as a method of an object it throws, which Node would let pass. Every test of the
+ * store of GitHub goes through it.
+ */
+export function strictFetch(answer: (input: string | URL | Request, init?: RequestInit) => Response | Promise<Response>) {
+  return async function (this: unknown, input: string | URL | Request, init?: RequestInit): Promise<Response> {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation: function called with incorrect this reference');
+    return answer(input, init);
+  };
+}
+
 export function fakeRepository(initial: Files, repository = 'team/settings') {
   const commits = new Map<string, Commit>();
   const trees = new Map<string, Files>();

@@ -9,6 +9,7 @@ This service lets a person sign in with GitHub or GitLab to a git-wrapped site. 
 | `POST /oauth/token` | Exchanges the code of Gitea, Forgejo and Codeberg (PKCE, only on the servers in `GITEA_HOSTS`) or of Bitbucket Cloud (`BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET`). To hand out Azure DevOps keys, `/key` demands `AZURE_CLIENT_ID` and `AZURE_TENANTS` (GUIDs) and identifies the person by `tid` and `oid`; GitLab and Gitea keys demand the server written as `host=client_id`. |
 | `POST /github/revoke` | Revokes a GitHub App token when signing out. It only revokes those issued to it. |
 | `GET /health` | Returns `{"ok":true}`. |
+| `GET /health/settings` | Says whether the saved settings can be read: `200` `{"settings":"ok"}`, `503` with the step that failed, or `501` without a store. It needs no token and reads the store once a minute at most. |
 
 GitLab does not need this Worker to sign in: it uses PKCE, without a secret.
 

@@ -58,7 +58,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
-const ROUTES = ['/github/token', '/github/revoke', '/oauth/token', '/key', '/health', ...ADMIN_ROUTES];
+const ROUTES = ['/github/token', '/github/revoke', '/oauth/token', '/key', '/health', '/health/settings', ...ADMIN_ROUTES];
 
 /** Log line of an unexpected failure, with nothing the client wrote outside the known routes. */
 function errorLine(req: IncomingMessage, e: unknown): string {

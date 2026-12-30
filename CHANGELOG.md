@@ -7,6 +7,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 ### Fixed
 
 - The Wrapped keeps fitting the window when the browser is made narrower, lower or zoomed: the stage no longer stays at its old width, and its text and drawings are fitted again.
+- Saving from the administration works on Cloudflare Workers: every request to the settings repository failed there as if GitHub could not be reached.
+- A settings store that fails says at which step, and the administration says what can be done. A private key that cannot be read is answered as such a failure.
+- `GET /health/settings` of the sign-in service says whether the saved settings can be read, so that a deployment can check it.
 
 ## 1.0.0
 

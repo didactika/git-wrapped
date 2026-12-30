@@ -20,7 +20,7 @@ export class GitLab {
   private f: Fetch;
   constructor(private o: GitLabOptions) {
     if (!HOSTNAME.test(o.host)) throw new Error(`The GitLab server “${o.host}” is not a valid server name (without scheme or path).`);
-    this.f = o.fetch ?? fetch;
+    this.f = o.fetch ?? ((input, init) => fetch(input, init));
   }
   get host(): string { return this.o.host; }
   private url(path: string) { return `https://${this.o.host}/api/v4${path}`; }

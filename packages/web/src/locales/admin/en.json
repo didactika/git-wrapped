@@ -797,6 +797,8 @@
   "adm.live.fixTitle": "Correct this to save",
   "adm.live.failedTitle": "Your changes are not saved",
   "adm.live.failedText": "The sign-in service could not write them. They are kept on this page.",
+  "adm.live.unreachableText": "The sign-in service cannot reach GitHub, where the settings are kept. Try again in a few minutes.",
+  "adm.live.appText": "The sign-in service cannot use its GitHub App to open the settings. Its administrator has to check the App and its private key.",
   "adm.live.conflictTitle": "Changed elsewhere",
   "adm.live.conflictText": "The settings were saved by someone else, or in another tab, while you were editing.",
   "adm.live.keepMine": "Save my changes too",

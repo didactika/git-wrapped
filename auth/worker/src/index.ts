@@ -9,11 +9,12 @@
  *   POST /key           hands the personal key of an encrypted instance to whoever proves who they are.
  *   /admin/*            saves the settings of the administration in their store, if one is configured (see `admin.ts`): the
  *                       repository of `SETTINGS_REPOSITORY` or, in the container, the one `server.ts` passes.
+ *   GET /health/settings  says whether that store can be read, and nothing of what it holds.
  */
 
 import { ADMIN_BODY, ADMIN_ROUTES, adminRoute, type Caller } from './admin';
 import { RateLimiter } from './ratelimit';
-import { StoreError, githubStore, type SettingsStore } from './store';
+import { StoreError, githubStore, type SettingsStore, type StoreStep } from './store';
 
 export interface Env {
   /** Allowed site origins, separated by commas (for example `https://wrapped.example.org`). */
@@ -309,6 +310,8 @@ async function proofHolds(env: Env, app: string, token: string, proof: string): 
 }
 
 const storeConfigured = (env: Env): boolean => !!(env.SETTINGS_REPOSITORY && env.SETTINGS_APP_ID && env.SETTINGS_APP_KEY);
+const repositoryStore = (env: Env, f: Fetch): SettingsStore =>
+  githubStore({ repository: env.SETTINGS_REPOSITORY as string, appId: env.SETTINGS_APP_ID as string, privateKey: env.SETTINGS_APP_KEY as string, fetch: f });
 
 /** `<seconds>.<signature>`: that this token came out of a sign-in of that moment. The key is derived from the client secret. */
 async function signinProof(env: Env, token: string, at: number): Promise<string> {
@@ -569,7 +572,7 @@ async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cor
   if (!accounts) return json({ error: 'accounts_not_configured' }, 501, cors);
   try {
     return await adminRoute(path, {
-      store: given ?? githubStore({ repository: env.SETTINGS_REPOSITORY as string, appId: env.SETTINGS_APP_ID as string, privateKey: env.SETTINGS_APP_KEY as string, fetch: f }),
+      store: given ?? repositoryStore(env, f),
       accounts, now,
       identify: () => caller(req, env, f, accounts),
       body: () => readBody(req, ADMIN_BODY),
@@ -579,8 +582,42 @@ async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cor
     if (!(e instanceof StoreError)) throw e;
     // Which step failed and with what status: never what was sent or answered.
     console.error(e.message);
-    return json({ error: 'store_unavailable' }, 502, cors);
+    return json({ error: 'store_unavailable', step: e.step }, 502, cors);
   }
+}
+
+type Health = { settings: 'ok' } | { settings: 'unavailable'; step: StoreStep };
+/** What the last check of each store found, or that one is under way. It is kept here, per process. */
+const checks = new Map<string | SettingsStore, { until: number; found?: Health }>();
+export const forgetHealth = (): void => checks.clear();
+const CHECK_KEPT_MS = 60_000;
+/** A check that never ends (its request was cancelled) is given up after this long. */
+const CHECK_UNDER_WAY_MS = 30_000;
+
+/**
+ * Whether the saved settings can really be read, for whoever deploys the service. Anyone may ask, so it only reads, says nothing
+ * of what it read and asks the store once a minute at most, not to spend the quota of GitHub.
+ */
+async function settingsHealth(env: Env, f: Fetch, cors: Record<string, string>, now: number, given?: SettingsStore): Promise<Response> {
+  if (!given && !storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
+  const of = given ?? `${env.SETTINGS_REPOSITORY}|${env.SETTINGS_APP_ID}`;
+  let check = checks.get(of);
+  if (!check || check.until <= now) {
+    check = { until: now + CHECK_UNDER_WAY_MS };
+    checks.set(of, check);
+    try {
+      await (given ?? repositoryStore(env, f)).read();
+      check.found = { settings: 'ok' };
+    } catch (e) {
+      if (!(e instanceof StoreError)) { checks.delete(of); throw e; }
+      console.error(e.message);
+      check.found = { settings: 'unavailable', step: e.step };
+    }
+    check.until = now + CHECK_KEPT_MS;
+  }
+  // No promise is shared between requests (Workers do not allow it): whoever arrives during a check asks again.
+  if (!check.found) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': '5' });
+  return json(check.found, check.found.settings === 'ok' ? 200 : 503, cors);
 }
 
 const limiters = new Map<number, RateLimiter>();
@@ -605,6 +642,12 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
     return originOk ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } }) : json({ error: 'origin_not_allowed' }, 403, cors);
   }
   if (path === '/health' && req.method === 'GET') return json({ ok: true }, 200, cors);
+  const limited = (): Response | undefined => {
+    const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
+    return wait ? json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) }) : undefined;
+  };
+  // Before the origin is asked for: it is whoever deploys that asks, not a browser.
+  if (path === '/health/settings' && req.method === 'GET') return limited() ?? settingsHealth(env, f, cors, o.now ?? Date.now(), o.store);
 
   // Everything else requires an allowed origin: browsers always send Origin on cross-site POST requests.
   if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
@@ -612,8 +655,8 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   const settings = ADMIN_ROUTES.includes(path);
   if (!settings && path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
-  const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
-  if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
+  const tooMany = limited();
+  if (tooMany) return tooMany;
   if (settings) return settingsRoute(path, req, env, f, cors, o.now ?? Date.now(), o.store);
   if (path === '/github/token') return githubToken(req, env, f, cors, !!o.store || storeConfigured(env));
   const route = path === '/key' ? key : path === '/oauth/token' ? oauthToken : githubRevoke;

@@ -13,7 +13,7 @@ export interface Revision { id: string; date: string; message: string }
 export type Refusal =
   | { kind: 'conflict'; latest: Saved }
   | { kind: 'confirm' } | { kind: 'signin' } | { kind: 'lastAdmin' }
-  | { kind: 'invalid' } | { kind: 'denied' } | { kind: 'failed' };
+  | { kind: 'invalid' } | { kind: 'denied' } | { kind: 'failed'; step?: string };
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; refusal: Refusal };
 
@@ -28,7 +28,13 @@ export function refusalOf(status: number, body: Record<string, unknown>): Refusa
   if (error === 'last_admin') return { kind: 'lastAdmin' };
   if (error === 'invalid_settings' || error === 'not_editable' || error === 'invalid_request') return { kind: 'invalid' };
   if (status === 401 || status === 403) return { kind: 'denied' };
-  return { kind: 'failed' };
+  return { kind: 'failed', ...(error === 'store_unavailable' && typeof body.step === 'string' ? { step: body.step } : {}) };
+}
+
+/** The sentence for the step at which the store of the service failed, where there is something to say about it. */
+export function stepText(step: string | undefined): 'adm.live.unreachableText' | 'adm.live.appText' | undefined {
+  if (step === 'connect') return 'adm.live.unreachableText';
+  return step === 'key' || step === 'app' || step === 'token' ? 'adm.live.appText' : undefined;
 }
 
 const mapOf = (text: string | null): Record<string, unknown> => { try { return (parse(text ?? '') ?? {}) as Record<string, unknown>; } catch { return {}; } };

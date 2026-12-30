@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { handle, type Env } from '../src/index';
+import { forgetHealth, handle, type Env } from '../src/index';
+import { RateLimiter } from '../src/ratelimit';
 import { RECENT_SECONDS, describeOps, nameOfAccount } from '../src/admin';
 import { forgetTokens } from '../src/store';
-import { PKCS1, PKCS8, fakeRepository } from './github-fake';
+import { PKCS1, PKCS8, fakeRepository, strictFetch } from './github-fake';
 
 const SITE = 'https://wrapped.example.org';
 const NOW = Date.parse('2026-12-29T12:00:00Z');
@@ -40,7 +41,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 
 function setup(files: Record<string, string> = { 'config/settings.yml': SETTINGS }, over: Partial<Env> = {}, gitlabAge = 30) {
   const repo = fakeRepository(files);
-  const f = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+  const f = vi.fn(strictFetch((input, init) => {
     const url = new URL(String(input));
     if (url.hostname === 'gitlab.example.com') {
       if (url.pathname === '/oauth/token/info') return json({ application: { uid: 'gl-app' }, created_at: NOW / 1000 - gitlabAge });
@@ -52,7 +53,7 @@ function setup(files: Record<string, string> = { 'config/settings.yml': SETTINGS
       return who ? json({ app: { client_id: 'Iv1.public' }, user: who }) : json({}, 404);
     }
     return repo.handle(url, init);
-  });
+  }));
   const call = async (path: string, o: { token?: string; method?: string; body?: unknown; provider?: string; host?: string; proof?: string; env?: Env } = {}) => {
     const headers: Record<string, string> = { Origin: SITE, 'X-Provider': o.provider ?? 'github', ...(o.host ? { 'X-Host': o.host } : {}), ...(o.proof ? { 'X-Signin-Proof': o.proof } : {}) };
     if (o.token !== '') headers.Authorization = `Bearer ${o.token ?? 'token-ana'}`;
@@ -74,7 +75,7 @@ function setup(files: Record<string, string> = { 'config/settings.yml': SETTINGS
 const title = (value: string) => [{ k: 'set', file: 'config', key: 'title', value }];
 const newAdmin = [{ k: 'add', file: 'config', key: 'admins', value: 'boss' }];
 
-afterEach(() => { forgetTokens(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { forgetTokens(); forgetHealth(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('who may read and save', () => {
   it('an administrator reads the settings with their version', async () => {
@@ -282,7 +283,7 @@ describe('the store', () => {
     const real = f.getMockImplementation()!;
     f.mockImplementation(async (input, init) => (String(input).includes('/git/trees') ? json({ message: `token-ana ${EMAIL}` }, 500) : real(input, init)));
     const r = await call('/admin/settings', { body: { version: before, ops: title('x') } });
-    expect(r).toEqual({ status: 502, body: { error: 'store_unavailable' } });
+    expect(r).toEqual({ status: 502, body: { error: 'store_unavailable', step: 'write' } });
     expect(log.mock.calls.flat().join(' ')).toBe('settings store: the new tree answered 500');
   });
 });
@@ -294,5 +295,90 @@ describe('names', () => {
   });
   it('the history names keys and identifiers, never a value', () => {
     expect(describeOps([{ k: 'add', file: 'config', key: 'exclude', value: EMAIL }, { k: 'drop', file: 'config', key: 'people', id: EMAIL }])).toBe('exclude, people.…');
+  });
+});
+
+describe('a store that fails', () => {
+  const broken = {
+    'not a PEM key': 'nothing like a key',
+    'a key that is not base64': '-----BEGIN PRIVATE KEY-----\n!!!\n-----END PRIVATE KEY-----',
+    'a key that Web Crypto cannot read': '-----BEGIN PRIVATE KEY-----\nbm90IGEga2V5\n-----END PRIVATE KEY-----',
+  };
+  it.each(Object.entries(broken))('%s is answered as such, to the origin that asked', async (_, key) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { f } = setup(undefined, { SETTINGS_APP_KEY: key });
+    const r = await handle(new Request('https://auth.example.org/admin/read', { method: 'POST', headers: { Origin: SITE, Authorization: 'Bearer token-ana', 'X-Provider': 'github' } }), { ...env, SETTINGS_APP_KEY: key }, { fetch: f as typeof fetch, now: NOW });
+    expect(r.status).toBe(502);
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBe(SITE);
+    expect(await r.json()).toEqual({ error: 'store_unavailable', step: 'key' });
+    expect(log.mock.calls.flat().join(' ')).toMatch(/^settings store: the private key of the App [A-Za-z ]+$/);
+  });
+
+  it.each([
+    ['connect', '/repos/team/settings/installation', 0],
+    ['app', '/repos/team/settings/installation', 404],
+    ['token', '/app/installations/7/access_tokens', 422],
+    ['repository', '/repos/team/settings', 404],
+  ])('says the step “%s” and nothing of what GitHub answered', async (step, path, status) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { call, repo } = setup();
+    const real = repo.handle;
+    repo.handle = (url, init) => {
+      if (url.pathname !== path) return real(url, init);
+      if (!status) throw new TypeError('secret detail of the network');
+      return json({ message: 'secret detail of GitHub' }, status);
+    };
+    expect(await call('/admin/read')).toEqual({ status: 502, body: { error: 'store_unavailable', step } });
+  });
+});
+
+describe('GET /health/settings', () => {
+  const ask = async (f: unknown, over: Partial<Env> = {}, o: { now?: number; limiter?: RateLimiter } = {}) => {
+    // No origin and no token: it is whoever deploys that asks.
+    const r = await handle(new Request('https://auth.example.org/health/settings'), { ...env, ...over }, { fetch: f as typeof fetch, now: NOW, ...o });
+    return { status: r.status, body: (await r.json()) as Record<string, unknown> };
+  };
+
+  it('says the settings can be read, only reading, and nothing of them', async () => {
+    const { f, repo } = setup();
+    expect(await ask(f)).toEqual({ status: 200, body: { settings: 'ok' } });
+    expect(repo.calls.filter((c) => c.method !== 'GET').map((c) => c.path)).toEqual(['/app/installations/7/access_tokens']);
+  });
+
+  it('says there is no store', async () => {
+    const { f, repo } = setup();
+    expect(await ask(f, { SETTINGS_APP_KEY: undefined })).toEqual({ status: 501, body: { error: 'settings_not_configured' } });
+    expect(repo.calls).toHaveLength(0);
+  });
+
+  it('says the step at which they cannot be read', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { f } = setup();
+    expect(await ask(f, { SETTINGS_APP_KEY: 'nothing like a key' })).toEqual({ status: 503, body: { settings: 'unavailable', step: 'key' } });
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what it found for a minute', async () => {
+    const { f, repo } = setup();
+    await ask(f);
+    const asked = repo.calls.length;
+    expect((await ask(f, {}, { now: NOW + 59_000 })).status).toBe(200);
+    expect(repo.calls).toHaveLength(asked);
+    await ask(f, {}, { now: NOW + 60_000 });
+    expect(repo.calls.length).toBeGreaterThan(asked);
+  });
+
+  it('asks the store once while a check is under way', async () => {
+    const { f, repo } = setup();
+    const both = await Promise.all([ask(f), ask(f)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(repo.calls.filter((c) => c.path === '/repos/team/settings/installation')).toHaveLength(1);
+  });
+
+  it('goes through the rate limiter', async () => {
+    const { f } = setup();
+    const limiter = new RateLimiter(1);
+    expect((await ask(f, {}, { limiter })).status).toBe(200);
+    expect((await ask(f, {}, { limiter })).body).toEqual({ error: 'rate_limited' });
   });
 });

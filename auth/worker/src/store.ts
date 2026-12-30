@@ -16,9 +16,15 @@ export interface SettingsStore {
   history(): Promise<Revision[]>;
 }
 
+/**
+ * Where a store failed: reaching it, the private key of the App, the installation of the App, its token, the repository, reading
+ * or writing. It is all that whoever asks is told of a failure.
+ */
+export type StoreStep = 'connect' | 'key' | 'app' | 'token' | 'repository' | 'read' | 'write';
+
 /** A failure of the store. It never carries what the other side answered. */
 export class StoreError extends Error {
-  constructor(what: string) { super(`settings store: ${what}`); this.name = 'StoreError'; }
+  constructor(what: string, readonly step: StoreStep) { super(`settings store: ${what}`); this.name = 'StoreError'; }
 }
 
 export interface GithubStoreOptions { repository: string; appId: string; privateKey: string; fetch: typeof fetch; now?: () => number }
@@ -40,7 +46,7 @@ const der = (tag: number, body: number[]): number[] => {
 /** GitHub gives the key of an App as PKCS#1 (“RSA PRIVATE KEY”) and Web Crypto only reads PKCS#8: both are accepted. */
 async function appKey(pem: string): Promise<CryptoKey> {
   const m = /-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]+?)-----END (?:RSA )?PRIVATE KEY-----/.exec(pem.replace(/\\n/g, '\n'));
-  if (!m) throw new StoreError('the private key of the App is not a PEM key');
+  if (!m) throw new StoreError('the private key of the App is not a PEM key', 'key');
   let bytes = fromBase64(m[2] as string);
   const rsa = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
   if (m[1]) bytes = new Uint8Array(der(0x30, [0x02, 0x01, 0x00, ...rsa, ...der(0x04, [...bytes])]));
@@ -52,25 +58,36 @@ const tokens = new Map<string, { token: string; until: number }>();
 export const forgetTokens = (): void => tokens.clear();
 
 export function githubStore(o: GithubStoreOptions): SettingsStore {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(o.repository)) throw new StoreError('the repository is not written as owner/name');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(o.repository)) throw new StoreError('the repository is not written as owner/name', 'repository');
   const now = o.now ?? Date.now;
   const repo = `${API}/repos/${o.repository}`;
+  // Taken out of the options to call it on its own: Workers refuse their global fetch called as a method of another object.
+  const { fetch: call } = o;
 
   const send = async (url: string, auth: string, method = 'GET', body?: unknown): Promise<Response> => {
     try {
-      return await o.fetch(url, {
+      return await call(url, {
         method, redirect: 'manual', signal: AbortSignal.timeout(8000),
         headers: { Authorization: `Bearer ${auth}`, Accept: 'application/vnd.github+json', 'User-Agent': 'git-wrapped-auth', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
     } catch {
-      throw new StoreError('GitHub cannot be reached');
+      throw new StoreError('GitHub cannot be reached', 'connect');
     }
   };
-  const read = async <T>(res: Response, what: string): Promise<T> => {
-    if (!res.ok) throw new StoreError(`${what} answered ${res.status}`);
-    try { return (await res.json()) as T; } catch { throw new StoreError(`${what} answered something unreadable`); }
+  const read = async <T>(res: Response, what: string, step: StoreStep): Promise<T> => {
+    if (!res.ok) throw new StoreError(`${what} answered ${res.status}`, step);
+    try { return (await res.json()) as T; } catch { throw new StoreError(`${what} answered something unreadable`, step); }
   };
+
+  /** The signature of the App over `data`. A key that Web Crypto cannot read fails here. */
+  async function sign(data: string): Promise<ArrayBuffer> {
+    try {
+      return await crypto.subtle.sign('RSASSA-PKCS1-v1_5', await appKey(o.privateKey), new TextEncoder().encode(data));
+    } catch (e) {
+      throw e instanceof StoreError ? e : new StoreError('the private key of the App cannot be read', 'key');
+    }
+  }
 
   async function token(): Promise<string> {
     const at = `${o.appId}|${o.repository}`;
@@ -79,27 +96,27 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
     const seconds = Math.floor(now() / 1000);
     const enc = (v: unknown) => base64url(new TextEncoder().encode(JSON.stringify(v)));
     const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({ iat: seconds - 60, exp: seconds + 540, iss: o.appId })}`;
-    const jwt = `${unsigned}.${base64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', await appKey(o.privateKey), new TextEncoder().encode(unsigned)))}`;
-    const installation = await read<{ id?: number }>(await send(`${repo}/installation`, jwt), 'the installation of the App');
+    const jwt = `${unsigned}.${base64url(await sign(unsigned))}`;
+    const installation = await read<{ id?: number }>(await send(`${repo}/installation`, jwt), 'the installation of the App', 'app');
     // Narrowed to this repository and to its contents, whatever else the installation could reach.
-    const made = await read<{ token?: string }>(await send(`${API}/app/installations/${Number(installation.id)}/access_tokens`, jwt, 'POST', { repositories: [o.repository.split('/')[1]], permissions: { contents: 'write' } }), 'the token of the App');
-    if (!made.token) throw new StoreError('the token of the App answered without a token');
+    const made = await read<{ token?: string }>(await send(`${API}/app/installations/${Number(installation.id)}/access_tokens`, jwt, 'POST', { repositories: [o.repository.split('/')[1]], permissions: { contents: 'write' } }), 'the token of the App', 'token');
+    if (!made.token) throw new StoreError('the token of the App answered without a token', 'token');
     tokens.set(at, { token: made.token, until: now() + 50 * 60_000 });
     return made.token;
   }
 
   async function branch(auth: string): Promise<{ name: string; head: string }> {
-    const info = await read<{ default_branch?: string }>(await send(repo, auth), 'the repository');
+    const info = await read<{ default_branch?: string }>(await send(repo, auth), 'the repository', 'repository');
     const name = encodeURIComponent(info.default_branch ?? 'main');
-    const ref = await read<{ object?: { sha?: string } }>(await send(`${repo}/git/ref/heads/${name}`, auth), 'the branch');
+    const ref = await read<{ object?: { sha?: string } }>(await send(`${repo}/git/ref/heads/${name}`, auth), 'the branch', 'repository');
     return { name, head: ref.object?.sha ?? '' };
   }
 
   async function file(auth: string, path: string, at: string): Promise<{ sha: string; text: string } | null> {
     const res = await send(`${repo}/contents/${path}?ref=${at}`, auth);
     if (res.status === 404) return null;
-    const data = await read<{ sha?: string; content?: string; encoding?: string }>(res, path);
-    if (data.encoding !== 'base64' || typeof data.content !== 'string' || !data.sha) throw new StoreError(`${path} is not a file of a size that can be read`);
+    const data = await read<{ sha?: string; content?: string; encoding?: string }>(res, path, 'read');
+    if (data.encoding !== 'base64' || typeof data.content !== 'string' || !data.sha) throw new StoreError(`${path} is not a file of a size that can be read`, 'read');
     return { sha: data.sha, text: new TextDecoder().decode(fromBase64(data.content)) };
   }
 
@@ -123,21 +140,21 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
         const { name, head } = await branch(auth);
         const current = await snapshot(auth, head);
         if (!current || current.version !== expected) return 'conflict';
-        const commit = await read<{ tree?: { sha?: string } }>(await send(`${repo}/git/commits/${head}`, auth), 'the commit');
+        const commit = await read<{ tree?: { sha?: string } }>(await send(`${repo}/git/commits/${head}`, auth), 'the commit', 'read');
         const entry = (path: string, content: string | null) => ({ path, mode: '100644', type: 'blob', ...(content === null ? { sha: null } : { content }) });
         const changed = [
           ...(next.settings === current.settings ? [] : [entry(FILES.settings, next.settings)]),
           ...(next.rules === current.rules ? [] : [entry(FILES.rules, next.rules)]),
         ];
         if (!changed.length) return current;
-        const tree = await read<{ sha?: string }>(await send(`${repo}/git/trees`, auth, 'POST', { base_tree: commit.tree?.sha, tree: changed }), 'the new tree');
-        const made = await read<{ sha?: string }>(await send(`${repo}/git/commits`, auth, 'POST', { message, tree: tree.sha, parents: [head] }), 'the new commit');
+        const tree = await read<{ sha?: string }>(await send(`${repo}/git/trees`, auth, 'POST', { base_tree: commit.tree?.sha, tree: changed }), 'the new tree', 'write');
+        const made = await read<{ sha?: string }>(await send(`${repo}/git/commits`, auth, 'POST', { message, tree: tree.sha, parents: [head] }), 'the new commit', 'write');
         const moved = await send(`${repo}/git/refs/heads/${name}`, auth, 'PATCH', { sha: made.sha, force: false });
         // 422: no longer a fast forward. Both files of one commit, or neither.
         if (moved.status === 422) continue;
-        await read(moved, 'moving the branch');
+        await read(moved, 'moving the branch', 'write');
         const written = await snapshot(auth, made.sha ?? '');
-        if (!written) throw new StoreError('what was written cannot be read');
+        if (!written) throw new StoreError('what was written cannot be read', 'write');
         return written;
       }
       return 'conflict';
@@ -146,7 +163,7 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
     async history() {
       const auth = await token();
       const { head } = await branch(auth);
-      const commits = await read<{ sha: string; commit?: { message?: string; committer?: { date?: string } } }[]>(await send(`${repo}/commits?sha=${head}&path=config&per_page=50`, auth), 'the history');
+      const commits = await read<{ sha: string; commit?: { message?: string; committer?: { date?: string } } }[]>(await send(`${repo}/commits?sha=${head}&path=config&per_page=50`, auth), 'the history', 'read');
       return commits.map((c) => ({ id: c.sha, date: c.commit?.committer?.date ?? '', message: (c.commit?.message ?? '').split('\n')[0] ?? '' }));
     },
   };

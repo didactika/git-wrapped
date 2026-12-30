@@ -18,6 +18,8 @@ export interface Saving {
   saved: Saved | null;
   loadError: Refusal['kind'] | null;
   state: SaveState;
+  /** The step at which the store failed the last time, if the service said it. */
+  step: string | undefined;
   /** The changes on their way. */
   inflight: Op[];
   retry: () => void;
@@ -44,6 +46,7 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadError, setLoadError] = useState<Refusal['kind'] | null>(null);
   const [state, setState] = useState<SaveState>('idle');
+  const [step, setStep] = useState<string>();
   const [inflight, setInflight] = useState<Op[]>([]);
   const [nonce, setNonce] = useState(0);
   const latest = useRef<Saved | null>(null);
@@ -52,8 +55,12 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
   useEffect(() => {
     if (!api) return;
     let live = true;
-    setSaved(null); setLoadError(null); setState('idle');
-    void api.read().then((r) => { if (!live) return; if (r.ok) setSaved(r.data); else setLoadError(r.refusal.kind); });
+    setSaved(null); setLoadError(null); setState('idle'); setStep(undefined);
+    void api.read().then((r) => {
+      if (!live) return;
+      if (r.ok) { setSaved(r.data); return; }
+      setLoadError(r.refusal.kind); setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
+    });
     return () => { live = false; };
   }, [api, nonce]);
 
@@ -68,6 +75,7 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
     if (r.ok) { setSaved(afterSave(saved, sent, r.data.version)); setState('saved'); return; }
     o.giveBack(ops);
     if (r.refusal.kind === 'conflict') latest.current = r.refusal.latest;
+    setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
     setState(r.refusal.kind);
   }, [api, saved, o.take, o.giveBack, o.prepare]);
 
@@ -89,7 +97,7 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
 
   const theirs = () => { if (latest.current) { setSaved(latest.current); latest.current = null; } };
   return {
-    api, saved, loadError, state, inflight,
+    api, saved, loadError, state, step, inflight,
     retry: () => setState('idle'),
     confirm: () => { setState('saving'); void send(true); },
     keepMine: () => { theirs(); setState('idle'); },

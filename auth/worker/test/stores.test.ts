@@ -9,7 +9,7 @@ import { createAuthServer } from '../src/server';
 import { forgetTokens, githubStore, type SettingsFiles } from '../src/store';
 import { localLog } from '../src/store-local';
 import { configuredStore } from '../src/stores';
-import { PKCS8, fakeRepository } from './github-fake';
+import { PKCS8, fakeRepository, strictFetch } from './github-fake';
 import { FIRST, storeContract } from './store-contract';
 
 const made: string[] = [];
@@ -28,7 +28,7 @@ function seeded(first: SettingsFiles | null): string {
 storeContract('a folder', async (first) => revisionStore(localLog(seeded(first))));
 storeContract('a repository of GitHub', async (first) => {
   const repo = fakeRepository(first ? { 'config/settings.yml': first.settings } : {});
-  const f = async (input: string | URL | Request, init?: RequestInit) => repo.handle(new URL(String(input)), init);
+  const f = strictFetch((input, init) => repo.handle(new URL(String(input)), init));
   return githubStore({ repository: 'team/settings', appId: '1', privateKey: PKCS8, fetch: f as typeof fetch });
 });
 
@@ -78,6 +78,7 @@ describe('the folder of a local store', () => {
     const dir = folder();
     writeFileSync(join(dir, 'history'), 'not a folder');
     await expect(revisionStore(localLog(dir)).read()).rejects.toThrow(/^settings store: reading failed \(ENOTDIR\)$/);
+    await expect(revisionStore(localLog(dir)).read()).rejects.toMatchObject({ step: 'read' });
   });
 });
 
