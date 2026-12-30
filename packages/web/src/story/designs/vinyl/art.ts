@@ -27,3 +27,6 @@ export const reel = (fill: number, cls = ''): string => `<svg class="vn-reel ${c
 
 /** The outline of a guitar pick. */
 export const pick = `<svg class="vn-pick" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 43C13 34 2 22 2 13C2 4 10 1 20 1S38 4 38 13C38 22 27 34 20 43Z"/></svg>`;
+
+/** Half of a bend of bands from a bottom corner (`cx` 0 or 100), of radius `k` of the leaf: the two leaves make a rainbow. */
+export const rainbow = (cx: number, k: number): string => `<svg class="vn-rainbow" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(${cx} 100)"><g class="vn-rise">${[1, 0.8, 0.6, 0.4, 0.2].map((r, i) => `<circle class="r${i}" r="${f(96 * k * r)}"/>`).join('')}</g></g></svg>`;
