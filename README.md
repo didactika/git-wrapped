@@ -26,16 +26,22 @@ For your own team, describe the sources in `config/wrapped.yml`:
 
 ```yaml
 title: My team
+encrypt: true
 sources:
   - type: github
     org: my-organization
 ```
 
-and build the site with a read-only token:
+A site opens on a sign-in screen, so it needs a way in. With `encrypt: true` each person enters with a personal link; [sign-in with GitHub or another platform](docs/en/reference/sign-in-configuration.md) needs the sign-in service. Without either of them nobody can enter the site.
+
+Build it with a read-only token in `GITHUB_TOKEN` and a master secret in `WRAPPED_MASTER_KEY`, which you create once and keep:
 
 ```sh
-docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
+export WRAPPED_MASTER_KEY="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -e WRAPPED_MASTER_KEY -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist --keys-out .wrapped/keys.json
 ```
+
+Publish `dist` and send each person privately the address of the site followed by their `link` in `.wrapped/keys.json`. Never publish that file (see [Encrypted instance](docs/en/guides/developers/encrypted-instance.md)).
 
 To publish it every week with GitHub Actions and GitHub Pages, follow the [quick start of the documentation](docs/en/getting-started/quick-start.md). The package is not published on npm.
 

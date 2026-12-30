@@ -54,11 +54,12 @@ people:
 
 ## 3. Entregue las claves
 
-Hay dos formas, y pueden usarse juntas.
+Hay dos formas, los enlaces personales y el servicio de inicio de sesión, y pueden usarse juntas.
 
 - **Enlaces personales.** Envíe a cada persona su enlace de forma privada. La persona lo pega en la ventana de **Entrar con enlace personal** o lo abre. Quien tenga el enlace puede abrir el archivo de esa persona. Para revocar todos los enlaces, compile con un secreto maestro nuevo.
-- **Sin enlaces personales.** Con `personal_links: false` no se escribe ningún enlace y el servicio de inicio de sesión es la única forma de entregar las claves: consulte [Desactivar los enlaces personales](page:guides/administrators/configure-sign-in).
 - **Inicio de sesión con el servicio de claves.** Ejecute el [servicio de inicio de sesión](page:reference/sign-in-service) con `ACCOUNTS` establecido al contenido de `worker-accounts.json`, añada su dirección como `key_proxy` y los proveedores de acceso a la configuración (véase [Configuración del inicio de sesión](page:reference/sign-in-configuration)). Tras iniciar sesión, el servicio comprueba la cuenta con el proveedor y devuelve el archivo y la clave de esa persona, y de nadie más.
+
+Con `personal_links: false` no se escribe ningún enlace y el servicio de inicio de sesión es la única forma de entregar las claves: consulte [Desactivar los enlaces personales](page:guides/administrators/configure-sign-in).
 
 Compile de nuevo y actualice el secreto siempre que cambie la clave maestra, se añadan personas o una cuenta cambie de nombre de usuario.
 
@@ -93,10 +94,6 @@ El rol pertenece a cada cuenta escrita: las demás cuentas de la misma persona r
 El panel, la lista de personas y las vistas previas muestran lo mismo que en una instancia abierta. La compilación escribe lo necesario en `data/admin/`, cifrado de modo que solo lo abre quien administra, junto con el texto de los archivos de configuración y de reglas; el área se dibuja una vez descifrado ese archivo. Estas cifras son las de la última publicación.
 
 Sin una sesión de GitHub, los cambios hechos en la administración no pueden abrir un pull request ni iniciar una sincronización: copie o descargue el archivo resultante en el repositorio e inicie la ejecución desde el repositorio.
-
-## Qué muestra el área de administración
-
-En una instancia cifrada, el panel y la lista de personas no tienen un resumen público que mostrar y el editor de insignias no tiene datos públicos con los que probar reglas; lo indican. La administración sigue accediendo a las demás páginas. La lista de personas administradoras se lee del archivo de configuración del repositorio; cuando la sesión no puede leer ese archivo, la página **Inicio de sesión** indica que la lista no está disponible.
 
 ## Detalles del cifrado
 

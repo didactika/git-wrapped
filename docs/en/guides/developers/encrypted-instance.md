@@ -54,11 +54,12 @@ people:
 
 ## 3. Deliver the keys
 
-There are two ways, and they can be used together.
+There are two ways, personal links and the sign-in service, and they can be used together.
 
 - **Personal links.** Send each person their link privately. They paste it in the window of **Sign in with a personal link** or open it. Anyone who holds the link can open that person's file. To revoke every link, build with a new master secret.
-- **Without personal links.** With `personal_links: false` no link is written and the sign-in service is the only way to hand out the keys: see [Turn off personal links](page:guides/administrators/configure-sign-in).
 - **Sign-in with the key service.** Run the [sign-in service](page:reference/sign-in-service) with `ACCOUNTS` set to the content of `worker-accounts.json`, add its address as `key_proxy` and sign-in providers to the configuration (see [Sign-in configuration](page:reference/sign-in-configuration)). After signing in, the service checks the account with the provider and returns that person's file and key, and nobody else's.
+
+With `personal_links: false` no link is written and the sign-in service is the only way to hand out the keys: see [Turn off personal links](page:guides/administrators/configure-sign-in).
 
 Build again and update the secret whenever the master key changes, people are added or an account changes its user name.
 
@@ -93,10 +94,6 @@ The role belongs to each listed account: the other accounts of the same person r
 The dashboard, the list of people and the previews show the same as on an open instance. The build writes what they need into `data/admin/`, encrypted so that only an administrator opens it, together with the text of the configuration and rules files; the area is drawn once that file has been decrypted. These figures are those of the last publication.
 
 Without a GitHub session the changes made in the administration cannot open a pull request or start a synchronisation: copy or download the resulting file into the repository, and start the run from the repository.
-
-## What the administration area shows
-
-On an encrypted instance the dashboard and the list of people have no public summary to show and the badge editor has no public data to try rules on; they say so. Administrators still reach the other pages. The list of administrators is read from the configuration file of the repository; when the session cannot read that file, the **Sign-in** page says that the list is not available.
 
 ## Details of the encryption
 

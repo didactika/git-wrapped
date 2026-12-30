@@ -66,7 +66,7 @@ sources:
 
 ## People and accounts
 
-A person is recognised by their user name on each platform, not by their email; on Bitbucket Cloud the `login` is the `account_id`, and an Azure DevOps account also takes `tenant` and `subject`, which recognise the person when they sign in; a GitHub, GitLab, Gitea, Forgejo or Codeberg account takes an optional `id`, the numeric identifier of the user, which stops a released user name from passing to somebody else (see [Encrypted instance](page:guides/developers/encrypted-instance)) (see the page of each [platform](page:reference/platforms)). When someone has accounts on several platforms or instances, list them once:
+A person is recognised by their user name on each platform, not by their email; on Bitbucket Cloud the `login` is the `account_id`, and an Azure DevOps account also takes `tenant` and `subject`, which recognise the person when they sign in; a GitHub, GitLab, Gitea, Forgejo or Codeberg account takes an optional `id`, the numeric identifier of the user, which stops a released user name from passing to somebody else (see [Encrypted instance](page:guides/developers/encrypted-instance)). The page of each [platform](page:reference/platforms) gives the details. When someone has accounts on several platforms or instances, list them once:
 
 ```yaml
 people:

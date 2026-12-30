@@ -5,7 +5,7 @@ order: 20
 ---
 
 
-git-wrapped no necesita nunca un token personal de acceso. Usa tres tipos de credenciales, cada una con el permiso mínimo que necesita:
+Con GitHub y GitLab, git-wrapped no exige un token personal de acceso. Usa tres tipos de credenciales, cada una con el permiso mínimo que necesita:
 
 | Finalidad | GitHub | GitLab |
 |---|---|---|
