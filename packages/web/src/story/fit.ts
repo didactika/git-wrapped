@@ -1,16 +1,18 @@
 /**
- * Large text that must fit on one line: it is reduced (in cqw, so it keeps scaling with its box) just enough.
+ * Large text, or a word marked `.fit1`, that must fit on one line: it is reduced (in cqw, so it keeps scaling with its box) just enough.
  * The box is the pane (`.pane`) of the screen in landscape and the whole stage upright.
  */
-export const FIT = '.mega,.h2,.arch,.say,.huge,.unit';
+export const FIT = '.mega,.h2,.arch,.say,.huge,.unit,.fit1';
 
 export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
-  const cqOf = (el: HTMLElement): number => { const pane = el.closest<HTMLElement>('.pane'); return (pane && pane.clientWidth > 0 ? pane.clientWidth : stage.clientWidth) / 100; };
+  const cqOf = (el: HTMLElement): number => { const pane = el.closest<HTMLElement>('.pane'); return (pane && pane.clientWidth > 0 && getComputedStyle(pane).containerType !== 'normal' ? pane.clientWidth : stage.clientWidth) / 100; };
   root.querySelectorAll<HTMLElement>(FIT).forEach((el) => {
     const cq = cqOf(el); if (!cq) return;
     el.dataset.fs0 ??= el.style.fontSize; el.style.fontSize = el.dataset.fs0;
     let ratio = 1;
-    for (const n of [el, ...el.querySelectorAll<HTMLElement>('.rv')]) if (n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1) ratio = Math.min(ratio, n.clientWidth / n.scrollWidth);
+    // A marked word loses letters to a single pixel too many; large texts are allowed that pixel.
+    const slack = el.classList.contains('fit1') ? 0 : 1;
+    for (const n of [el, ...el.querySelectorAll<HTMLElement>('.rv')]) if (n.clientWidth > 0 && n.scrollWidth > n.clientWidth + slack) ratio = Math.min(ratio, n.clientWidth / n.scrollWidth);
     if (ratio < 1) el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * ratio * 0.97) / cq).toFixed(2)}cqw`;
   });
 }
@@ -29,6 +31,32 @@ export function raiseText(stage: HTMLElement, scale: number, min: number): void 
     if (by > 0 && parseFloat(getComputedStyle(el).fontSize) * by < min) small.push([el, min / by]);
   });
   for (const [el, px] of small) { el.dataset.fs1 = el.style.fontSize; el.style.fontSize = `${px.toFixed(2)}px`; }
+}
+
+/**
+ * Whether the bubble of the hint would lie over a control or a text of the screen, counting only what is seen of each:
+ * what the ancestors that hide their overflow leave. The bubble takes a fixed place at the foot, and a long screen reaches it.
+ */
+export function bubbleCovers(slide: HTMLElement, bubble: DOMRect): boolean {
+  const over = (el: Element, r: DOMRect): boolean => {
+    let { left, top, right, bottom } = r;
+    for (let p: Element | null = el; p && p !== slide; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect(); left = Math.max(left, q.left); top = Math.max(top, q.top); right = Math.min(right, q.right); bottom = Math.min(bottom, q.bottom);
+    }
+    return Math.min(right, bubble.right) - Math.max(left, bubble.left) > 1 && Math.min(bottom, bubble.bottom) - Math.max(top, bubble.top) > 1;
+  };
+  const range = document.createRange();
+  return [...slide.querySelectorAll('*')].some((el) => {
+    if (el.closest('.bgfx,.conf,.sr') || getComputedStyle(el).visibility === 'hidden') return false;
+    if (el.matches('button,a,input,[data-d],[data-drag],[data-replay]') && over(el, el.getBoundingClientRect())) return true;
+    return [...el.childNodes].some((n) => {
+      if (n.nodeType !== 3 || !n.textContent?.trim()) return false;
+      range.selectNodeContents(n);
+      return [...range.getClientRects()].some((r) => over(el, r));
+    });
+  });
 }
 
 /** Restores the original size of each fitted or raised text (to measure it again in another box). */

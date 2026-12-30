@@ -101,6 +101,7 @@ export function App() {
   const setLocale = useCallback((l: string) => { setLocaleState(l); remember(l); document.documentElement.lang = l; }, []);
 
   // 2. Personal links and demo roles are entries that create a session.
+  // Every new address of one of them is read again: the role alone may be named like the page that was open (#/admin).
   useEffect(() => {
     if (!ready || !cfg) return;
     if (route.name === 'demo') {
@@ -133,7 +134,7 @@ export function App() {
         }
       })();
     }
-  }, [ready, cfg, route.name === 'demo' ? route.role : route.name === 'link' ? route.file : route.name]);
+  }, [ready, cfg, route.name === 'demo' || route.name === 'link' ? hash : route.name]);
 
   // 3. Encrypted instances: ask the key service who this account is.
   const [accessDone, setAccessDone] = useState(false);
