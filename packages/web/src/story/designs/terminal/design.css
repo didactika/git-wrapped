@@ -497,5 +497,5 @@
 }
 
 :is(.story-wrap,.snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-pyr{grid-area:pyr;min-height:0}
-/* The longest names of a very full collection keep to a few lines on a phone; the whole name is in the detail. */
-:is(.story-wrap,.snap,.dt-layer)[data-design="terminal"] .stage[data-mode="narrow"] .tm-shelf[data-size="xl"] .tm-bd>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* More than 24 badges on a phone do not fit with their names at 11px: the marks stand alone and each name is in its detail. */
+:is(.story-wrap,.snap,.dt-layer)[data-design="terminal"] .stage[data-mode="narrow"] .tm-shelf[data-size="xl"] .tm-bd>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}
