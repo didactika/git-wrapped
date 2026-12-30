@@ -29,7 +29,7 @@ describe('encryption: tampering and keys', () => {
     const err = await decryptJSON(blob, bad, 'f1').catch((e: Error) => e);
     expect((err as Error).message).toBe(DECRYPT_ERROR);
     expect((err as Error).message).not.toContain(bad);
-    const err2 = await decryptJSON(blob, 'no-es-una-clave', 'f1').catch((e: Error) => e);
+    const err2 = await decryptJSON(blob, 'not-a-key', 'f1').catch((e: Error) => e);
     expect((err2 as Error).message).toBe(DECRYPT_ERROR);
   });
   it('does not reuse the IV: two identical encryptions with the same key differ and carry different IVs', async () => {
@@ -127,9 +127,9 @@ describe('secrets in messages', () => {
     expect(redact('no secrets: 12 commits')).toBe('no secrets: 12 commits');
   });
   it('takes from the environment only the variables that look like secrets', () => {
-    const env = { GITHUB_TOKEN: 'ghs_12345678901234567890', WRAPPED_MASTER_KEY: 'k'.repeat(43), PATH: '/usr/bin', CI: 'true', MY_TOKEN: 'corto', OTRA: 'valor-largo-pero-no-secreto' };
+    const env = { GITHUB_TOKEN: 'ghs_12345678901234567890', WRAPPED_MASTER_KEY: 'k'.repeat(43), PATH: '/usr/bin', CI: 'true', MY_TOKEN: 'short', OTHER: 'long-value-but-not-a-secret' };
     expect(secretsFromEnv(env).sort()).toEqual(['k'.repeat(43), 'ghs_12345678901234567890'].sort());
-    expect(secretsFromEnv(env, ['OTRA'])).toContain('valor-largo-pero-no-secreto');
+    expect(secretsFromEnv(env, ['OTHER'])).toContain('long-value-but-not-a-secret');
   });
   it('hides e-mail addresses', () => {
     expect(maskEmails('Ana Dev <ana.dev@empresa.io> (3)')).toBe('Ana Dev <an***@empresa.io> (3)');

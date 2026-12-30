@@ -40,7 +40,7 @@ export function Kpis({ list, years, ds, range, stats, ranged }: Props) {
   // Only periods that have ended: one under way is never measured against a whole one.
   const whole = ys.filter((y) => !y.running && !y.until);
   const last = whole[whole.length - 1]; const prev = compared ? whole[whole.length - 2] : undefined;
-  // Las cifras que comparan dos años terminados dicen cuáles.
+  // Figures that compare two finished years say which ones.
   const vs = last && prev ? t('jx.kpi.yearsVs', { a: last.key, b: prev.key }) : undefined;
   const cards: { id: string; label: string; value: string; hint?: string; spark: (number | null)[]; delta?: [number, number]; vs?: string; scoped?: boolean; color: string }[] = [
     { id: 'commits', label: t('jx.kpi.commits'), value: nf.format(stats.commits), spark: spark.commits, delta: before ? [before.commits, stats.commits] : undefined, color: 'var(--jx-c1)', hint: t('jx.kpi.perDay', { n: nf.format(Math.round(stats.perActiveDay * 10) / 10) }) },

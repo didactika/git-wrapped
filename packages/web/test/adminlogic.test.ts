@@ -240,16 +240,16 @@ describe('pull request with several files', () => {
 });
 import type { Op } from '../src/admin/ops';
 
-describe('proveedores de otras plataformas en el área de administración', () => {
-  it('conserva el tipo, el servidor, el servicio y el inquilino de cada uno', () => {
+describe('providers of other platforms in the administration area', () => {
+  it('keeps the kind, the server, the service and the tenant of each one', () => {
     const d = draftsFromRaw({ providers: [{ type: 'gitea', host: 'git.example.com', client_id: 'a', proxy: 'https://p.test' }, { type: 'codeberg', client_id: 'b' }, { type: 'bitbucket', client_id: 'c', proxy: 'https://p.test' }, { type: 'azure-devops', client_id: 'd', tenant: 'common' }] });
     expect(d.map((x) => [x.type, x.host, x.proxy, x.tenant])).toEqual([['gitea', 'git.example.com', 'https://p.test', undefined], ['codeberg', 'codeberg.org', '', undefined], ['bitbucket', '', 'https://p.test', undefined], ['azure-devops', '', '', 'common']]);
   });
 });
 
-describe('las cuentas no pierden los datos que el sitio no publica', () => {
+describe('accounts do not lose the data the site does not publish', () => {
   const yaml = 'people:\n  - { id: ana, name: Ana, accounts: [ { platform: github, login: ana } ] }\n  - { id: an2, name: Ana, accounts: [ { platform: azure-devops, login: ana@x.io, tenant: aaaaaaaa-0000-0000-0000-000000000001, subject: bbbbbbbb-0000-0000-0000-000000000002 } ] }\n';
-  it('al unir dos personas se conservan tenant y subject de Azure DevOps', () => {
+  it('merging two people keeps the tenant and subject of Azure DevOps', () => {
     const accounts = [{ platform: 'github', login: 'ana' }, { platform: 'azure-devops', login: 'ana@x.io' }];
     const out = applyOps(yaml, [{ k: 'upsert', file: 'config', key: 'people', id: 'ana', value: { id: 'ana', name: 'Ana', accounts } }, { k: 'drop', file: 'config', key: 'people', id: 'an2' }], 'config');
     expect(out).toContain('bbbbbbbb-0000-0000-0000-000000000002');
@@ -258,15 +258,15 @@ describe('las cuentas no pierden los datos que el sitio no publica', () => {
   });
 });
 
-describe('el identificador numérico de una cuenta al editar la persona', () => {
+describe('the numeric identifier of an account when the person is edited', () => {
   const yaml = 'people:\n  - { id: ana, name: Ana, accounts: [ { platform: github, host: github.com, login: Ana, id: 101 }, { platform: gitlab, host: gitlab.example.com, login: ana, id: 202 } ] }\n';
   const write = (accounts: object[]) => applyOps(yaml, [{ k: 'upsert', file: 'config', key: 'people', id: 'ana', value: { id: 'ana', name: 'Ana', accounts } }], 'config');
   const ids = (text: string) => [...text.matchAll(/\bid: (\d+)/g)].map((m) => m[1]);
 
-  it('se conserva en la misma cuenta, aunque se escriba sin el servidor por defecto o con otras mayúsculas', () => {
+  it('is kept on the same account, even if written without the default server or with other capitals', () => {
     expect(ids(write([{ platform: 'github', login: 'ana' }, { platform: 'gitlab', host: 'gitlab.example.com', login: 'ana' }]))).toEqual(['101', '202']);
   });
-  it('no pasa a una cuenta con otra plataforma, otro servidor u otro nombre', () => {
+  it('does not move to an account with another platform, server or name', () => {
     for (const account of [{ platform: 'gitlab', login: 'ana' }, { platform: 'github', host: 'ghe.example.com', login: 'ana' }, { platform: 'github', login: 'ana2' }, { platform: 'gitlab', host: 'otro.example.org', login: 'ana' }]) {
       expect(ids(write([account])), JSON.stringify(account)).toEqual([]);
     }

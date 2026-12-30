@@ -1,20 +1,20 @@
 /**
- * Lógica pura del reproductor (sin DOM): modo de pantalla, tamaño del escenario, agrupación por actos y saltos.
- * Se prueba en Node; el motor solo la usa.
+ * Pure logic of the player (no DOM): screen mode, stage size, grouping by acts and jumps.
+ * Tested in Node; the engine only uses it.
  */
 
-/** A partir de este ancho el reproductor es un escenario apaisado; por debajo, una pantalla vertical. */
+/** From this width the player is a landscape stage; below it, an upright screen. */
 export const WIDE_MIN = 900;
 export const WIDE_QUERY = `(min-width: ${WIDE_MIN}px)`;
-/** Proporción del escenario apaisado. */
+/** Ratio of the landscape stage. */
 export const STAGE_RATIO = 16 / 9;
 /** The stage never grows wider than this: on huge screens it stays centred over the ambient background. */
 export const STAGE_MAX_W = 2400;
 
-/** Desde aquí (tableta) la pantalla usa la composición apaisada; las hojas siguen subiendo desde abajo hasta `WIDE_MIN`. */
+/** From here (tablet) the screen uses the landscape composition; the sheets still rise from the bottom up to `WIDE_MIN`. */
 export const TABLET_MIN = 641;
 export const TABLET_QUERY = `(min-width: ${TABLET_MIN}px)`;
-/** Proporción del escenario en una tableta. */
+/** Ratio of the stage on a tablet. */
 export const TABLET_RATIO = 4 / 3;
 
 export type Mode = 'wide' | 'narrow';
@@ -31,7 +31,7 @@ export function stageBox(availW: number, availH: number, ratio = STAGE_RATIO, ma
 
 export interface ActGroup { act: number | string; start: number; count: number }
 
-/** Agrupa pantallas consecutivas del mismo acto (`acts[i]` es el acto de la pantalla i). */
+/** Groups consecutive screens of the same act (`acts[i]` is the act of screen i). */
 export function actGroups(acts: readonly (number | string)[]): ActGroup[] {
   const out: ActGroup[] = [];
   acts.forEach((a, i) => {
@@ -42,7 +42,7 @@ export function actGroups(acts: readonly (number | string)[]): ActGroup[] {
   return out;
 }
 
-/** Índice de la pantalla con la que empieza el acto anterior o el siguiente al de `idx` (se queda en los extremos). */
+/** Index of the screen that starts the act before or after that of `idx` (stays at the ends). */
 export function jumpAct(groups: readonly ActGroup[], idx: number, dir: -1 | 1): number {
   const at = groups.findIndex((g) => idx >= g.start && idx < g.start + g.count);
   if (at < 0) return idx;
@@ -51,23 +51,23 @@ export function jumpAct(groups: readonly ActGroup[], idx: number, dir: -1 | 1): 
   return idx > cur.start ? cur.start : (groups[at - 1]?.start ?? idx);
 }
 
-/** Siguiente índice con vuelta al principio. */
+/** Next index, going round to the start. */
 export const wrapIndex = (i: number, n: number): number => (n <= 0 ? 0 : ((i % n) + n) % n);
 
-/** Pantalla a la que pasa la reproducción automática: null en la última, la historia no vuelve a empezar sola. */
+/** Screen autoplay moves to: null on the last one, the story does not start over by itself. */
 export const autoNext = (i: number, n: number): number | null => (i + 1 < n ? i + 1 : null);
 
-/** Hacia dónde lleva un toque en (x, y) dentro de un escenario de w × h: los bordes laterales, salvo la franja de arriba. */
+/** Where a touch at (x, y) inside a w × h stage leads: the side edges, except the top strip. */
 export function tapDir(x: number, y: number, w: number, h: number): -1 | 0 | 1 {
   if (w <= 0 || h <= 0 || y / h < 0.12) return 0;
   const fx = x / w;
   return fx < 0.14 ? -1 : fx > 0.86 ? 1 : 0;
 }
 
-/** Puntos de la racha que caben en la pantalla: cuatro filas de diez en el móvil, cinco de ocho en horizontal. */
+/** Dots of the streak that fit on the screen: four rows of ten on phones, five of eight in landscape. */
 export const STREAK_DOTS = 40;
 
-/** Si la racha es más larga se enseñan sus últimos días, con su número verdadero: desde cuál y cuántos quedan antes. */
+/** If the streak is longer its last days are shown, with their real number: from which one and how many are before. */
 export function streakDots(n: number): { first: number; before: number } {
   const before = Math.max(0, n - STREAK_DOTS);
   return { first: before + 1, before };

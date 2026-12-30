@@ -28,5 +28,5 @@ Design: [README](../../../design/use-cases/reviewTeam/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| ningún correo llega al sitio, ni con todas las personas colaboradoras de un repositorio local | RN-007 | `packages/cli/test/harden.test.ts:216` |
-| una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | A1 | `packages/cli/test/auth.test.ts:97` |
+| no e-mail reaches the site, not even with all contributors of a local repository | RN-007 | `packages/cli/test/harden.test.ts:219` |
+| an encrypted instance writes worker-accounts.json next to the keys and does not publish it | A1 | `packages/cli/test/auth.test.ts:97` |

@@ -49,7 +49,7 @@ describe('Node server', () => {
     const base = await start({});
     // A “Host” header that does not form a URL throws inside the server.
     const status = await new Promise<number>((resolve, reject) => {
-      httpRequest(`${base}/key?code=secreto-de-la-url`, { method: 'GET', headers: { Host: 'a b', Authorization: 'Bearer secreto-del-token' } }, (r) => { r.resume(); resolve(r.statusCode as number); }).on('error', reject).end();
+      httpRequest(`${base}/key?code=secret-of-the-url`, { method: 'GET', headers: { Host: 'a b', Authorization: 'Bearer secret-of-the-token' } }, (r) => { r.resume(); resolve(r.statusCode as number); }).on('error', reject).end();
     });
     expect(status).toBe(500);
     expect(spy.mock.calls).toEqual([['internal error: GET /key TypeError']]);

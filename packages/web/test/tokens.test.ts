@@ -21,33 +21,33 @@ const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
 const themes = { light, dark } as const;
 
-describe('tokens de diseño', () => {
+describe('design tokens', () => {
   for (const [name, t] of Object.entries(themes)) {
     const card = t['--bs-card-bg'] as string; const body = t['--bs-body-bg'] as string;
     describe(name, () => {
-      it('el texto de cada acento (-ink) tiene contraste AA sobre la tarjeta y sobre la página', () => {
+      it('the text of each accent (-ink) has AA contrast on the card and on the page', () => {
         for (let k = 1; k <= 7; k++) {
           const ink = t[`--accent-${k}-ink`] as string;
           expect(ratio(ink, card), `accent-${k}-ink / tarjeta`).toBeGreaterThanOrEqual(4.5);
-          expect(ratio(ink, body), `accent-${k}-ink / página`).toBeGreaterThanOrEqual(4.5);
+          expect(ratio(ink, body), `accent-${k}-ink / page`).toBeGreaterThanOrEqual(4.5);
         }
       });
-      it('los colores sólidos de los acentos y de las series se distinguen de la tarjeta (3:1)', () => {
+      it('the solid colours of the accents and series stand out from the card (3:1)', () => {
         for (let k = 1; k <= 7; k++) expect(ratio(t[`--accent-${k}`] as string, card), `accent-${k}`).toBeGreaterThanOrEqual(3);
         for (let k = 1; k <= 8; k++) expect(ratio(t[`--series-${k}`] as string, card), `series-${k}`).toBeGreaterThanOrEqual(3);
       });
-      it('el texto y el enlace principales tienen contraste AA', () => {
+      it('the main text and link have AA contrast', () => {
         const text = t['--bs-body-color'] as string; const link = t['--bs-link-color'] as string;
         expect(ratio(text, card)).toBeGreaterThanOrEqual(4.5); expect(ratio(text, body)).toBeGreaterThanOrEqual(4.5);
         expect(ratio(link, card)).toBeGreaterThanOrEqual(4.5); expect(ratio(link, body)).toBeGreaterThanOrEqual(4.5);
         expect(ratio(t['--ok-ink'] as string, card)).toBeGreaterThanOrEqual(4.5); expect(ratio(t['--err-ink'] as string, card)).toBeGreaterThanOrEqual(4.5);
       });
-      it('el texto blanco sobre el primario (botones) tiene contraste AA', () => {
+      it('white text on the primary (buttons) has AA contrast', () => {
         expect(ratio('#ffffff', t['--bs-primary'] as string)).toBeGreaterThanOrEqual(4.5);
       });
     });
   }
-  it('el modo oscuro redefine cada acento, serie y color de superficie del claro', () => {
+  it('dark mode redefines every accent, series and surface colour of the light one', () => {
     const own = block(':root[data-theme="dark"]');
     for (let k = 1; k <= 7; k++) for (const p of [`--accent-${k}`, `--accent-${k}-ink`]) expect(own[p], p).toBeTruthy();
     for (let k = 1; k <= 8; k++) expect(own[`--series-${k}`], `series-${k}`).toBeTruthy();

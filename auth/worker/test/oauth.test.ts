@@ -82,7 +82,7 @@ describe('POST /oauth/token (Gitea, Forgejo, Codeberg and Bitbucket Cloud)', () 
     expect(ff).not.toHaveBeenCalled();
   });
   it('translates provider errors without leaking other fields and limits the rate like the rest', async () => {
-    const bad = f(() => reply({ error: 'invalid_grant', error_description: 'secreto interno' }, 400));
+    const bad = f(() => reply({ error: 'invalid_grant', error_description: 'internal secret' }, 400));
     const r = await handle(post('/oauth/token', { provider: 'bitbucket', code: 'c', redirect_uri: `${SITE}/` }), env, bad);
     expect(r.status).toBe(400); expect(await r.json()).toEqual({ error: 'invalid_grant' });
     const down = f(() => { throw new Error('x'); });

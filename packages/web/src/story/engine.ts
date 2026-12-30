@@ -16,7 +16,7 @@ import { entryMs, slideMs } from './timing';
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
 
-export interface StoryOptions { t: TFn; locale: string; /** Pantalla con la que empezar (0 por defecto). */ start?: number; /** Seconds of a normal screen. */ seconds?: number }
+export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number }
 export interface StoryHandle { destroy(): void }
 
 export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
@@ -30,7 +30,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const t = o.t;
   const groups = actGroups(defs.map((d) => d.act));
   const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
-  // `mode` es la composición de las pantallas (apaisada desde tableta); `side`, si las hojas van a un lado (escritorio).
+  // `mode` is the composition of the screens (landscape from tablets up); `side`, whether the sheets go to one side (desktop).
   const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY);
   let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches;
 
@@ -63,11 +63,11 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const cleanups: (() => void)[] = [];
   const on = (el: HTMLElement | Window | Document | MediaQueryList, ev: string, fn: (e: never) => void) => { el.addEventListener(ev, fn as EventListener); cleanups.push(() => el.removeEventListener(ev, fn as EventListener)); };
 
-  // Aviso breve (solo para errores): no es un globo de ayuda, ocupa un sitio fijo al pie de la pantalla.
+  // Short notice (errors only): not a help bubble, it takes a fixed place at the foot of the screen.
   const hideToast = () => toast.classList.remove('on');
   const say = (text: string) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(hideToast, 2800); };
-  // Detalle o compartir: una hoja que pausa la historia mientras está abierta (hoja inferior en el móvil, panel lateral en pantalla ancha).
-  // Con un panel a un lado la pantalla se recompone en el ancho libre; al cerrarse vuelve.
+  // Detail or share: a sheet that pauses the story while open (bottom sheet on phones, side panel on wide screens).
+  // With a panel on one side the screen recomposes in the free width; on closing it goes back.
   let ft = 0;
   const syncSheet = () => {
     det = !!openSheet() || !!share?.isOpen; setPaused();
@@ -83,7 +83,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     closeSheets('share');
     const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
     const req = ++shareReq; void import('./sharesheet').then((m) => {
-      if (req !== shareReq) return; /* se pidió otra cosa o se cerró mientras cargaba */
+      if (req !== shareReq) return; /* something else was asked for, or it was closed while loading */
       share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, onClosing: syncSheet, onClose: syncSheet });
       syncSheet();
     }).catch(() => say(t('ui.shareError')));
@@ -105,7 +105,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   };
   on(stage, 'click', (e: MouseEvent) => {
     const tg = e.target as HTMLElement; let z: HTMLElement | null;
-    // Lo pulsable abre su detalle; lo que no, avanza o retrocede si se toca el borde de la pantalla (solo en vertical).
+    // What can be pressed opens its detail; the rest goes forward or back when the edge of the screen is touched (upright only).
     if ((z = tg.closest('[data-d]'))) { open(z.dataset.d as string, z); return; }
     if ((z = tg.closest('[data-replay]'))) replay(z);
     if ((z = tg.closest('.sc'))) { [...z.parentElement!.children].forEach((c) => c.classList.remove('top')); z.classList.add('top'); }
@@ -114,7 +114,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     if (dir) nav(dir);
   });
 
-  // aguja arrastrable del cronotipo
+  // draggable needle of the chronotype
   const gauge = stage.querySelector<SVGSVGElement>('.gauge');
   if (gauge) {
     const nd = gauge.querySelector<SVGGElement>('.needle')!; const ro = stage.querySelector<HTMLElement>('.ro')!; const home = Number(nd.dataset.angle); let down = false;
@@ -166,20 +166,20 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     if (announce || first) live.textContent = `${t('slide.' + d.id)}${tip ? '. ' + tip : ''}`;
     const fg = getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--fgc');
     stage.style.setProperty('--fg', fg);
-    // En el móvil la pista va dentro de la pantalla: usa sus mismos colores.
+    // On phones the hint goes inside the screen: it uses its colours.
     player.style.setProperty('--cap-fg', fg); player.style.setProperty('--cap-bg', getComputedStyle(slides[idx] as HTMLElement).getPropertyValue('--bgc'));
     prog.style.color = fg; actl.style.color = fg;
     actl.textContent = actName(groups.findIndex((g) => idx >= g.start && idx < g.start + g.count));
     runCounts(slides[idx] as HTMLElement);
     startFx();
   }
-  // La historia avanza sola hasta la última pantalla y ahí se queda.
+  // The story advances by itself to the last screen and stays there.
   const advance = (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce && autoNext(idx, defs.length) !== null) { wipe('50%', '88%'); go(idx + 1); } };
   on(prog, 'animationend', advance); on(rail, 'animationend', advance);
   const nav = (dir: number) => { wipe(dir < 0 ? '8%' : '92%', '50%'); go(idx + dir, false, true); };
   const act = (dir: -1 | 1) => { const to = jumpAct(groups, idx, dir); if (to !== idx) { wipe(dir < 0 ? '8%' : '92%', '50%'); go(to, false, true); } };
   on(deck, 'mouseenter', () => { hov = true; setPaused(); }); on(deck, 'mouseleave', () => { hov = false; setPaused(); });
-  // Teclado: flechas, inicio y fin desde cualquier control del reproductor; espacio pausa con el foco en la pantalla. En el móvil, con la hoja abierta el teclado es solo de la hoja; en el panel lateral el escenario sigue vivo.
+  // Keyboard: arrows, home and end from any control of the player; space pauses with the focus on the screen. On phones, with the sheet open the keyboard belongs to the sheet; with the side panel the stage stays live.
   on(root, 'keydown', (e: KeyboardEvent) => {
     const tg = e.target as HTMLElement;
     if (e.key === 'Escape') shareReq++;
@@ -206,7 +206,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     else if ((e.key === ' ' || e.key === 'Spacebar') && tg === player && !reduce) { e.preventDefault(); pp.click(); }
     else if ((e.key === 'Enter' || e.key === ' ') && tg.matches('[data-replay],[data-d]:not(button)')) { e.preventDefault(); tg.click(); }
   });
-  // Lo que solo responde al puntero también se puede alcanzar con el teclado.
+  // What only answers to the pointer can also be reached with the keyboard.
   $$('[data-replay]', stage).forEach((n) => { n.tabIndex = 0; n.setAttribute('role', 'button'); });
   prepareDetail(stage);
   const io = new IntersectionObserver((e) => { off = !e[0]?.isIntersecting; setPaused(); }, { threshold: 0.25 }); io.observe(player); cleanups.push(() => io.disconnect());
@@ -215,10 +215,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const pp = $('[data-a="pp"]', root);
   const ppIcon = () => { pp.innerHTML = SVG(user ? P.play : P.pause); pp.setAttribute('aria-label', user ? t('ui.play') : t('ui.pause')); };
   ppIcon();
-  // Con «reducir movimiento» no hay reproducción automática: solo se navega a mano, así que el botón de pausa no pinta nada.
+  // With "reduce motion" there is no autoplay: navigation is by hand only, so the pause button has no purpose.
   if (reduce) pp.hidden = true;
 
-  // Medidas: el escenario toma la altura que queda en la ventana, y los textos grandes se reajustan a su caja.
+  // Sizes: the stage takes the height left in the window, and large texts refit their box.
   const fit = () => fitText(stage);
   const layoutStage = () => {
     const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
@@ -242,11 +242,11 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     layoutStage(); fit();
   };
   fit(); void document.fonts?.ready.then(() => { layoutStage(); fit(); });
-  // Cuando la caja del escenario cambia (ventana, panel lateral, pantalla completa) los lienzos se vuelven a medir.
+  // When the box of the stage changes (window, side panel, full screen) the canvases are measured again.
   let lastW = 0;
   const ro = new ResizeObserver(() => { const w = stage.clientWidth; if (Math.abs(w - lastW) < 2) return; const first = lastW === 0; lastW = w; if (first) return; clearTimeout(rz); rz = window.setTimeout(() => { fit(); startFx(); }, 140); });
   ro.observe(stage); cleanups.push(() => ro.disconnect());
-  // El ancho que queda para el escenario cambia cuando se abre o se cierra el panel lateral.
+  // The width left for the stage changes when the side panel opens or closes.
   let lastPw = 0; const pro = new ResizeObserver(() => { const w = $('.phone', root).clientWidth; if (w !== lastPw) { lastPw = w; layoutStage(); } });
   pro.observe($('.phone', root)); cleanups.push(() => pro.disconnect());
   on(window, 'resize', () => { layoutStage(); }); on(document, 'fullscreenchange', () => { layoutStage(); });

@@ -28,7 +28,7 @@ Design: [README](../../../design/use-cases/changeYear/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| con «01-01», %s en %s es %s | RN-026 | `packages/core/test/core.test.ts:256` |
-| un año escrito no cambia con la fecha | A1 | `packages/core/test/core.test.ts:260` |
-| valida el día y usa el 1 de febrero si no se dice | RN-026 | `packages/core/test/core.test.ts:265` |
-| un año sin nada no se ofrece y el actual es el último con datos | A2 | `packages/core/test/core.test.ts:272` |
+| with “01-01”, %s in %s is %s | RN-026 | `packages/core/test/core.test.ts:256` |
+| a written year does not change with the date | A1 | `packages/core/test/core.test.ts:260` |
+| validates the day and uses 1 February if not said | RN-026 | `packages/core/test/core.test.ts:265` |
+| a year with nothing is not offered and the current one is the last with data | A2 | `packages/core/test/core.test.ts:272` |

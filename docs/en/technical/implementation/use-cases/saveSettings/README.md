@@ -31,11 +31,11 @@ sourceOfTruth: code
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| Refuses an account that is not an administrator | A1 | `auth/worker/test/admin.test.ts:91` |
-| One commit over the same version | Step 4 | `auth/worker/test/admin.test.ts:139` |
-| A change made elsewhere is a conflict | A4 | `auth/worker/test/admin.test.ts:148` |
-| Confirmation and recent sign-in | A2 | `auth/worker/test/admin.test.ts:193` |
-| A save cut half way keeps the earlier settings | Step 4 | `auth/worker/test/stores.test.ts:64` |
-| Two configured stores stop the start | Preconditions | `auth/worker/test/stores.test.ts:92` |
-| A save through a store of its own, and the replaced version | Step 4, A4 | `auth/worker/test/stores.test.ts:108` |
-| First settings and newest revision into a folder | `settings pull` | `auth/worker/test/stores.test.ts:151` |
+| refuses an account that is not an administrator, or not of the site, without reading the store | A1 | `auth/worker/test/admin.test.ts:91` |
+| writes one commit over the same version, keeping what was written by hand | Step 4 | `auth/worker/test/admin.test.ts:139` |
+| a change made elsewhere is a conflict and nothing is written over it | A4 | `auth/worker/test/admin.test.ts:148` |
+| ask for a confirmation and a sign-in of the last ten minutes, checked here | A2 | `auth/worker/test/admin.test.ts:193` |
+| stays on the earlier settings, whole, after a save cut half way, and finishes one that was only not linked | Step 4 | `auth/worker/test/stores.test.ts:64` |
+| two stop the start, naming the variables and never the address | Preconditions | `auth/worker/test/stores.test.ts:92` |
+| saves what the administration sends and refuses the version that was replaced | Step 4, A4 | `auth/worker/test/stores.test.ts:108` |
+| writes the first settings from the configuration once and brings the newest into a folder | `settings pull` | `auth/worker/test/stores.test.ts:151` |

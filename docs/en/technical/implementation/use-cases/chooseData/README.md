@@ -31,7 +31,7 @@ Design: [README](../../../design/use-cases/chooseData/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| lee YAML y aplica valores por defecto | Step 1 | `packages/core/test/core.test.ts:175` |
-| what the source form of each platform writes is accepted by the core | Step 1 | `packages/web/test/adminplatforms.test.ts:86` |
-| rechaza una configuración inválida | A1 | `packages/core/test/core.test.ts:181` |
-| GitHub Actions: el secreto, el enlace a los secretos del repositorio y la línea del flujo | Step 3, RF-019 | `packages/web/test/credentials.test.ts:12` |
+| reads YAML and applies default values | Step 1 | `packages/core/test/core.test.ts:175` |
+| sources of every platform | Step 1 | `packages/web/test/adminplatforms.test.ts:86` |
+| rejects an invalid configuration | A1 | `packages/core/test/core.test.ts:181` |
+| GitHub Actions: the secret, the link to the repository secrets and the line of the workflow | Step 3, RF-019 | `packages/web/test/credentials.test.ts:12` |

@@ -42,26 +42,26 @@ Design: [README](../../../design/use-cases/collectAndBuildSite/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| lee el repositorio, une alias y escribe el sitio | Main flow | `packages/cli/test/pipeline.test.ts:40` |
-| atribuye commits por miembros y alias y registra los que no encajan | A3 | `packages/collect/test/collect.test.ts:55` |
-| adds data, screens, rules and its own script and styles to the site | Step 3 | `packages/cli/test/modules.test.ts:50` |
-| gives the data of each period to that period and to no other | Step 3, RN-027 | `packages/cli/test/modules.test.ts:102` |
-| aplica las insignias y arquetipos propios del archivo de reglas | Step 1, step 4 | `packages/cli/test/pipeline.test.ts:93` |
-| firma un JWT RS256 válido de 9 minutos con el identificador de la App | Step 2 | `packages/cli/test/apptoken.test.ts:14` |
-| sin token ni App, el error lo explica; con App, la lectura usa el token de instalación | A2 | `packages/cli/test/apptoken.test.ts:56` |
-| el id de una persona no puede escribir fuera de data/people | A5 | `packages/cli/test/harden.test.ts:160` |
-| un token que acaba en los datos detiene la publicación | A6 | `packages/cli/test/harden.test.ts:184` |
-| el archivo de claves y la caché no pueden quedar dentro del sitio | A6 | `packages/cli/test/harden.test.ts:170` |
-| las rutas de reglas y de módulos no salen del directorio de la configuración ni del de trabajo | A1 | `packages/cli/test/harden.test.ts:123` |
-| un 500 que persiste al leer los PR detiene la recolección y dice qué repositorio y qué paso | A9 | `packages/collect/test/completeness.test.ts:48` |
-| sin permiso o desactivado en un repositorio: aviso y sigue | A8 | `packages/collect/test/completeness.test.ts:68` |
-| pide los PR por actualización y recoge la revisión del periodo en un PR antiguo, con todas sus páginas de revisiones | Step 2, RN-035 | `packages/collect/test/completeness.test.ts:77` |
-| nunca por la parte local de un correo ajeno | A3, RN-032 | `packages/collect/test/completeness.test.ts:174` |
-| un fallo detiene la compilación y no escribe el sitio | A9, RN-033 | `packages/cli/test/collection.test.ts:16` |
-| el archivo tiene prioridad y no arrastra el salto de línea | RN-036 | `packages/cli/test/credentials.test.ts:33` |
-| falta: la compilación se detiene y el informe queda en el sitio que sigue publicado | RF-019, RN-036 | `packages/cli/test/credentials.test.ts:72` |
-| espera hasta la hora de reposición sin gastar los reintentos de fallos pasajeros | Step 2, RN-033 | `packages/collect/test/limits.test.ts:37` |
-| lo que sale en dos páginas se cuenta una vez | Step 2, RN-033 | `packages/collect/test/limits.test.ts:100` |
-| se pide uno nuevo cuando quedan menos de cinco minutos | Step 2 | `packages/collect/test/token.test.ts:31` |
-| con varias lecturas a la vez hay una sola renovación | Step 2 | `packages/collect/test/token.test.ts:53` |
-| de una App con escritura y más permisos pide solo lectura de lo que usa | Step 2 | `packages/cli/test/apptoken.test.ts:115` |
+| reads the repository, joins aliases and writes the site | Main flow | `packages/cli/test/pipeline.test.ts:42` |
+| attributes commits by members and aliases and records those that do not fit | A3 | `packages/collect/test/collect.test.ts:55` |
+| adds data, screens, rules and its own script and styles to the site | Step 3 | `packages/cli/test/modules.test.ts:51` |
+| gives the data of each period to that period and to no other | Step 3, RN-027 | `packages/cli/test/modules.test.ts:103` |
+| applies the own badges and archetypes of the rules file | Step 1, step 4 | `packages/cli/test/pipeline.test.ts:224` |
+| signs a valid 9-minute RS256 JWT with the App identifier | Step 2 | `packages/cli/test/apptoken.test.ts:14` |
+| without token or App, the error explains it; with App, reading uses the installation token | A2 | `packages/cli/test/apptoken.test.ts:56` |
+| the id of a person cannot write outside data/people | A5 | `packages/cli/test/harden.test.ts:160` |
+| a token that ends up in the data stops the publication | A6 | `packages/cli/test/harden.test.ts:184` |
+| the keys file and the cache cannot be inside the site | A6 | `packages/cli/test/harden.test.ts:170` |
+| the paths of rules and modules do not leave the configuration or working directory | A1 | `packages/cli/test/harden.test.ts:123` |
+| a persistent 500 when reading the PRs stops the collection and says which repository and step | A9 | `packages/collect/test/completeness.test.ts:48` |
+| without permission or disabled in a repository: warns and goes on | A8 | `packages/collect/test/completeness.test.ts:68` |
+| asks for PRs by update and picks up the review of the period in an old PR, with all its review pages | Step 2, RN-035 | `packages/collect/test/completeness.test.ts:77` |
+| never by the local part of someone else’s e-mail | A3, RN-032 | `packages/collect/test/completeness.test.ts:174` |
+| a failure stops the build and does not write the site | A9, RN-033 | `packages/cli/test/collection.test.ts:16` |
+| the file takes precedence and does not drag the line break | RN-036 | `packages/cli/test/credentials.test.ts:34` |
+| missing: the build stops and the report stays in the site that is still published | RF-019, RN-036 | `packages/cli/test/credentials.test.ts:80` |
+| waits until the reset time without using up the retries of passing failures | Step 2, RN-033 | `packages/collect/test/limits.test.ts:37` |
+| what comes out in two pages is counted once | Step 2, RN-033 | `packages/collect/test/limits.test.ts:100` |
+| a new one is asked for when less than five minutes are left | Step 2 | `packages/collect/test/token.test.ts:31` |
+| with several reads at once there is a single renewal | Step 2 | `packages/collect/test/token.test.ts:53` |
+| of an App with write and more permissions it asks only read access to what it uses | Step 2 | `packages/cli/test/apptoken.test.ts:115` |

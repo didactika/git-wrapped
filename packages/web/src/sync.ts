@@ -1,11 +1,11 @@
-/** Lanzar a mano el flujo que publica el sitio (workflow_dispatch). Funciones puras: el token solo viaja en las cabeceras de la petición. */
+/** Running by hand the workflow that publishes the site (workflow_dispatch). Pure functions: the token travels only in the request headers. */
 export type SyncFailure = 'unauthorized' | 'forbidden' | 'notfound' | 'invalid' | 'network' | 'other';
 export type SyncResult = { ok: true; ref: string } | { ok: false; reason: SyncFailure; status?: number };
 
 const API = 'https://api.github.com';
 export const validRepository = (s: string): boolean => /^(?!\.+\/)[\w.-]+\/(?!\.+$)[\w.-]+$/.test(s);
 export const validLogin = (s: string): boolean => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(s);
-/** Quita la arroba y los espacios que se cuelan al copiar un nombre de cuenta. */
+/** Removes the at sign and the spaces that slip in when an account name is copied. */
 export const cleanLogin = (s: string | undefined): string => (s ?? '').trim().replace(/^@/, '');
 
 export function failure(status: number): SyncResult {
@@ -13,13 +13,13 @@ export function failure(status: number): SyncResult {
   return { ok: false, reason, status };
 }
 
-/** Cuerpo de la petición de dispatch: la rama por defecto y, si se pide, la entrada `login`. */
+/** Body of the dispatch request: the default branch and, if asked, the `login` input. */
 export function dispatchBody(ref: string, login?: string): { ref: string; inputs?: { login: string } } {
   const l = cleanLogin(login);
   return l ? { ref, inputs: { login: l } } : { ref };
 }
 
-/** Lanza el flujo `workflow` de `repo` («propietario/nombre») en su rama por defecto; `login` (opcional) llega como entrada del flujo. `f` permite sustituir fetch en las pruebas. */
+/** Runs the `workflow` of `repo` ("owner/name") on its default branch; `login` (optional) arrives as a workflow input. `f` lets tests replace fetch. */
 export async function dispatchWorkflow(repo: string, workflow: string, token: string, login?: string, f: typeof fetch = fetch): Promise<SyncResult> {
   if (!validRepository(repo)) return { ok: false, reason: 'notfound' };
   const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' };

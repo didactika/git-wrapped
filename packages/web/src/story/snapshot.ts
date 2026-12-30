@@ -1,7 +1,7 @@
 /*
- * Imagen de una pantalla para compartir. Se dibuja una copia de la pantalla en un lienzo vertical fuera de la vista (siempre con
- * la composición vertical, aunque en pantalla esté apaisada) y se rasteriza (render.ts) al tamaño de cada formato.
- * Solo lleva lo que la pantalla muestra, más una marca discreta del sitio. Se renderiza cuando se pide, nunca antes.
+ * Image of a screen for sharing. A copy of the screen is drawn on an off-screen upright canvas (always with
+ * the upright composition, even if it is landscape on screen) and rasterised (render.ts) at the size of each format.
+ * It only carries what the screen shows, plus a discreet mark of the site. Rendered when asked for, never before.
  */
 import { applyLook, yearLook } from '../look/year';
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
@@ -9,18 +9,18 @@ import { fitText, resetFit } from './fit';
 import { toPng } from './render';
 
 export interface SnapInput {
-  /** La pantalla (`article.slide`) tal como está ahora en el escenario. */
+  /** The screen (`article.slide`) as it is on the stage right now. */
   slide: HTMLElement;
   fmt: ShareFormat;
-  /** Texto de la marca. */
+  /** Text of the brand mark. */
   brand: string;
   locale: string;
-  /** Devuelve la imagen de un lienzo que no se puede copiar con el DOM (WebGL). */
+  /** Returns the image of a canvas that cannot be copied with the DOM (WebGL). */
   grab?: (slide: HTMLElement, canvas: HTMLCanvasElement) => string | null;
 }
 
 
-/** Quita de la copia todo lo que es mando y no contenido (botones de «ver más», aros que invitan a pulsar). */
+/** Removes from the copy everything that is a control and not content ("see more" buttons, rings that invite to press). */
 function clean(clone: HTMLElement): void {
   clone.querySelectorAll('[data-more]').forEach((n) => n.remove());
   clone.querySelectorAll('.cue').forEach((n) => n.classList.remove('cue'));
@@ -29,13 +29,13 @@ function clean(clone: HTMLElement): void {
   clone.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
 }
 
-/** Los números que cuentan hacia su valor se muestran ya terminados. */
+/** Numbers that count up to their value are shown finished. */
 function settle(clone: HTMLElement, locale: string): void {
   const nf = new Intl.NumberFormat(locale);
   clone.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => { n.textContent = (n.dataset.pre ?? '') + nf.format(Number(n.dataset.count)) + (n.dataset.suf ?? ''); });
 }
 
-/** Los lienzos (globo, póster, confeti, cristal) no se copian con el DOM: se sustituyen por la imagen de lo que muestran. */
+/** Canvases (globe, poster, confetti) are not copied with the DOM: they are replaced by the image of what they show. */
 function freezeCanvases(live: HTMLElement, clone: HTMLElement, grab?: SnapInput['grab']): void {
   const a = [...live.querySelectorAll('canvas')]; const b = [...clone.querySelectorAll('canvas')];
   b.forEach((cv, i) => {
@@ -75,7 +75,7 @@ export async function renderSlide(o: SnapInput): Promise<Blob> {
     resetFit(clone); freezeCanvases(o.slide, clone, o.grab);
     await document.fonts?.ready;
     fitText(stage);
-    // un cuadro para que el navegador asiente el diseño antes de medir
+    // a frame for the browser to settle the layout before measuring
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     const blob = await toPng(frame, { width: cv.w, height: cv.h, pixelRatio: out.w / cv.w });
     if (!blob) throw new Error('empty image');

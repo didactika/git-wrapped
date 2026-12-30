@@ -1,6 +1,6 @@
 /*
- * Hoja de compartir de una pantalla. Misma armazón que el detalle (panel lateral en pantalla ancha, hoja inferior en el móvil).
- * La imagen se crea al abrirla (nunca antes) y solo en el formato elegido; se guarda hasta cerrar para no repetir el trabajo.
+ * Share sheet of a screen. Same frame as the detail one (side panel on wide screens, bottom sheet on phones).
+ * The image is made on opening it (never before) and only in the chosen format; it is kept until closing so the work is not repeated.
  */
 import type { TFn } from '@git-wrapped/core';
 import { FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, capabilities, fileName, isCancel, networkLinks, siteUrl, type Caps, type Network, type ShareFormat } from './share';
@@ -13,13 +13,13 @@ export interface ShareOptions {
   locale: string;
   reduce: boolean;
   side: boolean;
-  /** La pantalla viva y su identificador. */
+  /** The live screen and its identifier. */
   slide: HTMLElement;
   slideId: string;
-  /** Título legible de la pantalla y año del periodo (para el texto que se comparte). */
+  /** Readable title of the screen and year of the period (for the text that is shared). */
   slideTitle: string;
   year: string;
-  /** Paleta de la pantalla (`data-tone`). */
+  /** Palette of the screen (`data-tone`). */
   tone?: string;
   origin?: HTMLElement | null;
   grab?: SnapInput['grab'];

@@ -22,14 +22,14 @@ export interface SlideDef {
   html: (x: Ctx) => string;
 }
 
-/** Verbo de las indicaciones según el puntero: «toca» con el dedo, «haz clic» con ratón. */
+/** Verb of the hints by pointer: "tap" with a finger, "click" with a mouse. */
 export function tapVars(x: Pick<Ctx, 't' | 'touch'>): { Tap: string; tap: string } {
   return x.touch ? { Tap: x.t('ui.tapCap'), tap: x.t('ui.tap') } : { Tap: x.t('ui.clickCap'), tap: x.t('ui.click') };
 }
 const hl = (s: string) => `<span class="hl">${s}</span>`;
-/** Atributo `data-d` si esa vista de detalle existe: sin dato no se ofrece la interacción. */
+/** `data-d` attribute if that detail view exists: with no datum the interaction is not offered. */
 const dd = (x: Ctx, key: string): string => (viewFor(x, key) ? ` data-d="${esc(key)}"` : '');
-/** Botón de «ver más» al final de una pantalla. */
+/** "See more" button at the end of a screen. */
 const more = (x: Ctx, key: string, i: number, inline = false): string => (viewFor(x, key) ? `<button type="button" class="dtl${inline ? '' : ' fi'}" data-more style="--i:${i}" data-d="${esc(key)}"><span>${esc(x.t('d.more'))}</span></button>` : '');
 
 function calendarHtml(x: Ctx): string {
@@ -105,16 +105,16 @@ function netHtml(x: Ctx): string {
   return `<svg class="net" viewBox="0 0 100 100" role="img" aria-label="${esc(x.t('s.net.alt'))}">${h}</svg>`;
 }
 
-/** Número de caracteres visibles de un fragmento de HTML (solo para medir; no se usa como saneamiento). */
+/** Number of visible characters of an HTML fragment (only to measure; not used as sanitising). */
 const visibleLength = (html: string): number => { let n = 0; let inTag = false; for (const ch of html) { if (ch === '<') inTag = true; else if (ch === '>') inTag = false; else if (!inTag) n++; } return n; };
 const tl = (txt: string, i: number, cls = '') => `<span class="tl ${cls}" style="--n:${visibleLength(txt)};--i:${i}">${txt}</span>`;
 
 const traits = (s: Stats): [string, number][] => traitValues(s).map(([id, v]) => [id, v]);
 
 /**
- * Cada pantalla se escribe en tres partes: `A` (texto de arriba), `V` (lo visual) y `B` (texto de abajo). En vertical (móvil)
- * las partes no existen (`display:contents`) y todo se apila en el orden de siempre; en horizontal (escritorio) `A` y `B` forman
- * la columna de texto y `V` ocupa la otra mitad del lienzo.
+ * Each screen is written in three parts: `A` (text above), `V` (the visual) and `B` (text below). Upright (phone)
+ * the parts do not exist (`display:contents`) and everything stacks in the usual order; in landscape (desktop) `A` and `B` form
+ * the text column and `V` takes the other half of the canvas.
  */
 const A = (h: string): string => `<div class="pane pa">${h}</div>`;
 const V = (h: string): string => `<div class="pane pv">${h}</div>`;

@@ -30,16 +30,16 @@ Design: [README](../../../design/use-cases/encryptAndPublishPrivateData/README.m
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| cifra los datos por persona y no publica nombres | Main flow | `packages/cli/test/pipeline.test.ts:55` |
-| en modo cifrado, ni la clave maestra ni las personales aparecen en la salida | Step 6 | `packages/cli/test/harden.test.ts:194` |
-| una clave maestra corta o mal formada se rechaza sin mostrarla | A1 | `packages/cli/test/harden.test.ts:176` |
-| rechaza una etiqueta alterada, un IV alterado y un texto cifrado alterado | RN-009 | `packages/core/test/security.test.ts:13` |
-| no reutiliza el IV: dos cifrados idénticos con la misma clave difieren y llevan IV distinto | RN-009 | `packages/core/test/security.test.ts:35` |
-| la clave de una persona no abre el archivo de otra | RN-009 | `packages/core/test/security.test.ts:64` |
-| una instancia cifrada escribe worker-accounts.json junto a las claves y no lo publica | Step 5 | `packages/cli/test/auth.test.ts:97` |
-| sin --keys-out no se escribe ningún archivo de cuentas | A3 | `packages/cli/test/auth.test.ts:114` |
-| el archivo de claves contiene solo las personas, nunca la clave maestra | Step 5 | `packages/cli/test/auth.test.ts:216` |
-| los archivos de claves solo los puede leer su propietario | Step 5 | `packages/cli/test/auth.test.ts:222` |
-| config.json no publica a quien administra | Step 4 | `packages/cli/test/auth.test.ts:241` |
-| avisa si hay administradores y no hay servicio de claves | Step 4 | `packages/cli/test/auth.test.ts:247` |
-| recibe en el servicio de claves una entrada solo con el rol | Step 5 | `packages/cli/test/auth.test.ts:257` |
+| encrypts the data per person and does not publish names | Main flow | `packages/cli/test/pipeline.test.ts:57` |
+| in encrypted mode, neither the master key nor the personal ones show in the output | Step 6 | `packages/cli/test/harden.test.ts:194` |
+| a short or malformed master key is rejected without showing it | A1 | `packages/cli/test/harden.test.ts:176` |
+| rejects an altered tag, an altered IV and an altered ciphertext | RN-009 | `packages/core/test/security.test.ts:13` |
+| does not reuse the IV: two identical encryptions with the same key differ and carry different IVs | RN-009 | `packages/core/test/security.test.ts:35` |
+| the key of one person does not open the file of another | RN-009 | `packages/core/test/security.test.ts:64` |
+| an encrypted instance writes worker-accounts.json next to the keys and does not publish it | Step 5 | `packages/cli/test/auth.test.ts:97` |
+| without --keys-out no accounts file is written | A3 | `packages/cli/test/auth.test.ts:120` |
+| the keys file holds only the people, never the master key | Step 5 | `packages/cli/test/auth.test.ts:246` |
+| only their owner can read the key files | Step 5 | `packages/cli/test/auth.test.ts:252` |
+| config.json does not publish who administers | Step 4 | `packages/cli/test/auth.test.ts:271` |
+| warns if there are administrators and no key service | Step 4 | `packages/cli/test/auth.test.ts:277` |
+| gets in the key service an entry with the role only | Step 5 | `packages/cli/test/auth.test.ts:287` |

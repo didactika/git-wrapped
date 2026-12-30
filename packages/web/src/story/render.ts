@@ -1,11 +1,11 @@
 /*
- * Rasterizador de un fragmento del DOM a PNG sin salirse de la política de seguridad del sitio. El fragmento se copia con los estilos
- * calculados puestos en cada elemento, se incrusta en un SVG con <foreignObject> como imagen `data:` y se dibuja en un lienzo.
- * No hay <style> en el documento, ni <base>, ni iframes, ni eval: los estilos viajan dentro del SVG (que solo es una imagen).
- * Las únicas peticiones son las de las fuentes del propio sitio (`connect-src 'self'`).
+ * Rasterises a fragment of the DOM to PNG within the security policy of the site. The fragment is copied with the computed
+ * styles set on each element, embedded in an SVG with <foreignObject> as a `data:` image and drawn on a canvas.
+ * No <style> in the document, no <base>, iframes or eval: the styles travel inside the SVG (which is only an image).
+ * The only requests are those for the site's own fonts (`connect-src 'self'`).
  */
 
-/** Propiedades CSS que cambian cómo se pinta algo. Con el tamaño calculado en píxeles, la caja queda igual que en pantalla. */
+/** CSS properties that change how something is painted. With the size computed in pixels, the box stays as on screen. */
 const PROPS = [
   'display', 'position', 'top', 'right', 'bottom', 'left', 'z-index', 'float', 'box-sizing', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'aspect-ratio',
   'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
@@ -30,7 +30,7 @@ function styleText(cs: CSSStyleDeclaration): string {
   return out;
 }
 
-/** Texto de un `content` calculado (`"›"`, `""`, `none`), o null si el pseudoelemento no genera nada. */
+/** Text of a computed `content` (`"›"`, `""`, `none`), or null if the pseudo-element generates nothing. */
 function pseudoText(cs: CSSStyleDeclaration): string | null {
   const c = cs.content;
   if (!c || c === 'none' || c === 'normal' || cs.display === 'none') return null;
@@ -44,7 +44,7 @@ interface Walk { families: Set<string>; chars: Set<number> }
 function copyTree(src: Element, w: Walk): Element | null {
   if (SKIP_TAG.test(src.localName)) return null;
   const dst = src.cloneNode(false) as Element;
-  // fuera atributos que no pintan nada y podrían activar comportamiento
+  // drop attributes that paint nothing and could trigger behaviour
   for (const a of [...dst.attributes]) if (/^on|^data-|^aria-|^tabindex$|^role$|^id$|^class$|^style$|^name$/i.test(a.name) && !(a.name === 'id')) dst.removeAttribute(a.name);
   const cs = getComputedStyle(src);
   dst.setAttribute('style', styleText(cs));
@@ -71,7 +71,7 @@ function pseudo(src: Element, which: '::before' | '::after', text: string, w: Wa
   return el;
 }
 
-/** ¿Algún carácter usado cae en el `unicode-range` de una cara tipográfica? */
+/** Does any character used fall in the `unicode-range` of a font face? */
 export function rangeHas(range: string, chars: ReadonlySet<number>): boolean {
   if (!range.trim()) return true;
   for (const tok of range.split(',')) {
@@ -97,7 +97,7 @@ function toDataUrl(url: string): Promise<string> {
   return p;
 }
 
-/** @font-face de las familias y caracteres que se usan, con los archivos incrustados como `data:`. */
+/** @font-face of the families and characters in use, with the files embedded as `data:`. */
 export async function fontCss(families: ReadonlySet<string>, chars: ReadonlySet<number>): Promise<string> {
   const jobs: Promise<string>[] = [];
   for (const sheet of [...document.styleSheets]) {
@@ -119,7 +119,7 @@ export async function fontCss(families: ReadonlySet<string>, chars: ReadonlySet<
 
 export interface RenderOptions { width: number; height: number; pixelRatio: number }
 
-/** Dibuja `node` (ya colocado y con tamaño) en un PNG de `width × pixelRatio` por `height × pixelRatio`. */
+/** Draws `node` (already placed and sized) into a PNG of `width × pixelRatio` by `height × pixelRatio`. */
 export async function toPng(node: HTMLElement, o: RenderOptions): Promise<Blob> {
   const walk: Walk = { families: new Set(), chars: new Set() };
   const clone = copyTree(node, walk) as HTMLElement;
@@ -139,7 +139,7 @@ export async function toPng(node: HTMLElement, o: RenderOptions): Promise<Blob> 
     g.drawImage(img, 0, 0, cv.width, cv.height);
     return await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('empty image'))), 'image/png'));
   };
-  // Safari termina de cargar fuentes e imágenes de un SVG en el primer dibujo: se dibuja una vez en vacío.
+  // Safari finishes loading the fonts and images of an SVG on the first draw: it is drawn once for nothing.
   if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await draw();
   return draw();
 }
