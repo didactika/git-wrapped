@@ -5,7 +5,7 @@ import type { Ctx } from '../../ctx';
 import { figureSvg } from '../../figures';
 import { esc, hashStr, rng, rv } from '../../util';
 import { A, V, B, dd, more, chronoKind, traits, collaborators, badgeCells, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
-import { cloud, dim, fx, hatch, sheet, svg, title } from './draw';
+import { cloud, dim, fx, hatch, iso, prism, sheet, svg, title } from './draw';
 
 const commits = (x: Ctx, n: number) => x.t('u.commits', { n });
 const monthly = (x: Ctx) => {
@@ -37,20 +37,25 @@ function tower(x: Ctx): string {
   const y1 = -top - 14;
   out += `<path class="axis" d="M112 ${fx(y1)}V30"/>`;
   out += `<g class="dimv"><path d="M16 ${fx(-top + gap)}V0M11 ${fx(-top + gap)}H21M11 0H21M13 ${fx(-top + gap + 3)}l6-6M13 3l6-6"/><text transform="translate(9 ${fx((-top + gap) / 2)}) rotate(-90)">${esc(x.b.period.label)}</text></g>`;
-  return `<svg class="bp-iso" viewBox="0 ${fx(y1)} 232 ${fx(30 - y1 + 24)}" aria-hidden="true">${out}</svg>`;
+  return `<svg class="bp-iso" viewBox="0 ${fx(y1)} 244 ${fx(30 - y1 + 24)}" aria-hidden="true">${out}</svg>`;
 }
 
-/** A section through what was added (above the ground line) and what was taken down (below it). */
+/** What was added stands on the ground; what was removed is the dashed volume dug under it. */
 function section(x: Ctx): string {
   const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const max = Math.max(1, a, d);
-  const hi = Math.max(14, (a / max) * 150); const lo = Math.max(14, (d / max) * 150); const g = 176;
-  let body = `<defs>${hatch('bp-new', 7)}${hatch('bp-old', 7, -45)}${hatch('bp-soil', 11, 45)}</defs>`;
-  body += `<rect class="soil" x="0" y="${g}" width="300" height="${fx(lo + 10)}" fill="url(#bp-soil)"/>`;
-  body += `<g class="gy up"><rect class="new" x="34" y="${fx(g - hi)}" width="112" height="${fx(hi)}"/><rect x="34" y="${fx(g - hi)}" width="112" height="${fx(hi)}" fill="url(#bp-new)"/></g>`;
-  body += `<g class="gy down"><rect class="old" x="154" y="${g}" width="112" height="${fx(lo)}" fill="url(#bp-old)"/>${cloud(150, g - 4, 120, lo + 8, 6)}</g>`;
-  body += `<path class="ground" d="M0 ${g}H300"/>`;
-  body += `<path class="thin" d="M14 ${fx(g - hi)}H34M14 ${g}H34M20 ${fx(g - hi)}V${g}M16 ${fx(g - hi + 4)}l8-8M16 ${g + 4}l8-8M266 ${g}H288M266 ${fx(g + lo)}H288M280 ${g}V${fx(g + lo)}M276 ${g + 4}l8-8M276 ${fx(g + lo + 4)}l8-8"/>`;
-  return `<svg class="bp-section" viewBox="0 ${fx(g - hi - 8)} 300 ${fx(hi + lo + 24)}" aria-hidden="true">${body}</svg>`;
+  const hi = Math.max(14, (a / max) * 170); const lo = Math.max(14, (d / max) * 170); const S = 84; const gap = 108;
+  const up = prism(0, 0, 0, S, S, hi); const dn = prism(gap, 0, -lo, S, S, lo); const ground = prism(-18, -18, -7, gap + S + 36, S + 36, 7);
+  let floors = ''; for (let z = 17; z < hi - 4; z += 17) floors += `M${iso(0, S, z)}L${iso(S, S, z)}L${iso(S, 0, z)}`;
+  // Screen coordinates of the corners the dimension lines measure.
+  const C = Math.cos(Math.PI / 6); const ax = -S * C - 16; const bx = (gap + S) * C + 16; const ay = S / 2; const by = (gap + S) / 2;
+  const tick = (px: number, py: number) => `M${fx(px - 5)} ${fx(py + 5)}l10-10`;
+  let body = `<defs>${hatch('bp-new', 7)}${hatch('bp-old', 7, -45)}</defs>`;
+  body += `<g class="gy down"><path class="old" d="${dn.left}"/><path class="old" d="${dn.right}"/><path d="${dn.right}" fill="url(#bp-old)"/><path class="old" d="M${iso(gap, 0, -lo)}L${iso(gap + S, 0, -lo)}M${iso(gap, 0, -lo)}L${iso(gap, S, -lo)}M${iso(gap, 0, -lo)}L${iso(gap, 0, 0)}"/></g>`;
+  body += `<path class="plate" d="${ground.top}"/><path class="edge" d="${ground.left}"/><path class="edge" d="${ground.right}"/><path class="pit" d="${prism(gap, 0, 0, S, S, 0).top}"/>`;
+  body += `<g class="gy up"><path class="new" d="${up.left}"/><path class="new side" d="${up.right}"/><path d="${up.right}" fill="url(#bp-new)"/><path class="new roof" d="${up.top}"/><path class="floors" d="${floors}"/></g>`;
+  body += `<path class="thin" d="M${fx(ax)} ${fx(ay - hi)}V${fx(ay)}M${fx(ax - 7)} ${fx(ay - hi)}H${fx(-S * C)}M${fx(ax - 7)} ${fx(ay)}H${fx(-S * C)}${tick(ax, ay - hi)}${tick(ax, ay)}M${fx(bx)} ${fx(by)}V${fx(by + lo)}M${fx((gap + S) * C)} ${fx(by)}H${fx(bx + 7)}M${fx((gap + S) * C)} ${fx(by + lo)}H${fx(bx + 7)}${tick(bx, by)}${tick(bx, by + lo)}"/>`;
+  const x0 = ax - 10; const x1 = bx + 10; const y0 = Math.min(-hi - 6, -(S + 36) / 2); const y1 = Math.max((gap + 2 * S) / 2 + lo + 8, (gap + 2 * S + 36) / 2 + 8);
+  return `<svg class="bp-section" viewBox="${fx(x0)} ${fx(y0)} ${fx(x1 - x0)} ${fx(y1 - y0)}" aria-hidden="true">${body}</svg>`;
 }
 
 /** The beam of the biggest commit: an I section in a detail bubble, its two dimensions being what it added and removed. */
@@ -58,8 +63,8 @@ function detail(x: Ctx, add: number, del: number): string {
   return svg(200, 200, `<defs>${hatch('bp-big', 7)}</defs><circle class="ring" cx="100" cy="100" r="96"/><circle class="ring2" cx="100" cy="100" r="91"/>
 <g class="ibeam"><path class="cut" d="M54 62H134V80H104V136H134V154H54V136H84V80H54Z"/><path d="M54 62H134V80H104V136H134V154H54V136H84V80H54Z" fill="url(#bp-big)"/></g>
 <path class="thin" d="M54 44V58M134 44V58M54 50H134M50 54l8-8M130 54l8-8M140 62H156M140 154H156M150 62V154M146 66l8-8M146 158l8-8"/><path class="axis" d="M94 58V176M30 108H148"/>
-<text class="v" x="94" y="34">+${esc(x.n(add))}</text><text class="u" x="94" y="43">${esc(x.t('s.lines.added'))}</text>
-<g transform="translate(168 108) rotate(-90)"><text class="v" y="0">−${esc(x.n(del))}</text><text class="u" y="10">${esc(x.t('s.lines.deleted'))}</text></g>`, 'bp-detail');
+<text class="v" x="94" y="30">+${esc(x.n(add))}</text><text class="u" x="94" y="43.5">${esc(x.t('s.lines.added'))}</text>
+<g transform="translate(168 108) rotate(-90)"><text class="v" y="0">−${esc(x.n(del))}</text><text class="u" y="13">${esc(x.t('s.lines.deleted'))}</text></g>`, 'bp-detail');
 }
 
 const HATCHES = 6;
@@ -74,18 +79,25 @@ function materials(x: Ctx): string {
   }).join('')}</div>`;
 }
 
-/** Where the footprints of up to five buildings go on the plot: x, y, width and depth, in a 200 x 150 plan. */
-const PLOTS: [number, number, number, number][] = [[10, 12, 92, 80], [114, 12, 76, 56], [114, 82, 50, 56], [10, 104, 56, 36], [78, 104, 26, 36]];
+/** Where up to five buildings stand on the site: x, y, width and depth. */
+const PLOTS: [number, number, number, number][] = [[0, 0, 80, 80], [104, 0, 62, 62], [0, 104, 62, 62], [104, 92, 52, 52], [190, 30, 40, 52]];
 function sitePlan(x: Ctx, repos: Stats['code.repos']): string {
-  const max = Math.max(1, ...repos.map((r) => r.commits));
-  let body = `<defs>${hatch('bp-plan', 6)}</defs><path class="street" d="M0 98H200M108 0V150M0 6H200"/>`;
-  repos.forEach((r, i) => {
-    const [px, py, pw, ph] = PLOTS[i]!; const k = 0.55 + 0.45 * Math.sqrt(r.commits / max);
-    const w = pw * k; const h = ph * k; const bx = px + (pw - w) / 2; const by = py + (ph - h) / 2;
-    body += `<g class="bld${i === 0 ? ' pk' : ''}" style="--i:${i}" role="button" aria-label="${esc(`${r.name} · ${commits(x, r.commits)}`)}"${dd(x, 'repo:' + r.name)}><rect class="shade" x="${fx(bx + 5)}" y="${fx(by + 5)}" width="${fx(w)}" height="${fx(h)}" fill="url(#bp-plan)"/><rect class="wall" x="${fx(bx)}" y="${fx(by)}" width="${fx(w)}" height="${fx(h)}"/><rect class="inner" x="${fx(bx + 3)}" y="${fx(by + 3)}" width="${fx(w - 6)}" height="${fx(h - 6)}"/><circle cx="${fx(bx + w / 2)}" cy="${fx(by + h / 2)}" r="8"/><text x="${fx(bx + w / 2)}" y="${fx(by + h / 2 + 3.4)}">${i + 1}</text></g>`;
-  });
-  body += `<g class="north"><circle cx="184" cy="126" r="11"/><path d="M184 112l6 20-6-5-6 5z"/></g>`;
-  return svg(200, 150, body, 'bp-plan', 'role="group"');
+  const max = Math.max(1, ...repos.map((r) => r.commits)); const C = Math.cos(Math.PI / 6);
+  const tall = repos.map((r) => 14 + 120 * (r.commits / max));
+  const site = prism(-16, -16, -8, 262, 198, 8);
+  let body = `<defs>${hatch('bp-plan', 5, 60)}</defs><path class="plate" d="${site.top}"/><path class="edge" d="${site.left}"/><path class="edge" d="${site.right}"/><path class="street" d="M${iso(92, -16, 0)}L${iso(92, 182, 0)}M${iso(-16, 86, 0)}L${iso(246, 86, 0)}M${iso(178, -16, 0)}L${iso(178, 182, 0)}"/>`;
+  // Far buildings first, so that the near ones stand in front.
+  const order = repos.map((_, i) => i).sort((i, j) => PLOTS[i]![0] + PLOTS[i]![1] - (PLOTS[j]![0] + PLOTS[j]![1]));
+  let top = -(198 + 16) / 2;
+  for (const i of order) {
+    const r = repos[i]!; const [px, py, w, d] = PLOTS[i]!; const h = tall[i]!; const p = prism(px, py, 0, w, d, h);
+    let floors = ''; for (let z = 12; z < h - 4; z += 12) floors += `M${iso(px, py + d, z)}L${iso(px + w, py + d, z)}L${iso(px + w, py, z)}`;
+    const cx = (px + w / 2 - (py + d / 2)) * C; const cy = (px + w / 2 + py + d / 2) / 2 - h;
+    top = Math.min(top, (px + py) / 2 - h);
+    body += `<g class="bld${i === 0 ? ' pk' : ''}" style="--i:${i}" role="button" aria-label="${esc(`${r.name} · ${commits(x, r.commits)}`)}"${dd(x, 'repo:' + r.name)}><path class="wall" d="${p.left}"/><path class="wall" d="${p.right}"/><path class="shade" d="${p.right}" fill="url(#bp-plan)"/><path class="wall roof" d="${p.top}"/><path class="floors" d="${floors}"/><circle cx="${fx(cx)}" cy="${fx(cy)}" r="14"/><text x="${fx(cx)}" y="${fx(cy + 6.6)}">${i + 1}</text></g>`;
+  }
+  const x0 = -198 * C - 4; const x1 = 262 * C + 4; const y0 = top - 8; const y1 = (246 + 182) / 2 + 12;
+  return `<svg class="bp-plan" viewBox="${fx(x0)} ${fx(y0)} ${fx(x1 - x0)} ${fx(y1 - y0)}" role="group">${body}</svg>`;
 }
 
 /** The assembly: your plate in the middle, a part per person, tied by a strip with as many bolts as the work in common. */
@@ -94,7 +106,7 @@ function assembly(x: Ctx): string {
   let ties = ''; let plates = '';
   nodes.forEach((n, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / total + (total === 2 ? Math.PI / 2 : 0);
-    const far = 58 - 27 * n.closeness; const r = 4.6 + 4.2 * n.closeness; const me = 10;
+    const far = 61 - 33 * n.closeness; const r = 4.6 + 4.2 * n.closeness; const me = 10;
     const cx = 60 + far * Math.cos(a); const cy = 60 + far * Math.sin(a);
     const pairs = 1 + Math.round(n.closeness * 2); const half = 2.6 + n.closeness * 1.4;
     const from = me - 1; const to = far - r + 1.5; const len = Math.max(4, to - from);
@@ -102,7 +114,7 @@ function assembly(x: Ctx): string {
     for (let k = 0; k < pairs; k++) for (const side of [-1, 1]) holes += `<circle cx="${fx(from + (len * (k + 1)) / (pairs + 1))}" cy="${fx(side * half * 0.48)}" r="${fx(Math.min(1.25, len / (pairs + 1) / 2.6))}"/>`;
     ties += `<g class="tie" style="--i:${i}" transform="translate(60 60) rotate(${fx((a * 180) / Math.PI)})"><rect x="${from}" y="${fx(-half)}" width="${fx(len)}" height="${fx(half * 2)}"/>${holes}</g>`;
     const letter = String.fromCharCode(65 + i);
-    plates += `<g class="part${i === 0 ? ' pk' : ''}" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><rect x="${fx(cx - r)}" y="${fx(cy - r)}" width="${fx(r * 2)}" height="${fx(r * 2)}" rx="1.4"/><text x="${fx(cx)}" y="${fx(cy + r * 0.34)}" font-size="${fx(r * 0.95)}">${letter}</text></g>`;
+    plates += `<g class="part${i === 0 ? ' pk' : ''}" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><rect x="${fx(cx - r)}" y="${fx(cy - r)}" width="${fx(r * 2)}" height="${fx(r * 2)}" rx="1.4"/><text x="${fx(cx)}" y="${fx(cy + r * 0.34)}" font-size="${fx(Math.max(5.6, r * 0.95))}">${letter}</text></g>`;
   });
   const hexa = Array.from({ length: 6 }, (_, k) => `${fx(60 + 11 * Math.cos((k * Math.PI) / 3))} ${fx(60 + 11 * Math.sin((k * Math.PI) / 3))}`).join('L');
   const me = `<g class="me"><path d="M${hexa}Z"/><text x="60" y="62.4">${esc(x.t('s.net.me'))}</text></g>`;
@@ -116,46 +128,48 @@ function partsList(x: Ctx): string {
 function beam(x: Ctx, g: number, r: number): string {
   const tilt = g + r ? (-9 * (g - r)) / Math.max(g, r) : 0;
   const load = (v: number, cx: number, i: number) => {
-    const s = 30 + 46 * (Math.max(g, r) ? Math.sqrt(v / Math.max(g, r)) : 0);
-    return `<g class="load" style="--i:${i}"><rect x="${fx(cx - s / 2)}" y="${fx(88 - s)}" width="${fx(s)}" height="${fx(s)}" fill="url(#bp-load)"/><rect class="edge" x="${fx(cx - s / 2)}" y="${fx(88 - s)}" width="${fx(s)}" height="${fx(s)}"/><path class="arrow" d="M${cx} ${fx(88 - s - 24)}V${fx(88 - s - 5)}M${cx - 4} ${fx(88 - s - 11)}l4 6 4-6"/></g>`;
+    const s = 34 + 62 * (Math.max(g, r) ? Math.sqrt(v / Math.max(g, r)) : 0); const k = s * 0.28; const l = cx - s / 2; const t = 128 - s;
+    const front = `M${fx(l)} ${fx(t)}h${fx(s)}v${fx(s)}h${fx(-s)}Z`;
+    return `<g class="load" style="--i:${i}"><path class="solid" d="${front}"/><path d="${front}" fill="url(#bp-load)"/><path class="solid top" d="M${fx(l)} ${fx(t)}l${fx(k)} ${fx(-k)}h${fx(s)}l${fx(-k)} ${fx(k)}Z"/><path class="solid flank" d="M${fx(l + s)} ${fx(t)}l${fx(k)} ${fx(-k)}v${fx(s)}l${fx(-k)} ${fx(k)}Z"/><path class="arrow" d="M${cx + 8} ${fx(t - k - 34)}v26M${cx + 3} ${fx(t - k - 16)}l5 8 5-8"/></g>`;
   };
-  return `<svg class="bp-beam" viewBox="0 -6 300 156" aria-hidden="true"><defs>${hatch('bp-load', 6)}</defs><g class="tilt" transform="rotate(${fx(tilt)} 150 96)"><g class="sway"><rect class="bar" x="12" y="88" width="276" height="14"/><path class="thin" d="M12 95H288"/>${load(g, 62, 0)}${load(r, 238, 1)}</g></g><path class="prop" d="M150 103l-22 30h44z"/><path class="ground" d="M112 133H188"/><path class="thin" d="M116 141l8-8M130 141l8-8M144 141l8-8M158 141l8-8M172 141l8-8"/></svg>`;
+  return `<svg class="bp-beam" viewBox="0 -36 312 224" aria-hidden="true"><defs>${hatch('bp-load', 7)}</defs><g class="tilt" transform="rotate(${fx(tilt)} 150 136)"><g class="sway"><path class="bar top" d="M10 128l10-8h276l-10 8z"/><path class="bar flank" d="M286 128l10-8v14l-10 8z"/><rect class="bar" x="10" y="128" width="276" height="14"/><path class="thin" d="M10 135H286"/>${load(g, 66, 0)}${load(r, 232, 1)}</g></g><path class="prop" d="M148 143l-24 36h48z"/><path class="ground" d="M104 179H192"/><path class="thin" d="M108 187l8-8M124 187l8-8M140 187l8-8M156 187l8-8M172 187l8-8"/></svg>`;
 }
 
-/** The vessel filled up to the share of pipelines that passed. */
+/** A tank drawn in axonometry, filled up to the share of pipelines that passed. */
 function vessel(pct: number): string {
-  const top = 24; const h = 132; const level = top + h - (h * pct) / 100;
-  let ticks = ''; for (let i = 0; i <= 10; i++) ticks += `M150 ${fx(top + (h * i) / 10)}h${i % 5 ? 5 : 10}`;
-  return svg(220, 180, `<defs>${hatch('bp-flow', 8, -45)}<clipPath id="bp-tank"><rect x="62" y="${top}" width="80" height="${h}" rx="24"/></clipPath></defs>
-<g clip-path="url(#bp-tank)"><g class="fill"><rect class="water" x="62" y="${fx(level)}" width="80" height="${fx(top + h - level)}"/><rect x="62" y="${fx(level)}" width="80" height="${fx(top + h - level)}" fill="url(#bp-flow)"/><path class="level" d="M62 ${fx(level)}H142"/></g></g>
-<rect class="tank" x="62" y="${top}" width="80" height="${h}" rx="24"/><path class="pipe" d="M0 46H62M0 58H62M142 138H220M142 150H220"/><path class="valve" d="M22 42l20 20V42l-20 20zM178 134l20 20v-20l-20 20z"/><path class="thin" d="${ticks}M32 42V28M24 28h16M188 134v-14M180 120h16"/><path class="pipe" d="M102 ${top}V6H220M96 ${top + h}v22"/>`, 'bp-vessel');
+  const cx = 100; const rx = 56; const ry = 24; const top = 36; const h = 138; const bot = top + h; const level = bot - (h * pct) / 100;
+  const side = (y: number) => `M${cx - rx} ${fx(y)}V${bot}A${rx} ${ry} 0 0 0 ${cx + rx} ${bot}V${fx(y)}A${rx} ${ry} 0 0 1 ${cx - rx} ${fx(y)}Z`;
+  const disc = (y: number, cls: string) => `<ellipse class="${cls}" cx="${cx}" cy="${fx(y)}" rx="${rx}" ry="${ry}"/>`;
+  let ticks = ''; for (let i = 0; i <= 10; i++) ticks += `M${cx + rx + 6} ${fx(bot - (h * i) / 10)}h${i % 5 ? 6 : 13}`;
+  let legs = ''; for (const x of [cx - 40, cx + 40]) legs += `M${x} ${bot + 16}v24M${x - 8} ${bot + 40}h16`;
+  return svg(216, 232, `<defs>${hatch('bp-flow', 8, -45)}</defs><path class="legs" d="${legs}M${cx} ${bot + ry}v22"/><path class="shell" d="${side(top)}"/>${disc(top, 'shell')}
+<g class="fill"><path class="water" d="${side(level)}"/><path d="${side(level)}" fill="url(#bp-flow)"/>${disc(level, 'surface')}</g>
+<path class="rim" d="M${cx - rx} ${top}V${bot}A${rx} ${ry} 0 0 0 ${cx + rx} ${bot}V${top}"/>${disc(top, 'rim')}
+<path class="pipe" d="M0 62H${cx - rx}M0 76H${cx - rx}M${cx + rx} ${bot - 14}H216M${cx + rx} ${bot}H216M${cx} ${top}V6H216"/><path class="valve" d="M10 57l20 24V57l-20 24zM186 ${bot - 19}l20 24v-24l-20 24z"/><path class="thin" d="${ticks}M20 57V42M12 42h16"/>`, 'bp-vessel');
 }
 
 /** Every commit as a survey mark: the day of the period across, the hour of the day up. */
 function survey(x: Ctx): string {
   const s = x.s; const r = rng(hashStr(x.b.person.id)); const hours = s['rhythm.hours']; const tot = hours.reduce((t, v) => t + v, 0) || 1;
   const start = Date.parse(x.b.period.start); const span = Math.max(1, Date.parse(x.b.period.end) - start);
-  const W = 252; const H = 200; const L = 22; const T = 8;
+  const W = 300; const H = 240;
+  const at = (day: string) => Math.min(1, Math.max(0, (Date.parse(day) - start) / span));
   let marks = ''; let count = 0;
   for (const [day, n] of Object.entries(s['calendar.days']).sort(([a], [b]) => a.localeCompare(b))) {
     if (n <= 0) continue;
-    const px = L + Math.min(1, Math.max(0, (Date.parse(day) - start) / span)) * W; let d = '';
+    const px = 3 + at(day) * (W - 6); let d = '';
     for (let i = 0; i < Math.min(n, 60); i++) {
       let u = r() * tot; let h = 0; while (h < 23 && u > (hours[h] as number)) { u -= hours[h] as number; h++; }
-      const py = T + H - ((h + r()) / 24) * H;
-      d += `M${fx(px - 1.3)} ${fx(py)}h2.6M${fx(px)} ${fx(py - 1.3)}v2.6`; count++;
+      d += `M${fx(px)} ${fx(H - ((h + r()) / 24) * H)}h0`; count++;
     }
     marks += `<g class="day" style="--i:${Math.floor((count / Math.max(1, s['volume.commits'])) * 12)}" role="button" aria-label="${esc(`${dayLabel(x.locale, day)} · ${commits(x, n)}`)}"${dd(x, 'day:' + day)}><path class="hit" d="${d}"/><path class="mk" d="${d}"/></g>`;
   }
-  let grid = '';
-  for (let h = 0; h <= 24; h += 6) { const py = T + H - (h / 24) * H; grid += `<path class="gr" d="M${L} ${fx(py)}H${L + W}"/><text x="${L - 4}" y="${fx(py + 3)}" text-anchor="end">${String(h).padStart(2, '0')}</text>`; }
   const months = periodMonths(x.b);
-  months.forEach((ym, i) => {
-    const px = L + Math.min(1, Math.max(0, (Date.parse(ym + '-01') - start) / span)) * W;
-    grid += `<path class="gr" d="M${fx(px)} ${T}V${T + H + 4}"/>${months.length < 7 || i % 2 === 0 ? `<text x="${fx(px + 2)}" y="${T + H + 12}">${esc(monthName(x.locale, ym).replace('.', ''))}</text>` : ''}`;
-  });
-  grid += `<rect class="frame" x="${L}" y="${T}" width="${W}" height="${H}"/>`;
-  return svg(W + L + 4, H + T + 18, grid + marks, 'bp-survey', `role="group" aria-label="${esc(x.t('bp.print.alt'))}"`);
+  let grid = '';
+  for (let h = 6; h < 24; h += 6) grid += `<path class="gr" d="M0 ${H - (h / 24) * H}H${W}"/>`;
+  for (const ym of months) grid += `<path class="gr" d="M${fx(at(ym + '-01') * W)} 0V${H}"/>`;
+  const step = Math.ceil(months.length / 6);
+  return `<div class="bp-chart"><div class="hours" aria-hidden="true">${['24', '18', '12', '06', '00'].map((h) => `<span>${h}</span>`).join('')}</div><svg class="bp-survey" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(x.t('bp.print.alt'))}">${grid}${marks}</svg><div class="when" aria-hidden="true">${months.filter((_, i) => i % step === 0).map((ym) => `<span>${esc(monthName(x.locale, ym).replace('.', ''))}</span>`).join('')}</div></div>`;
 }
 
 /** The protractor of the chronotype, with the needle the player lets anyone drag (centre at 100,100 of a 200 x 118 box). */
@@ -178,7 +192,7 @@ const screens: DesignModule['screens'] = {
   lines: (x) => {
     const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const net = x.s['volume.net'];
     return A(`${sheet(x.t('bp.lines.k'))}${title(x.t('bp.lines.l1'), x.t('bp.lines.l2'))}`)
-      + V(`<div class="bp-cut"><p class="tag add fi" style="--i:2"><em>${esc(x.t('s.lines.added'))}</em><b class="huge" data-count="${a}" data-pre="+">+${x.n(a)}</b></p>${section(x)}<p class="tag del fi" style="--i:3"><em>${esc(x.t('s.lines.deleted'))}</em><b class="huge" data-count="${d}" data-pre="−">−${x.n(d)}</b></p></div>`)
+      + V(`<div class="bp-cut"><div class="tags"><p class="tag add fi" style="--i:2"><em>${esc(x.t('s.lines.added'))}</em><b class="huge" data-count="${a}" data-pre="+">+${x.n(a)}</b></p><p class="tag del fi" style="--i:3">${svg(100, 40, cloud(5, 5, 90, 30, 4), 'ring', 'preserveAspectRatio="none" aria-hidden="true"')}<em>${esc(x.t('s.lines.deleted'))}</em><b class="huge" data-count="${d}" data-pre="−">−${x.n(d)}</b></p></div>${section(x)}</div>`)
       + B(`<p class="bp-level fi" style="--i:5"><i aria-hidden="true"></i><span>${esc(x.t('bp.lines.net'))}</span><b>${net >= 0 ? '+' : '−'}${x.n(Math.abs(net))}</b></p>${more(x, 'lines', 7)}`);
   },
 
@@ -186,7 +200,7 @@ const screens: DesignModule['screens'] = {
     const months = monthly(x); const max = Math.max(1, ...months.map((m) => m.v)); const n = x.s['volume.commits'];
     const cols = months.map((m, i) => {
       const st = `style="--h:${fx(m.v ? Math.max(5, (m.v / max) * 100) : 0)}%;--i:${i}"`;
-      const inner = '<span class="shaft"><i class="cap-s"></i><i class="base"></i></span>';
+      const inner = '<span class="shaft"></span>';
       return m.v > 0
         ? `<button type="button" class="col${m.v === max ? ' pk cue' : ''}" ${st} data-d="month:${m.ym}" aria-label="${esc(`${monthName(x.locale, m.ym)} · ${commits(x, m.v)}`)}">${inner}</button>`
         : `<i class="col nil" ${st}></i>`;

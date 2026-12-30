@@ -29,3 +29,17 @@ export function cloud(x: number, y: number, w: number, h: number, r = 5): string
   };
   return `<path class="bp-cloud" d="M${fx(x)} ${fx(y)}${side(x, y, x + w, y)}${side(x + w, y, x + w, y + h)}${side(x + w, y + h, x, y + h)}${side(x, y + h, x, y)}Z"/>`;
 }
+
+const COS = Math.cos(Math.PI / 6);
+/** Axonometric projection: x runs down to the right, y down to the left, z up. */
+export const iso = (x: number, y: number, z: number): string => `${fx((x - y) * COS)} ${fx((x + y) / 2 - z)}`;
+
+/** The three faces one sees of a box standing at (x, y, z). */
+export function prism(x: number, y: number, z: number, w: number, d: number, h: number): { left: string; right: string; top: string } {
+  const t = z + h; const X = x + w; const Y = y + d;
+  return {
+    left: `M${iso(x, Y, z)}L${iso(X, Y, z)}L${iso(X, Y, t)}L${iso(x, Y, t)}Z`,
+    right: `M${iso(X, Y, z)}L${iso(X, y, z)}L${iso(X, y, t)}L${iso(X, Y, t)}Z`,
+    top: `M${iso(x, y, t)}L${iso(X, y, t)}L${iso(X, Y, t)}L${iso(x, Y, t)}Z`,
+  };
+}
