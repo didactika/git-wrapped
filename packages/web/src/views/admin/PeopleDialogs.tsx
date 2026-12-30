@@ -109,7 +109,7 @@ export function AddPerson({ rows, onClose }: { rows: PersonRow[]; onClose: () =>
           <p class="muted small">{t('adm.wiz.reviewHint', { path: a.paths.config })}</p>
           <pre class="code" tabIndex={0} aria-label={t('adm.wiz.yaml')}>{snippet}</pre>
           {list.some((e) => e.check === 'missing') && <Alert tone="warning">{t('adm.wiz.missingWarn')}</Alert>}
-          <a class="btn btn-link btn-sm" href={hrefs.admin('changes')} onClick={onClose}>{t('adm.people.seeChanges')}</a>
+          <a class="btn btn-link btn-sm" href={hrefs.admin('changes')} onClick={onClose}>{t(a.saving ? 'adm.live.history' : 'adm.people.seeChanges')}</a>
         </div>
       )}
     </Modal>

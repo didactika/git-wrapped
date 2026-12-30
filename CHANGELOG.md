@@ -1,8 +1,10 @@
 # Changelog
 
-Notable changes of git-wrapped, taken from the merged pull requests. No version has been tagged yet: everything below is on the `main` branch.
+Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.0
+
+First release: a story for each person, their years and statistics, an administration area, custom rules and modules, eleven git platforms and any git repository, encrypted instances and self-hosting. The entries below include what changed for those who already ran the `main` branch.
 
 ### Changed
 
@@ -16,6 +18,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. No version 
 
 - A shared link shows the title of the site, a description and, when the public address is known (`url` or `domain`), a preview image (Open Graph and Twitter tags).
 - A site with `demo: true` and no sources is built with an invented team and an example person whose years, from 2022, tell different stories.
+- Notices that a year is open (`notifications` and `notify`, off by default): people subscribe to the issue of the year on GitHub or GitLab, with an optional webhook; `git-wrapped notify` posts it once, within seven days of the generation day of the year, and `--dry-run` shows what it would send.
 - The administration can keep what it edits in a store of its own, a private repository on GitHub: the sign-in service saves there (`/admin/*`), the build reads it with `settings: { dir }`, and `settings export` and `settings import` move the values out of the configuration and back. Without a store nothing changes. The container of the sign-in service is now built from the root of the repository: `docker build -f auth/worker/Dockerfile .`.
 - `personal_links: false` turns personal links off on an encrypted instance: none is written or offered, earlier ones open nothing after the next publication, and the key service needs the new `worker-accounts.json`.
 - `archive` (off by default) keeps what was computed about each closed year, so it outlives its repositories and credentials; a year computed when not everything could be read is marked and replaced later: in GitHub Actions in the branch `wrapped-archive` (see `deploy/github/wrapped-with-archive.yml`), self-hosted in a private volume. `--rebuild-years`, `--force` and `--forget` rebuild and delete, and the **Years** page shows the state of each year.

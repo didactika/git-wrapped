@@ -18,6 +18,8 @@ export interface Session {
   expiresAt: number;
   /** Gitea family and Bitbucket: what the sign-in service signed at the exchange; it asks for it before giving a key. */
   proof?: string;
+  /** GitHub where the administration saves: the moment of this sign-in, signed by the sign-in service. */
+  signinProof?: string;
   /** OAuth scopes granted, separated by spaces. */
   scope?: string;
   /** Only for the demo: the one role the visitor entered with. */

@@ -67,7 +67,7 @@ Compile de nuevo y actualice el secreto siempre que cambie la clave maestra, se 
 Entregue el secreto maestro al paso de la Action como variable de entorno; sin él, la Action se detiene y no compila nada.
 
 ```yaml
-      - uses: didactika/git-wrapped@main
+      - uses: didactika/git-wrapped@v1.0.0
         env:
           WRAPPED_MASTER_KEY: ${{ secrets.WRAPPED_MASTER_KEY }}
 ```

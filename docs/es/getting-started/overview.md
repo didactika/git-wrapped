@@ -20,7 +20,7 @@ git-wrapped convierte el historial de sus repositorios en un resumen del año. U
 |---|---|
 | Compilación (`git-wrapped build`) | Lee las fuentes, une las cuentas de cada persona, calcula estadísticas, arquetipos e insignias, cifra si se solicita y escribe el sitio. |
 | Sitio | Una aplicación web estática. Tras iniciar sesión muestra la portada, la historia, la trayectoria y, para la administración, el área de administración. |
-| Servicio de inicio de sesión | Un servicio pequeño que intercambia el código de acceso de GitHub por un token y entrega las claves personales en instancias cifradas. Opcional: se necesita para iniciar sesión con GitHub y para instancias cifradas. |
+| Servicio de inicio de sesión | Un servicio pequeño que intercambia el código de acceso de un proveedor por un token y entrega las claves personales en instancias cifradas. Opcional: se necesita para iniciar sesión con GitHub y para instancias cifradas. |
 | Sincronización | La tarea programada que reconstruye y publica el sitio en sus propios servidores. En GitHub Pages es el flujo de trabajo que ya tiene. |
 
 ## Módulos
@@ -31,7 +31,7 @@ Un repositorio puede añadir datos, pantallas e insignias propios con [módulos]
 
 | Palabra | Significado |
 |---|---|
-| Wrapped | El resumen del año de una persona para un periodo: una historia de hasta 23 pantallas. |
+| Wrapped | El resumen del año de una persona para un periodo: una historia de hasta 19 pantallas. |
 | Periodo | El intervalo que cubre un Wrapped: un año natural, los últimos 12 meses, un semestre, un trimestre, tres años o un intervalo personalizado. |
 | Instancia | Un sitio publicado con su configuración, por ejemplo el de su organización. |
 | Arquetipo | El perfil que mejor encaja con una persona, por ejemplo Bombero o Cartógrafo, con un modificador como «de noche». |

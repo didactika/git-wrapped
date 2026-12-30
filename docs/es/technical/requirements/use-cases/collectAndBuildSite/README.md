@@ -75,7 +75,7 @@ El sitio es estático, de modo que todo lo que ve una persona visitante se calcu
 | --- | --- |
 | RN-001 | Una persona se reconoce por su nombre de usuario en cada plataforma, nunca por su correo; un repositorio git sin plataforma, que no tiene otro dato, identifica a sus autores por el correo. No se publica ninguna dirección de correo. Las cuentas de una persona en varias plataformas o instancias se unen mediante la lista `people`. |
 | RN-002 | El identificador de una persona se usa como nombre de archivo: letras, cifras, punto, guion y guion bajo, como máximo 64 caracteres, sin empezar por punto ni guion. Un identificador repetido detiene la compilación. |
-| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada uno de los últimos doce años con actividad. Un año sin actividad no se ofrece, y una persona sin actividad en ningún periodo no recibe archivo. |
+| RN-006 | Con un periodo de año natural y `history: all`, se crea un Wrapped para cada año con actividad. Un año sin actividad no se ofrece, y una persona sin actividad en ningún periodo no recibe archivo. |
 | RN-026 | Con un periodo de año natural y sin año en la configuración, el año que acaba de terminar sigue siendo el actual hasta el día de `period.rollover` (1 de febrero de forma predeterminada) del año siguiente, contado en la zona horaria de la configuración. |
 | RN-027 | Los datos que aporta un módulo llegan únicamente al Wrapped del periodo para el que los devolvió su proveedor. |
 | RN-007 | Los mensajes de commit nunca se publican como texto y las direcciones de correo nunca se publican. |

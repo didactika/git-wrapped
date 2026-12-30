@@ -39,6 +39,8 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `admins` | `[]` | Usuarios que reciben el rol de administración al iniciar sesión: `login` para una cuenta de github.com, `servidor/usuario` para cualquier otra. Solo recibe el rol la cuenta escrita, no las demás cuentas de la misma persona. |
 | `admin_by_link` | `false` | Solo en instancias cifradas. Con `true`, el enlace personal de una persona con una cuenta en `admins` abre también el área de administración. Sirve para empezar a administrar antes de configurar el inicio de sesión: consulte [Administrar con un enlace personal](page:guides/administrators/configure-sign-in). |
 | `personal_links` | `true` | Solo en instancias cifradas. Con `false` no hay enlaces personales: la única forma de entrar es un proveedor de inicio de sesión con el servicio de claves. Consulte [Desactivar los enlaces personales](page:guides/administrators/configure-sign-in). |
+| `notifications` | ninguno | Dónde se publican los avisos de que un año está abierto (consulte [Avisos](#avisos)). Solo con `calendar-year`. |
+| `notify` | desactivado | `{ enabled, except_years }`: el interruptor de los avisos y los años que no se anuncian. |
 
 ## Fuentes
 
@@ -111,3 +113,37 @@ Las claves `auth` y `admins` se describen en [Configuración del inicio de sesi�
 ## Recordatorios
 
 `git-wrapped reminders --config config/wrapped.yml` imprime cuántos días faltan para `publish_on` y qué recordatorio toca hoy (de forma predeterminada, 30, 14, 7, 3, 2 y 1 días antes). Úselo en un flujo de trabajo programado para abrir una incidencia y avisar a la administración. Véase [Línea de órdenes](page:reference/command-line).
+
+## Avisos
+
+Los avisos dicen que el Wrapped de un año está abierto. Solo se envían cuando `notifications` está configurado **y** `notify.enabled` es `true`; de forma predeterminada no existe ninguno de los dos. El interruptor y los años excluidos se pueden cambiar también en la página **Ajustes y pantallas** de la administración.
+
+```yaml
+notifications:
+  site_url: https://wrapped.example.org/
+  channels:
+    - type: github-issue          # repository: owner/name (by default, that of the workflow)
+    - type: gitlab-issue
+      host: gitlab.example.com
+      project: group/notices
+    - type: webhook               # address in WRAPPED_WEBHOOK_URL
+notify:
+  enabled: true
+  except_years: [2027]
+```
+
+- **Suscripción.** Cada año que sigue cerrado tiene una incidencia. Quien se suscribe a ella recibe el aviso cuando el año se abre; al cancelar la suscripción deja de recibirlo. Se necesita una cuenta que pueda abrir el repositorio o proyecto de las incidencias.
+- **Qué se envía.** El año y `site_url`, y nada más.
+- **Una sola vez.** El comentario publicado es el registro de lo enviado. Un año que ya estaba abierto al activar los avisos no se anuncia nunca.
+- **Plazo.** Un año se anuncia el día en que se genera o en los siete días siguientes. Si los avisos están desactivados durante ese tiempo, o el año se abre más tarde, no se envía aviso de él.
+- **Webhook.** Un webhook entrante de Slack o Mattermost. Se envía una vez, desde el primer canal de incidencias, y no se repite si falla.
+- **Comprobación.** Si no se puede comprobar la identidad del token, su rol o el registro, no se envía nada.
+- **Quien observa.** Quien observa el repositorio o proyecto recibe las notificaciones de la plataforma sobre sus incidencias. Un repositorio dedicado a los avisos lo evita.
+
+| Canal | Credencial |
+|---|---|
+| `github-issue` | El token del flujo de trabajo con `issues: write`, o el de una GitHub App con “Issues: read and write” instalada solo en el repositorio de las incidencias. No se aceptan tokens personales. |
+| `gitlab-issue` | Un token de acceso de proyecto con el rol Guest y el alcance `api`, en `GITLAB_NOTIFY_TOKEN`. No se aceptan tokens personales. |
+| `webhook` | Su dirección, en `WRAPPED_WEBHOOK_URL`. |
+
+Ejecute `git-wrapped notify` después de cada publicación. El trabajo para GitHub Actions está en `deploy/github/notify.yml` y el de GitLab CI en `deploy/gitlab/notify.gitlab-ci.yml`. `git-wrapped notify --config config/wrapped.yml --dry-run` muestra lo que se enviaría sin contactar con nadie.

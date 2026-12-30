@@ -10,8 +10,8 @@ Una instancia autoalojada tiene tres partes:
 | Parte | Qué hace | Imagen |
 |---|---|---|
 | Sitio | Sirve el Wrapped estático. | `nginxinc/nginx-unprivileged` |
-| Servicio de autenticación | Intercambia el código de GitHub por un token y entrega las claves personales. Opcional. | Se construye desde `auth/worker` |
-| Sincronización | Lee GitHub y GitLab con una periodicidad, compila el sitio y lo publica. | Se construye con el destino `sync` del `Dockerfile` |
+| Servicio de autenticación | Intercambia el código de acceso por un token y entrega las claves personales. Opcional. | Se construye desde `auth/worker` |
+| Sincronización | Lee las fuentes configuradas con una periodicidad, compila el sitio y lo publica. | Se construye con el destino `sync` del `Dockerfile` |
 
 Las tres se ejecutan con un usuario sin privilegios, con el sistema de archivos de solo lectura, sin capacidades de Linux y sin secretos en la imagen. Los secretos llegan a los contenedores solo por variables de entorno o por archivos montados desde un almacén de secretos. Cree antes las credenciales (véase [Credenciales](page:guides/developers/credentials)) y escriba `config/wrapped.yml` (véase [Configuración](page:reference/configuration)).
 

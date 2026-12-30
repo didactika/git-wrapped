@@ -11,7 +11,7 @@ import {
   buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
-  eventsOfYears, nextYear, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
+  eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
 import { mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
 import { accountSecrets, accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
@@ -572,6 +572,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
     slideSeconds: cfg.story.slide_seconds,
     demoId: o.demoId ?? null, ...repoInfo(o.env), deployment: deploymentOf(o.env),
+    // The store is behind the sign-in service, which knows the administrators of encrypted instances.
+    ...(cfg.settings && cfg.encrypt && cfg.auth.key_proxy ? { settingsStore: true } : {}),
     // Next to the example person there is real activity: it can only be called “public” if nothing private was read.
     ...(cfg.demo_user && !demoMode && onlyPublic(cfg) ? { publicData: true } : {}),
     ...(cfg.period.compare_previous ? {} : { comparePrevious: false }),
@@ -582,6 +584,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     ...(rule ? { years: rule } : {}),
   };
   // Which years are archived. An open site says it of the published ones only.
+  const notices = demoMode ? [] : noticeLinks(cfg, o.env.GITHUB_REPOSITORY);
+  if (notices.length) Object.assign(pub, { notices });
   if (synced && !cfg.encrypt) Object.assign(pub, { archive: synced.state.filter((s) => !shown || shown(s.year)) });
   if (!publicAuth(cfg).providers?.length && !demoMode && !cfg.demo_user) {
     log(cfg.encrypt
@@ -602,6 +606,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   else if (linkAdmins.length) log(`warning: “admin_by_link” is on: the personal link also opens the administration area for: ${linkAdmins.map((x) => `“${x.id}”`).join(', ')}. Whoever holds one of these links is an administrator`);
   if (cfg.encrypt && cfg.admins.length && !cfg.auth.key_proxy && !linkAdmins.length) log('warning: there are “admins” in an encrypted instance without “auth.key_proxy”: nobody will be able to enter the administration');
   if (cfg.encrypt && !cfg.personal_links) log('“personal_links” is off: no personal link exists, and the keys are not those of a site with links, so the key service needs the worker-accounts.json of a build with this setting');
+  if (cfg.settings && !(cfg.encrypt && cfg.auth.key_proxy)) log('warning: saving from the administration needs “encrypt: true” and “auth.key_proxy”: with “settings” alone the saved values are only read by the build');
   writeFileSync(join(data, 'config.json'), JSON.stringify(pub));
   // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who }) : undefined;

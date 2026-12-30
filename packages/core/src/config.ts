@@ -8,6 +8,7 @@ import { ConfigError, issueOf, msg, type ConfigIssue, type MessageCode, type Mes
 import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 import { SLIDE_SECONDS } from './bundle';
+import { NotificationsSchema, NotifySchema } from './notifications';
 
 /** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
@@ -208,6 +209,10 @@ export const ConfigSchema = z.object({
    * Their keys win over the ones written here.
    */
   settings: z.object({ dir: z.string().trim().min(1).max(300) }).strict().optional(),
+  /** Where the notices that a year is open are posted. Only in this file: the administration cannot change it. */
+  notifications: NotificationsSchema.optional(),
+  /** The switch of those notices and the years left out. Off without this key. */
+  notify: NotifySchema.optional(),
   /** all: the whole history (several years). period: only the chosen period. */
   history: z.enum(['all', 'period']).default('all'),
   story: z.object({
@@ -240,6 +245,7 @@ export const ConfigSchema = z.object({
     if (c.admin_by_link) ctx.addIssue({ code: 'custom', path: ['admin_by_link'], message: msg('links.adminByLink') });
     if (c.encrypt && !(c.auth.key_proxy && resolveProviders(c.auth).length)) ctx.addIssue({ code: 'custom', path: ['personal_links'], message: msg('links.noSignIn') });
   }
+  if (c.notifications && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['notifications'], message: msg('notify.mode') });
   if (c.years && c.period.mode !== 'calendar-year') ctx.addIssue({ code: 'custom', path: ['years'], message: msg('years.mode') });
   if (c.archive && (c.period.mode !== 'calendar-year' || c.history !== 'all')) ctx.addIssue({ code: 'custom', path: ['archive'], message: msg('archive.mode') });
   const { open, closed } = c.years ?? {};

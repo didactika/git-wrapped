@@ -66,7 +66,7 @@ A person with several years of data wants to see how their work changed, not onl
 
 | ID | Rule |
 | --- | --- |
-| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each of the last twelve years with activity. A person with no commits, pull requests or reviews gets no file. |
+| RN-006 | With a calendar-year period and `history: all`, one Wrapped is built for each year with activity. A person with no commits, pull requests or reviews gets no file. |
 
 ## Specification
 

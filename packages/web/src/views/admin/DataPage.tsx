@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { repoAllowed, resolvePeriod, DEFAULT_ROLLOVER, type PeriodConfig } from '@git-wrapped/core';
+import { repoAllowed, resolvePeriod, DEFAULT_ROLLOVER, type PeriodConfig, sourceId } from '@git-wrapped/core';
 import { issueText } from '../../admin/ops';
 import { platformName } from '../../admin/platforms';
 import { hasFilter, newSource, sourceTitle, type SourceEntry } from '../../admin/sources';
@@ -12,7 +12,7 @@ import { SearchBox, SelectField, TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
 import { CredentialsCard } from './Credentials';
 import { dateText, monthsLong, numberFmt } from './format';
-import { PageHead, RadioCards, cx } from './parts';
+import { PageHead, RadioCards, cx, Fixed, FixedNote } from './parts';
 import { SourceEditor } from './SourceEditor';
 import { useAdmin } from './state';
 
@@ -52,6 +52,8 @@ export function DataPage() {
   const customMonths = Number(period.months ?? 12);
   const yearNum = period.year;
   const known = a.configKnown;
+  const fixed = a.fixed;
+  const fixedText = t('adm.live.fixed', { path: a.paths.config });
 
   // The preview: what the filters of the sources let through, out of the repositories the last synchronisation published.
   const preview = useMemo(() => {
@@ -64,7 +66,13 @@ export function DataPage() {
     return { list, ok: keep.size, total: repos.length, people, totalPeople: (a.data.summary ?? []).length };
   }, [a.data.summary, JSON.stringify(sources)]);
 
-  const saveSource = (i: number, src: SourceEntry) => { const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
+  // Where settings are stored, a source keeps everything but which of its repositories are read.
+  const saveFilters = (src: SourceEntry) => {
+    const id = sourceId(src as Record<string, unknown>);
+    if (id) a.setKey('source_filters', { ...(a.config.source_filters as Record<string, unknown> | undefined), [id]: src.repos ?? {} });
+    setEdit(null);
+  };
+  const saveSource = (i: number, src: SourceEntry) => { if (fixed) { saveFilters(src); return; } const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
   const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|publish_private_data_unencrypted|sources|history|people_mode)/.test(i.path));
 
   return (
@@ -96,8 +104,8 @@ export function DataPage() {
             <MonthDay dayLabel={t('data.day')} label={t('admin.publish')} value={(a.config.publish_on as string | undefined) ?? '12-01'} months={months} onChange={(v) => a.setKey('publish_on', v, 'publish_on')} />
           </Card>
 
-          <Card title={t('data.sources.title')} actions={<Button size="sm" variant="outline" icon="plus" onClick={() => setEdit({ index: sources.length, src: newSource('github') })}>{t('adm.data.addSource')}</Button>}>
-            <p class="muted">{t('adm.data.sourcesText')}</p>
+          <Card title={t('data.sources.title')} actions={fixed ? undefined : <Button size="sm" variant="outline" icon="plus" onClick={() => setEdit({ index: sources.length, src: newSource('github') })}>{t('adm.data.addSource')}</Button>}>
+            {fixed ? <FixedNote text={t('adm.live.fixedSources', { path: a.paths.config })} /> : <p class="muted">{t('adm.data.sourcesText')}</p>}
             {sources.length === 0 ? (
               <EmptyState icon="code" title={t('adm.data.noSources')} actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ index: 0, src: newSource('github') })}>{t('adm.data.addSource')}</Button>}>{t('adm.data.noSourcesAny')}</EmptyState>
             ) : (
@@ -120,8 +128,8 @@ export function DataPage() {
                       <span class="cell-badges">{s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}{s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}</span>
                     </div>
                     <div class="source-tools">
-                      <Button round variant="link" icon="edit" label={t('adm.data.editSource', { name: sourceTitle(s) })} onClick={() => setEdit({ index: i, src: JSON.parse(JSON.stringify(s)) })} />
-                      <Button round variant="link" icon="trash" label={t('adm.data.removeSource', { name: sourceTitle(s) })} onClick={() => setDel(i)} />
+                      {(!fixed || (hasFilter(s.type) && !!sourceId(s as Record<string, unknown>))) && <Button round variant="link" icon="edit" label={t('adm.data.editSource', { name: sourceTitle(s) })} onClick={() => setEdit({ index: i, src: JSON.parse(JSON.stringify(s)) })} />}
+                      {!fixed && <Button round variant="link" icon="trash" label={t('adm.data.removeSource', { name: sourceTitle(s) })} onClick={() => setDel(i)} />}
                     </div>
                   </li>
                 )))}
@@ -133,6 +141,8 @@ export function DataPage() {
 
           <Card title={t('adm.data.scope')}>
             <h3 class="sub">{t('admin.visibility')}</h3>
+            {fixed && <FixedNote text={fixedText} />}
+            <Fixed when={fixed}>
             <RadioCards label={t('admin.visibility')} value={(a.config.visibility as string | undefined) ?? 'public'} onChange={(v) => a.setKey('visibility', v)}
               options={[{ value: 'public', label: t('admin.vis.public'), hint: t('adm.data.vis.public'), icon: 'globe' }, { value: 'all', label: t('admin.vis.all'), hint: t('adm.data.vis.all'), icon: 'lock' }]} />
             {a.config.visibility === 'all' && a.config.encrypt !== true && (
@@ -141,6 +151,7 @@ export function DataPage() {
                 <p class="form-hint">{t('adm.data.publishPrivateHint')}</p>
               </div>
             )}
+            </Fixed>
             <h3 class="sub">{t('adm.data.history')}</h3>
             <RadioCards label={t('adm.data.history')} value={(a.config.history as string | undefined) ?? 'all'} onChange={(v) => a.setKey('history', v)}
               options={[{ value: 'all', label: t('adm.data.history.all'), hint: t('adm.data.history.allHint'), icon: 'clock' }, { value: 'period', label: t('adm.data.history.period'), hint: t('adm.data.history.periodHint'), icon: 'calendar' }]} />
@@ -162,12 +173,12 @@ export function DataPage() {
           </Card>
           <Card title={t('adm.data.check')}>
             {dataIssues.length === 0 ? <p class="ok-line"><Icon name="check" size={18} />{t('admin.valid')}</p> : <ul class="issues">{dataIssues.map((i, k) => <li key={k}><Icon name="alert" size={16} /><span><code>{i.path}</code> {issueText(i, locale)}</span></li>)}</ul>}
-            <a class="btn btn-outline btn-sm" href={hrefs.admin('changes')}><Icon name="pr" size={16} />{a.ops.length ? t('adm.changes.pill', { n: a.ops.length }) : t('adm.changes.none')}</a>
+            <a class="btn btn-outline btn-sm" href={hrefs.admin('changes')}><Icon name={a.saving ? 'clock' : 'pr'} size={16} />{a.saving ? t('adm.live.history') : a.ops.length ? t('adm.changes.pill', { n: a.ops.length }) : t('adm.changes.none')}</a>
           </Card>
         </aside>
       </div>
 
-      {edit && <SourceEditor value={edit.src} isNew={edit.index >= sources.length} onClose={() => setEdit(null)} onSave={(s) => saveSource(edit.index, s)} />}
+      {edit && <SourceEditor filtersOnly={fixed} value={edit.src} isNew={edit.index >= sources.length} onClose={() => setEdit(null)} onSave={(s) => saveSource(edit.index, s)} />}
       {del !== null && (
         <Confirm danger title={t('adm.data.removeTitle')} confirm={t('adm.data.removeConfirm')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => { a.setKey('sources', sources.filter((_, k) => k !== del)); setDel(null); a.notify(t('adm.data.sourceRemoved'), a.undo); }}>
           <p>{t('adm.data.removeText', { name: sourceTitle(sources[del] as SourceEntry) })}</p>

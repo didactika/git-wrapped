@@ -2,23 +2,63 @@
 
 [![CI](https://github.com/didactika/git-wrapped/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/didactika/git-wrapped/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A year-in-review, "Wrapped" style, for any team that uses git. Works with GitHub, GitLab and any git remote. Static site, no database, no server of its own.
+A year in review, in the style of a Wrapped, for any team that uses git. Each person signs in and sees an animated story of their year and of the years before it, built as a static site from your repositories, with no database and no server of its own.
 
-- A sign-in screen, then a role-based home: each person sees an animated 9:16 story of their year (commits, rhythm, languages, collaboration, archetype, badges, shareable images) with details inside the story, a journey through all their years and a statistics explorer.
-- An administration area: overview of everyone who contributed, data selection, a badge and archetype studio, sign-in providers and a sync button, with the configuration they produce ready to copy or to send as a pull request.
-- A demo with fictional data and two roles, Spanish and English (more languages are one file away). Modules add data, screens and rules of your own.
-- Your own archetypes and badges as YAML rules.
-- Public build, personal data computed in the browser with a read-only token, or encrypted personal links with a sign-in service that delivers the keys.
-- Installable as an app on phones and computers, with the static shell available offline and nothing personal ever stored by the service worker.
-- Self-hosting with Docker Compose, Kubernetes and Helm.
+**[Live demo](https://didactika.github.io/git-wrapped-demo/)** · **[Documentation](https://docs.didactika.org/)** · [Documentación en español](docs/es/index.mdx)
 
-The package is not published on npm. Build the Docker image and run it in the folder that holds your configuration:
+[![The cover of a person in the demo: a greeting, the year buttons, the banner that opens the Wrapped and the figures of the year](docs/_assets/en/cover.webp)](https://didactika.github.io/git-wrapped-demo/)
+
+## Quick start
+
+Everything runs in Docker. Build the image from a clone and generate a site with fictional data:
 
 ```sh
-docker build -t git-wrapped https://github.com/didactika/git-wrapped.git
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" git-wrapped demo --out dist   # fictional data
+git clone https://github.com/didactika/git-wrapped.git
+cd git-wrapped
+docker build -t git-wrapped .
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" git-wrapped demo --out dist-demo
+docker run --rm -p 8080:80 -v "$PWD/dist-demo:/usr/share/nginx/html:ro" nginx:alpine
+```
+
+Open <http://localhost:8080/> and choose **Explore as a person** or **Explore as admin**. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before each `docker run`.
+
+For your own team, describe the sources in `config/wrapped.yml`:
+
+```yaml
+title: My team
+sources:
+  - type: github
+    org: my-organization
+```
+
+and build the site with a read-only token:
+
+```sh
 docker run --rm --user "$(id -u):$(id -g)" -e GITHUB_TOKEN -v "$PWD:/work" git-wrapped build --config config/wrapped.yml --out dist
 ```
+
+To publish it every week with GitHub Actions and GitHub Pages, follow the [quick start of the documentation](docs/en/getting-started/quick-start.md). The package is not published on npm.
+
+## Features
+
+- A story for each person: commits, rhythm, languages, collaboration, archetype, badges and images to share, with details inside the story. Each year has its own look.
+- A journey through all the years, a statistics explorer and year comparison.
+- An administration area: dashboard, people, data selection, published years, badge and archetype editor, sign-in providers and synchronisation, applied as a configuration file or a pull request.
+- Your own archetypes and badges as YAML rules, and modules that add data, screens and rules.
+- An archive that keeps closed years after their repositories are gone, and export to Neo4j, MongoDB, MySQL or PostgreSQL.
+- Spanish and English, with more languages one file away. Installable as an app, light and dark themes.
+
+## Supported platforms
+
+GitHub, GitLab, Bitbucket Cloud, Bitbucket Server / Data Center, Gitea, Forgejo, Codeberg, Gogs, Azure DevOps, SourceHut, Gerrit, and any git repository, local or by URL. Each platform provides different figures; see [Platforms](docs/en/reference/platforms/index.md). Sign-in is offered with GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket Cloud and Azure DevOps.
+
+## Self-hosting
+
+The site is a folder of static files that any web server publishes. The [self-hosted deployment guide](docs/en/guides/developers/self-hosted-deployment.md) covers Docker Compose, Kubernetes and the Helm chart in [`deploy`](deploy), including the sign-in service and the scheduled synchronisation. Images are built from a clone of this repository.
+
+## Security
+
+Personal data can be encrypted with one key for each person, the key never reaches the server of the site, and the build stops if a secret appears in its output. A strict Content Security Policy is generated with every build. See [Security](docs/en/concepts/security.md), and report vulnerabilities privately as the [security policy](SECURITY.md) describes.
 
 ## Documentation
 
@@ -26,14 +66,16 @@ The documentation is published at <https://docs.didactika.org/> and lives in [`d
 
 | | English | Español |
 |---|---|---|
-| Home, with a route for people, administrators and the people who deploy it | [docs/en/index.mdx](docs/en/index.mdx) | [docs/es/index.mdx](docs/es/index.mdx) |
+| Home | [docs/en/index.mdx](docs/en/index.mdx) | [docs/es/index.mdx](docs/es/index.mdx) |
 | Getting started | [docs/en/getting-started](docs/en/getting-started) | [docs/es/getting-started](docs/es/getting-started) |
 | Concepts | [docs/en/concepts](docs/en/concepts) | [docs/es/concepts](docs/es/concepts) |
 | Guides | [docs/en/guides](docs/en/guides) | [docs/es/guides](docs/es/guides) |
 | Reference | [docs/en/reference](docs/en/reference) | [docs/es/reference](docs/es/reference) |
-| Technical documentation (domain, requirements, use cases, analysis, design, code map, quality) | [docs/en/technical](docs/en/technical/README.md) | [docs/es/technical](docs/es/technical/README.md) |
+| Technical documentation | [docs/en/technical](docs/en/technical/README.md) | [docs/es/technical](docs/es/technical/README.md) |
 
-A live demo is at <https://didactika.github.io/git-wrapped-demo/>. Licensed under [Apache-2.0](LICENSE). See [Contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [security policy](SECURITY.md).
+## Contributing
+
+Issues and pull requests are welcome: read [CONTRIBUTING](CONTRIBUTING.md). Notable changes are in the [changelog](CHANGELOG.md).
 
 ## Development
 
@@ -56,3 +98,7 @@ End-to-end test of the site as an app (manifest, service worker, offline shell, 
 # once: docker run --rm -v wrapped-pw:/pw -w /pw mcr.microsoft.com/playwright:v1.49.0-noble npm install playwright@1.49.0
 docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/pwa-e2e.mjs dist-demo
 ```
+
+## Licence
+
+[Apache-2.0](LICENSE).

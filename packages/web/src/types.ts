@@ -19,12 +19,16 @@ export interface PublicConfig {
   years?: YearsRule;
   /** Only where closed years are archived and the instance is open: what is kept of each published one. */
   archive?: ArchivedYear[];
+  /** The administration saves by itself, in the store of settings behind the sign-in service. */
+  settingsStore?: boolean;
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
   /** `false` when the site compares nothing with the previous period; absent when it does. */
   comparePrevious?: boolean;
   /** `false` on an encrypted instance without personal links; absent when it has them. */
   personalLinks?: false;
+  /** Where to subscribe to be told that a year is open; absent while the notices are off. */
+  notices?: { platform: 'github' | 'gitlab'; name: string; url: string }[];
   encrypted: boolean; demo: boolean; generatedAt: string; people: number; demoId: string | null;
   /** Beside the example person (`demo_user`) there is real activity, and all of it is public. */
   publicData?: boolean;

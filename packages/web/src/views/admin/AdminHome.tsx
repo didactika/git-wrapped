@@ -6,6 +6,8 @@ import { Button } from '../../ui/kit';
 import { Drawer } from '../../ui/overlay';
 import { Icon, type IconName } from '../../ui/icons';
 import { Changes } from './Changes';
+import { History } from './History';
+import { SaveNotice, SavePill } from './SaveStatus';
 import { Dashboard } from './Dashboard';
 import { DataPage } from './DataPage';
 import { SettingsPage } from './SettingsPage';
@@ -42,7 +44,11 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [more, setMore] = useState(false);
   const main = useRef<HTMLDivElement>(null);
-  const pending = a.ops.length;
+  // Where the administration saves by itself nothing waits to be applied: that destination is the history.
+  const stored = !!a.saving;
+  const pending = stored ? 0 : a.ops.length;
+  const navName = (id: AdminPage) => (id === 'changes' && stored ? t('adm.live.history') : t(`adm.nav.${id}`));
+  const navIcon = (id: AdminPage): IconName => (id === 'changes' && stored ? 'clock' : ICON[id]);
 
   // A page change moves the reading position and the focus to the new title, so a keyboard or a screen reader starts there.
   useEffect(() => {
@@ -51,7 +57,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
     h?.focus({ preventScroll: true });
     setMore(false);
   }, [page]);
-  useEffect(() => { document.title = `${t(`adm.nav.${page}`)} · ${t('adm.title')} · ${cfg.title}`; }, [page, t, cfg.title]);
+  useEffect(() => { document.title = `${navName(page)} · ${t('adm.title')} · ${cfg.title}`; }, [page, t, cfg.title, stored]);
 
   // Undo and redo with the usual keys, except while a text is being written (where they edit the text).
   useEffect(() => {
@@ -69,8 +75,8 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
   const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem(NAV, n ? 'collapsed' : 'open'); } catch { /* not remembered */ } };
   const fold = t(collapsed ? 'adm.nav.expand' : 'adm.nav.collapse');
   const link = (id: AdminPage, o: { bottom?: boolean; label?: boolean } = {}) => (
-    <a key={id} href={hrefs.admin(id)} class={cx(o.bottom ? 'bnav-link' : 'snav-link', id === page && 'is-current')} aria-current={id === page ? 'page' : undefined} title={collapsed && !o.bottom ? t(`adm.nav.${id}`) : undefined}>
-      <Icon name={ICON[id]} size={o.bottom ? 22 : 18} /><span class="snav-label">{o.bottom && id === 'data' ? t('adm.nav.dataShort') : t(`adm.nav.${id}`)}</span>
+    <a key={id} href={hrefs.admin(id)} class={cx(o.bottom ? 'bnav-link' : 'snav-link', id === page && 'is-current')} aria-current={id === page ? 'page' : undefined} title={collapsed && !o.bottom ? navName(id) : undefined}>
+      <Icon name={navIcon(id)} size={o.bottom ? 22 : 18} /><span class="snav-label">{o.bottom && id === 'data' ? t('adm.nav.dataShort') : navName(id)}</span>
       {id === 'changes' && pending > 0 && <span class="snav-count" aria-label={t('adm.changes.count', { n: pending })}>{pending}</span>}
     </a>
   );
@@ -91,18 +97,21 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
             <ol>
               <li><a href={hrefs.admin()}>{t('adm.title')}</a></li>
               {page !== 'dashboard' && <li class="crumb-group"><span>{t(`adm.group.${GROUP_OF[page]}`)}</span></li>}
-              {page !== 'dashboard' && <li aria-current={sub ? undefined : 'page'}>{sub ? <a href={hrefs.admin(page)}>{t(`adm.nav.${page}`)}</a> : t(`adm.nav.${page}`)}</li>}
+              {page !== 'dashboard' && <li aria-current={sub ? undefined : 'page'}>{sub ? <a href={hrefs.admin(page)}>{navName(page)}</a> : navName(page)}</li>}
               {sub && <li aria-current="page" class="crumb-sub">{sub === 'new' ? t('adm.crumb.new') : sub}</li>}
             </ol>
           </nav>
           <div class="adm-tools">
+            {stored ? <SavePill /> : <>
             <Button round variant="link" icon="undo" label={t('adm.undo')} title={t('adm.undo')} disabled={!a.canUndo} onClick={a.undo} />
             <Button round variant="link" icon="redo" label={t('adm.redo')} title={t('adm.redo')} disabled={!a.canRedo} onClick={a.redo} />
             <a class={cx('pending-pill', pending > 0 && 'has-changes')} href={hrefs.admin('changes')} aria-label={pending ? t('adm.changes.pill', { n: pending }) : t('adm.changes.none')}>
               <Icon name="pr" size={16} /><span>{pending > 0 ? t('adm.changes.pill', { n: pending }) : t('adm.changes.none')}</span>
             </a>
+            </>}
           </div>
         </div>
+        {stored && <div class="adm-stack save-notice"><SaveNotice /></div>}
         <div class="adm-page" key={page}>
           {page === 'dashboard' && <Dashboard />}
           {page === 'people' && <People sub={sub} />}
@@ -112,7 +121,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
           {page === 'studio' && <Studio sub={sub} />}
           {page === 'signin' && <SignInPage sub={sub} />}
           {page === 'sync' && <SyncPage />}
-          {page === 'changes' && <Changes />}
+          {page === 'changes' && (stored ? <History /> : <Changes />)}
         </div>
       </div>
       <nav class="bnav" aria-label={t('adm.title')}>
@@ -123,7 +132,7 @@ function Shell({ page, sub }: { page: AdminPage; sub: string | null }) {
         <Drawer title={t('adm.title')} closeLabel={t('ui.close')} onClose={() => setMore(false)}>
           <div class="more-list">
             {GROUPS.map((g) => (
-              <div key={g.id}><p class="snav-title">{t(`adm.group.${g.id}`)}</p>{g.items.map((i) => <a key={i.id} href={hrefs.admin(i.id)} class={cx('more-link', i.id === page && 'is-current')} onClick={() => setMore(false)}><Icon name={ICON[i.id]} size={20} />{t(`adm.nav.${i.id}`)}{i.id === 'changes' && pending > 0 && <span class="snav-count">{pending}</span>}</a>)}</div>
+              <div key={g.id}><p class="snav-title">{t(`adm.group.${g.id}`)}</p>{g.items.map((i) => <a key={i.id} href={hrefs.admin(i.id)} class={cx('more-link', i.id === page && 'is-current')} onClick={() => setMore(false)}><Icon name={navIcon(i.id)} size={20} />{navName(i.id)}{i.id === 'changes' && pending > 0 && <span class="snav-count">{pending}</span>}</a>)}</div>
             ))}
           </div>
         </Drawer>
