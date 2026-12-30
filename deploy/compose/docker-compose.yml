@@ -50,6 +50,8 @@ services:
       ACCOUNTS_FILE: /run/secrets/worker_accounts
       # Optional: “/settings” keeps what the administration saves in the volume below. Empty: nothing is saved from the site.
       SETTINGS_DIR: ${SETTINGS_DIR:-}
+      # Optional: with the public key, the administration saves credentials of the sources, sealed. Never the private one here.
+      CREDENTIALS_PUBLIC_KEY: ${CREDENTIALS_PUBLIC_KEY:-}
     volumes:
       - settings:/settings
     secrets: [github_client_secret, bitbucket_client_secret, worker_accounts]

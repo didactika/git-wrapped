@@ -46,7 +46,11 @@ export function fakeRepository(initial: Files, repository = 'team/settings') {
     if (path === at) return reply({ default_branch: 'main' });
     if (path === `${at}/git/ref/heads/main`) return reply({ object: { sha: head } });
     if (path.startsWith(`${at}/contents/`)) {
-      const text = commits.get(url.searchParams.get('ref') ?? '')?.files[path.slice(`${at}/contents/`.length)];
+      const files = commits.get(url.searchParams.get('ref') ?? '')?.files ?? {};
+      const wanted = path.slice(`${at}/contents/`.length);
+      const text = files[wanted];
+      const inside = Object.keys(files).filter((p) => p.startsWith(`${wanted}/`));
+      if (text === undefined && inside.length) return reply(inside.map((p) => ({ name: p.slice(wanted.length + 1), type: 'file' })));
       return text === undefined ? reply({}, 404) : reply({ sha: sha(text), encoding: 'base64', content: Buffer.from(text).toString('base64') });
     }
     if (path.startsWith(`${at}/git/commits/`)) {

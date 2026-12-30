@@ -11,6 +11,9 @@ GITHUB_CLIENT_ID = "Iv23xxxxxxxxxxxxxxxx"
 # Allowed GitLab instances, separated by commas, as host=client_id (without the client id no keys are handed out).
 GITLAB_HOSTS = "gitlab.com=your-client-id"
 
+# Optional: public key of `git-wrapped credentials keys`, to save credentials of the sources from the administration.
+# CREDENTIALS_PUBLIC_KEY = ""
+
 # Secrets (created with `wrangler secret put`, never here):
 #   GITHUB_CLIENT_SECRET   client secret of the GitHub App
 #   ACCOUNTS_PARTS, ACCOUNTS_1 ...   the accounts, from worker-secrets.json (encrypted instances only)

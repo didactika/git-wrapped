@@ -4,6 +4,14 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## Unreleased
 
+### Added
+
+- Credentials of the sources can be typed in the administration where it saves its settings. They are stored encrypted: the sign-in service has only the public key and can never read them, and the build opens them with the private one. The environment keeps working as before and wins over a saved value. Off until `CREDENTIALS_PUBLIC_KEY` and `CREDENTIALS_PRIVATE_KEY` are set; `git-wrapped credentials keys` creates the pair.
+
+### Changed
+
+- Administration: the note about the next build at the end of the Years page is gone.
+
 ### Fixed
 
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing.

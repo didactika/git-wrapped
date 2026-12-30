@@ -1,12 +1,34 @@
 /** What has to be done to give a credential on each deployment and how its state is listed. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEPLOYMENTS, encryptJSON, importKey } from '@git-wrapped/core';
-import { HOW, checkedAt, credentialRows, deploymentKind, secretName, steps } from '../src/admin/credentials';
+import { HOW, checkedAt, credentialOrigin, credentialRows, deploymentKind, secretName, steps, storableCredentials } from '../src/admin/credentials';
 import { loadCredentials, loadSite } from '../src/data';
 import en from '../src/locales/admin/en.json';
 import es from '../src/locales/admin/es.json';
 
 const copies = (s: ReturnType<typeof steps>) => s.flatMap((x) => (x.copy ? [x.copy] : []));
+
+describe('saved credentials', () => {
+  it('each name is saved for the type and the server of its source, and never the keys of the instance', () => {
+    const got = storableCredentials([
+      { type: 'gitlab', host: 'gitlab.example.com', token_env: 'GITLAB_TOKEN' },
+      { type: 'gitea', host: 'a.example.com', token_env: 'WRAPPED_MASTER_KEY' },
+      { type: 'gitea', host: '', token_env: 'NO_SERVER_YET' },
+    ]);
+    expect([...got.keys()]).toEqual(['GITLAB_TOKEN']);
+    expect(got.get('GITLAB_TOKEN')).toMatchObject({ type: 'gitlab', host: 'gitlab.example.com', shared: false });
+  });
+  it('says where a value comes from: the environment over a saved one', () => {
+    expect(credentialOrigin('present', false, { name: 'X' })).toBe('environment');
+    expect(credentialOrigin('rejected', undefined, undefined)).toBe('environment');
+    expect(credentialOrigin('present', true, { name: 'X' })).toBe('saved');
+    expect(credentialOrigin('missing', false, { name: 'X' })).toBe('saved');
+    expect(credentialOrigin('missing', false, undefined)).toBe('missing');
+    expect(credentialOrigin('unknown', false, undefined)).toBeNull();
+    // Removed since the last build read it.
+    expect(credentialOrigin('present', true, undefined)).toBeNull();
+  });
+});
 
 describe('pasos', () => {
   it('GitHub Actions: the secret, the link to the repository secrets and the line of the workflow', () => {

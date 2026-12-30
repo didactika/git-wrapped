@@ -2,7 +2,8 @@
 import { PLATFORMS, isPlatformId } from '@git-wrapped/core';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { HOW, STATE_TONE, checkedAt, credentialRows, deploymentKind, isMultiline, steps, type CredentialRow, type Step } from '../../admin/credentials';
+import { HOW, STATE_TONE, checkedAt, credentialOrigin, credentialRows, deploymentKind, isMultiline, steps, storableCredentials, type CredentialRow, type Step } from '../../admin/credentials';
+import type { SavedCredential } from '../../admin/live';
 import { localized, platformName } from '../../admin/platforms';
 import { newSource, sourceTitle, type SourceEntry } from '../../admin/sources';
 import { useApp } from '../../ctx';
@@ -11,6 +12,8 @@ import { Badge, Card } from '../../ui/kit';
 import { Icon, platformIcon } from '../../ui/icons';
 import { dateText } from './format';
 import { CopyButton } from './parts';
+import { SavedCredentialControl } from './SavedCredential';
+import { useAdmin } from './state';
 
 function StepText({ step }: { step: Step }) {
   const { t } = useApp();
@@ -60,16 +63,20 @@ const fieldLabel = (type: string, field: string, locale: string): string => {
 export const withDefaults = (s: SourceEntry): SourceEntry => ({ ...newSource(s.type), ...s });
 
 export function CredentialsCard({ sources }: { sources: SourceEntry[] | null }) {
-  const { t, locale, cfg, session } = useApp();
+  const { t, locale, cfg, session } = useApp(); const { credentials: api } = useAdmin();
   const [report, setReport] = useState<unknown>(null);
+  // null where no credential can be saved (no public key, or the service does not answer): nothing about it is shown.
+  const [kept, setKept] = useState<SavedCredential[] | null>(null);
+  useEffect(() => { let live = true; setKept(null); void api?.credentials().then((r) => { if (live && r.ok) setKept(r.data.entries); }); return () => { live = false; }; }, [api]);
   useEffect(() => { let live = true; void loadCredentials(cfg, session).then((r) => { if (live) setReport(r); }); return () => { live = false; }; }, [cfg, session]);
   const at = checkedAt(report);
   // An encrypted instance gives each administrator their copy with the key of their own Wrapped: without one there is none to read.
   const noCopy = cfg.encrypted && !session.access?.file;
   const rows: CredentialRow[] = useMemo(() => credentialRows(sources?.map(withDefaults) ?? null, report, sourceTitle), [sources, report]);
+  const storable = useMemo(() => (kept && sources ? storableCredentials(sources.map(withDefaults)) : null), [kept, sources]);
   return (
     <Card title={t('adm.cred.title')}>
-      <p class="muted">{t('adm.cred.lede')}</p>
+      <p class="muted">{t(storable ? 'adm.cred.ledeSaved' : 'adm.cred.lede')}</p>
       {!rows.length && <p class="muted">{t('adm.cred.none')}</p>}
       {rows.length > 0 && (
         <ul class="source-list">
@@ -79,17 +86,31 @@ export function CredentialsCard({ sources }: { sources: SourceEntry[] | null }) 
               <div class="source-main">
                 <b title={r.label}>{r.label}</b>
                 <span class="muted small">{platformName(r.type)}</span>
-                {r.credentials.map((c) => (
-                  <div key={c.field}>
-                    <span class="cell-badges">
-                      <span>{fieldLabel(r.type, c.field, locale)}</span>
-                      <Badge tone={STATE_TONE[c.state]}>{t(`adm.cred.state.${c.state}`, c.expires ? { date: dateText(locale, c.expires) } : undefined)}</Badge>
-                      {c.state !== 'expiring' && c.expires && <span class="muted small">{t('adm.cred.expires', { date: dateText(locale, c.expires) })}</span>}
-                    </span>
-                    {c.state === 'rejected' && <p class="small">{t('adm.cred.whyRejected')}</p>}
-                    <details class="yaml"><summary>{t(HOW[c.state])}</summary><CredentialSteps name={c.name} field={c.field} /></details>
-                  </div>
-                ))}
+                {r.credentials.map((c) => {
+                  const binding = storable?.get(c.name);
+                  const saved = binding ? kept?.find((k) => k.name === c.name) : undefined;
+                  const origin = binding ? credentialOrigin(c.state, c.stored, saved) : null;
+                  // Where the value comes from says it better than “present”; a warning of the build is still shown.
+                  const state = !origin || (origin !== 'missing' && (c.state === 'expiring' || c.state === 'rejected'));
+                  return (
+                    <div key={c.field}>
+                      <span class="cell-badges">
+                        <span>{fieldLabel(r.type, c.field, locale)}</span>
+                        {state && <Badge tone={STATE_TONE[c.state]}>{t(`adm.cred.state.${c.state}`, c.expires ? { date: dateText(locale, c.expires) } : undefined)}</Badge>}
+                        {origin === 'saved' && <Badge tone="success">{t('adm.cred.save.saved', { date: dateText(locale, saved!.saved) })}</Badge>}
+                        {origin === 'environment' && <Badge tone="info">{t('adm.cred.save.environment')}</Badge>}
+                        {origin === 'missing' && <Badge tone="danger">{t('adm.cred.state.missing')}</Badge>}
+                        {c.state !== 'expiring' && c.expires && <span class="muted small">{t('adm.cred.expires', { date: dateText(locale, c.expires) })}</span>}
+                      </span>
+                      {c.state === 'rejected' && <p class="small">{t('adm.cred.whyRejected')}</p>}
+                      {binding && (
+                        <SavedCredentialControl key={c.name} binding={binding} saved={saved} environment={origin === 'environment'}
+                          onSaved={(x) => setKept((list) => [...(list ?? []).filter((k) => k.name !== x.name), x])} onRemoved={(name) => setKept((list) => (list ?? []).filter((k) => k.name !== name))} />
+                      )}
+                      <details class="yaml"><summary>{t(HOW[c.state])}</summary><CredentialSteps name={c.name} field={c.field} /></details>
+                    </div>
+                  );
+                })}
               </div>
             </li>
           ))}
