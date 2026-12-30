@@ -285,13 +285,17 @@ const screens: DesignModule['screens'] = {
   clock: (x) => {
     const h = x.s['rhythm.hours']; const max = Math.max(1, ...h); const peak = x.s['rhythm.peakHour'];
     const steps = h.map((v, i) => {
-      const st = `style="--h:${fx((v / max) * 100)}%;--i:${i}"`; const flag = i === peak ? `<span class="flag${i > 17 ? ' left' : ''}">${String(i).padStart(2, '0')}:00</span>` : '';
+      const st = `style="--h:${fx((v / max) * 92)}%;--i:${i}"`; const flag = i === peak ? `<span class="flag${i > 17 ? ' left' : ''}">${String(i).padStart(2, '0')}:00</span>` : '';
       return v > 0
         ? `<button type="button" class="st${i === peak ? ' pk' : ''}" ${st} data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${commits(x, v)}`)}"><span>${flag}</span></button>`
         : `<i class="st nil" ${st}><span></span></i>`;
     }).join('');
+    // The ground runs through the stations, one for each hour, from one edge of the sheet to the other.
+    const points = [h[0]!, ...h, h[23]!].map((v, i) => [Math.max(0, Math.min(240, i * 10 - 5)), 100 - (v / max) * 92] as const);
+    const line = points.map(([px, py], i) => `${i ? 'L' : 'M'}${fx(px)} ${fx(py)}`).join('');
+    const soil = points.map(([px, py]) => `${fx(px / 2.4)}% ${fx(py)}%`).join(',');
     return A(`${sheet(x.t('bp.clock.k'))}${title(x.t('bp.clock.l1'), x.t('bp.clock.l2', { h: `${peak}:00` }))}`)
-      + V(`<div class="bp-terrain"><div class="profile" data-rove>${steps}</div><div class="stations" aria-hidden="true">${[0, 6, 12, 18].map((v) => `<span>${String(v).padStart(2, '0')}</span>`).join('')}<span>24</span></div></div>`)
+      + V(`<div class="bp-terrain"><div class="profile" data-rove><span class="soil" style="--p:polygon(${soil},100% 100%,0 100%)" aria-hidden="true"></span><svg class="crest" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/></svg>${steps}</div><div class="stations" aria-hidden="true">${[0, 6, 12, 18].map((v) => `<span>${String(v).padStart(2, '0')}</span>`).join('')}<span>24</span></div></div>`)
       + B(`<p class="bp-notes fi" style="--i:8"><span>${esc(x.t('s.clock.night', { v: x.d(x.s['rhythm.nightPct']) }))}</span></p>`);
   },
 
@@ -331,7 +335,7 @@ const screens: DesignModule['screens'] = {
       if (a === null || b === null) return '';
       const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
       const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`;
-      return `<li style="--i:${i}"><button type="button" class="rev-row" data-d="growth:${id}" aria-label="${esc(`${name} · ${change}`)}"><span class="name">${esc(name)}</span><span class="delta"><i aria-hidden="true"></i>${esc(change)}</span><span class="bar was"><em>A · ${half('1')}</em><span class="t"><i style="--w:${fx((a / max) * 100)}%"></i></span><b>${x.n(a)}${esc(unit)}</b></span><span class="bar now"><em>B · ${half('2')}</em><span class="t"><i style="--w:${fx((b / max) * 100)}%"></i></span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
+      return `<li style="--i:${i}"><button type="button" class="rev-row" data-d="growth:${id}" aria-label="${esc(`${name} · ${change}`)}"><span class="name">${esc(name)}</span><span class="delta">${delta === 0 ? '' : `<i class="${delta > 0 ? 'rise' : 'fall'}" aria-hidden="true"></i>`}${esc(change)}</span><span class="bar was"><em>A · ${half('1')}</em><span class="t"><i style="--w:${fx((a / max) * 100)}%"></i></span><b>${x.n(a)}${esc(unit)}</b></span><span class="bar now"><em>B · ${half('2')}</em><span class="t"><i style="--w:${fx((b / max) * 100)}%"></i></span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
     };
     return A(`${sheet(x.t('bp.growth.k'))}${title(x.t('bp.growth.l1'), x.t('bp.growth.l2'))}`)
       + V(`<ul class="bp-revs" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '', 0)}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', 1)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '', 2)}</ul>`)

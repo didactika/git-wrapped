@@ -94,13 +94,13 @@
   & .po-track i{display:block;width:var(--w);height:100%;background:var(--fgc)}
   & .po-top .po-track i{background:var(--hi)}
 
-  /* ───── calendar: a dot per day, a column per month ───── */
-  & .po-matrix{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  /* ───── calendar: a column per month, a stroke per day, as long as what was done ───── */
+  & .po-matrix{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:1.6cqw}
   & .po-month{display:grid;grid-template-rows:auto repeat(31,minmax(0,1fr));min-width:0;min-height:0}
-  & .po-mh{margin:0;padding:0 0 1cqw;border:0;background:none;font-weight:900;font-size:max(9px,2.8cqw);line-height:1.1;text-align:center;white-space:nowrap}
+  & .po-mh{margin:0;padding:0 0 1cqw;border:0;background:none;font-weight:900;font-size:max(11px,2.8cqw);line-height:1.1;text-align:center;white-space:nowrap}
   & button.po-mh{cursor:pointer;text-decoration:underline;text-decoration-thickness:.12em;text-underline-offset:.2em}
-  & .po-day{display:block;position:relative;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;background:none;container-type:size}
-  & .po-day::before{content:"";position:absolute;left:50%;top:50%;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:50%;background:var(--fgc);transform:translate(-50%,-50%) scale(var(--s,.18))}
+  & .po-day{display:block;position:relative;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;background:none}
+  & .po-day::before{content:"";position:absolute;left:50%;top:10%;bottom:10%;width:calc(var(--s,.12) * 100%);background:var(--fgc);transform:translateX(-50%)}
   & i.po-day::before{opacity:.28}
   & .po-none::before{display:none}
   & .po-best::before{background:var(--hi)}
@@ -132,24 +132,23 @@
   /* ───── chrono: half a disc rising from the foot, a wedge of a needle ───── */
   & .po-ro{margin:3cqw 0 0;text-align:left;color:var(--hi);font-family:var(--po-font);font-weight:900;font-size:min(8cqw,4.8cqh);line-height:1;letter-spacing:-.045em}
   & .stage .sl-chrono .pa .po-h{font-size:min(23cqw,11.5cqh);line-height:.9}
-  & .stage .sl-chrono .pv{justify-content:flex-end;margin-inline:calc(-1 * var(--m));gap:2cqw}
+  & .stage .sl-chrono .pv{margin-inline:calc(-1 * var(--m))}
   & .stage .sl-chrono .pb{order:1}
   & .stage .sl-chrono .pv{order:2}
-  & .po-ends{display:flex;justify-content:space-between;padding-inline:var(--m);font-weight:900;font-size:max(12px,5cqw);letter-spacing:-.03em}
-  & .po-gauge{display:block;flex:0 1 auto;min-height:0;width:100%;margin:0;overflow:visible;color:var(--fgc);cursor:grab;touch-action:none}
-  & .po-gauge .po-lark{fill:var(--hi)}
-  & .po-gauge .po-owl{fill:var(--lo)}
-  & .po-gauge .needle{fill:var(--fgc);transform-origin:100px 100px;transform:rotate(var(--a))}
-  & .po-gauge .po-base{fill:var(--bgc)}
+  & .po-split{position:absolute;inset:0;display:flex}
+  & .po-side{flex:var(--g) 1 0;min-width:0;display:flex;padding:3cqw 2cqw}
+  & .po-side .po-up{display:block;flex:1;min-width:0;height:100%}
+  & .po-side.po-lark{background:var(--hi);color:var(--bgc)}
+  & .po-side.po-owl{background:var(--lo);color:var(--bgc)}
 
-  /* ───── languages: a flat mosaic, a rectangle per share ───── */
+  /* ───── languages: a band of type per share, the name stretched to fill it ───── */
   & .stage .sl-languages .pv{margin-inline:calc(-1 * var(--m))}
-  & .po-mosaic{position:absolute;inset:0}
-  & .po-lang{position:absolute;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:1cqw;margin:0;padding:2cqw;border:0;overflow:hidden;text-align:left;color:var(--bgc);container-type:size}
+  & .po-bands{position:absolute;inset:0;display:flex;flex-direction:column}
+  & .po-lang{flex:var(--g) 1 0;min-height:30px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:stretch;column-gap:3cqw;width:100%;margin:0;padding:.9cqw var(--m);border:0;overflow:hidden;text-align:left;color:var(--bgc)}
   & button.po-lang{cursor:pointer}
   & button.po-lang:hover{filter:brightness(1.12)}
-  & .po-ln{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;font-size:max(10px,min(13cqw,20cqh));line-height:1.1;letter-spacing:-.03em}
-  & .po-lp{font-weight:900;font-size:max(10px,min(20cqw,34cqh));line-height:.9;letter-spacing:-.045em;white-space:nowrap}
+  & .po-lw{display:block;width:100%;height:100%;min-height:0;fill:currentColor;font-family:var(--po-font);font-weight:900;font-size:100px}
+  & .po-lp{align-self:center;font-weight:900;font-size:max(12px,min(7cqw,3.6cqh));line-height:1;letter-spacing:-.04em;white-space:nowrap;text-align:right}
   & .po-c0{background:var(--hi)}
   & .po-c1{background:var(--fgc)}
   & .po-c2{background:var(--lo)}
@@ -366,13 +365,11 @@
   & .stage[data-mode="wide"] .po-rows{gap:.6cqh}
   & .stage[data-mode="wide"] .po-row{max-height:none;grid-template-columns:7cqw minmax(0,1fr) 11cqw;font-size:max(11px,2.4cqw)}
 
-  /* calendar: a row per month, the whole width */
-  & .stage[data-mode="wide"] .sl-calendar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa pb" "pv pv"}
-  & .stage[data-mode="wide"] .sl-calendar .pb{align-self:end}
-  & .stage[data-mode="wide"] .sl-calendar .po-h{font-size:min(9cqw,8cqh)}
-  & .stage[data-mode="wide"] .po-matrix{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(0,1fr)}
-  & .stage[data-mode="wide"] .po-month{grid-template-rows:minmax(0,1fr);grid-template-columns:5cqw repeat(31,minmax(0,1fr))}
-  & .stage[data-mode="wide"] .po-mh{align-self:center;padding:0;text-align:left;font-size:max(10px,1.5cqw);line-height:1}
+  /* calendar: the headline at the left, the twelve columns over the whole height */
+  & .stage[data-mode="wide"] .sl-calendar{grid-template-columns:minmax(0,30fr) minmax(0,70fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv"}
+  & .stage[data-mode="wide"] .sl-calendar .po-h{font-size:min(14cqw,10cqh)}
+  & .stage[data-mode="wide"] .po-matrix{column-gap:1.2cqw}
+  & .stage[data-mode="wide"] .po-mh{font-size:max(11px,2cqh);padding-bottom:1cqh}
 
   /* streak: the figure at the left, the stripes on the whole foot */
   & .stage[data-mode="wide"] .sl-streak{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa pb" "pv pv"}
@@ -393,14 +390,15 @@
   & .stage[data-mode="wide"] .sl-chrono{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-areas:"pa pv" "pb pv"}
   & .stage[data-mode="wide"] .sl-chrono .pa .po-h{font-size:min(17cqw,13cqh)}
   & .stage[data-mode="wide"] .po-ro{font-size:min(10cqw,7cqh);margin-top:3cqh}
-  & .stage[data-mode="wide"] .sl-chrono .pv{margin:0 calc(-1 * var(--m)) -7cqh 0;gap:2cqh}
-  & .stage[data-mode="wide"] .po-ends{font-size:max(14px,4cqw)}
+  & .stage[data-mode="wide"] .sl-chrono .pv{margin:-11cqh calc(-1 * var(--m)) -7cqh 0;margin-top:0}
+  & .stage[data-mode="wide"] .po-side{padding:2cqh 1cqw 7cqh}
 
   /* languages: the mosaic fills two thirds, to the edges */
   & .stage[data-mode="wide"] .sl-languages{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}
   & .stage[data-mode="wide"] .sl-languages .pv{margin:-11cqh calc(-1 * var(--m)) -7cqh 0;margin-top:0}
-  & .stage[data-mode="wide"] .po-lang{padding:2cqw}
-  & .stage[data-mode="wide"] .po-lang.po-last{padding-bottom:7cqh}
+  & .stage[data-mode="wide"] .po-lang{padding:1.2cqh var(--m)}
+  & .stage[data-mode="wide"] .po-lang:last-child{padding-bottom:7cqh}
+  & .stage[data-mode="wide"] .po-lp{font-size:max(14px,min(3.4cqw,6cqh))}
 
   /* words: the headline on top, the first word across, the list in four columns */
   & .stage[data-mode="wide"] .sl-words{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa" "pv"}
@@ -519,7 +517,7 @@
     & .slide.on .po-month{transform-origin:50% 0;animation:po-pull .7s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.3s + var(--i) * .05s)}
     & .slide.on .po-stripe{transform-origin:50% 100%;animation:po-pull .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.4s + var(--i) * .025s)}
     & .slide.on .po-hour b{animation:po-hour .6s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.3s + var(--i) * .025s)}
-    & .slide.on .po-gauge .needle{animation:po-needle 2s cubic-bezier(.3,1.5,.4,1) .5s both}
+    & .slide.on .po-side{transform-origin:50% 100%;animation:po-pull .8s cubic-bezier(.16,1,.3,1) .3s both}
     & .slide.on :is(.po-lang,.po-repos li,.po-traits>*,.po-growth li,.po-people li){animation:po-in .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.3s + var(--i,0) * .08s)}
     & .slide.on .po-first{animation:po-up .8s cubic-bezier(.16,1,.3,1) .35s both}
     & .slide.on .po-word{animation:po-in .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.45s + var(--i) * .05s)}
@@ -539,7 +537,6 @@
 @keyframes po-run{from{transform:scaleX(0)}}
 @keyframes po-pull{from{transform:scaleY(0)}}
 @keyframes po-hour{from{transform:translate(-50%,-50%) scale(0)}}
-@keyframes po-needle{from{transform:rotate(-90deg)}}
 @keyframes po-in{from{opacity:0;transform:translateY(4cqw)}}
 @keyframes po-fade{from{opacity:0}}
 @keyframes po-stamp{from{opacity:0;transform:scale(1.6)}}

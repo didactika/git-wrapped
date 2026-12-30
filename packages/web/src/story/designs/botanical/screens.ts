@@ -478,7 +478,7 @@ const screens: DesignModule['screens'] = {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
     const angle = Math.max(-80, Math.min(80, Math.round(score * 2.4))); const pct = Math.round(((angle + 90) / 180) * 100);
     return A(head(x, 'bo.chrono.k', x.t('bo.chrono.l1'), x.t('bo.chrono.' + kind)))
-      + V(`<div class="bo-lean">${leaning(x, angle)}<p class="bo-ends" aria-hidden="true"><span>${esc(x.t('s.chrono.endLark'))}</span><span>${esc(x.t('s.chrono.endOwl'))}</span></p><p class="ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>${rootsUnder(x)}</div>`)
+      + V(`<div class="bo-lean">${leaning(x, angle)}${rootsUnder(x)}<p class="bo-ends" aria-hidden="true"><span>${esc(x.t('s.chrono.endLark'))}</span><span>${esc(x.t('s.chrono.endOwl'))}</span></p><p class="ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p></div>`)
       + B(`<div class="bo-hours fi" style="--i:6"><p><b>${esc(x.s['rhythm.earliest'] ?? '–')}</b><span>${esc(x.t('s.chrono.earliest'))}</span></p><p><b>${esc(x.s['rhythm.latest'] ?? '–')}</b><span>${esc(x.t('s.chrono.latest'))}</span></p></div>`);
   },
 

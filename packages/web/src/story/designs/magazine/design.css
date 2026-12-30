@@ -56,7 +56,6 @@
   .mz-art .w-orange{fill:var(--orange)}
   .mz-art .w-pink{fill:var(--pink)}
   .mz-art .w-blue{fill:var(--blue)}
-  .mz-art .hair{fill:var(--fgc);stroke:var(--fgc);stroke-width:.6}
   .mz-art .spot-line{stroke:var(--hi);stroke-width:1.6;fill:none}
   .mz-art .hand{fill:var(--blue);stroke:var(--blue)}
   .mz-art .glow{stroke:none;fill:var(--orange);opacity:.45}
@@ -251,7 +250,8 @@
   .mz-group .thin{stroke-width:1px}
   .mz-group .bold{vector-effect:non-scaling-stroke}
   .mz-group .num{fill:var(--bgc);stroke:var(--fgc);stroke-width:.8}
-  .mz-group text{font:italic 400 8px var(--serif);text-anchor:middle;dominant-baseline:central}
+  .mz-group text{font-family:var(--serif);font-style:italic;fill:var(--fgc);text-anchor:middle;dominant-baseline:central}
+  .mz-group .ini{font-style:normal;font-weight:700}
   .mz-group [data-d]{cursor:pointer;outline:none}
   .slide .mz-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5cqw;margin-top:1.6cqw}
   .mz-who li{min-width:0;border-bottom:1px solid var(--rule)}

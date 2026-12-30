@@ -1,3 +1,4 @@
+import { esc } from '../../util';
 /**
  * The illustrations of the issue: line drawings with flat washes, made of the fixed shapes below (no data goes into them).
  * Strokes take the colour of the page's ink, washes the light inks of the palette; `design.css` paints the classes.
@@ -55,25 +56,13 @@ export const lark = (x: number, y: number): string => `<g transform="translate($
 /** An owl on its branch, wide awake. */
 export const owl = (x: number, y: number): string => `<g transform="translate(${x} ${y})">${p('M0 34h40', 'line')}${p('M8 34c-4-12-2-25 3-28l-1-7 7 4h6l7-4-1 7c5 4 7 16 3 28z', 'w-mint line')}${c(15, 12, 5, 'paper line')}${c(25, 12, 5, 'paper line')}${c(15, 12, 1.6, 'dot')}${c(25, 12, 1.6, 'dot')}${p('M18.5 17l1.5 4 1.5-4z', 'w-orange line')}${p('M13 24q2 2 4 0M19 27q2 2 4 0M24 23q2 2 3 0M16 30q2 2 4 0', 'thin')}${p('M15 34v3M25 34v3', 'line')}</g>`;
 
-/** The shapes of hair a portrait may have: drawn around a head of radius 11 centred on (0,-34). */
-const HAIR = [
-  'M-11.5-35c-1-9 5-13 12-13s13 4 11 14c-3-5-6-7-9-8-4 3-9 5-14 7z',
-  'M-11-30c-6-8-2-19 11-19s17 11 11 19c0-7-1-10-3-12-5 3-11 2-14-1-3 3-4 8-5 13z',
-  'M-13-22c-3-14-2-27 13-27s16 13 13 27l-5-2c3-9 1-14-1-17-4 3-10 3-14 0-2 3-4 9-1 17z',
-  'M-11-37c-4-3-3-8 1-9 0-5 6-6 9-3 3-4 9-3 10 1 5 0 6 7 2 11-3-4-7-5-11-5s-8 1-11 5z',
-  'M-11.5-34c0-9 4-13 11-13s12 3 11.5 13c-2-4-3-6-4-7-6 1-13 1-15-1-2 2-3 4-3.500 8zM6-47a6 6 0 1 1 8 6z',
-  'M-11-33c-1-10 4-14 11-14s12 4 11 14l-3-6h-16z',
-];
-
 /**
- * A head-and-shoulders portrait, 40 wide and 50 tall, standing on (0,0): the same person always gets the same drawing.
- * `seed` is any number made from who it is.
+ * A head-and-shoulders bust, 40 wide and 50 tall, standing on (0,0). Everybody is drawn alike: who it is is told by the
+ * initials on the head, never by features made up for a real person. `size` is that of the initials, in the same units.
  */
-export function bust(seed: number, shirt: string): string {
-  const hair = HAIR[seed % HAIR.length] as string;
-  const glasses = (seed >>> 3) % 3 === 0 ? c(-4.5, -34, 3.2, 'thin') + c(4.5, -34, 3.2, 'thin') + p('M-1.300-34.500h2.600', 'thin') : c(-4, -34, 0.9, 'dot') + c(4, -34, 0.9, 'dot');
-  const collar = (seed >>> 5) % 3 === 0 ? p('M-6-20l6 6 6-6', 'line') : (seed >>> 5) % 3 === 1 ? p('M-6-20q6 8 12 0', 'line') : p('M-7-20l4 8 3-7 3 7 4-8', 'line');
-  return p('M-20 0c1-13 7-18 16-21v-5h8v5c9 3 15 8 16 21z', `${shirt} line`) + collar + c(0, -34, 11, 'paper line') + p(hair, 'hair') + glasses + p('M-1-33l-1 4h2', 'thin') + p('M-3.500-26.500q3.500 2.500 7 0', 'thin');
+export function bust(initials: string, shirt: string, size: number): string {
+  return p('M-20 0c1-13 7-18 16-21v-5h8v5c9 3 15 8 16 21z', `${shirt} line`) + p('M-6-20q6 8 12 0', 'line') + c(0, -34, 11.5, 'paper line')
+    + `<text class="ini" y="-34" font-size="${size.toFixed(1)}">${esc(initials)}</text>`;
 }
 
 /** A closed envelope with its stamp, 40 wide and 26 tall. */

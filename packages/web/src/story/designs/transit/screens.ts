@@ -371,8 +371,7 @@ const screens: DesignModule['screens'] = {
     const code = vals.map((v) => `<i style="flex-grow:${(1 + (v / max) * 4).toFixed(2)}"></i><s style="flex-grow:${(0.6 + r() * 0.8).toFixed(2)}"></s>`).join('');
     const commits = x.n(x.s['volume.commits']); const days = x.n(x.s['volume.activeDays']);
     return A(`${kick(x, 'tr.share.k')}${head(t(x, 'tr.share.say'))}`)
-      + V(`<div class="tr-fit"><div class="tr-travel tr-pop" style="--i:2"><p class="t1"><b>${t(x, 'tr.share.card')}</b><span>${esc(x.b.period.label)}</span></p><p class="holder" title="${esc(x.name)}">${esc(x.name)}</p><div class="nums"><div><b class="${len(commits)}">${commits}</b><span>${t(x, 's.share.commits')}</span></div><div><b class="${len(days)}">${days}</b><span>${t(x, 's.share.days')}</span></div></div>${name ? `<p class="kind"><small>${t(x, 's.share.arch')}</small><b>${esc(name)}</b></p>` : ''}<div class="bars" aria-hidden="true">${code}</div></div></div>`)
-      + B(note(t(x, 'tr.share.foot'), 8));
+      + V(`<div class="tr-fit"><div class="tr-travel tr-pop" style="--i:2"><p class="t1"><b>${t(x, 'tr.share.card')}</b><span>${esc(x.b.period.label)}</span></p><p class="holder" title="${esc(x.name)}">${esc(x.name)}</p><div class="nums"><div><b class="${len(commits)}">${commits}</b><span>${t(x, 's.share.commits')}</span></div><div><b class="${len(days)}">${days}</b><span>${t(x, 's.share.days')}</span></div></div>${name ? `<p class="kind"><small>${t(x, 's.share.arch')}</small><b>${esc(name)}</b></p>` : ''}<div class="bars" aria-hidden="true">${code}</div></div></div>`);
   },
 };
 export default screens;

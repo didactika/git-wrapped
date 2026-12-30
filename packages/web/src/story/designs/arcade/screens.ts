@@ -257,11 +257,11 @@ function growth(x: Ctx): string {
   const g = x.s.growth as NonNullable<Stats['growth']>;
   const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lower = false) => {
     if (a === null || b === null) return '';
-    const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? b <= a : b >= a;
+    const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? b <= a : b >= a; const same = a === b || (!!a && !delta);
     // From nothing there is no percentage: the difference itself is shown.
-    const change = a === b || (a && !delta) ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
+    const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
     const half = (key: string, v: number, cls: string) => `<span class="ar-half ${cls}"><span class="ar-stv">${px(x.d(v), { cls: 'ar-statpx' })}${unit ? `<em>${esc(unit.trim())}</em>` : ''}</span><span>${esc(x.t(key))}</span></span>`;
-    return `<li><button type="button" class="ar-stat" data-d="growth:${id}"><span class="ar-stath"><span>${esc(name)}</span><b class="${good ? 'up' : 'down'}">${esc(change)}</b></span><span class="ar-evo">${half(g.until ? 's.growth.p1' : 's.growth.h1', a, 'was')}<span class="ar-arrow" aria-hidden="true"></span>${half(g.until ? 's.growth.p2' : 's.growth.h2', b, 'is')}</span></button></li>`;
+    return `<li><button type="button" class="ar-stat" data-d="growth:${id}"><span class="ar-stath"><span>${esc(name)}</span><b class="${same ? 'same' : `${b > a ? 'rise' : 'fall'}${good ? '' : ' worse'}`}">${esc(change)}</b></span><span class="ar-evo">${half(g.until ? 's.growth.p1' : 's.growth.h1', a, 'was')}<span class="ar-arrow" aria-hidden="true"></span>${half(g.until ? 's.growth.p2' : 's.growth.h2', b, 'is')}</span></button></li>`;
   };
   return A(`${tag(x.t('s.growth.k'), STAR)}${say(esc(`${x.t('s.growth.l1')} ${x.t('s.growth.l2')}`), 0)}`)
     + V(`<ul class="ar-stats" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '')}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', true)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '')}</ul>`)

@@ -86,18 +86,21 @@ const screens: DesignModule['screens'] = {
 
   streak: (x) => {
     const n = x.s['streak.longest']; const { first, before } = streakDots(n); const start = x.s['streak.start'];
-    const WIDE = 8; let chain = '';
-    for (let i = first; i <= n; i++) {
-      const k = i - first; const row = Math.floor(k / WIDE); const col = row % 2 ? WIDE - 1 - (k % WIDE) : k % WIDE;
-      const link = i === n ? 'end' : k % WIDE === WIDE - 1 ? 'down' : row % 2 ? 'left' : 'right';
-      const at = `style="--i:${k};--r:${row + 1};--c:${col + 1}" class="tm-node ${link}"`;
-      const day = start ? addDays(start, i - 1) : ''; const c = day ? x.s['calendar.days'][day] ?? 0 : 0;
-      chain += c > 0 ? `<button type="button" ${at} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: c })}`)}">${i}</button>` : `<span ${at}>${i}</span>`;
-    }
+    const run = Array.from({ length: Math.max(0, n - first + 1) }, (_, k) => {
+      const day = start ? addDays(start, first + k - 1) : '';
+      return { no: first + k, day, c: day ? x.s['calendar.days'][day] ?? 0 : 0 };
+    });
+    const max = Math.max(1, ...run.map((r) => r.c));
+    // Newest at the foot, as a log is written; the columns are read one after the other.
+    const lines = run.map((r, k) => {
+      const at = `style="--i:${k}" class="tm-line${r.no === n ? ' end' : ''}"`;
+      const inner = `<span class="tm-no">${String(r.no).padStart(2, '0')}</span><span class="tm-load"><i style="--w:${r.c ? Math.max(8, Math.round((r.c / max) * 100)) : 0}%"></i></span><span class="tm-val">${x.n(r.c)}</span>`;
+      return r.c > 0 ? `<button type="button" ${at} data-d="day:${r.day}" aria-label="${esc(`${dayLabel(x.locale, r.day)} · ${x.t('u.commits', { n: r.c })}`)}">${inner}</button>` : `<span ${at}>${inner}</span>`;
+    }).join('');
     const range = x.s['streak.start'] && x.s['streak.end'] ? `${dayLabel(x.locale, x.s['streak.start'])} → ${dayLabel(x.locale, x.s['streak.end'])}` : '';
     return screen('streak', head(x, 'uptime --longest', esc(x.t('tm.streak.h')))
       + `<div class="tm-count">${blocks(x.n(n))}<p class="tm-unit">${esc(x.t(n === 1 ? 's.streak.day1' : 's.streak.days'))}</p></div>`
-      + (chain ? `<div class="tm-trail">${before ? `<p class="tm-before">… ${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}<div class="tm-chain" data-rove>${chain}</div></div>` : '')
+      + (lines ? `<div class="tm-panel tm-tail"><p class="tm-tab" aria-hidden="true">${esc(x.t('tm.streak.tab'))}</p>${before ? `<p class="tm-before">… ${esc(x.t('s.streak.before', { n: before }))}</p>` : ''}<div class="tm-entries" style="--rows:${Math.ceil(run.length / 2)};--wide:${Math.ceil(run.length / 3)}" data-rove>${lines}</div></div>` : '')
       + `<div class="tm-facts tm-in" style="--i:8">${range ? `<p>${esc(range)}</p>` : ''}${more(x, 'streak', 9)}</div>`);
   },
 
@@ -156,13 +159,17 @@ const screens: DesignModule['screens'] = {
   },
 
   lines: (x) => {
-    const a = x.s['volume.additions']; const d = x.s['volume.deletions']; const max = Math.max(1, a, d);
-    const hunk = (cls: string, sign: string, name: string, v: number, i: number) => {
+    const a = x.s['volume.additions']; const d = x.s['volume.deletions'];
+    // A diff stat as large as the screen: of its signs, as many are a plus as the share of what was added.
+    const CELLS = 320; const plus = a + d > 0 ? Math.max(a > 0 ? 1 : 0, Math.min(d > 0 ? CELLS - 1 : CELLS, Math.round((a / (a + d)) * CELLS))) : 0;
+    const wall = Array.from({ length: CELLS }, (_, i) => (a + d === 0 ? '<i>·</i>' : i < plus ? '<i class="a">+</i>' : '<i class="d">−</i>')).join('');
+    const sum = (cls: string, sign: string, name: string, v: number) => {
       const figure = `${sign}${x.n(v)}`;
-      return `<div class="tm-hunk ${cls}" style="--s:${Math.max(0.12, v / max).toFixed(3)};--i:${i}"><span class="tm-fill" aria-hidden="true"></span><span class="tm-gutter" aria-hidden="true"></span><div><small>${esc(name)}</small><b style="${fitted(figure, 22)}" data-count="${v}" data-pre="${sign}">${figure}</b></div></div>`;
+      return `<p class="tm-total ${cls}"><b style="${fitted(figure, 22)}" data-count="${v}" data-pre="${sign}">${figure}</b><small>${esc(name)}</small></p>`;
     };
     return screen('lines', head(x, 'git diff --shortstat', esc(x.t('tm.lines.h')))
-      + `<div class="tm-diff">${hunk('add', '+', x.t('s.lines.added'), a, 0)}${hunk('del', '−', x.t('s.lines.deleted'), d, 1)}</div>`
+      + `<div class="tm-totals tm-in" style="--i:3">${sum('a', '+', x.t('s.lines.added'), a)}${sum('d', '−', x.t('s.lines.deleted'), d)}</div>`
+      + `<div class="tm-wall tm-in" style="--i:5" aria-hidden="true">${wall}</div>`
       + `<div class="tm-facts tm-in" style="--i:8"><p>${esc(x.t('s.lines.net'))} ${mark(signed(x, x.s['volume.net']))}</p>${more(x, 'lines', 9)}</div>`);
   },
 

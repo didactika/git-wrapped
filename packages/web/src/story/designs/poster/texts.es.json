@@ -16,7 +16,7 @@
   "po.commits.one": "commit, mes a mes.",
   "po.commits.many": "commits, mes a mes.",
   "po.calendar.l1": "Cada día,",
-  "po.calendar.l2": "un punto.",
+  "po.calendar.l2": "un trazo.",
   "po.streak.one": "día seguido.",
   "po.streak.many": "días sin parar.",
   "po.clock.k": "Tu hora punta",
@@ -52,10 +52,10 @@
   "s.open.footSide": "Usa las flechas para verlo",
   "s.biggest.hint": "{Tap} el mensaje para abrir el commit.",
   "s.commits.hint": "{Tap} un mes. {Tap} el número para repetirlo.",
-  "s.calendar.hint": "{Tap} un punto o el nombre de un mes.",
+  "s.calendar.hint": "{Tap} un trazo o el nombre de un mes.",
   "s.streak.hint": "{Tap} una franja para ver su día.",
   "s.clock.hint": "{Tap} un círculo para ver su hora.",
-  "s.languages.hint": "{Tap} un bloque.",
+  "s.languages.hint": "{Tap} una franja.",
   "s.reviews.hint": "{Tap} una de las dos partes.",
   "s.net.hint": "{Tap} un disco o un nombre.",
   "s.print.hint": "{Tap} un bloque para abrir su día.",
@@ -63,5 +63,6 @@
   "po.pipes.runs.one": "pipeline",
   "po.pipes.runs.many": "pipelines",
   "po.pipes.fixed.one": "devuelto a verde",
-  "po.pipes.fixed.many": "devueltos a verde"
+  "po.pipes.fixed.many": "devueltos a verde",
+  "s.chrono.hint": ""
 }

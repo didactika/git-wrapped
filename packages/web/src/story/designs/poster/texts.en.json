@@ -16,7 +16,7 @@
   "po.commits.one": "commit, month by month.",
   "po.commits.many": "commits, month by month.",
   "po.calendar.l1": "Every day,",
-  "po.calendar.l2": "a dot.",
+  "po.calendar.l2": "a stroke.",
   "po.streak.one": "day in a row.",
   "po.streak.many": "days without a break.",
   "po.clock.k": "Your peak hour",
@@ -52,10 +52,10 @@
   "s.open.footSide": "Use the arrows to see it",
   "s.biggest.hint": "{Tap} the message to open the commit.",
   "s.commits.hint": "{Tap} a month. {Tap} the number to replay it.",
-  "s.calendar.hint": "{Tap} a dot or the name of a month.",
+  "s.calendar.hint": "{Tap} a stroke or the name of a month.",
   "s.streak.hint": "{Tap} a stripe to see its day.",
   "s.clock.hint": "{Tap} a circle to see its hour.",
-  "s.languages.hint": "{Tap} a block.",
+  "s.languages.hint": "{Tap} a band.",
   "s.reviews.hint": "{Tap} either half.",
   "s.net.hint": "{Tap} a disc or a name.",
   "s.print.hint": "{Tap} a block to open its day.",
@@ -63,5 +63,6 @@
   "po.pipes.runs.one": "pipeline",
   "po.pipes.runs.many": "pipelines",
   "po.pipes.fixed.one": "brought back to green",
-  "po.pipes.fixed.many": "brought back to green"
+  "po.pipes.fixed.many": "brought back to green",
+  "s.chrono.hint": ""
 }
