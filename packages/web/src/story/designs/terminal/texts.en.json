@@ -14,7 +14,7 @@
   "tm.open.hello": "Hello, {name}.",
   "tm.open.title": "Your log of the year starts here",
   "tm.clock.h": "Peak load",
-  "s.clock.hint": "{Tap} a column to see its hour.",
+  "s.clock.hint": "{Tap} a bar to see its hour.",
   "s.chrono.hint": "The mark shows which way you lean.",
   "s.calendar.say": "Your activity map",
   "tm.cal.tab": "map of the year",

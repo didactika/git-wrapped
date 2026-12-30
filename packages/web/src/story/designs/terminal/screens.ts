@@ -37,16 +37,17 @@ const screens: DesignModule['screens'] = {
   clock: (x) => {
     const h = x.s['rhythm.hours']; const max = Math.max(1, ...h); const peak = x.s['rhythm.peakHour'];
     const time = `${String(peak).padStart(2, '0')}:00`;
-    const cols = h.map((v, i) => {
-      const lit = v > 0 ? Math.max(1, Math.round((v / max) * 12)) : 0;
-      const inner = `<span class="tm-col" style="--h:${lit}"><i></i></span><span class="tm-hr">${i % 6 === 0 || i === 23 ? String(i).padStart(2, '0') : ''}</span>`;
+    const side = (i: number, cls: string) => {
+      const v = h[i] ?? 0; const inner = `<span class="tm-pv">${v ? x.n(v) : ''}</span><span class="tm-pt"><i style="--w:${v ? Math.max(3, Math.round((v / max) * 100)) : 0};--i:${i % 12}"></i></span>`;
       return v > 0
-        ? `<button type="button" class="tm-hour${i === peak ? ' pk' : ''}" style="--i:${i}" data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${x.t('u.commits', { n: v })}`)}">${inner}</button>`
-        : `<span class="tm-hour" style="--i:${i}">${inner}</span>`;
-    }).join('');
-    return screen('clock', head(x, 'uptime --by-hour', esc(x.t('tm.clock.h')))
+        ? `<button type="button" class="tm-hh ${cls}${i === peak ? ' pk' : ''}" data-d="hour:${i}" aria-label="${esc(`${String(i).padStart(2, '0')}:00 · ${x.t('u.commits', { n: v })}`)}">${inner}</button>`
+        : `<span class="tm-hh ${cls}">${inner}</span>`;
+    };
+    // The morning grows to the left of the middle and the afternoon to the right, hour against hour.
+    const rows = Array.from({ length: 12 }, (_, i) => `<div class="tm-prow">${side(i, 'am')}<span class="tm-ph" aria-hidden="true"><b${i === peak ? ' class="pk"' : ''}>${String(i).padStart(2, '0')}</b><b${i + 12 === peak ? ' class="pk"' : ''}>${i + 12}</b></span>${side(i + 12, 'pm')}</div>`).join('');
+    return screen('clock', head(x, 'diff am.log pm.log', esc(x.t('tm.clock.h')))
       + `<div class="tm-time">${blocks(time)}</div>`
-      + `<div class="tm-hours" data-rove>${cols}</div>`
+      + `<div class="tm-pyr"><p class="tm-pkey" aria-hidden="true"><span>--- a.m.</span><span>+++ p.m.</span></p><div class="tm-prows" data-rove>${rows}</div></div>`
       + `<p class="tm-foot tm-in" style="--i:8">${esc(x.t('s.clock.night', { v: x.d(x.s['rhythm.nightPct']) }))}</p>`);
   },
 
@@ -221,8 +222,9 @@ const screens: DesignModule['screens'] = {
     const p1 = x.t(g.until ? 's.growth.p1' : 's.growth.h1'); const p2 = x.t(g.until ? 's.growth.p2' : 's.growth.h2');
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, i: number, lowerBetter = false) => {
       if (a === null || b === null) return '';
-      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lowerBetter ? delta <= 0 : delta >= 0;
-      const change = delta === 0 ? `= ${x.t('jx.same')}` : `${delta > 0 ? '▲ +' : '▼ −'}${x.n(Math.abs(delta))} %`;
+      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lowerBetter ? b <= a : b >= a;
+      const same = a === b || (!!a && !delta);
+      const change = same ? `= ${x.t('jx.same')}` : `${b > a ? '▲ +' : '▼ −'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       const col = (part: string, v: number, k: number) => `<span class="tm-half g${k}"><span class="tm-col2"><i style="--h:${Math.max(6, Math.round((v / max) * 100))};--i:${i * 2 + k}"></i></span><b>${x.d(v)}${esc(unit)}</b><small>${esc(part)}</small></span>`;
       return `<li class="tm-in" style="--i:${i + 2}"><button type="button" data-d="growth:${id}" aria-label="${esc(`${name}: ${x.d(a)}${unit} → ${x.d(b)}${unit}`)}"><span class="tm-name">${esc(name)}</span>${col(p1, a, 1)}${col(p2, b, 2)}<span class="tm-delta ${good ? 'up' : 'down'}">${esc(change)}</span></button></li>`;
     };

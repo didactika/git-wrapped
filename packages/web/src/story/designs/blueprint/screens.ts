@@ -326,8 +326,9 @@ const screens: DesignModule['screens'] = {
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, i: number) => {
       if (a === null || b === null) return '';
       const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
-      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`;
-      return `<li style="--i:${i}"><button type="button" class="rev-row" data-d="growth:${id}" aria-label="${esc(`${name} · ${change}`)}"><span class="name">${esc(name)}</span><span class="delta">${delta === 0 ? '' : `<i class="${delta > 0 ? 'rise' : 'fall'}" aria-hidden="true"></i>`}${esc(change)}</span><span class="bar was"><em>A · ${half('1')}</em><span class="t"><i style="--w:${fx((a / max) * 100)}%"></i></span><b>${x.n(a)}${esc(unit)}</b></span><span class="bar now"><em>B · ${half('2')}</em><span class="t"><i style="--w:${fx((b / max) * 100)}%"></i></span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
+      const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
+      return `<li style="--i:${i}"><button type="button" class="rev-row" data-d="growth:${id}" aria-label="${esc(`${name} · ${change}`)}"><span class="name">${esc(name)}</span><span class="delta">${same ? '' : `<i class="${b > a ? 'rise' : 'fall'}" aria-hidden="true"></i>`}${esc(change)}</span><span class="bar was"><em>A · ${half('1')}</em><span class="t"><i style="--w:${fx((a / max) * 100)}%"></i></span><b>${x.n(a)}${esc(unit)}</b></span><span class="bar now"><em>B · ${half('2')}</em><span class="t"><i style="--w:${fx((b / max) * 100)}%"></i></span><b>${x.n(b)}${esc(unit)}</b></span></button></li>`;
     };
     return A(`${sheet(x.t('bp.growth.k'))}${title(x.t('bp.growth.l1'), x.t('bp.growth.l2'))}`)
       + V(`<ul class="bp-revs" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '', 0)}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', 1)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '', 2)}</ul>`)

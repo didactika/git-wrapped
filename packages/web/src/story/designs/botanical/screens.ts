@@ -430,7 +430,8 @@ const screens: DesignModule['screens'] = {
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, i: number) => {
       if (a === null || b === null) return '';
       const delta = a ? Math.round(((b - a) / a) * 100) : 0;
-      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${x.n(Math.abs(delta))} %`;
+      const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       return `<li class="fi" style="--i:${i + 3}"><button type="button" data-d="growth:${id}" aria-label="${esc(`${name} · ${half('1')}: ${x.d(a)}${unit} · ${half('2')}: ${x.d(b)}${unit} · ${change}`)}"><span class="name">${esc(name)}</span><span class="v1">${x.d(a)}${unit}</span><i aria-hidden="true">→</i><span class="v2">${x.d(b)}${unit}</span><span class="delta">${esc(change)}</span></button></li>`;
     };
     return A(head(x, 'bo.growth.k', x.t('bo.growth.l1'), x.t('bo.growth.l2')))

@@ -212,9 +212,10 @@ const screens: DesignModule['screens'] = {
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lowerBetter = false) => {
       if (a === null || b === null) return '';
       const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0;
-      const change = delta === 0 ? x.t('jx.same') : `${delta > 0 ? '+' : '−'}${x.n(Math.abs(delta))} %`;
+      const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       const y = (v: number) => f2(100 - Math.max(6, (v / max) * 100));
-      const up = lowerBetter ? delta < 0 : delta > 0;
+      const up = !same && (lowerBetter ? b < a : b > a);
       return `<li><button type="button" class="po-grow${up ? ' po-better' : ''}" data-d="growth:${id}" aria-label="${esc(`${name} · ${x.n(a)}${unit} → ${x.n(b)}${unit} · ${change}`)}">`
         + `<span class="po-gh"><span>${esc(name)}</span><b>${esc(change)}</b></span><span class="po-gv po-ga"><b>${x.n(a)}${esc(unit)}</b><small>${esc(x.t(g.until ? 's.growth.p1' : 's.growth.h1'))}</small></span>`
         + `<svg class="po-wedge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${y(a)}L100 ${y(b)}V100H0Z"/></svg>`

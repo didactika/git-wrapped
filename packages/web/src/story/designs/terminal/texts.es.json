@@ -14,7 +14,7 @@
   "tm.open.hello": "Hola, {name}.",
   "tm.open.title": "Tu registro del año empieza aquí",
   "tm.clock.h": "Máxima carga",
-  "s.clock.hint": "{Tap} una columna para ver su hora.",
+  "s.clock.hint": "{Tap} una barra para ver su hora.",
   "s.chrono.hint": "La marca muestra hacia dónde te inclinas.",
   "s.calendar.say": "Tu mapa de actividad",
   "tm.cal.tab": "mapa del año",

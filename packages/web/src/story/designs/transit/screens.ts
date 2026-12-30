@@ -63,32 +63,37 @@ function repoMap(x: Ctx): string {
   return `<div class="tr-fit"><div class="tr-box tr-map" style="--r:${(100 / tall.H).toFixed(4)};--rw:${(150 / flat.H).toFixed(4)}" data-rove>${tall.svg}${flat.svg}${labels}</div></div>` + note(pl(x, 'tr.repos.scale', step), 8, 'tr-legend');
 }
 
-/** A serpentine of stations: one for each day of the longest streak. */
-function snake(x: Ctx): string {
+/** One long line across the stage, with a stop for each day of the longest streak. */
+function crossing(x: Ctx): string {
   const n = x.s['streak.longest']; const { first } = streakDots(n); const count = n - first + 1;
-  const cols = Math.max(1, Math.min(count, count <= 12 ? 4 : count <= 24 ? 6 : 8)); const rows = Math.ceil(count / cols);
-  const cell = 100 / Math.max(4, cols); const H = rows * cell; const off = (100 - cols * cell) / 2;
-  const at = (i: number): [number, number] => {
-    const row = Math.floor(i / cols); const col = i % cols;
-    return [off + cell * ((row % 2 ? cols - 1 - col : col) + 0.5), cell * (row + 0.5)];
+  // Upright for a phone, lying down for a wide stage: the same line with its bends at 45 degrees.
+  const tall: [number, number][] = [[10, 120], [40, 120], [82, 78], [82, 62], [50, 30], [50, 12], [92, 12]];
+  const flat: [number, number][] = [[8, 80], [44, 80], [86, 38], [108, 38], [134, 12], [152, 12]];
+  const along = (pts: [number, number][], f: number): [number, number, number, number] => {
+    const lengths = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
+    let want = f * lengths.reduce((a, b) => a + b, 0); let i = 0;
+    while (i < lengths.length - 1 && want > lengths[i]!) want -= lengths[i++]!;
+    const u = want / lengths[i]!; const dx = pts[i + 1]![0] - pts[i]![0]; const dy = pts[i + 1]![1] - pts[i]![1];
+    // The last two say where a number goes: beside the line, on the right hand of who travels it.
+    return [pts[i]![0] + u * dx, pts[i]![1] + u * dy, -dy / lengths[i]!, dx / lengths[i]!];
   };
-  let d = `M${at(0)[0]} ${at(0)[1]}`;
-  for (let i = 1; i < count; i++) {
-    const [px, py] = at(i - 1); const [qx, qy] = at(i);
-    if (py === qy) d += `H${qx}`;
-    else { const out = px > 50 ? 1 : -1; d += `C${px + out * cell * 0.62} ${py} ${qx + out * cell * 0.62} ${qy} ${qx} ${qy}`; }
-  }
+  const path = (cls: string, w: number, h: number, pts: [number, number][]) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="ln c1 tr-fade" d="M${pts.map((p) => p.join(' ')).join('L')}"/></svg>`;
   const st = x.s['streak.start'];
   let dots = '';
   for (let k = 0; k < count; k++) {
-    const i = first + k; const [px, py] = at(k); const day = st ? addDays(st, i - 1) : ''; const c = x.s['calendar.days'][day] ?? 0;
-    const cls = `tr-stop tr-pop${k === count - 1 ? ' last' : ''}${k === 0 ? ' first' : ''}`;
-    const style = `style="--i:${k};left:${pct(px)};top:${pct((py / H) * 100)};width:${pct(cell * 0.68)};margin:-${pct(cell * 0.34)} 0 0 -${pct(cell * 0.34)}"`;
+    const i = first + k; const f = count > 1 ? k / (count - 1) : 1;
+    const [px, py, nx, ny] = along(tall, f); const [qx, qy, mx, my] = along(flat, f);
+    const day = st ? addDays(st, i - 1) : ''; const c = x.s['calendar.days'][day] ?? 0;
+    const end = k === 0 || k === count - 1;
+    const cls = `tr-stop tr-pop${k === count - 1 ? ' last' : k === 0 ? ' first' : ''}`;
+    const style = `style="--i:${k};--x:${pct(px)};--y:${pct((py / 132) * 100)};--xw:${pct((qx / 160) * 100)};--yw:${pct((qy / 92) * 100)};--nx:${nx.toFixed(2)};--ny:${ny.toFixed(2)};--mx:${mx.toFixed(2)};--my:${my.toFixed(2)}"`;
+    // The ends and every seventh day are numbered; every day is a stop.
+    const mark = end || (i % 7 === 0 && k > 2 && k < count - 3) ? `<span>${x.n(i)}</span>` : '';
     dots += day && c > 0
-      ? `<button type="button" class="${cls}" ${style} data-d="day:${day}" aria-label="${esc(`${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: c })}`)}">${i}</button>`
-      : `<i class="${cls}" ${style}>${i}</i>`;
+      ? `<button type="button" class="${cls}" ${style} data-d="day:${day}" aria-label="${esc(`${x.n(i)} · ${dayLabel(x.locale, day)} · ${x.t('u.commits', { n: c })}`)}">${mark}</button>`
+      : `<i class="${cls}" ${style}>${mark}</i>`;
   }
-  return fit(100 / H, 'tr-snake', `<svg viewBox="0 0 100 ${H.toFixed(2)}" aria-hidden="true"><path class="ln c1 tr-fade" d="${d}"/></svg>${dots}`, ' data-rove');
+  return `<div class="tr-fit"><div class="tr-box tr-map tr-cross" style="--r:${(100 / 132).toFixed(4)};--rw:${(160 / 92).toFixed(4)}" data-rove>${path('tall', 100, 132, tall)}${path('flat', 160, 92, flat)}${dots}</div></div>`;
 }
 
 /** The year as one octagonal spiral from January (centre) to December: each day with commits is a station. */
@@ -173,16 +178,31 @@ const screens: DesignModule['screens'] = {
 
   commits: (x) => {
     const months = periodMonths(x.b); const by = new Map(x.s['volume.monthly'].map((m) => [m.month, m.commits])); const vals = months.map((m) => by.get(m) ?? 0); const max = Math.max(1, ...vals);
-    const rows = months.map((m, i) => {
-      const v = vals[i]!; const cells = 16; const lit = v ? Math.max(1, Math.round((v / max) * cells)) : 0;
-      const body = `<span class="mth">${esc(monthName(x.locale, m).replace('.', ''))}</span><span class="cells" aria-hidden="true">${Array.from({ length: cells }, (_, k) => `<i${k < lit ? ' class="f"' : ''}></i>`).join('')}</span><span class="v">${x.n(v)}</span>`;
+    // The line runs to and fro: three stations across on a phone, four on a wide stage.
+    const net = (cls: string, cols: number, cell: number, high: number) => {
+      const rows = Math.ceil(months.length / cols);
+      const at = (i: number): [number, number] => { const row = Math.floor(i / cols); const col = i % cols; return [cell * ((row % 2 ? cols - 1 - col : col) + 0.5), high * row + 12]; };
+      let d = `M${at(0)[0]} ${at(0)[1]}`;
+      for (let i = 1; i < months.length; i++) {
+        const [px, py] = at(i - 1); const [qx, qy] = at(i);
+        if (py === qy) d += `H${qx}`;
+        else { const out = px > (cols * cell) / 2 ? 1 : -1; d += `C${px + out * cell * 0.62} ${py} ${qx + out * cell * 0.62} ${qy} ${qx} ${qy}`; }
+      }
+      const w = cols * cell; const h = rows * high;
+      return { at, w, h, svg: `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="ln c1 tr-fade" d="${d}"/></svg>` };
+    };
+    const tall = net('tall', 3, 33, 33); const flat = net('flat', 4, 36, 32);
+    const stations = months.map((m, i) => {
+      const v = vals[i]!; const [px, py] = tall.at(i); const [qx, qy] = flat.at(i);
+      const style = `style="--i:${i};--x:${pct((px / tall.w) * 100)};--y:${pct((py / tall.h) * 100)};--xw:${pct((qx / flat.w) * 100)};--yw:${pct((qy / flat.h) * 100)};--d:${(v ? 0.34 + 0.66 * Math.sqrt(v / max) : 0.22).toFixed(2)}"`;
+      const body = `<i class="disc" aria-hidden="true"></i><span><small>${esc(monthName(x.locale, m).replace('.', ''))}</small> <b>${x.n(v)}</b></span>`;
       return v > 0
-        ? `<button type="button" class="tr-row tr-flip${v === max ? ' pk' : ''}" style="--i:${i}" data-d="month:${m}" aria-label="${esc(`${monthName(x.locale, m)} · ${x.t('u.commits', { n: v })}`)}">${body}</button>`
-        : `<div class="tr-row tr-flip" style="--i:${i}">${body}</div>`;
+        ? `<button type="button" class="tr-month tr-pop${v === max ? ' pk' : ''}" ${style} data-d="month:${m}" aria-label="${esc(`${monthName(x.locale, m)} · ${x.t('u.commits', { n: v })}`)}">${body}</button>`
+        : `<div class="tr-month tr-pop nil" ${style}>${body}</div>`;
     }).join('');
     const total = x.n(x.s['volume.commits']);
     return A(`${kick(x, 'tr.commits.k')}${head(t(x, 'tr.commits.say'))}<div class="tr-total ${len(total)}" data-replay>${flaps(total)}</div><p class="tr-unit tr-in" style="--i:3">${t(x, x.s['volume.commits'] === 1 ? 'tr.commits.unit1' : 'tr.commits.unit')}</p>`)
-      + V(`<div class="tr-fit"><div class="tr-board" data-rove><p class="cols" aria-hidden="true"><span>${t(x, 'tr.commits.month')}</span><span>${t(x, 'tr.commits.unit')}</span></p>${rows}</div></div>`)
+      + V(`<div class="tr-fit"><div class="tr-box tr-map tr-ring" style="--r:${(tall.w / tall.h).toFixed(4)};--rw:${(flat.w / flat.h).toFixed(4)}" data-rove>${tall.svg}${flat.svg}${stations}</div></div>`)
       + B(`<div class="tr-pills tr-in" style="--i:8">${x.s['volume.perDay'] > 0 ? `<span>${t(x, 's.commits.perDay', { v: x.d(x.s['volume.perDay']) })}</span>` : ''}${more(x, 'commits', 9, true)}</div>`);
   },
 
@@ -208,22 +228,16 @@ const screens: DesignModule['screens'] = {
 
   calendar: (x) => {
     const days = x.s['calendar.days']; const bz = x.s['calendar.busiest']; const max = Math.max(1, ...Object.values(days));
-    let d = 0;
-    const months = periodMonths(x.b).map((ym) => {
-      const [y, m] = ym.split('-').map(Number) as [number, number]; const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      let cells = '';
-      for (let k = 1; k <= n; k++) {
-        const key = `${ym}-${String(k).padStart(2, '0')}`; const c = days[key] ?? 0;
-        cells += c > 0
-          ? `<button type="button" class="h l${Math.min(4, Math.ceil((c / max) * 4))}${bz?.date === key ? ' best' : ''}" data-d="day:${key}" aria-label="${esc(`${dayLabel(x.locale, key)} · ${x.t('u.commits', { n: c })}`)}"></button>`
-          : '<i class="h"></i>';
-      }
+    // One line for each month, with a stop for each day that had commits: the busier the month, the longer its line.
+    const months = periodMonths(x.b).map((ym, i) => {
+      const run = Object.entries(days).filter(([k, c]) => k.startsWith(ym) && c > 0).sort(([a], [b]) => a.localeCompare(b));
       const name = monthName(x.locale, ym).replace('.', '');
-      const has = viewFor(x, `month:${ym}`);
-      return `<div class="m tr-in" style="--i:${d++}">${has ? `<button type="button" class="mn" data-d="month:${ym}" aria-label="${esc(monthName(x.locale, ym))}">${esc(name)}</button>` : `<span class="mn">${esc(name)}</span>`}${cells}</div>`;
+      const stops = run.map(([key, c]) => `<button type="button" class="h l${Math.min(4, Math.ceil((c / max) * 4))}${bz?.date === key ? ' best' : ''}" data-d="day:${key}" aria-label="${esc(`${dayLabel(x.locale, key)} · ${x.t('u.commits', { n: c })}`)}"></button>`).join('');
+      const tag = viewFor(x, `month:${ym}`) ? `<button type="button" class="mn" data-d="month:${ym}" aria-label="${esc(monthName(x.locale, ym))}">${esc(name)}</button>` : `<span class="mn">${esc(name)}</span>`;
+      return `<div class="m c${(i % 6) + 1}">${tag}<span class="way"><span class="run tr-wipe" style="--i:${i};width:${pct((run.length / 31) * 100)}">${stops}</span></span><em>${x.n(run.length)}</em></div>`;
     }).join('');
     return A(`${kick(x, 'tr.calendar.k')}${head(t(x, 'tr.calendar.say'))}`)
-      + V(`<div class="tr-fit"><div class="tr-pass"><p class="ph"><b>${t(x, 'tr.calendar.pass')}</b><span>${esc(x.b.period.label)}</span></p><div class="punch" data-rove>${months}</div><p class="pf"><span>${esc(x.name)}</span><span class="stripe" aria-hidden="true"></span></p></div></div>`)
+      + V(`<div class="tr-months" data-rove>${months}</div>`)
       + B(note(`${t(x, 's.calendar.days', { n: x.s['volume.activeDays'] })}${bz ? `<br>${t(x, 's.calendar.busiest')} <span class="tr-hi">${esc(`${dayLabel(x.locale, bz.date)} · ${x.t('u.commits', { n: bz.commits })}`)}</span>` : ''}`, 9));
   },
 
@@ -260,7 +274,7 @@ const screens: DesignModule['screens'] = {
     const n = x.s['streak.longest']; const { before } = streakDots(n);
     const s = x.s['streak.start']; const e = x.s['streak.end'];
     return A(`${kick(x, 'tr.streak.k')}<p class="tr-count tr-pop" style="--i:1">${x.n(n)}</p>${head(t(x, n === 1 ? 'tr.streak.say1' : 'tr.streak.say'), 2)}`)
-      + V(`${before ? note(esc(pl(x, 'tr.streak.before', before)), 3) : ''}${snake(x)}`)
+      + V(`${before ? note(esc(pl(x, 'tr.streak.before', before)), 3) : ''}${crossing(x)}`)
       + B(`${s && e ? `<div class="tr-route tr-in" style="--i:7"><span><small>${t(x, 'tr.from')}</small><b>${esc(dayLabel(x.locale, s))}</b></span><i aria-hidden="true"></i><span><small>${t(x, 'tr.to')}</small><b>${esc(dayLabel(x.locale, e))}</b></span></div>` : ''}${more(x, 'streak', 8)}`);
   },
 
@@ -332,9 +346,11 @@ const screens: DesignModule['screens'] = {
     const k1 = g.until ? 's.growth.p1' : 's.growth.h1'; const k2 = g.until ? 's.growth.p2' : 's.growth.h2';
     const row = (id: string, name: string, a: number | null, b: number | null, unit: string, lower: boolean, i: number) => {
       if (a === null || b === null) return '';
-      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? delta <= 0 : delta >= 0;
+      const max = Math.max(a, b, 1); const delta = a ? Math.round(((b - a) / a) * 100) : 0; const good = lower ? b <= a : b >= a;
+      const same = a === b || (!!a && !delta);
+      const change = same ? x.t('jx.same') : `${b > a ? '+' : '−'}${a ? `${x.n(Math.abs(delta))} %` : `${x.d(b)}${unit}`}`;
       const half = (key: string, v: number, cls: string) => `<span class="half ${cls}"><small>${t(x, key)}</small><b>${x.n(v)}${esc(unit)}</b><i style="width:${pct(Math.max(4, (v / max) * 100))}"></i></span>`;
-      return `<button type="button" class="tr-return tr-in" style="--i:${i}" data-d="growth:${id}" aria-label="${esc(name)}"><span class="hd"><span>${esc(name)}</span><b class="${good ? 'up' : 'down'}">${delta === 0 ? t(x, 'jx.same') : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} %`}</b></span><span class="halves">${half(k1, a, 'one')}${half(k2, b, 'two')}</span></button>`;
+      return `<button type="button" class="tr-return tr-in" style="--i:${i}" data-d="growth:${id}" aria-label="${esc(name)}"><span class="hd"><span>${esc(name)}</span><b class="${good ? 'up' : 'down'}">${esc(change)}</b></span><span class="halves">${half(k1, a, 'one')}${half(k2, b, 'two')}</span></button>`;
     };
     return A(`${kick(x, 'tr.growth.k')}${head(t(x, 'tr.growth.say'))}`)
       + V(`<div class="tr-fit"><div class="tr-returns" data-rove>${row('commits', x.t('s.growth.commits'), g.first.commits, g.second.commits, '', false, 2)}${row('review', x.t('s.growth.review'), g.first.avgFirstReviewHours, g.second.avgFirstReviewHours, ' h', true, 3)}${row('langs', x.t('s.growth.langs'), g.first.langCount, g.second.langCount, '', false, 4)}</div></div>`)
