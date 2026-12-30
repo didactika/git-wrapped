@@ -23,8 +23,9 @@
   .cos-nl.b{bottom:var(--in)}
   .cos-nl.l{left:var(--in)}
   .cos-nl.r{right:var(--in)}
-  .stage[data-mode="narrow"] .actl{top:9cqw;left:7.5cqw}
-  .stage[data-mode="narrow"] .shr-btn{top:max(8cqw,calc(env(safe-area-inset-top,0px) + 5cqw));right:6cqw}
+  .stage[data-mode="narrow"] .actl{top:7.5cqw;left:7.5cqw}
+  /* high enough to stay over the kicker of the plates, which is centred and runs wide */
+  .stage[data-mode="narrow"] .shr-btn{top:max(4cqw,calc(env(safe-area-inset-top,0px) + 2cqw));right:6cqw}
   .stage :focus-visible{outline:2px solid var(--hi,var(--fgc));outline-offset:2px;box-shadow:none}
 
   /* ───── plate heads ───── */
