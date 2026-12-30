@@ -1,0 +1,15 @@
+{
+  "id": "terminal",
+  "since": 0,
+  "name": { "es": "Terminal", "en": "Terminal" },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M14 22L48 50L14 78L6 68L28 50L6 32ZM50 66H94V80H50Z",
+  "palettes": [
+    { "ink": "#04100a", "blue": "#0a2416", "violet": "#12301f", "white": "#e2ffe4", "lemon": "#7cff6b", "mint": "#4df0c0", "pink": "#ff8fae", "orange": "#ffbd4a" },
+    { "ink": "#120b02", "blue": "#251804", "violet": "#32220a", "white": "#fff0d2", "lemon": "#ffbf2e", "mint": "#a6e88f", "pink": "#ff9c85", "orange": "#ff9a3c" },
+    { "ink": "#060b16", "blue": "#0d1a36", "violet": "#172645", "white": "#e8f1ff", "lemon": "#8ee6ff", "mint": "#78f5c8", "pink": "#ff9fd0", "orange": "#ffc46b" }
+  ]
+}
