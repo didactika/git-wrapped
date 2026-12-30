@@ -19,7 +19,7 @@ Design: [README](../../../design/use-cases/signIn/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| App (routing and callback) | view | `packages/web/src/App.tsx:43` |
+| App (routing and callback) | view | `packages/web/src/App.tsx:45` |
 | Login | view | `packages/web/src/views/Login.tsx:21` |
 | prepareSignIn | service | `packages/web/src/auth/oauth.ts:60` |
 | completeSignIn | service | `packages/web/src/auth/oauth.ts:108` |

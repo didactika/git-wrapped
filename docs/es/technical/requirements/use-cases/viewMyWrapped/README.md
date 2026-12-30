@@ -48,7 +48,7 @@ Tras iniciar sesión, la persona ve las cifras de su año como una historia y pu
 
 | Paso | Actor | Sistema |
 | --- | --- | --- |
-| 1 | Llega a la portada. | Carga el Wrapped de la cuenta (el archivo público hallado mediante el índice, o el archivo cifrado descifrado en el navegador) y muestra el saludo, los botones de año, el banner y el año en cifras. |
+| 1 | Llega a la portada. | Carga el Wrapped de la cuenta (el archivo público hallado mediante el índice, o el archivo cifrado descifrado en el navegador) y muestra el saludo, el selector de año cuando hay varios (botones hasta cuatro, una lista a partir de cinco), el banner y el año en cifras. Solo se carga el archivo del año que se muestra. |
 | 2 | Elige un año. | Muestra el banner y las cifras de ese año. |
 | 3 | Selecciona **Abrir mi Wrapped**. | Abre el reproductor con las pantallas que existen para ese año y empieza la música con el primer gesto. |
 | 4 | Se mueve por la historia, la pausa, pasa a pantalla completa. | Avanza sola, atiende teclas, toques y deslizamientos, y cambia la música con cada pantalla. |
@@ -64,6 +64,9 @@ Tras iniciar sesión, la persona ve las cifras de su año como una historia y pu
 | A3 | 1 | No se puede cargar o descifrar el archivo. | Muestra «No se pudo cargar tu Wrapped». | Fin |
 | A4 | 3 | El año tiene menos de dos pantallas. | Muestra «Todavía no hay datos suficientes» y no ofrece la historia. | Paso 2 |
 | A5 | 6 | No se puede crear la imagen. | Muestra un mensaje breve al pie de la historia. | Paso 4 |
+| A6 | 1 | El sitio aún no publica ningún año. | Saluda a la persona e indica cuándo se abre el próximo Wrapped; quien administra dispone además de la página Años y, en una instancia cifrada, de la vista previa del suyo. | Fin |
+| A7 | 1 | Hay años publicados y la persona no tiene actividad en ninguno. | Lo indica y, cuando se sabe, qué Wrapped llega después. | Fin |
+| A8 | 2 | La persona pulsa una tarjeta del año en cifras. | Abre el detalle de esa cifra; al cerrarlo vuelve a la tarjeta. | Paso 2 |
 
 ## Reglas de negocio
 

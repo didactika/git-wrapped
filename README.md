@@ -4,7 +4,7 @@
 
 A year in review, in the style of a Wrapped, for any team that uses git. Each person signs in and sees an animated story of their year and of the years before it, built as a static site from your repositories, with no database and no server of its own.
 
-**[Live demo](https://didactika.github.io/git-wrapped-demo/)** · **[Documentation](https://docs.didactika.org/)** · [Documentación en español](docs/es/index.mdx)
+**[Live demo](https://didactika.github.io/git-wrapped-demo/)** · **[Documentation](https://docs.didactika.org/en/services/git-wrapped/)** · [Documentación en español](https://docs.didactika.org/es/services/git-wrapped/)
 
 [![The cover of a person in the demo: a greeting, the year buttons, the banner that opens the Wrapped and the figures of the year](docs/_assets/en/cover.webp)](https://didactika.github.io/git-wrapped-demo/)
 
@@ -62,7 +62,7 @@ Personal data can be encrypted with one key for each person, the key never reach
 
 ## Documentation
 
-The documentation is published at <https://docs.didactika.org/> and lives in [`docs`](docs):
+The documentation is published at <https://docs.didactika.org/en/services/git-wrapped/> ([en español](https://docs.didactika.org/es/services/git-wrapped/)) and lives in [`docs`](docs):
 
 | | English | Español |
 |---|---|---|

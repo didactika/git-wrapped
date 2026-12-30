@@ -19,18 +19,19 @@ Diseño: [README](../../../design/use-cases/viewJourney/README.md)
 
 | Elemento | Tipo | Ubicación |
 | --- | --- | --- |
-| Journey | vista | `packages/web/src/views/Journey.tsx:12` |
-| Explorer | vista | `packages/web/src/journey/Explorer.tsx:21` |
-| Timeline | vista | `packages/web/src/views/home/Timeline.tsx:10` |
-| CompareYears | vista | `packages/web/src/journey/Compare.tsx:17` |
+| Journey | vista | `packages/web/src/views/Journey.tsx:14` |
+| Explorer | vista | `packages/web/src/journey/Explorer.tsx:23` |
+| Timeline | vista | `packages/web/src/views/home/Timeline.tsx:11` |
+| CompareYears | vista | `packages/web/src/journey/Compare.tsx:19` |
 | CatChart | gráfico | `packages/web/src/journey/CatChart.tsx:33` |
-| summarize | servicio | `packages/web/src/stats/aggregate.ts:37` |
-| compare | servicio | `packages/web/src/stats/aggregate.ts:95` |
+| summarize | servicio | `packages/web/src/stats/aggregate.ts:39` |
+| compare | servicio | `packages/web/src/stats/aggregate.ts:97` |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
+| El explorador empieza con los años más recientes | Paso 2 | `packages/web/test/years.test.ts:72` |
 | measures change, with no percentage from zero | Paso 4 | `packages/web/test/stats.test.ts:14` |
 | joins the months of the chosen years in time order | Paso 2 | `packages/web/test/stats.test.ts:15` |
 | groups the less used languages and keeps every row at 100 | Paso 2 | `packages/web/test/stats.test.ts:20` |

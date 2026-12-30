@@ -51,9 +51,9 @@ sourceOfTruth: code
 
 | Use case | Main entry | Card |
 | --- | --- | --- |
-| UC-001 Sign in | `packages/web/src/App.tsx:43` | [signIn](./use-cases/signIn/README.md) |
-| UC-002 View my Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
-| UC-003 View my journey | `packages/web/src/views/Journey.tsx:12` | [viewJourney](./use-cases/viewJourney/README.md) |
+| UC-001 Sign in | `packages/web/src/App.tsx:45` | [signIn](./use-cases/signIn/README.md) |
+| UC-002 View my Wrapped | `packages/web/src/views/PersonHome.tsx:20` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
+| UC-003 View my journey | `packages/web/src/views/Journey.tsx:14` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Update my data | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
 | UC-005 Review the team | `packages/web/src/views/admin/People.tsx:20` | [reviewTeam](./use-cases/reviewTeam/README.md) |
 | UC-006 Choose the data | `packages/web/src/views/admin/DataPage.tsx:30` | [chooseData](./use-cases/chooseData/README.md) |
