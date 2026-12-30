@@ -92,14 +92,14 @@
   .mz-index b{font-weight:400;font-style:italic;color:var(--hi)}
 
   /* ── 3 · the figure: small multiples ── */
-  .mz-figure{margin-top:2cqw}
+  .mz-figure{margin-top:.4cqw}
   .slide .mz-figure .huge{margin:0;font-size:min(30cqw,15cqh);line-height:1;letter-spacing:-.04em}
   .slide .mz-unit{font-style:italic;font-size:min(7.6cqw,4cqh);line-height:1.1;color:var(--hi)}
   .slide .mz-smalls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3.4cqw;row-gap:min(2.6cqw,1.3cqh);margin-top:3cqw}
   .slide .mz-sm{display:block;min-width:0;border-top:1px solid var(--fgc);padding-top:.8cqw;text-align:left}
   .mz-sm span{font:italic 400 3.3cqw/1.2 var(--serif)}
   .mz-sm b{float:right;font-weight:400;font-size:3.5cqw;line-height:1.2}
-  .mz-sm svg{display:block;clear:both;width:100%;height:min(10.4cqw,5.4cqh);border-bottom:1px solid var(--rule);fill:var(--fgc)}
+  .mz-sm svg{display:block;clear:both;width:100%;height:min(10.4cqw,5.2cqh);border-bottom:1px solid var(--rule);fill:var(--fgc)}
   .mz-sm.best{border-top:.8cqw solid var(--hi);padding-top:.2cqw}
   .mz-sm.best svg{fill:var(--hi)}
   .mz-sm.best b{font-weight:700;color:var(--hi)}
@@ -231,6 +231,8 @@
   .mz-toc b{grid-row:span 2;font-weight:400;font-size:9cqw;line-height:1;letter-spacing:-.02em;color:var(--hi)}
   .mz-toc .nm{font-size:4.9cqw;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}
   .mz-toc .sh{font-style:italic;font-size:3.2cqw;line-height:1.35}
+  .slide .mz-toc.long button{grid-template-columns:23cqw minmax(0,1fr)}
+  .mz-toc.long b{font-size:7.4cqw}
 
   /* ── 12 · passed for press ── */
   .mz-seal{container-type:inline-size;position:relative;width:min(62cqw,31cqh);margin:0 auto;rotate:-7deg}
@@ -277,20 +279,21 @@
   .mz-mark b{display:block;font-style:normal;font-weight:400;font-size:7cqw;line-height:1.1;color:var(--hi)}
 
   /* ── 15 · then and now ── */
-  .slide .mz-slopes{display:grid;gap:min(4cqw,2cqh);margin-top:5cqw}
-  .slide .mz-slopes button{display:grid;grid-template-columns:minmax(0,17cqw) minmax(0,1fr) minmax(0,17cqw);grid-template-areas:"nm nm em" "va sv vb";align-items:center;gap:1.4cqw 3cqw;width:100%;padding-top:1.6cqw;border-top:1px solid var(--fgc);text-align:left}
+  .slide .mz-before-after{margin-top:5cqw}
+  .slide .mz-halves{display:flex;justify-content:space-between;padding-bottom:1.4cqw;border-bottom:1cqw solid var(--fgc);font:italic 400 3.4cqw/1.3 var(--serif)}
+  .slide .mz-slopes{display:grid}
+  .mz-slopes li{border-bottom:1px solid var(--fgc)}
+  .slide .mz-slopes button{display:grid;grid-template-columns:18cqw minmax(0,1fr) 18cqw;grid-template-areas:"nm nm nm" "em em em" "va sv vb";align-items:center;gap:1cqw 2cqw;width:100%;padding:min(3.4cqw,1.7cqh) 0;text-align:center}
   .mz-slopes .nm{grid-area:nm;font-size:4.2cqw;line-height:1.25}
-  .mz-slopes em{grid-area:em;justify-self:end;font-size:6cqw;line-height:1.1;color:var(--hi);white-space:nowrap}
-  .mz-slopes :is(.mz-a,.mz-b){min-width:0}
-  .mz-slopes b{display:block;font-weight:400;font-size:5.6cqw;line-height:1.15;white-space:nowrap}
-  .mz-slopes small{display:block;font:italic 400 max(9px,2.7cqw)/1.3 var(--serif)}
+  .mz-slopes em{grid-area:em;font-size:8cqw;line-height:1.1;color:var(--hi);white-space:nowrap}
+  .mz-slopes b{min-width:0;font-weight:400;font-size:5.6cqw;line-height:1.15;white-space:nowrap}
+  .mz-slopes .mz-a{grid-area:va;text-align:left}
   .mz-slopes .mz-b{grid-area:vb;text-align:right}
-  .mz-slopes .mz-a{grid-area:va}
-  .mz-slopes svg{grid-area:sv;width:100%;height:min(13cqw,6.6cqh)}
-  .mz-slopes svg path{vector-effect:non-scaling-stroke}
-  .mz-slopes .thin{stroke-width:1;opacity:.45}
-  .mz-slopes .slope{stroke:var(--hi);stroke-width:3;fill:none}
-  .mz-slopes .ends{stroke:var(--hi);stroke-width:8;stroke-linecap:round}
+  .mz-slopes svg{grid-area:sv;width:100%;height:min(9cqw,4.6cqh)}
+  .mz-slopes svg :is(path,rect){vector-effect:non-scaling-stroke}
+  .mz-slopes .old{fill:var(--orange);stroke:var(--fgc);stroke-width:1}
+  .mz-slopes .new{fill:var(--hi);stroke:var(--fgc);stroke-width:1}
+  .mz-slopes .fold{stroke:var(--fgc);stroke-width:2}
 
   /* ── 16 · stamps ── */
   .slide .badges.mz-stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw;margin-top:4cqw}
@@ -317,9 +320,15 @@
   .slide .mz-stamps[data-size="xl"] .bd .hx{width:min(10cqw,4.6cqh);aspect-ratio:1;border-width:max(2px,.7cqw)}
   .slide .mz-stamps[data-size="xl"] .bd .hx::after{content:none}
 
+  /* a handful of stamps sits in the middle of the sheet */
+  .slide .badges.mz-stamps[data-size="s"]{display:flex;flex-wrap:wrap;justify-content:center}
+  .slide .mz-stamps[data-size="s"] .bd{width:30%}
+  .slide .mz-stamps[data-size="s"] .bd .hx{width:min(24cqw,13cqh)}
+
   /* ── 17 · the centrefold ── */
   .slide .mz-plate{margin-top:3.4cqw;padding:3cqw 2.6cqw;border:1px solid var(--fgc);outline:1px solid var(--rule);outline-offset:1cqw}
-  .mz-ridges{width:100%;height:auto;max-height:52cqh;margin:0 auto}
+  .mz-ridges{width:100%;height:auto;max-height:26cqh;margin:0 auto}
+  .mz-ridges+.mz-ridges{margin-top:-5.5%}
   .mz-ridges .paper{stroke:none;fill:var(--mint)}
   .mz-ridges .best .paper{fill:var(--orange)}
   .mz-ridges .line{stroke-width:1.1;fill:none}
@@ -361,6 +370,70 @@
   .mz-sign p+p{min-width:0;text-align:right;font-size:3.6cqw;line-height:1.3;overflow-wrap:anywhere}
   .mz-sign b{display:block}
   .mz-sign span{font-style:italic}
+
+  /* ───────── a short phone: the same pages, set tighter so the player keeps the foot ───────── */
+  @container stage (max-height:700px) and (max-width:500px){
+    .stage:not(.snap-stage){
+      .mz-note{margin-top:1cqh}
+      .dtl{margin-top:.6cqh;padding:.6cqh 0}
+
+      .sl-words .mz-pull{margin-top:1.4cqh;padding-bottom:1.4cqh}
+      .sl-words .mz-pull .h2{font-size:24cqw}
+      .sl-words .mz-sub{margin-top:1.6cqh}
+      .sl-words .mz-index button{padding:.7cqh 0}
+
+      .sl-commits .mz-figure{margin-top:0}
+      .sl-commits .huge{font-size:min(26cqw,11cqh)}
+      .sl-commits .mz-unit{font-size:3cqh}
+      .sl-commits .mz-smalls{margin-top:1cqh;row-gap:.6cqh}
+      .sl-commits .mz-sm svg{height:3cqh}
+      .sl-commits .mz-caption{margin-top:.8cqh}
+
+      .sl-streak .huge{font-size:19cqh}
+      .sl-streak .mz-tally{margin-top:1.4cqh;padding:1.6cqh 0;gap:1.6cqh 5cqw}
+      .sl-streak .mz-five{height:7cqh}
+
+      .sl-biggest .mz-msg{font-size:6.4cqw}
+      .sl-biggest .mz-msg span{-webkit-line-clamp:3;line-clamp:3}
+      .sl-biggest .mz-story{margin-top:1.4cqh}
+      .sl-biggest .mz-story figure{margin-top:1.4cqh}
+      .sl-biggest .mz-pages{grid-template-columns:repeat(18,minmax(0,1fr))}
+      .sl-biggest .mz-delta{margin-top:1.2cqh;padding-top:.8cqh}
+
+      .sl-languages .mz-shelf{height:19cqh;margin-top:1.6cqh}
+      .sl-languages .mz-leg{margin-top:1cqh}
+      .sl-languages .mz-leg :is(button,.row){padding:.35cqh 0}
+
+      .sl-repos h3.h2{font-size:11cqw}
+      .sl-repos .mz-toc{margin-top:1.4cqh}
+      .sl-repos .mz-toc button{padding:.6cqh 0}
+      .sl-repos .mz-toc .nm{font-size:4.2cqw}
+
+      .sl-net .mz-group{max-height:31cqh;margin-top:1cqh}
+      .sl-net .mz-caption{margin-top:1cqh}
+      .sl-net .mz-who button{padding:.4cqh 0}
+
+      .sl-reviews .mz-trays{margin-top:1.4cqh}
+      .sl-reviews .mz-pile{padding-top:1.6cqh}
+      .sl-reviews .mz-pile span{width:12cqh}
+      .sl-reviews .mz-pile span+span{margin-top:-6cqh}
+      .sl-reviews .mz-mark{margin-top:1cqh}
+
+      .sl-growth .mz-before-after{margin-top:1.4cqh}
+      .sl-growth .mz-slopes button{padding:.8cqh 0;gap:.2cqh 2cqw}
+      .sl-growth .mz-slopes em{font-size:6cqw}
+      .sl-growth .mz-slopes svg{height:3.4cqh}
+
+      .sl-badges .mz-note{margin-top:0}
+
+      .sl-print .mz-plate{margin-top:1.4cqh;padding:1cqh 2.6cqw}
+      .sl-print .mz-ridges{max-height:23cqh}
+      .sl-print .mz-note{margin-top:1.4cqh}
+
+      .sl-archetype .mz-portrait{width:24cqh;margin-block:1cqh}
+      .sl-archetype .mz-traits button{padding:.5cqh 0}
+    }
+  }
 
   /* ───────── a double page: tablet and desktop ───────── */
   .stage[data-mode="wide"]{
@@ -461,7 +534,7 @@
     .sl-chrono h3.say{margin-top:1cqh;font-size:min(5cqw,8cqh)}
     .sl-chrono h3 .rv{display:inline-block;margin-right:.24em}
     .sl-chrono .pv{align-items:center;min-height:0}
-    .sl-chrono .gauge{width:min(58cqw,86cqh);margin:0 auto}
+    .sl-chrono .gauge{width:min(56cqw,80cqh);margin:0 auto}
     .sl-chrono .mz-ro{margin:0;font-size:min(3cqw,4.6cqh)}
     .sl-chrono .pb{align-self:end;justify-self:center;width:min(66cqw,100%)}
     .sl-chrono .mz-times2{margin-top:1.6cqh}
@@ -500,7 +573,9 @@
     .sl-repos h3.h2{font-size:min(23cqw,16cqh)}
     .mz-toc{margin:0;border-top-width:.6cqw}
     .mz-toc button{grid-template-columns:16cqw minmax(0,1fr);padding:1.8cqh 0}
+    .slide .mz-toc.long button{grid-template-columns:22cqw minmax(0,1fr)}
     .mz-toc b{font-size:min(7cqw,8cqh)}
+    .mz-toc.long b{font-size:min(6.4cqw,8cqh)}
     .mz-toc .nm{font-size:max(13px,3.6cqw)}
     .mz-toc .sh{font-size:max(11px,2.3cqw)}
 
@@ -527,34 +602,44 @@
     .mz-postmark{width:22cqw}
     .mz-mark b{font-size:min(8cqw,7cqh)}
 
-    .sl-growth{grid-template-columns:minmax(0,30fr) minmax(0,70fr)}
-    .mz-slopes{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:3cqw;margin:0}
-    .mz-slopes li{display:flex;min-width:0}
-    .slide .mz-slopes button{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"nm nm" "em em" "sv sv" "va vb";align-content:start;gap:1.6cqh 1cqw;padding-top:2cqh;border-top-width:.4cqw}
-    .mz-slopes .nm{min-height:2.6em;font-size:max(12px,2.8cqw)}
-    .mz-slopes em{justify-self:start;font-size:min(6cqw,8cqh)}
-    .mz-slopes svg{height:36cqh}
-    .mz-slopes b{font-size:min(4.4cqw,5.4cqh)}
-    .mz-slopes small{font-size:max(10px,2cqw)}
+    .sl-growth{grid-template-columns:minmax(0,32fr) minmax(0,68fr)}
+    .sl-growth .pv{justify-content:center}
+    .mz-before-after{margin:0}
+    .mz-halves{font-size:max(12px,2.6cqw)}
+    .slide .mz-slopes button{grid-template-columns:11cqw minmax(0,1fr) 11cqw;grid-template-areas:"nm nm nm" "em em em" "va sv vb";gap:.6cqh 1.6cqw;padding:2.4cqh 0}
+    .mz-slopes .nm{font-size:max(12px,2.8cqw)}
+    .mz-slopes em{font-size:min(6cqw,7cqh)}
+    .mz-slopes b{font-size:min(3.8cqw,5cqh)}
+    .mz-slopes svg{height:6cqh}
 
     .sl-badges{grid-template-columns:minmax(0,62fr) minmax(0,38fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa pb" "pv pv";row-gap:3cqh}
     .sl-badges .pa .mz-k{font-size:max(10px,1.6cqw)}
     .sl-badges h3.say{margin-top:1cqh;font-size:min(7cqw,7.6cqh)}
     .sl-badges .mz-note{margin:0;font-size:max(12px,2.6cqw)}
-    .badges.mz-stamps{grid-template-columns:repeat(6,minmax(0,1fr));gap:3cqh 2cqw;margin:0}
+    .sl-badges:has(.mz-stamps[data-size="xl"]) .pa h3.say.say{font-size:min(5cqw,6.4cqh)}
+    .sl-badges .pv{justify-content:center}
+    .badges.mz-stamps{grid-template-columns:repeat(6,minmax(0,1fr));gap:4.5cqh 2cqw;margin:0}
     .mz-stamps[data-size="s"]{grid-template-columns:repeat(3,minmax(0,1fr))}
     .mz-stamps[data-size="m"]{grid-template-columns:repeat(6,minmax(0,1fr))}
     .mz-stamps[data-size="l"]{grid-template-columns:repeat(8,minmax(0,1fr))}
-    .mz-stamps[data-size="xl"]{grid-template-columns:repeat(8,minmax(0,1fr));gap:1.4cqh 1cqw}
+    .mz-stamps[data-size="xl"]{grid-template-columns:repeat(10,minmax(0,1fr));gap:2.4cqh 1cqw}
+    /* three full rows where the collection allows it */
+    .mz-stamps[data-size="l"][data-cols="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .mz-stamps[data-size="l"][data-cols="7"]{grid-template-columns:repeat(7,minmax(0,1fr))}
     .mz-stamps.mz-stamps .bd{font-size:max(11px,1.35cqw)}
     .mz-stamps[data-size="s"] .bd .hx,.mz-stamps[data-size="m"] .bd .hx{width:min(9cqw,19cqh);border-width:.6cqw}
-    .mz-stamps[data-size="l"] .bd .hx{width:min(7cqw,11cqh);border-width:.5cqw}
+    .mz-stamps[data-size="s"] .bd{width:16%}
+    .mz-stamps[data-size="l"] .bd .hx{width:min(8cqw,10.5cqh);border-width:.5cqw}
     .mz-stamps[data-size="xl"] .bd .hx{width:min(4.6cqw,7.4cqh);border-width:.35cqw}
 
-    .sl-print{grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
-    .sl-print .pv{align-items:center}
-    .mz-plate{margin:0;padding:2cqh 2cqw}
-    .mz-ridges{width:auto;height:72cqh;max-height:none;max-width:100%}
+    .sl-print{grid-template-columns:minmax(0,56fr) minmax(0,44fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pa pb" "pv pv";row-gap:4cqh}
+    .sl-print h3.say{font-size:min(10cqw,8cqh)}
+    .sl-print h3 .rv{display:inline-block;margin-right:.24em}
+    .sl-print .mz-note{margin:0}
+    .sl-print .pv{align-items:stretch;justify-content:center}
+    .mz-plate{display:flex;gap:4cqw;margin:0;padding:3cqh 2.4cqw}
+    .mz-ridges{flex:1 1 0;min-width:0;max-height:56cqh}
+    .mz-ridges+.mz-ridges{margin-top:0;border-left:1px solid var(--rule);padding-left:2cqw}
     .mz-key i{width:1.4cqw;height:1.4cqw}
 
     .sl-archetype{grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-areas:"pv pa" "pv pb"}
@@ -596,7 +681,8 @@
     .on .mz-seal{animation:mz-stamp .55s cubic-bezier(.5,0,.3,1.3) .8s both}
     .on .mz-pile span{animation:mz-drop .45s ease-out both;animation-delay:calc(.6s + var(--i)*.1s)}
     .on .mz-sit{animation:mz-rise .7s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(1s - var(--i,-1)*.11s)}
-    .on .mz-slopes svg{animation:mz-across .8s ease-out both;transform-origin:0 50%;animation-delay:.7s}
+    .on .mz-slopes rect{transform-box:fill-box;transform-origin:100% 50%;animation:mz-across .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:.7s}
+    .on .mz-slopes rect.new{transform-origin:0 50%}
     .on .mz-stamps .bd{animation:mz-drop .5s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(.45s + var(--i)*.04s)}
     .on .mz-ridge{animation:mz-rise .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(.4s + var(--i)*.09s)}
     .on .mz-portrait .mz-frame{animation:mz-ink .8s cubic-bezier(.2,.9,.2,1) .4s both}
