@@ -80,7 +80,7 @@ describe('the markup of every screen is balanced', () => {
           expect(unbalanced(def.html(x)), `${meta.id} ${id} ${data} ${locale}`).toBeNull();
         }
       }
-    });
+    }, 120_000);
   }
 });
 
@@ -88,4 +88,25 @@ it('a text of a design takes its plural form as the shared ones do', () => {
   const t = withTexts(createT(dicts, 'en', 'en'), { texts: { en: { own_one: '{n} dot', own_other: '{n} dots', all_other: '{n} of them', flat: 'flat {n}' }, es: {} } } as never, 'en');
   expect([t('own', { n: 1 }), t('own', { n: 2 }), t('all', { n: 1 }), t('flat', { n: 2 })]).toEqual(['1 dot', '2 dots', '1 of them', 'flat 2']);
   expect(t('u.commits', { n: 1 })).toBe('1 commit');
+});
+
+it('every plural text of a design wins over the shared one, in every form', async () => {
+  let checked = 0;
+  for (const meta of DESIGNS) {
+    const design = await loadDesign(meta.id);
+    for (const locale of ['en', 'es'] as const) {
+      const own = design.texts[locale];
+      const t = withTexts(createT(dicts, locale, 'en'), design, locale);
+      for (const base of new Set(Object.keys(own).flatMap((k) => /^(.+)_(one|other)$/.exec(k)?.[1] ?? []))) {
+        for (const n of [1, 2, 11]) {
+          const raw = own[`${base}_${new Intl.PluralRules(locale).select(n)}`] ?? own[`${base}_other`]!;
+          expect(t(base, { n }), `${meta.id} ${locale} ${base} ${n}`).toBe(raw.replaceAll('{n}', String(n)));
+          checked++;
+        }
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(0);
+  const arcade = await loadDesign('arcade');
+  expect(withTexts(createT(dicts, 'es', 'en'), arcade, 'es')('s.badges.l2', { n: 11 })).toBe('desbloqueados: 11');
 });

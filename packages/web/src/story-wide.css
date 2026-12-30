@@ -3,7 +3,7 @@
    Each pane is a container: cqw sizes inside are computed on the width of its pane, so each piece
    keeps its proportion. cqh is the height of the stage. */
 .pane{display:contents}
-.stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(10px,.95cqw)}
+.stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(11px,.95cqw)}
 .stage[data-mode="wide"] .prog{display:none}
 .stage[data-mode="wide"] .shr-btn{top:2.6cqh;right:2.4cqw;width:max(2.4rem,3.2cqw)}
 .stage[data-mode="wide"] .slide{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:4cqw;padding:10cqh 4.5cqw 7cqh}

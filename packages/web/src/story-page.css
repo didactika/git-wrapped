@@ -65,7 +65,8 @@
 /* phone held in the hand: only the pause button is left in the bar, so it goes to the right and the hint shares its row */
 @media (max-width:640px) and (hover:none) and (pointer:coarse){
   .player-slot .ctrl{left:auto;right:max(.75rem,env(safe-area-inset-right));transform:none}
-  .player-slot .cap{left:max(.75rem,env(safe-area-inset-left));right:calc(max(.75rem,env(safe-area-inset-right)) + 4rem);max-width:calc(100% - 5.5rem);bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 1.425rem);translate:0 50%} /* centred on the middle of the pause pill, on one line or several */
+  /* the room of the pause pill on both sides, so the hint stands in the middle */
+  .player-slot .cap{left:calc(max(.75rem,env(safe-area-inset-left)) + 4rem);right:calc(max(.75rem,env(safe-area-inset-right)) + 4rem);max-width:calc(100% - 9.5rem);bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 1.425rem);translate:0 50%} /* centred on the middle of the pause pill, on one line or several */
   .player-slot .slide{padding-bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 3.35rem)} /* at least 8 px above the pause pill */
 }
 /* a phone, upright or on its side: the cross over the stage is the way out */

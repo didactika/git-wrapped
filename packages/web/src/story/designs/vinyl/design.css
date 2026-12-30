@@ -20,8 +20,6 @@
   .sl-languages .vn-bend .b2,.sl-reviews .vn-bend .b2{fill:var(--mint)}
   .slide.sl-chrono .vn-bend .b1{fill:var(--lemon)}.slide.sl-print .vn-bend .b1{fill:var(--lemon)}
 
-  /* on a phone the hint starts past the bend, so its ground never cuts it */
-  .player:has(.stage[data-mode="narrow"]) .cap{left:max(.75rem,14vw)}
 
   /* what every screen is written with */
   .vn-tag{display:flex;align-items:center;gap:2.6cqw;max-width:calc(100% - 26cqw);font:800 max(11px,3.1cqw)/1.3 var(--text);letter-spacing:.16em;text-transform:uppercase}

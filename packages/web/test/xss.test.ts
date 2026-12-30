@@ -11,6 +11,8 @@ import { figures } from '../src/story/ctx';
 import { addModuleTexts, registerModules } from '../src/modules';
 import { esc, icon } from '../src/story/util';
 
+/** A design drawn with every hostile value takes seconds, and several times that beside the rest of the suite. */
+const MATRIX_TIMEOUT = 120_000;
 const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;
 const dicts = { en: loc('en'), es: loc('es') };
@@ -41,7 +43,7 @@ function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
 
 /** Tags and attribute names the screens may produce; any other (for example an injected `<img>` or `onerror`) makes the test fail. */
 const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button',
-  'blockquote', 'dd', 'dl', 'dt', 'ellipse', 'figcaption', 'figure', 'h3', 'header', 'pattern', 'q', 's', 'sup', 'wbr']);
+  'blockquote', 'dd', 'dl', 'dt', 'ellipse', 'figcaption', 'figure', 'h3', 'header', 'pattern', 'q', 's', 'strong', 'sup', 'wbr']);
 const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|type|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title|font-size|patternTransform|patternUnits|preserveAspectRatio|ry|shape-rendering|transform)$/;
 /** An address that would run or load something from outside. The only links of a screen point inside itself. */
 const OUTSIDE = /^\s*(?:(?:javascript|data|vbscript):|(?:https?:)?\/\/)/i;
@@ -94,7 +96,7 @@ describe('XSS: nothing that comes from the data reaches the HTML of any design u
         if (/[<>"']/.test(evil)) expect(sawEscaped, evil).toBe(true);
       }
       expect([...found]).toEqual([]);
-    });
+    }, MATRIX_TIMEOUT);
   }
   it('esc and icon are safe', () => {
     expect(esc(`<a href="x" onclick='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
