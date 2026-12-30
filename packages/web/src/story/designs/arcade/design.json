@@ -1,0 +1,15 @@
+{
+  "id": "arcade",
+  "since": 0,
+  "name": { "es": "Arcade", "en": "Arcade" },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M30 10h40v10h10v10h10v40H80v-10H70v20H60v10H40V80H30V60H20v10H10V30h10V20h10zM34 40v14h10V40zm22 0v14h10V40z",
+  "palettes": [
+    { "ink": "#1b1730", "blue": "#23406b", "violet": "#4b3168", "white": "#f6f0dd", "lemon": "#f5cc66", "mint": "#8ad3a8", "pink": "#f2a29c", "orange": "#efa05c" },
+    { "ink": "#10211f", "blue": "#17484b", "violet": "#41385a", "white": "#eff4e2", "lemon": "#e8d36a", "mint": "#82d8b4", "pink": "#eda6b4", "orange": "#efa362" },
+    { "ink": "#171320", "blue": "#2c2e72", "violet": "#672b5e", "white": "#fbf6f3", "lemon": "#ffd666", "mint": "#7fdcd2", "pink": "#ff9fc2", "orange": "#ffa766" }
+  ]
+}
