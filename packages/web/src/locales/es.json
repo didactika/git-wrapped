@@ -208,7 +208,7 @@
   "s.share.days": "Días con actividad",
   "s.share.arch": "Arquetipo",
   "s.share.hint": "Comparte esta pantalla con el botón de arriba.",
-  "app.demoBanner": "Demo con datos ficticios. Nada de lo que hagas aquí se guarda.",
+  "app.demoBanner": "Demo con datos ficticios. Nada de lo que hagas aquí sale de tu navegador.",
   "app.loading": "Cargando…",
   "app.error": "No se pudieron cargar los datos. Comprueba tu conexión y recarga la página.",
   "pwa.card.title": "Instala {name} y ábrelo como una app",

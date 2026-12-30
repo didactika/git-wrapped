@@ -5,7 +5,7 @@ import { available } from '../../i18n';
 import { useApp } from '../../ctx';
 import { Alert, Button, Card, ChipToggles, Skeleton, Switch } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
-import { PageHead } from './parts';
+import { Fixed, FixedNote, PageHead } from './parts';
 import { NoticesCard } from './NoticesCard';
 import { useAdmin, type PersonStats } from './state';
 import { numberFmt } from './format';
@@ -22,6 +22,13 @@ function actsOfSite(): { act: number | string; items: string[] }[] {
     if (last && last.act === act) last.items.push(id); else out.push({ act, items: [id] });
   }
   return out;
+}
+
+/** The languages with one turned on, back in the place the site has it: the first one is the default, so the order matters. */
+function withLanguage(current: string[], added: string, order: string[]): string[] {
+  const at = order.indexOf(added);
+  const next = at < 0 ? -1 : current.findIndex((l) => order.indexOf(l) > at);
+  return next < 0 ? [...current, added] : [...current.slice(0, next), added, ...current.slice(next)];
 }
 
 /** The time of a normal screen: a slider and its number, and a bar that fills in that time to show how long it is. */
@@ -47,7 +54,8 @@ function Pace({ seconds, onChange }: { seconds: number; onChange: (n: number) =>
 }
 
 export function SettingsPage() {
-  const { t, locale } = useApp(); const a = useAdmin(); const nf = numberFmt(locale);
+  const { t, cfg, locale } = useApp(); const a = useAdmin(); const nf = numberFmt(locale);
+  const fixed = a.fixed;
   const c = a.config;
   const languages = ((c.languages as string[] | undefined) ?? ['es', 'en']);
   const tz = (c.timezone as string | undefined) ?? 'UTC';
@@ -72,18 +80,22 @@ export function SettingsPage() {
             <div class="form-grid">
               <TextField label={t('adm.ed.title')} value={title} onInput={(v) => a.setKey('title', v, 'title')} ok={!!title.trim()} error={title.trim() ? null : t('data.err.required')} hint={t('adm.ed.titleHint')} />
               <SelectField label={t('adm.ed.timezone')} value={tz} onChange={(v) => a.setKey('timezone', v)} options={zoneList.map((z) => ({ value: z, label: z }))} />
-              <TextField label={t('adm.ed.domain')} value={domain} onInput={(v) => a.setKey('domain', v.trim() || undefined, 'domain')} mono error={domainErr} ok={!!domain && !domainErr} hint={t('adm.ed.domainHint')} placeholder="wrapped.example.org" />
+              <Fixed when={fixed}><TextField label={t('adm.ed.domain')} value={domain} onInput={(v) => a.setKey('domain', v.trim() || undefined, 'domain')} mono error={domainErr} ok={!!domain && !domainErr} hint={fixed ? t('adm.live.fixed', { path: a.paths.config }) : t('adm.ed.domainHint')} placeholder="wrapped.example.org" /></Fixed>
             </div>
             <div class="field"><span class="form-label">{t('adm.ed.languages')}</span>
             <ChipToggles label={t('adm.ed.languages')} values={new Set(languages)} options={langOptions.map((l) => ({ value: l, label: l.toUpperCase() }))}
-              onToggle={(l) => { const s = new Set(languages); if (s.has(l)) { if (s.size > 1) s.delete(l); } else s.add(l); a.setKey('languages', [...s]); }} />
+              onToggle={(l) => {
+                if (!languages.includes(l)) a.setKey('languages', withLanguage(languages, l, [...new Set([...cfg.languages, ...((a.baseConfig.languages as string[] | undefined) ?? [])])]));
+                else if (languages.length > 1) a.setKey('languages', languages.filter((x) => x !== l));
+              }} />
             </div>
             <p class="form-hint">{t('adm.ed.languagesHint')}</p>
           </Card>
           <NoticesCard />
-          <Pace seconds={seconds} onChange={(n) => a.setKey('story', n === SLIDE_SECONDS.default ? undefined : { slide_seconds: n }, 'story')} />
+          <Pace seconds={seconds} onChange={(n) => a.setKey('story', n === SLIDE_SECONDS.default && !a.saving ? undefined : { slide_seconds: n }, 'story')} />
           <Card title={t('adm.ed.privacy')}>
-            <Switch label={t('adm.ed.encrypt')} checked={c.encrypt === true} onChange={(v) => a.setKey('encrypt', v ? true : undefined)} />
+            <Fixed when={fixed}><Switch label={t('adm.ed.encrypt')} checked={c.encrypt === true} onChange={(v) => a.setKey('encrypt', v ? true : undefined)} /></Fixed>
+            {fixed && <FixedNote text={t('adm.live.fixed', { path: a.paths.config })} />}
             <p class="muted">{t('adm.ed.encryptHint')}</p>
             {c.encrypt === true && c.personal_links !== false && !(c.auth as { key_proxy?: string } | undefined)?.key_proxy && <Alert tone="warning">{t('adm.ed.encryptWarn')}</Alert>}
           </Card>

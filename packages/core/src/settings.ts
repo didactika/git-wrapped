@@ -55,6 +55,12 @@ const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 const EMAIL = /[^\s"'@,:]@[^\s"'@,]+\.[a-z]{2}/i;
 const hasEmail = (v: unknown): boolean => typeof v === 'string' && EMAIL.test(v);
 const withoutEmails = (list: unknown[]): unknown[] => list.filter((v) => !hasEmail(v));
+/** A value of the configuration as the settings may hold it: without its e-mail addresses, which go on applying from the file. */
+export function withoutAddresses(key: string, value: unknown): unknown {
+  if (key === 'exclude' && Array.isArray(value)) return withoutEmails(value);
+  if (key !== 'people' || !Array.isArray(value)) return value;
+  return value.map((p: unknown) => (isMap(p) && Array.isArray(p.aliases) ? { ...p, aliases: withoutEmails(p.aliases) } : p));
+}
 /** A saved list with the addresses of the file; the list of the file itself when that is all that differs. */
 function withEmails(saved: unknown, base: unknown): unknown {
   if (!Array.isArray(base) || !base.some(hasEmail)) return saved;
@@ -133,6 +139,14 @@ export function mergeSettings(base: Record<string, unknown>, settings: Settings)
     });
   }
   return { raw, overridden };
+}
+
+/** The text of the configuration with what was saved in its place: what a build uses, and what the administration shows. */
+export function effectiveText(base: string, settings: Settings): { text: string; overridden: string[] } {
+  const raw = (parse(base) ?? {}) as Record<string, unknown>;
+  const merged = mergeSettings(raw, settings);
+  const ops: Op[] = Object.keys(merged.raw).filter((k) => merged.raw[k] !== raw[k]).map((key) => ({ k: 'set', file: 'config', key, value: merged.raw[key] }));
+  return { text: ops.length ? applyOps(base, ops, 'config') : base, overridden: merged.overridden };
 }
 
 /** Who sees what: who administers, and the accounts of each person (which receive their key) and addresses (whose commits are theirs). */

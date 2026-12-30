@@ -19,7 +19,7 @@ import { Icon, platformIcon } from '../../ui/icons';
 import { TextField } from '../../ui/inputs';
 import { Confirm, Modal } from '../../ui/overlay';
 import { initialsOf } from './format';
-import { CopyButton, PageHead, RadioCards, Stepper, cx } from './parts';
+import { CopyButton, FixedNote, PageHead, RadioCards, Stepper, cx } from './parts';
 import { useAdmin } from './state';
 
 type Probe = 'idle' | 'checking' | 'ok' | 'fail';
@@ -63,19 +63,20 @@ export function SignInPage({ sub }: { sub: string | null }) {
     const d = list[slot.known] as Draft;
     return d.visible && !Object.keys(errors[slot.known] ?? {}).length ? [{ type: d.type, label: d.label || providerLabel({ type: d.type, host: d.host || undefined }, t) }] : [];
   });
-  const adding = sub === 'new';
+  const fixed = a.fixed;
+  const adding = sub === 'new' && !fixed;
   const close = () => { location.hash = hrefs.admin('signin'); };
   const issues = a.issues.filter((i) => i.path.startsWith('auth'));
 
   return (
     <div class="adm-stack">
-      <PageHead title={t('adm.nav.signin')} lede={t('adm.signin.lede')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>} />
+      <PageHead title={t('adm.nav.signin')} lede={t('adm.signin.lede')} actions={fixed ? undefined : <LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>} />
       {!a.configKnown && !touched && a.files.config !== null && list.length > 0 && <Alert tone="info" title={t('adm.signin.hiddenTitle')}>{t('adm.signin.hiddenText')}</Alert>}
       {cfg.encrypted && !keyProxy && !isDemo(cfg) && <Alert tone="danger" title={t('adm.note.noKeyProxy.title')}>{t('adm.note.noKeyProxy.text')}</Alert>}
       <div class="split-layout">
         <div class="adm-stack">
           <Card title={t('signin.title')}>
-            <p class="muted">{t('adm.signin.listLede')}</p>
+            {fixed ? <FixedNote text={t('adm.live.fixed', { path: a.paths.config })} /> : <p class="muted">{t('adm.signin.listLede')}</p>}
             {list.length === 0 && kept.length === 0 ? (
               <EmptyState icon="lock" title={isDemo(cfg) ? t('adm.note.demo.title') : t('signin.empty.title')} actions={<LinkButton variant="primary" icon="plus" href={hrefs.admin('signin', 'new')}>{t('adm.signin.add')}</LinkButton>}>{t(isDemo(cfg) ? 'adm.note.demo.text' : cfg.encrypted && cfg.personalLinks !== false ? 'adm.signin.emptyTextLinks' : 'adm.signin.emptyText')}</EmptyState>
             ) : (
@@ -95,11 +96,11 @@ export function SignInPage({ sub }: { sub: string | null }) {
                   const i = slot.known; const d = list[i] as Draft;
                   const e = errors[i] ?? {}; const bad = Object.keys(e).length > 0; const p = probe[nameOf(d)];
                   return (
-                    <li key={`${d.type}:${d.host}:${i}`} class={cx('pcard', !d.visible && 'is-off', drag === i && 'is-drag', over === i && drag !== i && 'is-over')} draggable
+                    <li key={`${d.type}:${d.host}:${i}`} class={cx('pcard', !d.visible && 'is-off', drag === i && 'is-drag', over === i && drag !== i && 'is-over')} draggable={!fixed}
                       onDragStart={(ev) => { setDrag(i); ev.dataTransfer?.setData('text/plain', String(i)); if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move'; }}
                       onDragOver={(ev) => { ev.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
                       onDrop={(ev) => { ev.preventDefault(); if (drag !== null) reorder(drag, i); setDrag(null); setOver(null); }} onDragEnd={() => { setDrag(null); setOver(null); }}>
-                      <span class="pcard-grip" aria-hidden="true" title={t('adm.signin.drag')}><Icon name="grip" size={18} /></span>
+                      {!fixed && <span class="pcard-grip" aria-hidden="true" title={t('adm.signin.drag')}><Icon name="grip" size={18} /></span>}
                       <span class="pcard-pos" aria-hidden="true">{at + 1}</span>
                       <span class="source-icon" aria-hidden="true"><Icon name={platformIcon(d.type)} size={20} /></span>
                       <div class="pcard-main">
@@ -110,13 +111,13 @@ export function SignInPage({ sub }: { sub: string | null }) {
                           {p === 'ok' && <Badge tone="success">{t('signin.reachable')}</Badge>}{p === 'fail' && <Badge tone="danger">{t('signin.unreachable')}</Badge>}
                         </span>
                       </div>
-                      <div class="pcard-tools">
+                      {!fixed && <div class="pcard-tools">
                         <Switch label={t('signin.show')} checked={d.visible} onChange={(v) => commit(list.map((x, k) => (k === i ? { ...x, visible: v } : x)))} />
                         <Button round variant="link" icon="back" class="rot-up" label={t('signin.up')} disabled={i === 0} onClick={() => reorder(i, i - 1)} />
                         <Button round variant="link" icon="back" class="rot-down" label={t('signin.down')} disabled={i === list.length - 1} onClick={() => reorder(i, i + 1)} />
                         <Button round variant="link" icon="edit" label={t('adm.signin.edit', { name: nameOf(d) })} onClick={() => setEdit({ index: i, draft: d })} />
                         <Button round variant="link" icon="trash" label={t('signin.remove')} onClick={() => setDel(i)} />
-                      </div>
+                      </div>}
                     </li>
                   );
                 })}

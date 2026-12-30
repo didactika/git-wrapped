@@ -138,16 +138,22 @@ const padding = (text: string, open: '[' | '{'): boolean | undefined => {
   return found === undefined ? undefined : found.length === 2;
 };
 
+/** A line without the spaces that only lay it out: inside brackets and before a comment. Its indentation stays. */
+const laidOut = (line: string): string => line.replace(/([[{]) +/g, '$1').replace(/ +([\]}])/g, '$1').replace(/(\S) {2,}#/g, '$1 #');
+
+const meaning = (text: string): string | undefined => { try { return JSON.stringify(parse(text)); } catch { return undefined; } };
+
 /**
  * The YAML library rewrites the spacing of flow collections («[es, en]» becomes «[ es, en ]»). A line that only differs from the original
- * in spacing is put back as the author wrote it, so that the comparison shows what the draft changes and nothing else.
+ * in that is put back as the author wrote it, so that the comparison shows what the draft changes and nothing else. Nothing is put back
+ * if the document would then say something else: a change of spaces inside a value is a change.
  */
 export function keepWriting(before: string | null, after: string): string {
   if (!before) return after;
-  const squash = (l: string) => l.replace(/\s+/g, '');
   const pool = new Map<string, string[]>();
-  for (const l of before.split('\n')) { const k = squash(l); if (k) pool.set(k, [...(pool.get(k) ?? []), l]); }
-  return after.split('\n').map((l) => { const k = squash(l); const list = pool.get(k); return !k || !list?.length ? l : (list.shift() as string); }).join('\n');
+  for (const l of before.split('\n')) if (l.trim()) { const k = laidOut(l); pool.set(k, [...(pool.get(k) ?? []), l]); }
+  const out = after.split('\n').map((l) => (l.trim() ? pool.get(laidOut(l))?.shift() ?? l : l)).join('\n');
+  return out === after || (meaning(out) !== undefined && meaning(out) === meaning(after)) ? out : after;
 }
 
 const OP_KINDS = new Set(['set', 'unset', 'upsert', 'drop', 'add', 'del']);

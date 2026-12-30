@@ -8,6 +8,7 @@ import { releaseToken, revokeToken } from './auth/tokens';
 import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from './auth/session';
 import { Ctx, type AppCtx, type PersonState } from './ctx';
 import { load, loadPerson, loadSite } from './data';
+import { canSave, settingsApi } from './admin/live';
 import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
 import { landing, recalledMode, rememberMode } from './admin/mode';
 import type { PublicConfig } from './types';
@@ -164,6 +165,21 @@ export function App() {
   /** The entry of an administrator, or a personal link that may turn out to administer, is still being read. */
   const roleUnknown = (!!wanted && opened?.file !== wanted) || linkRoleUnknown(cfg, session, linkRead, person.status === 'loading');
 
+  // Where the administration saves, what only changes the look (title, languages, pace) applies without waiting for a publication.
+  const [look, setLook] = useState<Partial<PublicConfig>>({});
+  useEffect(() => {
+    if (!cfg?.settingsStore || !cfg.auth?.keyProxy || !session || !canSave(session)) return;
+    let live = true;
+    void settingsApi(cfg.auth.keyProxy, session).look().then((r) => {
+      if (!live || !r.ok) return;
+      const { title, languages, story } = r.data;
+      setLook({ ...(title ? { title } : {}), ...(languages?.length ? { languages } : {}), ...(story?.slide_seconds ? { slideSeconds: story.slide_seconds } : {}) });
+    });
+    return () => { live = false; };
+  }, [cfg, session?.login, session?.provider]);
+
+  const shownCfg = useMemo(() => (cfg && Object.keys(look).length ? { ...cfg, ...look } : cfg), [cfg, look]);
+
   // 4. The Wrapped of the signed-in person.
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
@@ -225,7 +241,7 @@ export function App() {
     const es = /^es/i.test(navigator.language);
     return <div class="boot"><EmptyState icon="alert" title={es ? 'No se encontraron datos' : 'No data found'}>{es ? 'Ejecuta primero git-wrapped build y publica la carpeta resultante.' : 'Run git-wrapped build first and publish the folder it creates.'}</EmptyState></div>;
   }
-  const c = boot.cfg;
+  const c = shownCfg ?? boot.cfg;
   const base = { cfg: c, t, locale, setLocale, signOut, signIn };
 
   // Not signed in: the login is the only screen.
