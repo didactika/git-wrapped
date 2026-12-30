@@ -1,0 +1,45 @@
+{
+  "id": "cosmos",
+  "since": 0,
+  "name": {
+    "es": "Atlas celeste",
+    "en": "Sky atlas"
+  },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M50 4 58 42 96 50 58 58 50 96 42 58 4 50 42 42Z",
+  "palettes": [
+    {
+      "ink": "#14203a",
+      "blue": "#1f3d6e",
+      "violet": "#7c2a26",
+      "white": "#f2ead6",
+      "lemon": "#e9c877",
+      "mint": "#b7d6c9",
+      "pink": "#efc6b0",
+      "orange": "#eab07c"
+    },
+    {
+      "ink": "#0f231f",
+      "blue": "#1c4a46",
+      "violet": "#7d3216",
+      "white": "#f0eee1",
+      "lemon": "#e2cf86",
+      "mint": "#bcdfce",
+      "pink": "#eec7bc",
+      "orange": "#e8af72"
+    },
+    {
+      "ink": "#251a12",
+      "blue": "#3a316c",
+      "violet": "#7a2231",
+      "white": "#efe3c8",
+      "lemon": "#e8c370",
+      "mint": "#c5d5b4",
+      "pink": "#ecc2ad",
+      "orange": "#e8a468"
+    }
+  ]
+}

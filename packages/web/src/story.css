@@ -5,7 +5,7 @@ h4{margin:0}
 .story-list .ah:first-child{padding-top:0}
 /* No blend modes over the stage: with them every frame of the glows underneath recomposes the whole screen. */
 .stage::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 -.5' result='w'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 .5' result='k'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='k'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.actl{position:absolute;z-index:5;top:7cqw;left:4cqw;font-family:var(--mono);font-size:max(9px,2.5cqw);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.actl{position:absolute;z-index:5;top:7cqw;left:4cqw;font-family:var(--mono);font-size:max(11px,2.5cqw);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 
 .slide{position:absolute;inset:0;z-index:1;padding:15cqw 8cqw 8cqw;display:flex;flex-direction:column;background:var(--bgc);color:var(--fgc);visibility:hidden;overflow:hidden}
 .slide.prev{visibility:visible;z-index:2}
@@ -404,7 +404,9 @@ h4{margin:0}
 
 /* ───────── what can be pressed: opens a detail ───────── */
 .stage [data-d]{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.stage [data-d]:active{scale:.95}
+.stage [data-d]:not(svg,svg *):active{scale:.95}
+/* a scale would move a shape placed by its `transform` attribute out from under the finger */
+.stage svg[data-d]:active,.stage svg [data-d]:active{opacity:.7}
 /* month and day of the calendar */
 .mo .c{display:block;width:100%;border:0;padding:0}
 .mo .mn{display:block;max-width:100%;margin:0 0 1cqw;padding:0;border:0;background:none;color:inherit;opacity:.78;cursor:pointer;text-align:left;font:inherit;font-family:var(--mono);font-size:max(9px,2.4cqw);letter-spacing:.1em;text-transform:uppercase}

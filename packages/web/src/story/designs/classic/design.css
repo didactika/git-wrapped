@@ -1,0 +1,35 @@
+/* The first design is drawn by the shared style sheets. The only thing of its own is a floor: no text under 11px. */
+:is(.story-wrap,.snap)[data-design="classic"] .k{font-size:max(11px,3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .badges[data-size="l"] .bd{font-size:max(11px,2.3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .badges[data-size="xl"] .bd{font-size:max(11px,2cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .mo :is(small,.mn),
+:is(.story-wrap,.snap)[data-design="classic"] .mlab{font-size:max(11px,2.4cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .dial .h{font-size:max(11px,2.6cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .dial .mid small{font-size:max(11px,2.2cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .streak :is(i,button){font-size:max(11px,2.6cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .vs small{font-size:max(11px,2.8cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .sc small{font-size:max(11px,2.4cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .gr .r{font-size:max(11px,2.7cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .venn span{font-size:max(11px,3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .duo span{font-size:max(11px,3.3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .term{font-size:max(11.5px,3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .leg .lg{font-size:max(11px,2.8cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .dtl{font-size:max(11px,3.3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] :is(.pillrow span,.pillrow .dtl){font-size:max(11px,3cqw)}
+/* The dial is drawn 200 units wide: its lettering is sized in those units. */
+:is(.story-wrap,.snap)[data-design="classic"] .gauge text{font-size:8px}
+/* The wide layouts set their own sizes, with a floor of 10px or none. */
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"] :is(.sl-calendar .mo small,.sl-calendar .mo .mn,.sl-commits .mlab){font-size:max(11px,2.3cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"].paneled :is(.pillrow span,.mlab,.leg .lg,.leg>span){font-size:max(11px,2.6cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"] .sl-languages .leg .lg{font-size:max(11px,3.2cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"] .pa .k{font-size:max(11px,2.9cqw)}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="wide"] .sl-badges .badges[data-size="l"] .bd{font-size:max(11px,1.8cqw)}
+/* On a phone the ring round the year shrinks with its box. */
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-open .ring text{font-size:14px}
+/* A short phone: the hexagons give up some height so the foot stays above the hint, and the names keep their width. */
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"]{width:100%;column-gap:.4cqw}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"] .bd .hx{width:min(17cqw,7.8cqh)}
+/* More than 24 badges on a phone do not fit with their names at 11px: the hexagons stand alone and each name is in its detail. */
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"]{width:100%;gap:2cqh .4cqw}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd .hx{width:min(13cqw,6.4cqh)}
+:is(.story-wrap,.snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}

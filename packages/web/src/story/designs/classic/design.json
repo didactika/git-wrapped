@@ -1,0 +1,44 @@
+{
+  "id": "classic",
+  "since": 0,
+  "name": {
+    "es": "Clásico",
+    "en": "Classic"
+  },
+  "lettering": "solid",
+  "background": "glows",
+  "transition": "circle",
+  "motion": "up",
+  "palettes": [
+    {
+      "blue": "#2e3bff",
+      "violet": "#6a3df0",
+      "ink": "#10121c",
+      "orange": "#ff6a30",
+      "lemon": "#f2e63d",
+      "mint": "#2fe0b0",
+      "pink": "#ff9ad5",
+      "white": "#ffffff"
+    },
+    {
+      "blue": "#0d1b4c",
+      "violet": "#253a82",
+      "ink": "#070b1e",
+      "orange": "#7cc6ff",
+      "lemon": "#ffd23f",
+      "mint": "#70e4c0",
+      "pink": "#ffb7b2",
+      "white": "#fffdf7"
+    },
+    {
+      "blue": "#1f2937",
+      "violet": "#3b4658",
+      "ink": "#0a0d12",
+      "orange": "#c6f432",
+      "lemon": "#d4ff3f",
+      "mint": "#3df5c8",
+      "pink": "#ff92d0",
+      "white": "#f9fafb"
+    }
+  ]
+}

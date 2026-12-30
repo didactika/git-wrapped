@@ -400,23 +400,31 @@ const ruleOf = (id: string): BadgeRule | undefined => DEFAULT_PACK.badges.find((
 
 export function badgeView(x: Ctx, id: string): DetailView | null {
   const earned = x.b.profile.badges.find((e) => e.id === id); const rule = ruleOf(id);
-  const known = !!earned || x.b.profile.near.includes(id) || !!rule;
+  const locked = x.b.profile.locked?.find((e) => e.id === id);
+  // A secret one says that it is secret, and nothing that comes from its identifier or its rule.
+  if (locked?.secret) return { key: keyOf('badge', id), kicker: x.t('d.kicker.badge'), title: x.t('d.badge.secret'), subtitle: x.t('d.badge.locked'), icon: 'key', blocks: [chips([{ label: x.t('rarity.' + locked.rarity), on: false }])] };
+  const known = !!earned || x.b.profile.near.includes(id) || !!rule || !!locked;
   if (!known) return null;
   const name = label(x, 'badge.' + id, id); const desc = label(x, 'badge.' + id + '.rule', id, 'description');
   const rarity = earned?.rarity ?? (rule && rule.rarity !== 'auto' ? rule.rarity : 1);
-  const pr = rule ? condProgress(rule.when, x.s) : null;
+  // What the build computed about a badge not earned wins: it also covers the rules only this instance has.
+  const own = locked?.progress?.length ? { ratio: Math.min(0.99, Math.min(...locked.progress.map((p) => (p.met ? 1 : p.target ? Math.max(0, p.value / p.target) : 0)))), parts: locked.progress, known: true } : null;
+  const pr = own ?? (rule ? condProgress(rule.when, x.s) : null);
   const blocks: DetailView['blocks'] = [];
   if (desc && desc !== id) blocks.push(text(desc));
+  else if (locked?.condition) blocks.push(text(locked.condition[x.locale.startsWith('es') ? 'es' : 'en']));
   blocks.push(chips([{ label: x.t('rarity.' + rarity), on: false }, ...(rule?.secret ? [{ label: x.t('d.badge.secret') }] : [])]));
   if (pr && pr.parts.length) blocks.push(progress(earned ? 1 : pr.ratio, earned ? x.t('d.badge.done') : x.t('d.badge.pct', { n: Math.round(pr.ratio * 100) }), partRows(x, pr.parts), x.t('d.badge.progress')));
   else if (pr && !earned && !pr.known) blocks.push(text(x.t('d.badge.calendar')));
+  // A rule the site does not carry (the instance's own) still says why: the build wrote its condition.
+  if (!earned && !rule && locked?.condition) blocks.push(text(locked.condition[x.locale.startsWith('es') ? 'es' : 'en']));
   // Other badges within reach: those the core computes (`profile.near`), without repeating the one being seen.
   const prog = x.b.profile.nearProgress ?? {};
   const near = (x.b.profile.near ?? []).filter((n) => n !== id && prog[n] !== undefined);
   if (near.length) blocks.push(ranking(near.map((n) => ({ label: label(x, 'badge.' + n, n), value: `${Math.round((prog[n] as number) * 100)} %`, share: prog[n] as number })), x.t('d.badge.near')));
   const mine = x.b.profile.badges.filter((e) => e.id !== id);
   if (mine.length) blocks.push(chips(mine.map((e) => ({ label: label(x, 'badge.' + e.id, e.id) })), x.t('d.badge.others')));
-  return { key: keyOf('badge', id), kicker: x.t('d.kicker.badge'), title: name, subtitle: x.t(earned ? 'd.badge.earned' : 'd.badge.locked'), icon: earned?.icon ?? rule?.icon ?? 'key', blocks };
+  return { key: keyOf('badge', id), kicker: x.t('d.kicker.badge'), title: name, subtitle: x.t(earned ? 'd.badge.earned' : 'd.badge.locked'), icon: earned?.icon ?? rule?.icon ?? locked?.icon ?? 'key', blocks };
 }
 
 // ───────────────────────────── despachador ─────────────────────────────

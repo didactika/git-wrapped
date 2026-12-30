@@ -3,7 +3,7 @@
    Each pane is a container: cqw sizes inside are computed on the width of its pane, so each piece
    keeps its proportion. cqh is the height of the stage. */
 .pane{display:contents}
-.stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(10px,.95cqw)}
+.stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(11px,.95cqw)}
 .stage[data-mode="wide"] .prog{display:none}
 .stage[data-mode="wide"] .shr-btn{top:2.6cqh;right:2.4cqw;width:max(2.4rem,3.2cqw)}
 .stage[data-mode="wide"] .slide{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:4cqw;padding:10cqh 4.5cqw 7cqh}
@@ -98,7 +98,9 @@
 /* detail and share on desktop: a panel inside the canvas; the screen recomposes in the width left free */
 .stage{--panel-w:clamp(19rem,38%,25rem)}
 .stage[data-mode="wide"] .slide{transition:padding-right .42s cubic-bezier(.2,.9,.2,1)}
-.stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
+/* `!important`: a design sets the padding of its screens with selectors of any weight, and none may leave them under the panel.
+   A design that bleeds past the padding of its screens says by how much in `--bleed`. */
+.stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem + var(--bleed,0px))!important;column-gap:2.5cqw}
 .stage[data-mode="wide"].paneled .pa .k{font-size:max(11px,3.1cqw)}
 .stage[data-mode="wide"].paneled .foot{font-size:max(12px,4.1cqw)}
 @media (prefers-reduced-motion:reduce){.stage[data-mode="wide"] .slide{transition:none}}

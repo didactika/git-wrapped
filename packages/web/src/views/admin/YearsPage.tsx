@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { dayOf, opensOn, resolvePeriod, type YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type Mode, type YearsKey } from '../../admin/years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, withDesigns, yearsValue, type Mode, type YearsKey } from '../../admin/years';
 import { useApp } from '../../ctx';
+import { DESIGNS, lookOf } from '../../story/designs';
 import { hrefs } from '../../route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Skeleton, Switch } from '../../ui/kit';
 import { SelectField, TextField } from '../../ui/inputs';
@@ -40,7 +41,14 @@ export function YearsPage() {
   const rows: Row[] = years.map((year) => ({ year, people: year > thisYear ? null : counts.get(year) ?? (a.data.years ? 0 : null), preview: own?.find((y) => y.year === year)?.key ?? null }));
   rows.sort((x, y) => ((sort.key === 'people' ? (x.people ?? -1) - (y.people ?? -1) : sort.key === 'state' ? stateOf(rule, x.year, ctx).localeCompare(stateOf(rule, y.year, ctx)) : x.year - y.year) || x.year - y.year) * sort.dir);
 
-  const write = (next: YearsKey) => a.setKey('years', yearsValue(next, a.baseConfig.years), 'years');
+  // Saving the page records the design each year already wears, so nothing that comes later moves it.
+  // What each year wears, hidden ones too where the build can tell the administration.
+  const known = { ...a.data.designs, ...cfg.designs };
+  const write = (next: YearsKey) => {
+    const value = yearsValue(next, a.baseConfig.years);
+    a.setKey('years', value === a.baseConfig.years ? value : withDesigns(value, { ...known, ...next.designs }), 'years');
+  };
+  const designName = (d: (typeof DESIGNS)[number]) => d.name[locale.startsWith('es') ? 'es' : 'en'];
   const mode = modeOf(rule);
   const number = (mode === 'last' ? (rule.open as { last: number }).last : mode === 'from' ? (rule.open as { from: number }).from : null);
   const [typed, setTyped] = useState<string | null>(null);
@@ -85,6 +93,21 @@ export function YearsPage() {
       const state = kept.incomplete ? 'incomplete' : kept.older ? 'older' : kept.changed ? 'changed' : 'kept';
       return <Badge tone={state === 'kept' ? 'success' : 'warning'}>{t(`adm.years.archive.${state}`)}</Badge>;
     } }] : []),
+    { key: 'design', label: t('adm.years.col.design'), render: (r) => {
+      const set = rule.designs?.[String(r.year)];
+      const wears = set === undefined ? known[String(r.year)] : typeof set === 'string' ? { id: set, palette: known[String(r.year)]?.id === set ? known[String(r.year)]!.palette : 0 } : set;
+      // An open site says nothing of a year it does not publish: its design is dealt by the build that publishes it.
+      if (!wears) return <span class="muted">–</span>;
+      const look = lookOf(r.year, { [r.year]: wears });
+      return (
+        <span class="year-actions">
+          <span class="swatches" aria-hidden="true">{(['blue', 'lemon', 'pink'] as const).map((k) => <i key={k} style={{ background: look.palette[k] }} />)}</span>
+          {DESIGNS.length > 1
+            ? <SelectField label={t('adm.years.designOf', { year: r.year })} value={look.meta.id} onChange={(v) => write({ ...rule, designs: { ...rule.designs, [String(r.year)]: { id: v, palette: known[String(r.year)]?.id === v ? known[String(r.year)]!.palette : 0 } } })} options={DESIGNS.map((d) => ({ value: d.id, label: designName(d) }))} />
+            : <span>{designName(look.meta)}</span>}
+        </span>
+      );
+    } },
     { key: 'publish', label: t('adm.years.col.publish'), render: (r) => {
       const s = stateOf(rule, r.year, ctx); const on = s === 'published' || s === 'scheduled';
       const reach = on || canPublish(rule, r.year, ctx);

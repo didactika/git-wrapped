@@ -8,12 +8,13 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, getMetric, type Cond,
+  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, designsFor, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
 import { mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
+import { catalogueOf, designSeed, recordDesigns } from './designs';
 import { accountSecrets, accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
 import { rewriteAdminReports, shareableText, writeAdminArea, type AdminKey } from './admin-area';
@@ -502,6 +503,13 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   const sizes: number[] = [];
   let previews = 0;
   const yearPeople = activeYears(everybody, cfg, now, synced?.kept);
+  // The design of every year with something in it, decided now. The published file names those of the published years and of
+  // the running one; the administration gets all of them.
+  const period = resolvePeriod(cfg.period, now, cfg.timezone);
+  const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
+  const running = Number(period.label.match(/\d{4}(?!.*\d{4})/)?.[0] ?? now.getUTCFullYear());
+  const designs = designsFor([...yearPeople.map((y) => y.year), running], { catalogue: catalogueOf(web), seed: designSeed(cfg, o.env), configured: cfg.years?.designs, recorded: o.archive?.data.designs });
+  const published = Object.fromEntries(Object.entries(designs).filter(([y]) => !shown || shown(Number(y)) || Number(y) === running));
   for (const a of everybody) {
     if (!isSafeId(a.person.id)) throw new Error(`Invalid person identifier: “${a.person.id}”.`);
     if (seenIds.has(a.person.id.toLowerCase())) throw new Error(`Repeated person identifier: “${a.person.id}”.`);
@@ -539,8 +547,8 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       const years: YearRef<StoredSummary>[] = [];
       for (const b of bundles) years.push(await seal(b, 'year'));
       // An administrator checks their own hidden years before enabling them. Only their key opens these.
-      const preview: YearRef<StoredSummary>[] = [];
-      for (const b of built.hidden) preview.push(await seal(b, 'preview'));
+      const preview: NonNullable<StoredPerson['preview']> = [];
+      for (const b of built.hidden) preview.push({ ...await seal(b, 'preview'), design: designs[yearOf(b.period)] });
       previews += preview.length;
       // The role travels only inside the encrypted file: nothing readable on the site says who has it.
       const linkAdmin = cfg.admin_by_link && administers(a.person.accounts, cfg.admins);
@@ -566,7 +574,6 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   }
   if (shown && !cfg.encrypt && cfg.admins.length) log('“years”: an instance that is not encrypted has no preview of the hidden years');
   if (previews) log(`previews of hidden years written for the administrators: ${previews}`);
-  const period = resolvePeriod(cfg.period, now, cfg.timezone);
   const pub = {
     v: 1, title: cfg.title, languages: cfg.languages, timezone: cfg.timezone, period: period.label,
     publishOn: cfg.publish_on ?? null, encrypted: cfg.encrypt, demo: demoMode, generatedAt: now.toISOString(), people: index.length,
@@ -583,6 +590,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     // The update in the browser leaves the hidden years out by the same rule.
     ...(rule ? { years: rule } : {}),
   };
+  Object.assign(pub, { designs: published });
   // Which years are archived. An open site says it of the published ones only.
   const notices = demoMode ? [] : noticeLinks(cfg, o.env.GITHUB_REPOSITORY);
   if (notices.length) Object.assign(pub, { notices });
@@ -640,7 +648,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       admins: [...new Map(admins.map((a) => [a.file, a])).values()],
       others: [...workerPeople.map((p) => p.file), ...Object.values(adminOnly).map((a) => a.file)],
       report,
-      site: { v: 1, index, summary, years: yearPeople, ...(synced ? { archive: synced.state } : {}), config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
+      site: { v: 1, index, summary, years: yearPeople, designs, ...(synced ? { archive: synced.state } : {}), config: shared(o.texts?.config, 'configuration'), rules: shared(o.texts?.rules, 'rules') },
       stats: adminStats,
     });
   }
@@ -649,7 +657,6 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
     writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
   }
-  const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
   if (existsSync(web)) cpSync(web, out, { recursive: true });
   else log(`warning: the web app is not found in ${web}; only the data have been written`);
   if (o.modules) writeModuleAssets(out, o.modules);
@@ -686,6 +693,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   assertNoSecrets(out, secrets);
   // Only a build that got this far changes the archive.
   if (synced) {
+    recordDesigns(o.archive!.data, o.archive!.publicOnly ? published : designs);
     await synced.save();
     if (existsSync(o.archive!.data.dir)) assertNoSecrets(o.archive!.data.dir, secrets);
   }

@@ -6,6 +6,7 @@ import { soundtrack } from '../audio/soundtrack';
 import { useApp } from '../ctx';
 import { hrefs } from '../route';
 import { openSheet } from '../story/detail';
+import { loadDesign, lookOf, lookYear, type DesignModule } from '../story/designs';
 import { mountStory, type StoryHandle } from '../story/engine';
 import { Badge, Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../ui/kit';
 import { bundleYear } from '../ui/labels';
@@ -34,6 +35,18 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   const loading = preview ? !!file?.loadPreview && seen?.file !== preview.file : own.loading;
   const bundle = preview ? (seen?.file === preview.file ? seen.bundle : null) : own.bundle;
   const shownKey = preview ? preview.key : key;
+  // The look of the year; its design is downloaded before the story starts. A demo or development site may ask for another.
+  const forced = cfg.demo || import.meta.env.DEV ? new URLSearchParams(location.search).get('design') : null;
+  // A preview wears what its year was dealt, which only the administrator's own file tells.
+  const chosen = bundle && preview?.design ? { ...cfg.designs, [lookYear(bundle.period.end)]: preview.design } : cfg.designs;
+  const look = bundle ? lookOf(lookYear(bundle.period.end), chosen, forced) : null;
+  const [drawn, setDrawn] = useState<{ id: string; design: DesignModule } | null>(null);
+  useEffect(() => {
+    if (!look) return;
+    const { id } = look.meta; let live = true;
+    void loadDesign(id).then((design) => live && setDrawn({ id, design }));
+    return () => { live = false; };
+  }, [look?.meta.id]);
   const usable = !!bundle && bundle.slides.length >= 2;
   // With no year published there is no story to open: the cover says when there will be one.
   const none = !!file && !years.length && !preview;
@@ -44,9 +57,9 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   useEffect(() => { document.documentElement.dataset.view = 'wrapped'; return () => { delete document.documentElement.dataset.view; }; }, []);
 
   useEffect(() => {
-    if (!usable || !slot.current || !root.current || !bundle) return;
+    if (!usable || !slot.current || !root.current || !bundle || !look || drawn?.id !== look.meta.id) return;
     const el = root.current;
-    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds });
+    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds, look, design: drawn.design, exit: hrefs.home });
     // The ambient colour follows the colour of the screen being shown.
     const stage = slot.current.querySelector<HTMLElement>('.stage');
     let shown = '';
@@ -69,7 +82,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     slot.current.querySelector<HTMLElement>('.player')?.focus({ preventScroll: true });
     const slotEl = slot.current;
     return () => { slotEl.removeEventListener('click', click); soundtrack.leave(); handle.destroy(); mo?.disconnect(); document.removeEventListener('fullscreenchange', fs); };
-  }, [usable, shownKey, locale, start, cfg.slideSeconds]);
+  }, [usable, shownKey, locale, start, cfg.slideSeconds, drawn]);
 
   const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => {}); };
   useEffect(() => {
@@ -103,7 +116,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       <div class="stage-layout">
         <div class="player-slot" ref={slot} />
       </div>
-      <LinkButton round variant="outline" icon="back" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
+      {/* for a phone with no story on the screen: the story draws its own cross */}
+      <LinkButton round variant="outline" icon="close" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
     </div>
   );
 }

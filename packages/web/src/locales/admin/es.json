@@ -1,4 +1,6 @@
 {
+  "adm.years.col.design": "Diseño",
+  "adm.years.designOf": "Diseño de {year}",
   "adm.title": "Administración",
   "adm.breadcrumb": "Estás aquí",
   "adm.loading": "Cargando…",

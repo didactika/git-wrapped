@@ -3,6 +3,7 @@
  * loading any of them. The build and the browser apply the same rule.
  */
 import type { WrappedBundle } from './bundle';
+import type { DesignChoice } from './designs';
 import { dayOf, DEFAULT_ROLLOVER, resolvePeriod } from './period';
 import type { PersonEvents } from './types';
 
@@ -151,7 +152,7 @@ export interface LightPerson<S = YearSummary> {
   next: { year: number; date: string } | null;
   totals: Totals;
   /** Only for an administrator of an encrypted instance: their own years that are not published yet. */
-  preview?: YearRef<S>[];
+  preview?: (YearRef<S> & { design?: DesignChoice })[];
   /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */
   admin?: true;
   /** Only in an encrypted file: an administrator who has no Wrapped. */

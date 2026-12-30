@@ -178,3 +178,16 @@
 .stage[data-mode="wide"] .slide.sl-open[data-v="2"] .ringc{font-size:min(36cqw,30cqh)}
 /* with the most badges, their grid takes the room of the line under them */
 .sl-badges:has([data-size="xl"]) .foot{display:none}
+
+/* the mark of a design on the banner of its years */
+.wrapped-banner .wb-mark{position:absolute;right:-2rem;bottom:-2rem;width:14rem;height:14rem;fill:currentColor;opacity:.16;pointer-events:none}
+
+/* each year card of the journey wears the colours and the mark of its design */
+.year-card .year-strip{display:flex;height:.375rem;border-radius:var(--bs-border-radius-pill,50rem);overflow:hidden}
+.year-card .year-strip i{flex:1;background:var(--blue)}
+.year-card .year-strip i:nth-child(2){background:var(--lemon)}
+.year-card .year-strip i:nth-child(3){background:var(--pink)}
+.year-card .year-mark-shape{align-self:flex-end;width:2rem;height:2rem;fill:currentColor;opacity:.3}
+
+/* the detail sheets of a design of its own take its colours; it may restyle them in its design.css */
+.dt-layer[data-design]:not([data-design="classic"]){--tone-l:var(--blue);--tone-d:var(--mint)}

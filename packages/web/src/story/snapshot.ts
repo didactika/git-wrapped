@@ -3,10 +3,10 @@
  * the upright composition, even if it is landscape on screen) and rasterised (render.ts) at the size of each format.
  * It only carries what the screen shows, plus a discreet mark of the site. Rendered when asked for, never before.
  */
-import { applyLook, yearLook } from '../look/year';
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
 import { fitText, resetFit } from './fit';
 import { toPng } from './render';
+import { numberFmt } from '../views/admin/format';
 
 export interface SnapInput {
   /** The screen (`article.slide`) as it is on the stage right now. */
@@ -31,7 +31,7 @@ function clean(clone: HTMLElement): void {
 
 /** Numbers that count up to their value are shown finished. */
 function settle(clone: HTMLElement, locale: string): void {
-  const nf = new Intl.NumberFormat(locale);
+  const nf = numberFmt(locale);
   clone.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => { n.textContent = (n.dataset.pre ?? '') + nf.format(Number(n.dataset.count)) + (n.dataset.suf ?? ''); });
 }
 
@@ -53,16 +53,17 @@ export async function renderSlide(o: SnapInput): Promise<Blob> {
   const host = document.createElement('div'); host.className = 'snap-host'; host.setAttribute('aria-hidden', 'true'); host.inert = true;
   const frame = document.createElement('div'); frame.className = 'snap'; frame.dataset.fmt = o.fmt;
   frame.style.width = `${cv.w}px`; frame.style.height = `${cv.h}px`;
-  const year = o.slide.closest<HTMLElement>('.story-wrap')?.dataset.year;
-  if (year) applyLook(frame, yearLook(Number(year)));
-  const st = o.slide.getAttribute('style'); if (st) frame.setAttribute('style', `${frame.getAttribute('style')};${st}`);
+  // The image wears what the story wears: the design of the year and its colours.
+  const wrap = o.slide.closest<HTMLElement>('.story-wrap');
+  for (const [k, v] of Object.entries(wrap?.dataset ?? {})) if (k !== 'mode') frame.dataset[k] = v;
+  const st = [wrap?.getAttribute('style'), o.slide.getAttribute('style')].filter(Boolean).join(';'); if (st) frame.setAttribute('style', `${frame.getAttribute('style')};${st}`);
   const clone = o.slide.cloneNode(true) as HTMLElement; clean(clone); settle(clone, o.locale);
   const stage = document.createElement('div'); stage.className = 'stage snap-stage'; stage.dataset.mode = 'narrow';
   stage.append(clone);
   if (o.fmt === 'story') {
-    stage.style.width = '360px'; stage.style.height = '640px';
-    const brand = document.createElement('span'); brand.className = 'snap-brand'; brand.textContent = o.brand; stage.append(brand);
-    frame.append(stage);
+    stage.style.width = `${card.w}px`; stage.style.height = `${card.h}px`;
+    const brand = document.createElement('span'); brand.className = 'snap-brand'; brand.textContent = o.brand;
+    frame.append(stage, brand);
   } else {
     const bg = document.createElement('div'); bg.className = 'snap-bg'; frame.append(bg);
     const holder = document.createElement('div'); holder.className = 'snap-card';

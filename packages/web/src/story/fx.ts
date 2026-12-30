@@ -27,7 +27,8 @@ function drags(el: HTMLElement, h: DragHandlers): void {
 
 /** The poster: every commit is a dot. Angle = day of the period, distance to the centre = hour of the day. */
 export function printFx(x: FxCtx): Stop {
-  const cv = x.el.querySelector('canvas.print') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
+  const cv = x.el.querySelector<HTMLCanvasElement>('canvas.print'); if (!cv) return () => {}; /* a design may draw it without a canvas */
+  const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
   const s = x.b.stats; const r = rng(hashStr(x.b.person.id));
   const hours = s['rhythm.hours']; const cum: number[] = []; let tot = 0; hours.forEach((v) => { tot += v; cum.push(tot); });
   const startMs = Date.parse(x.b.period.start); const span = Math.max(1, Date.parse(x.b.period.end) - startMs);
@@ -46,7 +47,7 @@ export function printFx(x: FxCtx): Stop {
   // Nearest point to the pointer, if within reach: each point is a commit of a real day, which opens the detail of that day.
   const nearest = (e: PointerEvent): number => {
     // The canvas is turned, and its box with it, but not its centre: the pointer is turned back around that.
-    const b = cv.getBoundingClientRect(); const k0 = w / (cv.offsetWidth || w); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;
+    const b = cv.getBoundingClientRect(); const st = cv.closest<HTMLElement>('.stage'); const scale = st?.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; const k0 = w / ((cv.offsetWidth || w) * scale); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;
     const px = w / 2 + mx * Math.cos(rot) + my * Math.sin(rot); const py = h / 2 - mx * Math.sin(rot) + my * Math.cos(rot); let bd = 1e9; let bi = -1;
     P.forEach((p, k) => { if (k >= shown) return; const o = pos(p); const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; bi = k; } });
     return bd < 16 * d ? bi : -1;
@@ -78,7 +79,8 @@ export function printFx(x: FxCtx): Stop {
 }
 
 export function confettiFx(x: FxCtx): Stop {
-  const cv = x.el.querySelector('canvas.conf') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; fit(cv);
+  const cv = x.el.querySelector<HTMLCanvasElement>('canvas.conf'); if (!cv) return () => {};
+  const g = cv.getContext('2d') as CanvasRenderingContext2D; fit(cv);
   const r = rng(5); const css = getComputedStyle(cv); const cl = ['--lemon', '--orange', '--mint', '--pink', '--white', '--blue'].map((n) => css.getPropertyValue(n).trim());
   const P = Array.from({ length: 110 }, (_, i) => ({ x: r(), o: r(), v: 0.14 + r() * 0.2, s: 0.012 + r() * 0.016, a: r() * 6.28, w: r() * 3 + 1, c: cl[i % 6] as string }));
   return loop(x.reduce, (t) => {

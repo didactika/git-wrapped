@@ -10,7 +10,14 @@ export function detectLocale(preferred: readonly string[], supported: readonly s
   return supported.includes(fallback) ? fallback : (supported[0] ?? fallback);
 }
 
-export type TFn = (key: string, vars?: Record<string, string | number>) => string;
+/** `num` writes the variables that are numbers; the plural is still chosen by the number itself. */
+export type TFn = (key: string, vars?: Record<string, string | number>, num?: (v: number) => string) => string;
+
+/** `key`, or its plural form for `vars.n` (`key_one`, `key_other`) if one exists. */
+export function pluralKey(key: string, vars: Record<string, string | number> | undefined, rules: Intl.PluralRules, has: (key: string) => boolean): string {
+  if (!vars || typeof vars.n !== 'number') return key;
+  return [`${key}_${rules.select(vars.n)}`, `${key}_other`].find(has) ?? key;
+}
 
 /**
  * Translator with {name} interpolation and plurals by suffix: key_one, key_other (uses Intl.PluralRules).
@@ -18,16 +25,13 @@ export type TFn = (key: string, vars?: Record<string, string | number>) => strin
  */
 export function createT(dicts: Record<string, Dict>, locale: string, fallback = 'en'): TFn {
   const rules = new Intl.PluralRules(locale);
-  return (key, vars) => {
-    let k = key;
-    if (vars && typeof vars.n === 'number') {
-      const cat = rules.select(vars.n);
-      for (const cand of [`${key}_${cat}`, `${key}_other`]) {
-        if (dicts[locale]?.[cand] !== undefined || dicts[fallback]?.[cand] !== undefined) { k = cand; break; }
-      }
-    }
+  return (key, vars, num = String) => {
+    const k = pluralKey(key, vars, rules, (c) => dicts[locale]?.[c] !== undefined || dicts[fallback]?.[c] !== undefined);
     const raw = dicts[locale]?.[k] ?? dicts[fallback]?.[k] ?? key;
-    return raw.replace(/\{(\w+)\}/g, (_, name: string) => (vars && name in vars ? String(vars[name]) : `{${name}}`));
+    return raw.replace(/\{(\w+)\}/g, (_, name: string) => {
+      const v = vars?.[name];
+      return v === undefined ? `{${name}}` : typeof v === 'number' ? num(v) : v;
+    });
   };
 }
 

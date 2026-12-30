@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict } from '@git-wrapped/core';
 import { changeText } from '../src/journey/parts';
 import type { Ctx } from '../src/story/ctx';
-import { slideDef } from '../src/story/slides';
+import { slideDef as screenDef } from '../src/story/screens';
+import classic from '../src/story/designs/classic/screens';
 import { viewFor } from '../src/story/views';
+
+const slideDef = (id: string) => screenDef(id, classic);
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'locales');
 const dicts = { es: JSON.parse(readFileSync(join(dir, 'es.json'), 'utf8')) as Dict, en: JSON.parse(readFileSync(join(dir, 'en.json'), 'utf8')) as Dict };
