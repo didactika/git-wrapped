@@ -439,11 +439,13 @@
 
   /* ───────── a double page: tablet and desktop ───────── */
   .stage[data-mode="wide"]{
+    --mz-under:calc(2.6cqh + max(2.4rem,3.2cqw) + 6px);
     .actl{top:3.6cqh;left:4.5cqw;font-size:max(12px,1.25cqw)}
     .shr-btn{right:3.6cqw}
-    .bgfx .mz-top{top:9.6cqh;left:4.5cqw;right:4.5cqw;border-top-width:max(2px,.22cqw)}
+    /* on a low stage the share button reaches further down than the head is high: the double rule goes under it */
+    .bgfx .mz-top{top:max(9.6cqh,var(--mz-under));left:4.5cqw;right:4.5cqw;border-top-width:max(2px,.22cqw)}
     .bgfx .mz-bottom{display:block;top:auto;bottom:4cqh;left:4.5cqw;right:4.5cqw;height:0;border-top:1px solid var(--fgc)}
-    .slide{padding:13cqh 4.5cqw 7cqh;column-gap:5cqw}
+    .slide{padding:max(13cqh,calc(var(--mz-under) + 1.2cqw)) 4.5cqw 7cqh;column-gap:5cqw}
     .pa{align-self:start}
     .pb{align-self:end}
     .mz-k{font-size:max(11px,2.6cqw)}

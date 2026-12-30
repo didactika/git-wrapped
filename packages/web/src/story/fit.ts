@@ -31,6 +31,32 @@ export function raiseText(stage: HTMLElement, scale: number, min: number): void 
   for (const [el, px] of small) { el.dataset.fs1 = el.style.fontSize; el.style.fontSize = `${px.toFixed(2)}px`; }
 }
 
+/**
+ * Whether the bubble of the hint would lie over a control or a text of the screen, counting only what is seen of each:
+ * what the ancestors that hide their overflow leave. The bubble takes a fixed place at the foot, and a long screen reaches it.
+ */
+export function bubbleCovers(slide: HTMLElement, bubble: DOMRect): boolean {
+  const over = (el: Element, r: DOMRect): boolean => {
+    let { left, top, right, bottom } = r;
+    for (let p: Element | null = el; p && p !== slide; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect(); left = Math.max(left, q.left); top = Math.max(top, q.top); right = Math.min(right, q.right); bottom = Math.min(bottom, q.bottom);
+    }
+    return Math.min(right, bubble.right) - Math.max(left, bubble.left) > 1 && Math.min(bottom, bubble.bottom) - Math.max(top, bubble.top) > 1;
+  };
+  const range = document.createRange();
+  return [...slide.querySelectorAll('*')].some((el) => {
+    if (el.closest('.bgfx,.conf,.sr') || getComputedStyle(el).visibility === 'hidden') return false;
+    if (el.matches('button,a,input,[data-d],[data-drag],[data-replay]') && over(el, el.getBoundingClientRect())) return true;
+    return [...el.childNodes].some((n) => {
+      if (n.nodeType !== 3 || !n.textContent?.trim()) return false;
+      range.selectNodeContents(n);
+      return [...range.getClientRects()].some((r) => over(el, r));
+    });
+  });
+}
+
 /** Restores the original size of each fitted or raised text (to measure it again in another box). */
 export function resetFit(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('[data-fs1]').forEach((el) => { el.style.fontSize = el.dataset.fs1!; delete el.dataset.fs1; });

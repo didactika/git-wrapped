@@ -10,6 +10,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 - Saving from the administration works on Cloudflare Workers: every request to the settings repository failed there as if GitHub could not be reached.
 - A settings store that fails says at which step, and the administration says what can be done. A private key that cannot be read is answered as such a failure.
 - `GET /health/settings` of the sign-in service says whether the saved settings can be read, so that a deployment can check it.
+- The hint at the foot of a screen is left out where it would cover a button or a text of the screen.
+- Magazine: on low stages the double rule under the section line stays clear of the share button.
+- Poster: on a phone, badge names are no longer broken in the middle of a word.
+- No error in the console in a browser that blocks service workers.
 
 ## 1.0.0
 

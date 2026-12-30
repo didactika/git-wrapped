@@ -24,6 +24,7 @@ export async function registerWorker(onUpdate: (ready: boolean) => void): Promis
   });
   let reg: ServiceWorkerRegistration;
   try { reg = await sw.register(new URL('./sw.js', document.baseURI).href); } catch { return null; }
+  if (!reg) return null; // a browser that blocks service workers can resolve with nothing instead of refusing
   const flag = (w: ServiceWorker | null) => { if (w && sw.controller) { waiting = w; onUpdate(true); } };
   flag(reg.waiting);
   reg.addEventListener('updatefound', () => {

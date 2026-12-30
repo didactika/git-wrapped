@@ -529,7 +529,8 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
     if (phone && exit) {
-      await page.locator('.xit-btn').tap(); await sleep(800);
+      await page.locator('.xit-btn').tap();
+      await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 5000 }).catch(() => {});
       if (await page.locator('.stage').count()) fail(cfg, 'the cross did not leave the story');
     }
     console.log(`  ${cfg}: ${count} screens`);

@@ -11,7 +11,7 @@ import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
 import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
-import { fitText, raiseText, resetFit } from './fit';
+import { bubbleCovers, fitText, raiseText, resetFit } from './fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -60,7 +60,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   applyLook($('.story-wrap', root), look);
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const deck = $('.sdeck', root);
   const slides = $$('.slide', root); const buttons = $$('.shr-btn', stage); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
-  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;
+  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0; let ht = 0;
   let share: { close(): void; readonly isOpen: boolean } | null = null;
   const cleanups: (() => void)[] = [];
   const on = (el: HTMLElement | Window | Document | MediaQueryList, ev: string, fn: (e: never) => void) => { el.addEventListener(ev, fn as EventListener); cleanups.push(() => el.removeEventListener(ev, fn as EventListener)); };
@@ -175,6 +175,8 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     actl.textContent = actName(groups.findIndex((g) => idx >= g.start && idx < g.start + g.count));
     runCounts(slides[idx] as HTMLElement);
     startFx();
+    // Again when the screen has arrived: what is still on its way is not yet where it stays.
+    fitHint(); clearTimeout(ht); ht = window.setTimeout(fitHint, entry + 100);
   }
   // The story advances by itself to the last screen and stays there.
   const advance = (e: AnimationEvent) => { if ((e.target as HTMLElement).parentElement?.classList.contains('active') && !reduce && autoNext(idx, defs.length) !== null) { wipe('50%', '88%'); go(idx + 1); } };
@@ -221,10 +223,13 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   // With "reduce motion" there is no autoplay: navigation is by hand only, so the pause button has no purpose.
   if (reduce) pp.hidden = true;
 
+  // The hint gives way to the screen: where it would cover a control or a text, it is not shown (the live region still says it).
+  const fitHint = () => { hint.classList.toggle('covering', !!hint.textContent && bubbleCovers(slides[idx] as HTMLElement, hint.getBoundingClientRect())); };
   // Sizes: the stage takes the height left in the window, and large texts refit their box.
   const fit = () => {
     resetFit(stage); fitText(stage);
     if (land.matches) raiseText(stage, stage.getBoundingClientRect().width / stage.offsetWidth, LANDSCAPE_PHONE_TEXT);
+    fitHint();
   };
   const layoutStage = () => {
     const slot = root;
@@ -279,5 +284,5 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   });
 
   applyMode(); setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
-  return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); clearTimeout(ft); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
+  return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); clearTimeout(ft); clearTimeout(ht); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
 }
