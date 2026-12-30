@@ -1,0 +1,45 @@
+{
+  "id": "magazine",
+  "since": 0,
+  "name": {
+    "es": "Revista",
+    "en": "Magazine"
+  },
+  "lettering": "own",
+  "background": "own",
+  "transition": "own",
+  "motion": "own",
+  "mark": "M8 18C24 10 40 13 50 24C60 13 76 10 92 18V84C76 76 60 79 50 90C40 79 24 76 8 84ZM46 30C37 23 25 22 14 25V73C25 70 37 72 46 78ZM54 30V78C63 72 75 70 86 73V25C75 22 63 23 54 30Z",
+  "palettes": [
+    {
+      "ink": "#1b1713",
+      "blue": "#a3301b",
+      "violet": "#243a5e",
+      "white": "#f7f2e8",
+      "lemon": "#f1e6cc",
+      "mint": "#d3dfcb",
+      "pink": "#f0d0c4",
+      "orange": "#ecc28e"
+    },
+    {
+      "ink": "#13171c",
+      "blue": "#1d4b7c",
+      "violet": "#7c2b3a",
+      "white": "#f4f3ee",
+      "lemon": "#ebe7d6",
+      "mint": "#cadfd8",
+      "pink": "#ecd2d6",
+      "orange": "#e6c690"
+    },
+    {
+      "ink": "#171a14",
+      "blue": "#2c5137",
+      "violet": "#763a18",
+      "white": "#f6f3e6",
+      "lemon": "#ede8cb",
+      "mint": "#d2e0c4",
+      "pink": "#efd6c8",
+      "orange": "#e8c47e"
+    }
+  ]
+}
