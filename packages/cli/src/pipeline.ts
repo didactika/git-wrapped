@@ -547,7 +547,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
       const years: YearRef<StoredSummary>[] = [];
       for (const b of bundles) years.push(await seal(b, 'year'));
       // An administrator checks their own hidden years before enabling them. Only their key opens these.
-      const preview: YearRef<StoredSummary>[] = [];
+      const preview: NonNullable<StoredPerson['preview']> = [];
       for (const b of built.hidden) preview.push({ ...await seal(b, 'preview'), design: designs[yearOf(b.period)] });
       previews += preview.length;
       // The role travels only inside the encrypted file: nothing readable on the site says who has it.
