@@ -24,7 +24,7 @@ Un miembro que no es administrador nunca ve el área de administración: sus dir
 | Pantalla de acceso | **Explora como persona** y **Explora como admin**, junto a los proveedores si los hay | Los proveedores configurados y, en instancias cifradas, el enlace personal |
 | Quién es usted | Un rol: la persona ficticia «Demo Persona» o la administración de demostración | Su propia cuenta |
 | Datos | Ficticios para la persona; el área de administración muestra la organización sintética o las personas colaboradoras públicas de la demostración | Las contribuciones reales |
-| Guardado | Lo que se guarda permanece en la pestaña del navegador y no se envía a ningún sitio. En un sitio creado con `git-wrapped demo`, un aviso en la parte superior lo indica. | Los cambios se guardan en el [almacén de ajustes](page:guides/administrators/save-changes) cuando existe y, en caso contrario, se producen como YAML o como una solicitud de cambios |
+| Guardado | Los cambios permanecen en la pestaña del navegador y no se envían. En un sitio de demostración, un aviso en la parte superior lo indica. | Los cambios se guardan en el [almacén de ajustes](page:guides/administrators/save-changes) cuando existe y, en caso contrario, se producen como YAML, una solicitud de cambios o la ejecución de un flujo de trabajo |
 | **Actualizar mis datos** | Requiere iniciar sesión con GitHub, por lo que no se aplica | Disponible para cuentas de GitHub |
 | **Sincronizar ahora** | Explica que desde la demostración no se publica nada | Inicia el flujo de trabajo de publicación |
 

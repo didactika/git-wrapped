@@ -126,7 +126,7 @@ export function SyncPage() {
                 <ul class="plain">{schedule.crons.map((c) => <li key={c}><code>{c}</code></li>)}</ul>
                 {schedule.next && <p class="ok-line"><Icon name="clock" size={18} />{t('adm.sync.next', { when: dateText(locale, schedule.next.toISOString(), true), rel: relative(locale, schedule.next, now) })}</p>}
               </>
-            ) : <p class="muted">{schedule.state === 'none' ? t('adm.sync.noSchedule') : t('adm.sync.scheduleUnknown')}</p>}
+            ) : <p class="muted">{session.provider === 'demo' ? t('adm.sync.scheduleDemo') : schedule.state === 'none' ? t('adm.sync.noSchedule') : t('adm.sync.scheduleUnknown')}</p>}
             <h3 class="sub">{t('adm.sync.change')}</h3>
             <p class="muted">{t('adm.sync.changeText', { workflow })}</p>
             <div class="snippets">

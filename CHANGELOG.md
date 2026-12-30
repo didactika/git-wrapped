@@ -22,6 +22,8 @@ First release: a story for each person, their years and statistics, an administr
 
 ### Added
 
+- A shared link shows the title of the site, a description and, when the public address is known (`url` or `domain`), a preview image (Open Graph and Twitter tags).
+- A site with `demo: true` and no sources is built with an invented team and an example person whose years, from 2022, tell different stories.
 - Notices that a year is open (`notifications` and `notify`, off by default): people subscribe to the issue of the year on GitHub or GitLab, with an optional webhook; `git-wrapped notify` posts it once, within seven days of the generation day of the year, and `--dry-run` shows what it would send.
 - The administration can keep what it edits in a store of its own, a private repository on GitHub: the sign-in service saves there (`/admin/*`), the build reads it with `settings: { dir }`, and `settings export` and `settings import` move the values out of the configuration and back. Without a store nothing changes. The container of the sign-in service is now built from the root of the repository: `docker build -f auth/worker/Dockerfile .`.
 - With a settings store the administration saves by itself, asks for a confirmation and a recent sign-in to change who can see what, and keeps a history from which earlier settings are restored.

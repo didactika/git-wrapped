@@ -64,8 +64,9 @@ export async function loadAdminStats(s: Pick<Session, 'access'>, keys: Pick<Vaul
 }
 
 /** The state of the credentials. On an encrypted instance it travels in the entry of each administrator. */
-export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'>, s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<unknown> {
-  if (!cfg.encrypted) return tryLoad('data/credentials.json');
+export async function loadCredentials(cfg: Pick<PublicConfig, 'encrypted'> & { demo?: boolean }, s: Pick<Session, 'access'>, keys: Pick<Vault, 'get'> = vault): Promise<unknown> {
+  // A demonstration reads nothing, so it publishes no state of credentials to ask for.
+  if (!cfg.encrypted) return cfg.demo ? null : tryLoad('data/credentials.json');
   const entry = await adminEntry(s, keys);
   if (!entry) return null;
   const { dataKey: _key, pad: _pad, ...report } = entry;

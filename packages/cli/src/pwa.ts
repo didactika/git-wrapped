@@ -161,7 +161,8 @@ export function hardenOffline(out: string, opts: CspOptions): void {
 }
 
 const STATIC = /\.(?:js|css|html|woff2?|png|svg|webp|ico|webmanifest|txt)$/i;
-const SKIP = new Set([SW_FILE, '_headers', 'CNAME', '.nojekyll', 'robots.txt']);
+// The preview image of a shared link is for crawlers: the app never draws it, so it is not kept offline.
+const SKIP = new Set([SW_FILE, '_headers', 'CNAME', '.nojekyll', 'robots.txt', 'og-image.png']);
 
 function walk(dir: string, base: string, acc: string[]): void {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

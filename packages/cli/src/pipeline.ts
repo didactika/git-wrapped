@@ -3,11 +3,12 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFi
 import { assertNoSecrets, connectOrigins, hardenSite, isInside, readLimited, resolveInside, type CspOptions } from './harden';
 import { readEffective } from './settings-store';
 import { finishPwa, hardenOffline, preparePwa } from './pwa';
+import { writeSocial } from './social';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
-  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, credentialEnvNames, getMetric, type Cond,
+  buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
@@ -656,6 +657,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   writeFileSync(join(out, '.nojekyll'), '');
   // The site as an app: manifest and links first, then the security policy over the final pages, then the worker with the content of the shell.
   const csp: CspOptions = { ...o.csp, connect: [...(o.csp?.connect ?? []), ...connectOrigins(cfg)] };
+  writeSocial(out, { title: cfg.title, languages: cfg.languages, url: cfg.url ?? (cfg.domain ? `https://${cfg.domain}/` : undefined) });
   const app = preparePwa(out, { title: cfg.title, languages: cfg.languages });
   app.warnings.forEach((w) => log(`warning: ${w}`));
   const sec = hardenSite(out, csp);
@@ -779,8 +781,11 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   for (const [k, n] of dataset.names) {
     if (parseAccountKey(k).platform === 'bitbucket' && !listed.has(k)) log(`Bitbucket account without a configured person: “${maskEmails(n)}”, login: ${parseAccountKey(k).login}`);
   }
-  if (cfg.demo_user) assembled.unshift(demoAssembled(now));
-  await writeSite({ texts: { config: parsed.text, rules: parsed.rules }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses, archive: archive && { data: archive, rebuild: o.rebuild, force: o.force, forget: o.forget, publicOnly, incomplete: (dataset.notices ?? []).some((n) => !n.harmless) } });
+  // A demonstration that reads nothing is built with the invented team.
+  const showcase = cfg.demo && !cfg.sources.length;
+  if (showcase) assembled.splice(0, assembled.length, ...showcaseAssembled(now));
+  else if (cfg.demo_user) assembled.unshift(demoAssembled(now));
+  await writeSite({ texts: { config: parsed.text, rules: parsed.rules }, cfg, assembled, out: o.out, webDir: o.webDir, now, env, keysOut: o.keysOut, demoId: showcase || cfg.demo_user ? 'demo' : undefined, pack, log, csp: o.csp, modules: mods, moduleData, previewData, labels: accountLabels(dataset.names), fetch: o.fetch, tokens, secrets: minted, ids: dataset.ids, lang, statuses, archive: archive && { data: archive, rebuild: o.rebuild, force: o.force, forget: o.forget, publicOnly, incomplete: (dataset.notices ?? []).some((n) => !n.harmless) } });
 }
 
 /** The demonstration person. It is invented up to 31 December and cut at the time of the build: nothing happens after "now". */
@@ -788,6 +793,15 @@ export function demoAssembled(now: Date): Assembled {
   const year = now.getUTCFullYear();
   const { events } = eventsUntil(syntheticEvents(7, DEMO_PERSONA, `${year - 3}-01-01`, `${year}-12-31`), now);
   return { person: { id: 'demo', name: 'Demo Persona', accounts: [{ platform: 'github', login: 'demo-user' }] }, events, sources: ['demo'] };
+}
+
+/** The invented team of a demonstration, cut at the time of the build like the demonstration person. */
+export function showcaseAssembled(now: Date): Assembled[] {
+  const year = Number(resolvePeriod({ mode: 'calendar-year' }, now).start.slice(0, 4));
+  return showcaseTeam(year).map((p) => ({
+    person: { id: p.id, name: p.name, accounts: [{ platform: 'gitea' as const, host: SHOWCASE_HOST, login: p.login }] },
+    events: eventsUntil(p.events, now).events, sources: ['demo'],
+  }));
 }
 
 /** Demonstration site with synthetic data: a fictional person and an example organisation. With modules, their demonstration data too. */
