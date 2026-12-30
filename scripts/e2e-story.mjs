@@ -260,7 +260,7 @@ for (const vp of vps) for (const scheme of schemes) {
     for (const i of shareIdx) {
       await goto(i);
       const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
-      await page.locator('.shr-btn').click();
+      await page.locator('.shr-btn[data-a="share"]').click();
       try { await waitFn(page, () => { const im = document.querySelector('.sh-img'); return im && !im.hidden && im.complete && im.naturalWidth > 0; }, null, { timeout: 25000 }); }
       catch { fail(cfg, `${name}: the image to share was never made`); await page.screenshot({ path: join(dir, `h${String(i).padStart(2, '0')}-${name}-error.png`) }); flush(`share ${name}`); await page.keyboard.press('Escape'); await sleep(500); continue; }
       await sleep(600);
@@ -332,7 +332,7 @@ if (steps.includes('slides') && !process.env.NO_SIZES) {
 // Touch screens: no arrows on the screen, and a tap on an edge or a swipe moves through every screen.
 if (steps.includes('touch') && !process.env.NO_TOUCH) {
   console.log('\n== touch');
-  for (const [width, height] of [[360, 740], [390, 844], [420, 880], [800, 360], [1024, 768]]) {
+  for (const [width, height] of [[360, 640], [390, 844], [420, 880], [800, 360], [1024, 768]]) {
     const cfg = `touch-${width}x${height}`;
     const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
@@ -345,10 +345,26 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     // The keyboard still reaches them, and sees where it is.
     const seen = await page.evaluate(() => { const b = [...document.querySelectorAll('.nv-next,.ctrl [data-a="next"]')].find((x) => getComputedStyle(x).display !== 'none'); b?.focus({ focusVisible: true }); const r = b?.getBoundingClientRect(); b?.blur(); return r?.width ?? 0; });
     if (seen < 40) fail(cfg, `the focused arrow is ${seen}px wide`);
-    const over = await page.evaluate(() => { const box = [...document.querySelectorAll('.stage-back-float,.ctrl button,.cap,.rail')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1); return box.filter((a, i) => box.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length; });
+    const over = await page.evaluate(() => { const box = [...document.querySelectorAll('.shr-btn,.stage-back-float,.ctrl button,.cap,.rail')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1); return box.filter((a, i) => box.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length; });
     if (over) fail(cfg, 'controls overlap');
+    // Leaving on a phone: a cross at the top right of the stage, beside the share button and like it, with a finger's worth of target each.
+    const phone = width <= 640 || (width > height && height <= 500);
+    const exit = await page.evaluate(() => {
+      const x = document.querySelector('.stage .xit-btn'); const share = document.querySelector('.stage .shr-btn[data-a="share"]');
+      if (!x || getComputedStyle(x).display === 'none') return null;
+      const a = x.getBoundingClientRect(); const b = share.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect();
+      const line = Math.max(...[...document.querySelectorAll('.stage .prog .seg')].map((e) => e.getBoundingClientRect().bottom));
+      const range = document.createRange(); range.selectNodeContents(document.querySelector('.stage .actl')); const act = range.getBoundingClientRect();
+      const hit = (el, r) => [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => el.contains(document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy)));
+      return { name: x.getAttribute('aria-label'), same: Math.abs(a.width - b.width) < 0.5 && Math.abs(a.top - b.top) < 0.5, gap: a.left - b.right, right: st.right - a.right, below: a.top - line, act: b.left - act.right, hit: hit(x, a) && hit(share, b), inView: a.right <= innerWidth && a.bottom <= innerHeight };
+    });
+    if (phone) {
+      if (!exit) fail(cfg, 'there is no cross to leave with');
+      else if (!exit.name || !exit.same || exit.gap < 8 || exit.right > 32 || exit.below < 0 || exit.act < 0 || !exit.hit || !exit.inView) fail(cfg, `the cross: ${JSON.stringify(exit)}`);
+    } else if (exit) fail(cfg, 'a cross outside the phone layout');
+    await page.screenshot({ path: join(out, `${cfg}.png`) });
     /** A point near that edge where nothing pressable is. */
-    const edge = (fx) => page.evaluate((fx) => { const r = document.querySelector('.stage').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.02) { const x = r.left + r.width * fx; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); if (el?.closest('.stage') && !el.closest('button,a,input,[data-d],[role="button"],[data-drag],[data-replay]')) return [x, y]; } return null; }, fx);
+    const edge = (fx) => page.evaluate((fx) => { const r = document.querySelector('.stage').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.02) { const x = r.left + r.width * fx; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); const byButton = [...document.querySelectorAll('.stage .shr-btn')].some((b) => { const q = b.getBoundingClientRect(); return q.width && x > q.left - 24 && x < q.right + 24 && y > q.top - 24 && y < q.bottom + 24; }); /* a touch that close to a button is taken as a touch on it */ if (!byButton && el?.closest('.stage') && !el.closest('button,a,input,[data-d],[role="button"],[data-drag],[data-replay]')) return [x, y]; } return null; }, fx);
     const swipe = async (dir) => {
       const at = await page.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.18, 0.85]) { const x = r.left + r.width / 2; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); if (el?.closest('.stage') && !el.closest('[data-drag]')) return [x, y]; } return null; });
       if (!at) return false;
@@ -371,6 +387,10 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       if ((await current()) === i) { await swipe(1); await sleep(600); }
       if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
+    if (phone && exit) {
+      await page.locator('.xit-btn').tap(); await sleep(800);
+      if (await page.locator('.stage').count()) fail(cfg, 'the cross did not leave the story');
+    }
     console.log(`  ${cfg}: ${count} screens`);
     await ctx.close();
   }
@@ -387,7 +407,7 @@ if (steps.includes('share') && !process.env.NO_WEBSHARE) {
   });
   page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide'); await sleep(1500);
-  await page.locator('.shr-btn').click();
+  await page.locator('.shr-btn[data-a="share"]').click();
   await waitFn(page, () => { const im = document.querySelector('.sh-img'); return im && !im.hidden && im.naturalWidth > 0; }, null, { timeout: 25000 });
   await page.screenshot({ path: join(out, 'webshare-sheet.png') });
   await page.locator('.sh-acts .sh-primary').click(); await sleep(800);
