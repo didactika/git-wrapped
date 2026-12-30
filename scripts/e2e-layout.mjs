@@ -86,7 +86,7 @@ async function walk(width, locale, year, badges, only) {
   const page = await context.newPage();
   await page.goto(`${base}/#/demo/person/wrapped/${year}`);
   await page.waitForSelector('.stage .slide', { timeout: 90000 });
-  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *{pointer-events:none!important}.stage .toast{display:none}' });
+  await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast{display:none}' });
   await page.waitForTimeout(400);
   const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => [...s.classList].find((c) => c.startsWith('sl-')).slice(3)));
   await page.locator('.player').focus();

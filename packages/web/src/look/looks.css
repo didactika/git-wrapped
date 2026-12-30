@@ -77,7 +77,7 @@
 .stage .slide.sl-open[data-v="1"] .foot{max-width:none}
 .stage .slide.sl-open[data-v="2"] .ringc{display:block;position:absolute;inset:0 0 0 auto;margin:auto;width:1em;height:max-content;writing-mode:vertical-rl;rotate:180deg;line-height:1;font-size:32cqw}
 .stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .pv{position:absolute;top:30cqw;bottom:30cqw;right:5cqw;width:34cqw;margin:0;min-height:0}
-.stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .mega{margin-top:auto;font-size:22cqw;margin-bottom:8cqw}
+.stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .mega{margin-top:auto;max-width:55cqw;font-size:20cqw;margin-bottom:8cqw}
 .stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .foot{margin-top:0}
 
 /* commits: one line drawn across the screen, or a row per month filling from the left */
