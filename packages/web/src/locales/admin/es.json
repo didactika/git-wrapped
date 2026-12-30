@@ -811,5 +811,6 @@
   "adm.live.confirm": "Guardar",
   "adm.live.fixed": "Solo se cambia en {path}.",
   "adm.live.fixedSources": "Las fuentes se añaden y se quitan en {path}. Aquí se elige qué repositorios de cada una se leen.",
+  "adm.live.demoStart": "Demostración",
   "adm.live.demoNote": "Esto es una demostración: lo que guardes se queda en esta pestaña del navegador y no se envía a ningún sitio."
 }

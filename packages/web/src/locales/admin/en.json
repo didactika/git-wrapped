@@ -811,5 +811,6 @@
   "adm.live.confirm": "Save",
   "adm.live.fixed": "Only changed in {path}.",
   "adm.live.fixedSources": "Sources are added and removed in {path}. Here you choose which of their repositories are read.",
+  "adm.live.demoStart": "Demonstration",
   "adm.live.demoNote": "This is a demonstration: what you save stays in this browser tab and is sent nowhere."
 }
