@@ -130,7 +130,7 @@ In PostgreSQL and MySQL the whole export is one transaction: readers see the pre
 Add the `export-to` input to the step that builds the site, and give the address and the password as secrets:
 
 ```yaml
-- uses: didactika/git-wrapped@main
+- uses: didactika/git-wrapped@v1.0.0
   with:
     export-to: neo4j
   env:

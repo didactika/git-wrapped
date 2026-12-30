@@ -1,7 +1,7 @@
 {
   "name": "git-wrapped",
-  "version": "0.1.0",
-  "description": "Year-in-review \"Wrapped\" for any team that uses git. Works with GitHub, GitLab and any git remote.",
+  "version": "1.0.0",
+  "description": "Year-in-review \"Wrapped\" for any team that uses git. Works with GitHub, GitLab, Bitbucket, Gitea, Azure DevOps and other git platforms, or any git remote.",
   "type": "module",
   "bin": { "git-wrapped": "dist/cli.js" },
   "files": ["dist"],

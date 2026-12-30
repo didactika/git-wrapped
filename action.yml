@@ -1,5 +1,5 @@
 name: git-wrapped
-description: Builds a year-in-review "Wrapped" site for a git team (GitHub, GitLab or any git remote).
+description: Builds a year-in-review "Wrapped" site for a git team (GitHub, GitLab, other git platforms or any git remote).
 author: Didactika
 branding: { icon: gift, color: blue }
 inputs:

@@ -1,0 +1,47 @@
+name: Release
+
+# Publishes a GitHub release with the notes of CHANGELOG.md. Started by hand from main, which creates the tag, or by pushing a tag
+# vX.Y.Z. It stops unless every version says the same and CI is green for the commit (see scripts/release.sh).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without "v" (for example 1.0.0)
+        required: true
+        type: string
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release and its tag
+      actions: read   # the result of CI
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "Run this workflow from main." >&2; exit 1; }
+            version=$INPUT_VERSION
+          else
+            version=${GITHUB_REF_NAME#v}
+          fi
+          sh scripts/release.sh "$version" "$GITHUB_SHA" "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "git-wrapped $version" --notes-file "$RUNNER_TEMP/notes.md"

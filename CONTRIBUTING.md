@@ -25,7 +25,7 @@ The browser tests (`scripts/pwa-e2e.mjs` and the other `*-e2e.mjs` scripts) run 
 
 ## Code
 
-- Keep the style and the names of the surrounding code. Comments and messages of the command are written in Spanish.
+- Keep the style and the names of the surrounding code. Code, comments and logs are written in English; Spanish appears only in `docs/es` and in translation files.
 - Add or update the tests of what you change. Do not weaken a test or a security measure to make a check pass.
 - Never commit secrets, keys files or real personal data; use fictional data in tests and examples.
 - A change that people notice updates the documentation in `docs/en` and `docs/es`, with the same content in both.
@@ -36,6 +36,10 @@ The browser tests (`scripts/pwa-e2e.mjs` and the other `*-e2e.mjs` scripts) run 
 2. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/): `fix: ...`, `feat: ...`, `docs: ...`. Mark an incompatible change with `!`.
 3. Add a line to [CHANGELOG.md](CHANGELOG.md).
 4. Open a pull request against `main` and fill in the template. It is merged after review, once CI passes.
+
+## Releases
+
+A release is made of the commit of `main` that carries its version: the same one in every `package.json` and in the Helm chart, and a section `## X.Y.Z` in the [changelog](CHANGELOG.md). Once CI is green for that commit, run the **Release** workflow from `main` with the version, or push the tag `vX.Y.Z`. The workflow checks all of it and publishes the GitHub release.
 
 ## Licence
 

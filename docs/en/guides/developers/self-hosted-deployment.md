@@ -10,8 +10,8 @@ A self-hosted instance has three parts:
 | Part | What it does | Image |
 |---|---|---|
 | Site | Serves the static Wrapped. | `nginxinc/nginx-unprivileged` |
-| Sign-in service | Exchanges the GitHub code for a token and delivers personal keys. Optional. | Built from `auth/worker` |
-| Synchronisation | Reads GitHub and GitLab on a schedule, builds the site and publishes it. | Built from the `sync` target of the `Dockerfile` |
+| Sign-in service | Exchanges the sign-in code for a token and delivers personal keys. Optional. | Built from `auth/worker` |
+| Synchronisation | Reads the configured sources on a schedule, builds the site and publishes it. | Built from the `sync` target of the `Dockerfile` |
 
 All three run as an unprivileged user, with a read-only file system, no Linux capabilities and no secrets in the image. Secrets reach the containers only through environment variables or files mounted from a secret store. Create the credentials first (see [Credentials](page:guides/developers/credentials)) and write `config/wrapped.yml` (see [Configuration](page:reference/configuration)).
 

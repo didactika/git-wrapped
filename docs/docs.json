@@ -4,7 +4,7 @@
   "slug": "git-wrapped",
   "title": { "en": "git-wrapped", "es": "git-wrapped" },
   "summary": {
-    "en": "A year in review, in the style of a Wrapped, for any team that uses git: a story for each person, their years and statistics, and an administration area, published as a static site from GitHub, GitLab or any git remote.",
-    "es": "Un resumen del año, al estilo de un Wrapped, para cualquier equipo que use git: una historia para cada persona, sus años y estadísticas, y un área de administración, publicado como sitio estático a partir de GitHub, GitLab o cualquier remoto git."
+    "en": "A year in review, in the style of a Wrapped, for any team that uses git: a story for each person, their years and statistics, and an administration area, published as a static site from GitHub, GitLab, Bitbucket, Gitea, Azure DevOps and other git platforms, or any git remote.",
+    "es": "Un resumen del año, al estilo de un Wrapped, para cualquier equipo que use git: una historia para cada persona, sus años y estadísticas, y un área de administración, publicado como sitio estático a partir de GitHub, GitLab, Bitbucket, Gitea, Azure DevOps y otras plataformas de git, o de cualquier remoto git."
   }
 }
