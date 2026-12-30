@@ -96,9 +96,9 @@ for (const scheme of ['light', 'dark']) {
   ok(await page.locator('dialog .form-ok').count() === 1 && await page.locator('dialog .form-error').count() === 0, 'link: a complete one is marked as correct');
   await snap(page, 'link-ok');
   await input.fill('');
-  await page.evaluate(() => navigator.clipboard.writeText('https://x.example/#u=nadie&k=clave'));
+  await page.evaluate(() => navigator.clipboard.writeText('https://x.example/#u=nobody&k=key'));
   await page.locator('dialog .link-paste').click(); await sleep(300);
-  ok((await input.inputValue()) === 'https://x.example/#u=nadie&k=clave', 'link: “Pegar” brings the clipboard into the field');
+  ok((await input.inputValue()) === 'https://x.example/#u=nobody&k=key', 'link: “Pegar” brings the clipboard into the field');
   await page.keyboard.press('Escape'); await sleep(300);
   ok(await page.locator('dialog[open]').count() === 0, 'link: Escape closes the dialog');
   ok(await page.evaluate(() => document.activeElement?.classList.contains('login-link')), 'link: focus returns to the button that opened it');
@@ -106,7 +106,7 @@ for (const scheme of ['light', 'dark']) {
   await page.mouse.click(5, 5); await sleep(300);
   ok(await page.locator('dialog[open]').count() === 0, 'link: pressing outside closes it');
   await trigger.click(); await sleep(300);
-  await page.locator('dialog input').fill('https://x.example/#u=nadie&k=clave');
+  await page.locator('dialog input').fill('https://x.example/#u=nobody&k=key');
   await page.locator('dialog button[type=submit]').click(); await sleep(1500);
   ok(await page.locator('.alert-danger').count() === 1 && await page.locator('dialog[open]').count() === 0, 'link: a key that does not open leaves the notice on sign-in');
   await page.locator('.alert-danger >> text=/otro enlace/i').click(); await sleep(300);

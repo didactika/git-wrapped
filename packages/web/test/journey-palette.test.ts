@@ -31,20 +31,20 @@ const cardDark = tokens(/prefers-color-scheme:dark\)\{:root\{([^}]*)\}/.exec(app
 const SERIES = ['jx-c1', 'jx-c2', 'jx-c3', 'jx-c4', 'jx-c5', 'jx-c6', 'jx-c7', 'jx-c8'];
 const MARKS = [...SERIES, 'jx-other', 'jx-ghost', 'jx-up', 'jx-down'];
 
-describe('paleta de las estadísticas', () => {
-  it('declara los mismos colores en claro y en oscuro (y en el oscuro forzado)', () => {
+describe('statistics palette', () => {
+  it('declares the same colours in light and dark (and in forced dark)', () => {
     expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort()); expect(Object.keys(light).length).toBeGreaterThanOrEqual(12);
     expect(tokens(forcedDark)).toEqual(dark);
   });
   for (const [name, set, card] of [['claro', light, cardLight], ['oscuro', dark, cardDark]] as const) {
-    it(`cada marca tiene contraste de al menos 3:1 con la tarjeta (${name}, WCAG 1.4.11)`, () => {
+    it(`each mark has at least 3:1 contrast with the card (${name}, WCAG 1.4.11)`, () => {
       for (const k of MARKS) expect(contrast(set[k] as string, card), `${k} ${set[k]} sobre ${card}`).toBeGreaterThanOrEqual(3);
     });
-    it(`las series se distinguen entre sí (${name})`, () => {
+    it(`the series can be told apart (${name})`, () => {
       for (let i = 0; i < SERIES.length; i++) for (let j = i + 1; j < SERIES.length; j++) expect(dE(set[SERIES[i] as string] as string, set[SERIES[j] as string] as string), `${SERIES[i]} y ${SERIES[j]}`).toBeGreaterThanOrEqual(20);
     });
   }
-  it('no todo es azul: hay al menos cinco familias de tono', () => {
+  it('not everything is blue: there are at least five hue families', () => {
     const hue = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]; const mx = Math.max(r, g, b); const mn = Math.min(r, g, b); const d = mx - mn; if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
     const fam = new Set(SERIES.map((k) => Math.floor(hue(light[k] as string) / 45)));
     expect(fam.size).toBeGreaterThanOrEqual(5);

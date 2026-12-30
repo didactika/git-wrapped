@@ -1,5 +1,5 @@
-// Compila el service worker aparte de la web: un único script clásico (sin importaciones) que va en la raíz del sitio como sw.js.
-// El CLI lo completa después con los archivos de cada instancia y la versión (packages/cli/src/pwa.ts).
+// Builds the service worker apart from the web: a single classic script (no imports) that goes in the site root as sw.js.
+// The CLI then completes it with the files of each instance and the version (packages/cli/src/pwa.ts).
 import { build } from 'esbuild';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,4 +16,4 @@ await build({
   legalComments: 'none',
   allowOverwrite: true,
 });
-console.log('service worker compilado en dist/sw.js');
+console.log('service worker built in dist/sw.js');

@@ -1,4 +1,4 @@
-/* historia: todo en cqw, escala con el móvil */
+/* story: everything in cqw, scales with the phone */
 h4{margin:0}
 .sky{display:block;width:100%;height:clamp(220px,34vw,460px);margin-top:36px;touch-action:pan-y}
 .story-list .ah{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 2px 2px}
@@ -18,7 +18,7 @@ h4{margin:0}
 [data-drag]{touch-action:none;cursor:grab}
 .bgfx{transform:translate(calc(var(--px,0)*-3cqw),calc(var(--py,0)*-3cqw));transition:transform .4s ease-out}
 .sl-open .ring{transform:translate(calc(var(--px,0)*2cqw),calc(var(--py,0)*2cqw))}
-/* sobresale más de lo que se desplaza (3cqw), para que su borde no se vea nunca */
+/* overflows more than it moves (3cqw), so its edge is never seen */
 .bgfx{position:absolute;inset:-5cqw;z-index:-1;overflow:hidden;pointer-events:none}
 .bgfx i{position:absolute;width:85cqw;height:85cqw;border-radius:50%;filter:blur(11cqw);opacity:.45}
 .bgfx i:nth-child(1){left:-30cqw;top:-25cqw;background:var(--hi);opacity:.3}
@@ -29,7 +29,7 @@ h4{margin:0}
 .on .bgfx i:nth-child(3){animation-duration:21s;animation-delay:-9s}
 @keyframes drift{from{transform:translate(-8cqw,-5cqw) scale(.95)}to{transform:translate(12cqw,10cqw) scale(1.2)}}
 
-/* tipografía y revelados */
+/* typography and reveals */
 .k{font-family:var(--mono);font-size:3cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
 .say{font-family:var(--display);font-weight:600;font-size:7.6cqw;line-height:1.05;letter-spacing:-.03em;margin-top:3cqw}
 .mega{font-family:var(--display);font-weight:800;font-size:25cqw;line-height:.84;letter-spacing:-.065em;margin-top:6cqw}
@@ -58,7 +58,7 @@ h4{margin:0}
 .pillrow{display:flex;flex-wrap:wrap;gap:2cqw;margin-top:5cqw}
 .pillrow span{font-family:var(--mono);font-size:3cqw;padding:1.4cqw 3cqw;border:1px solid currentColor;border-radius:99px}
 
-/* odómetro */
+/* odometer */
 .odo{display:inline-flex;line-height:1}
 .odo .col{display:block;height:1em;overflow:hidden}
 .odo .strip{display:block;transform:translateY(calc(var(--d)*-1em))}
@@ -74,10 +74,10 @@ h4{margin:0}
 .sl-open .ring{position:absolute;right:-40cqw;bottom:-26cqw;width:96cqw;height:96cqw;opacity:.9;z-index:-1}
 .sl-open .ring text{font-family:var(--mono);font-size:11px;fill:var(--fgc)}
 .on.sl-open .ring{animation:rot 26s linear infinite}
-/* 3 líneas */
+/* 3 lines */
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;margin-top:6cqw}
 .vs b{display:block;font-family:var(--display);font-weight:800;font-size:10.5cqw;letter-spacing:-.05em;line-height:1}
-/* cifras de millones: menos cuerpo, nunca partidas ni fuera de la pantalla */
+/* figures in the millions: smaller type, never split nor off the screen */
 .vs.long b,.stage[data-mode="wide"] .sl-lines .vs.long b{font-size:7cqw;white-space:nowrap}
 .vs small{font-family:var(--mono);font-size:max(9px,2.8cqw);text-transform:uppercase;letter-spacing:.1em;opacity:.75;display:block;margin-bottom:1.5cqw}
 .vb{height:56cqw;display:flex;align-items:flex-end;margin-top:3cqw}
@@ -276,8 +276,14 @@ h4{margin:0}
 .on .badges:is([data-size="l"],[data-size="xl"]) .bd{animation-delay:calc(.45s + var(--i)*.045s)}
 .stage[data-mode="wide"] .sl-badges .badges[data-size="s"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stage[data-mode="wide"] .sl-badges .badges[data-size="l"]{grid-template-columns:repeat(6,minmax(0,1fr))}
-.stage[data-mode="wide"] .sl-badges .badges[data-size="xl"]{grid-template-columns:repeat(8,minmax(0,1fr))}
 .stage[data-mode="wide"] .sl-badges .badges:is([data-size="l"],[data-size="xl"]) .bd{font-size:max(9px,1.8cqw)}
+/* more than 24 badges: the title goes above and the grid takes the whole width, so the names stay readable */
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pa" "pv" "pb";padding-top:8cqh;padding-bottom:4cqh;row-gap:2cqh}
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]) .pa .k{font-size:max(11px,1.4cqw)}
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]) .pa .say{font-size:min(3.4cqw,5cqh);margin-top:1cqh}
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]) .badges{grid-template-columns:repeat(8,minmax(0,1fr));gap:1.6cqh 1cqw}
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]) .bd{font-size:max(11px,1.35cqw);gap:.6cqh}
+.stage[data-mode="wide"] .sl-badges:has(.badges[data-size="xl"]) .bd .hx{width:min(7cqw,6.8cqh)}
 .arch{font-family:var(--display);font-weight:800;font-size:21cqw;letter-spacing:-.06em;line-height:.9;color:var(--hi)}
 .trait{display:grid;grid-template-columns:1fr auto;gap:.8cqw 3cqw;font-size:3.1cqw;margin-top:2.2cqw}
 .trait .t{grid-column:1/-1;height:1.2cqw;border-radius:9px;background:color-mix(in srgb,var(--fgc) 20%,transparent);overflow:hidden}
@@ -391,15 +397,15 @@ h4{margin:0}
 .rank .t{height:3.2cqw}
 .sl-open .foot{max-width:38cqw}
 
-/* accesibilidad del reproductor */
+/* accessibility of the player */
 .story-wrap .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .story-wrap [hidden]{display:none!important}
 .stage :focus-visible{outline:2px solid var(--white);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
 
-/* ───────── lo pulsable: abre un detalle ───────── */
+/* ───────── what can be pressed: opens a detail ───────── */
 .stage [data-d]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .stage [data-d]:active{scale:.95}
-/* mes y día del calendario */
+/* month and day of the calendar */
 .mo .c{display:block;width:100%;border:0;padding:0}
 .mo .mn{display:block;max-width:100%;margin:0 0 1cqw;padding:0;border:0;background:none;color:inherit;opacity:.78;cursor:pointer;text-align:left;font:inherit;font-family:var(--mono);font-size:max(9px,2.4cqw);letter-spacing:.1em;text-transform:uppercase}
 .mo .mn::after{content:"\203A";margin-left:.5em;opacity:.7;font-family:var(--text)}
@@ -442,14 +448,14 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .grb:hover{background:color-mix(in srgb,var(--fgc) 8%,transparent)}
 .gh .gp::after{content:"\00a0\203A";opacity:.6}
 .gr .r{display:grid}
-/* botón de «ver más» */
+/* "see more" button */
 .dtl{display:inline-flex;align-items:center;gap:2cqw;align-self:flex-start;margin-top:4cqw;padding:2cqw 3.8cqw;border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;font:600 3.3cqw/1.2 var(--text);cursor:pointer;transition:background .2s,scale .2s cubic-bezier(.3,1.6,.5,1)}
 .dtl::after{content:"\203A";font:600 5.4cqw/.6 var(--text)}
 .dtl:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 .pillrow .dtl{margin:0;padding:1.4cqw 3cqw;font:3cqw var(--mono)}
 .pillrow .dtl span{padding:0;border:0;border-radius:0;font:inherit}
 .slide>.dtl{margin-bottom:0}
-/* aro que invita a pulsar el elemento más alto */
+/* ring that invites to press the highest element */
 .cue{position:relative}
 .cue::after{content:"";position:absolute;inset:-.9cqw;border:.5cqw solid var(--hi);border-radius:inherit;opacity:0;pointer-events:none}
 .on .cue::after{animation:cue 1.8s ease-out 2.6s 3}
@@ -501,8 +507,8 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .dt-blk{margin-bottom:.875rem}
 .dt-h3{margin:0 0 .5rem;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dt-muted)}
 .dt-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-/* cifras: hasta tres en una fila (la primera, mayor); cuatro, en dos por dos */
-/* una cifra nunca se parte: si no cabe, la tarjeta baja a la fila siguiente */
+/* figures: up to three in a row (the first one larger); four, two by two */
+/* a figure is never split: if it does not fit, the card moves to the next row */
 .dt-metrics{display:flex;flex-wrap:wrap;gap:.5rem}
 .dt-metrics.grid{display:grid;grid-template-columns:repeat(2,minmax(min-content,1fr))}
 .dt-m{position:relative;flex:1 1 4.5rem;min-width:min-content;padding:.5rem .75rem;border-radius:var(--dt-r2);background:var(--dt-soft)}
@@ -589,14 +595,14 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 @keyframes dt-pop{from{transform:scale(0)}}
 .dt-still *,.dt-still *::before,.dt-still *::after{animation:none!important;transition:none!important}
 
-/* serie apilada: la parte aparte (por ejemplo los pipelines fallidos) y su leyenda */
+/* stacked series: the part set apart (for example the failed pipelines) and its legend */
 .dt-bar.fail{fill:var(--dt-danger);opacity:.92}
 .dt-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem;margin-top:.25rem;font-size:.75rem;color:var(--dt-muted)}
 .dt-lg::before{content:"";display:inline-block;width:.6rem;height:.6rem;margin-right:.35rem;border-radius:3px;background:var(--dt-primary);opacity:.7;vertical-align:-.05rem}
 .dt-lg.fail::before{background:var(--dt-danger);opacity:.92}
 .dial .mid{pointer-events:none}
 
-/* paletas de las hojas: la de la pantalla o el asunto, con contraste AA sobre el fondo de la hoja en claro y en oscuro */
+/* palettes of the sheets: that of the screen or the subject, with AA contrast on the sheet background in light and dark */
 .dt-layer[data-tone="blue"]{--tone-l:#2e3bff;--tone-d:#b4bbff}
 .dt-layer[data-tone="orange"]{--tone-l:#a8340a;--tone-d:#ffab87}
 .dt-layer[data-tone="violet"]{--tone-l:#5b2fe0;--tone-d:#c9b6ff}
@@ -609,10 +615,10 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 :root[data-theme="dark"] .dt-layer[data-tone]{--dt-primary:var(--tone-d);--dt-on:#10121c}
 @media (prefers-color-scheme:dark){:root:not([data-theme]) .dt-layer[data-tone]{--dt-primary:var(--tone-d);--dt-on:#10121c}}
 
-/* aire entre el botón de «ver el detalle» y el pie */
+/* room between the "see the detail" button and the footer */
 .dtl+.foot,.pb>.dtl+.foot{padding-top:4cqw}
 
-/* móvil: lo visual ocupa el hueco libre y queda centrado en él */
+/* phone: the visual takes the free room and stays centred in it */
 .stage[data-mode="narrow"] .pv{display:flex;flex-direction:column;justify-content:center;flex:1 0 auto}
 .stage[data-mode="narrow"] .sl-open .pv{position:relative;flex:1 1 0;min-height:44cqw;align-items:center;margin-block:2cqw}
 .stage[data-mode="narrow"] .sl-open .ring{position:absolute;inset:0;width:100%;height:100%;z-index:0}
@@ -623,6 +629,6 @@ button.bd:hover .hx{filter:brightness(1.12);scale:1.07}
 .stage[data-mode="narrow"] .sl-net .net{width:112%;margin-inline:-6%}
 .stage[data-mode="narrow"] .sl-clock .dial{width:84cqw;margin-top:0}
 
-/* crecimiento: las etiquetas de cada mitad no se parten */
+/* growth: the labels of each half do not break */
 .gr .r{grid-template-columns:max-content minmax(0,1fr) 14cqw;white-space:nowrap}
 

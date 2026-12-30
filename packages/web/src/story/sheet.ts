@@ -1,8 +1,8 @@
 /*
- * Armazón de las hojas de la historia (detalle y compartir). En el móvil sube desde abajo como una hoja inferior sobre la
- * pantalla; en pantallas anchas es un panel dentro del escenario, a la derecha, y la pantalla se recompone en el ancho que queda
- * libre (lo hace el reproductor, con `.paneled`). Se cierra con
- * la x, con Escape, tocando fuera (hoja inferior) o arrastrando. Sin librerías: DOM puro; todo texto entra con textContent.
+ * Frame of the sheets of the story (detail and share). On phones it rises from the bottom as a bottom sheet over the
+ * screen; on wide screens it is a panel inside the stage, on the right, and the screen recomposes in the width left
+ * free (the player does that, with `.paneled`). It closes with
+ * the cross, with Escape, by touching outside (bottom sheet) or by dragging. No libraries: plain DOM; all text goes in through textContent.
  */
 
 export const NS = 'http://www.w3.org/2000/svg';
@@ -27,24 +27,24 @@ export function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<st
 export const svgIcon = (html: string): HTMLSpanElement => { const e = h('span', 'dt-ic'); e.innerHTML = html; return e; };
 
 export interface ShellOptions {
-  /** Dónde se monta: el contenedor de la historia. */
+  /** Where it is mounted: the container of the story. */
   host: HTMLElement;
-  /** Lo que queda inerte detrás de una hoja inferior. */
+  /** What stays inert behind a bottom sheet. */
   behind?: HTMLElement | null;
   side: boolean;
   reduce: boolean;
-  /** Elemento que la abrió: recupera el foco al cerrar. */
+  /** Element that opened it: gets the focus back on closing. */
   origin?: HTMLElement | null;
-  /** Dónde va el foco si el origen ya no está. */
+  /** Where the focus goes if the origin is gone. */
   fallbackFocus?: HTMLElement | null;
   labels: { back: string; close: string };
   cls?: string;
-  /** Hay un nivel al que volver (muestra el botón atrás y el gesto). */
+  /** There is a level to go back to (shows the back button and the gesture). */
   canBack?: () => boolean;
   onBack?: () => void;
-  /** Teclas dentro de la hoja; devuelve true si las atendió. */
+  /** Keys inside the sheet; returns true if it handled them. */
   onKey?: (e: KeyboardEvent) => boolean;
-  /** Se llama en cuanto empieza a cerrarse, antes de la animación. */
+  /** Called as soon as it starts closing, before the animation. */
   onClosing?: () => void;
   onClose?: () => void;
 }
@@ -78,7 +78,7 @@ export function openShell(o: ShellOptions): Shell {
   layer.append(sheet);
   host.append(layer);
 
-  // Aviso de que hay más contenido por debajo: el borde inferior se desvanece.
+  // Hint that there is more content below: the bottom edge fades.
   const edge = (): void => { scroll.classList.toggle('under', scroll.scrollTop > 0); scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4); };
   scroll.addEventListener('scroll', edge, { passive: true });
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(edge) : null;
@@ -105,7 +105,7 @@ export function openShell(o: ShellOptions): Shell {
     layer.classList.add('closing');
     if (reduce || typeof sheet.animate !== 'function') { done(); return; }
     if (side) {
-      // La hoja sale por el borde del lienzo.
+      // The sheet leaves by the edge of the canvas.
       const a = sheet.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(110%)', opacity: 0.4 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
       a.onfinish = done; a.oncancel = done; window.setTimeout(done, 420);
       return;
@@ -120,7 +120,7 @@ export function openShell(o: ShellOptions): Shell {
     if (!open) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     const inside = sheet.contains(e.target as Node);
-    // En el panel lateral el escenario sigue vivo: lo que no pasa dentro de la hoja no se toca.
+    // With the side panel the stage stays live: what does not happen inside the sheet is left alone.
     if (side && !inside) return;
     if (e.key === 'Tab') {
       const f = [...sheet.querySelectorAll<HTMLElement>('button:not([hidden]):not([disabled]),a[href],[tabindex="0"]')].filter((n) => n.offsetParent !== null || n instanceof SVGElement);
@@ -132,18 +132,18 @@ export function openShell(o: ShellOptions): Shell {
       return;
     }
     if (inside && o.onKey?.(e)) return;
-    // El reproductor de debajo no debe reaccionar a las flechas mientras la hoja tiene el foco.
+    // The player underneath must not react to the arrows while the sheet has the focus.
     if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === ' ') e.stopPropagation();
   }
   document.addEventListener('keydown', onKey, true);
 
-  // la hoja no deja pasar los toques al avance y retroceso de la historia
+  // the sheet lets no touch through to the forward and back of the story
   for (const ev of ['pointerdown', 'pointerup', 'click'] as const) layer.addEventListener(ev, (e) => e.stopPropagation());
   layer.addEventListener('click', (e) => { if (e.target === scrim) close(); });
   x.addEventListener('click', close);
   back.addEventListener('click', () => o.onBack?.());
 
-  // ───── arrastrar para cerrar y gesto de volver ─────
+  // ───── drag to close and back gesture ─────
   let drag: { x0: number; y0: number; id: number; kind: 'close' | 'back' | null; last: number; lt: number; v: number; from: 'grab' | 'body' } | null = null;
   const dist = () => (side ? sheet.offsetWidth : sheet.offsetHeight);
   const onDown = (e: PointerEvent, from: 'grab' | 'body') => {
@@ -182,7 +182,7 @@ export function openShell(o: ShellOptions): Shell {
     }
     const m = Math.max(0, e.clientY - d.y0);
     if (m > Math.min(150, dist() * 0.28) || d.v > 0.55) { close(); return; }
-    // vuelve a su sitio con un resorte
+    // springs back to its place
     const cur = sheet.style.transform; sheet.style.transform = ''; scrim.style.opacity = '';
     if (!reduce && typeof sheet.animate === 'function') sheet.animate([{ transform: cur }, { transform: 'none' }], { duration: 480, easing: EASE });
     sheet.style.transition = '';
@@ -202,7 +202,7 @@ export function openShell(o: ShellOptions): Shell {
   const shell: Shell = {
     layer, sheet, head, scroll, back, backLabel, live, side, close,
     get isOpen() {
-      // Si la página se vuelve a pintar con la hoja abierta (cambio de ruta), desaparece sin pasar por close(): se limpia aquí.
+      // If the page is painted again with the sheet open (route change), it goes without passing through close(): cleaned up here.
       if (open && !layer.isConnected) { open = false; document.removeEventListener('keydown', onKey, true); o.onClose?.(); }
       return open;
     },
@@ -210,5 +210,5 @@ export function openShell(o: ShellOptions): Shell {
   return shell;
 }
 
-/** Dónde se monta una hoja: dentro del lienzo del escenario en pantalla ancha (queda sobre la propia pantalla), y sobre toda la historia en el móvil. */
+/** Where a sheet is mounted: inside the canvas of the stage on wide screens (it stays over the screen itself), and over the whole story on phones. */
 export const hostFor = (root: HTMLElement, side: boolean): HTMLElement => (side ? root.querySelector<HTMLElement>('.stage') : root.querySelector<HTMLElement>('.story-wrap')) ?? root;

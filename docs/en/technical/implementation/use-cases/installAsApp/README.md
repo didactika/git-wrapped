@@ -34,15 +34,15 @@ Design: [README](../../../design/use-cases/installAsApp/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| el esqueleto se sirve de la caché y la configuración va primero a la red | Step 4, RN-019 | `packages/core/test/pwa.test.ts:42` |
-| no toca los datos personales ni los cifrados | RN-019 | `packages/core/test/pwa.test.ts:54` |
+| the shell is served from the cache and the configuration goes to the network first | Step 4, RN-019 | `packages/core/test/pwa.test.ts:42` |
+| does not touch personal or encrypted data | RN-019 | `packages/core/test/pwa.test.ts:54` |
 | funciona bajo una ruta  | Step 4 | `packages/core/test/pwa.test.ts:68` |
-| en la portada, tras la primera interacción y sin descartes | Step 1, RN-042 | `packages/web/test/install.test.ts:74` |
-| «Ahora no» la oculta unos días y vuelve después | A1 | `packages/web/test/install.test.ts:77` |
+| on the home page, after the first interaction and with no dismissals | Step 1, RN-042 | `packages/web/test/install.test.ts:74` |
+| "Not now" hides it for some days and it comes back later | A1 | `packages/web/test/install.test.ts:77` |
 | «No volver a mostrar» es definitivo | A2 | `packages/web/test/install.test.ts:84` |
-| en iPhone y iPad se enseñan los pasos, sea cual sea el navegador | A3 | `packages/web/test/install.test.ts:45` |
-| Safari en Mac, Firefox en Android y Firefox en el ordenador tienen su mensaje | A3, A4 | `packages/web/test/install.test.ts:50` |
-| ya instalada: no se ofrece nada, ni siquiera con el aviso del navegador guardado | A5 | `packages/web/test/install.test.ts:61` |
-| una instancia cifrada nunca guarda los archivos .enc ni los datos | RN-019 | `packages/cli/test/pwa.test.ts:159` |
-| es válido según el esquema, también con un título largo o con símbolos | Manifest | `packages/cli/test/pwa.test.ts:37` |
+| on iPhone and iPad the steps are shown, whatever the browser | A3 | `packages/web/test/install.test.ts:45` |
+| Safari on Mac, Firefox on Android and Firefox on computers have their message | A3, A4 | `packages/web/test/install.test.ts:50` |
+| already installed: nothing is offered, not even with the browser's prompt saved | A5 | `packages/web/test/install.test.ts:61` |
+| an encrypted instance never stores the .enc files or the data | RN-019 | `packages/cli/test/pwa.test.ts:159` |
+| is valid against the schema, also with a long title or symbols | Manifest | `packages/cli/test/pwa.test.ts:37` |
 | End-to-end in Chromium (`scripts/pwa-e2e.mjs`): installable manifest, worker controls the page, shell offline, no personal data in Cache Storage, update flow, invitation flows, `/sub/` | Steps 1 to 4, A1 to A7 | `scripts/pwa-e2e.mjs:106` |

@@ -35,13 +35,13 @@ Design: [README](../../../design/use-cases/exportData/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| pide la sección analytics, la instancia y un motor | Step 1 | `packages/analytics/test/export.test.ts:20` |
-| una instancia cifrada exige pedirlo expresamente | A2, RN-025 | `packages/analytics/test/export.test.ts:28` |
-| cifra con certificado comprobado todo lo que no es el propio equipo | A3, RN-024 | `packages/analytics/test/connection.test.ts:12` |
-| respeta exclude y people como el sitio | Steps 2 and 3, RN-022 | `packages/analytics/test/model.test.ts:49` |
-| nunca escribe una dirección de correo | RN-022 | `packages/analytics/test/model.test.ts:64` |
-| una persona cambiada, otra quitada y un repositorio fuera | Step 4, RN-023 | `packages/analytics/test/engines.it.ts:210` |
-| credenciales erróneas: falla sin mostrar el secreto | A5 | `packages/analytics/test/engines.it.ts:241` |
-| interrumpida a medias | A5 | `packages/analytics/test/engines.it.ts:270` |
+| asks for the analytics section, the instance and an engine | Step 1 | `packages/analytics/test/export.test.ts:20` |
+| an encrypted instance demands that it be asked for expressly | A2, RN-025 | `packages/analytics/test/export.test.ts:28` |
+| encrypts with a verified certificate everything that is not this machine | A3, RN-024 | `packages/analytics/test/connection.test.ts:12` |
+| respects exclude and people like the site, and does not write the user of those left out | Steps 2 and 3, RN-022 | `packages/analytics/test/model.test.ts:49` |
+| never writes an e-mail address | RN-022 | `packages/analytics/test/model.test.ts:64` |
+| one person changed, another removed and a repository left out: the same as loading from scratch, without touching the rest | Step 4, RN-023 | `packages/analytics/test/engines.it.ts:210` |
+| wrong credentials: fails without showing the secret | A5 | `packages/analytics/test/engines.it.ts:241` |
+| interrupted half way: the next run leaves the complete state | A5 | `packages/analytics/test/engines.it.ts:270` |
 
 The tests in `engines.it.ts` run against real servers of the four engines with `scripts/analytics-integration.sh`.

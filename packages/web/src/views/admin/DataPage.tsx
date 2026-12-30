@@ -47,7 +47,7 @@ export function DataPage() {
   const timezone = (a.config.timezone as string | undefined) ?? 'UTC';
   const rollover = period.rollover ?? DEFAULT_ROLLOVER;
   const resolved = useMemo(() => { try { return resolvePeriod({ mode, year: period.year, start: period.start, months: period.months, rollover } as PeriodConfig, new Date(), timezone); } catch { return null; } }, [mode, period.year, period.start, period.months, rollover, timezone]);
-  /** El año que corresponde hoy cuando no se escribe ninguno. */
+  /** The year that applies today when none is written. */
   const automaticYear = useMemo(() => { try { return resolvePeriod({ mode, rollover } as PeriodConfig, new Date(), timezone).end.slice(0, 4); } catch { return ''; } }, [mode, rollover, timezone]);
   const customMonths = Number(period.months ?? 12);
   const yearNum = period.year;

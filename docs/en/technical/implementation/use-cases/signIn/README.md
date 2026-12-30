@@ -39,4 +39,4 @@ Design: [README](../../../design/use-cases/signIn/README.md)
 | lives in the given store, expires and clears | A7, RN-012 | `packages/web/test/auth.test.ts:88` |
 | gives person and admin together when both apply, and the demo exactly one | A2, RN-013 | `packages/web/test/auth.test.ts:107` |
 | reads the routes of the app | A1, A2, A7 | `packages/web/test/route.test.ts:5` |
-| intercambia el código y devuelve solo el token y el alcance | Service, main flow | `auth/worker/test/index.test.ts:72` |
+| exchanges the code and returns only the token and the scope | Service, main flow | `auth/worker/test/index.test.ts:72` |

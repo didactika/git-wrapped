@@ -3,13 +3,13 @@ import type { Ctx } from './ctx';
 import { setupRove } from './rove';
 import { viewFor } from './views';
 
-/** Controles que atienden el toque por sí mismos: ahí no se avanza ni se retrocede de pantalla. */
+/** Controls that handle the touch themselves: touching them does not move to another screen. */
 export const INTERACTIVE = 'button,a,input,select,textarea,summary,[data-d],[role="button"],[data-drag],[data-replay]';
 export const isInteractive = (el: Element | null): boolean => !!el?.closest(INTERACTIVE);
 
 /**
- * Deja listos los controles de detalle de una pantalla: lo que no es un botón recibe rol y teclado, y los grupos
- * `[data-rove]` ocupan una sola parada del tabulador.
+ * Readies the detail controls of a screen: what is not a button gets a role and keyboard, and the `[data-rove]`
+ * groups take a single tab stop.
  */
 export function prepareDetail(stage: HTMLElement): void {
   stage.querySelectorAll<HTMLElement>('[data-d]:not(button):not([tabindex]):not([aria-hidden="true"])').forEach((n) => {
@@ -23,18 +23,18 @@ export function prepareDetail(stage: HTMLElement): void {
 }
 
 export interface DetailHooks {
-  /** Panel lateral (pantalla ancha) en lugar de hoja inferior. */
+  /** Side panel (wide screen) instead of bottom sheet. */
   side?: boolean;
   reduce: boolean;
-  /** Paleta de la pantalla desde la que se abre. */
+  /** Palette of the screen it is opened from. */
   tone?: string;
   /** La hoja empieza a cerrarse. */
   onClosing?: () => void;
-  /** Avisa de que se abre (true) o se cierra (false) una hoja: el reproductor se pausa mientras está abierta. */
+  /** Tells that a sheet opens (true) or closes (false): the player is paused while it is open. */
   onToggle: (open: boolean) => void;
 }
 
-/** Abre la vista `key` en una hoja sobre `root`, si el dato existe. Devuelve si se abrió. */
+/** Opens the view `key` in a sheet over `root`, if the datum exists. Returns whether it opened. */
 export function openKey(root: HTMLElement, x: Ctx, key: string, origin: HTMLElement | null, hooks: DetailHooks): boolean {
   const v = viewFor(x, key);
   if (!v) return false;

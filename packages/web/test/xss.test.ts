@@ -15,13 +15,13 @@ registerModules([coffee]);
 addModuleTexts(dicts);
 const extraSlides = coffee.slides!.map((s) => ({ id: s.id, act: s.act, after: s.after, when: s.when, module: coffee.id }));
 
-/** Valores que intentan salir del texto, de un atributo o de una etiqueta. */
+/** Values that try to break out of the text, an attribute or a tag. */
 const EVIL = [`<img src=x onerror=PWN1>`, `"><svg onload=PWN2>`, `'><script>PWN3</script>`, `</span><iframe src=javascript:PWN4>`, `" style="x:expression(PWN5)" a="`];
 
 function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
   const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-28T10:00:00Z'));
   const events = syntheticEvents(3, DEMO_PERSONA, '2024-01-01', '2026-12-31');
-  // Lo que un módulo leyó de un archivo también es hostil.
+  // What a module read from a file is hostile too.
   if (withModule) events.ext = { coffee: { cups: 640, favourite: evil, shops: [evil, evil] } };
   for (const c of events.commits.slice(0, 50)) { c.repo = evil; c.message = evil; }
   const b = buildBundle({ person: { id: 'x', name: evil, login: evil }, events, period, tz: 'UTC', me: [], pack: DEFAULT_PACK, extraSlides, now: new Date('2026-12-28T10:00:00Z') });
@@ -30,15 +30,15 @@ function hostileBundle(evil: string, withModule: boolean): WrappedBundle {
   s['code.repos'] = [{ name: evil, commits: 9 }];
   s['text.words'] = [{ word: evil, count: 9 }, { word: evil, count: 5 }, { word: evil, count: 2 }];
   s['collab.network'] = [{ login: evil, count: 9 }, { login: evil, count: 4 }];
-  // Reglas propias (YAML) con nombres, descripciones e iconos hostiles, y un icono que es una propiedad heredada de los objetos.
+  // Own rules (YAML) with hostile names, descriptions and icons, and an icon that is an inherited property of objects.
   b.profile.custom = Object.fromEntries([...b.profile.badges.map((x) => x.id), ...(b.profile.archetype ? [b.profile.archetype.id] : []), ...b.profile.near].map((id) => [id, { name: { en: evil, es: evil }, description: evil }]));
   for (const [i, badge] of b.profile.badges.entries()) badge.icon = i === 0 ? 'constructor' : i === 1 ? '__proto__' : evil;
   return b;
 }
 
-/** Nombres de atributo que puede producir el código; cualquier otro (por ejemplo un onerror inyectado) hace fallar la prueba. */
+/** Attribute names the code may produce; any other (for example an injected onerror) makes the test fail. */
 const ATTRS = /^(?:class|style|role|tabindex|data-[a-z-]+|aria-[a-z]+|viewBox|x|y|x1|x2|y1|y2|cx|cy|r|rx|d|id|width|height|fill|stroke|stroke-width|stroke-linecap|type|pathLength|textLength|lengthAdjust|href|offset|stop-color|text-anchor|title)$/;
-/** Nombres de los atributos de cada etiqueta, leyendo las comillas como lo haría un navegador. */
+/** Names of the attributes of each tag, reading the quotes as a browser would. */
 function attributeNames(html: string): string[] {
   const names: string[] = [];
   const tagRe = /<[a-zA-Z][a-zA-Z0-9]*((?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*)\s*\/?>/g;
@@ -51,9 +51,9 @@ function attributeNames(html: string): string[] {
 
 const ALLOWED = new Set(['p', 'h4', 'span', 'svg', 'defs', 'path', 'text', 'textpath', 'div', 'i', 'b', 'small', 'ol', 'li', 'em', 'ul', 'canvas', 'circle', 'line', 'g', 'rect', 'br', 'lineargradient', 'stop', 'title', 'button']);
 
-describe('XSS: nada de lo que viene de los datos llega al HTML sin escapar', () => {
+describe('XSS: nothing that comes from the data reaches the HTML unescaped', () => {
   for (const evil of EVIL) for (const locale of ['en', 'es'] as const) for (const withModule of [false, true]) {
-    it(`${locale}${withModule ? ' (con módulo)' : ''}: ${evil.slice(0, 22)}`, () => {
+    it(`${locale}${withModule ? ' (with module)' : ''}: ${evil.slice(0, 22)}`, () => {
       const b = hostileBundle(evil, withModule);
       const x: Ctx = { b, s: b.stats, t: createT(dicts, locale, 'en'), n: (v) => String(v), d: (v) => String(v), locale, name: b.person.name };
       let rendered = 0; let sawEscaped = false;
@@ -76,22 +76,22 @@ describe('XSS: nada de lo que viene de los datos llega al HTML sin escapar', () 
       expect(sawEscaped).toBe(true);
     });
   }
-  it('esc e icon son seguros', () => {
+  it('esc and icon are safe', () => {
     expect(esc(`<a href="x" onclick='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
     for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '<script>']) expect(icon(k), k).toBe(icon('star'));
     expect(esc(null)).toBe('null');
   });
 });
 
-/** Todos los archivos de código de la web (sin pruebas) para las comprobaciones estáticas. */
+/** All the code files of the web (without tests) for the static checks. */
 function files(dir: string, ext: RegExp, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) files(p, ext, out); else if (ext.test(n)) out.push(p); }
   return out;
 }
 
-describe('la web no ejecuta código dinámico ni carga recursos remotos', () => {
+describe('the web runs no dynamic code and loads no remote resources', () => {
   const code = files(src, /\.(ts|tsx)$/).map((f) => [f.slice(src.length + 1), readFileSync(f, 'utf8')] as const);
-  it('no usa eval, new Function, document.write ni setTimeout con texto', () => {
+  it('uses no eval, new Function, document.write or setTimeout with text', () => {
     expect(code.length).toBeGreaterThan(5);
     for (const [f, text] of code) {
       expect(text, f).not.toMatch(/\beval\s*\(/);
@@ -103,17 +103,17 @@ describe('la web no ejecuta código dinámico ni carga recursos remotos', () => 
       expect(text, f).not.toMatch(/dangerouslySetInnerHTML/);
     }
   });
-  /** Las hojas se construyen con nodos y textContent; su único innerHTML recibe constantes de icono (SVG fijo), nunca datos. */
+  /** The sheets are built with nodes and textContent; their only innerHTML receives icon constants (fixed SVG), never data. */
   const DOM_BUILT = ['story/detail.ts', 'story/sheet.ts', 'story/sharesheet.ts'];
-  it('cada innerHTML que interpola datos pasa por esc() o por una función propia que lo hace', () => {
-    // Una interpolación `${...}` dentro de una plantilla asignada a innerHTML debe ser esc(...), t(...) con esc, un número o una función de este código.
+  it('every innerHTML that interpolates data goes through esc() or through an own function that does', () => {
+    // An interpolation `${...}` inside a template assigned to innerHTML must be esc(...), t(...) with esc, a number or a function of this code.
     for (const [f, text] of code) {
       if (!/innerHTML\s*=/.test(text)) continue;
       if (DOM_BUILT.includes(f.split('\\').join('/'))) continue;
       expect(text, `${f} importa esc`).toMatch(/\besc\b/);
     }
   });
-  it('las hojas de detalle y de compartir solo insertan HTML de iconos constantes y nunca interpolan datos', () => {
+  it('the detail and share sheets insert only constant icon HTML and never interpolate data', () => {
     const allowed = /^(?:html|ICONS\[name\] \?\? ''|ICONS\.share as string|\(Object\.hasOwn\(IC, v\.icon \?\? 'star'\) \? IC\[v\.icon \?\? 'star'\] : IC\.star\) \?\? '')$/;
     for (const name of DOM_BUILT) {
       const text = (code.find(([f]) => f.split('\\').join('/') === name) as readonly [string, string])[1];
@@ -127,14 +127,14 @@ describe('la web no ejecuta código dinámico ni carga recursos remotos', () => 
       expect(text, name).not.toMatch(/insertAdjacentHTML|outerHTML|document\.write/);
     }
   });
-  it('las hojas de estilo no importan ni cargan nada remoto', () => {
+  it('the style sheets import and load nothing remote', () => {
     for (const f of files(src, /\.css$/)) {
       const text = readFileSync(f, 'utf8');
       expect(text, f).not.toMatch(/@import\s+(?:url\()?["']?(?:https?:)?\/\//i);
       expect(text, f).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//i);
     }
   });
-  it('index.html no depende de servidores de terceros tras endurecerlo', async () => {
+  it('index.html depends on no third-party servers after hardening', async () => {
     const html = readFileSync(join(src, '..', 'index.html'), 'utf8');
     expect(html).not.toMatch(/<script[^>]+src=["']https?:/i);
   });

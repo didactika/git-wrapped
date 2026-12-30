@@ -1,4 +1,4 @@
-/* Hoja de compartir (misma armazón que el detalle) y lienzo fuera de la vista con el que se dibuja la imagen */
+/* Share sheet (same frame as the detail one) and off-screen canvas the image is drawn with */
 .sh-view{padding-bottom:.5rem}
 .sh-prev{margin-bottom:.875rem}
 .sh-frame{--ar:9/16;position:relative;display:grid;place-items:center;height:clamp(11rem,28vh,20rem);aspect-ratio:var(--ar);max-width:100%;margin-inline:auto;border-radius:var(--dt-r2);background:var(--dt-soft);overflow:hidden;transition:aspect-ratio .35s cubic-bezier(.2,.9,.2,1)}
@@ -40,7 +40,7 @@
 @media (max-width:420px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.sh-img,.sh-skel,.sh-spin{animation:none}.sh-frame,.sh-opt,.sh-btn,.sh-net{transition:none}}
 
-/* lienzo fuera de la vista con el que se dibuja la imagen */
+/* off-screen canvas the image is drawn with */
 .snap-host{position:fixed;left:-20000px;top:0;pointer-events:none;z-index:-1}
 .snap{position:relative;overflow:hidden;background:var(--bgc,var(--ink));color:var(--fgc,#fff)}
 .snap *,.snap *::before,.snap *::after{animation:none!important;transition:none!important}
