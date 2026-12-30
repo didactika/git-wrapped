@@ -3,7 +3,6 @@
  * the upright composition, even if it is landscape on screen) and rasterised (render.ts) at the size of each format.
  * It only carries what the screen shows, plus a discreet mark of the site. Rendered when asked for, never before.
  */
-import { applyLook, yearLook } from '../look/year';
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
 import { fitText, resetFit } from './fit';
 import { toPng } from './render';
@@ -53,9 +52,10 @@ export async function renderSlide(o: SnapInput): Promise<Blob> {
   const host = document.createElement('div'); host.className = 'snap-host'; host.setAttribute('aria-hidden', 'true'); host.inert = true;
   const frame = document.createElement('div'); frame.className = 'snap'; frame.dataset.fmt = o.fmt;
   frame.style.width = `${cv.w}px`; frame.style.height = `${cv.h}px`;
-  const year = o.slide.closest<HTMLElement>('.story-wrap')?.dataset.year;
-  if (year) applyLook(frame, yearLook(Number(year)));
-  const st = o.slide.getAttribute('style'); if (st) frame.setAttribute('style', `${frame.getAttribute('style')};${st}`);
+  // The image wears what the story wears: the design of the year and its colours.
+  const wrap = o.slide.closest<HTMLElement>('.story-wrap');
+  for (const [k, v] of Object.entries(wrap?.dataset ?? {})) if (k !== 'mode') frame.dataset[k] = v;
+  const st = [wrap?.getAttribute('style'), o.slide.getAttribute('style')].filter(Boolean).join(';'); if (st) frame.setAttribute('style', `${frame.getAttribute('style')};${st}`);
   const clone = o.slide.cloneNode(true) as HTMLElement; clean(clone); settle(clone, o.locale);
   const stage = document.createElement('div'); stage.className = 'stage snap-stage'; stage.dataset.mode = 'narrow';
   stage.append(clone);

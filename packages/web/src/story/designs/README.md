@@ -1,0 +1,69 @@
+# Designs
+
+A design is a whole Wrapped: its own composition of every screen, its order, act names, headlines, palettes, motion. Each year of
+an instance wears one, the same for everybody. A folder here is all it takes: nothing outside it changes.
+
+```
+designs/<id>/
+  design.json     what the site needs without downloading the design
+  index.ts        export default { screens, texts, background?, grounds?, acts? } satisfies DesignModule
+  screens.ts      one function (x: Ctx) => html for each of the 19 screens (the type demands all of them)
+  design.css      imported by index.ts
+  texts.es.json   replaces dictionary keys (headlines such as "s.commits.say", act names "act.<act>")
+  texts.en.json   the same keys as the Spanish one
+```
+
+`classic/` is the reference, and the look to stay away from. `types.ts` has the types.
+
+## design.json
+
+`id` (the folder name), `since` (first year that may be dealt it; `0` for a design that ships with the first release; a later one
+takes the following year, so no year already dealt moves), `name` `{es, en}`, two or three `palettes`, `lettering`, `background`,
+`transition`, `motion` and `mark` (an SVG path in a 100 x 100 box, shown on the banner). Use `"own"` for the four traits and bring
+them in `design.css`; the named values belong to `classic`.
+
+**Palettes** have eight names that are roles, not hues: `ink`, `blue`, `violet` are the dark tones (grounds for light text);
+`white`, `lemon`, `mint`, `pink`, `orange` are the light ones (text on the dark ones, grounds for `ink`). A paper or phosphor design
+gives them its own tones. `test/designs.test.ts` checks the contrast of every pair.
+
+## Screens
+
+- Every screen is `<article class="slide sl-<id>">` with `<div class="bgfx ybg">` (your `background()`) and your HTML. A screen
+  meta (`../screens/index.ts`) gives its default colours as `--bgc`, `--fgc`, `--hi`, `--lo`; `grounds` changes them per screen.
+- Split the HTML with `A` (text above), `V` (the visual) and `B` (text below) from `../../screens/parts`: on a phone they stack, on
+  a wide stage `A` and `B` are the text column. Override that grid in your CSS for another composition.
+- The shared style sheets style the class names of `classic`. Give your own markup your own class names.
+- Scope all CSS to `:is(.story-wrap,.snap)[data-design="<id>"]` (`.snap` is the image to share; `.snap-bg` is its backdrop).
+  Animate `transform` and `opacity` only, and write the reduced-motion rules. `.slide.on` is the screen shown.
+- Sizes: `cqw` is relative to the pane (to the stage outside panes), `cqh` to the stage; `[data-mode="wide"]` on the stage is
+  tablet and desktop.
+
+## What the shared part gives, and every design uses
+
+- Data comes in `x` (`x.s` statistics, `x.b` bundle, `x.t`, `x.n`, `x.d`, `x.design`). Escape every string with `esc`.
+  A screen without data is not in `x.b.slides`; a part without data must not be drawn, and the composition closes up.
+- `data-d="<key>"` opens a detail (`dd(x, key)` writes it only if the view exists), `more()` is the "see more" button,
+  `data-rove` gives a group arrow-key focus, `data-count` (`data-pre`, `data-suf`) counts up, `data-replay` replays on press.
+  Pressable things are `<button type="button">` with an accessible name.
+- **Badges:** `badgeCells(x)` (or `x.b.profile.badges` and `lockedBadges(x)`): every badge, the ones not earned in grey, each with
+  its `data-d="badge:<id>"`. Name them with `badgeName(x, b)`: a secret one is never named.
+- **Network:** `collaborators(x)` gives `closeness` from 0 to 1, never equal for two people. Distance or strength must show it, in a
+  form of your own. Each one keeps `data-d="person:<login>"`.
+- `calendarHtml`, `clockHtml`, `waffle`, `netHtml`, `traits` and `figureSvg` (`../../figures`) may be used or redrawn.
+- Optional hooks of the player: `svg.gauge[data-drag]` with `g.needle[data-angle]` and `.ro` (draggable needle), `canvas.print` and
+  `canvas.conf` (drawn by the player when present), `.fig` (the figure answers a press). Without them nothing happens.
+
+## Order
+
+`acts: [{ act, screens: [...] }]` names every screen once, `open` first and `share` last. `act` is a number of the dictionary
+(`act.0`…) or a name of your own with `act.<name>` in both text files.
+
+## Check
+
+```
+node packages/cli/dist/cli.js demo --out dist-demo && node scripts/serve.mjs dist-demo 8080 &
+node scripts/e2e-layout.mjs http://localhost:8080 --design <id>    # 6 widths, es and en, full, sparse and stress data
+node scripts/design-sheet.mjs http://localhost:8080 <id>           # contact sheet at 1440 and 390
+```
+
+The demo and development builds accept `?design=<id>` in the address. `scripts/ci.sh` must pass.

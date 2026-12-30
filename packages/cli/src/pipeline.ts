@@ -8,11 +8,13 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { dirname, join, resolve } from 'node:path';
 import {
+  designsFor,
   buildBundle, computeStats, eventsUntil, offeredBundles, renderMessage, type MessageLang, DEFAULT_ROLLOVER, parseAccountKey, deriveKey, encryptJSON, mergeRulePack, parseConfig, moduleRefs, DEFAULT_PACK, type RulePack, randomKey, assertKey, isSafeId, maskEmails, publicLogin, secretsFromEnv, resolvePeriod, DEMO_PERSONA, syntheticEvents, syntheticOrg, showcaseTeam, SHOWCASE_HOST, credentialEnvNames, getMetric, type Cond,
   type Person, type PersonEvents, type ResolvedPeriod, type WrappedBundle, type WrappedConfig,
   localTime, dayOf, inPeriod, startOfDay, deploymentOf, type SourceStatus,
   eventsOfYears, nextYear, noticeLinks, packSummary, summarizeBundle, totalsOf, yearAvailable, type StoredPerson, type StoredSummary, type YearRef,
 } from '@git-wrapped/core';
+import { catalogueOf, designSeed, recordDesigns } from './designs';
 import { mergeRows, openArchive, syncArchive, type Archive, type Kept, type Rebuild, type Synced } from './archive';
 import { accountSecrets, accountsWithoutRole, adminIdentities, administers, identifiable, publicAuth, publicIdentity, workerAccounts } from './auth';
 import { identify, numericId } from './identity';
@@ -583,6 +585,12 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     // The update in the browser leaves the hidden years out by the same rule.
     ...(rule ? { years: rule } : {}),
   };
+  const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
+  // The design of each year: of those published and of the running one, decided now and recorded with the archive.
+  const recorded = o.archive?.data.designs ?? {};
+  const running = Number(period.label.match(/\d{4}(?!.*\d{4})/)?.[0] ?? now.getUTCFullYear());
+  const dealt = designsFor([...yearPeople.map((y) => y.year), running].filter((y) => !shown || shown(y) || y === running), { catalogue: catalogueOf(web), seed: designSeed(cfg, o.env), configured: cfg.years?.designs, recorded });
+  Object.assign(pub, { designs: dealt });
   // Which years are archived. An open site says it of the published ones only.
   const notices = demoMode ? [] : noticeLinks(cfg, o.env.GITHUB_REPOSITORY);
   if (notices.length) Object.assign(pub, { notices });
@@ -649,7 +657,6 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
     writeFileSync(join(data, 'index.json'), JSON.stringify(index));
     writeFileSync(join(data, 'summary.json'), JSON.stringify(summary));
   }
-  const web = o.webDir ?? resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'web');
   if (existsSync(web)) cpSync(web, out, { recursive: true });
   else log(`warning: the web app is not found in ${web}; only the data have been written`);
   if (o.modules) writeModuleAssets(out, o.modules);
@@ -686,6 +693,7 @@ export async function writeSite(o: WriteOptions): Promise<{ people: number; file
   assertNoSecrets(out, secrets);
   // Only a build that got this far changes the archive.
   if (synced) {
+    recordDesigns(o.archive!.data, dealt);
     await synced.save();
     if (existsSync(o.archive!.data.dir)) assertNoSecrets(o.archive!.data.dir, secrets);
   }

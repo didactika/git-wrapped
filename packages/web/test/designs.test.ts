@@ -1,0 +1,99 @@
+/** The designs: each one draws every screen, and which one a year wears never changes once dealt. */
+import { BUILT_IN_DESIGNS, dealDesign, designsFor, FIRST_DESIGN, type DesignRef } from '@git-wrapped/core';
+import { describe, expect, it } from 'vitest';
+import { DESIGNS, loadDesign, lookOf, type Palette } from '../src/story/designs';
+import { SCREENS } from '../src/story/screens';
+import { badgeCells, collaborators } from '../src/story/screens/parts';
+
+const ids = (c: DesignRef[], seed: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => dealDesign(from + i, c, seed).id);
+const many: DesignRef[] = ['classic', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, since: 0, palettes: 2 }));
+
+describe('the folders of the designs', () => {
+  it('each one has its name, its palettes and a drawing of every screen', async () => {
+    for (const d of DESIGNS) {
+      const m = await loadDesign(d.id);
+      expect(Object.keys(m.screens).sort(), d.id).toEqual(SCREENS.map((s) => s.id).sort());
+      expect(d.name.es && d.name.en && d.palettes.length >= 2 && d.palettes.length <= 3, d.id).toBeTruthy();
+      expect(Object.keys(m.texts.es).sort(), d.id).toEqual(Object.keys(m.texts.en).sort());
+    }
+    expect(DESIGNS.map((d) => d.id)).toContain(FIRST_DESIGN);
+  });
+  it('an order of its own names every screen once, opens with the opening, closes with sharing and names its acts', async () => {
+    for (const d of DESIGNS) {
+      const m = await loadDesign(d.id);
+      if (!m.acts) continue;
+      const order = m.acts.flatMap((a) => a.screens);
+      expect([...order].sort(), d.id).toEqual(SCREENS.map((s) => s.id).sort());
+      expect([order[0], order.at(-1)], d.id).toEqual(['open', 'share']);
+      for (const a of m.acts) if (typeof a.act === 'string') for (const l of ['es', 'en'] as const) expect(m.texts[l][`act.${a.act}`], `${d.id} ${l} ${a.act}`).toBeTruthy();
+    }
+  });
+  it('a year the site says nothing of wears the first one', () => {
+    expect(lookOf(2026, undefined).meta.id).toBe(FIRST_DESIGN);
+    expect(lookOf(2026, { 2026: { id: 'gone', palette: 1 } }).meta.id).toBe(FIRST_DESIGN);
+  });
+});
+
+describe('the deal', () => {
+  it('gives 2026 the first design and its first palette, whatever the seed', () => {
+    for (const seed of ['a', 'org/site']) expect(dealDesign(2026, many, seed)).toEqual({ id: FIRST_DESIGN, palette: 0 });
+  });
+  it('hands out every design before repeating and never one of the last three', () => {
+    for (const seed of ['a', 'b', 'org/site']) {
+      const run = ids(many, seed, 2026, 2045);
+      expect(new Set(run.slice(0, 6)).size).toBe(6);
+      for (let i = 3; i < run.length; i++) expect(run.slice(i - 3, i), `${seed} ${i}`).not.toContain(run[i]);
+    }
+  });
+  it('a design added later moves no year before its first one', () => {
+    const later = [...many, { id: 'z', since: 2031, palettes: 1 }];
+    for (const seed of ['a', 'org/site']) expect(ids(later, seed, 2015, 2030)).toEqual(ids(many, seed, 2015, 2030));
+  });
+  it('is frozen: the years already dealt stay as they are', () => {
+    expect(ids(many, 'org/site', 2020, 2033)).toMatchSnapshot();
+    expect(ids(BUILT_IN_DESIGNS, 'org/site', 2020, 2030).every((id) => id === FIRST_DESIGN)).toBe(true);
+  });
+  it('what is configured wins over what is recorded, and that over the deal', () => {
+    const o = { catalogue: many, seed: 'a', recorded: { 2027: { id: 'c', palette: 1 }, 2028: { id: 'd', palette: 1 } }, configured: { 2028: 'e' } };
+    const got = designsFor([2027, 2028], o);
+    expect(got['2027']).toEqual({ id: 'c', palette: 1 });
+    expect(got['2028']).toEqual({ id: 'e', palette: 0 });
+    // Naming the design a year would be dealt anyway keeps its palette.
+    const dealt = dealDesign(2030, many, 'a');
+    expect(designsFor([2030], { catalogue: many, seed: 'a', configured: { 2030: dealt.id } })['2030']).toEqual(dealt);
+  });
+});
+
+it('nobody in the network is as close as somebody else', () => {
+  const x = { s: { 'collab.network': [{ login: 'a', count: 4 }, { login: 'b', count: 4 }, { login: 'c', count: 4 }] } } as never;
+  const c = collaborators(x).map((n) => n.closeness);
+  expect(new Set(c).size).toBe(3);
+  expect(Math.max(...c)).toBeLessThanOrEqual(1);
+  expect(Math.min(...c)).toBeGreaterThan(0);
+});
+
+const lum = (hex: string): number => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+const contrast = (a: string, b: string): number => { const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p) as [number, number]; return (hi + 0.05) / (lo + 0.05); };
+
+it('every text has AA contrast on its ground in every palette of every design', () => {
+  // The pairs the screens use: white and the light colours on the grounds for white text, ink and the deep colour on the light ones.
+  const pairs: [keyof Palette, keyof Palette][] = [
+    ['white', 'blue'], ['white', 'violet'], ['white', 'ink'], ['lemon', 'blue'], ['lemon', 'violet'], ['lemon', 'ink'], ['mint', 'ink'], ['pink', 'ink'], ['orange', 'ink'],
+    ['ink', 'white'], ['ink', 'orange'], ['ink', 'lemon'], ['ink', 'pink'], ['ink', 'mint'], ['blue', 'white'], ['blue', 'lemon'],
+  ];
+  for (const d of DESIGNS) for (const [n, c] of d.palettes.entries()) {
+    const of = `${d.id} ${n}`;
+    for (const [fg, bg] of pairs) expect(contrast(c[fg], c[bg]), `${of}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    // The deep colour on pink and mint only draws large text and shapes (AA asks 3:1 for them).
+    for (const bg of ['pink', 'mint'] as const) expect(contrast(c.blue, c[bg]), `${of}: blue on ${bg}`).toBeGreaterThanOrEqual(3);
+    // The number of the year on the banner.
+    for (const fg of ['lemon', 'pink', 'mint'] as const) for (const bg of ['ink', 'blue', 'violet'] as const) expect(contrast(c[fg], c[bg]), `${of}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+  }
+});
+
+it('a secret badge not earned is never named', () => {
+  const x = { t: (k: string) => k, locale: 'en', b: { profile: { badges: [], locked: [{ id: 'hidden-one', icon: 'star', rarity: 3, secret: true }] } } } as never;
+  const cell = badgeCells(x).cells.join('');
+  expect(cell).toContain('d.badge.secret');
+  expect(cell).not.toContain('badge.hidden-one</span>');
+});

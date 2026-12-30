@@ -1,6 +1,7 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
-import { SLIDE_DEFS, slideDef, tapVars, type SlideDef } from './slides';
-import { applyLook, lookYear, slideGround, slideLayout, yearLook, yearOrder } from '../look/year';
+import { slideDef, tapVars, type CoreScreenId, type SlideDef } from './screens';
+import { applyLook, type DesignModule, type Look } from './designs';
+import { inDesignOrder, withTexts } from './designs/use';
 import type { Ctx } from './ctx';
 import { toneOf } from './model';
 import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
@@ -16,25 +17,25 @@ import { entryMs, slideMs } from './timing';
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7' };
 
-export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number }
+export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule }
 export interface StoryHandle { destroy(): void }
 
 export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nf = new Intl.NumberFormat(o.locale); const df = new Intl.NumberFormat(o.locale, { maximumFractionDigits: 1 });
-  const ctx: Ctx = { b, s: b.stats, t: o.t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches };
-  // Colours, lettering, background, changes, motion and order are those of the year of the period.
-  const look = yearLook(lookYear(b.period.end));
-  const core = new Set(SLIDE_DEFS.map((d) => d.id));
-  const defs = yearOrder(b.slides.map((id) => slideDef(id)).filter((d): d is SlideDef => !!d), look.year, (id) => core.has(id));
-  const t = o.t;
+  // Colours, lettering, background, changes and motion are those of the design of the year; so are its texts and its order.
+  const { look, design } = o;
+  const t = withTexts(o.t, design, o.locale);
+  const ctx: Ctx = { b, s: b.stats, t, n: (v) => nf.format(v), d: (v) => df.format(v), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches, design: look.meta.id };
+  const defs = inDesignOrder(b.slides.map((id) => slideDef(id, design.screens)).filter((d): d is SlideDef => !!d), design);
   const groups = actGroups(defs.map((d) => d.act));
   const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
   // `mode` is the composition of the screens (landscape from tablets up); `side`, whether the sheets go to one side (desktop).
   const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY);
   let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches;
 
-  const colors = (d: SlideDef) => slideGround(d.id, look.year) ?? d.c;
+  const ground = (d: SlideDef) => design.grounds?.[d.id as CoreScreenId];
+  const colors = (d: SlideDef) => ground(d) ?? d.c;
   const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${colors(d)[0]});--fgc:var(--${colors(d)[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
     <div class="sdeck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
@@ -42,10 +43,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
       <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
       <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
       ${defs.map((d) => {
-        const c = colors(d); const lit = slideGround(d.id, look.year) && c[1] === 'ink' ? ' lit' : '';
+        const c = colors(d); const lit = ground(d) && c[1] === 'ink' ? ' lit' : '';
         const st = `--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})`;
         const html = d.html(ctx);
-        return `<article class="slide sl-${d.id}${lit}" data-v="${slideLayout(d.id, look.year)}" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true"><i></i><i></i><i></i></div>${html}</article>`;
+        return `<article class="slide sl-${d.id}${lit}" data-v="0" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true">${design.background?.() ?? '<i></i><i></i><i></i>'}</div>${html}</article>`;
       }).join('')}
     </div></div>
     <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>

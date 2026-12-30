@@ -27,7 +27,8 @@ function drags(el: HTMLElement, h: DragHandlers): void {
 
 /** The poster: every commit is a dot. Angle = day of the period, distance to the centre = hour of the day. */
 export function printFx(x: FxCtx): Stop {
-  const cv = x.el.querySelector('canvas.print') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
+  const cv = x.el.querySelector<HTMLCanvasElement>('canvas.print'); if (!cv) return () => {}; /* a design may draw it without a canvas */
+  const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
   const s = x.b.stats; const r = rng(hashStr(x.b.person.id));
   const hours = s['rhythm.hours']; const cum: number[] = []; let tot = 0; hours.forEach((v) => { tot += v; cum.push(tot); });
   const startMs = Date.parse(x.b.period.start); const span = Math.max(1, Date.parse(x.b.period.end) - startMs);
@@ -78,7 +79,8 @@ export function printFx(x: FxCtx): Stop {
 }
 
 export function confettiFx(x: FxCtx): Stop {
-  const cv = x.el.querySelector('canvas.conf') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; fit(cv);
+  const cv = x.el.querySelector<HTMLCanvasElement>('canvas.conf'); if (!cv) return () => {};
+  const g = cv.getContext('2d') as CanvasRenderingContext2D; fit(cv);
   const r = rng(5); const css = getComputedStyle(cv); const cl = ['--lemon', '--orange', '--mint', '--pink', '--white', '--blue'].map((n) => css.getPropertyValue(n).trim());
   const P = Array.from({ length: 110 }, (_, i) => ({ x: r(), o: r(), v: 0.14 + r() * 0.2, s: 0.012 + r() * 0.016, a: r() * 6.28, w: r() * 3 + 1, c: cl[i % 6] as string }));
   return loop(x.reduce, (t) => {

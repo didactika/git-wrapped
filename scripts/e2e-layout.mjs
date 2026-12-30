@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-// Measures the layout of every screen of the story, in every composition: no text is covered or crossed by a figure, a card,
+// Measures the layout of every screen of the story, design by design: no text is covered or crossed by a figure, a card,
 // a control or another text, and nothing leaves the stage. Runs on the demonstration site, in which the years it has no data
 // for are its last one under another number.
 //
 //   node scripts/serve.mjs dist-demo 8080 &
-//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-layout.mjs http://localhost:8080
+//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-layout.mjs http://localhost:8080 --design classic
 //
-// Options (environment): YEARS=2022,...  VP=360,390,768,1024,1440  LOCALES=en-GB,es-ES  BADGES=12,40  JOBS=3
+// Each design is walked with three sets of data: full (the demonstration), sparse (much of it missing) and stress (big
+// figures, long names, 40 badges, half of them not earned).
+// Options (environment): YEARS=2026  VP=360,390,420,768,1024,1440  LOCALES=en-GB,es-ES  DATA=full,sparse,stress  JOBS=3
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [base] = process.argv.slice(2);
-if (!base) { console.error('Usage: node scripts/e2e-layout.mjs <url>'); process.exit(2); }
+const [base, flag, design = 'classic'] = process.argv.slice(2);
+if (!base || (flag && flag !== '--design') || !/^[a-z][a-z0-9-]*$/.test(design)) { console.error('Usage: node scripts/e2e-layout.mjs <url> [--design <name>]'); process.exit(2); }
 const pw = await import(pathToFileURL(join(process.env.PW_MODULE ?? '/usr/local/lib/node_modules/playwright', 'index.mjs')).href);
 const { chromium } = pw.default ?? pw;
 
 const list = (k, d) => (process.env[k] ?? d).split(',').map((s) => s.trim()).filter(Boolean);
-const HEIGHTS = { 360: 740, 390: 844, 768: 1024, 1024: 768, 1440: 900 };
+const HEIGHTS = { 360: 740, 390: 844, 420: 844, 768: 1024, 1024: 768, 1440: 900 };
 const DEMO = [2023, 2024, 2025, 2026];
 const BADGE_IDS = ['palindrome', 'sunday', 'newyear', 'zero-to-hundred', 'novel', 'no-wip', 'tidy', 'one-line', 'green-guardian', 'clean-pen', 'lightning-review', 'fire-streak', 'thousand-nights', 'twelve-months', 'santa'];
 
@@ -69,22 +71,34 @@ function measure() {
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const problems = [];
 let seen = 0;
-async function walk(width, locale, year, badges, only) {
+/** The demonstration data with much of it missing, or with far more of it than usual. */
+function change(data, set) {
+  const s = data.stats;
+  if (set === 'sparse') {
+    for (const k of ['collab.network', 'code.repos', 'text.words', 'code.languages']) if (s[k]) s[k] = s[k].slice(0, 1);
+    data.profile.badges = data.profile.badges.slice(0, 1); data.profile.locked = []; data.profile.modifier = null; s['volume.commits'] = 1; data.slides = data.slides.filter((i) => !['reviews', 'pipes', 'growth'].includes(i)); s['code.languagesEstimated'] = false; s['collab.avgFirstReviewHours'] = null; s['delivery.fixed'] = 0;
+  }
+  if (set === 'stress') {
+    const badge = (i) => ({ id: BADGE_IDS[i % BADGE_IDS.length], icon: 'star', rarity: 0 });
+    data.profile.badges = Array.from({ length: 20 }, (_, i) => badge(i)); data.profile.locked = Array.from({ length: 20 }, (_, i) => badge(i + 20));
+    s['volume.commits'] = 12888; s['volume.additions'] = 98765432; s['volume.deletions'] = 45678901;
+    s['code.repos'] = (s['code.repos'] ?? []).map((r, i) => ({ name: `platform-integration-service-${i}`, commits: 4888 - i * 700 }));
+    s['collab.network'] = (s['collab.network'] ?? []).map((n, i) => ({ login: `maximiliana-alexandra-${i}`, count: 900 - i }));
+  }
+}
+
+async function walk(width, locale, year, set, only) {
   const mobile = width < 700;
   // The policy of the site refuses added style tags; it is bypassed for the measuring sheet only.
   const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width] ?? 900 }, isMobile: mobile, hasTouch: mobile, locale, serviceWorkers: 'block', reducedMotion: 'reduce', bypassCSP: true });
   await context.route(/\/data\/people\/demo\/\d+\.json/, async (route) => {
     const res = await route.fetch({ url: route.request().url().replace(`/${year}.json`, DEMO.includes(year) ? `/${year}.json` : '/2026.json') });
     const data = JSON.parse(DEMO.includes(year) ? await res.text() : (await res.text()).replace(/2026/g, String(year)));
-    if (badges) {
-      data.profile.badges = Array.from({ length: badges }, (_, i) => ({ id: BADGE_IDS[i % BADGE_IDS.length], icon: 'star', rarity: 0 }));
-      data.stats['volume.commits'] = 12888;
-      data.stats['code.repos'] = data.stats['code.repos'].map((r, i) => ({ name: `platform-integration-service-${i}`, commits: 4888 - i * 700 }));
-    }
+    change(data, set);
     await route.fulfill({ response: res, json: data });
   });
   const page = await context.newPage();
-  await page.goto(`${base}/#/demo/person/wrapped/${year}`);
+  await page.goto(`${base}/?design=${design}#/demo/person/wrapped/${year}`);
   await page.waitForSelector('.stage .slide', { timeout: 90000 });
   await page.addStyleTag({ content: '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast{display:none}' });
   await page.waitForTimeout(400);
@@ -97,15 +111,14 @@ async function walk(width, locale, year, badges, only) {
     const on = await page.evaluate(() => document.querySelector('.stage .slide.on').className);
     if (!on.includes(`sl-${id}`)) { problems.push(`${year} ${width} ${locale}: could not reach ${id}`); break; }
     seen++;
-    for (const p of await page.evaluate(measure)) problems.push(`${year} ${width} ${locale} ${id}${badges ? ` (${badges} badges)` : ''}: ${p}`);
+    for (const p of await page.evaluate(measure)) problems.push(`${year} ${width} ${locale} ${id} (${set}): ${p}`);
   }
   await context.close();
 }
 
 const jobs = [];
-for (const locale of list('LOCALES', 'en-GB,es-ES')) for (const width of list('VP', '360,390,768,1024,1440').map(Number)) {
-  for (const year of list('YEARS', '2022,2023,2024,2025,2026,2027').map(Number)) jobs.push([width, locale, year]);
-  for (const badges of list('BADGES', '12,40').map(Number)) jobs.push([width, locale, 2026, badges, 'badges']);
+for (const locale of list('LOCALES', 'en-GB,es-ES')) for (const width of list('VP', '360,390,420,768,1024,1440').map(Number)) {
+  for (const year of list('YEARS', '2026').map(Number)) for (const set of list('DATA', 'full,sparse,stress')) jobs.push([width, locale, year, set]);
 }
 // JOBS walks that many pages at once.
 let next = 0;

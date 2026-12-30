@@ -156,7 +156,7 @@
   "s.badges.l1": "You earned",
   "s.badges.l2_one": "{n} badge",
   "s.badges.l2_other": "{n} badges",
-  "s.badges.near": "A few are within reach.",
+  "s.badges.grey": "In grey, the ones still to earn: pick one to see why.",
   "s.badges.all": "That is the whole collection for now.",
   "s.badges.hint": "{Tap} a badge.",
   "badge.palindrome": "Palindrome hour",

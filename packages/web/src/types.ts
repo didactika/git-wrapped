@@ -1,4 +1,4 @@
-import type { ArchivedYear, LightPerson, WrappedBundle, YearsRule } from '@git-wrapped/core';
+import type { ArchivedYear, DesignChoice, LightPerson, WrappedBundle, YearsRule } from '@git-wrapped/core';
 
 /** One sign-in method. `order` sorts the buttons and `visible: false` hides one without removing it. */
 export interface AuthProvider { type: 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops'; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order?: number; visible?: boolean }
@@ -23,6 +23,8 @@ export interface PublicConfig {
   settingsStore?: boolean;
   /** MM-DD from which the new year is the current one; absent when it is the default. */
   rollover?: string;
+  /** The design each year wears, by year. */
+  designs?: Record<string, DesignChoice>;
   /** `false` when the site compares nothing with the previous period; absent when it does. */
   comparePrevious?: boolean;
   /** `false` on an encrypted instance without personal links; absent when it has them. */

@@ -12,8 +12,7 @@ import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import {
   DEFAULT_ROLLOVER, STATS_VERSION, assertKey, dayOf, decryptJSON, deriveKey, emptyEvents, encryptJSON, hasActivity, isSafeId, publicLogin, resolvePeriod,
-  type ArchivedYear, type Person, type ResolvedPeriod, type RulePack, type WrappedBundle, type WrappedConfig,
-} from '@git-wrapped/core';
+  type ArchivedYear, type Person, type ResolvedPeriod, type RulePack, type WrappedBundle, type WrappedConfig, DesignChoiceSchema, type DesignChoice } from '@git-wrapped/core';
 import { accountKey, type Assembled } from '@git-wrapped/collect/node';
 import type { SummaryRow } from './pipeline';
 
@@ -68,6 +67,8 @@ type Entry = Omit<z.infer<typeof EntrySchema>, 'bundle' | 'row'> & Kept;
 
 const IndexSchema = z.object({
   schema: z.literal(ARCHIVE_SCHEMA),
+  /** The design each year was dealt when it was first built. */
+  designs: z.record(z.string().regex(/^\d{4}$/), DesignChoiceSchema).optional(),
   /** Written where everyone can read it, so it holds only what was published. */
   public: z.boolean().optional(),
   entries: z.array(z.object({ id: z.string().refine(isSafeId), year: z.number().int(), file: z.string().regex(/^entries\/(?:[0-9a-f]{16}\.enc|[A-Za-z0-9][A-Za-z0-9._-]*\/\d{4}\.json)$/) })),
@@ -84,6 +85,8 @@ export interface Archive {
   /** Entries to write again: all of them after a change of key or when encryption is turned on. */
   dirty: Set<string>;
   rewrite: boolean;
+  /** The design recorded for each year. */
+  designs: Record<string, DesignChoice>;
 }
 
 const keyOf = (id: string, year: number): string => `${id}/${year}`;
@@ -108,7 +111,7 @@ function validate<T>(schema: z.ZodType<T>, text: () => unknown, name: string): T
 /** Reads the whole archive. A folder that is missing or empty is an archive that has not been written yet. */
 export async function openArchive(dir: string, o: { encrypt: boolean; master: string; previous?: string; log: (m: string) => void }): Promise<Archive> {
   const { log } = o;
-  const archive: Archive = { dir, entries: new Map(), public: true, master: o.master, files: new Map(), dirty: new Set(), rewrite: false };
+  const archive: Archive = { dir, entries: new Map(), public: true, master: o.master, files: new Map(), dirty: new Set(), rewrite: false, designs: {} };
   if (o.previous) assertKey(o.previous, 'WRAPPED_MASTER_KEY_PREVIOUS');
   const sealed = join(dir, 'index.enc');
   const plain = join(dir, 'index.json');
@@ -144,6 +147,7 @@ export async function openArchive(dir: string, o: { encrypt: boolean; master: st
     if (o.encrypt) { archive.rewrite = true; log('the archive is encrypted from now on'); }
   }
   archive.public = !!index.public;
+  archive.designs = index.designs ?? {};
   for (const ref of index.entries) {
     const file = join(dir, ref.file);
     const text = readFile(file, MAX_ENTRY_BYTES, ref.file);
@@ -349,7 +353,7 @@ async function saveArchive(archive: Archive, o: { publicOnly: boolean; encrypt: 
     if (!archive.dirty.has(k) && archive.files.get(k) === file) continue;
     write(join(dir, file), o.encrypt ? await encryptJSON(entry, await deriveKey(master, `archive:${entry.id}:${entry.year}`), name) : JSON.stringify(entry));
   }
-  const index = { schema: ARCHIVE_SCHEMA, ...(o.publicOnly ? { public: true } : {}), entries: refs };
+  const index = { schema: ARCHIVE_SCHEMA, ...(o.publicOnly ? { public: true } : {}), ...(Object.keys(archive.designs).length ? { designs: archive.designs } : {}), entries: refs };
   write(join(dir, o.encrypt ? 'index.enc' : 'index.json'), o.encrypt ? await encryptJSON(index, await deriveKey(master, 'archive:index'), INDEX_NAME) : JSON.stringify(index));
   rmSync(join(dir, o.encrypt ? 'index.json' : 'index.enc'), { force: true });
   // Only what the index names stays: a deleted or replaced year leaves no file behind.

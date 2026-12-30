@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { missingKeys, type Dict } from '@git-wrapped/core';
-import { SLIDE_DEFS } from '../src/story/slides';
+import { SCREENS, slideDef as screenDef } from '../src/story/screens';
+import classic from '../src/story/designs/classic/screens';
 import { SLIDES } from '@git-wrapped/core';
+
+const SLIDE_DEFS = SCREENS.map((d) => screenDef(d.id, classic)!);
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'locales');
 const dicts: Record<string, Dict> = {};

@@ -9,6 +9,7 @@ import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 import { SLIDE_SECONDS } from './bundle';
 import { NotificationsSchema, NotifySchema } from './notifications';
+import { DesignChoiceSchema } from './designs';
 
 /** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
@@ -195,10 +196,18 @@ export const ConfigSchema = z.object({
    * file. `open`: the enabled ones; `automatic_from`: from that year on each opens on its generation day; `closed`: never.
    */
   years: z.object({
-    open: z.union([z.literal('all'), z.array(calendarYear), z.object({ last: z.number().int().min(1) }).strict(), z.object({ from: calendarYear }).strict()]).default([]),
+    open: z.union([z.literal('all'), z.array(calendarYear), z.object({ last: z.number().int().min(1) }).strict(), z.object({ from: calendarYear }).strict()]).optional(),
     automatic_from: calendarYear.optional(),
     closed: z.array(calendarYear).default([]),
-  }).strict().optional(),
+    /** The design a year wears, when somebody has chosen it. */
+    designs: z.record(z.string().regex(/^\d{4}$/), DesignChoiceSchema.shape.id).optional(),
+    /** What the designs of the other years are dealt from. Without it, the identity of the deployment. */
+    design_seed: z.string().trim().min(1).max(100).optional(),
+  }).strict().transform((y) => ({
+    ...y,
+    // A key that only speaks of designs hides nothing.
+    open: y.open ?? ((y.designs || y.design_seed) && y.automatic_from === undefined && !y.closed.length ? ('all' as const) : []),
+  })).optional(),
   /**
    * Keeps what was computed about each closed year in a folder (relative to the configuration file), so it outlives its sources.
    * Off without this key.

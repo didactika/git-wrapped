@@ -4,7 +4,7 @@
  */
 import { dayOf, opensOn, yearAvailable, type YearsContext, type YearsRule } from '@git-wrapped/core';
 
-export interface YearsKey { open: YearsRule['open']; automatic_from?: number; closed?: number[] }
+export interface YearsKey { open: YearsRule['open']; automatic_from?: number; closed?: number[]; designs?: Record<string, string>; design_seed?: string }
 export type Mode = 'all' | 'last' | 'from' | 'chosen';
 export type YearState = 'published' | 'scheduled' | 'closed' | 'hidden';
 
@@ -12,7 +12,10 @@ export type YearState = 'published' | 'scheduled' | 'closed' | 'hidden';
 export function readRule(value: unknown): YearsKey {
   if (!value || typeof value !== 'object') return { open: 'all' };
   const v = value as Partial<YearsKey>;
-  return { open: v.open ?? [], ...(v.automatic_from !== undefined ? { automatic_from: v.automatic_from } : {}), ...(v.closed?.length ? { closed: v.closed } : {}) };
+  const designs = { ...(v.designs ? { designs: v.designs } : {}), ...(v.design_seed ? { design_seed: v.design_seed } : {}) };
+  // A key that only speaks of designs hides nothing, as in the build.
+  const open = v.open ?? ((v.designs || v.design_seed) && v.automatic_from === undefined && !v.closed?.length ? 'all' : []);
+  return { ...designs, open, ...(v.automatic_from !== undefined ? { automatic_from: v.automatic_from } : {}), ...(v.closed?.length ? { closed: v.closed } : {}) };
 }
 
 export const modeOf = ({ open }: YearsKey): Mode => (open === 'all' ? 'all' : Array.isArray(open) ? 'chosen' : 'last' in open ? 'last' : 'from');
@@ -27,7 +30,7 @@ export function stateOf(r: YearsKey, year: number, c: YearsContext): YearState {
 
 const isOn = (s: YearState) => s === 'published' || s === 'scheduled';
 const sorted = (years: Iterable<number>): number[] => [...new Set(years)].sort((a, b) => a - b);
-const withClosed = (r: YearsKey, closed: number[]): YearsKey => ({ open: r.open, ...(r.automatic_from !== undefined ? { automatic_from: r.automatic_from } : {}), ...(closed.length ? { closed: sorted(closed) } : {}) });
+const withClosed = ({ closed: _, ...r }: YearsKey, closed: number[]): YearsKey => ({ ...r, ...(closed.length ? { closed: sorted(closed) } : {}) });
 
 /** The rule with one year published or withdrawn. */
 export function setYear(r: YearsKey, year: number, on: boolean, c: YearsContext): YearsKey {

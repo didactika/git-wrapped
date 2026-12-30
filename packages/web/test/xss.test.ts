@@ -4,9 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
 import coffee from '../../module-api/test/fixtures/coffee';
-import { slideDef, type Ctx } from '../src/story/slides';
+import { slideDef as screenDef, type Ctx } from '../src/story/screens';
+import classic from '../src/story/designs/classic/screens';
 import { addModuleTexts, registerModules } from '../src/modules';
 import { esc, icon } from '../src/story/util';
+
+const slideDef = (id: string) => screenDef(id, classic);
 
 const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;

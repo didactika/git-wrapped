@@ -156,7 +156,7 @@
   "s.badges.l1": "Ganaste",
   "s.badges.l2_one": "{n} insignia",
   "s.badges.l2_other": "{n} insignias",
-  "s.badges.near": "Algunas están muy cerca.",
+  "s.badges.grey": "En gris, las que aún no tienes: toca una para ver por qué.",
   "s.badges.all": "Es toda la colección por ahora.",
   "s.badges.hint": "{Tap} una insignia.",
   "badge.palindrome": "Hora capicúa",

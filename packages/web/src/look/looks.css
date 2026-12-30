@@ -178,3 +178,6 @@
 .stage[data-mode="wide"] .slide.sl-open[data-v="2"] .ringc{font-size:min(36cqw,30cqh)}
 /* with the most badges, their grid takes the room of the line under them */
 .sl-badges:has([data-size="xl"]) .foot{display:none}
+
+/* the mark of a design on the banner of its years */
+.wrapped-banner .wb-mark{position:absolute;right:-2rem;bottom:-2rem;width:14rem;height:14rem;fill:currentColor;opacity:.16;pointer-events:none}

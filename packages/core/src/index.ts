@@ -3,6 +3,7 @@ export * from './period';
 export * from './stats';
 export * from './rules';
 export * from './conditions';
+export * from './designs';
 export * from './bundle';
 export * from './crypto';
 export * from './security';
