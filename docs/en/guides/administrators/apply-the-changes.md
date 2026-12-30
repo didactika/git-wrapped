@@ -4,7 +4,7 @@ summary: "Review everything you changed in one page, with a readable comparison 
 order: 50
 ---
 
-Pages of the administration area do not save: they add to one common list of pending changes. The button at the top right shows how many **pending changes** there are and opens the page that gathers them. The changes are kept while the tab stays open. **Undo** and **Redo** (also Ctrl+Z and Ctrl+Y outside a text field) step through it, and typing in a field counts as one step.
+On an instance without a [settings store](page:guides/administrators/save-changes), pages of the administration area do not save: they add to one common list of pending changes. The button at the top right shows how many **pending changes** there are and opens the page that gathers them. The changes are kept while the tab stays open. **Undo** and **Redo** (also Ctrl+Z and Ctrl+Y outside a text field) step through it, and typing in a field counts as one step.
 
 <Screenshot src="asset:en/admin-changes.webp" alt="The pending changes page with the list of changes, the comparison of the configuration file with added lines marked, the validation and the ways to apply" caption="The pending changes: the list, the comparison and the ways to apply them." url="#/admin/changes" />
 
