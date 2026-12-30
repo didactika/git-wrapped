@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, tapDir, jumpAct, modeFor, stageBox, stageRatio, wrapIndex } from '../src/story/layout';
+import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, swipeDir, FLICK_MS, tapDir, jumpAct, modeFor, stageBox, stageRatio, wrapIndex } from '../src/story/layout';
 import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../src/story/share';
 
 describe('player mode', () => {
@@ -22,6 +22,11 @@ describe('player mode', () => {
 });
 
 describe('touches and autoplay', () => {
+  it('a horizontal swipe moves; on something draggable only a flick does', () => {
+    expect(swipeDir(-100, 20, 900, false)).toBe(1); expect(swipeDir(100, -20, 100, false)).toBe(-1);
+    expect(swipeDir(-60, 0, 100, false)).toBe(0); expect(swipeDir(-100, 90, 100, false)).toBe(0);
+    expect(swipeDir(-100, 0, FLICK_MS, true)).toBe(1); expect(swipeDir(-100, 0, FLICK_MS + 1, true)).toBe(0);
+  });
   it('the edges go forward or back and the top strip is measured against the height, not the width', () => {
     // upright stage of 360 × 640: the top strip reaches 76.8 px (12 % of the height)
     expect(tapDir(10, 60, 360, 640)).toBe(0); expect(tapDir(10, 90, 360, 640)).toBe(-1);

@@ -47,7 +47,7 @@ export function printFx(x: FxCtx): Stop {
   // Nearest point to the pointer, if within reach: each point is a commit of a real day, which opens the detail of that day.
   const nearest = (e: PointerEvent): number => {
     // The canvas is turned, and its box with it, but not its centre: the pointer is turned back around that.
-    const b = cv.getBoundingClientRect(); const k0 = w / (cv.offsetWidth || w); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;
+    const b = cv.getBoundingClientRect(); const st = cv.closest<HTMLElement>('.stage'); const scale = st?.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; const k0 = w / ((cv.offsetWidth || w) * scale); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;
     const px = w / 2 + mx * Math.cos(rot) + my * Math.sin(rot); const py = h / 2 - mx * Math.sin(rot) + my * Math.cos(rot); let bd = 1e9; let bi = -1;
     P.forEach((p, k) => { if (k >= shown) return; const o = pos(p); const dd = Math.hypot(o[0] - px, o[1] - py); if (dd < bd) { bd = dd; bi = k; } });
     return bd < 16 * d ? bi : -1;
