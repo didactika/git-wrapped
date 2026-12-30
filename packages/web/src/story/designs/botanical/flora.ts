@@ -32,8 +32,6 @@ export function stem(c: Curve, w0: number, w1: number, cls = 'st'): string {
   }
   return `<path class="${cls}" d="M${left.join('L')}L${right.reverse().join('L')}Z"/>`;
 }
-export const line = (c: Curve, cls: string, extra = ''): string =>
-  `<path class="${cls}" d="M${f(c[0][0])} ${f(c[0][1])}C${f(c[1][0])} ${f(c[1][1])} ${f(c[2][0])} ${f(c[2][1])} ${f(c[3][0])} ${f(c[3][1])}"${extra}/>`;
 
 export type Kind = 'lance' | 'ovate' | 'round' | 'serrate' | 'oak' | 'heart';
 const SHAPE: Record<Kind, [number, number]> = { lance: [0.85, 1.15], ovate: [0.7, 0.85], round: [0.9, 0.55], serrate: [0.75, 0.95], oak: [1, 0.8], heart: [0.5, 0.8] };
