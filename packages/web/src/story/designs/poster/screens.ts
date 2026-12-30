@@ -23,27 +23,15 @@ function figure(text: string, cls = '', align = 'xMinYMid'): string {
   return `<svg class="po-fig ${cls}" viewBox="0 0 ${w} 86" preserveAspectRatio="${align} meet" role="img" aria-label="${esc(text)}"><text x="0" y="73.5" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 /** The same figure turned a quarter, reading from the foot of the sheet upwards. */
-function upright(text: string): string {
+function upright(text: string, fit = 'xMinYMax meet'): string {
   const w = measure(text);
-  return `<svg class="po-up" viewBox="0 0 86 ${w}" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${esc(text)}"><text transform="translate(73.5 ${w}) rotate(-90)" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
+  return `<svg class="po-up" viewBox="0 0 86 ${w}" preserveAspectRatio="${fit}" role="img" aria-label="${esc(text)}"><text transform="translate(73.5 ${w}) rotate(-90)" x="0" y="0" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text></svg>`;
 }
 
 const kicker = (text: string): string => `<p class="po-k">${esc(text)}</p>`;
 /** The headline, one line of the grid per entry. `html` entries are already escaped. */
 const headline = (...lines: string[]): string => `<h4 class="po-h h2">${lines.map((l, i) => rv(l, i)).join('')}</h4>`;
 const fact = (value: string, text: string): string => `<div class="po-fact"><b>${value}</b><span>${text}</span></div>`;
-
-/** Splits a square into one rectangle per share, halving the rest in turns: a flat mosaic in which every part can be read. */
-function mosaic(values: number[]): { x: number; y: number; w: number; h: number }[] {
-  let x = 0; let y = 0; let w = 100; let h = 100;
-  return values.map((v, i) => {
-    if (i === values.length - 1) return { x, y, w, h };
-    const rest = values.slice(i).reduce((t, n) => t + n, 0) || 1;
-    const share = clamp(v / rest, 0.34, 0.68);
-    if (i % 2 === 0) { const part = { x, y, w, h: h * share }; y += part.h; h -= part.h; return part; }
-    const part = { x, y, w: w * share, h }; x += part.w; w -= part.w; return part;
-  });
-}
 
 /** A block of a ring between two radii and two angles (in turns, from twelve o'clock). */
 function block(r0: number, r1: number, a0: number, a1: number): string {
@@ -101,7 +89,7 @@ const screens: DesignModule['screens'] = {
       for (let day = 1; day <= 31; day++) {
         const key = `${ym}-${String(day).padStart(2, '0')}`; const c = day <= len ? days[key] ?? 0 : 0; total += c;
         cells += c > 0
-          ? `<button type="button" class="po-day${bz?.date === key ? ' po-best' : ''}" style="--s:${f2(0.42 + 0.66 * Math.sqrt(c / max))}" data-d="day:${key}" aria-label="${esc(`${dayLabel(x.locale, key)} · ${x.t('u.commits', { n: c })}`)}"></button>`
+          ? `<button type="button" class="po-day${bz?.date === key ? ' po-best' : ''}" style="--s:${f2(0.3 + 0.7 * Math.sqrt(c / max))}" data-d="day:${key}" aria-label="${esc(`${dayLabel(x.locale, key)} · ${x.t('u.commits', { n: c })}`)}"></button>`
           : `<i class="${day <= len ? 'po-day' : 'po-day po-none'}"></i>`;
       }
       const name = monthName(x.locale, ym).replace('.', '');
@@ -142,27 +130,28 @@ const screens: DesignModule['screens'] = {
   },
   chrono: (x) => {
     const kind = chronoKind(x.s); const score = x.s['rhythm.nightPct'] - x.s['rhythm.dawnPct'];
-    const angle = clamp(Math.round(score * 2.4), -80, 80); const pct = Math.round(((angle + 90) / 180) * 100);
+    const pct = Math.round(((clamp(Math.round(score * 2.4), -80, 80) + 90) / 180) * 100);
     const early = x.s['rhythm.earliest']; const late = x.s['rhythm.latest'];
-    return A(`${kicker(x.t('s.chrono.k'))}${headline(esc(x.t('po.chrono.' + kind)))}<p class="ro po-ro" data-ro="${pct}">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
+    const side = (cls: string, name: string, share: number) => `<div class="po-side ${cls}" style="--g:${f2(clamp(share, 18, 82))}">${upright(name, 'none')}</div>`;
+    return A(`${kicker(x.t('s.chrono.k'))}${headline(esc(x.t('po.chrono.' + kind)))}<p class="po-ro">${esc(pct >= 50 ? x.t('s.chrono.owlPct', { v: pct }) : x.t('s.chrono.larkPct', { v: 100 - pct }))}</p>`)
       + B(early || late ? `<div class="po-facts">${early ? fact(esc(early), esc(x.t('s.chrono.earliest'))) : ''}${late ? fact(esc(late), esc(x.t('s.chrono.latest'))) : ''}</div>` : '')
-      + V(`<div class="po-ends" aria-hidden="true"><span>${esc(x.t('s.chrono.endLark'))}</span><span>${esc(x.t('s.chrono.endOwl'))}</span></div><svg class="gauge po-gauge" data-drag viewBox="0 0 200 118" role="img" aria-label="${esc(x.t('s.chrono.alt'))}"><path class="po-lark" d="M0 100A100 100 0 0 1 100 0V100Z"/><path class="po-owl" d="M100 0A100 100 0 0 1 200 100H100Z"/><g class="needle" data-angle="${angle}" style="--a:${angle}deg"><path d="M94 100L98 8H102L106 100Z"/><circle cx="100" cy="100" r="16"/></g><rect class="po-base" x="0" y="100" width="200" height="18"/></svg>`);
+      + V(`<div class="po-split">${side('po-lark', x.t('s.chrono.endLark'), 100 - pct)}${side('po-owl', x.t('s.chrono.endOwl'), pct)}</div>`);
   },
   languages: (x) => {
     const all = x.s['code.languages']; const langs = all.slice(0, 5); const rest = Math.max(0, 100 - langs.reduce((t, l) => t + l.pct, 0));
     const parts = [...langs.map((l) => ({ name: l.name, pct: l.pct, key: `lang:${l.name}` })), ...(rest >= 1 ? [{ name: x.t('s.languages.other'), pct: Math.round(rest * 10) / 10, key: 'langs:other' }] : [])];
-    const rects = mosaic(parts.map((p) => p.pct));
-    const blocks = parts.map((p, i) => {
-      const r = rects[i]!; const foot = r.y + r.h > 99 ? ' po-last' : '';
-      const inner = `<span class="po-ln">${esc(p.name)}</span><span class="po-lp">${x.d(p.pct)}&#160;%</span>`;
-      const st = `style="left:${f2(r.x)}%;top:${f2(r.y)}%;width:${f2(r.w)}%;height:${f2(r.h)}%;--i:${i}"`;
+    // Printed type: each name fills a band whose height follows its share, so the letters grow with it.
+    const bands = parts.map((p, i) => {
+      const w = Math.max(300, [...p.name].length * 60);
+      const inner = `<svg class="po-lw" viewBox="0 0 ${w} 100" preserveAspectRatio="none" aria-hidden="true"><text x="0" y="86" textLength="${Math.max(200, [...p.name].length * 60)}" lengthAdjust="spacingAndGlyphs">${esc(p.name)}</text></svg><span class="po-lp">${x.d(p.pct)}&#160;%</span>`;
+      const st = `style="--g:${f2(Math.max(7, p.pct))};--i:${i}"`; const name = esc(`${p.name} · ${x.d(p.pct)} %`);
       return viewFor(x, p.key)
-        ? `<button type="button" class="po-lang po-c${i}${foot}" ${st} title="${esc(p.name)}" data-d="${esc(p.key)}">${inner}</button>`
-        : `<div class="po-lang po-c${i}${foot}" ${st} title="${esc(p.name)}">${inner}</div>`;
+        ? `<button type="button" class="po-lang po-c${i}" ${st} title="${esc(p.name)}" aria-label="${name}" data-d="${esc(p.key)}">${inner}</button>`
+        : `<div class="po-lang po-c${i}" ${st} title="${esc(p.name)}" role="img" aria-label="${name}">${inner}</div>`;
     }).join('');
     const top = all[0] as { name: string };
     return A(`${kicker(x.t('s.languages.k'))}${headline(esc(top.name), esc(x.t('po.languages.say')))}`)
-      + V(`<div class="po-mosaic" data-rove>${blocks}</div>`)
+      + V(`<div class="po-bands" data-rove>${bands}</div>`)
       + B(x.s['code.languagesEstimated'] ? `<p class="po-foot">${esc(x.t('s.languages.estimated'))}</p>` : '');
   },
   words: (x) => {

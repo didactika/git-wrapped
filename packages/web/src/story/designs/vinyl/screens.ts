@@ -198,8 +198,10 @@ function net(x: Ctx): string {
 function reviews(x: Ctx): string {
   const g = x.s['collab.reviewsGiven'] ?? 0; const r = x.s['collab.reviewsReceived'] ?? 0;
   const max = Math.max(1, g, r); const first = x.s['collab.avgFirstReviewHours'];
+  // The cabinet: a tweeter and the cone that follows the number; the tower of a tall phone has a second, passive one below.
+  const cabinet = (kind: 'std' | 'tower') => `<svg class="vn-cab ${kind}" viewBox="0 0 100 ${kind === 'std' ? 130 : 230}" aria-hidden="true"><rect class="wood" x="2" y="2" width="96" height="${kind === 'std' ? 126 : 226}" rx="8"/><rect class="cloth" x="10" y="10" width="80" height="${kind === 'std' ? 110 : 210}" rx="4"/><circle class="tweet" cx="50" cy="28" r="9"/><g transform="translate(50 80)"><g class="vn-cone"><circle class="rim" r="36"/><circle class="cone" r="28"/><circle class="dome" r="11"/></g></g>${kind === 'std' ? '' : '<g transform="translate(50 170)"><circle class="rim" r="36"/><circle class="cone" r="28"/><circle class="dome" r="11"/></g>'}</svg>`;
   const box = (cls: string, v: number, name: string) => piece(x, 'reviews', `vn-speaker ${cls}`, `--k:${Math.sqrt(v / max).toFixed(3)}`, `${x.n(v)} ${name}`,
-    `${figure(x.n(v), 'vn-mid')}<span class="vn-lbl">${esc(name)}</span><svg class="vn-cab" viewBox="0 0 100 130" aria-hidden="true"><rect class="wood" x="2" y="2" width="96" height="126" rx="8"/><rect class="cloth" x="10" y="10" width="80" height="110" rx="4"/><circle class="tweet" cx="50" cy="28" r="9"/><g transform="translate(50 80)"><g class="vn-cone"><circle class="rim" r="36"/><circle class="cone" r="28"/><circle class="dome" r="11"/></g></g></svg>`);
+    `${figure(x.n(v), 'vn-mid')}<span class="vn-lbl">${esc(name)}</span>${cabinet('std')}${cabinet('tower')}`);
   const head = g === r ? 'vn.reviews.even' : g > r ? 'vn.reviews.gave' : 'vn.reviews.got';
   return A(`${tag(x.t('vn.reviews.k'))}${say(esc(x.t(head)), 0)}`)
     + V(`<div class="vn-stereo">${box('left', g, x.t('s.reviews.given'))}${box('right', r, x.t('s.reviews.received'))}</div>`)

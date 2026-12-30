@@ -183,7 +183,7 @@
   .cos-medals[data-size="l"]{--cols:5;--rows:5}
   .cos-medals[data-size="xl"]{--cols:6;--rows:7}
   .stage[data-mode="narrow"] .cos-medals[data-size="l"]{--cols:4;--rows:5}
-  .cos-medal{flex:0 0 calc((100% - (var(--cols) - 1) * 1cqw) / var(--cols) - .5px);height:min(calc(100cqh / var(--rows)),calc(100cqw / var(--cols) * 1.35));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;min-width:0;min-height:0;margin:0;padding:0 1px;border:0;border-radius:0;background:none;color:inherit;font:400 max(9.5px,min(3.5cqw,2.8cqh))/1.1 var(--cos-serif);cursor:pointer}
+  .cos-medal{flex:0 0 calc((100% - (var(--cols) - 1) * 1cqw) / var(--cols) - .5px);height:min(calc(100cqh / var(--rows)),calc(100cqw / var(--cols) * 1.35));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;min-width:0;min-height:0;margin:0;padding:0 1px;border:0;border-radius:0;background:none;color:inherit;font:400 max(11px,min(3.5cqw,2.8cqh))/1.1 var(--cos-serif);cursor:pointer}
   .cos-medal .d{position:relative;flex:none;display:grid;place-items:center;width:min(100cqw / var(--cols) * .72,100cqh / var(--rows) - 2.5em);aspect-ratio:1}
   .cos-medal .d>svg{position:absolute;inset:0;width:100%;height:100%;--w:.7}
   .cos-medal .d>svg+svg{position:static;width:42%;height:42%;fill:none;stroke:var(--hi);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -228,25 +228,31 @@
     .stage .cos-leg li>*>span{padding:1cqw 0}
     .stage .cos-traits button{padding:.6cqw 0}
     .stage[data-mode="narrow"] .cos-medals[data-size="l"]{--cols:5;--rows:4}
-    .stage .cos-medals{font-size:9px}
+    .stage .cos-medals{font-size:11px}
     .stage .cos-medal .d{width:min(100cqw / var(--cols) * .72,100cqh / var(--rows) - 3em)}
   }
 
+  /* a short narrow phone has no room for forty medals and their names: the names stay */
+  @media (max-width:640px) and (max-height:760px){
+    .stage[data-mode="narrow"] .cos-medals[data-size="xl"]{--cols:5;--rows:8}
+    .stage[data-mode="narrow"] .cos-medals[data-size="xl"] .d{display:none}
+  }
+
   /* ───── a wide stage is a double page: title in one margin, the figure large, its legend in the other ───── */
-  .stage[data-mode="wide"] .slide{grid-template-columns:minmax(0,27fr) minmax(0,46fr) minmax(0,27fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"pa pv pb";column-gap:2.5cqw;padding:10cqh 4.5cqw 8cqh}
+  .stage[data-mode="wide"] .slide{grid-template-columns:minmax(0,27fr) minmax(0,46fr) minmax(0,27fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"pa pv pb";column-gap:2cqw;padding:6cqh 3.2cqw 6cqh}
   .stage[data-mode="wide"] .pa,.stage[data-mode="wide"] .pb{align-self:center}
   .stage[data-mode="wide"] .pv{align-self:stretch;justify-content:center;align-items:center}
   .stage[data-mode="wide"] .cos-fig{margin:0}
   .stage[data-mode="wide"] .pane .cos-k{gap:.5em;font-size:max(11px,min(4cqw,2cqh));letter-spacing:.09em}
   .stage[data-mode="wide"] .pane .cos-k::before,.stage[data-mode="wide"] .pane .cos-k::after{width:1.1em}
-  .stage[data-mode="wide"] .pane .cos-say{font-size:max(20px,min(14cqw,7.4cqh));margin-top:4cqw}
-  .stage[data-mode="wide"] .pane .cos-big{font-size:min(34cqw,21cqh);margin-top:3cqw}
-  .stage[data-mode="wide"] .pane :is(.cos-unit,.cos-mod){font-size:max(14px,min(7.6cqw,4cqh))}
-  .stage[data-mode="wide"] .pane .cos-note{font-size:max(13px,min(6.4cqw,3.1cqh))}
-  .stage[data-mode="wide"] .pane .cos-note.small{font-size:max(11px,min(4.6cqw,2.6cqh))}
-  .stage[data-mode="wide"] .pane .cos-key{font-size:max(12px,min(6cqw,2.9cqh))}
+  .stage[data-mode="wide"] .pane .cos-say{font-size:max(24px,min(19cqw,11cqh));margin-top:4cqw}
+  .stage[data-mode="wide"] .pane .cos-big{font-size:min(38cqw,27cqh);margin-top:3cqw}
+  .stage[data-mode="wide"] .pane :is(.cos-unit,.cos-mod){font-size:max(16px,min(9cqw,5cqh))}
+  .stage[data-mode="wide"] .pane .cos-note{font-size:max(14px,min(7.4cqw,3.7cqh))}
+  .stage[data-mode="wide"] .pane .cos-note.small{font-size:max(12px,min(5.4cqw,3cqh))}
+  .stage[data-mode="wide"] .pane .cos-key{font-size:max(13px,min(7cqw,3.4cqh))}
   .stage[data-mode="wide"] .pane .dtl{font-size:max(10px,3.3cqw)}
-  .stage[data-mode="wide"] .pane :is(.cos-leg,.cos-traits,.cos-colophon){font-size:max(13px,min(6.4cqw,3cqh))}
+  .stage[data-mode="wide"] .pane :is(.cos-leg,.cos-traits,.cos-colophon){font-size:max(14px,min(7.2cqw,3.7cqh))}
   .stage[data-mode="wide"] .pane .cos-leg.two{grid-template-columns:minmax(0,1fr)}
   .stage[data-mode="wide"] .pane .cos-leg li>*>span{padding:1.2cqh 0}
   .stage[data-mode="wide"] .pane .cos-leg .n{white-space:normal;overflow-wrap:anywhere}
@@ -254,8 +260,8 @@
   .stage[data-mode="wide"] .pane .cos-traits .n{grid-column:1/-1}
   .stage[data-mode="wide"] .pane .cos-colophon li{padding:1.6cqh 0}
   .stage[data-mode="wide"] .pane :is(.cos-note+.cos-note,.pb>*+*),.stage[data-mode="wide"] .pb>*+*,.stage[data-mode="wide"] .cos-side>*+*{margin-top:2.4cqh}
-  .stage[data-mode="wide"] .pane .cos-title .cos-say{font-size:max(22px,min(15cqw,8.6cqh))}
-  .stage[data-mode="wide"] .pane .cos-year{font-size:min(36cqw,23cqh)}
+  .stage[data-mode="wide"] .pane .cos-title .cos-say{font-size:max(26px,min(20cqw,13cqh))}
+  .stage[data-mode="wide"] .pane .cos-year{font-size:min(42cqw,30cqh)}
   .stage[data-mode="wide"] .pane .cos-by i{font-size:max(15px,6cqw)}
   .stage[data-mode="wide"] .pane .cos-by b{font-size:max(16px,8cqw);margin-top:2cqw}
   .stage[data-mode="wide"] .pane .cos-foot{margin-top:6cqh!important;font-size:max(12px,3.8cqw)}
@@ -266,13 +272,13 @@
   .stage[data-mode="wide"] .pv .cos-pans>div{padding:1cqh 0}
   .stage[data-mode="wide"] .pv .cos-obs{max-width:34rem;font-size:max(11px,min(2.6cqw,2.4cqh));padding:1.4cqh 2cqw}
   /* the charts that need the width take both pages beside the title */
-  .stage[data-mode="wide"] .slide:is(.sl-print,.sl-badges){grid-template-columns:minmax(0,27fr) minmax(0,73fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv"}
+  .stage[data-mode="wide"] .slide:is(.sl-print,.sl-badges){grid-template-columns:minmax(0,24fr) minmax(0,76fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv"}
   .stage[data-mode="wide"] .slide:is(.sl-print,.sl-badges) .pb{align-self:end}
   .stage[data-mode="wide"] .cos-medals{--cols:3;--rows:2}
   .stage[data-mode="wide"] .cos-medals[data-size="m"]{--cols:4;--rows:3}
   .stage[data-mode="wide"] .cos-medals[data-size="l"]{--cols:6;--rows:4}
   .stage[data-mode="wide"] .cos-medals[data-size="xl"]{--cols:8;--rows:5}
-  .stage[data-mode="wide"] .cos-medal{font-size:max(10px,min(1.9cqw,2.8cqh))}
+  .stage[data-mode="wide"] .cos-medal{font-size:max(11px,min(1.9cqw,2.8cqh))}
   /* with a panel open: two columns */
   .stage[data-mode="wide"].paneled .slide{grid-template-columns:minmax(0,40fr) minmax(0,60fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pa pv" "pb pv";column-gap:2cqw}
   /* the medals are many and small: beside a panel they take the whole width, under the headline */

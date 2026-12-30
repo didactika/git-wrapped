@@ -20,6 +20,9 @@
   .sl-languages .vn-bend .b2,.sl-reviews .vn-bend .b2{fill:var(--mint)}
   .slide.sl-chrono .vn-bend .b1{fill:var(--lemon)}.slide.sl-print .vn-bend .b1{fill:var(--lemon)}
 
+  /* on a phone the hint starts past the bend, so its ground never cuts it */
+  .player:has(.stage[data-mode="narrow"]) .cap{left:max(.75rem,14vw)}
+
   /* what every screen is written with */
   .vn-tag{display:flex;align-items:center;gap:2.6cqw;max-width:calc(100% - 26cqw);font:800 max(11px,3.1cqw)/1.3 var(--text);letter-spacing:.16em;text-transform:uppercase}
   .vn-tag i{flex:none;width:7cqw;height:3cqw;border-top:.8cqw solid var(--s2);border-bottom:.8cqw solid var(--s2);background:linear-gradient(var(--s1) 0 0) center/100% .8cqw no-repeat}
@@ -241,6 +244,7 @@
   .vn-speaker .vn-mid{font-size:min(34cqw,calc(150cqw / var(--len)))}
   .vn-lbl{min-height:2.6em;margin-top:1cqw;font:700 max(11px,7.4cqw)/1.3 var(--text)}
   .vn-cab{width:100%;height:auto;max-height:34cqh;margin-top:2cqw}
+  .vn-cab.tower{display:none}
   .vn-cab .wood{fill:var(--rust)}.vn-cab .cloth{fill:var(--wax)}.vn-cab .tweet{fill:var(--white);stroke:var(--orange);stroke-width:3}
   .vn-cab .vn-cone{transform:scale(calc(.3 + .7 * var(--k)))}
   .vn-cab .rim{fill:var(--orange)}.vn-cab .cone{fill:var(--white)}.vn-cab .dome{fill:var(--ink)}
@@ -340,8 +344,9 @@
     .stage[data-mode="narrow"] .sl-commits .vn-fig{font-size:min(18cqw,9cqh,calc(150cqw / var(--len)))}
     .stage[data-mode="narrow"] .sl-commits :is(.vn-score,.vn-unit){margin-top:1cqw}
     .stage[data-mode="narrow"] .vn-cass{gap:0;padding-bottom:1cqw !important}
-    .stage[data-mode="narrow"] .vn-spools{max-height:4.6cqh}
+    .stage[data-mode="narrow"] .vn-spools{max-height:3.8cqh}
     .stage[data-mode="narrow"] :is(.sl-streak,.sl-commits) :is(.dtl,.vn-chips,.vn-note){margin-top:1.4cqw}
+    .stage[data-mode="narrow"] .slide.sl-commits{padding-bottom:17.6cqw}
   }
 
   /* wide: the text in a column, the object beside it, as large as the stage allows */
@@ -523,6 +528,35 @@
     .vn-credit b{font-size:max(17px,3.6cqh)}
     .vn-credit.long b{font-size:max(15px,2.6cqh)}
   }
+  /* a phone: a month a row, so that a day is wide enough for a finger, over the whole height of its row */
+  .stage[data-mode="narrow"]{
+    .vn-waves{grid-template-columns:minmax(0,1fr);gap:0;margin-top:3cqw}
+    .vn-month{flex-direction:row-reverse;align-items:center;gap:2cqw}
+    .vn-month .vn-wave{flex:1;min-width:0;height:min(12cqw,4.6cqh)}
+    .vn-month .vn-mn{flex:none;width:12cqw}
+    .vn-wave .vn-bar{align-self:stretch;height:auto;position:relative;background:none !important;box-shadow:none !important}
+    .vn-wave .vn-bar::before{content:"";position:absolute;left:0;right:0;top:calc(50% - var(--h,.04) * 50%);height:calc(var(--h,.04) * 100%);min-height:1px;background:var(--blue);box-shadow:0 0 0 .2px var(--blue);border-radius:2px}
+    .vn-wave .vn-bar.top::before{background:var(--orange);box-shadow:0 0 0 1px var(--rust)}
+  }
+
+  /* a tall phone has room for larger drawings */
+  @media (orientation:portrait) and (min-height:720px){
+    .stage[data-mode="narrow"]{
+      .vn-msg{font-size:8.6cqw;-webkit-line-clamp:4}
+      .vn-main{padding:9cqw 6cqw 11cqw}
+      .vn-stub{grid-template-columns:minmax(0,1fr);gap:4cqw;padding-block:8cqw}
+      .vn-stub>span{display:flex;align-items:baseline;justify-content:space-between;gap:3cqw}
+      .vn-stub .vn-mid{font-size:min(13cqw,calc(80cqw / var(--len)))}
+      .vn-stub small{font-size:4cqw}
+      .vn-cab{max-height:none;height:auto}
+      .vn-cab.std{display:none}
+      .vn-cab.tower{display:block}
+      .vn-slot{height:min(84cqw,36cqh)}
+      .vn-strip-name{height:36cqw}
+      .vn-strip-name>span{width:34cqw;margin-left:-17cqw}
+    }
+  }
+
   /* with a panel open the stage is narrower: what counts in columns closes up */
   .stage[data-mode="wide"].paneled .slide{column-gap:2.5cqw}
   .stage[data-mode="wide"].paneled :is(.sl-calendar .vn-waves){grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -6,7 +6,7 @@ import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import type { Ctx } from '../../ctx';
 import { figureSvg } from '../../figures';
-import { breakParts, esc, hashStr } from '../../util';
+import { breakParts, esc } from '../../util';
 import { A, V, B, dd, more, chronoKind, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, collaborators, viewFor } from '../../screens/parts';
 import { tapVars } from '../../screens';
 import { bust, coverArt, envelope, fleuron, hatchCircle, lark, moon, owl, postmark, sun } from './art';
@@ -203,15 +203,17 @@ const pipes: DesignModule['screens']['pipes'] = (x) => {
 /** Where each person sits in the group portrait, the closest first: front row beside you, then the second, then the back. */
 const SEATS: [number, number, number][] = [[50, 168, 1.46], [152, 168, 1.46], [38, 112, 1.08], [163, 112, 1.08], [72, 80, 0.84], [130, 80, 0.84]];
 
+const initials = (name: string): string => name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase() || '?';
+
 const net: DesignModule['screens']['net'] = (x) => {
   const people = collaborators(x);
   const figure = (p: { login: string; count: number; closeness: number }, i: number) => {
     const [cx, y, base] = SEATS[i] as [number, number, number]; const s = base * (0.84 + 0.2 * p.closeness);
-    return `<g transform="translate(${cx} ${y}) scale(${s.toFixed(2)})"><g class="mz-sit" style="--i:${i}" aria-hidden="true"${dd(x, 'person:' + p.login)}>${bust(hashStr(p.login), ['w-mint', 'w-orange', 'w-pink', 'w-paper', 'w-mint', 'w-orange'][i] as string)}<circle class="num" cx="${i % 2 ? 9 : -9}" cy="-8" r="6"/><text x="${i % 2 ? 9 : -9}" y="-8">${i + 1}</text></g></g>`;
+    return `<g transform="translate(${cx} ${y}) scale(${s.toFixed(2)})"><g class="mz-sit" style="--i:${i}" aria-hidden="true"${dd(x, 'person:' + p.login)}>${bust(initials(p.login), 'w-mint', Math.max(9, 13 / s))}<circle class="num" cx="${i % 2 ? 11 : -11}" cy="-8" r="${Math.max(6, 7.4 / s).toFixed(1)}"/><text x="${i % 2 ? 11 : -11}" y="-8" font-size="${Math.max(8, 11 / s).toFixed(1)}">${i + 1}</text></g></g>`;
   };
   const back = people.map(figure).reverse().join('');
   const plate = `<svg class="mz-art mz-group" viewBox="0 0 200 172" role="img" aria-label="${esc(x.t('s.net.alt'))}">
-    <path class="thin" d="M8 60h184M8 92h184"/>${back}<g transform="translate(101 170) scale(1.62)"><g class="mz-sit">${bust(hashStr(x.name), 'w-blue')}</g></g><path class="bold" d="M2 170h196"/></svg>`;
+    <path class="thin" d="M8 60h184M8 92h184"/>${back}<g transform="translate(101 170) scale(1.62)"><g class="mz-sit">${bust(initials(x.name), 'w-blue', 9)}</g></g><path class="bold" d="M2 170h196"/></svg>`;
   const caption = people.map((p, i) => `<li><button type="button" data-d="person:${esc(p.login)}" aria-label="${esc(`${p.login} · ${x.t('u.interactions', { n: p.count })}`)}"><sup>${i + 1}</sup><span class="ln" title="${esc(p.login)}">${esc(p.login)}</span><em>${x.n(p.count)}</em></button></li>`).join('');
   return A(`${kicker(x, 'mz.net.k')}${headline([esc(x.t('mz.net.l1')), em(esc(x.t('mz.net.l2')))])}`)
     + V(plate)
