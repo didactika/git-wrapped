@@ -9,7 +9,7 @@ const fs = require('node:fs');
 
 const BASE = process.env.DEMO_BASE || 'http://localhost:8080';
 const OUT = process.env.OUT || 'dist-tmp/home-cards';
-const WIDTHS = [360, 390, 420, 600, 768, 850, 1024, 1440];
+const WIDTHS = (process.env.WIDTHS || '360,390,420,600,768,850,1024,1440').split(',').map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 
 const problems = [];
@@ -37,8 +37,8 @@ function moved(where, before, after) {
   console.log(`  shift ${where}: ${out.join(' | ')}`);
 }
 
-const HOME = ['.topbar', '.hero-cover', '.wrapped-banner', '.summary-grid', '.summary-tile', '.timeline'];
-const ADMIN = ['.adm-head', '.adm-head h1', '.kpis', '.kpi'];
+const HOME = ['.topbar', '.hero-cover', '.wrapped-banner', '.summary-grid', '.summary-tile', '.section-head', '.timeline'];
+const ADMIN = ['.adm-head', '.adm-head h1', '.notes', '.mine', '.range-bar', '.kpis', '.kpi'];
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function walk(browser, width, scheme) {
@@ -65,13 +65,14 @@ async function walk(browser, width, scheme) {
     await page.waitForTimeout(600);
     const before = await boxes(page, HOME);
     if (await sideways(page) > 0) bad(where, 'the skeleton scrolls sideways');
-    await page.screenshot({ path: `${OUT}/skeleton-${where}.png`, fullPage: true });
+    // The window only: a whole-page shot drops the touch screen of the emulation, and the page would then come out smaller.
+    await page.screenshot({ path: `${OUT}/skeleton-${where}.png` });
     await person();
     await page.waitForSelector('.summary-tile .stat-value:not(:has(.ghost))');
     await page.waitForSelector('button.summary-tile');
     await page.waitForTimeout(1500);
     moved(where, before, await boxes(page, HOME));
-    await page.screenshot({ path: `${OUT}/home-${where}.png`, fullPage: true });
+    await page.screenshot({ path: `${OUT}/home-${where}.png` });
     if (await sideways(page) > 0) bad(where, 'the home scrolls sideways');
 
     const rows = await page.evaluate(() => { const t = {}; for (const e of document.querySelectorAll('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1; return Object.values(t); });
@@ -97,11 +98,13 @@ async function walk(browser, width, scheme) {
       if (!page.url().endsWith('#/home')) bad(where, `closing card ${i} left the home: ${page.url()}`);
     }
 
-    // The dashboard of an administrator, with its summary still on the way.
+    // The dashboard of an administrator. Its rows are remembered from one visit to the next, so one visit comes first.
     await page.goto(`${BASE}/#/demo/admin/dashboard`);
     await page.waitForURL((u) => !u.hash.startsWith('#/demo/'));
     await page.waitForSelector('.kpis .kpi-value');
-    await page.waitForTimeout(800);
+    await page.reload();
+    await page.waitForSelector('button.chip');
+    await page.waitForTimeout(2000);
     const later = await gate(page, '**/data/config.json');
     await page.reload();
     await page.waitForSelector('.adm .ghost');
@@ -114,10 +117,6 @@ async function walk(browser, width, scheme) {
     const real = await boxes(page, ADMIN);
     await page.screenshot({ path: `${OUT}/admin-${where}.png` });
     // Notices and the own Wrapped come with the data and push the figures down: only their size is compared.
-    // The notice of a demonstration is only known once the configuration has arrived.
-    const banner = await page.evaluate(() => document.querySelector('.banner')?.getBoundingClientRect().height ?? 0);
-    for (const key of ADMIN) if (real[key]) real[key][1] -= Math.round(banner);
-    for (const key of ['.kpis', '.kpi']) if (skel[key] && real[key]) real[key] = [real[key][0], skel[key][1], real[key][2], real[key][3]];
     moved(`admin-${where}`, skel, real);
   } catch (e) {
     bad(where, e.message.split('\n')[0]);
