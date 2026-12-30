@@ -68,7 +68,10 @@ function measure() {
     const y = (t.top + t.bottom) / 2;
     for (const x of [t.left + 2, (t.left + t.right) / 2, t.right - 2]) {
       const top = document.elementFromPoint(x, y);
-      // The card or control the text is written on may be hit; anything else is over it.
+      // The card or control the text is written on may be hit; anything else is over it. Outside its own box a "see more"
+      // button is only its unseen touch area.
+      const b = top?.matches('.dtl') ? top.getBoundingClientRect() : null;
+      if (b && (x < b.left || x > b.right || y < b.top || y > b.bottom)) continue;
       if (top && !top.contains(t.el) && !t.el.contains(top)) out.add(`${what} covered by ${name(top)}`);
     }
   }

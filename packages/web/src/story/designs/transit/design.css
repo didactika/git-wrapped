@@ -473,3 +473,7 @@
 .dt-layer[data-design="transit"] .dt-h3{padding-bottom:.25rem;border-bottom:3px solid var(--dt-fg);color:var(--dt-fg)}
 .dt-layer[data-design="transit"] :is(.dt-m,.dt-ring,.dt-chart,.dt-row,.dt-prog){border-radius:.375rem}
 .dt-layer[data-design="transit"] .dt-lead{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.25rem;background:var(--dt-fg);color:var(--dt-bg);font-size:.875rem}
+/* a phone on its side writes the stops larger: the count of one person stays over the box of the next */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  :is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-person span{position:relative;z-index:1}
+}

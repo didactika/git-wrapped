@@ -10,8 +10,8 @@ import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
-import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
-import { fitText } from './fit';
+import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
+import { fitText, raiseText, resetFit } from './fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -76,7 +76,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     const paneled = det && side;
     if (paneled === stage.classList.contains('paneled')) return;
     stage.classList.toggle('paneled', paneled);
-    clearTimeout(ft); ft = window.setTimeout(() => fitText(stage), reduce ? 0 : 480);
+    clearTimeout(ft); ft = window.setTimeout(() => fit(), reduce ? 0 : 480);
   };
   const closeSheets = (except?: 'detail' | 'share') => { if (except !== 'share') shareReq++; if (except !== 'detail') openSheet()?.close(); if (except !== 'share' && share?.isOpen) share.close(); };
   const open = (key: string, origin: HTMLElement | null = null): boolean => { closeSheets('detail'); const def = defs[idx] as SlideDef; const done = openKey(root, ctx, key, origin, { reduce, side, tone: toneOf(def.c), onClosing: syncSheet, onToggle: syncSheet }); return done; };
@@ -222,7 +222,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   if (reduce) pp.hidden = true;
 
   // Sizes: the stage takes the height left in the window, and large texts refit their box.
-  const fit = () => fitText(stage);
+  const fit = () => {
+    resetFit(stage); fitText(stage);
+    if (land.matches) raiseText(stage, stage.getBoundingClientRect().width / stage.offsetWidth, LANDSCAPE_PHONE_TEXT);
+  };
   const layoutStage = () => {
     const slot = root;
     if (land.matches) {

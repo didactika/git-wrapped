@@ -15,7 +15,24 @@ export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
   });
 }
 
-/** Restores the original size of each fitted text (to measure it again in another box). */
+/**
+ * Writes larger whatever text of the stage would be seen under `min` px: a stage scaled down whole shrinks every px minimum
+ * of the style sheets with it. Drawn text (SVG) is measured through the scale of its own drawing.
+ */
+export function raiseText(stage: HTMLElement, scale: number, min: number): void {
+  const small: [HTMLElement | SVGElement, number][] = [];
+  // Every size is read before any is written: a size in `em` would otherwise grow twice.
+  stage.querySelectorAll<HTMLElement | SVGElement>('.slide *').forEach((el) => {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) || el.closest('.bgfx,.sr,title')) return;
+    const m = el instanceof SVGGraphicsElement ? el.getScreenCTM() : null;
+    const by = m ? Math.hypot(m.a, m.b) : scale;
+    if (by > 0 && parseFloat(getComputedStyle(el).fontSize) * by < min) small.push([el, min / by]);
+  });
+  for (const [el, px] of small) { el.dataset.fs1 = el.style.fontSize; el.style.fontSize = `${px.toFixed(2)}px`; }
+}
+
+/** Restores the original size of each fitted or raised text (to measure it again in another box). */
 export function resetFit(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>('[data-fs1]').forEach((el) => { el.style.fontSize = el.dataset.fs1!; delete el.dataset.fs1; });
   root.querySelectorAll<HTMLElement>(FIT).forEach((el) => { if (el.dataset.fs0 !== undefined) { el.style.fontSize = el.dataset.fs0; delete el.dataset.fs0; } });
 }

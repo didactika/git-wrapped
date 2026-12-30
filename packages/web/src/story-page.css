@@ -172,6 +172,14 @@
   .stage-page .sdeck{height:100%;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
   .stage-page .phone{display:block;justify-items:start;width:var(--box-w);height:var(--box-h)}
   .stage-page .stage{transform:scale(var(--stage-k,1));transform-origin:0 0}
+  /* composed this low, a large collection of badges scrolls inside its own box */
+  .stage-page .stage .slide [data-rove]:has([data-d^="badge:"]){min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content!important;align-content:safe center!important}
+  /* each as tall as its name asks: rows of a fixed height would lay one name over the next */
+  .stage-page .stage .slide [data-rove] [data-d^="badge:"]{height:auto!important}
+  .stage-page .stage .slide [data-rove]:has([data-d^="badge:"]),.stage-page .stage .slide [data-rove]:has([data-d^="badge:"]) *{touch-action:pan-y pinch-zoom}
+  /* a finger's worth of target around "see more", seen at 40 px whatever the scale; it takes no room */
+  .stage-page .stage .dtl{position:relative}
+  .stage-page .stage .dtl::before{content:"";position:absolute;inset:min(0px,calc((100% - 41px / var(--stage-k,1)) / 2))}
   /* the strip of screens and the hint would cover the stage; the bar inside it keeps the clock of each screen, unseen */
   .stage-page .sfoot{display:contents}
   .stage-page :is(.rail,.cap){display:none}
