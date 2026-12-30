@@ -38,6 +38,8 @@ sourceOfTruth: code
 | UC-018 | [Pasar al año nuevo](./use-cases/changeYear/README.md) | Planificador | Publicación | RF-018 | [ficha](../analysis/use-cases/changeYear/README.md) | [ficha](../design/use-cases/changeYear/README.md) | [ficha](../implementation/use-cases/changeYear/README.md) |
 | UC-019 | [Elegir los años publicados](./use-cases/chooseYears/README.md) | Administrador | Administración | RF-020 | [ficha](../analysis/use-cases/chooseYears/README.md) | [ficha](../design/use-cases/chooseYears/README.md) | [ficha](../implementation/use-cases/chooseYears/README.md) |
 | UC-020 | [Conservar los años cerrados](./use-cases/keepClosedYears/README.md) | Planificador | Publicación | RF-021 | [ficha](../analysis/use-cases/keepClosedYears/README.md) | [ficha](../design/use-cases/keepClosedYears/README.md) | [ficha](../implementation/use-cases/keepClosedYears/README.md) |
+| UC-021 | [Anunciar un año abierto](./use-cases/announceYear/README.md) | Planificador | Publicación | RF-022 | [ficha](../analysis/use-cases/announceYear/README.md) | [ficha](../design/use-cases/announceYear/README.md) | [ficha](../implementation/use-cases/announceYear/README.md) |
+| UC-022 | [Guardar los ajustes](./use-cases/saveSettings/README.md) | Administrador | Administración | RF-023 | [ficha](../analysis/use-cases/saveSettings/README.md) | [ficha](../design/use-cases/saveSettings/README.md) | [ficha](../implementation/use-cases/saveSettings/README.md) |
 
 ### Diagrama de casos de uso
 

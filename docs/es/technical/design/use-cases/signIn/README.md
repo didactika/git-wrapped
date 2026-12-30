@@ -27,8 +27,8 @@ Análisis: [README](../../../analysis/use-cases/signIn/README.md)
 | saveSession, loadSession | servicio | `packages/web/src/auth/session.ts:64` |
 | visibleProviders | servicio | `packages/web/src/auth/providers.ts:27` |
 | releaseToken, revokeToken | servicio | `packages/web/src/auth/tokens.ts:13` |
-| githubRevoke (`POST /github/revoke`) | punto de acceso | `auth/worker/src/index.ts:180` |
-| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:115` |
+| githubRevoke (`POST /github/revoke`) | punto de acceso | `auth/worker/src/index.ts:183` |
+| githubToken (`POST /github/token`) | punto de acceso | `auth/worker/src/index.ts:118` |
 
 ## Secuencia
 

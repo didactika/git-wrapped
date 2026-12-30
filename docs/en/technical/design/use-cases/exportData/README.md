@@ -19,11 +19,11 @@ Analysis: [README](../../../analysis/use-cases/exportData/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| export (command) | command | `packages/cli/src/cli.ts:129` |
+| export (command) | command | `packages/cli/src/cli.ts:131` |
 | exportFromConfig | application | `packages/cli/src/export.ts:18` |
 | AnalyticsSchema | core | `packages/core/src/analyticscfg.ts:11` |
 | runExport | application | `packages/analytics/src/index.ts:40` |
-| parseConnection | service | `packages/analytics/src/connection.ts:51` |
+| parseConnection | service | `packages/analytics/src/connection.ts:55` |
 | buildModel | service | `packages/analytics/src/model.ts:32` |
 | TABLES | schema | `packages/analytics/src/schema.ts:26` |
 | SqlWriter | writer | `packages/analytics/src/writers/sql.ts:51` |

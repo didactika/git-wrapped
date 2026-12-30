@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Scheduler" as actor <<actor>>
+class NotifyCommand <<boundary>>
+class Announcer <<control>>
+class IssueBoard <<boundary>>
+class Configuration <<entity>>
+
+actor --> NotifyCommand : 1: runs after a publication
+NotifyCommand --> Announcer : 2: notify
+Announcer --> Configuration : 3: reads channels and switch
+Announcer --> IssueBoard : 4: creates issues and posts
+@enduml

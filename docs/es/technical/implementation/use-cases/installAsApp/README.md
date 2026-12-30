@@ -37,7 +37,7 @@ Diseño: [README](../../../design/use-cases/installAsApp/README.md)
 | el esqueleto se sirve de la caché y la configuración va primero a la red | Paso 4, RN-019 | `packages/core/test/pwa.test.ts:42` |
 | no toca los datos personales ni los cifrados | RN-019 | `packages/core/test/pwa.test.ts:54` |
 | funciona bajo una ruta | Paso 4 | `packages/core/test/pwa.test.ts:68` |
-| en la portada, tras la primera interacción y sin descartes | Paso 1, RN-040 | `packages/web/test/install.test.ts:74` |
+| en la portada, tras la primera interacción y sin descartes | Paso 1, RN-042 | `packages/web/test/install.test.ts:74` |
 | «Ahora no» la oculta unos días y vuelve después | A1 | `packages/web/test/install.test.ts:77` |
 | «No volver a mostrar» es definitivo | A2 | `packages/web/test/install.test.ts:84` |
 | en iPhone y iPad se enseñan los pasos, sea cual sea el navegador | A3 | `packages/web/test/install.test.ts:45` |

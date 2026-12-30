@@ -22,6 +22,9 @@ git-wrapped <command> [options]
 | `collect --config <yml> [--cache f]` | Reads the sources and saves the data in a cache file (default `.wrapped/dataset.json`). |
 | `build --config <yml> --out <dir>` | Computes, encrypts if asked and writes the site. |
 | `archive-restore --config <yml>` | GitHub Actions only: brings the [archive of closed years](page:guides/administrators/keep-the-years) from the branch `wrapped-archive`. The Action runs it. |
+| `notify --config <yml> [--dry-run]` | Sends the [notices](page:reference/configuration#notices) of the years that have opened; `--dry-run` prints them and contacts nobody. |
+| `settings export --config <yml> --dir <dir>` | Writes the first [settings store](page:guides/developers/settings-store) from the configuration; it does not overwrite. |
+| `settings import --config <yml> --from <dir>` | Writes the saved settings back into the configuration. |
 | `demo --out <dir> [--modules list] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
 | `export --to <engine> [--config <yml>] [--from-cache] [--dry-run]` | Copies the data into a database of your own. Optional. See [Database export](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |

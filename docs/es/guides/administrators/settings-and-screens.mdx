@@ -13,9 +13,10 @@ order: 25
 | General | El **nombre del sitio** (`title`), la **zona horaria** que se usa para horas y días, el **dominio propio** opcional y los **idiomas disponibles**. Un idioma solo se ofrece si existe su archivo de traducción. |
 | Ritmo del Wrapped | Los **segundos en cada pantalla** (`story.slide_seconds`), entre 4 y 30, 10 por defecto. **Ver cómo se siente** llena una barra en ese tiempo. |
 | Privacidad | Si los datos de cada persona se cifran con su propia clave (véase [Privacidad y acceso](page:concepts/privacy-and-access)). Sin servicio de claves, las personas entran con su enlace personal; la página lo advierte. |
+| Avisos | **Avisar cuando se abra un año** activa los [avisos](page:reference/configuration#avisos) y **Años que se anuncian** excluye años. Los canales se definen con `notifications` en el archivo de configuración. |
 
 ## Pantallas del Wrapped
 
 La lista muestra cada pantalla de la historia por acto, incluidas las que añaden los [módulos](page:guides/developers/modules), y, para cada una, a cuántas personas de los datos publicados les corresponde. Una pantalla aparece cuando la persona tiene datos suficientes para ella, de modo que la lista es informativa: las pantallas no se activan ni se desactivan a mano.
 
-Los cambios se añaden a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).
+Con un [almacén de ajustes](page:guides/administrators/save-changes) los cambios se guardan por sí solos, y el cifrado y el dominio propio solo se cambian en el archivo de configuración. Sin él, se añaden a los cambios pendientes (véase [Aplicar los cambios](page:guides/administrators/apply-the-changes)).

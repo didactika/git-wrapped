@@ -23,6 +23,7 @@ El archivo es YAML y se valida al compilar. Un archivo no válido detiene la com
 | `visibility` | `public` | `public` lee solo repositorios públicos. `all` lee todo lo que el token pueda leer. |
 | `publish_private_data_unencrypted` | `false` | Obligatoria con `visibility: all` y `encrypt: false`: confirma que el sitio publica, en archivos legibles, nombres de repositorios privados y mensajes de commit (véase [Privacidad y acceso](page:concepts/privacy-and-access)). |
 | `people_mode` | `all-contributors` | `all-contributors` crea un Wrapped para toda persona con contribuciones. `list` solo para `people`. |
+| `settings` | ninguno | `{ dir }`: carpeta, relativa al archivo de configuración, del [almacén de ajustes](page:guides/developers/settings-store). Sus valores se aplican por encima de los de este archivo. |
 | `archive` | desactivado | `{ dir }`: conserva lo calculado sobre cada año cerrado en esa carpeta, relativa al archivo de configuración (véase [Conservar los años cerrados](page:guides/administrators/keep-the-years)). Solo con `calendar-year` e `history: all`. |
 | `history` | `all` | `all` carga todo el historial para ver varios años. `period` carga solo el periodo elegido. |
 | `years` | ninguno (todos los años) | Qué años se publican (véase [Años publicados](#años-publicados)). Solo con `calendar-year`. |
@@ -117,7 +118,7 @@ Las claves `auth` y `admins` se describen en [Configuración del inicio de sesi�
 
 ## Avisos
 
-Los avisos dicen que el Wrapped de un año está abierto. Solo se envían cuando `notifications` está configurado **y** `notify.enabled` es `true`; de forma predeterminada no existe ninguno de los dos. El interruptor y los años excluidos se pueden cambiar también en la página **Ajustes y pantallas** de la administración.
+Los avisos dicen que el Wrapped de un año está abierto (véase [Recibir un aviso cuando se abra un año](page:guides/be-told-when-a-year-opens)). Solo se envían cuando `notifications` está configurado **y** `notify.enabled` es `true`; de forma predeterminada no existe ninguno de los dos. El interruptor y los años excluidos se pueden cambiar también en la página **Ajustes y pantallas** de la administración.
 
 ```yaml
 notifications:

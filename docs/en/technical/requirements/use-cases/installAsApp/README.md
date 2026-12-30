@@ -71,7 +71,7 @@ The site is a static page that people open many times a year. Installed as an ap
 | ID | Rule |
 | --- | --- |
 | RN-019 | The service worker stores only the static files listed when the site was built and the public configuration. Personal data, encrypted files, the index and summary, sign-in and key answers, other origins and requests with an `Authorization` header are never stored. |
-| RN-040 | The invitation appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. |
+| RN-042 | The invitation appears only on the cover of a signed-in person, after the first interaction, never on the sign-in screen or inside the story, and not when the page already runs as an app. |
 | RN-021 | A new version of the site never replaces the running one by itself: it waits until the person chooses to update. |
 
 ## Specification

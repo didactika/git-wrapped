@@ -4,7 +4,7 @@ summary: "Revise en una sola página todo lo que cambió, con una comparación l
 order: 50
 ---
 
-Las páginas del área de administración no guardan: añaden a una lista común de cambios pendientes. El botón de la parte superior derecha indica cuántos **cambios pendientes** hay y abre la página que los reúne. Los cambios se conservan mientras la pestaña siga abierta. **Deshacer** y **Rehacer** (también Ctrl+Z y Ctrl+Y fuera de un campo de texto) recorren los cambios, y escribir en un campo cuenta como un solo paso.
+En una instancia sin [almacén de ajustes](page:guides/administrators/save-changes), las páginas del área de administración no guardan: añaden a una lista común de cambios pendientes. El botón de la parte superior derecha indica cuántos **cambios pendientes** hay y abre la página que los reúne. Los cambios se conservan mientras la pestaña siga abierta. **Deshacer** y **Rehacer** (también Ctrl+Z y Ctrl+Y fuera de un campo de texto) recorren los cambios, y escribir en un campo cuenta como un solo paso.
 
 <Screenshot src="asset:es/admin-changes.webp" alt="La página de cambios pendientes con la lista de cambios, la comparación del archivo de configuración con las líneas añadidas marcadas, la validación y las formas de aplicar" caption="Los cambios pendientes: la lista, la comparación y las formas de aplicarlos." url="#/admin/changes" />
 
