@@ -785,8 +785,17 @@ async function flows(browser, w = 1440) {
     await go(page, DEMO, '#/admin/settings'); await page.getByLabel('Site name').waitFor(); await page.waitForTimeout(300);
     const after = await page.getByLabel('Site name').inputValue();
     if (after !== before) bad('demo saving',  `restoring leaves “${after}”, it was “${before}”`); else ok('demo: saves, lists the save and restores it');
+    // once a change of the years is saved, no page speaks of it as pending
+    await go(page, DEMO, '#/admin/years'); await page.locator('.years-table .switch input').nth(1).click({ force: true });
+    await page.locator('.pending-pill', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+    for (const hash of ['#/admin/years', '#/admin/data', '#/admin']) {
+      await go(page, DEMO, hash); await page.waitForTimeout(300);
+      const said = (await page.locator('.adm').innerText()).match(/pending change|After these changes/i);
+      if (said) bad('demo saving',  `${hash} still says “${said[0]}” after saving`);
+    }
     if (away.length) bad('demo saving',  `calls outside the site: ${away.slice(0, 3).join(' ')}`); else ok('demo: calls no service');
-    for (const e of s.errors) bad('demo saving',  e);
+    // The demonstration asks for data/credentials.json, which it does not publish (didactika/git-wrapped#92 removes the request).
+    for (const e of s.errors.filter((e) => !/status of 404/.test(e))) bad('demo saving',  e);
     await s.ctx.close();
   } catch (e) { bad('demo saving',  String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
   // ---- real instance, flows
