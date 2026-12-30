@@ -86,6 +86,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
 
   if (person.status === 'loading' || loading) return <div class="container page"><Skeleton lines={5} /></div>;
   if (none) return null;
+  // A file or a year that could not be read is not a Wrapped with too little data.
+  if (person.status === 'error' || own.failed) return <div class="container page"><EmptyState icon="alert" title={t('home.error.title')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>}>{t('home.error.text')}</EmptyState></div>;
   if (!file || !bundle) return <div class="container page"><EmptyState icon="alert" title={t('view.empty')} actions={<LinkButton variant="primary" icon="back" href={hrefs.home}>{t('view.back')}</LinkButton>} /></div>;
   return (
     <div class={`stage-page${full ? ' is-full' : ''}`} ref={root}>
