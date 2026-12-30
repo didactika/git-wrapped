@@ -93,6 +93,7 @@
   .vn-song .vn-sw{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 max(13px,4.6cqw)/1.35 var(--display);text-transform:uppercase}
   /* A long word takes the whole row; one that still does not fit its column is written smaller (see fit.ts). */
   .vn-song.wide{grid-column:1 / -1}
+  .vn-song .vn-sw.fit1{text-overflow:clip}
   .vn-song small{flex:none;margin-left:auto;font:600 max(11px,3cqw)/1 var(--mono)}
   .vn-song.first{grid-column:1 / -1;align-items:center;margin:1cqw 0 2cqw;padding-bottom:2cqw;border-bottom:2px dashed var(--ink)}
   .vn-song.first .vn-sw{font-size:min(17cqw,calc(100cqw / var(--len)));line-height:1.15;color:var(--violet);text-shadow:.04em .04em 0 var(--lemon)}
