@@ -258,8 +258,8 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   };
   fit(); void document.fonts?.ready.then(() => { layoutStage(); fit(); });
   // When the box of the stage changes (window, side panel, full screen) the canvases are measured again.
-  let lastW = 0;
-  const ro = new ResizeObserver(() => { const w = stage.clientWidth; if (Math.abs(w - lastW) < 2) return; const first = lastW === 0; lastW = w; if (first) return; clearTimeout(rz); rz = window.setTimeout(() => { fit(); startFx(); }, 140); });
+  let lastW = 0; let lastH = 0;
+  const ro = new ResizeObserver(() => { const w = stage.clientWidth; const h = stage.clientHeight; if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2) return; const first = lastW === 0; lastW = w; lastH = h; if (first) return; clearTimeout(rz); rz = window.setTimeout(() => { fit(); startFx(); }, 140); });
   ro.observe(stage); cleanups.push(() => ro.disconnect());
   // The width left for the stage changes when the side panel opens or closes.
   let lastPw = 0; const pro = new ResizeObserver(() => { const w = $('.phone', root).clientWidth; if (w !== lastPw) { lastPw = w; layoutStage(); } });
