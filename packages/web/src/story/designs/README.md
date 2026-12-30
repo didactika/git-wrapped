@@ -42,14 +42,15 @@ gives them its own tones. `test/designs.test.ts` checks the contrast of every pa
 
 ## What the shared part gives, and every design uses
 
-- Data comes in `x` (`x.s` statistics, `x.b` bundle, `x.t`, `x.n`, `x.d`, `x.design`). Escape every string with `esc`.
+- Data comes in `x` (`x.s` statistics, `x.b` bundle, `x.t`, `x.n`, `x.d`, `x.design`). Escape every string with `esc`. Write
+  numbers with `x.n` or `x.d`, or pass them to `x.t` as numbers: they are grouped as on the rest of the site.
   A screen without data is not in `x.b.slides`; a part without data must not be drawn, and the composition closes up.
 - `data-d="<key>"` opens a detail (`dd(x, key)` writes it only if the view exists), `more()` is the "see more" button,
   `data-rove` gives a group arrow-key focus, `data-count` (`data-pre`, `data-suf`) counts up, `data-replay` replays on press.
   Pressable things are `<button type="button">` with an accessible name.
 - **Badges:** `badgeCells(x)` (or `x.b.profile.badges` and `lockedBadges(x)`): every badge, the ones not earned in grey, each with
   its `data-d="badge:<id>"`. Name them with `badgeName(x, b)`: a secret one is never named.
-- **Network:** `collaborators(x)` gives `closeness` from 0 to 1, never equal for two people. Distance or strength must show it, in a
+- **Network:** `collaborators(x)` gives `closeness` from 1 (the first) down to 0.12 (the last), never equal for two people. Distance or strength must show it, in a
   form of your own. Each one keeps `data-d="person:<login>"`.
 - `calendarHtml`, `clockHtml`, `waffle`, `netHtml`, `traits` and `figureSvg` (`../../figures`) may be used or redrawn.
 - Optional hooks of the player: `svg.gauge[data-drag]` with `g.needle[data-angle]` and `.ro` (draggable needle), `canvas.print` and

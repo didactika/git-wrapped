@@ -6,6 +6,7 @@
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
 import { fitText, resetFit } from './fit';
 import { toPng } from './render';
+import { numberFmt } from '../views/admin/format';
 
 export interface SnapInput {
   /** The screen (`article.slide`) as it is on the stage right now. */
@@ -30,7 +31,7 @@ function clean(clone: HTMLElement): void {
 
 /** Numbers that count up to their value are shown finished. */
 function settle(clone: HTMLElement, locale: string): void {
-  const nf = new Intl.NumberFormat(locale);
+  const nf = numberFmt(locale);
   clone.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => { n.textContent = (n.dataset.pre ?? '') + nf.format(Number(n.dataset.count)) + (n.dataset.suf ?? ''); });
 }
 

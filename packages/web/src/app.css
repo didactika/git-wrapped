@@ -73,8 +73,10 @@ code,pre,kbd{font-family:var(--bs-font-mono);font-size:.8125rem}
 .form-select-sm{min-height:2rem;width:auto;font-size:.8125rem;padding-block:.15rem}
 .form-control:focus,.form-select:focus{border-color:var(--bs-primary);outline:2px solid color-mix(in srgb,var(--bs-primary) 30%,transparent);outline-offset:0}
 .lang{flex:none}
-@media (max-width:900px){.user-meta{display:none}}
+@media (max-width:900px){.user-meta,.topbar .avatar{display:none}}
 @media (max-width:640px){.seg-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.topbar-in{gap:.5rem}.btn-group .btn{padding-inline:.7rem}}
+/* Just above that width the two sides of an administrator would still cut the name of the site. */
+@media (max-width:760px){.topbar .seg-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 @media (max-width:420px){.avatar{display:none}}
 
 /* cards, alerts, tiles */

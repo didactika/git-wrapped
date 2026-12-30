@@ -1,5 +1,5 @@
 /** How the saving of the administration goes, said where it is seen from every page, with what can be done about it. */
-import { issueText } from '../../admin/ops';
+import { isPlain, sayIssue } from '../../admin/period';
 import { useApp } from '../../ctx';
 import { hrefs } from '../../route';
 import { Alert, Button } from '../../ui/kit';
@@ -35,7 +35,7 @@ export function SaveNotice() {
   if (a.readOnly) return <Alert tone="info" title={t('adm.live.readOnlyTitle')}>{t('adm.live.readOnlyText')}</Alert>;
   if (s.loadError) return <Alert tone="danger" title={t('adm.live.loadTitle')} actions={<Button size="sm" variant="outline" icon="refresh" onClick={s.reload}>{t('adm.live.retry')}</Button>}>{t(s.loadError === 'denied' ? 'adm.live.deniedText' : 'adm.live.loadText')}</Alert>;
   const signInAgain = () => void signIn(session.provider === 'gitlab' ? { provider: 'gitlab', host: session.host ?? '' } : { provider: 'github' }, { next: location.hash });
-  const issues = [...a.issues.map((i) => `${i.path} ${issueText(i, locale)}`), ...a.ruleIssues.map((r) => `${r.id} ${t('adm.changes.ruleBad')}`)];
+  const issues = [...a.issues.map((i) => (isPlain(i) ? sayIssue(i, t, locale) : `${i.path} ${sayIssue(i, t, locale)}`)), ...a.ruleIssues.map((r) => `${r.id} ${t('adm.changes.ruleBad')}`)];
   return (
     <>
       {a.ops.length > 0 && !a.valid && <Alert tone="warning" title={t('adm.live.fixTitle')}>{issues.join('; ')}</Alert>}

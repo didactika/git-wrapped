@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { repoAllowed, resolvePeriod, DEFAULT_ROLLOVER, type PeriodConfig, sourceId } from '@git-wrapped/core';
-import { issueText } from '../../admin/ops';
+import { everyYear, historyClash, isPlain, periodClash, sayIssue } from '../../admin/period';
 import { platformName } from '../../admin/platforms';
 import { hasFilter, newSource, sourceTitle, type SourceEntry } from '../../admin/sources';
 import { knownSource, mainData } from '../../admin/unknown';
@@ -38,12 +38,21 @@ export function DataPage() {
   const [edit, setEdit] = useState<{ index: number; src: SourceEntry } | null>(null);
   const [del, setDel] = useState<number | null>(null);
   const [repoList, setRepoList] = useState(false);
-  const setPeriod = (p: Record<string, unknown>) => {
+  /** A choice that clashes with another setting waits here, unwritten, until it is decided. */
+  const [held, setHeld] = useState<(typeof MODES)[number] | null>(null);
+  const [heldHistory, setHeldHistory] = useState(false);
+  const periodWith = (p: Record<string, unknown>) => {
     const next: Record<string, unknown> = { ...period, ...p };
     for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === '') delete next[k];
     if (next.mode !== 'custom') { delete next.start; delete next.months; }
-    a.setKey('period', next, 'period');
+    return next;
   };
+  const setPeriod = (p: Record<string, unknown>) => a.setKey('period', periodWith(p), 'period');
+  const modeValue = (m: (typeof MODES)[number]) => ({ mode: m, ...(m === 'custom' ? { start: period.start ?? '09-01', months: period.months ?? 12 } : {}) });
+  const chooseMode = (m: (typeof MODES)[number]) => { if (periodClash(a.config, m)) setHeld(m); else { setHeld(null); setPeriod(modeValue(m)); } };
+  const clash = held ? periodClash(a.config, held) : null;
+  const publishEveryYear = () => { if (held) a.setKeys({ period: periodWith(modeValue(held)), years: everyYear(a.config.years) }); setHeld(null); };
+  const chooseHistory = (v: string) => { const no = !!historyClash(a.config, v); setHeldHistory(no); if (!no) a.setKey('history', v); };
   const timezone = (a.config.timezone as string | undefined) ?? 'UTC';
   const rollover = period.rollover ?? DEFAULT_ROLLOVER;
   const resolved = useMemo(() => { try { return resolvePeriod({ mode, year: period.year, start: period.start, months: period.months, rollover } as PeriodConfig, new Date(), timezone); } catch { return null; } }, [mode, period.year, period.start, period.months, rollover, timezone]);
@@ -73,7 +82,7 @@ export function DataPage() {
     setEdit(null);
   };
   const saveSource = (i: number, src: SourceEntry) => { if (fixed) { saveFilters(src); return; } const next = [...sources]; if (i >= sources.length) next.push(src); else next[i] = src; a.setKey('sources', next); setEdit(null); a.notify(t('adm.data.sourceSaved'), a.undo); };
-  const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|publish_private_data_unencrypted|sources|history|people_mode)/.test(i.path));
+  const dataIssues = a.issues.filter((i) => /^(period|publish_on|visibility|publish_private_data_unencrypted|sources|history|people_mode|years|notifications|archive)/.test(i.path));
 
   return (
     <div class="adm-stack">
@@ -83,8 +92,14 @@ export function DataPage() {
         <div class="adm-stack">
           <Card title={t('data.period.title')}>
             <p class="muted">{t('adm.data.periodLede')}</p>
-            <RadioCards cols={3} label={t('admin.period')} value={mode} onChange={(m) => setPeriod({ mode: m, ...(m === 'custom' ? { start: period.start ?? '09-01', months: period.months ?? 12 } : {}) })}
+            <RadioCards cols={3} label={t('admin.period')} value={clash ? held! : mode} onChange={chooseMode}
               options={MODES.map((m) => ({ value: m, label: t(`admin.period.${m}`), hint: t(`adm.period.hint.${m}`), icon: 'calendar' }))} />
+            {clash && (
+              <Alert tone="warning" actions={<>
+                {clash === 'years.mode' && <Button size="sm" variant="primary" onClick={publishEveryYear}>{t('adm.data.everyYear')}</Button>}
+                <Button size="sm" variant="outline" onClick={() => setHeld(null)}>{t(mode === 'calendar-year' ? 'adm.data.keepCalendar' : 'adm.data.keepPeriod')}</Button>
+              </>}>{t(clash === 'years.mode' ? 'adm.data.yearsNeedCalendar' : `adm.issue.${clash}`)}</Alert>
+            )}
             <div class="form-grid">
               {mode === 'custom' && <MonthDay dayLabel={t('data.day')} label={t('admin.start')} value={period.start ?? '09-01'} months={months} onChange={(v) => setPeriod({ start: v })} />}
               {mode === 'custom' && <TextField label={t('admin.months')} type="number" min={1} max={60} value={String(customMonths)} onInput={(v) => setPeriod({ months: v === '' ? undefined : Number(v) })} error={customMonths >= 1 && customMonths <= 60 ? null : t('data.err.months')} ok={customMonths >= 1 && customMonths <= 60} />}
@@ -153,8 +168,9 @@ export function DataPage() {
             )}
             </Fixed>
             <h3 class="sub">{t('adm.data.history')}</h3>
-            <RadioCards label={t('adm.data.history')} value={(a.config.history as string | undefined) ?? 'all'} onChange={(v) => a.setKey('history', v)}
+            <RadioCards label={t('adm.data.history')} value={(a.config.history as string | undefined) ?? 'all'} onChange={chooseHistory}
               options={[{ value: 'all', label: t('adm.data.history.all'), hint: t('adm.data.history.allHint'), icon: 'clock' }, { value: 'period', label: t('adm.data.history.period'), hint: t('adm.data.history.periodHint'), icon: 'calendar' }]} />
+            {heldHistory && <Alert tone="warning" actions={<Button size="sm" variant="outline" onClick={() => setHeldHistory(false)}>{t('adm.data.keepHistory')}</Button>}>{t('adm.issue.archive.mode')}</Alert>}
             <h3 class="sub">{t('adm.data.peopleMode')}</h3>
             <RadioCards label={t('adm.data.peopleMode')} value={(a.config.people_mode as string | undefined) ?? 'all-contributors'} onChange={(v) => a.setKey('people_mode', v)}
               options={[{ value: 'all-contributors', label: t('adm.data.pm.all'), hint: t('adm.data.pm.allHint'), icon: 'users' }, { value: 'list', label: t('adm.data.pm.list'), hint: t('adm.data.pm.listHint'), icon: 'user' }]} />
@@ -172,7 +188,7 @@ export function DataPage() {
             <p class="muted small">{t('adm.data.previewNote')}</p>
           </Card>
           <Card title={t('adm.data.check')}>
-            {dataIssues.length === 0 ? <p class="ok-line"><Icon name="check" size={18} />{t('admin.valid')}</p> : <ul class="issues">{dataIssues.map((i, k) => <li key={k}><Icon name="alert" size={16} /><span><code>{i.path}</code> {issueText(i, locale)}</span></li>)}</ul>}
+            {dataIssues.length === 0 ? <p class="ok-line"><Icon name="check" size={18} />{t('admin.valid')}</p> : <ul class="issues">{dataIssues.map((i, k) => <li key={k}><Icon name="alert" size={16} /><span>{!isPlain(i) && <code>{i.path}</code>} {sayIssue(i, t, locale)}</span></li>)}</ul>}
             <a class="btn btn-outline btn-sm" href={hrefs.admin('changes')}><Icon name={a.saving ? 'clock' : 'pr'} size={16} />{a.saving ? t('adm.live.history') : a.ops.length ? t('adm.changes.pill', { n: a.ops.length }) : t('adm.changes.none')}</a>
           </Card>
         </aside>
