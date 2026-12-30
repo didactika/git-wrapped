@@ -21,17 +21,29 @@ export interface Medal {
   inner: string;
 }
 
-export function medal(images: Record<string, string> | undefined, b: Look & { icon: string }, o: { locked?: boolean; alt?: string } = {}): Medal {
+/** What a badge looks like, every part of it checked: the markup of a screen and the elements of a sheet are both made of this. */
+export function medalParts(images: Record<string, string> | undefined, b: Look, o: { locked?: boolean } = {}) {
   const src = imageOf(images, b.image);
   // The colour tells the ones earned apart: one not earned stays grey.
   const tint = !o.locked && isRuleColor(b.color) ? TINTS[b.color] : null;
+  const shape = isBadgeShape(b.shape) ? b.shape : src ? 'circle' as const : null;
+  const cls = shape ? ` mdl mdl-${shape}${tint ? ' tint' : ''}${o.locked ? ' locked' : ''}` : tint ? ' tint' : '';
+  /** The drawing of the shape, as the class and the outline of each path. */
+  const paths: [string, string][] = !shape ? [] : [
+    ...(shape === 'medal' ? [['mdl-ribbon', RIBBON.map(pathOf).join('')] as [string, string]] : []),
+    ['mdl-body', pathOf(SHAPE_POINTS[shape])],
+    ['mdl-rim', pathOf(rimOf(shape))],
+  ];
+  return { cls, tint, shape, src, paths, clip: shape ? clipOf(shape) : '' };
+}
+
+export function medal(images: Record<string, string> | undefined, b: Look & { icon: string }, o: { locked?: boolean; alt?: string } = {}): Medal {
+  const { cls, tint, shape, src, paths, clip } = medalParts(images, b, o);
   const attr = tint ? ` style="--tint:${tint.fill};--on-tint:${tint.ink}"` : '';
-  const shape = isBadgeShape(b.shape) ? b.shape : src ? 'circle' : null;
-  if (!shape) return { cls: tint ? ' tint' : '', attr, inner: icon(b.icon) };
-  const ribbon = shape === 'medal' ? `<path class="mdl-ribbon" d="${RIBBON.map(pathOf).join('')}"/>` : '';
-  const body = `<svg class="mdl-shape" viewBox="-2 -2 104 104" aria-hidden="true">${ribbon}<path class="mdl-body" d="${pathOf(SHAPE_POINTS[shape])}"/><path class="mdl-rim" d="${pathOf(rimOf(shape))}"/></svg>`;
+  if (!shape) return { cls, attr, inner: icon(b.icon) };
+  const body = `<svg class="mdl-shape" viewBox="-2 -2 104 104" aria-hidden="true">${paths.map(([c, d]) => `<path class="${c}" d="${d}"/>`).join('')}</svg>`;
   const content = src
-    ? `<img class="mdl-img" src="${esc(src)}" alt="${esc(o.alt ?? '')}" style="clip-path:${clipOf(shape)}">`
+    ? `<img class="mdl-img" src="${esc(src)}" alt="${esc(o.alt ?? '')}" style="clip-path:${clip}">`
     : icon(b.icon).replace('<svg ', '<svg class="mdl-icon" ');
-  return { cls: ` mdl mdl-${shape}${tint ? ' tint' : ''}${o.locked ? ' locked' : ''}`, attr, inner: body + content };
+  return { cls, attr, inner: body + content };
 }
