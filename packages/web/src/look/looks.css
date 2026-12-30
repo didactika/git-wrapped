@@ -79,7 +79,6 @@
 .stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .pv{position:absolute;top:30cqw;bottom:30cqw;right:5cqw;width:34cqw;margin:0;min-height:0}
 .stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .mega{margin-top:auto;font-size:22cqw;margin-bottom:8cqw}
 .stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .foot{margin-top:0}
-.stage[data-mode="wide"] .slide.sl-open[data-v="2"] .ringc{font-size:36cqw}
 
 /* commits: one line drawn across the screen, or a row per month filling from the left */
 .slide.sl-commits[data-v="1"] .mline{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -172,3 +171,10 @@
 
 /* Tight letter spacing eats the gap between words in large type: the gap gets it back. */
 .slide :is(.mega,.say,.h2,.unit,.arch,.quote){word-spacing:.1em}
+
+/* long names take one line of the ranking, two under a column */
+.slide.sl-repos .rank .rk>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stage .slide.sl-repos[data-v="1"] .rk b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;width:100%}
+.stage[data-mode="wide"] .slide.sl-open[data-v="2"] .ringc{font-size:min(36cqw,30cqh)}
+/* with the most badges, their grid takes the room of the line under them */
+.sl-badges:has([data-size="xl"]) .foot{display:none}

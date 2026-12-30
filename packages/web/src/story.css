@@ -220,8 +220,8 @@ h4{margin:0}
 .gr .t i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:9px}
 .on .gr .t i{animation:bar-fill 1.2s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.5s + var(--i)*.18s)}
 /* 23 arquetipo */
-.fig{display:grid;place-items:center;height:60cqw;width:100%;margin:1cqw 0 0;padding:0;border:0;background:none;color:var(--hi);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.emblem{height:88%;width:auto;aspect-ratio:1;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fig{position:relative;flex:0 1 auto;min-height:0;display:block;height:60cqw;width:100%;margin:1cqw 0 0;padding:0;border:0;background:none;color:var(--hi);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.emblem{position:absolute;inset:6%;width:88%;height:88%;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .emblem .solid{fill:currentColor}
 .emblem .knock{fill:var(--bgc);stroke:var(--bgc)}
 .emblem .faint{fill:color-mix(in srgb,currentColor 28%,transparent);stroke:none}
@@ -315,7 +315,7 @@ h4{margin:0}
 .caret{display:inline-block;width:.5cqw;height:1em;background:currentColor;vertical-align:-.15em}
 .on .caret{animation:blink2 1s steps(1) infinite}
 @keyframes blink2{50%{opacity:0}}
-.conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 /* interacciones */
 .mchart{position:relative;margin-top:auto}
 .mline{display:none}

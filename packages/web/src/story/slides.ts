@@ -186,7 +186,7 @@ export const SLIDE_DEFS: SlideDef[] = [
   { id: 'repos', act: 2, c: ['lemon', 'ink', 'blue', 'mint'], interactive: true, html: (x) => {
     const r = x.s['code.repos'].slice(0, 5); const max = Math.max(1, ...r.map((v) => v.commits));
     return A(`<p class="k fi">${esc(x.t('s.repos.k'))}</p><p class="say">${rv(esc(x.t('s.repos.l1')), 0)}${rv(esc(x.t('s.repos.l2')), 1)}</p>`)
-      + V(`<ol class="rank" data-rove>${r.map((v, i) => `<li style="--i:${i};--w:${Math.round((v.commits / max) * 100)}%"><button type="button" class="rk" data-d="repo:${esc(v.name)}" aria-label="${esc(`${v.name} · ${x.t('u.commits', { n: v.commits })}`)}"><span class="n">${i + 1}</span><b>${esc(v.name)}</b><em>${x.n(v.commits)}</em><span class="t"><i style="--w:${Math.round((v.commits / max) * 100)}%;--i:${i}"></i></span></button></li>`).join('')}</ol>`);
+      + V(`<ol class="rank" data-rove>${r.map((v, i) => `<li style="--i:${i};--w:${Math.round((v.commits / max) * 100)}%"><button type="button" class="rk" data-d="repo:${esc(v.name)}" aria-label="${esc(`${v.name} · ${x.t('u.commits', { n: v.commits })}`)}"><span class="n">${i + 1}</span><b title="${esc(v.name)}">${esc(v.name)}</b><em>${x.n(v.commits)}</em><span class="t"><i style="--w:${Math.round((v.commits / max) * 100)}%;--i:${i}"></i></span></button></li>`).join('')}</ol>`);
   } },
   { id: 'pipes', act: 2, c: ['ink', 'white', 'mint', 'orange'], dur: 7500, interactive: true, html: (x) => {
     const pct = x.s['delivery.successPct'] as number; const bad = Math.max(0, Math.min(10, Math.round(((100 - pct) / 100) * 30)));
