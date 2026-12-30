@@ -39,7 +39,7 @@ spec:
             - name: ACCOUNTS
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: accounts } }
             # Optional: saving from the administration, in one of two places.
-            # A volume (also uncomment volumeMounts, volumes and, in the pod securityContext, “runAsUser: 65532” and “fsGroup: 1000”):
+            # A volume (also uncomment volumeMounts, volumes and, in the pod securityContext, “fsGroup: 1000”):
             # - { name: SETTINGS_DIR, value: /settings }
             # A database of yours:
             # - name: SETTINGS_DATABASE_URL

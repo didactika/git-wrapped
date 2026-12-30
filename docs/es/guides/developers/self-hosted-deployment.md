@@ -24,7 +24,7 @@ docker build --target sync -t registry.example.org/git-wrapped-sync:1 .
 
 ## Docker Compose
 
-La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio reenvía además `/github/token` y `/key` al servicio de autenticación, de modo que el sitio y el servicio comparten dirección y `proxy` es la dirección del propio sitio.
+La carpeta `deploy/compose` arranca las tres partes. El contenedor del sitio reenvía además al servicio de autenticación sus rutas (`/github/token`, `/key`, `/admin/…` y las demás), de modo que el sitio y el servicio comparten dirección y `proxy` es la dirección del propio sitio.
 
 1. Copie `.env.example` en `.env` y complete `SITE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_APP_ID` y, si procede, `GITHUB_APP_INSTALLATION_ID` y `GITLAB_HOSTS` (cada entrada como `host=client_id`). El inicio de sesión con otras [plataformas](page:reference/platforms) usa `GITEA_HOSTS`, `BITBUCKET_CLIENT_ID` (con el archivo secreto `bitbucket_client_secret`), `AZURE_CLIENT_ID` y `AZURE_TENANTS`. Las credenciales de otras fuentes se escriben en el mismo `.env`, con la forma `NOMBRE='valor'`, o como archivos en `secrets/sources/`; los secretos de cliente y las claves del servicio de inicio de sesión van solo en sus archivos, nunca en `.env`; la sincronización recibe ambos (Docker Compose 2.24 o posterior). Véase [Dónde guarda cada despliegue una credencial](page:guides/developers/credentials).
 2. Cree todos los archivos indicados en `secrets/README.md` (secretos de cliente, cuentas, clave maestra, clave privada de la App, token de GitLab). Deje vacío el que no se aplique; `worker_accounts.json` contiene `{}` en una instancia pública. Ese mismo archivo explica los permisos que necesita cada uno en Linux.
@@ -94,7 +94,7 @@ helm install wrapped deploy/helm/git-wrapped -n git-wrapped --create-namespace \
 | `sync.analyticsExport` | Exportación a una base de datos tras cada compilación (véase [Exportación a base de datos](page:reference/analytics)). |
 | `networkPolicy.enabled`, `networkPolicy.ingressFrom`, `networkPolicy.authEgressPorts` | Políticas de red (véase [Políticas de red](#políticas-de-red)). |
 | `persistence.*` | Tamaño, clase de almacenamiento, modo de acceso o un claim existente para el volumen del sitio. |
-| `ingress.*` | Clase, anotaciones, host y TLS. `/github/token` y `/key` van al servicio y el resto al sitio. |
+| `ingress.*` | Clase, anotaciones, host y TLS. Las rutas del servicio de autenticación van a él y el resto al sitio. |
 
 Ejecute `helm lint` y `helm template` con sus valores antes de instalar.
 
@@ -231,7 +231,7 @@ La carpeta pertenece al usuario del servicio de inicio de sesión (65532) y a su
 
 Cree una base de datos vacía y un usuario para ella. La primera sincronización crea la tabla, por lo que necesita permiso para crearla; después el usuario solo necesita permiso para leer y añadir filas (`SELECT` e `INSERT`, o `find` e `insert`).
 
-La dirección se escribe como `postgresql://usuario:contraseña@servidor:5432/base`, `mysql://…` (también para MariaDB), `mongodb://…` o `mongodb+srv://…`. La conexión se cifra y se verifica el certificado del servidor, excepto en la misma máquina o en los servidores indicados en `SETTINGS_DATABASE_PLAINTEXT_HOSTS`.
+La dirección se escribe como `postgresql://usuario:contraseña@servidor:5432/base`, `mysql://…` (también para MariaDB), `mongodb://…` o `mongodb+srv://…`. La conexión se cifra y se verifica el certificado del servidor, excepto en la misma máquina o en los servidores indicados en `SETTINGS_DATABASE_PLAINTEXT_HOSTS`. Si el certificado está firmado por una autoridad propia, proporcione su archivo al servicio de autenticación y a la sincronización con `NODE_EXTRA_CA_CERTS`.
 
 Con Docker Compose, escriba la dirección en `secrets/settings_database_url` y añada el segundo archivo:
 

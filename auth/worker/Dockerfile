@@ -27,12 +27,12 @@ RUN ./auth/worker/node_modules/.bin/esbuild auth/worker/src/server.ts --bundle -
 # The folder of a local store of settings, for a volume: the service writes it and the group reads it.
 RUN mkdir -p /volume/settings && chmod 2770 /volume/settings
 
-# No shell or package manager, unprivileged user (uid 65532).
+# No shell or package manager, unprivileged user. A number, not a name: Kubernetes only then knows that it is not root.
 FROM gcr.io/distroless/nodejs22-debian12@sha256:8a3e96fe3345b5d83ecec2066e7c498139a02a6d1214e4f6c39f9ce359f3f5bc
 COPY --from=build /out/server.mjs /app/server.mjs
 COPY --from=build --chown=65532:65532 /volume/ /
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080
-USER nonroot
+USER 65532:65532
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["/nodejs/bin/node", "/app/server.mjs", "--healthcheck"]
 CMD ["/app/server.mjs"]
