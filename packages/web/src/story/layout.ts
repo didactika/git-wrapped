@@ -17,6 +17,19 @@ export const TABLET_QUERY = `(min-width: ${TABLET_MIN}px)`;
 /** Ratio of the stage on a tablet. */
 export const TABLET_RATIO = 4 / 3;
 
+/** A phone on its side: the stage takes the whole screen. */
+export const LANDSCAPE_PHONE_QUERY = `(orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (min-width: ${TABLET_MIN}px)`;
+/** Height the stage is composed at on a phone on its side; it is then scaled down whole, so every px minimum shrinks with it. */
+export const LANDSCAPE_PHONE_H = 600;
+/** A swipe that starts on something draggable moves the story only when it is a flick, no longer than this. */
+export const FLICK_MS = 300;
+
+/** Where a finger that moved (dx, dy) in `ms` leads. On something draggable (`onDrag`) a slow gesture is a drag. */
+export function swipeDir(dx: number, dy: number, ms: number, onDrag: boolean): -1 | 0 | 1 {
+  if (Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5 || (onDrag && ms > FLICK_MS)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
 export type Mode = 'wide' | 'narrow';
 export const modeFor = (viewportWidth: number): Mode => (viewportWidth >= WIDE_MIN ? 'wide' : 'narrow');
 

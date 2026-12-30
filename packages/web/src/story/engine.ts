@@ -10,7 +10,7 @@ import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
-import { TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, tapDir, type Mode } from './layout';
+import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
 import { fitText } from './fit';
 import { entryMs, slideMs } from './timing';
 
@@ -30,8 +30,9 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   const groups = actGroups(defs.map((d) => d.act));
   const actName = (n: number): string => `${t('ui.act')} ${n + 1} · ${t('act.' + groups[n]!.act)}`;
   // `mode` is the composition of the screens (landscape from tablets up); `side`, whether the sheets go to one side (desktop).
-  const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY);
-  let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches;
+  // A phone on its side (`land`) takes the landscape composition, scaled down, and keeps its sheets at the bottom.
+  const mq = matchMedia(WIDE_QUERY); const mqTablet = matchMedia(TABLET_QUERY); const land = matchMedia(LANDSCAPE_PHONE_QUERY);
+  let mode: Mode = mqTablet.matches ? 'wide' : 'narrow'; let side = mq.matches && !land.matches;
 
   const ground = (d: SlideDef) => design.grounds?.[d.id as CoreScreenId];
   const colors = (d: SlideDef) => ground(d) ?? d.c;
@@ -58,7 +59,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
 
   applyLook($('.story-wrap', root), look);
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const deck = $('.sdeck', root);
-  const slides = $$('.slide', root); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
+  const slides = $$('.slide', root); const buttons = $$('.shr-btn', stage); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
   let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0;
   let share: { close(): void; readonly isOpen: boolean } | null = null;
   const cleanups: (() => void)[] = [];
@@ -95,9 +96,10 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     stage.style.setProperty('--px', ((x - 0.5) * 2).toFixed(2)); stage.style.setProperty('--py', ((y - 0.5) * 2).toFixed(2));
     stage.style.setProperty('--mx', `${(x * 100).toFixed(0)}%`); stage.style.setProperty('--my', `${(y * 100).toFixed(0)}%`);
   });
-  let sx: number | null = null; let sy = 0; let dx0 = 0; let dy0 = 0;
-  on(stage, 'pointerdown', (e: PointerEvent) => { sx = (e.target as HTMLElement).closest('[data-drag]') ? null : e.clientX; sy = e.clientY; dx0 = e.clientX; dy0 = e.clientY; });
-  on(stage, 'pointerup', (e: PointerEvent) => { if (sx === null) return; const dx = e.clientX - sx; const dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { wipe(dx < 0 ? '92%' : '8%', '50%'); go(idx + (dx < 0 ? 1 : -1), false, true); } });
+  // A swipe across the screen. What can be dragged (the needle, the print) keeps a finger that drags it; a flick over it moves on all the same.
+  let sx: number | null = null; let sy = 0; let dx0 = 0; let dy0 = 0; let t0 = 0; let onDrag = false;
+  on(stage, 'pointerdown', (e: PointerEvent) => { onDrag = !!(e.target as HTMLElement).closest('[data-drag]'); sx = onDrag && e.pointerType === 'mouse' ? null : e.clientX; sy = e.clientY; dx0 = e.clientX; dy0 = e.clientY; t0 = e.timeStamp; });
+  on(stage, 'pointerup', (e: PointerEvent) => { if (sx === null) return; const dir = swipeDir(e.clientX - sx, e.clientY - sy, e.timeStamp - t0, onDrag); sx = null; if (dir) nav(dir); });
 
   const replay = (el: HTMLElement) => {
     const all = [...el.querySelectorAll<HTMLElement>('*'), el];
@@ -222,7 +224,14 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   // Sizes: the stage takes the height left in the window, and large texts refit their box.
   const fit = () => fitText(stage);
   const layoutStage = () => {
-    const slot = root; const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
+    const slot = root;
+    if (land.matches) {
+      // The stage is composed at a fixed height and scaled to the box left between the buttons at its sides.
+      const box = stageBox(deck.clientWidth, deck.clientHeight, stageRatio(deck.clientWidth, deck.clientHeight)); const k = box.h / LANDSCAPE_PHONE_H;
+      for (const [name, value] of [['--box-w', `${box.w}px`], ['--box-h', `${box.h}px`], ['--stage-k', `${k}`], ['--stage-w', `${box.w / k}px`], ['--stage-ph', `${LANDSCAPE_PHONE_H}px`]] as const) slot.style.setProperty(name, value);
+      return;
+    }
+    const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
     if (mode === 'wide') {
       // The landscape stage is sized here, in pixels: with percentages the row height depended on itself and broke when the panel opened and closed.
       const rg = parseFloat(getComputedStyle(player).rowGap) || 8;
@@ -237,7 +246,9 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
     slot.style.setProperty('--stage-h', `${Math.max(320, window.innerHeight - fullTop - below)}px`);
   };
   const applyMode = () => {
-    const wasSide = side; side = mq.matches; mode = mqTablet.matches ? 'wide' : 'narrow';
+    const wasSide = side; side = mq.matches && !land.matches; mode = mqTablet.matches ? 'wide' : 'narrow';
+    // On a phone on its side the cross and the share button stand beside the stage, not on it.
+    for (const el of buttons) { if (land.matches) player.append(el); else stage.insertBefore(el, slides[0] as HTMLElement); }
     for (const el of [player, stage, $('.story-wrap', root)]) { el.dataset.mode = mode; el.dataset.size = side ? 'desk' : mode === 'wide' ? 'tablet' : 'phone'; }
     if (wasSide !== side) { openSheet()?.close(); if (share?.isOpen) share.close(); }
     layoutStage(); fit();
@@ -251,7 +262,7 @@ export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions)
   let lastPw = 0; const pro = new ResizeObserver(() => { const w = $('.phone', root).clientWidth; if (w !== lastPw) { lastPw = w; layoutStage(); } });
   pro.observe($('.phone', root)); cleanups.push(() => pro.disconnect());
   on(window, 'resize', () => { layoutStage(); }); on(document, 'fullscreenchange', () => { layoutStage(); });
-  on(mq, 'change', applyMode); on(mqTablet, 'change', applyMode);
+  on(mq, 'change', applyMode); on(mqTablet, 'change', applyMode); on(land, 'change', applyMode);
 
   // Controls, delegated on the player: previous, next, pause, share and any segment of the strip.
   on(root, 'click', (e: MouseEvent) => {

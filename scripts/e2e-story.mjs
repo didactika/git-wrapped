@@ -330,9 +330,10 @@ if (steps.includes('slides') && !process.env.NO_SIZES) {
 }
 
 // Touch screens: no arrows on the screen, and a tap on an edge or a swipe moves through every screen.
+// A phone on its side gives the whole screen to the stage, with its buttons beside it.
 if (steps.includes('touch') && !process.env.NO_TOUCH) {
   console.log('\n== touch');
-  for (const [width, height] of [[360, 640], [390, 844], [420, 880], [800, 360], [1024, 768]]) {
+  for (const [width, height] of [[360, 640], [390, 844], [420, 880], [800, 360], [667, 375], [1024, 768]]) {
     const cfg = `touch-${width}x${height}`;
     const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
@@ -348,9 +349,27 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     const over = await page.evaluate(() => { const box = [...document.querySelectorAll('.shr-btn,.stage-back-float,.ctrl button,.cap,.rail')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1); return box.filter((a, i) => box.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length; });
     if (over) fail(cfg, 'controls overlap');
     // Leaving on a phone: a cross at the top right of the stage, beside the share button and like it, with a finger's worth of target each.
-    const phone = width <= 640 || (width > height && height <= 500);
+    const land = width > height && height <= 500; const phone = width <= 640 || land;
+    if (land) {
+      const g = await page.evaluate(() => {
+        const st = document.querySelector('.stage').getBoundingClientRect();
+        const controls = [...document.querySelectorAll('.shr-btn,.ctrl button[data-a="pp"]')].map((e) => e.getBoundingClientRect());
+        return {
+          stage: st.left >= -0.5 && st.top >= -0.5 && st.right <= innerWidth + 0.5 && st.bottom <= innerHeight + 0.5, height: st.height / innerHeight, ratio: st.width / st.height,
+          scroll: Math.max(document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight),
+          controls: controls.length, bad: controls.filter((r) => r.width < 44 || r.height < 44 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || (r.right > st.left + 0.5 && r.left < st.right - 0.5)).length,
+          chrome: [...document.querySelectorAll('.topbar,.banner,.stage-bar,.rail,.cap')].filter((e) => e.getClientRects().length).length,
+          clock: document.querySelector('.stage .prog .seg.active i')?.getAnimations().length ?? 0,
+        };
+      });
+      if (!g.stage || g.height < 0.95 || g.ratio < 1.3 || g.ratio > 1.8) fail(cfg, `the stage does not take the screen: ${JSON.stringify(g)}`);
+      if (g.scroll > 0) fail(cfg, `the page scrolls ${g.scroll}px`);
+      if (g.controls !== 3 || g.bad) fail(cfg, `${g.bad} of ${g.controls} controls are small, off the screen or over the stage`);
+      if (g.chrome) fail(cfg, 'the bars of the page are still shown');
+      if (!g.clock) fail(cfg, 'the clock of the screen does not run');
+    }
     const exit = await page.evaluate(() => {
-      const x = document.querySelector('.stage .xit-btn'); const share = document.querySelector('.stage .shr-btn[data-a="share"]');
+      const x = document.querySelector('.player .xit-btn'); const share = document.querySelector('.player .shr-btn[data-a="share"]');
       if (!x || getComputedStyle(x).display === 'none') return null;
       const a = x.getBoundingClientRect(); const b = share.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect();
       const line = Math.max(...[...document.querySelectorAll('.stage .prog .seg')].map((e) => e.getBoundingClientRect().bottom));
@@ -360,30 +379,49 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     });
     if (phone) {
       if (!exit) fail(cfg, 'there is no cross to leave with');
-      else if (!exit.name || !exit.same || exit.gap < 8 || exit.right > 32 || exit.below < 0 || exit.act < 0 || !exit.hit || !exit.inView) fail(cfg, `the cross: ${JSON.stringify(exit)}`);
+      // beside the stage the two buttons stand one under the other; on it, side by side under the bar of screens
+      else if (!exit.name || !exit.hit || !exit.inView || (!land && (!exit.same || exit.gap < 8 || exit.right > 32 || exit.below < 0 || exit.act < 0))) fail(cfg, `the cross: ${JSON.stringify(exit)}`);
     } else if (exit) fail(cfg, 'a cross outside the phone layout');
     await page.screenshot({ path: join(out, `${cfg}.png`) });
     /** A point near that edge where nothing pressable is. */
-    const edge = (fx) => page.evaluate((fx) => { const r = document.querySelector('.stage').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.02) { const x = r.left + r.width * fx; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); const byButton = [...document.querySelectorAll('.stage .shr-btn')].some((b) => { const q = b.getBoundingClientRect(); return q.width && x > q.left - 24 && x < q.right + 24 && y > q.top - 24 && y < q.bottom + 24; }); /* a touch that close to a button is taken as a touch on it */ if (!byButton && el?.closest('.stage') && !el.closest('button,a,input,[data-d],[role="button"],[data-drag],[data-replay]')) return [x, y]; } return null; }, fx);
+    const edge = (fx) => page.evaluate((fx) => { const r = document.querySelector('.stage').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.02) { const x = r.left + r.width * fx; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); const byButton = [...document.querySelectorAll('.stage .shr-btn')].some((b) => { const q = b.getBoundingClientRect(); return q.width && x > q.left - 24 && x < q.right + 24 && y > q.top - 24 && y < q.bottom + 24; }); /* a touch that close to a button is taken as a touch on it */ const pressable = 'button,a,input,[data-d],[role="button"],[data-drag],[data-replay]'; const near = [-24, -12, 0, 12, 24]; const byControl = near.some((dx) => near.some((dy) => document.elementFromPoint(x + dx, y + dy)?.closest(pressable)));
+      if (!byButton && !byControl && el?.closest('.stage') && !el.closest(pressable)) return [x, y]; } return null; }, fx);
+    // On a phone a thumb swipes in an arc: it starts upwards and then goes across. Nothing may take that gesture away.
+    const finger = async (x, y, dir, { arc = phone, ms = 0 } = {}) => {
+      const touch = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py }] });
+      const steps = [['touchStart', x + dir * 60, y], ...[[0.02, 9], [0.07, 20], [0.25, 24], [0.5, 26], [0.75, 28], [1, 30]].map(([f, up]) => ['touchMove', x + dir * 60 - dir * 140 * f, arc ? y - up : y]), ['touchEnd']];
+      // a flick is sent in one go, so that a busy machine does not turn it into a drag; a drag takes its time
+      if (!ms) await Promise.all(steps.map((step) => touch(...step)));
+      else for (const step of steps) { await sleep(ms / (steps.length - 1)); await touch(...step); }
+    };
     const swipe = async (dir) => {
-      const at = await page.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.18, 0.85]) { const x = r.left + r.width / 2; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); if (el?.closest('.stage') && !el.closest('[data-drag]')) return [x, y]; } return null; });
-      if (!at) return false;
-      const [x, y] = at; const touch = (type, px) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === null ? [] : [{ x: px, y }] });
-      await touch('touchStart', x + dir * 60); for (let k = 1; k <= 6; k++) await touch('touchMove', x + dir * (60 - k * 20)); await touch('touchEnd', null);
+      const at = await page.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.18, 0.85]) { const x = r.left + r.width / 2; const y = r.top + r.height * fy; const free = [-60, 0, 60].every((dx) => { const el = document.elementFromPoint(x + dx, y); return el?.closest('.stage') && !el.closest('[data-drag]'); }); if (free) return [x, y]; } return null; });
+      if (at) await finger(at[0], at[1], dir);
+      else { const held = await draggable(); if (!held) return false; await finger(held[0], held[1], dir, { arc: false }); } // all of it can be dragged: a flick still moves
       return true;
     };
+    /** The middle of what can be dragged on the screen being shown (the needle, the print), if anything can. */
+    const draggable = () => page.evaluate(() => { const r = document.querySelector('.stage .slide.on [data-drag]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }
-      const right = await edge(0.95);
-      if (!right) fail(cfg, `screen ${i}: nowhere on the right edge to tap`);
+      // a point is chosen on a screen that has finished arriving: what is still moving could end up under the finger
+      await waitFn(page, () => !document.querySelector('.stage .slide.on').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 8000 }).catch(() => {});
+      const right = (await edge(0.95)) ?? (await edge(0.98)) ?? (await edge(0.9));
+      if (!right) note(cfg, `screen ${i}: nowhere on the right edge to tap`); // all of it can be pressed: the swipe below moves on
       else { await page.touchscreen.tap(...right); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a tap on the right edge did not move on`); }
-      const left = await edge(0.05);
+      const left = (await edge(0.05)) ?? (await edge(0.02)) ?? (await edge(0.1));
       if ((await current()) === i + 1) {
         if (!(await swipe(-1))) fail(cfg, `screen ${i + 1}: nowhere to swipe from`);
         else { await sleep(600); if ((await current()) !== i) fail(cfg, `screen ${i + 1}: a swipe to the right did not go back`); }
       }
       if (!left && i > 0) note(cfg, `screen ${i}: nowhere on the left edge to tap`);
+      const held = (await current()) === i ? await draggable() : null;
+      if (held) { // over what can be dragged a slow finger drags, and a flick moves on
+        await finger(held[0], held[1], 1, { arc: false, ms: 700 }); await sleep(600);
+        if ((await current()) !== i) fail(cfg, `screen ${i}: a slow drag moved the story`);
+        else { await finger(held[0], held[1], 1, { arc: false }); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a flick over what is dragged did not move on`); }
+      }
       if ((await current()) === i) { await swipe(1); await sleep(600); }
       if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
