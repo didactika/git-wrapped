@@ -19,18 +19,19 @@ Design: [README](../../../design/use-cases/viewJourney/README.md)
 
 | Element | Kind | Location |
 | --- | --- | --- |
-| Journey | view | `packages/web/src/views/Journey.tsx:12` |
-| Explorer | view | `packages/web/src/journey/Explorer.tsx:21` |
-| Timeline | view | `packages/web/src/views/home/Timeline.tsx:10` |
-| CompareYears | view | `packages/web/src/journey/Compare.tsx:17` |
+| Journey | view | `packages/web/src/views/Journey.tsx:14` |
+| Explorer | view | `packages/web/src/journey/Explorer.tsx:23` |
+| Timeline | view | `packages/web/src/views/home/Timeline.tsx:11` |
+| CompareYears | view | `packages/web/src/journey/Compare.tsx:19` |
 | CatChart | chart | `packages/web/src/journey/CatChart.tsx:33` |
-| summarize | service | `packages/web/src/stats/aggregate.ts:37` |
-| compare | service | `packages/web/src/stats/aggregate.ts:95` |
+| summarize | service | `packages/web/src/stats/aggregate.ts:39` |
+| compare | service | `packages/web/src/stats/aggregate.ts:97` |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
+| Starts the explorer with the latest years | Step 2 | `packages/web/test/years.test.ts:72` |
 | measures change, with no percentage from zero | Step 4 | `packages/web/test/stats.test.ts:14` |
 | joins the months of the chosen years in time order | Step 2 | `packages/web/test/stats.test.ts:15` |
 | groups the less used languages and keeps every row at 100 | Step 2 | `packages/web/test/stats.test.ts:20` |

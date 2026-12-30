@@ -19,13 +19,15 @@ Analysis: [README](../../../analysis/use-cases/viewMyWrapped/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| PersonHome | view | `packages/web/src/views/PersonHome.tsx:16` |
-| WrappedBanner | view | `packages/web/src/views/home/WrappedBanner.tsx:8` |
-| SummaryCards | view | `packages/web/src/views/home/SummaryCards.tsx:22` |
-| WrappedView | view | `packages/web/src/views/WrappedView.tsx:14` |
+| PersonHome | view | `packages/web/src/views/PersonHome.tsx:20` |
+| Welcome | view | `packages/web/src/views/home/Welcome.tsx:7` |
+| YearSelect | selector | `packages/web/src/ui/YearSelect.tsx:5` |
+| WrappedBanner | view | `packages/web/src/views/home/WrappedBanner.tsx:9` |
+| SummaryCards | view | `packages/web/src/views/home/SummaryCards.tsx:26` |
+| WrappedView | view | `packages/web/src/views/WrappedView.tsx:15` |
 | loadPerson | service | `packages/web/src/data.ts:26` |
 | mountStory | player | `packages/web/src/story/engine.ts:20` |
-| openDetail | player | `packages/web/src/story/detail.ts:34` |
+| openDetail | player | `packages/web/src/story/detail.ts:36` |
 | soundtrack | service | `packages/web/src/audio/soundtrack.ts:115` |
 
 ## Sequence

@@ -48,7 +48,7 @@ After signing in, a person sees the figures of their year as a story, and can go
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Arrives on the cover. | Loads the Wrapped of the account (the public file found through the index, or the encrypted file decrypted in the browser) and shows the greeting, the year buttons, the banner and the year in numbers. |
+| 1 | Arrives on the cover. | Loads the Wrapped of the account (the public file found through the index, or the encrypted file decrypted in the browser) and shows the greeting, the year selector when there are several years (buttons up to four, a list from five on), the banner and the year in numbers. Only the file of the year shown is loaded. |
 | 2 | Chooses a year. | Shows the banner and the figures of that year. |
 | 3 | Selects **Open my Wrapped**. | Opens the player with the screens that exist for that year and starts the music with the first gesture. |
 | 4 | Moves through the story, pauses, goes full screen. | Advances by itself, follows the keys, taps and swipes, and changes the music with each screen. |
@@ -64,6 +64,9 @@ After signing in, a person sees the figures of their year as a story, and can go
 | A3 | 1 | The file cannot be loaded or decrypted. | Shows "Your Wrapped could not be loaded". | End |
 | A4 | 3 | The year has fewer than two screens. | Shows "There is not enough data yet" and does not offer the story. | Step 2 |
 | A5 | 6 | The image cannot be made. | Shows a short message at the foot of the story. | Step 4 |
+| A6 | 1 | The site publishes no year yet. | Greets the person and says when the next Wrapped opens; an administrator also gets the Years page and, on an encrypted instance, the preview of their own. | End |
+| A7 | 1 | There are published years and the person has no activity in any. | Says so and, when known, which Wrapped comes next. | End |
+| A8 | 2 | The person presses a card of the year in numbers. | Opens the detail of that figure; closing it returns to the card. | Step 2 |
 
 ## Business rules
 

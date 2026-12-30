@@ -48,8 +48,8 @@ A person with several years of data wants to see how their work changed, not onl
 
 | Step | Actor | System |
 | --- | --- | --- |
-| 1 | Selects **Explore my statistics**. | Summarises each period of the Wrapped and shows the timeline with one card per year. |
-| 2 | Chooses the years and the measure in the **Trends** tab. | Draws the year, month, language, hour, weekday, collaboration and repository charts for the chosen years. |
+| 1 | Selects **Explore my statistics**. | Summarises each period of the Wrapped and shows the timeline with one card per year, newest first. |
+| 2 | Chooses the years (the five latest at first) and the measure in the **Trends** tab. | Draws the year, month, language, hour, weekday, collaboration and repository charts for the chosen years. |
 | 3 | Selects a bar. | Opens a panel with the figures of that year or month and arrows to the previous and next item. |
 | 4 | Opens the **Compare years** tab and chooses two years. | Shows a table with each figure of both years and its change, and the hours and languages of each. |
 | 5 | Selects **Open the Wrapped** of a year. | Opens the story of that year. |
@@ -59,7 +59,7 @@ A person with several years of data wants to see how their work changed, not onl
 | ID | Starts at step | Condition | Behaviour | Ends |
 | --- | --- | --- | --- | --- |
 | A1 | 1 | The Wrapped has no years. | Shows "No years to show yet" and a button to go back. | End |
-| A2 | 4 | There is only one year. | Shows "There is only one year": comparing needs at least two. | Step 2 |
+| A2 | 4 | There is only one year. | The **Compare years** tab is not offered: comparing needs at least two. | Step 2 |
 | A3 | 2 | The sources report no reviews. | The collaboration chart is left out. | Step 3 |
 
 ## Business rules

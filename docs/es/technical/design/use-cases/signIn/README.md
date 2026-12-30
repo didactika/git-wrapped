@@ -19,7 +19,7 @@ Análisis: [README](../../../analysis/use-cases/signIn/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| App | vista | `packages/web/src/App.tsx:43` |
+| App | vista | `packages/web/src/App.tsx:45` |
 | Login | vista | `packages/web/src/views/Login.tsx:21` |
 | prepareSignIn | servicio | `packages/web/src/auth/oauth.ts:60` |
 | completeSignIn | servicio | `packages/web/src/auth/oauth.ts:108` |

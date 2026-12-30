@@ -14,9 +14,9 @@ loop channels
 n -> b : threads()
 n -> b : create(year)
 n -> b : sent(thread)
-alt no record
+alt sin registro
 n -> b : post(thread, notice)
 end
 end
-n --> s : log
+n --> s : mensaje de salida
 @enduml

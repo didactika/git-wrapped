@@ -19,7 +19,7 @@ Analysis: [README](../../../analysis/use-cases/signIn/README.md)
 
 | Design element | Kind | Code target |
 | --- | --- | --- |
-| App | view | `packages/web/src/App.tsx:43` |
+| App | view | `packages/web/src/App.tsx:45` |
 | Login | view | `packages/web/src/views/Login.tsx:21` |
 | prepareSignIn | service | `packages/web/src/auth/oauth.ts:60` |
 | completeSignIn | service | `packages/web/src/auth/oauth.ts:108` |

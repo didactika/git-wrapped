@@ -51,9 +51,9 @@ sourceOfTruth: code
 
 | Caso de uso | Entrada principal | Ficha |
 | --- | --- | --- |
-| UC-001 Iniciar sesión | `packages/web/src/App.tsx:43` | [signIn](./use-cases/signIn/README.md) |
-| UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:16` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
-| UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:12` | [viewJourney](./use-cases/viewJourney/README.md) |
+| UC-001 Iniciar sesión | `packages/web/src/App.tsx:45` | [signIn](./use-cases/signIn/README.md) |
+| UC-002 Ver mi Wrapped | `packages/web/src/views/PersonHome.tsx:20` | [viewMyWrapped](./use-cases/viewMyWrapped/README.md) |
+| UC-003 Ver mi trayectoria | `packages/web/src/views/Journey.tsx:14` | [viewJourney](./use-cases/viewJourney/README.md) |
 | UC-004 Actualizar mis datos | `packages/web/src/views/home/UpdateCard.tsx:12` | [updateMyData](./use-cases/updateMyData/README.md) |
 | UC-005 Revisar al equipo | `packages/web/src/views/admin/People.tsx:20` | [reviewTeam](./use-cases/reviewTeam/README.md) |
 | UC-006 Elegir los datos | `packages/web/src/views/admin/DataPage.tsx:30` | [chooseData](./use-cases/chooseData/README.md) |
