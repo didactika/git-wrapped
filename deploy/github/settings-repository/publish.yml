@@ -7,7 +7,8 @@
 #
 # In the settings repository:
 #   variables  BUILD_REPOSITORY (owner/name of the instance), BUILD_WORKFLOW (file of its publication, for example wrapped.yml),
-#              PUBLISH_APP_ID (identifier of that second App)
+#              PUBLISH_APP_ID (identifier of that second App); optional: BUILD_BRANCH (branch of the instance whose workflow
+#              publishes, “main” by default)
 #   secret     PUBLISH_APP_KEY (its private key)
 name: Publish
 
@@ -25,6 +26,8 @@ concurrency:
 
 jobs:
   publish:
+    # Saves are commits of the default branch: a push to another one publishes nothing.
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - name: Wait for further saves, then name the instance
@@ -49,4 +52,6 @@ jobs:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           REPOSITORY: ${{ vars.BUILD_REPOSITORY }}
           WORKFLOW: ${{ vars.BUILD_WORKFLOW }}
-        run: gh workflow run "$WORKFLOW" --repo "$REPOSITORY"
+          BRANCH: ${{ vars.BUILD_BRANCH || 'main' }}
+        # With the branch named, gh asks for nothing of the repository that “Actions: write” does not give.
+        run: gh workflow run "$WORKFLOW" --repo "$REPOSITORY" --ref "$BRANCH"
