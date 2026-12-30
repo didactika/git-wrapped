@@ -119,7 +119,7 @@
   .mz-row .c.l4::before{width:104%}
   .mz-row .c.best::before{background:var(--hi);box-shadow:0 0 0 .5cqw var(--bgc),0 0 0 .85cqw var(--hi)}
   .mz-scale{height:auto}
-  .mz-scale small{font:400 max(11px,2cqw)/1.6 var(--text);white-space:nowrap}
+  .mz-scale small{font:400 max(11px,2cqw)/1.6 var(--text);white-space:nowrap;pointer-events:none}
   .slide .mz-facts{display:flex;gap:5cqw;margin-top:3cqw}
   .mz-facts p{flex:1 1 0;min-width:0}
   .mz-facts p+p{padding-left:5cqw;border-left:1px solid var(--rule)}
@@ -502,7 +502,7 @@
     .mz-row .c.l4::before{height:88%}
     .mz-row .c.best::before{height:74%;box-shadow:0 0 0 2px var(--bgc),0 0 0 3.5px var(--hi)}
     .mz-scale{height:auto}
-    .mz-scale small{font-size:max(11px,1cqw)}
+    .mz-scale small{font-size:max(11px,1cqw);pointer-events:none}
 
     .sl-streak{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
     .sl-streak .huge{font-size:min(56cqw,40cqh)}
@@ -699,3 +699,5 @@
 @keyframes mz-float{from{transform:translateX(-4px)}to{transform:translateX(12px)}}
 @keyframes mz-glow{to{opacity:.7}}
 @keyframes mz-breathe{to{transform:scaleY(1.05)}}
+/* More than 24 stamps on a phone do not fit with their names at 11px: the stamps stand alone and each name is in its detail. */
+:is(.story-wrap,.snap,.dt-layer)[data-design="magazine"] .stage[data-mode="narrow"] .slide .mz-stamps[data-size="xl"] .bd>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

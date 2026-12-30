@@ -143,7 +143,7 @@ function netMap(x: Ctx): string {
   const people = collaborators(x).sort((a, b) => b.closeness - a.closeness);
   const max = Math.max(1, ...people.map((p) => p.count));
   // Diagonals for the nearest, the sides for the farthest: the short lines never meet the labels of the long ones.
-  const slots = [-140, -40, 140, 40, 180, 0];
+  const slots = [-130, -40, 140, 40, 180, 0];
   let art = [46, 33, 20].map((r) => `<circle class="zone" cx="50" cy="50" r="${r}"/>`).join(''); let labels = '';
   people.forEach((p, i) => {
     const deg = slots[i]!; const a = (deg * Math.PI) / 180; const stops = i + 1;

@@ -544,3 +544,5 @@
 
 /* The detail sheet opened over a screen: the same type, and square like the printed blocks. */
 .dt-layer[data-design="poster"]{--dt-r1:0;--dt-r2:0;--dt-r3:0;font-family:"Inter","Noto Sans",system-ui,sans-serif}
+/* The longest names of a very full collection keep to three lines on a phone; the whole name is in the detail. */
+:is(.story-wrap,.snap,.dt-layer)[data-design="poster"] .stage[data-mode="narrow"] .po-stamps[data-size="xl"] .bd>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
