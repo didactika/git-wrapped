@@ -11,8 +11,9 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import {
+  DesignChoiceSchema, type DesignChoice,
   DEFAULT_ROLLOVER, STATS_VERSION, assertKey, dayOf, decryptJSON, deriveKey, emptyEvents, encryptJSON, hasActivity, isSafeId, publicLogin, resolvePeriod,
-  type ArchivedYear, type Person, type ResolvedPeriod, type RulePack, type WrappedBundle, type WrappedConfig, DesignChoiceSchema, type DesignChoice } from '@git-wrapped/core';
+  type ArchivedYear, type Person, type ResolvedPeriod, type RulePack, type WrappedBundle, type WrappedConfig } from '@git-wrapped/core';
 import { accountKey, type Assembled } from '@git-wrapped/collect/node';
 import type { SummaryRow } from './pipeline';
 

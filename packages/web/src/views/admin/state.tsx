@@ -2,7 +2,7 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
-import { effectiveText, EDITABLE_KEYS } from '@git-wrapped/core';
+import { effectiveText, EDITABLE_KEYS, type DesignChoice } from '@git-wrapped/core';
 import { canSave, completeOps, demoApi, settingsApi, type Saved } from '../../admin/live';
 import { keyProxyOf } from '../../admin/auth';
 import { useSaving, type Saving } from './saving';
@@ -13,7 +13,7 @@ import { useApp } from '../../ctx';
 import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../data';
 import type { IndexRow, SummaryRow } from '../../types';
 
-export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[] }
+export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[]; designs?: Record<string, DesignChoice> }
 export type { PersonStats };
 export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
@@ -79,7 +79,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const fixed = stored && !demo;
   const [siteFiles, setSiteFiles] = useState<{ config: string; rules: string | null } | null>(null);
 
-  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
+  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive, designs: site?.designs }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;

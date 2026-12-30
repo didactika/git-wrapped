@@ -33,7 +33,9 @@ gives them its own tones. `test/designs.test.ts` checks the contrast of every pa
 - Split the HTML with `A` (text above), `V` (the visual) and `B` (text below) from `../../screens/parts`: on a phone they stack, on
   a wide stage `A` and `B` are the text column. Override that grid in your CSS for another composition.
 - The shared style sheets style the class names of `classic`. Give your own markup your own class names.
-- Scope all CSS to `:is(.story-wrap,.snap)[data-design="<id>"]` (`.snap` is the image to share; `.snap-bg` is its backdrop).
+- Scope all CSS to `:is(.story-wrap,.snap,.dt-layer)[data-design="<id>"]` (`.snap` is the image to share, `.snap-bg` its backdrop,
+  `.dt-layer` the detail sheet, whose colours are `--tone-l`/`--tone-d`). The image to share has no animations: the resting state
+  of every screen must be complete without them.
   Animate `transform` and `opacity` only, and write the reduced-motion rules. `.slide.on` is the screen shown.
 - Sizes: `cqw` is relative to the pane (to the stage outside panes), `cqh` to the stage; `[data-mode="wide"]` on the stage is
   tablet and desktop.

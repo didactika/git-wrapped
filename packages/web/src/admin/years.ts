@@ -2,9 +2,9 @@
  * The published years as the administration edits them: the `years` key of the configuration file. Every change goes through
  * these functions, so a year is never both enabled and closed, and what a row shows is what the build will do.
  */
-import { dayOf, opensOn, yearAvailable, type YearsContext, type YearsRule } from '@git-wrapped/core';
+import { dayOf, opensOn, yearAvailable, type DesignSetting, type YearsContext, type YearsRule } from '@git-wrapped/core';
 
-export interface YearsKey { open: YearsRule['open']; automatic_from?: number; closed?: number[]; designs?: Record<string, string>; design_seed?: string }
+export interface YearsKey { open: YearsRule['open']; automatic_from?: number; closed?: number[]; designs?: Record<string, DesignSetting>; design_seed?: string }
 export type Mode = 'all' | 'last' | 'from' | 'chosen';
 export type YearState = 'published' | 'scheduled' | 'closed' | 'hidden';
 

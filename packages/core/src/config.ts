@@ -9,7 +9,7 @@ import { usesNumericId } from './identity';
 import { AnalyticsSchema } from './analyticscfg';
 import { SLIDE_SECONDS } from './bundle';
 import { NotificationsSchema, NotifySchema } from './notifications';
-import { DesignChoiceSchema } from './designs';
+import { DesignSettingSchema } from './designs';
 
 /** A day that exists every year, written MM-DD. */
 const isMonthDay = (v: string): boolean => {
@@ -200,7 +200,7 @@ export const ConfigSchema = z.object({
     automatic_from: calendarYear.optional(),
     closed: z.array(calendarYear).default([]),
     /** The design a year wears, when somebody has chosen it. */
-    designs: z.record(z.string().regex(/^\d{4}$/), DesignChoiceSchema.shape.id).optional(),
+    designs: z.record(z.string().regex(/^\d{4}$/), DesignSettingSchema).optional(),
     /** What the designs of the other years are dealt from. Without it, the identity of the deployment. */
     design_seed: z.string().trim().min(1).max(100).optional(),
   }).strict().transform((y) => ({

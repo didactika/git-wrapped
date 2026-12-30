@@ -37,7 +37,9 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   const shownKey = preview ? preview.key : key;
   // The look of the year; its design is downloaded before the story starts. A demo or development site may ask for another.
   const forced = cfg.demo || import.meta.env.DEV ? new URLSearchParams(location.search).get('design') : null;
-  const look = bundle ? lookOf(lookYear(bundle.period.end), cfg.designs, forced) : null;
+  // A preview wears what its year was dealt, which only the administrator's own file tells.
+  const chosen = bundle && preview?.design ? { ...cfg.designs, [lookYear(bundle.period.end)]: preview.design } : cfg.designs;
+  const look = bundle ? lookOf(lookYear(bundle.period.end), chosen, forced) : null;
   const [drawn, setDrawn] = useState<{ id: string; design: DesignModule } | null>(null);
   useEffect(() => {
     if (!look) return;

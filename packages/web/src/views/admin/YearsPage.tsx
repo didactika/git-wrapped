@@ -42,10 +42,11 @@ export function YearsPage() {
   rows.sort((x, y) => ((sort.key === 'people' ? (x.people ?? -1) - (y.people ?? -1) : sort.key === 'state' ? stateOf(rule, x.year, ctx).localeCompare(stateOf(rule, y.year, ctx)) : x.year - y.year) || x.year - y.year) * sort.dir);
 
   // Saving the page records the design each year already wears, so nothing that comes later moves it.
-  const worn = Object.fromEntries(Object.entries(cfg.designs ?? {}).map(([y, c]) => [y, c.id]));
+  // What each year wears, hidden ones too where the build can tell the administration.
+  const known = { ...a.data.designs, ...cfg.designs };
   const write = (next: YearsKey) => {
     const value = yearsValue(next, a.baseConfig.years);
-    const designs = { ...worn, ...next.designs };
+    const designs = { ...known, ...next.designs };
     a.setKey('years', value === a.baseConfig.years || !Object.keys(designs).length ? value : { ...(value as YearsKey), designs }, 'years');
   };
   const designName = (d: (typeof DESIGNS)[number]) => d.name[locale.startsWith('es') ? 'es' : 'en'];
@@ -94,12 +95,16 @@ export function YearsPage() {
       return <Badge tone={state === 'kept' ? 'success' : 'warning'}>{t(`adm.years.archive.${state}`)}</Badge>;
     } }] : []),
     { key: 'design', label: t('adm.years.col.design'), render: (r) => {
-      const look = lookOf(r.year, cfg.designs, rule.designs?.[String(r.year)]);
+      const set = rule.designs?.[String(r.year)];
+      const wears = set === undefined ? known[String(r.year)] : typeof set === 'string' ? { id: set, palette: known[String(r.year)]?.id === set ? known[String(r.year)]!.palette : 0 } : set;
+      // An open site says nothing of a year it does not publish: its design is dealt by the build that publishes it.
+      if (!wears) return <span class="muted">–</span>;
+      const look = lookOf(r.year, { [r.year]: wears });
       return (
         <span class="year-actions">
           <span class="swatches" aria-hidden="true">{(['blue', 'lemon', 'pink'] as const).map((k) => <i key={k} style={{ background: look.palette[k] }} />)}</span>
           {DESIGNS.length > 1
-            ? <SelectField label={t('adm.years.designOf', { year: r.year })} value={look.meta.id} onChange={(v) => write({ ...rule, designs: { ...rule.designs, [String(r.year)]: v } })} options={DESIGNS.map((d) => ({ value: d.id, label: designName(d) }))} />
+            ? <SelectField label={t('adm.years.designOf', { year: r.year })} value={look.meta.id} onChange={(v) => write({ ...rule, designs: { ...rule.designs, [String(r.year)]: { id: v, palette: known[String(r.year)]?.id === v ? known[String(r.year)]!.palette : 0 } } })} options={DESIGNS.map((d) => ({ value: d.id, label: designName(d) }))} />
             : <span>{designName(look.meta)}</span>}
         </span>
       );
