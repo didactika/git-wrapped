@@ -8,7 +8,7 @@ import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
 import { notifyFromConfig } from './notify';
 import { secretValues } from './credentials';
-import { exportStore, importStore, readEffective } from './settings-store';
+import { exportStore, importStore, pullStore, readEffective } from './settings-store';
 
 const HELP = `git-wrapped: your year in git, as a Wrapped.
 
@@ -30,6 +30,8 @@ Usage:
         [--cache f] [--from-cache] [--dry-run]
   git-wrapped settings export --config <yml> --dir <dir>    writes the first settings of an instance from its configuration
   git-wrapped settings import --config <yml> --from <dir>   writes the saved settings back into the configuration
+  git-wrapped settings pull --dir <dir> [--config <yml>]    brings the settings of the database of SETTINGS_DATABASE_URL into the
+        folder a build reads; with --config, writes the first ones there if it holds none
 
 --lang es|en chooses the language of the warnings and errors about the configuration (by default, that of LANG and otherwise English).
 
@@ -153,9 +155,10 @@ async function main(): Promise<void> {
       return;
     }
     case 'settings': {
+      if (pos[0] === 'pull' && typeof flags.dir === 'string') { await pullStore(flags.dir, { log, config: str(flags.config) }); return; }
       const config = str(flags.config, 'config/wrapped.yml') as string;
       const dir = str(pos[0] === 'export' ? flags.dir : flags.from);
-      if ((pos[0] !== 'export' && pos[0] !== 'import') || !dir) { log('Usage: git-wrapped settings export --config <yml> --dir <dir> | settings import --config <yml> --from <dir>'); process.exitCode = 1; return; }
+      if ((pos[0] !== 'export' && pos[0] !== 'import') || !dir) { log('Usage: git-wrapped settings export --config <yml> --dir <dir> | import --config <yml> --from <dir> | pull --dir <dir> [--config <yml>]'); process.exitCode = 1; return; }
       (pos[0] === 'export' ? exportStore : importStore)(config, dir, log);
       return;
     }

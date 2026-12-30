@@ -25,6 +25,9 @@ git-wrapped <command> [options]
 | `demo --out <dir> [--modules list] [--domain d]` | Writes a site with a fictional person and organization, with the two demo roles. |
 | `export --to <engine> [--config <yml>] [--from-cache] [--dry-run]` | Copies the data into a database of your own. Optional. See [Database export](page:reference/analytics). |
 | `reminders --config <yml> [--remind 30d,14d,7d,3d,2d,1d] [--today YYYY-MM-DD]` | Prints the days left until `publish_on` and the reminder due today. |
+| `settings export --config <yml> --dir <dir>` | Writes the first [saved settings](page:guides/developers/self-hosted-deployment#saving-from-the-administration) from the configuration into a folder. It never overwrites. |
+| `settings import --config <yml> --from <dir>` | Writes the saved settings back into the configuration. |
+| `settings pull --dir <dir> [--config <yml>]` | Writes the newest settings of the database of `SETTINGS_DATABASE_URL` into a folder. With `--config`, writes the first settings there when it holds none. |
 | `i18n new <code> [--dir packages/web/src/locales]` | Copies the English texts to a new language file. |
 
 ## Options of `build`

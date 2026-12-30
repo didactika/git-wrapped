@@ -12,6 +12,7 @@ import { postgresWriter } from './writers/postgresql';
 export * from './connection';
 export * from './model';
 export * from './schema';
+export * from './settings-db';
 
 const WRITERS: Record<AnalyticsEngine, (c: Connection) => Promise<Writer>> = { neo4j: neo4jWriter, mongodb: mongoWriter, mysql: mysqlWriter, postgresql: postgresWriter };
 

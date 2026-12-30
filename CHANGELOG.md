@@ -2,6 +2,12 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The container of the sign-in service can also save what the administration edits in a folder of a volume (`SETTINGS_DIR`) or in a database (`SETTINGS_DATABASE_URL`: PostgreSQL, MySQL, MariaDB or MongoDB), only one of the places at a time; `settings pull` brings them from the database to a build, and the self-hosted synchronisation publishes again after a save. Off by default.
+
 ## 1.0.0
 
 First release: a story for each person, their years and statistics, an administration area, custom rules and modules, eleven git platforms and any git repository, encrypted instances and self-hosting. The entries below include what changed for those who already ran the `main` branch.

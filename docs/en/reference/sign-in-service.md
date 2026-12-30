@@ -29,6 +29,8 @@ The sign-in service is a single piece of code with two ways to run it: as a Clou
 | `AZURE_CLIENT_ID`, `AZURE_TENANTS` | Application of Microsoft Entra ID and the identifiers (GUID) of the allowed directories, separated by commas. Both are required to deliver keys. |
 | `ACCOUNTS` or `ACCOUNTS_FILE` | Content of `worker-accounts.json` (encrypted instances). |
 | `ACCOUNTS_PARTS` and `ACCOUNTS_1` … `ACCOUNTS_<n>` | The same map in parts, for a team that does not fit in one secret (a Cloudflare secret holds 5 KB); the content of `worker-secrets.json`. `ACCOUNTS_PARTS` is their number. When it is set, `ACCOUNTS` is ignored and so are parts beyond that number; if one of the parts is missing or is not valid, `/key` answers 501 to everyone. |
+| `SETTINGS_DIR` | Container only: folder where the administration saves (see [Saving from the administration](page:guides/developers/self-hosted-deployment#saving-from-the-administration)). |
+| `SETTINGS_DATABASE_URL` or `SETTINGS_DATABASE_URL_FILE` | Container only: database where the administration saves. Also `SETTINGS_DATABASE_USER`, `SETTINGS_DATABASE_PASSWORD` (or their `_FILE`) and `SETTINGS_DATABASE_PLAINTEXT_HOSTS`. |
 | `RATE_LIMIT_PER_MINUTE` | POST requests per address and minute (30 by default, `0` disables). |
 | `TRUSTED_PROXIES` | How many proxies in front of the service add their address to `X-Forwarded-For` (0 by default). |
 | `PORT`, `HOST` | Listening port (8080) and address (`0.0.0.0`). |

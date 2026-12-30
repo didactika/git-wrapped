@@ -7,12 +7,13 @@
  *   POST /oauth/token   exchanges the code of Gitea, Forgejo, Codeberg (PKCE) or Bitbucket Cloud (with a secret).
  *   POST /github/revoke revokes a GitHub App token when signing out.
  *   POST /key           hands the personal key of an encrypted instance to whoever proves who they are.
- *   /admin/*            saves the settings of the administration in their store, if one is configured (see `admin.ts`).
+ *   /admin/*            saves the settings of the administration in their store, if one is configured (see `admin.ts`): the
+ *                       repository of `SETTINGS_REPOSITORY` or, in the container, the one `server.ts` passes.
  */
 
 import { ADMIN_BODY, ADMIN_ROUTES, adminRoute, type Caller } from './admin';
 import { RateLimiter } from './ratelimit';
-import { StoreError, githubStore } from './store';
+import { StoreError, githubStore, type SettingsStore } from './store';
 
 export interface Env {
   /** Allowed site origins, separated by commas (for example `https://wrapped.example.org`). */
@@ -67,6 +68,8 @@ export interface HandleOptions {
   fetch?: Fetch;
   limiter?: RateLimiter;
   now?: number;
+  /** A store other than the repository of GitHub (container service only). */
+  store?: SettingsStore;
 }
 
 const MAX_BODY = 8 * 1024;
@@ -166,7 +169,7 @@ async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, un
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
 const signal = (): AbortSignal => AbortSignal.timeout(TIMEOUT_MS);
 
-async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string, string>): Promise<Response> {
+async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string, string>, saves: boolean): Promise<Response> {
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) return json({ error: 'github_not_configured' }, 501, cors);
   const body = await readBody(req);
   const code = str(body?.code);
@@ -195,7 +198,7 @@ async function githubToken(req: Request, env: Env, f: Fetch, cors: Record<string
     return json({ error: err }, res.status >= 500 ? 502 : 400, cors);
   }
   // Where settings are saved, changing who sees what asks for a recent sign-in: the moment of this one is signed here.
-  const proof = storeConfigured(env) ? await signinProof(env, token, Math.floor(Date.now() / 1000)) : undefined;
+  const proof = saves ? await signinProof(env, token, Math.floor(Date.now() / 1000)) : undefined;
   return json({ access_token: token, scope: typeof data.scope === 'string' ? data.scope : '', ...(proof ? { signin_proof: proof } : {}) }, 200, cors);
 }
 
@@ -560,13 +563,13 @@ async function caller(req: Request, env: Env, f: Fetch, accounts: Record<string,
   return { account: who.key, admin: entry.admin === true, signedInAt: at };
 }
 
-async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cors: Record<string, string>, now: number): Promise<Response> {
+async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cors: Record<string, string>, now: number, given?: SettingsStore): Promise<Response> {
   const accounts = accountsOf(env)?.accounts;
-  if (!storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
+  if (!given && !storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
   if (!accounts) return json({ error: 'accounts_not_configured' }, 501, cors);
   try {
     return await adminRoute(path, {
-      store: githubStore({ repository: env.SETTINGS_REPOSITORY as string, appId: env.SETTINGS_APP_ID as string, privateKey: env.SETTINGS_APP_KEY as string, fetch: f }),
+      store: given ?? githubStore({ repository: env.SETTINGS_REPOSITORY as string, appId: env.SETTINGS_APP_ID as string, privateKey: env.SETTINGS_APP_KEY as string, fetch: f }),
       accounts, now,
       identify: () => caller(req, env, f, accounts),
       body: () => readBody(req, ADMIN_BODY),
@@ -611,8 +614,9 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
   const wait = (o.limiter ?? defaultLimiter(env)).check(o.ip ?? 'unknown', o.now);
   if (wait) return json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) });
-  if (settings) return settingsRoute(path, req, env, f, cors, o.now ?? Date.now());
-  const route = path === '/key' ? key : path === '/oauth/token' ? oauthToken : path === '/github/revoke' ? githubRevoke : githubToken;
+  if (settings) return settingsRoute(path, req, env, f, cors, o.now ?? Date.now(), o.store);
+  if (path === '/github/token') return githubToken(req, env, f, cors, !!o.store || storeConfigured(env));
+  const route = path === '/key' ? key : path === '/oauth/token' ? oauthToken : githubRevoke;
   return route(req, env, f, cors);
 }
 

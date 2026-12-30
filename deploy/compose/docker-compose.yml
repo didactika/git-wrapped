@@ -48,6 +48,10 @@ services:
       GITHUB_CLIENT_SECRET_FILE: /run/secrets/github_client_secret
       BITBUCKET_CLIENT_SECRET_FILE: /run/secrets/bitbucket_client_secret
       ACCOUNTS_FILE: /run/secrets/worker_accounts
+      # Optional: “/settings” keeps what the administration saves in the volume below. Empty: nothing is saved from the site.
+      SETTINGS_DIR: ${SETTINGS_DIR:-}
+    volumes:
+      - settings:/settings
     secrets: [github_client_secret, bitbucket_client_secret, worker_accounts]
     # The image carries its own health check (HEALTHCHECK).
 
@@ -74,6 +78,10 @@ services:
       # Encrypted instances: the master key (empty file on a public instance) and the keys every build writes.
       WRAPPED_MASTER_KEY_FILE: /run/secrets/master_key
       KEYS_OUT: /keys/keys.json
+      # With saved settings, the site is published again when they change.
+      SETTINGS_DIR: ${SETTINGS_DIR:-}
+    # The group of the settings volume, which the sign-in service writes.
+    group_add: ["65532"]
     volumes:
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
@@ -81,6 +89,8 @@ services:
       - keys:/keys
       # Closed years, with “archive: { dir: /archive }” in wrapped.yml. Private, and worth a backup: the sources may be gone.
       - archive:/archive
+      # “settings: { dir: /settings }” in wrapped.yml. Worth a backup when the administration saves here.
+      - settings:/settings
       - ./secrets/sources:/run/credentials:ro
     tmpfs: [/tmp]
     secrets: [github_app_private_key, gitlab_token, master_key]
@@ -119,7 +129,9 @@ services:
       ANALYTICS_EXPORT: neo4j
       ANALYTICS_URL: neo4j://neo4j:7687
       ANALYTICS_PASSWORD_FILE: /run/secrets/neo4j_password
+    group_add: ["65532"]
     volumes:
+      - settings:/settings
       - site:/site
       - ${CONFIG_DIR:-../../config}:/config:ro
       - ./secrets/sources:/run/credentials:ro
@@ -138,6 +150,7 @@ volumes:
   site:
   keys:
   archive:
+  settings:
   neo4j-data:
 
 secrets:

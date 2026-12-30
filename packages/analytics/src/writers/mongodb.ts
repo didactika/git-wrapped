@@ -91,7 +91,7 @@ export class MongoWriter implements Writer {
   close(): Promise<void> { return this.end(); }
 }
 
-export async function mongoWriter(c: Connection): Promise<Writer> {
+export async function mongoClient(c: Connection): Promise<MongoClient> {
   const asked = /[?&](tls|ssl)=/i.test(c.url);
   const client = new MongoClient(c.url, {
     ...(asked ? {} : { tls: c.tls }),
@@ -99,5 +99,10 @@ export async function mongoWriter(c: Connection): Promise<Writer> {
     serverSelectionTimeoutMS: 15000, connectTimeoutMS: 15000, appName: 'git-wrapped', ignoreUndefined: false,
   });
   try { await client.connect(); } catch (e) { await client.close().catch(() => {}); throw e; }
+  return client;
+}
+
+export async function mongoWriter(c: Connection): Promise<Writer> {
+  const client = await mongoClient(c);
   return new MongoWriter(client.db(c.database), () => client.close());
 }

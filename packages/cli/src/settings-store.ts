@@ -2,7 +2,8 @@
  * The settings the administration saves, kept outside the configuration (“settings.dir”): what a build reads on top of it, and the
  * commands that move them out of the configuration and back.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
   ConfigError, applyOps, checkRules, checkSettings, effectiveText, exportSettings, importSettings, parseConfigDetailed, type ParsedConfig,
@@ -23,13 +24,14 @@ export interface EffectiveConfig extends ParsedConfig {
 }
 
 /** The configuration of a build. With “settings”, a folder or file that is missing or wrong stops it: the file alone is never published instead. */
-export function readEffective(cfgPath: string): EffectiveConfig {
+export function readEffective(cfgPath: string, env: Record<string, string | undefined> = process.env): EffectiveConfig {
   const file = readLimited(cfgPath, MAX, 'The configuration file');
   const baseDir = dirname(resolve(cfgPath));
   const base = parseConfigDetailed(file);
   const rulesFile = () => (base.config.rules ? readLimited(resolveInside(baseDir, base.config.rules, undefined, 'The rules file'), MAX, 'The rules file') : null);
   if (!base.config.settings) return { ...base, text: file, rules: rulesFile(), overridden: [] };
-  const dir = resolveInside(baseDir, base.config.settings.dir, undefined, 'The folder of the settings');
+  // The folder the deployment names (a volume) is allowed besides the ones of the configuration.
+  const dir = resolveInside(baseDir, base.config.settings.dir, [baseDir, process.cwd(), ...(env.SETTINGS_DIR ? [resolve(env.SETTINGS_DIR)] : [])], 'The folder of the settings');
   const saved = join(dir, SETTINGS);
   if (!existsSync(saved)) throw new Error(`The configuration keeps its settings in “${base.config.settings.dir}” and there is no ${SETTINGS} there: nothing is built. Bring the folder before the build, or create it with “git-wrapped settings export”.`);
   const checked = checkSettings(readLimited(saved, MAX, 'The settings file'));
@@ -55,12 +57,18 @@ export function exportStore(cfgPath: string, dir: string, log: (m: string) => vo
   const to = resolve(dir);
   const target = join(to, SETTINGS);
   if (existsSync(target)) throw new Error(`${target} already exists; it is not overwritten.`);
+  const settings = exportSettings(file);
+  const rules = config.rules ? readLimited(resolveInside(dirname(resolve(cfgPath)), config.rules, undefined, 'The rules file'), MAX, 'The rules file') : null;
   mkdirSync(to, { recursive: true });
-  writeFileSync(target, exportSettings(file));
+  if (rules !== null) { put(to, RULES, rules); log(`created ${join(to, RULES)}`); }
+  put(to, SETTINGS, settings);
   log(`created ${target}`);
-  if (!config.rules) return;
-  writeFileSync(join(to, RULES), readLimited(resolveInside(dirname(resolve(cfgPath)), config.rules, undefined, 'The rules file'), MAX, 'The rules file'));
-  log(`created ${join(to, RULES)}`);
+}
+
+/** Writes a file in one step: whoever reads it never gets half of it. */
+function put(dir: string, file: string, text: string): void {
+  writeFileSync(join(dir, `.${file}.new`), text, { mode: 0o640 });
+  renameSync(join(dir, `.${file}.new`), join(dir, file));
 }
 
 /** Writes the saved settings into the configuration, to keep everything in one place again. */
@@ -83,4 +91,47 @@ export function importStore(cfgPath: string, from: string, log: (m: string) => v
   writeFileSync(cfgPath, text);
   log(`written ${cfgPath}`);
   if (rulesPath && rules !== null) { writeFileSync(rulesPath, rules); log(`written ${rulesPath}`); }
+}
+
+type Analytics = typeof import('@git-wrapped/analytics');
+const bundled = () => import(new URL('./analytics.js', import.meta.url).href) as Promise<Analytics>;
+
+export interface DatabaseCommand {
+  env?: Record<string, string | undefined>; log?: (m: string) => void;
+  /** The configuration the first settings are written from, when the database holds none. */
+  config?: string;
+  /** For tests. By default, the package bundled next to the command line, loaded only here. */
+  load?: () => Promise<Analytics>;
+}
+
+/** Brings the newest settings of the database into the folder a build reads. Its failures never carry the address or the password. */
+export async function pullStore(dir: string, o: DatabaseCommand = {}): Promise<void> {
+  const log = o.log ?? console.log;
+  const { settingsDatabase, safeMessage } = await (o.load ?? bundled)();
+  const db = settingsDatabase(o.env ?? process.env);
+  if (!db) throw new Error('SETTINGS_DATABASE_URL (or SETTINGS_DATABASE_URL_FILE) with the address of the database is missing.');
+  if (db.plaintextHost) log(`warning: the connection to ${db.plaintextHost} is not encrypted`);
+  const reach = async <T>(run: () => Promise<T>): Promise<T> => {
+    try { return await run(); } catch (e) { throw new Error(`The database of the settings failed: ${safeMessage(e, db.secrets)}`); }
+  };
+  let row = await reach(() => db.latest());
+  if (!row) {
+    if (!o.config) throw new Error('Nothing has been saved in the database yet: add “--config” to write the first settings from the configuration.');
+    const first = mkdtempSync(join(tmpdir(), 'wrapped-settings-'));
+    try {
+      exportStore(o.config, first, () => {});
+      const stored = join(first, RULES);
+      const made = { revision: 1, date: new Date().toISOString(), message: 'Settings: first settings', settings: readLimited(join(first, SETTINGS), MAX, 'The settings file'), rules: existsSync(stored) ? readLimited(stored, MAX, 'The saved rules file') : null };
+      // false: someone else wrote the first ones meanwhile; theirs are read.
+      await reach(async () => { await db.create(); if (await db.append(made)) log('the first settings are in the database'); });
+    } finally {
+      rmSync(first, { recursive: true, force: true });
+    }
+    row = (await reach(() => db.latest()))!;
+  }
+  const to = resolve(dir);
+  mkdirSync(to, { recursive: true });
+  if (row.rules === null) rmSync(join(to, RULES), { force: true }); else put(to, RULES, row.rules);
+  put(to, SETTINGS, row.settings);
+  log(`settings of revision ${row.revision} written to ${to}`);
 }

@@ -43,7 +43,11 @@ const UNSAFE_MONGO = ['tls=false', 'ssl=false', 'tlsinsecure=true', 'tlsallowinv
  * Checks the address and decides the encryption: always TLS with a verified certificate, except on this machine or on the
  * servers the configuration expressly allows. No message repeats the address, which may carry the password.
  */
-export function parseConnection(engine: AnalyticsEngine, cfg: AnalyticsConfig, env: Env): Connection {
+export function parseConnection(
+  engine: AnalyticsEngine, cfg: Pick<AnalyticsConfig, 'url_env' | 'user_env' | 'password_env' | 'allow_plaintext_to_hosts'>, env: Env,
+  /** How the message names the list of hosts reached without encryption. */
+  allowName = 'analytics.allow_plaintext_to_hosts',
+): Connection {
   const address = fromEnv(env, cfg.url_env);
   if (!address) throw new Error(`The variable ${cfg.url_env} with the address of ${engine} is missing (for example ${EXAMPLE[engine]}).`);
   const bad = (why: string): never => { throw new Error(`The address in ${cfg.url_env} is not valid for ${engine}: ${why}.`); };
@@ -71,11 +75,11 @@ export function parseConnection(engine: AnalyticsEngine, cfg: AnalyticsConfig, e
   let tls = !exempt;
   if (engine === 'neo4j') {
     if (query) bad('it takes no parameters');
-    if (scheme.endsWith('+ssc') && !exempt) bad('“+ssc” does not verify the certificate; use “+s” or add the server to “analytics.allow_plaintext_to_hosts”');
+    if (scheme.endsWith('+ssc') && !exempt) bad(`“+ssc” does not verify the certificate; use “+s” or add the server to “${allowName}”`);
     tls = scheme.includes('+') || !exempt;
   } else if (engine === 'mongodb') {
     const given = [...params].map(([k, v]) => `${k}=${v}`.toLowerCase());
-    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad('it turns off encryption or certificate verification; to accept it, add the server to “analytics.allow_plaintext_to_hosts”');
+    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad(`it turns off encryption or certificate verification; to accept it, add the server to “${allowName}”`);
     const asked = given.find((p) => p.startsWith('tls=') || p.startsWith('ssl='));
     tls = asked ? asked.endsWith('=true') : scheme === 'mongodb+srv' || !exempt;
   } else {
