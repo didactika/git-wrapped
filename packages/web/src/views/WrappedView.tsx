@@ -59,7 +59,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
   useEffect(() => {
     if (!usable || !slot.current || !root.current || !bundle || !look || drawn?.id !== look.meta.id) return;
     const el = root.current;
-    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds, look, design: drawn.design });
+    const handle: StoryHandle = mountStory(slot.current, bundle, { t, locale, start, seconds: cfg.slideSeconds, look, design: drawn.design, exit: hrefs.home });
     // The ambient colour follows the colour of the screen being shown.
     const stage = slot.current.querySelector<HTMLElement>('.stage');
     let shown = '';
@@ -116,7 +116,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       <div class="stage-layout">
         <div class="player-slot" ref={slot} />
       </div>
-      <LinkButton round variant="outline" icon="back" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
+      {/* for a phone with no story on the screen: the story draws its own cross */}
+      <LinkButton round variant="outline" icon="close" label={t('view.back')} href={hrefs.home} class="stage-back-float" />
     </div>
   );
 }
