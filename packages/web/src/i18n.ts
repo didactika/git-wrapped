@@ -10,9 +10,9 @@ export const available = Object.keys(dicts);
 
 const KEY = 'git-wrapped:lang';
 function stored(): string | null { try { return localStorage.getItem(KEY); } catch { return null; } }
-export function remember(lang: string): void { try { localStorage.setItem(KEY, lang); } catch { /* sin almacenamiento */ } }
+export function remember(lang: string): void { try { localStorage.setItem(KEY, lang); } catch { /* without storage */ } }
 
-/** Idioma elegido: el guardado por la persona, si no el del navegador, si no el inglés. */
+/** The chosen language: the one the person saved, else the browser's, else English. */
 export function pickLocale(offered: readonly string[]): string {
   const ok = offered.filter((l) => available.includes(l));
   const list = ok.length ? ok : ['en'];

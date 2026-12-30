@@ -253,7 +253,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .wa-node{fill:var(--bs-card-bg);stroke:var(--brand-2);stroke-width:3}.wa-node.is-branch{stroke:var(--accent-5)}
 .wa-open{fill:none;stroke:var(--accent-4);stroke-width:3;stroke-dasharray:4 4}
 @media (min-width:760px){.hero-cover.welcome{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.welcome-art{padding:2rem}}
-/* En pantallas estrechas las barras no pasan por detrás del texto: tienen su franja encima. */
+/* On narrow screens the bars do not run behind the text: they have their own strip above. */
 @media (max-width:1100px){.hero-cover:not(.welcome){display:flex;flex-direction:column;align-items:stretch}.hero-cover .scene{position:relative;inset:auto;height:9rem;overflow:hidden}.scene .scene-fallback{width:100%;height:100%}}
 .wrapped-banner{position:relative;overflow:hidden;border-radius:var(--r-card);display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr);padding:1.75rem;color:#fff;--hi:var(--lemon);--lo:var(--pink);background:linear-gradient(135deg,var(--ink),var(--blue) 55%,var(--violet));isolation:isolate;box-shadow:var(--shadow-dropdown)}
 @media (min-width:760px){.wrapped-banner{grid-template-columns:minmax(0,1fr) 15rem;align-items:center;padding:2.25rem 2.5rem}}

@@ -27,7 +27,7 @@ describe('GitHub', () => {
         return jsonRes({ data: { repository: { defaultBranchRef: { target: { history: { pageInfo: { hasNextPage: false, endCursor: '' }, nodes: [
           { oid: 'a1', committedDate: '2026-03-01T10:00:00Z', additions: 100, deletions: 10, changedFilesIfAvailable: 3, message: 'feat: x', parents: { totalCount: 1 }, author: { name: 'Ana', user: { login: 'ana' } } },
           { oid: 'a2', committedDate: '2026-03-02T10:00:00Z', additions: 5, deletions: 5, changedFilesIfAvailable: 1, message: 'Merge', parents: { totalCount: 2 }, author: { name: 'Ana', user: { login: 'ana' } } },
-          { oid: 'b1', committedDate: '2026-03-03T10:00:00Z', additions: 1, deletions: 0, changedFilesIfAvailable: 1, message: 'fix: y', parents: { totalCount: 1 }, author: { name: 'Sin cuenta', user: null } },
+          { oid: 'b1', committedDate: '2026-03-03T10:00:00Z', additions: 1, deletions: 0, changedFilesIfAvailable: 1, message: 'fix: y', parents: { totalCount: 1 }, author: { name: 'No account', user: null } },
         ] } } } } } });
       }
       if (body.query.includes('pullRequests')) {
@@ -47,7 +47,7 @@ describe('GitHub', () => {
     expect(ana.commits[0]!.langs).toEqual({ TypeScript: 75, CSS: 25 });
     expect(ana.pulls[0]).toMatchObject({ state: 'merged', reviewers: ['luis'], firstReviewAt: '2026-03-01T12:00:00Z' });
     expect(people.get('luis')!.reviews[0]).toMatchObject({ author: 'ana', state: 'APPROVED' });
-    expect(people.has('Sin cuenta')).toBe(false);
+    expect(people.has('No account')).toBe(false);
   });
 });
 

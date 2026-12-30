@@ -58,7 +58,7 @@ The people who prepare the publication need warning before `publish_on`. The com
 | ID | Starts at step | Condition | Behaviour | Ends |
 | --- | --- | --- | --- | --- |
 | A1 | 2 | `publish_on` is not set. | Prints `left=`, `due=` and `none=true`. | End |
-| A2 | 3 | An offset of `--remind` is not valid. | Stops with "Aviso no válido". | End |
+| A2 | 3 | An offset of `--remind` is not valid. | Stops with "Invalid reminder". | End |
 | A3 | 2 | `--today` is given. | Uses that date instead of today, to try it. | Step 3 |
 
 ## Business rules

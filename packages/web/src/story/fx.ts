@@ -2,7 +2,7 @@ import type { WrappedBundle } from '@git-wrapped/core';
 import { hashStr, rng } from './util';
 
 export type Stop = () => void;
-export interface FxCtx { el: HTMLElement; b: WrappedBundle; reduce: boolean; locale: string; /** Abre la vista de detalle de una clave (`day:2025-03-04`). */ open: (key: string) => void }
+export interface FxCtx { el: HTMLElement; b: WrappedBundle; reduce: boolean; locale: string; /** Opens the detail view of a key (`day:2025-03-04`). */ open: (key: string) => void }
 
 function loop(reduce: boolean, draw: (t: number) => void): Stop {
   let on = true; let id = 0; let start: number | null = null;
@@ -25,7 +25,7 @@ function drags(el: HTMLElement, h: DragHandlers): void {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 
-/** El póster: cada commit es un punto. Ángulo = día del periodo, distancia al centro = hora del día. */
+/** The poster: every commit is a dot. Angle = day of the period, distance to the centre = hour of the day. */
 export function printFx(x: FxCtx): Stop {
   const cv = x.el.querySelector('canvas.print') as HTMLCanvasElement; const g = cv.getContext('2d') as CanvasRenderingContext2D; const d = fit(cv);
   const s = x.b.stats; const r = rng(hashStr(x.b.person.id));
@@ -43,7 +43,7 @@ export function printFx(x: FxCtx): Stop {
   }
   const w = cv.width; const h = cv.height; const Rr = w * 0.47; let rot = 0; let vr = 0; let drag = false; let hi = -1;
   const pos = (p: P) => { const a = p.ang; return [w / 2 + Math.cos(a) * p.rad * Rr, h / 2 + Math.sin(a) * p.rad * Rr] as const; };
-  // Punto más cercano al puntero, si está a tiro: cada punto es un commit de un día real, que abre el detalle de ese día.
+  // Nearest point to the pointer, if within reach: each point is a commit of a real day, which opens the detail of that day.
   const nearest = (e: PointerEvent): number => {
     // The canvas is turned, and its box with it, but not its centre: the pointer is turned back around that.
     const b = cv.getBoundingClientRect(); const k0 = w / (cv.offsetWidth || w); const mx = (e.clientX - b.left - b.width / 2) * k0; const my = (e.clientY - b.top - b.height / 2) * k0;

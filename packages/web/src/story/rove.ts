@@ -1,7 +1,7 @@
 /**
- * Foco itinerante: un grupo de muchos controles (los días del calendario, las barras de un gráfico…) ocupa una sola
- * parada del tabulador y se recorre con las flechas. Si no hay vecino en esa dirección, la tecla no se consume
- * (así, en el primero y en el último, las flechas siguen cambiando de pantalla).
+ * Roving focus: a group of many controls (the days of the calendar, the bars of a chart…) takes a single
+ * tab stop and is walked with the arrows. With no neighbour in that direction the key is not consumed
+ * (so on the first and the last one the arrows keep changing screens).
  */
 export function setupRove(container: HTMLElement, sel: string): void {
   const items = [...container.querySelectorAll<HTMLElement>(sel)];
@@ -13,7 +13,7 @@ export function setupRove(container: HTMLElement, sel: string): void {
   });
 }
 
-/** Vecino al que llevan las flechas desde `from`, o null. */
+/** Neighbour the arrows lead to from `from`, or null. */
 export function roveTarget(items: readonly HTMLElement[], from: HTMLElement, key: string): HTMLElement | null {
   const i = items.indexOf(from);
   if (i < 0) return null;
@@ -22,7 +22,7 @@ export function roveTarget(items: readonly HTMLElement[], from: HTMLElement, key
   return null;
 }
 
-/** Atiende una flecha dentro de un grupo `[data-rove]`. Devuelve true si movió el foco. */
+/** Handles an arrow inside a `[data-rove]` group. Returns true if it moved the focus. */
 export function roveKey(e: KeyboardEvent, sel = '[data-d]'): boolean {
   if (!e.key.startsWith('Arrow') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
   const from = (e.target as HTMLElement).closest<HTMLElement>(sel);

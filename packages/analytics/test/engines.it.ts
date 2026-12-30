@@ -199,7 +199,7 @@ describe.skipIf(!engine)(`export to ${engine}`, () => {
     if (engine === 'mongodb') expect(first).toHaveLength(nodes);
     else if (engine === 'neo4j') expect(first.filter((l) => l.includes('"labels"'))).toHaveLength(nodes);
     else expect(first).toHaveLength(TABLE_NAMES.reduce((n, t) => n + model.rows[t].length, 0));
-    console.log(`[${engine}] filas ${TABLE_NAMES.map((t) => `${t}=${model.rows[t].length}`).join(' ')}`);
+    console.log(`[${engine}] rows ${TABLE_NAMES.map((t) => `${t}=${model.rows[t].length}`).join(' ')}`);
   });
 
   it('identical second load: same content', async () => {

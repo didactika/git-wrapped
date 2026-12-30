@@ -31,7 +31,7 @@ Design: [README](../../../design/use-cases/viewJourney/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| Starts the explorer with the latest years | Step 2 | `packages/web/test/years.test.ts:72` |
+| starts the explorer with the latest ones and says which are chosen | Step 2 | `packages/web/test/years.test.ts:72` |
 | measures change, with no percentage from zero | Step 4 | `packages/web/test/stats.test.ts:14` |
 | joins the months of the chosen years in time order | Step 2 | `packages/web/test/stats.test.ts:15` |
 | groups the less used languages and keeps every row at 100 | Step 2 | `packages/web/test/stats.test.ts:20` |

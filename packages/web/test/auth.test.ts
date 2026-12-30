@@ -186,10 +186,10 @@ describe('what the build publishes', () => {
   });
 });
 
-describe('servicio de claves: quien administra sin Wrapped', () => {
+describe('key service: somebody who administers without a Wrapped', () => {
   const s = { provider: 'github' as const, token: 't' };
   const answer = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
-  it('recibe solo el rol; sin rol, una respuesta sin archivo no vale', async () => {
+  it('receives only the role; without a role, an answer without a file is not valid', async () => {
     expect(await fetchAccess('https://k.example.org', s, answer({ admin: true }))).toEqual({ file: '', key: '', admin: true });
     await expect(fetchAccess('https://k.example.org', s, answer({ admin: false }))).rejects.toThrow(/key-service-invalid/);
   });

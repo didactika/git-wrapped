@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanLogin, dispatchBody, dispatchWorkflow, validLogin, validRepository } from '../src/sync';
 
 type Call = { url: string; init?: RequestInit };
-/** fetch de mentira: responde en orden con los estados y cuerpos indicados. */
+/** Fake fetch: answers in order with the given states and bodies. */
 function fake(...answers: { status: number; body?: unknown }[]): { f: typeof fetch; calls: Call[] } {
   const calls: Call[] = [];
   const f = (async (url: string, init?: RequestInit) => {
@@ -15,7 +15,7 @@ function fake(...answers: { status: number; body?: unknown }[]): { f: typeof fet
 const R = 'didactika/wrapped'; const W = 'wrapped.yml'; const T = 'ghp_secreto';
 
 describe('sincronizar ahora', () => {
-  it('pide la rama por defecto y lanza el flujo sobre ella', async () => {
+  it('asks for the default branch and runs the workflow on it', async () => {
     const { f, calls } = fake({ status: 200, body: { default_branch: 'trunk' } }, { status: 204 });
     expect(await dispatchWorkflow(R, W, T, undefined, f)).toEqual({ ok: true, ref: 'trunk' });
     expect(calls[0]?.url).toBe('https://api.github.com/repos/didactika/wrapped');
@@ -23,7 +23,7 @@ describe('sincronizar ahora', () => {
     expect(calls[1]?.init?.method).toBe('POST');
     expect(JSON.parse(calls[1]?.init?.body as string)).toEqual({ ref: 'trunk' });
   });
-  it('envía el token solo en la cabecera Authorization y nunca en la dirección ni en el cuerpo', async () => {
+  it('sends the token only in the Authorization header and never in the address or the body', async () => {
     const { f, calls } = fake({ status: 200, body: { default_branch: 'main' } }, { status: 204 });
     await dispatchWorkflow(R, W, T, '@ana-dev', f);
     for (const c of calls) {
@@ -33,7 +33,7 @@ describe('sincronizar ahora', () => {
     }
     expect(JSON.parse(calls[1]?.init?.body as string)).toEqual({ ref: 'main', inputs: { login: 'ana-dev' } });
   });
-  it('traduce los errores de GitHub a motivos que la web explica', async () => {
+  it('translates GitHub errors into reasons the web explains', async () => {
     const case1 = fake({ status: 401 });
     expect(await dispatchWorkflow(R, W, T, undefined, case1.f)).toMatchObject({ ok: false, reason: 'unauthorized' });
     const case2 = fake({ status: 200, body: { default_branch: 'main' } }, { status: 403 });
@@ -47,14 +47,14 @@ describe('sincronizar ahora', () => {
     const case6 = fake({ status: 200, body: { default_branch: 'main' } }, { status: 500 });
     expect(await dispatchWorkflow(R, W, T, undefined, case6.f)).toMatchObject({ ok: false, reason: 'other', status: 500 });
   });
-  it('avisa si no hay red y no deja pasar un repositorio que no es propietario/nombre', async () => {
+  it('warns if there is no network and rejects a repository that is not owner/name', async () => {
     const down = (async () => { throw new TypeError('network'); }) as unknown as typeof fetch;
     expect(await dispatchWorkflow(R, W, T, undefined, down)).toEqual({ ok: false, reason: 'network' });
     const { f, calls } = fake();
     expect(await dispatchWorkflow('../x', W, T, undefined, f)).toMatchObject({ ok: false, reason: 'notfound' });
     expect(calls).toHaveLength(0);
   });
-  it('valida nombres de cuenta y de repositorio', () => {
+  it('validates account and repository names', () => {
     expect(validRepository('didactika/git-wrapped')).toBe(true); expect(validRepository('didactika')).toBe(false); expect(validRepository('a/b/c')).toBe(false);
     expect(validLogin('ana-dev')).toBe(true); expect(validLogin('-x')).toBe(false); expect(validLogin('a b')).toBe(false); expect(validLogin('')).toBe(false);
     expect(cleanLogin('  @octocat ')).toBe('octocat'); expect(dispatchBody('main', '  ')).toEqual({ ref: 'main' });

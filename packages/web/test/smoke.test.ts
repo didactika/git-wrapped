@@ -7,7 +7,7 @@ const load = async () => (await import(/* @vite-ignore */ pathToFileURL(path).hr
 };
 
 describe('prueba de humo', () => {
-  it('detecta errores de la página y no los de las extensiones ni los mensajes normales', async () => {
+  it('detects errors of the page and not those of extensions or normal messages', async () => {
     const { consoleErrors } = await load();
     const log = [
       '[1:2:1228/184458.550:INFO:CONSOLE:1] "plain-log", source: http://localhost:8091/ (1)',
@@ -18,13 +18,13 @@ describe('prueba de humo', () => {
     ].join('\n');
     expect(consoleErrors(log)).toEqual(['Uncaught TypeError: x is not a function', 'Refused to connect to https://x because it violates CSP']);
   });
-  it('sabe si la aplicación se pintó', async () => {
+  it('knows whether the application painted', async () => {
     const { rendered } = await load();
     expect(rendered('<div id="app"><main id="main" tabindex="-1"><h1>x</h1></main></div>')).toBe(true);
     expect(rendered('<div id="app"><div class="loading">…</div></div>')).toBe(false);
     expect(rendered('<div id="app"><main id="main"><p class="loading">No se pudieron cargar los datos.</p></main></div>')).toBe(false);
   });
-  it('elige el navegador indicado en BROWSER', async () => {
+  it('chooses the browser given in BROWSER', async () => {
     const { findBrowser } = await load();
     expect(findBrowser({ BROWSER: process.execPath }, 'linux')).toBe(process.execPath);
   });

@@ -5,32 +5,32 @@ import { roveKey, setupRove } from './rove';
 import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
 
 /*
- * Hoja de detalle de la historia. En el móvil sube desde abajo (hoja inferior); en pantallas anchas es un panel lateral que
- * va dentro del escenario mientras la pantalla se recompone a su lado. Cada fila pulsable abre un nivel más y el botón atrás (o un gesto hacia la derecha) vuelve.
- * Sin librerías: DOM puro. Todo texto entra con textContent.
+ * Detail sheet of the story. On phones it rises from the bottom (bottom sheet); on wide screens it is a side panel that
+ * goes inside the stage while the screen recomposes beside it. Each pressable row opens one more level and the back button (or a swipe to the right) returns.
+ * No libraries: plain DOM. All text goes in through textContent.
  */
 
 export interface DetailOptions {
-  /** Convierte la clave de una fila en su vista (null si ese dato no existe). */
+  /** Turns the key of a row into its view (null if that datum does not exist). */
   resolve: (key: string) => DetailView | null;
   t: TFn;
   locale: string;
   reduce: boolean;
-  /** Panel lateral (pantalla ancha) en lugar de hoja inferior. */
+  /** Side panel (wide screen) instead of bottom sheet. */
   side?: boolean;
-  /** Elemento que la abrió: recupera el foco al cerrar. */
+  /** Element that opened it: gets the focus back on closing. */
   origin?: HTMLElement | null;
-  /** Paleta de la pantalla desde la que se abrió (`data-tone`); una vista puede traer la suya. */
+  /** Palette of the screen it was opened from (`data-tone`); a view may bring its own. */
   tone?: string;
   /** Adds to a view what its blocks cannot say (the calendar of the active days). */
   decorate?: (view: DetailView, el: HTMLElement) => void;
   onClosing?: () => void;
   onClose?: () => void;
 }
-export interface DetailHandle { close(): void; go(key: string): void; back(): void; /** Cambia a otra vista desde cero (en el panel lateral, sin cerrar y volver a abrir). */ replace(key: string): void; readonly depth: number; readonly isOpen: boolean }
+export interface DetailHandle { close(): void; go(key: string): void; back(): void; /** Switches to another view from scratch (in the side panel, without closing and reopening). */ replace(key: string): void; readonly depth: number; readonly isOpen: boolean }
 
 let current: DetailHandle | null = null;
-/** La hoja abierta ahora mismo, si la hay. */
+/** The sheet open right now, if any. */
 export const openSheet = (): DetailHandle | null => (current?.isOpen ? current : null);
 
 export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions): DetailHandle {
@@ -88,7 +88,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     let raf = 0; let timer = 0;
     const run = () => {
       const t0 = performance.now(); const dur = 900;
-      const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)); /* el primer fotograma puede ser anterior a t0 */ const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
+      const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)); /* the first frame may be earlier than t0 */ const e = 1 - Math.pow(1 - p, 4); el.textContent = metricText(m, m.value * e); if (p < 1) raf = requestAnimationFrame(step); else el.textContent = metricText(m, m.value); };
       raf = requestAnimationFrame(step);
     };
     timer = window.setTimeout(run, 160 + i * 90);
@@ -218,7 +218,7 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
     return root2;
   }
 
-  // ───── navegación ─────
+  // ───── navigation ─────
   const prevTitle = () => { const k = nav.below?.key; return k ? (cache.get(k) ?? o.resolve(k))?.title ?? '' : ''; };
   function chrome(v: DetailView): void {
     sheet.setAttribute('aria-labelledby', `${id}-t`);

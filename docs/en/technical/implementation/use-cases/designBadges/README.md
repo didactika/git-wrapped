@@ -31,7 +31,7 @@ Design: [README](../../../design/use-cases/designBadges/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| turns conditions into drafts and back, keeping what it cannot show | Step 1 | `packages/web/test/adminlogic.test.ts:112` |
-| validates a rule field by field | A1 | `packages/web/test/adminlogic.test.ts:119` |
-| previews who would earn a badge and counts who lacks the data | Step 2 | `packages/web/test/adminlogic.test.ts:129` |
-| reads and imports a rules file | A3 | `packages/web/test/adminlogic.test.ts:138` |
+| turns conditions into drafts and back, keeping what it cannot show | Step 1 | `packages/web/test/adminlogic.test.ts:114` |
+| validates a rule field by field | A1 | `packages/web/test/adminlogic.test.ts:121` |
+| previews who would earn a badge and counts who lacks the data | Step 2 | `packages/web/test/adminlogic.test.ts:131` |
+| reads and imports a rules file | A3 | `packages/web/test/adminlogic.test.ts:140` |

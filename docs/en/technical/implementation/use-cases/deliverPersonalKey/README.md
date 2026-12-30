@@ -30,12 +30,12 @@ Design: [README](../../../design/use-cases/deliverPersonalKey/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:146` |
-| refuses a file name that could escape the folder | Step 5 | `packages/web/test/auth.test.ts:154` |
-| GitHub: entrega archivo, clave y rol de la cuenta (login en minúsculas) | Main flow | `auth/worker/test/index.test.ts:137` |
-| GitHub: un token válido de otra aplicación se rechaza con 401 | A2 | `auth/worker/test/index.test.ts:156` |
-| GitLab: solo las instancias de la lista; nunca se llama a otra | A6 | `auth/worker/test/index.test.ts:197` |
-| 404 si la cuenta no existe, sin revelar otras entradas | A1 | `auth/worker/test/index.test.ts:234` |
-| limita el ritmo por dirección y devuelve 429 con Retry-After | A4 | `auth/worker/test/index.test.ts:339` |
-| rechaza orígenes no permitidos y peticiones sin origen, sin llamar al proveedor | A3 | `auth/worker/test/index.test.ts:49` |
-| ACCOUNTS ausente o corrupto: 501 y nada se filtra | A5 | `auth/worker/test/index.test.ts:273` |
+| returns null for a non member and sends the token only in the header | A1 | `packages/web/test/auth.test.ts:162` |
+| refuses a file name that could escape the folder | Step 5 | `packages/web/test/auth.test.ts:170` |
+| GitHub: hands out the file, key and role of the account (login in lower case) | Main flow | `auth/worker/test/index.test.ts:137` |
+| GitHub: a valid token of another application is rejected with 401 | A2 | `auth/worker/test/index.test.ts:156` |
+| GitLab: only the instances of the list; no other is ever called | A6 | `auth/worker/test/index.test.ts:197` |
+| 404 if the account does not exist, without revealing other entries | A1 | `auth/worker/test/index.test.ts:234` |
+| limits the rate per address and returns 429 with Retry-After | A4 | `auth/worker/test/index.test.ts:367` |
+| rejects origins that are not allowed and requests without origin, without calling the provider | A3 | `auth/worker/test/index.test.ts:49` |
+| ACCOUNTS missing or corrupt: 501 and nothing leaks | A5 | `auth/worker/test/index.test.ts:273` |

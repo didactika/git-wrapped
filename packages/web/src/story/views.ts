@@ -1,14 +1,14 @@
 import { moduleBadges, moduleView } from '../modules';
 import { DEFAULT_PACK, condProgress, dayOf, type BadgeRule, type CondPart, type MetricId, type Stats } from '@git-wrapped/core';
 
-// El avance hacia una condición vive en el núcleo (lo usa también la evaluación del perfil); se reexporta para la web.
+// The progress towards a condition lives in the core (the profile evaluation uses it too); re-exported for the web.
 export { condProgress };
 import { addDays, dayLabel, dayLong, label, monthLong, monthName, periodMonths, weekdayOf, weekdayShort, type Ctx } from './ctx';
 import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, langTone, type DetailView, type Metric, type Part, type Point, type Row } from './model';
 
 /*
- * Constructores de vistas de detalle. Todo sale del paquete de datos de la persona (`Ctx`): si un dato no existe,
- * la vista no existe (devuelve null) y la pantalla no ofrece esa interacción. Sin DOM: se puede probar en Node.
+ * Builders of detail views. Everything comes from the data bundle of the person (`Ctx`): if a datum does not exist,
+ * neither does the view (it returns null) and the screen does not offer that interaction. No DOM: testable in Node.
  */
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -17,10 +17,10 @@ const daysOf = (s: Stats): [string, number][] => Object.entries(s['calendar.days
 const commitsWord = (x: Ctx, n: number) => x.t('u.commits', { n });
 const sameMonthDays = (s: Stats, ym: string): [string, number][] => daysOf(s).filter(([d]) => d.startsWith(ym));
 
-/** Posición (1 = la mayor) de `value` en una lista de valores. */
+/** Position (1 = the highest) of `value` in a list of values. */
 export const rankOf = (value: number, all: number[]): number => 1 + all.filter((v) => v > value).length;
 
-// ───────────────────────────── días, meses y horas ─────────────────────────────
+// ───────────────────────────── days, months and hours ─────────────────────────────
 
 export function dayView(x: Ctx, iso: string): DetailView | null {
   const { s } = x; const days = s['calendar.days']; const c = days[iso] ?? 0;
@@ -71,7 +71,7 @@ export function monthView(x: Ctx, ym: string): DetailView | null {
   });
   const top = [...inMonth].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
   const prev = months[months.indexOf(ym) - 1]; const pv = prev ? (by.get(prev) ?? 0) : 0;
-  // Un mes a medias (el que está en curso, o el primero de un periodo que no empieza el día 1) no se enfrenta a uno entero.
+  // A partial month (the current one, or the first of a period that does not start on day 1) is not set against a whole one.
   const whole = dayOf(x.b.generatedAt, x.b.tz) >= `${ym}-${String(nDays).padStart(2, '0')}` && !(prev === months[0] && !x.b.period.start.endsWith('-01'));
   const delta = whole && pv > 0 ? Math.round(((c - pv) / pv) * 100) : null;
   const mx = Math.max(...months.map((k) => by.get(k) ?? 0));
@@ -106,7 +106,7 @@ export function hourView(x: Ctx, arg: string): DetailView | null {
   };
 }
 
-// ───────────────────────────── código ─────────────────────────────
+// ───────────────────────────── code ─────────────────────────────
 
 export function langView(x: Ctx, name: string): DetailView | null {
   const langs = x.s['code.languages']; const i = langs.findIndex((l) => l.name === name);
@@ -118,7 +118,7 @@ export function langView(x: Ctx, name: string): DetailView | null {
     metrics({ label: x.t('d.lang.lines'), value: l.lines }, { label: x.t('d.day.rank'), value: i + 1, prefix: '#', note: x.t('d.lang.ofLangs', { n: langs.length }) }, ...(i > 0 && l.lines > 0 ? [{ label: x.t('d.lang.vsTop', { name: top.name }), value: pctOf(l.lines, top.lines), decimals: 1, suffix: ' %' }] : [])),
   ];
   if (det) {
-    // Evolución por mes y repositorios donde se escribió; cada repositorio abre su propio detalle.
+    // Evolution by month and repositories where it was written; each repository opens its own detail.
     const months = periodMonths(x.b); const by = new Map(det.monthly.map((m) => [m.month, m.lines]));
     const active = months.filter((m) => (by.get(m) ?? 0) > 0).length;
     if (active > 0) blocks.push(ring(active / months.length, `${active} / ${months.length}`, x.t('d.lang.monthsActive')));
@@ -126,7 +126,7 @@ export function langView(x: Ctx, name: string): DetailView | null {
     const rmax = Math.max(1, ...det.repos.map((r) => r.lines)); const known = new Set(x.s['code.repos'].map((r) => r.name));
     if (det.repos.length) blocks.push(ranking(det.repos.map((r, k) => ({ label: r.name, value: x.t('d.lang.linesN', { n: x.n(r.lines) }), sub: `${x.d(pctOf(r.lines, l.lines))} %`, share: r.lines / rmax, to: known.has(r.name) ? keyOf('repo', r.name) : undefined, lead: String(k + 1) })), x.t('d.lang.repos')));
   } else {
-    // Sin el reparto por repositorio (paquetes anteriores): cómo se compara con los lenguajes cercanos, sin enlaces entre lenguajes.
+    // Without the split by repository (earlier bundles): how it compares with the nearby languages, with no links between languages.
     blocks.push(ranking(langs.slice(0, 8).map((v, k) => ({ label: v.name, value: x.t('d.lang.linesN', { n: x.n(v.lines) }), share: v.lines / max, current: v.name === name, lead: String(k + 1) })), x.t('d.lang.all')));
   }
   if (x.s['code.languagesEstimated']) blocks.push(text(x.t('s.languages.estimated')));
@@ -170,7 +170,7 @@ export function repoView(x: Ctx, name: string): DetailView | null {
   };
 }
 
-/** El commit más grande: lo que la pantalla no dice (borrados, tamaño frente a su media, parte de todo el periodo). */
+/** The biggest commit: what the screen does not say (deletions, size against their average, share of the whole period). */
 export function commitView(x: Ctx): DetailView | null {
   const g = x.s['code.biggest'];
   if (!g) return null;
@@ -188,7 +188,7 @@ export function commitView(x: Ctx): DetailView | null {
   };
 }
 
-/** Las líneas, por dentro: cuánto se borra por cada cien que se escriben, el tamaño típico de un cambio y dónde se escribió más. */
+/** The lines, inside: how much is deleted per hundred written, the typical size of a change and where most was written. */
 export function linesView(x: Ctx): DetailView | null {
   const { s } = x; const a = s['volume.additions']; const d = s['volume.deletions'];
   if (a + d <= 0) return null;
@@ -207,7 +207,7 @@ export function linesView(x: Ctx): DetailView | null {
 
 // ───────────────────────────── ritmo ─────────────────────────────
 
-/** Los commits desde todos los ángulos: semana, horas, repositorios y tipos de cambio. */
+/** The commits from every angle: week, hours, repositories and kinds of change. */
 export function commitsView(x: Ctx): DetailView | null {
   const { s } = x; const n = s['volume.commits'];
   if (n <= 0) return null;
@@ -281,12 +281,12 @@ export function personView(x: Ctx, login: string): DetailView | null {
   };
 }
 
-/** Más allá de las revisiones: pull requests, tasa de fusión e incidencias (lo que la pantalla no muestra). */
+/** Beyond reviews: pull requests, merge rate and issues (what the screen does not show). */
 export function reviewsView(x: Ctx): DetailView | null {
   const { s } = x; const g = s['collab.reviewsGiven']; const r = s['collab.reviewsReceived'];
   if (g === null || r === null || g + r <= 0) return null;
   const opened = s['collab.prsOpened']; const merged = s['collab.prsMerged'];
-  // La tasa de fusión es de los abiertos en el periodo; «merged» cuenta por fecha de fusión y puede ser mayor que «opened».
+  // The merge rate is of those opened in the period; "merged" counts by merge date and may exceed "opened".
   const ofOpened = s['collab.prsOpenedMerged'] ?? merged;
   const io = s['collab.issuesOpened']; const ic = s['collab.issuesClosed'];
   const items: Metric[] = [
@@ -306,7 +306,7 @@ export function reviewsView(x: Ctx): DetailView | null {
 
 const hoursText = (x: Ctx, h: number): string => (h >= 48 ? `${x.d(round1(h / 24))} ${x.t('d.pipes.days')}` : `${x.d(h)} h`);
 
-/** La entrega continua mes a mes: éxito y fallos, repositorios que más fallan y el tiempo que se tarda en volver a verde. */
+/** Continuous delivery month by month: successes and failures, repositories that fail most and the time to get back to green. */
 export function pipesView(x: Ctx): DetailView | null {
   const { s } = x; const monthly = s['delivery.monthly']; const p = s['delivery.pipelines'];
   if (!p || !monthly?.length) return null;
@@ -363,7 +363,7 @@ export function growthView(x: Ctx, id: string): DetailView | null {
 
 // ───────────────────────────── arquetipo y rasgos ─────────────────────────────
 
-/** Valor con el que cada rasgo llega a 100. */
+/** Value at which each trait reaches 100. */
 const TRAIT_FULL: Record<string, number> = { consistency: 260, collaboration: 8, nocturnal: 50, scale: 250 };
 export const traitValues = (s: Stats): [string, number, number][] => [
   ['consistency', Math.min(100, Math.round((s['volume.activeDays'] / 260) * 100)), s['volume.activeDays']],
@@ -386,7 +386,7 @@ export function traitView(x: Ctx, id: string): DetailView | null {
   };
 }
 
-// ───────────────────────────── insignias ─────────────────────────────
+// ───────────────────────────── badges ─────────────────────────────
 
 const METRIC_KEY = (id: MetricId) => `d.metric.${id}`;
 function partRows(x: Ctx, parts: CondPart[]): Part[] {
@@ -410,7 +410,7 @@ export function badgeView(x: Ctx, id: string): DetailView | null {
   blocks.push(chips([{ label: x.t('rarity.' + rarity), on: false }, ...(rule?.secret ? [{ label: x.t('d.badge.secret') }] : [])]));
   if (pr && pr.parts.length) blocks.push(progress(earned ? 1 : pr.ratio, earned ? x.t('d.badge.done') : x.t('d.badge.pct', { n: Math.round(pr.ratio * 100) }), partRows(x, pr.parts), x.t('d.badge.progress')));
   else if (pr && !earned && !pr.known) blocks.push(text(x.t('d.badge.calendar')));
-  // Otras insignias al alcance: las que calcula el núcleo (`profile.near`), sin repetir la que se está viendo.
+  // Other badges within reach: those the core computes (`profile.near`), without repeating the one being seen.
   const prog = x.b.profile.nearProgress ?? {};
   const near = (x.b.profile.near ?? []).filter((n) => n !== id && prog[n] !== undefined);
   if (near.length) blocks.push(ranking(near.map((n) => ({ label: label(x, 'badge.' + n, n), value: `${Math.round((prog[n] as number) * 100)} %`, share: prog[n] as number })), x.t('d.badge.near')));
@@ -421,7 +421,7 @@ export function badgeView(x: Ctx, id: string): DetailView | null {
 
 // ───────────────────────────── despachador ─────────────────────────────
 
-/** Resuelve una clave (`day:2025-03-04`, `badge:fire-streak`…) en su vista, o null si ese dato no existe. */
+/** Resolves a key (`day:2025-03-04`, `badge:fire-streak`…) into its view, or null if that datum does not exist. */
 export function viewFor(x: Ctx, key: string): DetailView | null {
   const { kind, arg } = parseKey(key);
   switch (kind) {

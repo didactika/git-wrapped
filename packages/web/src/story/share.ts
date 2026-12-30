@@ -1,11 +1,11 @@
 /**
- * Lógica pura de compartir una pantalla: formatos de imagen, nombres de archivo, enlaces de las redes y qué sabe hacer el
- * navegador. Sin DOM (se pasan los objetos del navegador), así que se prueba en Node.
+ * Pure logic of sharing a screen: image formats, file names, links of the networks and what the
+ * browser can do. No DOM (the browser objects are passed in), so it is tested in Node.
  */
 
 export type ShareFormat = 'story' | 'post' | 'square';
 
-/** Tamaño final en píxeles de cada formato. */
+/** Final size in pixels of each format. */
 export const FORMATS: Record<ShareFormat, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
   post: { w: 1080, h: 1350 },
@@ -13,30 +13,30 @@ export const FORMATS: Record<ShareFormat, { w: number; h: number }> = {
 };
 export const FORMAT_ORDER: readonly ShareFormat[] = ['story', 'post', 'square'];
 
-/** Lienzo de trabajo en píxeles CSS (se rasteriza multiplicando por `pixelRatio` hasta el tamaño final). */
+/** Working canvas in CSS pixels (rasterised by multiplying by `pixelRatio` up to the final size). */
 export const CANVAS_W = 360;
 export function canvasFor(fmt: ShareFormat): { w: number; h: number; ratio: number } {
   const f = FORMATS[fmt]; const ratio = f.w / CANVAS_W;
   return { w: CANVAS_W, h: Math.round(f.h / ratio), ratio };
 }
 
-/** La pantalla vertical de 360 × 640 se coloca centrada en el lienzo; en historia ocupa todo, en los demás se reduce con margen. */
+/** The upright 360 × 640 screen is placed centred on the canvas; in story it fills it, in the others it is reduced with a margin. */
 export function cardFor(fmt: ShareFormat): { scale: number; w: number; h: number; x: number; y: number } {
   const c = canvasFor(fmt); const base = { w: 360, h: 640 };
   if (fmt === 'story') return { scale: 1, w: base.w, h: base.h, x: 0, y: 0 };
-  const margin = 22; const room = 26; // arriba el margen, abajo el margen y la marca
+  const margin = 22; const room = 26; // the margin above, the margin and the brand below
   const scale = (c.h - margin - margin - room) / base.h;
   const w = base.w * scale;
   return { scale, w, h: base.h * scale, x: (c.w - w) / 2, y: margin };
 }
 
-/** Nombre neutro (pantalla y periodo): no lleva el identificador de la persona, que puede ser su usuario. */
+/** Neutral name (screen and period): it does not carry the person's identifier, which may be their user name. */
 export function fileName(slideId: string, year: string, fmt: ShareFormat): string {
   const safe = (s: string) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
   return `git-wrapped-${safe(slideId)}-${safe(year)}-${fmt}.png`;
 }
 
-/** Enlace al sitio sin hash ni consulta: nunca lleva datos de la persona. */
+/** Link to the site without hash or query: it never carries data of the person. */
 export function siteUrl(loc: { origin: string; pathname: string }): string {
   return `${loc.origin}${loc.pathname}`;
 }
@@ -44,7 +44,7 @@ export function siteUrl(loc: { origin: string; pathname: string }): string {
 export type Network = 'facebook' | 'x' | 'linkedin' | 'whatsapp' | 'telegram' | 'email';
 export const NETWORKS: readonly Network[] = ['facebook', 'x', 'linkedin', 'whatsapp', 'telegram', 'email'];
 
-/** Direcciones de las intenciones web de cada red. Solo llevan el texto y el enlace al sitio; la imagen se adjunta aparte. */
+/** Addresses of the web intents of each network. They only carry the text and the link to the site; the image is attached apart. */
 export function networkLinks(text: string, url: string, subject = text): Record<Network, string> {
   const e = encodeURIComponent;
   return {
@@ -60,20 +60,20 @@ export function networkLinks(text: string, url: string, subject = text): Record<
 export const INSTAGRAM_URL = 'https://www.instagram.com/';
 
 export interface Caps {
-  /** El selector nativo acepta archivos (móvil y algunos navegadores de escritorio). */
+  /** The native picker accepts files (phones and some desktop browsers). */
   nativeFiles: boolean;
-  /** Se puede copiar una imagen al portapapeles. */
+  /** An image can be copied to the clipboard. */
   copyImage: boolean;
 }
 
 interface NavLike { canShare?: (d: { files?: File[] }) => boolean; share?: unknown; clipboard?: { write?: unknown } }
 
-/** Qué puede hacer este navegador. `file` es un archivo de muestra para preguntar a `canShare`. */
+/** What this browser can do. `file` is a sample file to ask `canShare` with. */
 export function capabilities(nav: NavLike, hasClipboardItem: boolean, file: File | null): Caps {
   let nativeFiles = false;
   try { nativeFiles = typeof nav.share === 'function' && typeof nav.canShare === 'function' && !!file && nav.canShare({ files: [file] }); } catch { nativeFiles = false; }
   return { nativeFiles, copyImage: hasClipboardItem && typeof nav.clipboard?.write === 'function' };
 }
 
-/** `true` si el error es que la persona cerró el selector de compartir (no es un fallo). */
+/** `true` if the error is that the person closed the share picker (not a failure). */
 export const isCancel = (e: unknown): boolean => !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';

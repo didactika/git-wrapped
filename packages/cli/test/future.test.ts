@@ -45,7 +45,7 @@ describe('nothing after the moment of the build', () => {
     const log: string[] = [];
     await buildDemo({ out, webDir: web(), now: new Date('2027-01-10T10:00:00Z'), log: (m) => log.push(m) });
     // Nothing invented is left to be discarded: the generator already stops at the build.
-    expect(log.join('\n')).not.toMatch(/fecha posterior/);
+    expect(log.join('\n')).not.toMatch(/dated after this build/);
     const pf = readPerson(out, 'demo') as any;
     expect(pf.current).toBe('2026');
     expect(pf.bundles['2026'].stats['volume.commits']).toBeGreaterThan(500);

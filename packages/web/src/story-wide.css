@@ -1,7 +1,7 @@
-/* Composición apaisada de cada pantalla (escenario ancho). En vertical las partes no existen: todo se apila como siempre.
-   En horizontal, `.pa` (texto de arriba) y `.pb` (texto de abajo) forman la columna de texto; `.pv` es lo visual.
-   Cada parte es un contenedor: las medidas en cqw de dentro se calculan sobre el ancho de su parte, así que cada pieza
-   conserva su proporción. cqh es la altura del escenario. */
+/* Landscape composition of each screen (wide stage). Upright the panes do not exist: everything stacks as always.
+   In landscape `.pa` (text above) and `.pb` (text below) form the text column; `.pv` is the visual.
+   Each pane is a container: cqw sizes inside are computed on the width of its pane, so each piece
+   keeps its proportion. cqh is the height of the stage. */
 .pane{display:contents}
 .stage[data-mode="wide"] .actl{top:3.2cqh;left:4.5cqw;font-size:max(10px,.95cqw)}
 .stage[data-mode="wide"] .prog{display:none}
@@ -17,7 +17,7 @@
 .stage[data-mode="wide"] .bgfx i{width:60cqw;height:60cqw;filter:blur(8cqw)}
 
 
-/* ───── cada pantalla en horizontal ───── */
+/* ───── each screen in landscape ───── */
 .ringc{display:none}
 .on-side{display:none}
 .stage[data-size="desk"] .on-side{display:inline}
@@ -35,7 +35,7 @@
 .stage[data-mode="wide"] .sl-commits .mbars{height:min(46cqw,50cqh);margin-top:0}
 .stage[data-mode="wide"] .sl-commits .mlab{font-size:max(10px,2.4cqw)}
 .stage[data-mode="wide"] .sl-commits .pillrow{margin-top:4cqw}
-/* líneas */
+/* lines */
 .stage[data-mode="wide"] .sl-lines .vb{height:min(52cqw,46cqh)}
 .stage[data-mode="wide"] .sl-lines .vs b{font-size:10cqw}
 /* calendario */
@@ -45,7 +45,7 @@
 /* racha */
 .stage[data-mode="wide"] .sl-streak .streak{gap:1.8cqw;margin-top:0}
 .stage[data-mode="wide"] .sl-streak .sbefore+.streak{margin-top:2.4cqw}
-/* commit más grande */
+/* biggest commit */
 .stage[data-mode="wide"] .sl-biggest .term{font-size:3cqw;padding:4cqw;margin-top:0}
 .stage[data-mode="wide"] .sl-biggest .duo{margin:0 0 4cqw}
 /* reloj */
@@ -64,7 +64,7 @@
 /* pipelines */
 .stage[data-mode="wide"] .sl-pipes .pipes{margin-top:0;gap:2.4cqw}
 /* personas */
-/* globo y póster */
+/* globe and poster */
 .stage[data-mode="wide"] .sl-print .print{width:min(94cqw,82cqh);margin:0 auto}
 /* pulso */
 /* red */
@@ -83,7 +83,7 @@
 /* compartir */
 .stage[data-mode="wide"] .sl-share .cards{margin-top:0}
 
-/* ajustes de tamaño tras ver el lienzo */
+/* size adjustments after seeing the canvas */
 .stage[data-mode="wide"] .pa .say{font-size:10.4cqw}
 .stage[data-mode="wide"] .pa .h2{font-size:15cqw}
 .stage[data-mode="wide"] .pa .k{font-size:3.1cqw}
@@ -95,7 +95,7 @@
 .stage[data-mode="wide"] .pv .pillrow{margin-top:3.2cqw}
 .stage[data-mode="wide"] .sl-biggest .term{font-size:4.3cqw;padding:5cqw 6cqw 5cqw 5cqw;line-height:1.9}
 
-/* detalle y compartir en escritorio: un panel dentro del propio lienzo; la pantalla se recompone en el ancho que queda libre */
+/* detail and share on desktop: a panel inside the canvas; the screen recomposes in the width left free */
 .stage{--panel-w:clamp(19rem,38%,25rem)}
 .stage[data-mode="wide"] .slide{transition:padding-right .42s cubic-bezier(.2,.9,.2,1)}
 .stage[data-mode="wide"].paneled .slide{padding-right:calc(var(--panel-w) + 2.5rem);column-gap:2.5cqw}
@@ -105,9 +105,9 @@
 .stage .dt-layer.dt-side{position:absolute;inset:0;z-index:9;pointer-events:none}
 .dt-side .dt-sheet{position:absolute;top:.75rem;right:.75rem;bottom:.75rem;width:var(--panel-w);pointer-events:auto;border-radius:var(--r-card);border:1px solid var(--dt-line);box-shadow:0 1rem 3rem -.5rem rgba(0,0,0,.45);background:var(--dt-bg)}
 .stage .dt-layer :focus-visible{outline:2px solid var(--dt-primary);box-shadow:none}
-/* con el panel abierto la pantalla es más estrecha: los controles pequeños no bajan de un tamaño legible */
+/* with the panel open the screen is narrower: the small controls do not go below a readable size */
 .stage[data-mode="wide"].paneled :is(.pillrow span,.mlab,.leg .lg,.leg>span){font-size:max(10px,2.6cqw)}
-/* el panel ya está abierto: el botón que lo abre no hace falta (conserva su sitio para no mover la pantalla) */
+/* the panel is already open: the button that opens it is not needed (it keeps its place so the screen does not move) */
 .stage[data-mode="wide"].paneled .dtl{visibility:hidden}
-/* con el panel abierto un nombre largo de la leyenda pasa a dos líneas antes que cortarse */
+/* with the panel open a long legend name takes two lines rather than being cut */
 .stage[data-mode="wide"].paneled .leg .ln{white-space:normal;overflow:visible}

@@ -34,9 +34,9 @@ const bundle = (seed: number, module: boolean): WrappedBundle => {
 const full = bundle(3, true);
 const solo = bundle(2, false);
 
-/** Todas las claves `data-d` que una pantalla ofrece. */
+/** All the `data-d` keys a screen offers. */
 const keysIn = (html: string): string[] => [...html.matchAll(/data-d="([^"]*)"/g)].map((m) => (m[1] as string).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
-/** Recorre las vistas alcanzables desde una clave (anchura), con un tope. */
+/** Walks the views reachable from a key (breadth first), with a limit. */
 function reach(x: Ctx, start: string[], seen = new Map<string, DetailView>()): { seen: Map<string, DetailView>; dead: string[] } {
   const dead: string[] = []; const queue = [...start];
   while (queue.length) {
@@ -49,8 +49,8 @@ function reach(x: Ctx, start: string[], seen = new Map<string, DetailView>()): {
 }
 const strings = (v: DetailView): string[] => JSON.stringify(v).match(/"(?:[^"\\]|\\.)*"/g)?.map((s) => JSON.parse(s) as string) ?? [];
 
-describe('pila de navegación', () => {
-  it('apila, vuelve y recuerda el desplazamiento', () => {
+describe('navigation stack', () => {
+  it('stacks, goes back and remembers the scroll', () => {
     const n = new NavStack('day:2026-03-04');
     expect(n.depth).toBe(1); expect(n.canBack).toBe(false); expect(n.back()).toBeUndefined();
     n.remember(120);
@@ -59,13 +59,13 @@ describe('pila de navegación', () => {
     const prev = n.back();
     expect(prev).toMatchObject({ key: 'day:2026-03-04', scroll: 120 }); expect(n.depth).toBe(1);
   });
-  it('volver a una vista que ya está en la pila no la duplica', () => {
+  it('going back to a view already in the stack does not duplicate it', () => {
     const n = new NavStack('a');
     n.go('b'); n.go('c');
     expect(n.go('a')).toBe('pop'); expect(n.keys).toEqual(['a']);
     n.go('b'); n.go('c'); expect(n.go('b')).toBe('pop'); expect(n.keys).toEqual(['a', 'b']);
   });
-  it('no crece sin límite y conserva la primera vista', () => {
+  it('does not grow without limit and keeps the first view', () => {
     const n = new NavStack('root', 4);
     for (let i = 0; i < 20; i++) n.go(`v${i}`);
     expect(n.depth).toBe(4); expect(n.keys[0]).toBe('root'); expect(n.top?.key).toBe('v19');
@@ -76,9 +76,9 @@ describe('pila de navegación', () => {
   });
 });
 
-describe('vistas de detalle desde el paquete de datos', () => {
+describe('detail views from the data bundle', () => {
   const x = ctxFor(full);
-  it('cada pantalla ofrece solo detalles que existen y cada fila lleva a una vista real', () => {
+  it('each screen offers only details that exist and each row leads to a real view', () => {
     for (const b of [full, solo]) {
       const c = ctxFor(b); const shared = new Map<string, DetailView>();
       for (const id of b.slides) {
@@ -91,16 +91,16 @@ describe('vistas de detalle desde el paquete de datos', () => {
       }
     }
   });
-  it('toda pantalla interactiva explica cómo y tiene su pista traducida', () => {
+  it('every interactive screen explains how and has its hint translated', () => {
     for (const lang of Object.keys(dicts)) for (const d of SLIDE_DEFS.filter((s) => s.interactive)) expect(dicts[lang]?.[`s.${d.id}.hint`], `${lang} s.${d.id}.hint`).toBeTruthy();
   });
-  it('las pantallas con detalle lo ofrecen y las demás no inventan nada', () => {
+  it('the screens with a detail offer it and the others invent nothing', () => {
     const offered = (b: WrappedBundle, id: string) => keysIn(slideDef(id)!.html(ctxFor(b)));
     for (const id of ['commits', 'calendar', 'clock', 'languages', 'repos', 'words', 'badges', 'archetype', 'streak', 'lines']) expect(offered(full, id).length, id).toBeGreaterThan(0);
     for (const id of ['open', 'share', 'chrono', 'mugs']) expect(offered(full, id), id).toEqual([]);
     for (const id of ['coffee']) expect(offered(full, id).length, id).toBeGreaterThan(0);
   });
-  it('las vistas no dejan claves de traducción sin resolver en ningún idioma', () => {
+  it('the views leave no translation key unresolved in any language', () => {
     for (const lang of Object.keys(dicts)) {
       const c = ctxFor(full, lang);
       const starts = defs(full).flatMap((d) => keysIn(d.html(c)));
@@ -109,12 +109,12 @@ describe('vistas de detalle desde el paquete de datos', () => {
       for (const v of seen.values()) for (const s of strings(v)) expect(s, `${lang} ${v.key}`).not.toMatch(/^(d|s|u|rarity|trait|badge|slide)\.[A-Za-z]/);
     }
   });
-  it('día: cifras reales del calendario y sin vista para un día vacío', () => {
+  it('day: real figures of the calendar and no view for an empty day', () => {
     const best = full.stats['calendar.busiest'] as NonNullable<Stats['calendar.busiest']>;
     const v = viewFor(x, `day:${best.date}`) as DetailView;
     expect(v).not.toBeNull();
     const m = v.blocks.find((b) => b.kind === 'metrics');
-    // los commits de ese día ya están en la pantalla: la cifra principal es cuántas veces un día medio
+    // the commits of that day are already on the screen: the main figure is how many times an average day
     expect(m && m.kind === 'metrics' ? m.items.map((i) => i.value) : []).not.toContain(best.commits);
     expect(m && m.kind === 'metrics' ? m.items[0]?.prefix : '').toBe('×');
     expect(JSON.stringify(v)).toContain('Your busiest day');
@@ -123,9 +123,9 @@ describe('vistas de detalle desde el paquete de datos', () => {
     expect(om && om.kind === 'metrics' ? om.items[0]?.value : -1).toBe(other[1]);
     const empty = Object.keys(full.stats['calendar.days']).find((d) => full.stats['calendar.days'][d] === 0) ?? '2026-01-01T';
     expect(viewFor(x, `day:${empty}`)).toBeNull();
-    expect(viewFor(x, 'day:no-es-fecha')).toBeNull();
+    expect(viewFor(x, 'day:not-a-date')).toBeNull();
   });
-  it('mes: suma de sus días y navegación a un día (sin saltar de mes en mes)', () => {
+  it('month: sum of its days and navigation to a day (without jumping from month to month)', () => {
     const mo = full.stats['volume.monthly'].find((m) => m.commits > 0) as { month: string; commits: number };
     const v = viewFor(x, `month:${mo.month}`) as DetailView;
     const series = v.blocks.find((b) => b.kind === 'series');
@@ -133,7 +133,7 @@ describe('vistas de detalle desde el paquete de datos', () => {
     const t = targets(v);
     expect(t.some((k) => k.startsWith('day:'))).toBe(true); expect(t.some((k) => k.startsWith('month:'))).toBe(false);
   });
-  it('lenguaje, repositorio y compañero: orden y porcentaje coherentes con los datos', () => {
+  it('language, repository and partner: order and percentage consistent with the data', () => {
     const l0 = full.stats['code.languages'][0] as { name: string; pct: number; lines: number };
     const lv = viewFor(x, `lang:${l0.name}`) as DetailView;
     const lm = lv.blocks[0];
@@ -146,7 +146,7 @@ describe('vistas de detalle desde el paquete de datos', () => {
     expect(pv.title).toBe(p0.login);
     expect(viewFor(x, 'person:nadie')).toBeNull(); expect(viewFor(x, 'repo:nada')).toBeNull(); expect(viewFor(x, 'lang:nada')).toBeNull();
   });
-  it('hora: solo existe si hay commits en esa hora', () => {
+  it('hour: exists only if there are commits in that hour', () => {
     const hours = full.stats['rhythm.hours'];
     const peak = full.stats['rhythm.peakHour'];
     expect(viewFor(x, `hour:${peak}`)).not.toBeNull();
@@ -154,7 +154,7 @@ describe('vistas de detalle desde el paquete de datos', () => {
     if (none >= 0) expect(viewFor(x, `hour:${none}`)).toBeNull();
     expect(viewFor(x, 'hour:24')).toBeNull(); expect(viewFor(x, 'hour:x')).toBeNull();
   });
-  it('insignia: avance real hacia la regla y otras al alcance', () => {
+  it('badge: real progress towards the rule and others within reach', () => {
     const earned = full.profile.badges[0] as { id: string };
     const v = viewFor(x, `badge:${earned.id}`) as DetailView;
     expect(v.title).not.toBe(earned.id);
@@ -166,7 +166,7 @@ describe('vistas de detalle desde el paquete de datos', () => {
     }
     expect(viewFor(x, 'badge:no-existe')).toBeNull();
   });
-  it('insignia: las cercanas salen del perfil, sin recalcularlas', () => {
+  it('badge: the near ones come from the profile, without computing them again', () => {
     const b = structuredClone(full);
     const ids = DEFAULT_PACK.badges.filter((r) => !r.secret && !b.profile.badges.some((e) => e.id === r.id)).map((r) => r.id).slice(0, 3);
     expect(ids.length).toBe(3);
@@ -177,7 +177,7 @@ describe('vistas de detalle desde el paquete de datos', () => {
     b.profile.near = []; b.profile.nearProgress = {};
     expect((viewFor(ctxFor(b), `badge:${ids[0]}`) as DetailView).blocks.some((k) => k.kind === 'ranking')).toBe(false);
   });
-  it('la solicitud de un dato que falta no abre nada', () => {
+  it('asking for a missing datum opens nothing', () => {
     const none = bundle(2, false);
     const c = ctxFor(none);
     expect(viewFor(c, 'cups')).toBeNull(); expect(viewFor(c, 'cup:Corner')).toBeNull();
@@ -185,9 +185,9 @@ describe('vistas de detalle desde el paquete de datos', () => {
   });
 });
 
-describe('avance hacia una condición', () => {
+describe('progress towards a condition', () => {
   const s = full.stats;
-  it('proporción para mínimos y máximos, y mínimo en «todas»', () => {
+  it('ratio for minimums and maximums, and the minimum in "all"', () => {
     const half = { ...s, 'volume.commits': 500 } as Stats;
     expect(condProgress({ metric: 'commits', gte: 1000 }, half).ratio).toBeCloseTo(0.5, 5);
     expect(condProgress({ metric: 'commits', gte: 100 }, half)).toMatchObject({ ratio: 1, parts: [{ met: true }] });
@@ -197,20 +197,20 @@ describe('avance hacia una condición', () => {
     expect(all.ratio).toBeCloseTo(0.25, 5); expect(all.parts.length).toBe(2);
     expect(condProgress({ any: [{ metric: 'commits', gte: 1000 }, { metric: 'commits', gte: 600 }] }, half).ratio).toBeCloseTo(500 / 600, 5);
   });
-  it('lo que depende de una fecha no tiene medidor y un dato ausente cuenta como cero', () => {
+  it('what depends on a date has no meter and a missing datum counts as zero', () => {
     expect(condProgress({ trivia: 'christmas' }, s)).toMatchObject({ known: false, parts: [] });
     const noReview = { ...s, 'collab.avgFirstReviewHours': null } as Stats;
     expect(condProgress({ metric: 'firstReviewHours', lt: 4 }, noReview)).toMatchObject({ ratio: 0, known: false });
   });
-  it('puesto en una lista', () => {
+  it('position in a list', () => {
     expect(rankOf(5, [9, 5, 3, 5])).toBe(2); expect(rankOf(9, [9, 5])).toBe(1);
   });
 });
 
-describe('el detalle no repite lo que la pantalla ya dice', () => {
+describe('the detail does not repeat what the screen already says', () => {
   const x = ctxFor(full);
   const startsOf = (c: Ctx, b: WrappedBundle) => defs(b).flatMap((d) => keysIn(d.html(c)));
-  /** Las cifras que una vista pone en grande: el subtítulo, las métricas y el anillo. */
+  /** The figures a view shows large: the subtitle, the metrics and the ring. */
   const figures = (v: DetailView): string[] => {
     const f: string[] = [];
     if (v.subtitle) f.push(v.subtitle);
@@ -220,7 +220,7 @@ describe('el detalle no repite lo que la pantalla ya dice', () => {
     }
     return f.filter((s) => /\d/.test(s));
   };
-  it('en ninguna vista una misma cifra aparece dos veces entre cabecera, métricas y anillo', () => {
+  it('in no view does a figure appear twice between header, metrics and ring', () => {
     for (const b of [full, solo]) {
       const c = ctxFor(b); const { seen } = reach(c, startsOf(c, b));
       for (const v of seen.values()) {
@@ -231,18 +231,18 @@ describe('el detalle no repite lo que la pantalla ya dice', () => {
     }
   });
   const vals = (v: DetailView, kind: 'metrics'): number[] => v.blocks.flatMap((b) => (b.kind === kind ? b.items.map((m) => m.value) : []));
-  it('lineas: no repite lo añadido ni lo borrado', () => {
+  it('lines: repeats neither what was added nor what was deleted', () => {
     const v = viewFor(x, 'lines') as DetailView; const s = full.stats;
     expect(vals(v, 'metrics')).not.toContain(s['volume.additions']); expect(vals(v, 'metrics')).not.toContain(s['volume.deletions']);
     expect(v.title).not.toBe(x.t('s.lines.say'));
   });
-  it('commit más grande: cuántas veces su media y su parte del periodo, sin lo que dice la terminal', () => {
+  it('biggest commit: how many times its average and its share of the period, without what the terminal says', () => {
     const v = viewFor(x, 'commit:biggest') as DetailView; const g = full.stats['code.biggest'] as NonNullable<Stats['code.biggest']>;
     expect(vals(v, 'metrics')).not.toContain(g.additions); expect(vals(v, 'metrics')).not.toContain(g.files);
     expect(vals(v, 'metrics')).not.toContain(g.deletions);
     expect(vals(v, 'metrics').length).toBeGreaterThan(0);
   });
-  it('lenguaje, palabra, rasgo, racha y repositorios no repiten la cifra de su pantalla', () => {
+  it('language, word, trait, streak and repositories do not repeat the figure of their screen', () => {
     const s = full.stats; const l0 = s['code.languages'][0] as { name: string; pct: number };
     const ring = (v: DetailView): string[] => v.blocks.flatMap((b) => (b.kind === 'ring' ? [b.value] : []));
     const rows = (v: DetailView): string[] => v.blocks.flatMap((b) => (b.kind === 'ranking' ? b.rows.map((r) => r.value ?? '') : []));
@@ -257,12 +257,12 @@ describe('el detalle no repite lo que la pantalla ya dice', () => {
     const repo = s['code.repos'][0] as { name: string; commits: number };
     for (const key of [`repo:${repo.name}`, 'commits']) expect(rows(viewFor(x, key) as DetailView), key).not.toContain(x.n(repo.commits));
   });
-  it('revisiones: no repite las dadas ni las recibidas y cuenta pull requests e incidencias', () => {
+  it('reviews: repeats neither given nor received and counts pull requests and issues', () => {
     const v = viewFor(x, 'reviews') as DetailView; const s = full.stats;
     expect(vals(v, 'metrics')).not.toContain(s['collab.reviewsGiven'] as number); expect(vals(v, 'metrics')).not.toContain(s['collab.reviewsReceived'] as number);
     expect(JSON.stringify(v)).toContain('Pull requests opened');
   });
-  it('la vista de un módulo lleva a las suyas y no queda ninguna clave sin traducir', () => {
+  it('the view of a module leads to its own and no key is left untranslated', () => {
     for (const lang of Object.keys(dicts)) {
       const { seen, dead } = reach(ctxFor(full, lang), ['cups']);
       expect(dead).toEqual([]); expect(seen.size).toBe(3);
@@ -272,10 +272,10 @@ describe('el detalle no repite lo que la pantalla ya dice', () => {
   });
 });
 
-describe('entrega continua: el detalle sale de los datos reales del paquete', () => {
+describe('continuous delivery: the detail comes from the real data of the bundle', () => {
   const x = ctxFor(full);
   const s = full.stats;
-  it('mes a mes, repositorios que más fallan y tiempo hasta volver a verde', () => {
+  it('month by month, repositories that fail most and time to get back to green', () => {
     const v = viewFor(x, 'pipes') as DetailView;
     expect(v).not.toBeNull();
     const monthly = s['delivery.monthly'] as NonNullable<Stats['delivery.monthly']>;
@@ -286,13 +286,13 @@ describe('entrega continua: el detalle sale de los datos reales del paquete', ()
     const rk = v.blocks.find((b) => b.kind === 'ranking');
     if (repos.length) expect(rk && rk.kind === 'ranking' ? rk.rows.map((r) => r.label) : []).toEqual(repos.map((r) => r.name));
   });
-  it('no repite el porcentaje en verde ni el total de la pantalla', () => {
+  it('repeats neither the green percentage nor the total of the screen', () => {
     const v = viewFor(x, 'pipes') as DetailView; const text = JSON.stringify({ ...v, blocks: v.blocks.filter((b) => b.kind !== 'series') });
     expect(text).not.toContain(`${x.d(s['delivery.successPct'] as number)} %`);
     expect(vals2(v)).not.toContain(s['delivery.pipelines'] as number);
     expect(v.title).not.toContain('%');
   });
-  it('sin el detalle de la entrega (paquetes anteriores) no se ofrece', () => {
+  it('without the delivery detail (earlier bundles) it is not offered', () => {
     const old = structuredClone(full); delete old.stats['delivery.monthly']; delete old.stats['delivery.repos']; delete old.stats['delivery.recovery'];
     expect(viewFor(ctxFor(old), 'pipes')).toBeNull();
     const html = (SLIDE_DEFS.find((d) => d.id === 'pipes') as (typeof SLIDE_DEFS)[number]).html(ctxFor(old));
@@ -301,16 +301,16 @@ describe('entrega continua: el detalle sale de los datos reales del paquete', ()
   function vals2(v: DetailView): number[] { return v.blocks.flatMap((b) => (b.kind === 'metrics' ? b.items.map((m) => m.value) : [])); }
 });
 
-describe('sin ciclos entre elementos del mismo tipo', () => {
+describe('no cycles between elements of the same kind', () => {
   const x = ctxFor(full);
-  /** Tipo de una clave: `day:…` → day. */
+  /** Kind of a key: `day:…` → day. */
   const kind = (k: string) => parseKey(k).kind;
-  it('ninguna vista enlaza a otra del mismo tipo que ella', () => {
+  it('no view links to another of its own kind', () => {
     const c = ctxFor(full); const starts = defs(full).flatMap((d) => keysIn(d.html(c)));
     const { seen } = reach(c, starts);
     for (const v of seen.values()) for (const k of targets(v)) expect(kind(k), `${v.key} → ${k}`).not.toBe(kind(v.key));
   });
-  it('lenguaje: repositorios donde se escribió, cada uno abre su detalle, y sin saltos entre lenguajes', () => {
+  it('language: repositories where it was written, each opens its detail, and no jumps between languages', () => {
     const l0 = full.stats['code.languages'][0] as { name: string };
     const v = viewFor(x, `lang:${l0.name}`) as DetailView;
     const det = (full.stats['code.langDetail'] as NonNullable<Stats['code.langDetail']>)[l0.name] as NonNullable<Stats['code.langDetail']>[string];
@@ -318,7 +318,7 @@ describe('sin ciclos entre elementos del mismo tipo', () => {
     expect(rk && rk.kind === 'ranking' ? rk.rows.map((r) => r.label) : []).toEqual(det.repos.map((r) => r.name));
     expect(targets(v).every((k) => k.startsWith('repo:'))).toBe(true); expect(targets(v).length).toBeGreaterThan(0);
   });
-  it('lenguaje sin reparto por repositorio (paquetes anteriores): desglose sin enlaces', () => {
+  it('language without a split by repository (earlier bundles): breakdown without links', () => {
     const old = structuredClone(full); delete old.stats['code.langDetail'];
     const l0 = old.stats['code.languages'][0] as { name: string };
     expect(targets(viewFor(ctxFor(old), `lang:${l0.name}`) as DetailView)).toEqual([]);

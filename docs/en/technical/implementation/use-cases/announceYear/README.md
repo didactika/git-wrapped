@@ -25,5 +25,5 @@ sourceOfTruth: code
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| Issue for a closed year, one notice when it opens | Steps 3 and 4, A4 | `packages/cli/test/notify.test.ts:64` |
-| Dry run without contacting anybody | A2 | `packages/cli/test/notify.test.ts:150` |
+| makes an issue for a closed year, announces it once when it opens and never one that was open at the start | Steps 3 and 4, A4 | `packages/cli/test/notify.test.ts:64` |
+| prints in a dry run without contacting anybody | A2 | `packages/cli/test/notify.test.ts:150` |

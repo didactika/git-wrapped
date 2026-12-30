@@ -1,6 +1,6 @@
 /**
- * Texto grande que debe caber en una línea: se reduce (en cqw, para que siga escalando con la caja que lo contiene) lo justo.
- * La caja es la parte (`.pane`) de la pantalla en horizontal y el escenario entero en vertical.
+ * Large text that must fit on one line: it is reduced (in cqw, so it keeps scaling with its box) just enough.
+ * The box is the pane (`.pane`) of the screen in landscape and the whole stage upright.
  */
 export const FIT = '.mega,.h2,.arch,.say,.huge,.unit';
 
@@ -15,7 +15,7 @@ export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
   });
 }
 
-/** Deja el tamaño original de cada texto ajustado (para volver a medirlo en otra caja). */
+/** Restores the original size of each fitted text (to measure it again in another box). */
 export function resetFit(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>(FIT).forEach((el) => { if (el.dataset.fs0 !== undefined) { el.style.fontSize = el.dataset.fs0; delete el.dataset.fs0; } });
 }
