@@ -812,5 +812,17 @@
   "adm.live.fixed": "Only changed in {path}.",
   "adm.live.fixedSources": "Sources are added and removed in {path}. Here you choose which of their repositories are read.",
   "adm.live.demoStart": "Demonstration",
+  "adm.data.yearsNeedCalendar": "Choosing which years are published only works with calendar years.",
+  "adm.data.everyYear": "Change it and publish every year",
+  "adm.data.keepCalendar": "Keep the calendar year",
+  "adm.data.keepPeriod": "Keep the current period",
+  "adm.data.keepHistory": "Keep the whole history",
+  "adm.issue.years.mode": "Choosing which years are published only works with calendar years. Set the period to the calendar year, or publish every year.",
+  "adm.issue.years.both": "A year cannot be published and withdrawn at the same time.",
+  "adm.issue.notify.mode": "The notices of a new year only work with calendar years.",
+  "adm.issue.archive.mode": "This site keeps an archive of closed years, which needs calendar years and the whole history.",
+  "adm.issue.visibility.publicData": "Without encryption, what is read from private repositories would be published where anyone can read it. Turn encryption on, or confirm in Data selection that you want it published.",
+  "adm.issue.links.noSignIn": "Personal links are off, so an encrypted site needs a sign-in provider and its key service: otherwise nobody could enter.",
+  "adm.issue.links.adminByLink": "Opening the administration with a personal link needs personal links, which are off on this site.",
   "adm.live.demoNote": "This is a demonstration: what you save stays in this browser tab and is sent nowhere."
 }

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
-import { diffStats, issueText, type DiffLine, type FileId, type Op } from '../../admin/ops';
+import { diffStats, type DiffLine, type FileId, type Op } from '../../admin/ops';
+import { isPlain, PLAIN_ISSUES, sayIssue } from '../../admin/period';
 import { openChangesPr } from '../../admin/pr';
 import { GITHUB_PRIVATE_SCOPE } from '../../auth/oauth';
 import { canWriteRepo } from '../../auth/session';
@@ -103,7 +104,7 @@ export function Changes() {
               <>
                 <p class="bad-line"><Icon name="alert" size={18} />{t('adm.changes.invalid')}</p>
                 <ul class="issues">
-                  {a.issues.map((i, k) => <li key={`c${k}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin(pageOf(i.path))}>{i.path || t('adm.changes.yaml')}</a> {issueText(i, locale)}</span></li>)}
+                  {a.issues.map((i, k) => <li key={`c${k}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin(PLAIN_ISSUES[i.code] ?? pageOf(i.path))}>{isPlain(i) ? t(`adm.nav.${PLAIN_ISSUES[i.code]}`) : i.path || t('adm.changes.yaml')}</a> {sayIssue(i, t, locale)}</span></li>)}
                   {a.ruleIssues.map((r) => <li key={`r${r.id}`}><Icon name="alert" size={16} /><span><a href={hrefs.admin('studio', `${r.kind}:${r.id}`)}>{r.id}</a> {t('adm.changes.ruleBad')}</span></li>)}
                 </ul>
               </>
