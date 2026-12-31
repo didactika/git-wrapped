@@ -1,5 +1,5 @@
 // Screenshots of the administration documentation (PNG; converted to WebP with sharp afterwards).
-//   node scripts/serve.mjs dist-admin 8081 & NODE_PATH=/pw/node_modules node scripts/e2e/docs-shots.cjs
+//   node scripts/dev/serve.mjs dist-admin 8081 & NODE_PATH=/pw/node_modules node scripts/e2e/docs-shots.cjs
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const REAL = process.env.REAL_BASE || 'http://localhost:8081';

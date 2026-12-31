@@ -8,7 +8,7 @@ import { assemblePeople, collectGitea, collectGitRemote } from '../../src/node';
 import { collectDataset } from '../../../cli/src/pipeline';
 
 /**
- * Against a real Gitea (see scripts/integration.sh): users, an organisation, repositories, commits, a branch with its reviewed
+ * Against a real Gitea (see scripts/ci/integration.sh): users, an organisation, repositories, commits, a branch with its reviewed
  * and merged pull request, an issue, an archived repository, an empty one and a private one are created through the Gitea API;
  * then they are collected with the engine and the result is checked.
  */

@@ -3,8 +3,8 @@
 #   - Official Gitea: organizations, repositories, commits, PRs, reviews and issues are created through the API and collected.
 #     A private repository of that Gitea is also cloned with the token (git-remote).
 #   - Official Gogs: the API lists the repositories and the engine reads them by cloning them.
-# Usage, from the root of the repository:   sh scripts/integration.sh
-# On Windows (Git Bash), with the path of the repository: GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/integration.sh
+# Usage, from the root of the repository:   sh scripts/ci/integration.sh
+# On Windows (Git Bash), with the path of the repository: GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/ci/integration.sh
 set -eu
 
 ROOT=${GW_ROOT:-$(pwd)}

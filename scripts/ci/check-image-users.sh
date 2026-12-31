@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every image declares its user as a number other than 0: with “runAsNonRoot” Kubernetes refuses one that names it.
-#   sh scripts/check-image-users.sh <image>...
+#   sh scripts/ci/check-image-users.sh <image>...
 set -eu
 for image in "$@"; do
   docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null

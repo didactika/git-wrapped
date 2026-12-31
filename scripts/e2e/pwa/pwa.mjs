@@ -6,7 +6,7 @@
 // Continuous integration runs it (scripts/e2e/suites.mjs). By hand, in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -v "<screenshots folder>:/shots" -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/pwa-e2e.mjs [site-folder=dist-demo] [--shots /shots] [--docs /docs/_assets]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/pwa/pwa.mjs [site-folder=dist-demo] [--shots /shots] [--docs /docs/_assets]
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const site = resolve(args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--'))) ?? 'dist-demo');
-const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const root = resolve(new URL('../../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const shotsDir = flag('shots'); const docsDir = flag('docs');
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 const require = createRequire(import.meta.url);

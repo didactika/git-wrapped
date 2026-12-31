@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { collectGogs } from '../../src/node';
 
-/** Against a real Gogs (see scripts/integration.sh): the API lists the repositories and the engine reads them by cloning them with the token. */
+/** Against a real Gogs (see scripts/ci/integration.sh): the API lists the repositories and the engine reads them by cloning them with the token. */
 const HOST = process.env.GW_IT_GOGS;
 const B = `http://${HOST}`;
 const PASS = 'Contrasena-1234';

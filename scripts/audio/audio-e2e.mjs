@@ -6,7 +6,7 @@
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-e2e.mjs [site-folder=dist-demo] [--designs]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio/audio-e2e.mjs [site-folder=dist-demo] [--designs]
 //
 // With --designs it only checks that the design of the year reaches the music, which takes a few seconds.
 import { spawn } from 'node:child_process';
@@ -14,11 +14,11 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const site = resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'dist-demo');
-const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const root = resolve(new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
 const port = 8099; const base = `http://localhost:${port}/`;
-const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), site, String(port)], { stdio: 'ignore' });
+const server = spawn(process.execPath, [join(root, 'scripts/dev/serve.mjs'), site, String(port)], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
 // Counts the audio contexts and taps the sound that reaches the speakers, so "it plays" is measured, not assumed.

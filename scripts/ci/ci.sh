@@ -7,15 +7,15 @@ npx tsc -p tsconfig.json --noEmit
 echo "--- tests"
 npx vitest run
 echo "--- scheduled synchronisation"
-sh scripts/sync-test.sh
+sh scripts/ci/sync-test.sh
 echo "--- build"
 npm run build
 echo "--- security policy of the site"
 rm -rf dist-demo
 node packages/cli/dist/cli.js demo --out dist-demo
-node scripts/check-site.mjs dist-demo
+node scripts/checks/check-site.mjs dist-demo
 echo "--- security policy of a site with modules"
 rm -rf dist-demo-modules
 node packages/cli/dist/cli.js demo --out dist-demo-modules --modules ./packages/module-api/test/fixtures/coffee
-node scripts/check-site.mjs dist-demo-modules
+node scripts/checks/check-site.mjs dist-demo-modules
 rm -rf dist-demo-modules

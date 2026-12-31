@@ -1,4 +1,4 @@
-// Minimal static server to try the generated site: node scripts/serve.mjs <folder> [port]
+// Minimal static server to try the generated site: node scripts/dev/serve.mjs <folder> [port]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

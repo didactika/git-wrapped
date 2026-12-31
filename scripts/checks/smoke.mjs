@@ -2,7 +2,7 @@
 // Smoke test of a served site: opens every screen in a headless browser (Edge or Chrome) and fails if the console
 // logs errors or the application never renders. No dependencies, and continuous integration does not run it.
 //
-//   node scripts/serve.mjs dist-demo 8080 &
+//   node scripts/dev/serve.mjs dist-demo 8080 &
 //   npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin/sync"
 //
 // Without addresses it tries sign-in, the home of the demo person, their story and the demo administration.

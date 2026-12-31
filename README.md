@@ -88,21 +88,21 @@ Issues and pull requests are welcome: read [CONTRIBUTING](CONTRIBUTING.md). Nota
 Development runs entirely in Docker, nothing to install locally:
 
 ```sh
-docker run --rm -v "$PWD:/w" -w /w node:22-bookworm sh scripts/ci.sh
+docker run --rm -v "$PWD:/w" -w /w node:22-bookworm sh scripts/ci/ci.sh
 ```
 
 Smoke test of a served site (needs Edge or Chrome; CI does not run it):
 
 ```sh
-node scripts/serve.mjs dist-demo 8080 &
+node scripts/dev/serve.mjs dist-demo 8080 &
 npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin"
 ```
 
-End-to-end test of the site as an app (manifest, service worker, offline shell, no personal data in Cache Storage, update and install flows). It needs a browser, so CI does not run it; it runs in the Playwright image on a site already built with `scripts/ci.sh`:
+End-to-end test of the site as an app (manifest, service worker, offline shell, no personal data in Cache Storage, update and install flows). It needs a browser, so CI does not run it; it runs in the Playwright image on a site already built with `scripts/ci/ci.sh`:
 
 ```sh
 # once: docker run --rm -v wrapped-pw:/pw -w /pw mcr.microsoft.com/playwright:v1.49.0-noble npm install playwright@1.49.0
-docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/pwa-e2e.mjs dist-demo
+docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/pwa/pwa.mjs dist-demo
 ```
 
 ## Licence

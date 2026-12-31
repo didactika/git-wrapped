@@ -176,5 +176,5 @@ The variables are those of `wrangler.toml` plus `GITHUB_CLIENT_SECRET` and `ACCO
 The tests use a mocked `fetch` and run with the rest of the repository:
 
 ```sh
-docker run --rm -v "$PWD:/w" -v gw-node-modules:/w/node_modules -w /w node:22-bookworm sh scripts/ci.sh
+docker run --rm -v "$PWD:/w" -v gw-node-modules:/w/node_modules -w /w node:22-bookworm sh scripts/ci/ci.sh
 ```

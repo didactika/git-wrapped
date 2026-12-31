@@ -1,7 +1,7 @@
 // End-to-end test of the administration area with Playwright (in Docker, see the usage below).
 //
-//   node scripts/serve.mjs dist-demo 8080 & node scripts/serve.mjs dist-admin 8081 &
-//   NODE_PATH=/pw/node_modules PLAYWRIGHT_BROWSERS_PATH=/pw/browsers node scripts/e2e/admin.cjs
+//   node scripts/dev/serve.mjs dist-demo 8080 & node scripts/dev/serve.mjs dist-admin 8081 &
+//   NODE_PATH=/pw/node_modules PLAYWRIGHT_BROWSERS_PATH=/pw/browsers node scripts/e2e/admin/admin.cjs
 //
 // Walks every page, every modal and every wizard at 1440, 1024, 768, 420 and 360 px in light and dark, in the demo (#/demo/admin)
 // and in an instance with providers and administrators; checks console, CSP, horizontal scroll and touch sizes, and takes screenshots.

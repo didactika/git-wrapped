@@ -2,8 +2,8 @@
 # Tests of `git-wrapped export` and of the database of the settings against real servers, with Docker only and one at a time.
 # MariaDB is only tried for the settings.
 # Usage, from the root of the repository, with dependencies installed and built (npm install && npm run build):
-#   sh scripts/analytics-integration.sh [neo4j mongodb mysql mariadb postgresql]
-# On Windows (Git Bash): GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/analytics-integration.sh
+#   sh scripts/ci/analytics-integration.sh [neo4j mongodb mysql mariadb postgresql]
+# On Windows (Git Bash): GW_ROOT=D:/path MSYS_NO_PATHCONV=1 sh scripts/ci/analytics-integration.sh
 # NM_VOLUME=<volume> uses a volume with node_modules instead of the folder of the repository.
 set -eu
 
@@ -74,6 +74,6 @@ for engine in ${*:-neo4j mongodb mysql mariadb postgresql}; do
     -e GW_AN_ENGINE="$engine" -e GW_AN_URL="$URL" -e GW_AN_USER="$USER_NAME" -e GW_AN_PASSWORD="$PASSWORD" -e GW_AN_ADMIN_URL="$ADMIN_URL" -e GW_AN_ADMIN_USER="$ADMIN_USER" \
     "$NODE_IMAGE" npx vitest run --config vitest.integration.config.ts $(case $engine in neo4j) echo engines.it ;; mariadb) echo settings-db.it ;; *) echo engines.it settings-db.it ;; esac)
   # The example queries of the documentation, in both languages, with the client of each engine on the synthetic data.
-  [ "$engine" = mariadb ] || PASSWORD="$PASSWORD" sh "$ROOT/scripts/analytics-queries.sh" "$engine" "$DB"
+  [ "$engine" = mariadb ] || PASSWORD="$PASSWORD" sh "$ROOT/scripts/ci/analytics-queries.sh" "$engine" "$DB"
   echo "=== $engine: $(($(date +%s) - started)) s in total"
 done

@@ -1,12 +1,12 @@
 #!/bin/sh
 # Runs the example queries of the documentation in the container of an engine and fails if one errors or returns nothing.
-#   PASSWORD=... sh scripts/analytics-queries.sh neo4j|mongodb|mysql|postgresql <container>
-# Used by scripts/analytics-integration.sh. SHOW=1 prints the results.
+#   PASSWORD=... sh scripts/ci/analytics-queries.sh neo4j|mongodb|mysql|postgresql <container>
+# Used by scripts/ci/analytics-integration.sh. SHOW=1 prints the results.
 set -eu
 
 engine=$1
 db=$2
-root=${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+root=${ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 case $engine in neo4j) title=Neo4j ;; mongodb) title=MongoDB ;; mysql) title=MySQL ;; postgresql) title=PostgreSQL ;; *) exit 1 ;; esac

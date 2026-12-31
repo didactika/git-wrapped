@@ -6,8 +6,8 @@
 // the stage takes at least 75 % of the window height. One page resized many times ends up like a page opened at each size.
 // Keeps a screenshot of each step.
 //
-//   node scripts/serve.mjs dist-demo 8080 &
-//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 out
+//   node scripts/dev/serve.mjs dist-demo 8080 &
+//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e/story/story.mjs http://localhost:8080 out
 //
 // Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  SHARD=1/3 (the share step: one screen in three)  HASH=#/demo/person/wrapped/2026
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [base, out = 'e2e-out'] = process.argv.slice(2);
-if (!base) { console.error('Usage: node scripts/e2e-story.mjs <url> [folder]'); process.exit(2); }
+if (!base) { console.error('Usage: node scripts/e2e/story/story.mjs <url> [folder]'); process.exit(2); }
 const pwDir = process.env.PW_MODULE ?? '/usr/local/lib/node_modules/playwright';
 const pw = await import(pathToFileURL(join(pwDir, 'index.mjs')).href);
 const { chromium } = pw.default ?? pw;

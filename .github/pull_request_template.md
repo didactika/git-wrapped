@@ -2,7 +2,7 @@
 
 ## How it was checked
 
-- [ ] `sh scripts/ci.sh` in Docker passes
+- [ ] `sh scripts/ci/ci.sh` in Docker passes
 - [ ] Images and deployment files checked, if they changed
 - [ ] Documentation in `docs/en` and `docs/es` updated, if people notice the change
 - [ ] Line added to `CHANGELOG.md`

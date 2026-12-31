@@ -7,10 +7,10 @@ Issues and pull requests are welcome, in English or in Spanish. Report vulnerabi
 Everything runs in Docker; nothing has to be installed. From the root of the repository:
 
 ```sh
-docker run --rm -v "$PWD:/w" -v git-wrapped-nm:/w/node_modules -w /w node:22-bookworm sh scripts/ci.sh
+docker run --rm -v "$PWD:/w" -v git-wrapped-nm:/w/node_modules -w /w node:22-bookworm sh scripts/ci/ci.sh
 ```
 
-`scripts/ci.sh` installs the dependencies, checks the types, runs the tests and the tests of the synchronisation script, builds and checks the security policy of the generated site. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before `docker run`.
+`scripts/ci/ci.sh` installs the dependencies, checks the types, runs the tests and the tests of the synchronisation script, builds and checks the security policy of the generated site. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before `docker run`.
 
 A change to the images or to the deployment files is also checked as CI does it (see [.github/workflows/ci.yml](.github/workflows/ci.yml)):
 
@@ -18,7 +18,7 @@ A change to the images or to the deployment files is also checked as CI does it 
 docker build -t git-wrapped-auth auth/worker
 docker build --target sync -t git-wrapped-sync .
 docker build -t git-wrapped .
-sh scripts/check-images.sh git-wrapped-sync git-wrapped
+sh scripts/ci/check-images.sh git-wrapped-sync git-wrapped
 ```
 
 The browser tests run on every pull request (`.github/workflows/browser.yml`; `scripts/e2e/suites.mjs` lists what each job runs). To run one by hand in the Playwright image, the [README](README.md#development) shows how.

@@ -4,7 +4,7 @@
 // Not part of continuous integration (it needs a browser); it runs in Docker with the Playwright image:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-report.mjs [--out folder] [--seconds 14]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio/audio-report.mjs [--out folder] [--seconds 14]
 //
 // With --design <id|all> it measures, instead, every screen as the score of a design plays it (short clips, several pages at
 // once), and prints a compact table and the level trims to put in each music.ts.
@@ -18,7 +18,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ?
 const out = resolve(arg('out', 'audio-report'));
 const design = arg('design', '');
 const seconds = Number(arg('seconds', design ? 7 : 12));
-const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const root = resolve(new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const require = createRequire(import.meta.url);
 const designs = join(root, 'packages/web/src/story/designs');
 const scored = readdirSync(designs).filter((d) => existsSync(join(designs, d, 'music.ts'))).sort();

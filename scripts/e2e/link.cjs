@@ -32,7 +32,7 @@ let failed = 0;
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); if (!ok) failed++; };
 
 (async () => {
-  const server = spawn(process.execPath, ['scripts/serve.mjs', site, String(PORT)], { stdio: 'ignore' });
+  const server = spawn(process.execPath, ['scripts/dev/serve.mjs', site, String(PORT)], { stdio: 'ignore' });
   for (const end = Date.now() + 30_000; !(await fetch(BASE).then((r) => r.ok, () => false)); await new Promise((r) => setTimeout(r, 100))) if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
   const browser = await chromium.launch();
   try {

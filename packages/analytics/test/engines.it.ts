@@ -1,5 +1,5 @@
 /**
- * Against a real server, at `db` (see scripts/analytics-integration.sh). Each run tests one engine, the one of GW_AN_ENGINE.
+ * Against a real server, at `db` (see scripts/ci/analytics-integration.sh). Each run tests one engine, the one of GW_AN_ENGINE.
  * The database is disposable: it is emptied several times.
  */
 import { execFile } from 'node:child_process';
@@ -260,7 +260,7 @@ describe.skipIf(!engine)(`export to ${engine}`, () => {
     await probe.wipe();
     await probe.foreignCreate();
   });
-  // Leaves the example data loaded: scripts/analytics-integration.sh runs the queries of the documentation on them.
+  // Leaves the example data loaded: scripts/ci/analytics-integration.sh runs the queries of the documentation on them.
   afterAll(async () => {
     await probe?.wipe();
     await load(full, 'my-team');

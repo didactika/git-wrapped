@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests of deploy/sync.sh with a fake “node”: nothing is really built or exported. It needs GNU utilities (Linux).
-# Usage, from the root of the repository: sh scripts/sync-test.sh
+# Usage, from the root of the repository: sh scripts/ci/sync-test.sh
 set -eu
 
 SCRIPT=${SYNC_SCRIPT:-$(pwd)/deploy/sync.sh}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that a generated site meets its Content Security Policy: node scripts/check-site.mjs <folder>
+// Checks that a generated site meets its Content Security Policy: node scripts/checks/check-site.mjs <folder>
 // No dependencies. Continuous integration runs it on the demo site.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

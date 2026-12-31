@@ -67,7 +67,7 @@ sources:
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { dir, site, worker, accounts, link } = fixture();
-  const server = spawn(process.execPath, [path.join(ROOT, 'scripts/serve.mjs'), site, String(PORT)], { stdio: 'ignore' });
+  const server = spawn(process.execPath, [path.join(ROOT, 'scripts/dev/serve.mjs'), site, String(PORT)], { stdio: 'ignore' });
   process.on('exit', () => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
   for (const end = Date.now() + 30_000; !(await fetch(BASE).then((r) => r.ok, () => false)); await new Promise((done) => setTimeout(done, 100))) if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
   const { handle } = await import(pathToFileURL(worker).href);

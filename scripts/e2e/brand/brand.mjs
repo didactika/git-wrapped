@@ -7,7 +7,7 @@
 //   - Screens: home, journey, story and administration in light and dark, without errors or horizontal scroll.
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
-//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/brand-e2e.mjs [site-folder=dist-demo] [--shots folder]
+//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/brand/brand.mjs [site-folder=dist-demo] [--shots folder]
 import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 const args = process.argv.slice(2);
 const shotsAt = args.includes('--shots') ? resolve(args[args.indexOf('--shots') + 1]) : null;
 const site = resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots') ?? 'dist-demo');
-const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const root = resolve(new URL('../../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
 if (shotsAt) mkdirSync(shotsAt, { recursive: true });
@@ -35,7 +35,7 @@ writeFileSync(cfgPath, JSON.stringify(cfg));
 writeFileSync(join(copy, 'data', 'credentials.json'), 'null');
 
 const port = 8098; const base = `http://localhost:${port}/`;
-const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), copy, String(port)], { stdio: 'ignore' });
+const server = spawn(process.execPath, [join(root, 'scripts/dev/serve.mjs'), copy, String(port)], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
 const failures = []; const ok = (cond, msg) => { console.log(`${cond ? 'ok   ' : 'FAIL '} ${msg}`); if (!cond) failures.push(msg); };

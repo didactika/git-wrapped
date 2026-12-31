@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks that Compose, Kubernetes and Helm serve the site with the same nginx, pinned by digest, and that the two images
 # build modules without privileges, without network and with a read-only file system.
-#   sh scripts/check-images.sh <sync-image> <command-line-image> [platform]
+#   sh scripts/ci/check-images.sh <sync-image> <command-line-image> [platform]
 # The test configuration has the shape of a mounted ConfigMap (symbolic links), as in Kubernetes and Helm.
 set -eu
 SYNC=$1

@@ -15,7 +15,7 @@ const designs = () => readdirSync(DESIGN_DIR, { withFileTypes: true }).filter((e
 const DEMO = 'http://localhost:8080';
 /** A step of a suite: a script of Node, its arguments and its environment. `out` is the folder of the suite. */
 const step = (script, args = [], env = {}) => ({ script, args, env });
-const story = (out, env) => step('scripts/e2e-story.mjs', [DEMO, out], env);
+const story = (out, env) => step('scripts/e2e/story/story.mjs', [DEMO, out], env);
 
 function suites() {
   // The longest first: jobs start in this order when there are more of them than runners.
@@ -33,19 +33,19 @@ function suites() {
     all[`story-touch-${name}`] = (out) => [story(out, { VP: '', STEPS: 'touch', TOUCH: sizes })];
   }
   all['story-sizes'] = (out) => [story(out, { VP: '', STEPS: 'slides,share' })];
-  const cjs = (name, env = {}) => (out) => [step(`scripts/e2e/${name}.cjs`, [], { OUT: out, ...env })];
+  const cjs = (name, env = {}) => (out) => [step(name === 'admin' ? 'scripts/e2e/admin/admin.cjs' : `scripts/e2e/${name}.cjs`, [], { OUT: out, ...env })];
   for (const scheme of ['light', 'dark']) all[`home-cards-${scheme}`] = cjs('home-cards', { SCHEMES: scheme });
   // Every design: the layout of its screens, and one page resized many times.
   for (const id of designs()) {
     all[`design-${id}`] = (out) => [
-      step('scripts/e2e-layout.mjs', [DEMO, '--design', id], { VP: '360,1440,800x360', LOCALES: 'es-ES', DATA: 'full,stress', OUT: out }),
+      step('scripts/e2e/layout/layout.mjs', [DEMO, '--design', id], { VP: '360,1440,800x360', LOCALES: 'es-ES', DATA: 'full,stress', OUT: out }),
       story(out, { VP: '', STEPS: 'resize', DESIGNS: id }),
     ];
   }
   for (const part of ['platforms', 'walk']) for (const scheme of ['light', 'dark']) all[`admin-${part}-${scheme}`] = cjs('admin', { ONLY: part, SCHEMES: scheme });
   for (const part of ['flows', 'people', 'details']) all[`admin-${part}`] = cjs('admin', { ONLY: part });
   for (const name of ['years', 'signin', 'credentials', 'link']) all[name] = cjs(name);
-  all.pwa = (out) => [step('scripts/pwa-e2e.mjs', ['dist-demo', '--shots', out])];
+  all.pwa = (out) => [step('scripts/e2e/pwa/pwa.mjs', ['dist-demo', '--shots', out])];
   return all;
 }
 
@@ -64,7 +64,7 @@ async function run(name) {
   mkdirSync(out, { recursive: true });
   const log = createWriteStream(join(out, 'log.txt'));
   const servers = [];
-  const serve = (folder, port) => servers.push(spawn(process.execPath, ['scripts/serve.mjs', folder, String(port)], { stdio: 'ignore' }));
+  const serve = (folder, port) => servers.push(spawn(process.execPath, ['scripts/dev/serve.mjs', folder, String(port)], { stdio: 'ignore' }));
   process.on('exit', () => servers.forEach((s) => s.kill()));
   if (spawnSync(process.execPath, ['scripts/e2e/fixture.mjs', 'dist-demo', 'dist-admin'], { stdio: 'inherit' }).status !== 0) process.exit(1);
   serve('dist-demo', 8080); serve('dist-admin', 8081);

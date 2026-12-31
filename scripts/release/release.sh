@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks that a version can be released and writes its notes. It creates nothing: .github/workflows/release.yml does.
-#   sh scripts/release.sh <version> <commit> <notes file>
+#   sh scripts/release/release.sh <version> <commit> <notes file>
 # Needs gh with read access to the repository (GH_TOKEN).
 set -eu
 version=$1
