@@ -1,6 +1,6 @@
 {
   "name": "git-wrapped",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Year-in-review \"Wrapped\" for any team that uses git. Works with GitHub, GitLab, Bitbucket, Gitea, Azure DevOps and other git platforms, or any git remote.",
   "type": "module",
   "bin": {
