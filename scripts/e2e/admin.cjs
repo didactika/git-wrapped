@@ -672,7 +672,6 @@ async function finishing(browser) {
   }
 }
 
-/** Small things of the screens: menus at the edge, rules of the product in their editor, names of emblems and the head of a card. */
 /** Every drawn shape sits in the middle of its button: the same room left and right, the same above and below, never outside. */
 async function shapesCentred(page, at) {
   const off = await page.getByRole('radiogroup', { name: 'Shape' }).getByRole('radio').evaluateAll((list) => list.map((button) => {
@@ -683,6 +682,7 @@ async function shapesCentred(page, at) {
   if (off.length) bad('shapes',  `off centre at ${at}: ${off.join(', ')}`); else ok(`shapes: centred in their buttons at ${at}`);
 }
 
+/** Small things of the screens: menus at the edge, rules of the product in their editor, names of emblems and the head of a card. */
 async function details(browser) {
   for (const w of [360, 420, 768, 1280]) for (const scheme of ['light', 'dark']) {
     const s = await session(browser, { w, scheme, seed: adminSession() }); const { page } = s; await mockGithub(page, {});
