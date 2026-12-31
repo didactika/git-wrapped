@@ -2,14 +2,14 @@
 
 This service lets a person sign in with GitHub or GitLab to a git-wrapped site. It does two jobs and stores nothing:
 
-| Route | What it is for |
-|---|---|
-| `POST /github/token` | Exchanges the GitHub OAuth code for a token. GitHub demands the application's secret, which cannot live in the browser. |
-| `POST /key` | On an encrypted instance, hands each person their file and personal key after checking who they are. With GitHub it only accepts tokens issued to the configured GitHub App (checked with its client ID and secret) and rejects the rest with `401`. |
-| `POST /oauth/token` | Exchanges the code of Gitea, Forgejo and Codeberg (PKCE, only on the servers in `GITEA_HOSTS`) or of Bitbucket Cloud (`BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET`). To hand out Azure DevOps keys, `/key` demands `AZURE_CLIENT_ID` and `AZURE_TENANTS` (GUIDs) and identifies the person by `tid` and `oid`; GitLab and Gitea keys demand the server written as `host=client_id`. |
-| `POST /github/revoke` | Revokes a GitHub App token when signing out. It only revokes those issued to it. |
-| `GET /health` | Returns `{"ok":true}`. |
-| `GET /health/settings` | Says whether the saved settings can be read: `200` `{"settings":"ok"}`, `503` with the step that failed, or `501` without a store. It needs no token and reads the store once a minute at most. |
+| Route                  | What it is for                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /github/token`   | Exchanges the GitHub OAuth code for a token. GitHub demands the application's secret, which cannot live in the browser.                                                                                                                                                                                                                                                                    |
+| `POST /key`            | On an encrypted instance, hands each person their file and personal key after checking who they are. With GitHub it only accepts tokens issued to the configured GitHub App (checked with its client ID and secret) and rejects the rest with `401`.                                                                                                                                       |
+| `POST /oauth/token`    | Exchanges the code of Gitea, Forgejo and Codeberg (PKCE, only on the servers in `GITEA_HOSTS`) or of Bitbucket Cloud (`BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET`). To hand out Azure DevOps keys, `/key` demands `AZURE_CLIENT_ID` and `AZURE_TENANTS` (GUIDs) and identifies the person by `tid` and `oid`; GitLab and Gitea keys demand the server written as `host=client_id`. |
+| `POST /github/revoke`  | Revokes a GitHub App token when signing out. It only revokes those issued to it.                                                                                                                                                                                                                                                                                                           |
+| `GET /health`          | Returns `{"ok":true}`.                                                                                                                                                                                                                                                                                                                                                                     |
+| `GET /health/settings` | Says whether the saved settings can be read: `200` `{"settings":"ok"}`, `503` with the step that failed, or `501` without a store. It needs no token and reads the store once a minute at most.                                                                                                                                                                                            |
 
 GitLab does not need this Worker to sign in: it uses PKCE, without a secret.
 
@@ -68,11 +68,11 @@ Keep the token in your password manager. Do not write it in any file of the repo
 
 Edit the `[vars]` section:
 
-| Variable | Value |
-|---|---|
-| `ALLOWED_ORIGINS` | Address of the site without a trailing slash. Several, separated by commas (for example the site and the test one). |
-| `GITHUB_CLIENT_ID` | The Client ID of step 1. |
-| `GITLAB_HOSTS` | Allowed GitLab instances, separated by commas, as `host=client_id`, for example `gitlab.example.com=abc123`. Only needed on encrypted instances. Without the client identifier no keys are handed out. |
+| Variable           | Value                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ALLOWED_ORIGINS`  | Address of the site without a trailing slash. Several, separated by commas (for example the site and the test one).                                                                                    |
+| `GITHUB_CLIENT_ID` | The Client ID of step 1.                                                                                                                                                                               |
+| `GITLAB_HOSTS`     | Allowed GitLab instances, separated by commas, as `host=client_id`, for example `gitlab.example.com=abc123`. Only needed on encrypted instances. Without the client identifier no keys are handed out. |
 
 ## 5. Deploy
 
@@ -119,7 +119,7 @@ auth:
   providers:
     - { type: github, client_id: Iv23xxxx, proxy: https://wrapped-auth.example.workers.dev }
     - { type: gitlab, host: gitlab.example.com, client_id: abc }
-  key_proxy: https://wrapped-auth.example.workers.dev   # encrypted instances only
+  key_proxy: https://wrapped-auth.example.workers.dev # encrypted instances only
 admins: [github-login, gitlab-login]
 ```
 

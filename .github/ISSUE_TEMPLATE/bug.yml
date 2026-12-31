@@ -21,4 +21,5 @@ body:
     validations: { required: true }
   - type: textarea
     id: logs
-    attributes: { label: Configuration and log, description: The relevant part, without secrets or personal data., render: text }
+    attributes:
+      { label: Configuration and log, description: The relevant part, without secrets or personal data., render: text }
