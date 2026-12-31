@@ -20,18 +20,7 @@ export interface PlayerMarkup {
 }
 
 /** The whole player as markup: the stage with one screen after another, the controls and the strip of screens. */
-export function playerMarkup({
-  t,
-  ctx,
-  defs,
-  groups,
-  actName,
-  mode,
-  design,
-  exit,
-  colors,
-  ground,
-}: PlayerMarkup): string {
+function playerMarkup({ t, ctx, defs, groups, actName, mode, design, exit, colors, ground }: PlayerMarkup): string {
   const tile = (d: SlideDef, i: number) =>
     `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${colors(d)[0]});--fgc:var(--${colors(d)[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
   return `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
@@ -64,4 +53,14 @@ export function playerMarkup({
       .join('')}</div></nav></div>
   </div>
   <p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
+}
+
+/** Puts the player in its container. */
+export function drawPlayer(root: HTMLElement, parts: PlayerMarkup): void {
+  root.innerHTML = playerMarkup(parts);
+}
+
+/** The pause button shows what pressing it does. */
+export function drawPauseIcon(button: HTMLElement, paused: boolean): void {
+  button.innerHTML = SVG(paused ? P.play : P.pause);
 }

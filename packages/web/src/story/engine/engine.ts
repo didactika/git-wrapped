@@ -23,10 +23,9 @@ import type { StoryHandle, StoryOptions } from './engine.types';
 import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
 import { attachGauge } from './gauge';
 import { stageGestures } from './gestures';
-import { P, SVG } from './icons';
 import { playerKeys } from './keyboard';
 import { listener } from './listen';
-import { playerMarkup } from './markup';
+import { drawPauseIcon, drawPlayer } from './markup';
 import { stageSizing } from './sizing';
 import { entryMs, slideMs } from './timing';
 
@@ -64,7 +63,7 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
 
   const ground = (d: SlideDef) => design.grounds?.[d.id as CoreScreenId];
   const colors = (d: SlideDef) => ground(d) ?? d.c;
-  root.innerHTML = playerMarkup({ t, ctx, defs, groups, actName, mode, design, exit: o.exit, colors, ground });
+  drawPlayer(root, { t, ctx, defs, groups, actName, mode, design, exit: o.exit, colors, ground });
 
   applyLook($('.story-wrap', root), look);
   const player = $('.player', root);
@@ -372,7 +371,7 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
 
   const pp = $('[data-a="pp"]', root);
   const ppIcon = () => {
-    pp.innerHTML = SVG(user ? P.play : P.pause);
+    drawPauseIcon(pp, user);
     pp.setAttribute('aria-label', user ? t('ui.play') : t('ui.pause'));
   };
   ppIcon();
@@ -480,7 +479,7 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
       clearTimeout(ft);
       clearTimeout(ht);
       cleanups.forEach((c) => c());
-      root.innerHTML = '';
+      root.replaceChildren();
     },
   };
 }
