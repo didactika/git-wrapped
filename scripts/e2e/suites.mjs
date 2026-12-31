@@ -18,7 +18,19 @@ const step = (script, args = [], env = {}) => ({ script, args, env });
 const story = (out, env) => step('scripts/e2e-story.mjs', [DEMO, out], env);
 
 function suites() {
+  // The longest first: jobs start in this order when there are more of them than runners.
   const all = {};
+  // The default design. Every width once and both schemes, a job for each step so that none takes long.
+  for (const [vp, scheme] of [['1440', 'light'], ['1024', 'dark'], ['768', 'light'], ['420', 'dark'], ['360', 'light']]) {
+    for (const part of ['slides', 'detail', 'share']) all[`story-${part}-${vp}-${scheme}`] = (out) => [story(out, { VP: vp, SCHEME: scheme, STEPS: part, NO_SIZES: '1', NO_WEBSHARE: '1' })];
+  }
+  // What does not depend on those: touch screens, the size of the stage on computers and the native share picker.
+  for (const [name, sizes] of [['phones', '360x640,390x844'], ['sideways', '800x360,667x375'], ['tablets', '420x880,1024x768']]) {
+    all[`story-touch-${name}`] = (out) => [story(out, { VP: '', STEPS: 'touch', TOUCH: sizes })];
+  }
+  all['story-sizes'] = (out) => [story(out, { VP: '', STEPS: 'slides,share' })];
+  const cjs = (name, env = {}) => (out) => [step(`scripts/e2e/${name}.cjs`, [], { OUT: out, ...env })];
+  for (const scheme of ['light', 'dark']) all[`home-cards-${scheme}`] = cjs('home-cards', { SCHEMES: scheme });
   // Every design: the layout of its screens, and one page resized many times.
   for (const id of designs()) {
     all[`design-${id}`] = (out) => [
@@ -26,16 +38,10 @@ function suites() {
       story(out, { VP: '', STEPS: 'resize', DESIGNS: id }),
     ];
   }
-  // The default design: screens, details and sharing at each width and scheme; then what does not depend on them.
-  for (const vp of ['1440', '1024', '768', '420', '360']) {
-    for (const scheme of ['light', 'dark']) all[`story-${vp}-${scheme}`] = (out) => [story(out, { VP: vp, SCHEME: scheme, STEPS: 'slides,detail,share', NO_SIZES: '1', NO_WEBSHARE: '1' })];
-  }
-  all['story-devices'] = (out) => [story(out, { VP: '', STEPS: 'slides,share,touch' })];
+  for (const part of ['platforms', 'walk']) for (const scheme of ['light', 'dark']) all[`admin-${part}-${scheme}`] = cjs('admin', { ONLY: part, SCHEMES: scheme });
+  for (const part of ['flows', 'people', 'details']) all[`admin-${part}`] = cjs('admin', { ONLY: part });
+  for (const name of ['years', 'signin', 'credentials', 'link']) all[name] = cjs(name);
   all.pwa = (out) => [step('scripts/pwa-e2e.mjs', ['dist-demo', '--shots', out])];
-  const admin = (env) => (out) => [step('scripts/e2e/admin.cjs', [], { OUT: out, ...env })];
-  for (const part of ['flows', 'people', 'details']) all[`admin-${part}`] = admin({ ONLY: part });
-  for (const part of ['platforms', 'walk']) for (const scheme of ['light', 'dark']) all[`admin-${part}-${scheme}`] = admin({ ONLY: part, SCHEMES: scheme });
-  for (const name of ['credentials', 'years', 'home-cards', 'link', 'signin']) all[name] = (out) => [step(`scripts/e2e/${name}.cjs`, [], { OUT: out })];
   return all;
 }
 

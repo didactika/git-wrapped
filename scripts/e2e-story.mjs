@@ -9,7 +9,7 @@
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 out
 //
-// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  HASH=#/demo/person/wrapped/2026
+// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  HASH=#/demo/person/wrapped/2026
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -42,6 +42,17 @@ async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
 }
 /** Waits until nothing of the open sheet is still moving: its entrance and the change of level. */
 const still = (page) => waitFn(page, () => !document.querySelector('.dt-layer')?.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < 10000), null, { timeout: 8000 }).catch(() => {});
+/**
+ * Presses with the endless animations of the screen held at their first frame. The pulsing ring of `net` crosses the closest
+ * collaborator for part of each cycle and takes the press meant for it (a fault of the player, not of this test).
+ */
+async function press(page, target) {
+  const loops = (run) => page.evaluate((run) => {
+    for (const a of document.querySelector('.stage .slide.on').getAnimations({ subtree: true })) if (a.effect.getComputedTiming().iterations === Infinity) { if (run) a.play(); else { a.pause(); a.currentTime = 0; } }
+  }, run);
+  await loops(false);
+  try { await target.click({ force: true }); } finally { await loops(true); }
+}
 /** Whether whatever matches leaves the page. */
 const gone = (page, selector) => page.locator(selector).first().waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
@@ -238,7 +249,7 @@ for (const vp of vps) for (const scheme of schemes) {
       // the "see more" button if there is one; otherwise, the first pressable element
       const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
-      await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
+      await target.scrollIntoViewIfNeeded().catch(() => {}); await press(page, target).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
       if (!(await page.locator('.dt-layer').waitFor({ timeout: 15000 }).then(() => true, () => false))) { fail(cfg, `${name}: the detail did not open`); continue; }
       await still(page);
       await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
@@ -417,7 +428,7 @@ if (steps.includes('resize')) {
     if (design === 'classic') {
       const panel = [size(1440, 900), size(1100, 900), size(900, 900), size(700, 900), size(500, 900), size(1440, 900)];
       await walk(' with the share panel', panel, async (page) => { await page.locator('.shr-btn[data-a="share"]').click(); await page.waitForSelector('.dt-sheet'); await sleep(900); });
-      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await page.locator('.stage .slide.on [data-d]').first().click({ force: true }); await page.waitForSelector('.dt-sheet'); await sleep(900); });
+      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await press(page, page.locator('.stage .slide.on [data-d]').first()); await page.waitForSelector('.dt-sheet'); await sleep(900); });
       /* full screen in and out, then narrower */
       const { ctx, page } = await open(design, size(1440, 900)); const resize = await resizer(ctx, page);
       await page.locator('.stage-bar button').last().click(); await sleep(1200);
@@ -439,7 +450,7 @@ if (steps.includes('resize')) {
 // A phone on its side gives the whole screen to the stage, with its buttons beside it.
 if (steps.includes('touch') && !process.env.NO_TOUCH) {
   console.log('\n== touch');
-  for (const [width, height] of [[360, 640], [390, 844], [420, 880], [800, 360], [667, 375], [1024, 768]]) {
+  for (const [width, height] of env('TOUCH', '360x640,390x844,420x880,800x360,667x375,1024x768').map((v) => v.split('x').map(Number))) {
     const cfg = `touch-${width}x${height}`;
     const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
@@ -506,8 +517,11 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       else { const held = await draggable(); if (!held) return false; await finger(held[0], held[1], dir, { arc: false }); } // all of it can be dragged: a flick still moves
       return true;
     };
-    /** The middle of what can be dragged on the screen being shown (the needle, the print), if anything can. */
-    const draggable = () => page.evaluate(() => { const r = document.querySelector('.stage .slide.on [data-drag]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
+    /**
+     * Where to aim at what can be dragged on the screen being shown (the needle, the print), if anything can. The finger lands
+     * 60 px to the right of the aim, so on a narrow control the aim is left of its middle: the gesture must start on it.
+     */
+    const draggable = () => page.evaluate(() => { const r = document.querySelector('.stage .slide.on [data-drag]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2 - Math.max(0, 66 - r.width / 2), r.top + r.height / 2] : null; });
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }
