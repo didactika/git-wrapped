@@ -13,6 +13,7 @@ import { compare, DOWN, label, open, resizer, size, state, WALK, type Size, type
 import { fail, note } from './report.ts';
 
 export async function resizeWalks(): Promise<void> {
+  console.log('\n== resize');
   const dir = join(out, 'resize');
   mkdirSync(dir, { recursive: true });
   for (const design of env('DESIGNS', 'classic,magazine,terminal')) {

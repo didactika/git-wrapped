@@ -11,6 +11,7 @@ import { fail } from './report.ts';
 import { walkByTouch } from './touch-walk.ts';
 
 export async function touchScreens(): Promise<void> {
+  console.log('\n== touch');
   for (const [width, height] of env('TOUCH', '360x640,390x844,420x880,800x360,667x375,1024x768').map((v) =>
     v.split('x').map(Number),
   )) {
