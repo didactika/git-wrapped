@@ -21,7 +21,8 @@
   cursor: grab;
 }
 .pcard.is-off {
-  opacity: 0.7;
+  /* Dimmed, not faded: its words still have to be read. */
+  opacity: 0.85;
 }
 .pcard.is-drag {
   opacity: 0.45;

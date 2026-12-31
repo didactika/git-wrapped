@@ -81,6 +81,14 @@ function suites(): Record<string, Suite> {
   for (const part of ['flows', 'people', 'details']) all[`admin-${part}`] = cjs('admin', { ONLY: part });
   for (const name of ['years', 'signin', 'credentials', 'link']) all[name] = cjs(name);
   all.pwa = (out) => [step('scripts/e2e/pwa/pwa.ts', ['dist-demo', '--shots', out])];
+  // The engines of an iPhone, an iPad and Firefox: a job for each device.
+  for (const device of ['iphone', 'iphone-landscape', 'ipad', 'ipad-landscape', 'firefox-390', 'firefox-1440'])
+    all[`devices-${device}`] = (out) => [step('scripts/e2e/devices/devices.ts', [device], { OUT: out })];
+  // What a screen reader meets.
+  for (const part of ['pages', 'story', 'admin'])
+    for (const scheme of ['light', 'dark'])
+      all[`a11y-${part}-${scheme}`] = (out) => [step('scripts/e2e/a11y/a11y.ts', [part, scheme], { OUT: out })];
+  all.preview = () => [step('scripts/e2e/preview/preview.ts')];
   return all;
 }
 
@@ -128,8 +136,21 @@ async function run(name: string) {
 }
 
 const [command, name] = process.argv.slice(2);
-if (command === 'list')
-  console.log(JSON.stringify(Object.keys(suites()).map((suite) => ({ suite, install: suite === 'signin' }))));
+/** What a suite needs on the runner: a build of the repository and which engine, if any. */
+const needs = (suite: string) => ({
+  suite,
+  install: suite === 'signin' || suite === 'preview',
+  browser:
+    suite === 'preview'
+      ? ''
+      : /^devices-i(phone|pad)/.test(suite)
+        ? 'webkit'
+        : /^devices-firefox/.test(suite)
+          ? 'firefox'
+          : 'chromium',
+});
+
+if (command === 'list') console.log(JSON.stringify(Object.keys(suites()).map(needs)));
 else if (command === 'run' && name) await run(name);
 else {
   console.error('Usage: node scripts/e2e/suites.ts list | run <suite>');

@@ -275,7 +275,8 @@ export function SearchBox(p: {
             e.preventDefault();
             choose(list[cur] as string);
           } else if (e.key === 'Escape') {
-            if (open) {
+            // Only when its list is shown: otherwise Escape is for the dialog around it.
+            if (open && list.length > 0 && p.value) {
               e.stopPropagation();
               setOpen(false);
             } else if (p.value) p.onInput('');

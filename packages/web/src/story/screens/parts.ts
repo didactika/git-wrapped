@@ -176,7 +176,7 @@ export function netHtml(x: Ctx): string {
     dots += `<g class="nd" style="--i:${i}" role="button" aria-label="${esc(`${n.login} · ${x.t('u.interactions', { n: n.count })}`)}"${dd(x, 'person:' + n.login)}><circle cx="${px}" cy="${py}" r="${(3.6 + 4.6 * n.closeness).toFixed(1)}"/><text x="${px}" y="${py}">${ini}</text></g>`;
   });
   const me = `<circle class="pulse" cx="50" cy="50" r="9"/><circle class="me" cx="50" cy="50" r="9"/><text x="50" y="50">${esc(x.t('s.net.me'))}</text>`;
-  return `<svg class="net" viewBox="0 0 100 100" role="img" aria-label="${esc(x.t('s.net.alt'))}">${lines}${dots}${me}</svg>`;
+  return `<svg class="net" viewBox="0 0 100 100" role="group" aria-label="${esc(x.t('s.net.alt'))}">${lines}${dots}${me}</svg>`;
 }
 
 export const A = (h: string): string => `<div class="pane pa">${h}</div>`;

@@ -149,7 +149,7 @@
   --bs-link-color: #78afde;
   --bs-warning-text-emphasis: #f6ce95;
   --bs-danger-text-emphasis: #ee9d94;
-  --bs-info-text-emphasis: #66b3c0;
+  --bs-info-text-emphasis: #79c1cd;
   --bs-body-bg: #1d2125;
   --bs-card-bg: #343a40;
   --bs-tertiary-bg: #292e33;
@@ -183,7 +183,7 @@
   --accent-4-soft: color-mix(in srgb, var(--accent-4) 20%, var(--bs-card-bg));
   --accent-5-soft: color-mix(in srgb, var(--accent-5) 18%, var(--bs-card-bg));
   --accent-6-soft: color-mix(in srgb, var(--accent-6) 18%, var(--bs-card-bg));
-  --accent-7-soft: color-mix(in srgb, var(--accent-7) 22%, var(--bs-card-bg));
+  --accent-7-soft: color-mix(in srgb, var(--accent-7) 18%, var(--bs-card-bg));
   --surface-tint-1: color-mix(in srgb, var(--accent-1) 11%, var(--bs-card-bg));
   --surface-tint-2: color-mix(in srgb, var(--accent-2) 10%, var(--bs-card-bg));
   --surface-tint-3: color-mix(in srgb, var(--accent-3) 10%, var(--bs-card-bg));
@@ -216,7 +216,7 @@
     --bs-link-color: #78afde;
     --bs-warning-text-emphasis: #f6ce95;
     --bs-danger-text-emphasis: #ee9d94;
-    --bs-info-text-emphasis: #66b3c0;
+    --bs-info-text-emphasis: #79c1cd;
     --bs-body-bg: #1d2125;
     --bs-card-bg: #343a40;
     --bs-tertiary-bg: #292e33;
@@ -250,7 +250,7 @@
     --accent-4-soft: color-mix(in srgb, var(--accent-4) 20%, var(--bs-card-bg));
     --accent-5-soft: color-mix(in srgb, var(--accent-5) 18%, var(--bs-card-bg));
     --accent-6-soft: color-mix(in srgb, var(--accent-6) 18%, var(--bs-card-bg));
-    --accent-7-soft: color-mix(in srgb, var(--accent-7) 22%, var(--bs-card-bg));
+    --accent-7-soft: color-mix(in srgb, var(--accent-7) 18%, var(--bs-card-bg));
     --surface-tint-1: color-mix(in srgb, var(--accent-1) 11%, var(--bs-card-bg));
     --surface-tint-2: color-mix(in srgb, var(--accent-2) 10%, var(--bs-card-bg));
     --surface-tint-3: color-mix(in srgb, var(--accent-3) 10%, var(--bs-card-bg));

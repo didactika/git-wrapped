@@ -118,6 +118,11 @@ export function openShell(o: ShellOptions): Shell {
   const edge = (): void => {
     scroll.classList.toggle('under', scroll.scrollTop > 0);
     scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4);
+    // Text that only scrolls has to be reachable with the keyboard: with nothing to press in it, the body itself takes it.
+    const textOnly =
+      scroll.scrollHeight - scroll.clientHeight > 4 && !scroll.querySelector('button,a[href],[tabindex="0"]');
+    if (textOnly) scroll.tabIndex = 0;
+    else scroll.removeAttribute('tabindex');
   };
   scroll.addEventListener('scroll', edge, { passive: true });
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(edge) : null;

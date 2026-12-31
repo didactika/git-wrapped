@@ -69,7 +69,7 @@
   color: var(--bs-link-color);
 }
 .pending-pill.has-changes {
-  background: color-mix(in srgb, var(--bs-primary) 13%, var(--bs-card-bg));
+  background: color-mix(in srgb, var(--bs-primary) 10%, var(--bs-card-bg));
   border-color: var(--bs-primary);
   color: var(--bs-link-color);
 }

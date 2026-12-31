@@ -105,6 +105,8 @@ End-to-end test of the site as an app (manifest, service worker, offline shell, 
 docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node --experimental-strip-types scripts/e2e/pwa/pwa.ts dist-demo
 ```
 
+The browser tests of every pull request are listed in `scripts/e2e/suites.ts`. Among them, `devices-*` walks the demonstration in WebKit (iPhone and iPad) and Firefox, `a11y-*` checks WCAG 2.1 A and AA and the keyboard, and `preview` reads what a shared link shows. To read the preview of a published site: `node scripts/e2e/preview/preview.ts https://your.site/`.
+
 ## Licence
 
 [Apache-2.0](LICENSE).

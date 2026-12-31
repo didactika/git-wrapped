@@ -80,7 +80,8 @@ export function playerKeys(k: Keys): (e: KeyboardEvent) => void {
       k.pause();
     } else if ((e.key === 'Enter' || e.key === ' ') && tg.matches('[data-replay],[data-d]:not(button)')) {
       e.preventDefault();
-      tg.click();
+      // What is drawn in SVG has no click() of its own.
+      tg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
   };
 }

@@ -90,6 +90,7 @@ export interface Locator {
   selectOption(value: string | { label: string }): Promise<unknown>;
   setInputFiles(files: { name: string; mimeType: string; buffer: Buffer }): Promise<void>;
   filter(options: LocatorOptions): Locator;
+  or(other: Locator): Locator;
   dispatchEvent(type: string): Promise<void>;
   waitFor(options?: WaitOptions): Promise<void>;
   scrollIntoViewIfNeeded(): Promise<void>;
@@ -98,6 +99,7 @@ export interface Locator {
   isVisible(): Promise<boolean>;
   isDisabled(): Promise<boolean>;
   isChecked(): Promise<boolean>;
+  ariaSnapshot(): Promise<string>;
   innerText(): Promise<string>;
   textContent(): Promise<string | null>;
   inputValue(): Promise<string>;

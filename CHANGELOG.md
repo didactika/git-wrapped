@@ -6,6 +6,11 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Fixed
 
+- With the keyboard, the people of the collaboration map open their detail, and a screen reader now finds them.
+- A detail sheet with nothing to press can be scrolled with the keyboard.
+- In the list of repositories of a source, one press of Escape closes the dialog.
+- The language menu says the code it shows as part of its name; the legend of the charts is read as a list.
+- Contrast: the current page of the administration menu, the pending changes, providers that are off, the activity grid of the dashboard and the formats of the share sheet.
 - A webhook that fails no longer holds back the other notices of the same run.
 - `git-wrapped reminders` counts from the day in the `timezone` of the instance, not the day in UTC.
 
