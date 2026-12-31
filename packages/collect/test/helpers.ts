@@ -1,4 +1,4 @@
-import type { CollectContext } from '../src/common';
+import type { CollectContext } from '../src/shared/common';
 
 export interface Call { url: string; method: string; headers: Record<string, string>; body?: string }
 type Handler = Response | ((c: Call, n: number) => Response | Promise<Response>);

@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AnalyticsSchema, type AnalyticsEngine } from '@git-wrapped/core';
-import { saveDataset, type Dataset } from '../../cli/src/pipeline';
+import { saveDataset, type Dataset } from '../../cli/src/pipeline/pipeline';
 import { buildModel, parseConnection, runExport, TABLE_NAMES, type Model } from '../src/index';
 import type { Writer } from '../src/writers/common';
 import { MongoWriter } from '../src/writers/mongodb';

@@ -1,7 +1,7 @@
 import { MongoClient, type Db } from 'mongodb';
-import type { Connection } from '../connection';
-import { counts, TABLES, type ColumnType, type Counts, type Model, type Row, type TableName } from '../schema';
-import { hash } from '../text';
+import type { Connection } from '../connection/connection';
+import { counts, TABLES, type ColumnType, type Counts, type Model, type Row, type TableName } from '../model/schema';
+import { hash } from '../model/text';
 import { batches, migrate, notOurs, type Writer } from './common';
 
 /** `commit_language` is not a collection: the languages go inside their commit and, added up, inside their repository. */

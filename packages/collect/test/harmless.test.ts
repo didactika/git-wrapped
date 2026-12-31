@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { attempt, type Notice } from '../src/common';
-import { HttpError } from '../src/http';
+import { attempt, type Notice } from '../src/shared/common';
+import { HttpError } from '../src/shared/http';
 
 describe('notices that leave no figure out', () => {
   it('are those of an empty repository (409) and a disabled feature (410), not those of a refused read', async () => {

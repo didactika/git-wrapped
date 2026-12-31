@@ -1,4 +1,4 @@
-import { counts, MAX_LENGTH, TABLE_NAMES, TABLES, type ColumnType, type Counts, type Model, type TableName, type Value } from '../schema';
+import { counts, MAX_LENGTH, TABLE_NAMES, TABLES, type ColumnType, type Counts, type Model, type TableName, type Value } from '../model/schema';
 import { batches, migrate, notOurs, type Writer } from './common';
 
 /** The minimum used of an SQL driver: one connection, with parameters always apart from the statement. */

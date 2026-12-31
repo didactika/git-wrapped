@@ -1,4 +1,4 @@
 export * from './index';
-export * from './git';
-export * from './gitremote';
-export * from './sources';
+export * from './git/git';
+export * from './git/gitremote';
+export * from './providers/sources';

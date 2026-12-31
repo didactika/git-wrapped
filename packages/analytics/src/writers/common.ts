@@ -1,4 +1,4 @@
-import type { Counts, Model } from '../schema';
+import type { Counts, Model } from '../model/schema';
 
 /** Writer of an engine. `write` leaves in the database exactly the model for its instance. */
 export interface Writer {

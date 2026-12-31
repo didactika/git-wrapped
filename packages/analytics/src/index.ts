@@ -1,17 +1,17 @@
 import { redact, secretsFromEnv, type AnalyticsConfig, type AnalyticsEngine, type WrappedConfig } from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect';
-import { parseConnection, type Connection } from './connection';
-import { buildModel } from './model';
-import { counts, TABLE_NAMES, type Counts } from './schema';
+import { parseConnection, type Connection } from './connection/connection';
+import { buildModel } from './model/model';
+import { counts, TABLE_NAMES, type Counts } from './model/schema';
 import type { Writer } from './writers/common';
 import { mongoWriter } from './writers/mongodb';
 import { mysqlWriter } from './writers/mysql';
 import { neo4jWriter } from './writers/neo4j';
 import { postgresWriter } from './writers/postgresql';
 
-export * from './connection';
-export * from './model';
-export * from './schema';
+export * from './connection/connection';
+export * from './model/model';
+export * from './model/schema';
 export * from './settings-db';
 
 const WRITERS: Record<AnalyticsEngine, (c: Connection) => Promise<Writer>> = { neo4j: neo4jWriter, mongodb: mongoWriter, mysql: mysqlWriter, postgresql: postgresWriter };

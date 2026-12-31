@@ -1,10 +1,10 @@
 /** That collection does not publish half-done data: failures, limits, period, reviews and attribution. */
 import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
-import { GitHub, collectGitHubOrg } from '../src/github';
-import { GitLab, collectGitLabGroups, gitlabResolver } from '../src/gitlab';
-import { collectGitea } from '../src/gitea';
-import type { Notice } from '../src/common';
+import { GitHub, collectGitHubOrg } from '../src/providers/github/github';
+import { GitLab, collectGitLabGroups, gitlabResolver } from '../src/providers/gitlab';
+import { collectGitea } from '../src/providers/gitea';
+import type { Notice } from '../src/shared/common';
 import { ctx, json, mockServer, type Call } from './helpers';
 
 const noSleep = async () => {};

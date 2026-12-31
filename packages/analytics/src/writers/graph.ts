@@ -1,5 +1,5 @@
-import { TABLES, type Model, type Row, type TableName, type Value } from '../schema';
-import { hash } from '../text';
+import { TABLES, type Model, type Row, type TableName, type Value } from '../model/schema';
+import { hash } from '../model/text';
 
 /** Tables that are nodes, and their label. `commit_language` is a relationship. */
 export const NODE_LABELS = {

@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { exportFromConfig } from '../../cli/src/export';
-import { saveDataset } from '../../cli/src/pipeline';
+import { exportFromConfig } from '../../cli/src/commands/export';
+import { saveDataset } from '../../cli/src/pipeline/pipeline';
 import { NOW, syntheticDataset } from './fixture';
 
 const dir = mkdtempSync(join(tmpdir(), 'gw-export-'));

@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "exports": {
-    "./pwa": "./src/pwa.ts",
+    "./pwa": "./src/pwa/pwa.ts",
     ".": "./src/index.ts"
   },
   "dependencies": {

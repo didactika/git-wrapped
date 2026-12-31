@@ -1,5 +1,5 @@
 import pg from 'pg';
-import type { Connection } from '../connection';
+import type { Connection } from '../connection/connection';
 import { SqlWriter, textType, type Dialect, type SqlClient } from './sql';
 
 export const postgresDialect: Dialect = {

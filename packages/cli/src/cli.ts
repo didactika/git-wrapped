@@ -1,13 +1,13 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CodedError, ConfigError, DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, messageLang, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
-import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
-import { parseRebuild } from './archive';
-import { restoreArchive } from './archive-branch';
-import { exampleConfig, formatCatalog } from './sources';
-import { exportFromConfig } from './export';
-import { notifyFromConfig } from './notify';
-import { openedValues, secretValues, writeKeyPair } from './credentials';
+import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline/pipeline';
+import { parseRebuild } from './archive/archive';
+import { restoreArchive } from './archive/branch';
+import { exampleConfig, formatCatalog } from './commands/sources';
+import { exportFromConfig } from './commands/export';
+import { notifyFromConfig } from './commands/notify';
+import { openedValues, secretValues, writeKeyPair } from './access/credentials';
 import { exportStore, importStore, pullStore, readEffective } from './settings-store';
 
 const HELP = `git-wrapped: your year in git, as a Wrapped.

@@ -1,6 +1,6 @@
 import neo4j from 'neo4j-driver';
-import type { Connection } from '../connection';
-import { counts, TABLES, type Column, type Counts, type Model, type Value } from '../schema';
+import type { Connection } from '../connection/connection';
+import { counts, TABLES, type Column, type Counts, type Model, type Value } from '../model/schema';
 import { graph, NODE_LABELS, REL_TYPES, type GraphRel, type NodeTable, type RelType } from './graph';
 import { batches, migrate, notOurs, type Writer } from './common';
 

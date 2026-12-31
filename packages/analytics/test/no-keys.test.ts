@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { exportFromConfig } from '../../cli/src/export';
-import { buildFromConfig, saveDataset } from '../../cli/src/pipeline';
-import { counts, type Model } from '../src/schema';
+import { exportFromConfig } from '../../cli/src/commands/export';
+import { buildFromConfig, saveDataset } from '../../cli/src/pipeline/pipeline';
+import { counts, type Model } from '../src/model/schema';
 import { NOW, syntheticDataset } from './fixture';
 
 /** What a writer receives: it is everything that can reach a database. */
