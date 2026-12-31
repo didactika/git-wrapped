@@ -14,24 +14,48 @@ const WIDTHS = (process.env.WIDTHS || '360,390,420,600,768,850,1024,1440').split
 fs.mkdirSync(OUT, { recursive: true });
 
 const problems = [];
-const bad = (where, what) => { problems.push(`${where}: ${what}`); console.log(`  FAIL ${where}: ${what}`); };
+const bad = (where, what) => {
+  problems.push(`${where}: ${what}`);
+  console.log(`  FAIL ${where}: ${what}`);
+};
 
 /** Holds every request that matches until it is let go. */
 async function gate(page, pattern) {
-  let open; const wait = new Promise((r) => { open = r; });
-  await page.route(pattern, async (route) => { await wait; await route.fallback(); });
+  let open;
+  const wait = new Promise((r) => {
+    open = r;
+  });
+  await page.route(pattern, async (route) => {
+    await wait;
+    await route.fallback();
+  });
   // The route stays: once open it lets everything through. Removing it here would take away a request still being held.
   return async () => open();
 }
 
-const boxes = (page, selectors) => page.evaluate((list) => Object.fromEntries(list.map((s) => { const e = document.querySelector(s); if (!e) return [s, null]; const r = e.getBoundingClientRect(); return [s, [r.left, r.top + scrollY, r.width, r.height].map(Math.round)]; })), selectors);
+const boxes = (page, selectors) =>
+  page.evaluate(
+    (list) =>
+      Object.fromEntries(
+        list.map((s) => {
+          const e = document.querySelector(s);
+          if (!e) return [s, null];
+          const r = e.getBoundingClientRect();
+          return [s, [r.left, r.top + scrollY, r.width, r.height].map(Math.round)];
+        }),
+      ),
+    selectors,
+  );
 
 /** How far each block of the page is from where its skeleton was: left, top, width, height. */
 function moved(where, before, after) {
   const out = [];
   for (const [key, a] of Object.entries(before)) {
     const b = after[key];
-    if (!a || !b) { if (b && !a) bad(where, `the skeleton has no ${key}`); continue; }
+    if (!a || !b) {
+      if (b && !a) bad(where, `the skeleton has no ${key}`);
+      continue;
+    }
     const delta = a.map((v, i) => b[i] - v);
     out.push(`${key} ${delta.join(',')}`);
     if (delta.some((d) => Math.abs(d) > 8)) bad(where, `${key} moves by ${delta.join(',')}`);
@@ -39,22 +63,44 @@ function moved(where, before, after) {
   console.log(`  shift ${where}: ${out.join(' | ')}`);
 }
 
-const HOME = ['.topbar', '.hero-cover', '.wrapped-banner', '.summary-grid', '.summary-tile', '.section-head', '.timeline'];
+const HOME = [
+  '.topbar',
+  '.hero-cover',
+  '.wrapped-banner',
+  '.summary-grid',
+  '.summary-tile',
+  '.section-head',
+  '.timeline',
+];
 const ADMIN = ['.adm-head', '.adm-head h1', '.notes', '.mine', '.range-bar', '.kpis', '.kpi'];
-const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const sideways = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function walk(browser, width, scheme) {
   const where = `${width}-${scheme}`;
-  const context = await browser.newContext({ viewport: { width, height: width === 1024 ? 768 : 844 }, colorScheme: scheme, locale: 'es-ES', hasTouch: width < 600, serviceWorkers: 'block' });
+  const context = await browser.newContext({
+    viewport: { width, height: width === 1024 ? 768 : 844 },
+    colorScheme: scheme,
+    locale: 'es-ES',
+    hasTouch: width < 600,
+    serviceWorkers: 'block',
+  });
   const page = await context.newPage();
   const errors = [];
   // Service workers are blocked here so that held requests stay held; the page then finds no registration, which is not its fault.
-  const note = (m) => { if (!m.includes("reading 'waiting'")) errors.push(m); };
+  const note = (m) => {
+    if (!m.includes("reading 'waiting'")) errors.push(m);
+  };
   // The dashboard says how long ago the site was generated. On a demo built a minute ago that text changes, and with it its
   // number of lines, between the visit whose rows are remembered and the one measured: the date is set days back.
   const generatedAt = new Date(Date.now() - 3 * 864e5).toISOString();
-  await page.route('**/data/config.json', async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), generatedAt } }); });
-  page.on('console', (m) => { if (m.type() === 'error') note(m.text()); });
+  await page.route('**/data/config.json', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), generatedAt } });
+  });
+  page.on('console', (m) => {
+    if (m.type() === 'error') note(m.text());
+  });
   page.on('pageerror', (e) => note(e.message));
   try {
     await page.goto(`${BASE}/#/demo/person`);
@@ -70,7 +116,7 @@ async function walk(browser, width, scheme) {
     await page.waitForSelector('.home .ghost');
     await page.waitForTimeout(600);
     const before = await boxes(page, HOME);
-    if (await sideways(page) > 0) bad(where, 'the skeleton scrolls sideways');
+    if ((await sideways(page)) > 0) bad(where, 'the skeleton scrolls sideways');
     // The window only: a whole-page shot drops the touch screen of the emulation, and the page would then come out smaller.
     await page.screenshot({ path: `${OUT}/skeleton-${where}.png` });
     await person();
@@ -79,9 +125,13 @@ async function walk(browser, width, scheme) {
     await page.waitForTimeout(1500);
     moved(where, before, await boxes(page, HOME));
     await page.screenshot({ path: `${OUT}/home-${where}.png` });
-    if (await sideways(page) > 0) bad(where, 'the home scrolls sideways');
+    if ((await sideways(page)) > 0) bad(where, 'the home scrolls sideways');
 
-    const rows = await page.evaluate(() => { const t = {}; for (const e of document.querySelectorAll('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1; return Object.values(t); });
+    const rows = await page.evaluate(() => {
+      const t = {};
+      for (const e of document.querySelectorAll('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1;
+      return Object.values(t);
+    });
     if (new Set(rows).size !== 1) bad(where, `the cards are in rows of ${rows.join('+')}`);
 
     const count = await page.locator('button.summary-tile').count();
@@ -92,7 +142,10 @@ async function walk(browser, width, scheme) {
       await page.locator('.dt-sheet').waitFor();
       await page.waitForTimeout(900);
       if (width === 360 || width === 1440) await page.screenshot({ path: `${OUT}/sheet${i}-${where}.png` });
-      const wide = await page.evaluate(() => { const s = document.querySelector('.dt-scroll'); return s.scrollWidth - s.clientWidth; });
+      const wide = await page.evaluate(() => {
+        const s = document.querySelector('.dt-scroll');
+        return s.scrollWidth - s.clientWidth;
+      });
       if (wide > 1) bad(where, `sheet ${i} scrolls sideways by ${wide}`);
       // Down one level and back, then each of the two ways out in turn.
       if (i === 0) await page.keyboard.press('Escape');
@@ -100,7 +153,10 @@ async function walk(browser, width, scheme) {
       else await page.locator('.dt-x').click();
       await page.locator('.dt-layer').waitFor({ state: 'detached' });
       await page.waitForTimeout(200);
-      if (!(await page.evaluate((n) => document.activeElement === document.querySelectorAll('button.summary-tile')[n], i))) bad(where, `the focus does not return to card ${i}`);
+      if (
+        !(await page.evaluate((n) => document.activeElement === document.querySelectorAll('button.summary-tile')[n], i))
+      )
+        bad(where, `the focus does not return to card ${i}`);
       if (!page.url().endsWith('#/home')) bad(where, `closing card ${i} left the home: ${page.url()}`);
     }
 
@@ -136,7 +192,11 @@ async function walk(browser, width, scheme) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const jobs = [];
   for (const width of WIDTHS) for (const scheme of SCHEMES) jobs.push(() => walk(browser, width, scheme));
-  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (jobs.length) await jobs.shift()();
+    }),
+  );
   await browser.close();
   console.log(problems.length ? `${problems.length} problems` : 'all good');
   process.exit(problems.length ? 1 : 0);

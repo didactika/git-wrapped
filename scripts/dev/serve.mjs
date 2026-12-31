@@ -5,7 +5,15 @@ import { extname, join, normalize } from 'node:path';
 
 const root = process.argv[2] ?? 'dist';
 const port = Number(process.argv[3] ?? 8080);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.enc': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.enc': 'text/plain',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');

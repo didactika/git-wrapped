@@ -37,12 +37,23 @@ export function findBrowser(env = process.env, platform = process.platform) {
   if (platform === 'win32') {
     for (const base of [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA]) {
       if (!base) continue;
-      candidates.push(join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+      candidates.push(
+        join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+        join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      );
     }
   } else if (platform === 'darwin') {
-    candidates.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+    candidates.push(
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    );
   } else {
-    candidates.push('/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser');
+    candidates.push(
+      '/usr/bin/microsoft-edge',
+      '/usr/bin/google-chrome',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+    );
   }
   return candidates.find((p) => p && existsSync(p)) ?? null;
 }
@@ -51,19 +62,41 @@ export function check(browser, base, hash) {
   const dir = mkdtempSync(join(tmpdir(), 'gw-smoke-'));
   try {
     const url = `${base.replace(/\/$/, '')}/${hash.startsWith('#') ? hash : `#${hash}`}`;
-    const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--force-prefers-reduced-motion', `--user-data-dir=${dir}`,
-      '--enable-logging=stderr', '--v=0', '--virtual-time-budget=8000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(
+      browser,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-first-run',
+        '--force-prefers-reduced-motion',
+        `--user-data-dir=${dir}`,
+        '--enable-logging=stderr',
+        '--v=0',
+        '--virtual-time-budget=8000',
+        '--dump-dom',
+        url,
+      ],
+      { encoding: 'utf8', timeout: 90000, maxBuffer: 64 * 1024 * 1024 },
+    );
     const problems = consoleErrors(r.stderr ?? '');
     if (!rendered(r.stdout ?? '')) problems.push('the application did not render');
     return problems;
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function main() {
   const [base, ...rest] = process.argv.slice(2);
-  if (!base || !/^https?:\/\//.test(base)) { console.error('Usage: npm run smoke -- <url> [#/route ...]'); process.exit(2); }
+  if (!base || !/^https?:\/\//.test(base)) {
+    console.error('Usage: npm run smoke -- <url> [#/route ...]');
+    process.exit(2);
+  }
   const browser = findBrowser();
-  if (!browser) { console.error('Neither Edge nor Chrome found. Give one with BROWSER=<path>.'); process.exit(2); }
+  if (!browser) {
+    console.error('Neither Edge nor Chrome found. Give one with BROWSER=<path>.');
+    process.exit(2);
+  }
   let failed = 0;
   for (const h of rest.length ? rest : DEFAULT_HASHES) {
     const problems = check(browser, base, h);

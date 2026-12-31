@@ -20,28 +20,52 @@ const site = fs.mkdtempSync(path.join(os.tmpdir(), 'gw-link-'));
 fs.cpSync('dist-demo', site, { recursive: true });
 const demo = JSON.parse(fs.readFileSync(path.join(site, 'data/people/demo.json'), 'utf8'));
 const config = JSON.parse(fs.readFileSync(path.join(site, 'data/config.json'), 'utf8'));
-fs.writeFileSync(path.join(site, 'data/config.json'), JSON.stringify({ ...config, demo: false, demoId: null, encrypted: true, admins: [] }));
+fs.writeFileSync(
+  path.join(site, 'data/config.json'),
+  JSON.stringify({ ...config, demo: false, demoId: null, encrypted: true, admins: [] }),
+);
 const key = randomBytes(32);
 const iv = randomBytes(12);
 const cipher = createCipheriv('aes-256-gcm', key, iv);
 cipher.setAAD(Buffer.from(`git-wrapped/enc/2/${FILE}`));
 const body = Buffer.concat([cipher.update(JSON.stringify(demo)), cipher.final()]);
-fs.writeFileSync(path.join(site, `data/people/${FILE}.enc`), Buffer.concat([Buffer.from([2]), iv, body, cipher.getAuthTag()]).toString('base64url'));
+fs.writeFileSync(
+  path.join(site, `data/people/${FILE}.enc`),
+  Buffer.concat([Buffer.from([2]), iv, body, cipher.getAuthTag()]).toString('base64url'),
+);
 
 let failed = 0;
-const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); if (!ok) failed++; };
+const check = (name, ok, extra = '') => {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`);
+  if (!ok) failed++;
+};
 
 (async () => {
   const server = spawn(process.execPath, ['scripts/dev/serve.mjs', site, String(PORT)], { stdio: 'ignore' });
-  for (const end = Date.now() + 30_000; !(await fetch(BASE).then((r) => r.ok, () => false)); await new Promise((r) => setTimeout(r, 100))) if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
+  for (
+    const end = Date.now() + 30_000;
+    !(await fetch(BASE).then(
+      (r) => r.ok,
+      () => false,
+    ));
+    await new Promise((r) => setTimeout(r, 100))
+  )
+    if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
   const browser = await chromium.launch();
   try {
-    for (const [name, slow] of [['quick data', false], ['the second read of the file takes long', true]]) {
+    for (const [name, slow] of [
+      ['quick data', false],
+      ['the second read of the file takes long', true],
+    ]) {
       const page = await browser.newPage({ locale: 'en-US' });
       const errors = [];
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      page.on('console', (m) => {
+        if (m.type() === 'error') errors.push(m.text());
+      });
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
+      await page.addInitScript(() => {
+        delete Navigator.prototype.serviceWorker;
+      });
       // The link reads the file once to open it and the home reads it again.
       let reads = 0;
       await page.route(`**/data/people/${FILE}.enc`, async (route) => {
@@ -50,7 +74,9 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} $
       });
       await page.goto(`${BASE}#u=${FILE}&k=${key.toString('base64url')}`);
       await page.waitForURL(/#\/home/);
-      await page.evaluate(() => { location.hash = '#/admin/people'; });
+      await page.evaluate(() => {
+        location.hash = '#/admin/people';
+      });
       await page.waitForTimeout(1500);
       check(`${name}: sent to the home`, page.url().endsWith('#/home'), page.url().replace(BASE, ''));
       check(`${name}: no console error`, !errors.length, errors.join(' | '));
