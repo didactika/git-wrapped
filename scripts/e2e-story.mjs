@@ -40,6 +40,10 @@ async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
   while (Date.now() - t0 < timeout) { if (await page.evaluate(fn, _arg)) return; await sleep(150); }
   throw new Error('timed out');
 }
+/** Waits until nothing of the open sheet is still moving: its entrance and the change of level. */
+const still = (page) => waitFn(page, () => !document.querySelector('.dt-layer')?.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < 10000), null, { timeout: 8000 }).catch(() => {});
+/** Whether whatever matches leaves the page. */
+const gone = (page, selector) => page.locator(selector).first().waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 
 for (const vp of vps) for (const scheme of schemes) {
@@ -235,9 +239,8 @@ for (const vp of vps) for (const scheme of schemes) {
       const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
       await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
-      await sleep(1100);
-      const open = await page.locator('.dt-layer').count();
-      if (!open) { fail(cfg, `${name}: the detail did not open`); continue; }
+      if (!(await page.locator('.dt-layer').waitFor({ timeout: 15000 }).then(() => true, () => false))) { fail(cfg, `${name}: the detail did not open`); continue; }
+      await still(page);
       await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
       const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth, stageW: Math.round(st.width) }; });
       if (geo.side && !geo.inside) fail(cfg, `${name}: the detail sheet leaves the stage`);
@@ -248,10 +251,10 @@ for (const vp of vps) for (const scheme of schemes) {
       await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} with panel`);
       // one level more: the first pressable row of the detail
       const to = page.locator('.dt-sheet [data-to]').first();
-      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
-      await page.keyboard.press("Escape"); await sleep(1300);
-      if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape did not close the detail`);
-      if (await page.locator('.stage.paneled').count()) fail(cfg, `${name}: the screen does not get its width back on closing`);
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await still(page); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      await page.keyboard.press("Escape");
+      if (!(await gone(page, '.dt-layer'))) fail(cfg, `${name}: Escape did not close the detail`);
+      if (!(await gone(page, '.stage.paneled'))) fail(cfg, `${name}: the screen does not get its width back on closing`);
       flush(`detail ${name}`);
     }
   }

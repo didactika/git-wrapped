@@ -10,7 +10,8 @@
 // Each design is walked with three sets of data: full (the demonstration), sparse (much of it missing) and stress (big
 // figures, long names, 40 badges, half of them not earned).
 // Options (environment): YEARS=2026  VP=360,390,420,768,1024,1440,800x360,667x375  LOCALES=en-GB,es-ES  DATA=full,sparse,stress
-// JOBS=3. A width alone takes its usual height; a height of 500 or less is a phone on its side.
+// JOBS=3  OUT=folder for a screenshot of each screen with problems. A width alone takes its usual height; a height of 500 or less is a phone on its side.
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -162,6 +163,10 @@ async function walk([width, height], locale, year, set, only) {
       await page.waitForSelector('.dt-side .dt-sheet', { state: 'detached', timeout: 30000 });
       await page.locator('.player').focus();
       await page.waitForTimeout(600);
+    }
+    if (found.length && process.env.OUT) {
+      mkdirSync(process.env.OUT, { recursive: true });
+      await page.screenshot({ path: join(process.env.OUT, `${design}-${year}-${width}x${height}-${locale}-${set}-${id}.png`) });
     }
     for (const p of found) problems.push(`${year} ${width}x${height} ${locale} ${id} (${set}): ${p}`);
   }
