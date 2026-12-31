@@ -7,6 +7,7 @@ import {
   LANG_CODE,
   PLATFORM_LIST,
   credentialEnvNames,
+  dayOf,
   daysUntil,
   dueReminder,
   messageLang,
@@ -185,7 +186,9 @@ async function main(): Promise<void> {
         log('left=\ndue=\nnone=true');
         return;
       }
-      const today = flags.today ? new Date(`${flags.today}T00:00:00Z`) : new Date();
+      // Today is the day in the zone of the instance, the one its opening day is written in.
+      const day = str(flags.today) ?? dayOf(new Date().toISOString(), cfg.timezone);
+      const today = new Date(`${day}T00:00:00Z`);
       const left = daysUntil(publishOn, today);
       const list = (str(flags.remind) ?? DEFAULT_REMINDERS.join(','))
         .split(',')
