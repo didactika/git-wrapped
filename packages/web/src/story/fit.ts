@@ -19,6 +19,16 @@ export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
       el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * ratio * 0.97) / cq).toFixed(2)}cqw`;
     }
   });
+  // After the texts: the height a headline takes is what is left for the badges.
+  fitGrid(root);
+}
+
+/** A grid of badges that shows every name: its design draws it smaller by `--k`, as far as needed for it to fit its box. */
+export function fitGrid(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>('.bo-seeds').forEach((el) => {
+    el.style.removeProperty('--k');
+    for (let k = 0.92; k > 0.35 && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1; k -= 0.08) el.style.setProperty('--k', k.toFixed(2));
+  });
 }
 
 /**
