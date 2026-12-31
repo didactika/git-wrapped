@@ -684,6 +684,16 @@ async function finishing(browser) {
   }
 }
 
+/** Every drawn shape sits in the middle of its button: the same room left and right, the same above and below, never outside. */
+async function shapesCentred(page, at) {
+  const off = await page.getByRole('radiogroup', { name: 'Shape' }).getByRole('radio').evaluateAll((list) => list.map((button) => {
+    const b = button.getBoundingClientRect(); const d = button.firstElementChild.getBoundingClientRect();
+    const [l, r, t, u] = [d.left - b.left, b.right - d.right, d.top - b.top, b.bottom - d.bottom];
+    return Math.abs(l - r) > 1 || Math.abs(t - u) > 1 || Math.min(l, r, t, u) < 0 ? `${button.getAttribute('aria-label')} ${[l, r, t, u].map(Math.round).join('/')}` : '';
+  }).filter(Boolean));
+  if (off.length) bad('shapes',  `off centre at ${at}: ${off.join(', ')}`); else ok(`shapes: centred in their buttons at ${at}`);
+}
+
 /** Small things of the screens: menus at the edge, rules of the product in their editor, names of emblems and the head of a card. */
 async function details(browser) {
   for (const w of [360, 420, 768, 1280]) for (const scheme of ['light', 'dark']) {
@@ -703,6 +713,7 @@ async function details(browser) {
       const shown = kind === 'badge' ? await page.locator('.modal .badge-name:visible, .modal .ed-strip-name:visible').first().innerText() : name;
       const got = [await (await ruleName(page, 'EN')).inputValue(), await (await ruleName(page, 'ES')).inputValue(), shown];
       const errors = await page.locator('.modal .form-error').count();
+      if (kind === 'badge') await shapesCentred(page, at);
       if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('product rule',  `${id} at ${at}: ${JSON.stringify(got)}, ${errors} errors`); else ok(`product rule: ${id} with its names at ${at}`);
       await closeEditor(page, 'Save');
       const draft = await page.evaluate(() => sessionStorage.getItem('gw:draft'));
