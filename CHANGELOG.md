@@ -27,6 +27,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 - Classic, magazine and terminal: on a phone, a badge name of one long word is hyphenated instead of broken anywhere.
 - The pulse ring of the collaboration screen no longer takes the tap meant for the closest collaborator.
 - Administration: the saving mark has a name for screen readers.
+- The sheet with the steps to install the app, the language menu, the menus of actions and the panels of the journey take the focus as soon as they appear, not a moment later: on a slow device a key pressed at once could reach the page behind.
 
 ## 1.0.1
 
