@@ -271,7 +271,8 @@ h4{margin:0}
 .badges[data-size="xl"]{grid-template-columns:repeat(6,minmax(0,1fr));gap:1.6cqw 1cqw;margin-top:3cqw}
 .badges[data-size="xl"] .bd{font-size:max(8px,2cqw);line-height:1.1;gap:.8cqw}
 .badges[data-size="xl"] .bd .hx{width:9cqw}
-.badges[data-size] .bd{min-width:0;overflow-wrap:anywhere}
+/* a long name of one word is split where the language of the page allows */
+.badges[data-size] .bd{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .badges:is([data-size="l"],[data-size="xl"]) .bd>span:last-child::after{display:none}
 .badges[data-size] .bd svg{width:43%;height:43%}
 .on .badges:is([data-size="l"],[data-size="xl"]) .bd{animation-delay:calc(.45s + var(--i)*.045s)}

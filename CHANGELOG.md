@@ -17,6 +17,9 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Fixed
 
+- Self-hosting with Docker Compose, Kubernetes or Helm: the addresses that save and remove a credential reach the sign-in service.
+- An own image of an archetype takes the shape of the frame of the design in magazine, botanical and vinyl.
+- Classic, magazine and terminal: on a phone, a badge name of one long word is hyphenated instead of broken anywhere.
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing.
 
 ## 1.0.1

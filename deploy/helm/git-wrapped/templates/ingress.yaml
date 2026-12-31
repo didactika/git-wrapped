@@ -28,7 +28,7 @@ spec:
           - path: /key
             pathType: Exact
             backend: { service: { name: {{ include "gw.fullname" . }}-auth, port: { name: http } } }
-          {{- range list "/github/revoke" "/oauth/token" "/settings/live" "/admin/read" "/admin/settings" "/admin/history" "/admin/restore" }}
+          {{- range list "/github/revoke" "/oauth/token" "/settings/live" "/admin/read" "/admin/settings" "/admin/history" "/admin/restore" "/admin/credentials" "/admin/credentials/save" "/admin/credentials/remove" }}
           - path: {{ . }}
             pathType: Exact
             backend: { service: { name: {{ include "gw.fullname" $ }}-auth, port: { name: http } } }
