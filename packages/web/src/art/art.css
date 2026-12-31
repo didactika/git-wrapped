@@ -18,6 +18,8 @@
 :is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl-shield>svg.mdl-icon{translate:0 -4%}
 /* a square in the middle of whatever box the design gives its badge (a tall hexagon, a stamp) */
 :is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl>img.mdl-img{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:1;translate:0 -50%;object-fit:cover;border-radius:0}
+/* on a colour of the palette the icon takes the ink that contrasts with it, whatever a design says of its icons */
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl.tint>svg.mdl-icon{color:var(--on-tint)}
 /* not earned: the same forms, drawn in grey */
 :is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl.locked{color:color-mix(in srgb,var(--fgc,#888) 55%,var(--bgc,#fff));--mdl-fill:color-mix(in srgb,var(--fgc,#888) 12%,var(--bgc,#fff));--mdl-line:color-mix(in srgb,var(--fgc,#888) 45%,var(--bgc,#fff))}
 :is(.story-wrap,.snap,.dt-layer) .mdl.locked .mdl-body{stroke-dasharray:5 4}
