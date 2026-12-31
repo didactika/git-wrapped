@@ -51,6 +51,11 @@ export interface Env {
   SETTINGS_REPOSITORY?: string;
   SETTINGS_APP_ID?: string;
   SETTINGS_APP_KEY?: string;
+  /**
+   * Public key of `git-wrapped credentials keys`: with it, an administrator can save credentials of the sources, sealed for the
+   * build. The private key is never given to this service.
+   */
+  CREDENTIALS_PUBLIC_KEY?: string;
   /** POST requests per minute and IP address. 0 turns the limit off. 30 by default. */
   RATE_LIMIT_PER_MINUTE?: string;
 }
@@ -574,6 +579,7 @@ async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cor
     return await adminRoute(path, {
       store: given ?? repositoryStore(env, f),
       accounts, now,
+      publicKey: env.CREDENTIALS_PUBLIC_KEY,
       identify: () => caller(req, env, f, accounts),
       body: () => readBody(req, bodyLimit(path)),
       reply: (data, status = 200) => json(data, status, cors),

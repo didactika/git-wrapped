@@ -2,11 +2,11 @@
  * The settings the administration saves, kept outside the configuration (“settings.dir”): what a build reads on top of it, and the
  * commands that move them out of the configuration and back.
  */
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
-  ConfigError, applyOps, checkRules, checkSettings, effectiveText, exportSettings, importSettings, parseConfigDetailed, type ParsedConfig,
+  CREDENTIALS_FOLDER, CodedError, ConfigError, applyOps, checkRules, checkSettings, effectiveText, exportSettings, importSettings, parseConfigDetailed, parseSealed, type ParsedConfig, type SealedCredential,
 } from '@git-wrapped/core';
 import { readLimited, resolveInside } from './harden';
 
@@ -22,6 +22,21 @@ export interface EffectiveConfig extends ParsedConfig {
   rules: string | null;
   /** The keys where the saved settings say something else than the file. Never their values. */
   overridden: string[];
+  /** The credentials saved from the administration, still sealed. */
+  sealed: SealedCredential[];
+}
+
+/** The envelopes of the folder of the settings. One that is not an envelope stops the build, naming its variable. */
+function readSealed(dir: string): SealedCredential[] {
+  const folder = join(dir, CREDENTIALS_FOLDER);
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).sort().flatMap((file) => {
+    const name = /^([A-Za-z_][A-Za-z0-9_]*)\.json$/.exec(file)?.[1];
+    if (!name) return [];
+    const sealed = parseSealed(readLimited(join(folder, file), MAX, 'A saved credential'), name);
+    if (!sealed) throw new CodedError('credential.sealed', { variable: name });
+    return [sealed];
+  });
 }
 
 /** The configuration of a build. With “settings”, a folder or file that is missing or wrong stops it: the file alone is never published instead. */
@@ -30,7 +45,7 @@ export function readEffective(cfgPath: string, env: Record<string, string | unde
   const baseDir = dirname(resolve(cfgPath));
   const base = parseConfigDetailed(file);
   const rulesFile = () => (base.config.rules ? readLimited(resolveInside(baseDir, base.config.rules, undefined, 'The rules file'), MAX, 'The rules file') : null);
-  if (!base.config.settings) return { ...base, text: file, rules: rulesFile(), overridden: [] };
+  if (!base.config.settings) return { ...base, text: file, rules: rulesFile(), overridden: [], sealed: [] };
   // The folder the deployment names (a volume) is allowed besides the ones of the configuration.
   const dir = resolveInside(baseDir, base.config.settings.dir, [baseDir, process.cwd(), ...(env.SETTINGS_DIR ? [resolve(env.SETTINGS_DIR)] : [])], 'The folder of the settings');
   const saved = join(dir, SETTINGS);
@@ -48,7 +63,7 @@ export function readEffective(cfgPath: string, env: Record<string, string | unde
     if (issues.length) throw new ConfigError(issues);
     if (rules !== rulesFile()) overridden = [...overridden, 'rules'];
   } else rules = rulesFile();
-  return { ...parseConfigDetailed(text), text, rules, overridden };
+  return { ...parseConfigDetailed(text), text, rules, overridden, sealed: readSealed(dir) };
 }
 
 /** Writes the first settings of an instance from its configuration. It never writes over existing ones. */
@@ -130,8 +145,18 @@ export async function pullStore(dir: string, o: DatabaseCommand = {}): Promise<v
     }
     row = (await reach(() => db.latest()))!;
   }
+  // Still sealed: only the build that has the private key opens them.
+  const sealed = await reach(() => db.credentials());
   const to = resolve(dir);
   mkdirSync(to, { recursive: true });
+  const folder = join(to, CREDENTIALS_FOLDER);
+  if (sealed.length) mkdirSync(folder, { recursive: true });
+  for (const c of sealed) put(folder, `${c.name}.json`, `${JSON.stringify(c)}\n`);
+  // One that was removed leaves the copy too.
+  if (existsSync(folder)) {
+    const kept = new Set(sealed.map((c) => `${c.name}.json`));
+    for (const file of readdirSync(folder)) if (!kept.has(file)) rmSync(join(folder, file), { force: true });
+  }
   if (row.rules === null) rmSync(join(to, RULES), { force: true }); else put(to, RULES, row.rules);
   put(to, SETTINGS, row.settings);
   log(`settings of revision ${row.revision} written to ${to}`);

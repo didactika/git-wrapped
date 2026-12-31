@@ -152,7 +152,6 @@ export function YearsPage() {
       {changedInputs.length > 0 && <p class="muted small">{t('adm.years.archive.changedNote', { years: list(changedInputs) })}</p>}
       {incomplete.length > 0 && <p class="muted small">{t('adm.years.archive.incompleteNote', { years: list(incomplete) })}</p>}
       {!cfg.encrypted && <div><Button variant="outline" size="sm" icon="plus" onClick={() => setEarlier(earlier + 5)}>{t('adm.years.earlier')}</Button></div>}
-      <p class="muted small">{t('adm.years.note')}</p>
     </div>
   );
 }

@@ -25,3 +25,4 @@ export * from './years';
 export * from './ops';
 export * from './settings';
 export * from './notifications';
+export * from './sealed';

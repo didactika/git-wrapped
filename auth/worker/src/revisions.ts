@@ -2,11 +2,11 @@
  * The store of settings kept as numbered revisions that are only ever added: a folder or a table. Saving is adding the revision
  * that follows the one read, which only one of two writers can do, so no lock is needed and nothing saved is ever changed.
  */
-import { StoreError, type SettingsFiles, type SettingsStore, type Snapshot, type StoreStep } from './store';
+import { StoreError, type CredentialShelf, type SettingsFiles, type SettingsStore, type Snapshot, type StoreStep } from './store';
 
 export interface Row extends SettingsFiles { revision: number; date: string; message: string }
 
-export interface RevisionLog {
+export interface RevisionLog extends CredentialShelf {
   /** The revision with the highest number. */
   latest(): Promise<Row | null>;
   at(revision: number): Promise<Row | null>;
@@ -32,6 +32,9 @@ export function revisionStore(log: RevisionLog, now: () => number = Date.now): S
     try { return await run(); } catch (e) { throw e instanceof StoreError ? e : new StoreError(`${what} failed (${(e as { code?: unknown }).code ?? (e as Error).name})`, at); }
   };
   return {
+    credentials: () => step('read', 'reading the credentials', () => log.credentials()),
+    putCredential: (sealed, message) => step('write', 'writing a credential', () => log.putCredential(sealed, message)),
+    removeCredential: (name, message) => step('write', 'removing a credential', () => log.removeCredential(name, message)),
     async read(id) {
       if (id !== undefined && !ID.test(id)) return null;
       const row = await step('read', 'reading', () => (id === undefined ? log.latest() : log.at(Number(id))));

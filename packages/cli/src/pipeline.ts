@@ -22,7 +22,7 @@ import type { PersonActivity } from '@git-wrapped/module-api';
 import { demoData, loadModules, modulePack, runProviders, writeModuleAssets, type CompiledModules } from './modules';
 import { appTokens, type AppTokens } from './apptoken';
 import {
-  credentialReport, gitlabExpiry, isRejection, noteExpiry, readCredentials, resolveEnv, sourceStatuses, writeStatusFile,
+  credentialReport, gitlabExpiry, isRejection, noteExpiry, openStored, readCredentials, resolveEnv, sourceStatuses, writeStatusFile,
 } from './credentials';
 import {
   CONCURRENCY, GitHub, GitLab, HttpError, accountKey, assemblePeople, collectApiSource, collectGitHubOrg, collectGitLabGroups, mapLimit, mergeEvents, type Assembled, type Notice, type TokenProvider,
@@ -745,8 +745,12 @@ export async function buildFromConfig(cfgPath: string, o: BuildOptions): Promise
   const lang = o.lang ?? 'en';
   parsed.notes.forEach((n) => log(`${lang === 'es' ? 'aviso' : 'warning'}: ${renderMessage(n.code, n.params, lang)}`));
   if (parsed.overridden.length) log(`saved settings used instead of what the configuration says: ${parsed.overridden.join(', ')}`);
-  const { env, failed } = readCredentials(cfg, given);
-  const statuses = sourceStatuses(cfg, env);
+  const read = readCredentials(cfg, given);
+  const saved = await openStored(cfg, read.env, parsed.sealed);
+  const { env } = saved;
+  const failed = [...read.failed, ...saved.failed];
+  saved.unused.forEach((e) => log(`${lang === 'es' ? 'aviso' : 'warning'}: ${e.text(lang)}`));
+  const statuses = sourceStatuses(cfg, env, saved.stored);
   const reportFailure = async () => {
     if (!o.statusFile || !statuses.some((s) => s.credentials.some((c) => c.state === 'missing' || c.state === 'rejected'))) return;
     const report = credentialReport(statuses, now);

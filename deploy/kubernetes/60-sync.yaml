@@ -47,6 +47,8 @@ spec:
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
                 # Encrypted instances: master key from the “wrapped-sync” Secret and personal keys in the private volume.
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
+                # Opens the credentials saved from the administration (key of the “wrapped-sync” Secret; absent or empty: not used).
+                - { name: CREDENTIALS_PRIVATE_KEY_FILE, value: /secrets/credentials-private-key }
                 - { name: KEYS_OUT, value: /keys/keys.json }
                 # Other sources: add their variable (for example GITEA_TOKEN) as a key of the “wrapped-credentials” Secret.
                 # Optional export to a database that already exists (“analytics” section of wrapped.yml and keys in the Secret):

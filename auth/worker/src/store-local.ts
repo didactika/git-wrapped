@@ -3,12 +3,14 @@
  *   history/000000001/   settings.yml, rules.yml and revision.json of each save, never changed afterwards
  *   current              link to the newest revision
  *   settings.yml, rules.yml   links through “current”: what a build reads
+ *   credentials/<NAME>.json   the sealed credentials, outside the revisions: a replaced or removed one is gone
  * A revision is written aside and renamed into place, and “current” moves in one rename: a failure half way leaves the earlier
  * settings, whole. No name in the folder comes from a request.
  */
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, readlink, rename, rm, symlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
+import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../packages/core/src/sealed';
 import type { RevisionLog, Row } from './revisions';
 
 const SETTINGS = 'settings.yml';
@@ -104,7 +106,37 @@ export function localLog(dir: string): RevisionLog {
     await append({ revision: 1, date: first.mtime.toISOString(), message: 'Settings: first settings', settings, rules });
   }
 
+  const credentials = join(root, CREDENTIALS_FOLDER);
+
   return {
+    async credentials() {
+      const out: SealedCredential[] = [];
+      for (const file of (await readdir(credentials).catch(missing<string[]>([]))).sort()) {
+        const of = /^([A-Za-z_][A-Za-z0-9_]*)\.json$/.exec(file)?.[1];
+        if (!of) continue;
+        const text = await readFile(join(credentials, file), 'utf8').catch(missing(null));
+        const sealed = text === null ? undefined : parseSealed(text, of);
+        if (sealed) out.push(sealed);
+      }
+      return out;
+    },
+    async putCredential(sealed) {
+      if (await mkdir(credentials).then(() => true, (e) => { if (code(e) === 'EEXIST') return false; throw e; })) await chmod(credentials, DIR_MODE);
+      // Written aside and renamed over: a build never reads half of one.
+      const aside = join(credentials, `.new-${randomBytes(8).toString('hex')}`);
+      try {
+        await writeSynced(aside, `${JSON.stringify(sealed)}\n`);
+        await rename(aside, join(credentials, `${sealed.name}.json`));
+      } catch (e) {
+        await rm(aside, { force: true });
+        throw e;
+      }
+      await syncFolder(credentials);
+    },
+    async removeCredential(name) {
+      await rm(join(credentials, `${name}.json`), { force: true });
+      await syncFolder(credentials).catch(missing(undefined));
+    },
     async latest() {
       if (!(await numbers()).length) await adopt();
       // After a failure between a save and its links, they are put right here.
