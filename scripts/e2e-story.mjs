@@ -462,7 +462,10 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
   for (const [width, height] of env('TOUCH', '360x640,390x844,420x880,800x360,667x375,1024x768').map((v) => v.split('x').map(Number))) {
     const cfg = `touch-${width}x${height}`;
     const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
+    // The last things the page heard from the fingers, to be said when a gesture does not do what it should.
+    await ctx.addInitScript(() => { window.__heard = []; for (const type of ['pointerdown', 'pointercancel', 'pointerup', 'touchcancel', 'contextmenu', 'click', 'scroll', 'hashchange']) addEventListener(type, (e) => { window.__heard.push(`${type} ${e.clientX === undefined ? '' : `${Math.round(e.clientX)},${Math.round(e.clientY)} `}${e.target?.getAttribute?.('class') ?? ''} at ${Math.round(e.timeStamp)}`); window.__heard.splice(0, window.__heard.length - 16); }, true); });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
+    const heard = () => page.evaluate(() => window.__heard.join('; ') || 'nothing');
     await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 }); await sleep(1500);
     await page.locator('.stage').scrollIntoViewIfNeeded();
     const current = () => page.evaluate(() => [...document.querySelectorAll('.stage .slide')].findIndex((x) => x.classList.contains('on')));
@@ -564,12 +567,18 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
         else { await finger(held[0], held[1], 1, { arc: false }); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a flick over what is dragged did not move on`); }
       }
       if ((await current()) === i) { await swipe(1); await sleep(600); }
-      if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
+      if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on; heard: ${await heard()}`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
     if (phone && exit) {
+      // On a story opened again: now and then, after the walk's flicks sent all at once, Chromium hands the next tap to the page
+      // as touches and never makes a click of it, though nothing cancels them, and the tap after it works.
+      await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 });
       await page.locator('.xit-btn').tap();
       await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 15000 }).catch(() => {});
-      if (await page.locator('.stage').count()) fail(cfg, 'the cross did not leave the story');
+      if (await page.locator('.stage').count()) {
+        fail(cfg, `the cross did not leave the story; heard: ${await heard()}`);
+        await page.screenshot({ path: join(out, `${cfg}-cross.png`) });
+      }
     }
     console.log(`  ${cfg}: ${count} screens`);
     await ctx.close();
