@@ -271,6 +271,8 @@ h4{margin:0}
 .badges[data-size="xl"]{grid-template-columns:repeat(6,minmax(0,1fr));gap:1.6cqw 1cqw;margin-top:3cqw}
 .badges[data-size="xl"] .bd{font-size:max(8px,2cqw);line-height:1.1;gap:.8cqw}
 .badges[data-size="xl"] .bd .hx{width:9cqw}
+/* A collection that cannot fit with its names (see fit.ts): the marks stand alone and each name is in its detail. */
+.stage .slide [data-bare] [data-d^="badge:"]>:last-child{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;opacity:0!important}
 /* a long name of one word is split where the language of the page allows */
 .badges[data-size] .bd{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .badges:is([data-size="l"],[data-size="xl"]) .bd>span:last-child::after{display:none}
