@@ -3,15 +3,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict } from '@git-wrapped/core';
-import { changeText } from '../../src/features/journey/components/parts';
-import type { Ctx } from '../../src/story/ctx';
-import { slideDef as screenDef } from '../../src/story/screens';
-import classic from '../../src/story/designs/classic/screens';
-import { viewFor } from '../../src/story/views';
+import { changeText } from '../../../src/features/journey/components/parts';
+import type { Ctx } from '../../../src/story/shared/ctx';
+import { slideDef as screenDef } from '../../../src/story/screens';
+import classic from '../../../src/story/designs/classic/screens';
+import { viewFor } from '../../../src/story/detail/views';
 
 const slideDef = (id: string) => screenDef(id, classic);
 
-const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'locales');
+const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src', 'locales');
 const dicts = { es: JSON.parse(readFileSync(join(dir, 'es.json'), 'utf8')) as Dict, en: JSON.parse(readFileSync(join(dir, 'en.json'), 'utf8')) as Dict };
 
 function ctx(now: Date, locale: 'es' | 'en' = 'en'): Ctx {

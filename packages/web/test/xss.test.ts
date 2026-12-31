@@ -16,9 +16,9 @@ import coffee from '../../module-api/test/fixtures/coffee';
 import { SCREENS, slideDef, type Ctx } from '../src/story/screens';
 import { DESIGNS, loadDesign } from '../src/story/designs';
 import { withTexts } from '../src/story/designs/use';
-import { figures } from '../src/story/ctx';
+import { figures } from '../src/story/shared/ctx';
 import { addModuleTexts, registerModules } from '../src/app/modules';
-import { esc, icon } from '../src/story/util';
+import { esc, icon } from '../src/story/shared/util';
 
 /** A design drawn with every hostile value takes seconds, and several times that beside the rest of the suite. */
 const MATRIX_TIMEOUT = 120_000;

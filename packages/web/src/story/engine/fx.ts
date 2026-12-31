@@ -1,5 +1,5 @@
 import type { WrappedBundle } from '@git-wrapped/core';
-import { hashStr, rng } from './util';
+import { hashStr, rng } from '../shared/util';
 
 export type Stop = () => void;
 export interface FxCtx { el: HTMLElement; b: WrappedBundle; reduce: boolean; locale: string; /** Opens the detail view of a key (`day:2025-03-04`). */ open: (key: string) => void }

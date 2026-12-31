@@ -4,9 +4,9 @@
  * It only carries what the screen shows, plus a discreet mark of the site. Rendered when asked for, never before.
  */
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
-import { fitText, resetFit } from './fit';
+import { fitText, resetFit } from '../layout/fit';
 import { toPng } from './render';
-import { numberFmt } from '../features/admin/shared/format';
+import { numberFmt } from '../../features/admin/shared/format';
 
 export interface SnapInput {
   /** The screen (`article.slide`) as it is on the stage right now. */

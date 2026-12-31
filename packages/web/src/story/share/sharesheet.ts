@@ -4,7 +4,7 @@
  */
 import type { TFn } from '@git-wrapped/core';
 import { FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, capabilities, fileName, isCancel, networkLinks, siteUrl, type Caps, type Network, type ShareFormat } from './share';
-import { h, hostFor, openShell, s, type Shell } from './sheet';
+import { h, hostFor, openShell, s, type Shell } from '../shared/sheet';
 import type { SnapInput } from './snapshot';
 
 export interface ShareOptions {

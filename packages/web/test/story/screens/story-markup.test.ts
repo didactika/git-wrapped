@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, mergeRulePack, resolvePeriod, storySlides, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
 import { describe, expect, it } from 'vitest';
-import { DESIGNS, loadDesign } from '../../src/story/designs';
-import { withTexts } from '../../src/story/designs/use';
-import { figures, type Ctx } from '../../src/story/ctx';
-import { SCREENS, slideDef } from '../../src/story/screens';
+import { DESIGNS, loadDesign } from '../../../src/story/designs';
+import { withTexts } from '../../../src/story/designs/use';
+import { figures, type Ctx } from '../../../src/story/shared/ctx';
+import { SCREENS, slideDef } from '../../../src/story/screens';
 
-const dict = (l: string) => JSON.parse(readFileSync(new URL(`../../src/locales/${l}.json`, import.meta.url), 'utf8')) as Dict;
+const dict = (l: string) => JSON.parse(readFileSync(new URL(`../../../src/locales/${l}.json`, import.meta.url), 'utf8')) as Dict;
 const dicts = { en: dict('en'), es: dict('es') };
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr']);
 

@@ -5,7 +5,7 @@ import { useApp } from '../../../app/ctx';
 import { numberFmt } from '../../admin/shared/format';
 import { hrefs } from '../../../app/route';
 import { sameSpan, type YearSummary } from '../../../data/aggregate';
-import { breakParts } from '../../../story/util';
+import { breakParts } from '../../../story/shared/util';
 import { yearArchetype } from '../../../ui/labels';
 import { LinkButton } from '../../../ui/kit';
 import { bucketize, isoOf, ord, rangeStats, topStreaks } from '../model/data';

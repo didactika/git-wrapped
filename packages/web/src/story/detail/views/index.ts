@@ -1,11 +1,11 @@
-import { moduleBadges, moduleView } from '../app/modules';
-import { imageOf } from '../features/badges/medal';
+import { moduleBadges, moduleView } from '../../../app/modules';
+import { imageOf } from '../../../features/badges/medal';
 import { CONDITION_TEXTS, DEFAULT_PACK, condProgress, dayOf, describeCond, partRatio, type BadgeRule, type CondPart, type EarnedBadge, type LockedBadge, type MetricId, type Stats } from '@git-wrapped/core';
 
 // The progress towards a condition lives in the core (the profile evaluation uses it too); re-exported for the web.
 export { condProgress };
-import { addDays, dayLabel, dayLong, label, monthLong, monthName, periodMonths, weekdayOf, weekdayShort, type Ctx } from './ctx';
-import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, langTone, type DetailView, type Metric, type Part, type Point, type Row } from './model';
+import { addDays, dayLabel, dayLong, label, monthLong, monthName, periodMonths, weekdayOf, weekdayShort, type Ctx } from '../../shared/ctx';
+import { chips, keyOf, list, metrics, parseKey, progress, ranking, ring, series, text, langTone, type DetailView, type Metric, type Part, type Point, type Row } from '../model';
 
 /*
  * Builders of detail views. Everything comes from the data bundle of the person (`Ctx`): if a datum does not exist,

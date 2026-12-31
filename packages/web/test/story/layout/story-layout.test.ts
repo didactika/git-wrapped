@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, swipeDir, FLICK_MS, tapDir, jumpAct, modeFor, stageBox, stageRatio, wrapIndex } from '../../src/story/layout';
-import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../../src/story/share';
+import { STAGE_MAX_W, STAGE_RATIO, TABLET_MIN, WIDE_MIN, actGroups, autoNext, streakDots, swipeDir, FLICK_MS, tapDir, jumpAct, modeFor, stageBox, stageRatio, wrapIndex } from '../../../src/story/layout/layout';
+import { CANVAS_W, FORMATS, FORMAT_ORDER, INSTAGRAM_URL, NETWORKS, canvasFor, capabilities, cardFor, fileName, isCancel, networkLinks, siteUrl } from '../../../src/story/share/share';
 
 describe('player mode', () => {
   it('landscape from 900 px and upright below', () => {
@@ -107,7 +107,7 @@ describe('links to share', () => {
   });
 });
 
-import { rangeHas } from '../../src/story/render';
+import { rangeHas } from '../../../src/story/share/render';
 describe('fonts embedded in the image', () => {
   const chars = (s: string) => new Set([...s].map((c) => c.codePointAt(0) as number));
   it('only the faces whose character range is used are embedded', () => {

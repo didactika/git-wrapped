@@ -1,11 +1,11 @@
 import type { TFn } from '@git-wrapped/core';
-import { medalParts } from '../features/badges/medal';
+import { medalParts } from '../../features/badges/medal';
 import type { Look } from '@git-wrapped/core';
-import { IC, breakParts } from './util';
-import { numberFmt } from '../features/admin/shared/format';
+import { IC, breakParts } from '../shared/util';
+import { numberFmt } from '../../features/admin/shared/format';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
-import { roveKey, setupRove } from './rove';
-import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';
+import { roveKey, setupRove } from '../shared/rove';
+import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from '../shared/sheet';
 
 /*
  * Detail sheet of the story. On phones it rises from the bottom (bottom sheet); on wide screens it is a side panel that

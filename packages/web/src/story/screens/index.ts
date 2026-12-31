@@ -2,8 +2,8 @@
  * The screens of the story that every design draws: what each one is. When a screen applies and its data come from the bundle
  * (`b.slides`); how it looks comes from the design of the year.
  */
-import { viewFor } from '../views';
-import type { Ctx } from '../ctx';
+import { viewFor } from '../detail/views';
+import type { Ctx } from '../shared/ctx';
 import { moduleCtx, moduleSlide } from '../../app/modules';
 import type { ModuleSlide } from '@git-wrapped/module-api';
 

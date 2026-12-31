@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sheet } from '../styles/sheet';
-import { TONES, langTone, toneOf } from '../../src/story/model';
+import { sheet } from '../../styles/sheet';
+import { TONES, langTone, toneOf } from '../../../src/story/detail/model';
 
 const css = sheet('story/');
 

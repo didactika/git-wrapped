@@ -1,6 +1,6 @@
-import type { Cue } from './cues';
-import type { Ev } from './score';
-import { dbToGain, midiHz, rng } from './theory';
+import type { Cue } from '../cues';
+import type { Ev } from '../engine/conductor';
+import { dbToGain, midiHz, rng } from '../theory/theory';
 
 /** The loudest the soft clipper lets through (-3.4 dBFS); the master level below it keeps the music well under that. */
 export const CEILING = 0.68;

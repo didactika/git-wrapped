@@ -3,7 +3,7 @@
  * and keeps painting that place its way. A badge that chose nothing is left exactly as the design draws it.
  */
 import { isBadgeShape, isImageUri, isRuleColor, type Look } from '@git-wrapped/core';
-import { esc, icon } from '../../story/util';
+import { esc, icon } from '../../story/shared/util';
 import { RIBBON, TINTS, clipOf, pathOf, rimOf, SHAPE_POINTS } from './shapes';
 import type { Medal } from './medal.types';
 

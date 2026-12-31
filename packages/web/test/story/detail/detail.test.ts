@@ -3,18 +3,18 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, DEFAULT_PACK, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type Stats, type WrappedBundle } from '@git-wrapped/core';
-import { NavStack, keyOf, parseKey, targets, type DetailView } from '../../src/story/model';
-import { condProgress, rankOf, traitValues, viewFor } from '../../src/story/views';
-import { slideDef as screenDef, SCREENS } from '../../src/story/screens';
-import classic from '../../src/story/designs/classic/screens';
-import type { Ctx } from '../../src/story/ctx';
-import coffee from '../../../module-api/test/fixtures/coffee';
-import { addModuleTexts, registerModules } from '../../src/app/modules';
+import { NavStack, keyOf, parseKey, targets, type DetailView } from '../../../src/story/detail/model';
+import { condProgress, rankOf, traitValues, viewFor } from '../../../src/story/detail/views';
+import { slideDef as screenDef, SCREENS } from '../../../src/story/screens';
+import classic from '../../../src/story/designs/classic/screens';
+import type { Ctx } from '../../../src/story/shared/ctx';
+import coffee from '../../../../module-api/test/fixtures/coffee';
+import { addModuleTexts, registerModules } from '../../../src/app/modules';
 
 const slideDef = (id: string) => screenDef(id, classic);
 const SLIDE_DEFS = SCREENS.map((d) => screenDef(d.id, classic)!);
 
-const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'locales');
+const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src', 'locales');
 const dicts: Record<string, Dict> = {};
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) dicts[f.replace('.json', '')] = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Dict;
 

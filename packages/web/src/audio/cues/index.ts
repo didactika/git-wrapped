@@ -1,6 +1,6 @@
-import { hashStr, type ChordKind, type MeterName, type ModeName } from './theory';
+import { hashStr, type ChordKind, type MeterName, type ModeName } from '../theory/theory';
 import { getPath } from '@git-wrapped/core';
-import { applyScore, type DesignScore, type PlayCue } from './design';
+import { applyScore, type DesignScore, type PlayCue } from '../design';
 
 import type { Cue, Layer, Lead } from '@git-wrapped/module-api/audio';
 export type * from '@git-wrapped/module-api/audio';

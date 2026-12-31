@@ -1,17 +1,17 @@
 import { storySlides, type TFn, type WrappedBundle } from '@git-wrapped/core';
-import { slideDef, tapVars, type CoreScreenId, type SlideDef } from './screens';
-import { applyLook, type DesignModule, type Look } from './designs';
-import { inDesignOrder, withTexts } from './designs/use';
-import { figures, type Ctx } from './ctx';
-import { toneOf } from './model';
+import { slideDef, tapVars, type CoreScreenId, type SlideDef } from '../screens';
+import { applyLook, type DesignModule, type Look } from '../designs';
+import { inDesignOrder, withTexts } from '../designs/use';
+import { figures, type Ctx } from '../shared/ctx';
+import { toneOf } from '../detail/model';
 import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
-import { moduleSlide } from '../app/modules';
-import { $, $$, esc } from './util';
-import { isInteractive, openKey, prepareDetail } from './interact';
-import { openSheet } from './detail';
-import { roveKey } from './rove';
-import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
-import { bubbleCovers, fitGrid, fitText, raiseText, resetFit } from './fit';
+import { moduleSlide } from '../../app/modules';
+import { $, $$, esc } from '../shared/util';
+import { isInteractive, openKey, prepareDetail } from '../detail/interact';
+import { openSheet } from '../detail/detail';
+import { roveKey } from '../shared/rove';
+import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from '../layout/layout';
+import { bubbleCovers, fitGrid, fitText, raiseText, resetFit } from '../layout/fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -86,7 +86,7 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   const shareOpen = (origin: HTMLElement | null = null): void => {
     closeSheets('share');
     const def = defs[idx] as SlideDef; const slide = slides[idx] as HTMLElement;
-    const req = ++shareReq; void import('./sharesheet').then((m) => {
+    const req = ++shareReq; void import('../share/sharesheet').then((m) => {
       if (req !== shareReq) return; /* something else was asked for, or it was closed while loading */
       share = m.openShare({ root, t, locale: o.locale, reduce, side, tone: toneOf(def.c), slide, slideId: def.id, slideTitle: t('slide.' + def.id), year: b.period.label, origin, onClosing: syncSheet, onClose: syncSheet });
       syncSheet();

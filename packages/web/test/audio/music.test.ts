@@ -17,9 +17,9 @@ import poster from '../../src/story/designs/poster/music';
 import terminal from '../../src/story/designs/terminal/music';
 import transit from '../../src/story/designs/transit/music';
 import vinyl from '../../src/story/designs/vinyl/music';
-import { STAGGERS, planFor } from '../../src/audio/choreo';
-import { Conductor, LOOKAHEAD, SWITCH_LEAD, SWITCH_WAIT, effective, type Ev } from '../../src/audio/score';
-import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../../src/audio/theory';
+import { STAGGERS, planFor } from '../../src/audio/engine/choreo';
+import { Conductor, LOOKAHEAD, SWITCH_LEAD, SWITCH_WAIT, effective, type Ev } from '../../src/audio/engine/conductor';
+import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../../src/audio/theory/theory';
 
 /** Runs a conductor on a virtual clock and collects what it plays. */
 function run(c: Conductor, from: number, to: number, step = 0.05): Ev[] {
@@ -257,7 +257,7 @@ describe('the soundtrack of the story', () => {
   const nav0 = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const setup = (active: boolean) => { created.length = 0; Object.assign(globalThis, { window: Object.assign(win, { AudioContext: FakeCtx, setInterval, clearInterval, setTimeout, clearTimeout }), document: doc }); Object.defineProperty(globalThis, 'navigator', { value: { userActivation: { hasBeenActive: active } }, configurable: true, writable: true }); };
   afterEach(() => { delete (globalThis as Record<string, unknown>).window; delete (globalThis as Record<string, unknown>).document; if (nav0) Object.defineProperty(globalThis, 'navigator', nav0); else delete (globalThis as Record<string, unknown>).navigator; });
-  const load = async () => (await import('../../src/audio/soundtrack')).soundtrack;
+  const load = async () => (await import('../../src/audio/engine/soundtrack')).soundtrack;
 
   it('creates no audio context until the story is open and the person has done something', async () => {
     setup(false); const s = await load();
@@ -286,7 +286,7 @@ describe('the soundtrack of the story', () => {
 describe('what the music is made of', () => {
   it('uses no audio files, no network and no worklets, so the strict CSP of the site is kept', () => {
     const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'audio');
-    for (const f of readdirSync(dir)) {
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((n) => n.endsWith(".ts"))) {
       const src = readFileSync(join(dir, f), 'utf8');
       expect(src, f).not.toMatch(/fetch\(|XMLHttpRequest|new Audio\(|<audio|audioWorklet|addModule|createObjectURL|createMediaElementSource|https?:\/\/|\.mp3|\.ogg|\.wav|decodeAudioData/);
     }
@@ -318,7 +318,8 @@ describe('the music of the first design', () => {
 });
 
 describe('the music of each design', () => {
-  const synth = readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'audio', 'synth.ts'), 'utf8');
+  const synthDir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'audio', 'synth');
+  const synth = readdirSync(synthDir).map((f) => readFileSync(join(synthDir, f), 'utf8')).join('\n');
   const played = (v: string) => synth.includes(`case '${v}'`) || synth.includes(`v === '${v}'`) || synth.includes(`kind === '${v}'`) || ['warm', 'strings', 'glass', 'deep', 'air', 'choir', 'boom', 'slam'].includes(v);
 
   it('every design that has one is here', () => {

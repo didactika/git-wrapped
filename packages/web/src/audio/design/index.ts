@@ -5,7 +5,7 @@
  * The data of each score travels in the chunk of its design (`story/designs/<id>/music.ts`).
  */
 import type { Cue, Layer, Lead, MeterName, ModeName, ChordKind, Section } from '@git-wrapped/module-api/audio';
-import { METERS, parsePattern } from './theory';
+import { METERS, parsePattern } from '../theory/theory';
 
 /** A cue as the player takes it: `sub` names the instrument that stands for another in the named hits, and the hit kit of a design. */
 export type PlayCue = Cue & { sub?: Record<string, string> };

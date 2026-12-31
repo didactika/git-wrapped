@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
-import { DESIGNS, loadDesign } from '../../src/story/designs';
-import { figures, type Ctx } from '../../src/story/ctx';
-import { SCREENS } from '../../src/story/screens';
+import { DESIGNS, loadDesign } from '../../../src/story/designs';
+import { figures, type Ctx } from '../../../src/story/shared/ctx';
+import { SCREENS } from '../../../src/story/screens';
 
-const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src');
+const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src');
 const loc = (l: string) => JSON.parse(readFileSync(join(src, 'locales', `${l}.json`), 'utf8')) as Dict;
 const dicts = { en: loc('en'), es: loc('es') };
 

@@ -1,6 +1,6 @@
-import type { Cue, Layer } from './cues';
-import type { PlayCue } from './design';
-import { METERS, Timeline, charVel, chordTones, parsePattern, quantizeSwitch, rng, scaleNote, hashStr } from './theory';
+import type { Cue, Layer } from '../cues';
+import type { PlayCue } from '../design';
+import { METERS, Timeline, charVel, chordTones, parsePattern, quantizeSwitch, rng, scaleNote, hashStr } from '../theory/theory';
 
 /** What the conductor asks the synthesiser to play. Times are in seconds of the audio clock. Nothing here touches Web Audio, so it is tested in plain Node. */
 export type Ev =

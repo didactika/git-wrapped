@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { WrappedBundle } from '@git-wrapped/core';
-import { describe as shapeOf, planFor } from '../../audio/choreo';
+import { describe as shapeOf, planFor } from '../../audio/engine/choreo';
 import { profileOf } from '../../audio/cues';
-import { soundtrack } from '../../audio/soundtrack';
+import { soundtrack } from '../../audio/engine/soundtrack';
 import { useApp } from '../../app/ctx';
 import { hrefs } from '../../app/route';
-import { openSheet } from '../../story/detail';
+import { openSheet } from '../../story/detail/detail';
 import { loadDesign, lookOf, lookYear, type DesignModule } from '../../story/designs';
-import { mountStory, type StoryHandle } from '../../story/engine';
+import { mountStory, type StoryHandle } from '../../story/engine/engine';
 import { Badge, Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../../ui/kit';
 import { bundleYear } from '../../ui/labels';
 import { publishedYears, useYear } from '../../data/years';

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { fitGrid } from '../../src/story/fit';
+import { fitGrid } from '../../../src/story/layout/fit';
 
 /* The tests run without a browser: a grid of twenty badges 400 px wide, with marks of 40 px and names of 20 px, laid out by hand. */
 class Style {

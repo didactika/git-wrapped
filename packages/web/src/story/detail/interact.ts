@@ -1,6 +1,6 @@
 import { openDetail } from './detail';
-import type { Ctx } from './ctx';
-import { setupRove } from './rove';
+import type { Ctx } from '../shared/ctx';
+import { setupRove } from '../shared/rove';
 import { viewFor } from './views';
 
 /** Controls that handle the touch themselves: touching them does not move to another screen. */

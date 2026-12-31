@@ -1,6 +1,6 @@
-import { commitsView, streakView, viewFor } from '../../story/views';
-import { dayLabel, dayLong, label, monthLong, monthName, type Ctx } from '../../story/ctx';
-import { keyOf, list, ranking, series, type DetailView, type Point, type Row } from '../../story/model';
+import { commitsView, streakView, viewFor } from '../../story/detail/views';
+import { dayLabel, dayLong, label, monthLong, monthName, type Ctx } from '../../story/shared/ctx';
+import { keyOf, list, ranking, series, type DetailView, type Point, type Row } from '../../story/detail/model';
 import type { SummaryKind } from './summaryViews.types';
 
 /*

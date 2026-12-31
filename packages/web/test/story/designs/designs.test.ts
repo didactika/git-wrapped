@@ -1,10 +1,10 @@
 /** The designs: each one draws every screen, and which one a year wears never changes once dealt. */
 import { BUILT_IN_DESIGNS, createT, dealDesign, designsFor, FIRST_DESIGN, type DesignRef } from '@git-wrapped/core';
 import { describe, expect, it } from 'vitest';
-import { DESIGNS, loadDesign, lookOf, type Palette } from '../../src/story/designs';
-import { SCREENS } from '../../src/story/screens';
-import { figures } from '../../src/story/ctx';
-import { badgeCells, collaborators } from '../../src/story/screens/parts';
+import { DESIGNS, loadDesign, lookOf, type Palette } from '../../../src/story/designs';
+import { SCREENS } from '../../../src/story/screens';
+import { figures } from '../../../src/story/shared/ctx';
+import { badgeCells, collaborators } from '../../../src/story/screens/parts';
 
 const ids = (c: DesignRef[], seed: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => dealDesign(from + i, c, seed).id);
 const many: DesignRef[] = ['classic', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, since: 0, palettes: 2 }));

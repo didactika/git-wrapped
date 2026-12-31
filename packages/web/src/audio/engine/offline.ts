@@ -1,6 +1,6 @@
-import { cueFor, type MusicProfile } from './cues';
-import { Conductor, LOOKAHEAD, type Ev, type HitOptions } from './score';
-import { MASTER_LEVEL, Rig } from './synth';
+import { cueFor, type MusicProfile } from '../cues';
+import { Conductor, LOOKAHEAD, type Ev, type HitOptions } from './conductor';
+import { MASTER_LEVEL, Rig } from '../synth/rig';
 
 /** One thing that happens in a rendered session: the story moves to a screen, or something on it makes a hit. */
 export type Step = { at: number; slide: string } | { at: number; hit: string; o?: HitOptions };

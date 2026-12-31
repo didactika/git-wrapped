@@ -11,9 +11,9 @@ import {
 import { applyLook, loadDesign, type DesignModule, type Look } from '../../../story/designs';
 import { inDesignOrder, withTexts } from '../../../story/designs/use';
 import { slideDef } from '../../../story/screens';
-import { figures, type Ctx } from '../../../story/ctx';
-import { fitText } from '../../../story/fit';
-import { esc } from '../../../story/util';
+import { figures, type Ctx } from '../../../story/shared/ctx';
+import { fitText } from '../../../story/layout/fit';
+import { esc } from '../../../story/shared/util';
 import { useApp } from '../../../app/ctx';
 import type { Person } from './rule-help.types';
 import type { Shown } from './Stage.types';

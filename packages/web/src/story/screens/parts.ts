@@ -3,14 +3,14 @@
  * so what a design composes closes up.
  */
 import type { LockedBadge, EarnedBadge, Stats } from '@git-wrapped/core';
-import { streakDots } from '../layout';
-import { esc, icon } from '../util';
-import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from '../ctx';
-import { traitValues, viewFor } from '../views';
-import { LANG_COLORS } from '../model';
+import { streakDots } from '../layout/layout';
+import { esc, icon } from '../shared/util';
+import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from '../shared/ctx';
+import { traitValues, viewFor } from '../detail/views';
+import { LANG_COLORS } from '../detail/model';
 import { imageOf, medal } from '../../features/badges/medal';
 import type { Medal } from '../../features/badges/medal.types';
-import { figureSvg } from '../figures';
+import { figureSvg } from '../shared/figures';
 
 export { addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor };
 

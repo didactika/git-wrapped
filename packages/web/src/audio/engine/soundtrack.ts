@@ -1,7 +1,7 @@
 import type { Planned } from './choreo';
-import { cueFor, type MusicProfile } from './cues';
-import { Conductor, LOOKAHEAD, type HitOptions } from './score';
-import { MASTER_LEVEL, Rig } from './synth';
+import { cueFor, type MusicProfile } from '../cues';
+import { Conductor, LOOKAHEAD, type HitOptions } from './conductor';
+import { MASTER_LEVEL, Rig } from '../synth/rig';
 
 type AudioCtor = typeof AudioContext;
 const audioCtor = (): AudioCtor | null => (typeof window === 'undefined' ? null : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext ?? null));
