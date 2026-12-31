@@ -4,6 +4,7 @@ import screens from './screens';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 /** Two paper stocks: the white of the pages and the cream of the sections that open a new subject. */
 const PAPER: SlideColors = ['white', 'ink', 'blue', 'violet'];
@@ -13,6 +14,7 @@ const cream: CoreScreenId[] = ['words', 'calendar', 'clock', 'languages', 'net',
 const white: CoreScreenId[] = ['open', 'commits', 'lines', 'streak', 'biggest', 'chrono', 'repos', 'pipes', 'reviews', 'archetype', 'badges'];
 
 export default {
+  music,
   screens,
   texts: { es, en },
   grounds: Object.fromEntries([...white.map((id) => [id, PAPER]), ...cream.map((id) => [id, CREAM])]),

@@ -46,7 +46,7 @@
 
 /* ---- samples to pick from ---- */
 .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.25rem,1fr));gap:.5rem;padding:2px}
-.pick{display:grid;place-items:center;min-width:0;min-height:3.5rem;padding:.4rem;border:1px solid var(--bs-border-color);border-radius:var(--r-card);background:var(--bs-card-bg);color:var(--bs-body-color);transition:border-color .15s,background-color .15s,box-shadow .15s}
+.pick{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-width:0;min-height:3.5rem;padding:.4rem;border:1px solid var(--bs-border-color);border-radius:var(--r-card);background:var(--bs-card-bg);color:var(--bs-body-color);transition:border-color .15s,background-color .15s,box-shadow .15s}
 .pick:hover{border-color:var(--bs-primary)}
 .pick[aria-checked="true"]{border-color:var(--bs-primary);background:color-mix(in srgb,var(--bs-primary) 12%,var(--bs-card-bg));box-shadow:0 0 0 2px var(--bs-primary) inset}
 .pick-grid.is-icons{grid-template-columns:repeat(auto-fill,minmax(2.75rem,1fr));max-height:15.5rem;overflow:auto;scrollbar-gutter:stable;gap:.375rem}
@@ -197,6 +197,7 @@
 }
 /* no edge between the screen brought up close and the ground around it */
 .ed-stage.is-zoom .snap.ed-frame,.ed-stage.is-zoom .snap.ed-frame .stage{background:transparent}
-.pick-grid.is-samples{grid-template-columns:repeat(auto-fill,minmax(3.25rem,1fr))}
+/* A drawn sample keeps its size while its button has room for it and shrinks with it when it has not. */
+.pick>.rule-mark{width:min(3.4rem,100%);height:auto;aspect-ratio:1}
 .pick-grid.is-colors{grid-template-columns:repeat(auto-fill,minmax(3rem,1fr))}
 @media (max-width:700px){.pick-grid.is-samples{grid-template-columns:repeat(5,minmax(0,1fr))}.pick-grid.is-colors{grid-template-columns:repeat(4,minmax(0,1fr))}}

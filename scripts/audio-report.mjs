@@ -6,21 +6,27 @@
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
 //     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-report.mjs [--out folder] [--seconds 14]
 //
+// With --design <id|all> it measures, instead, every screen as the score of a design plays it (short clips, several pages at
+// once), and prints a compact table and the level trims to put in each music.ts.
+//
 // Exits with code 1 if a piece goes over the limits (peak > -3 dBFS, clipping, DC offset, level out of range).
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const out = resolve(arg('out', 'audio-report'));
-const seconds = Number(arg('seconds', 12));
+const design = arg('design', '');
+const seconds = Number(arg('seconds', design ? 7 : 12));
 const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const require = createRequire(import.meta.url);
+const designs = join(root, 'packages/web/src/story/designs');
+const scored = readdirSync(designs).filter((d) => existsSync(join(designs, d, 'music.ts'))).sort();
 
 const { build } = await import(require.resolve('esbuild', { paths: [root] }));
 const bundle = await build({
   stdin: {
-    contents: `export { renderSession } from './offline'; export { CUES, SLIDE_ORDER, cueFor, profileOf, MOTIFS } from './cues'; export { planFor } from './choreo';`,
+    contents: `export { renderSession } from './offline'; export { CUES, SLIDE_ORDER, cueFor, profileOf, MOTIFS } from './cues'; export { planFor } from './choreo';` + scored.map((d, i) => ` import s${i} from '../story/designs/${d}/music';`).join('') + ` export const SCORES = { ${scored.map((d, i) => `'${d}': s${i}`).join(', ')} };`,
     resolveDir: join(root, 'packages/web/src/audio'), loader: 'ts',
   },
   bundle: true, format: 'iife', globalName: 'Lab', write: false, target: 'es2022',
@@ -29,12 +35,17 @@ const code = bundle.outputFiles[0].text;
 
 const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage();
-await page.setContent('<!doctype html><title>lab</title>');
-await page.addScriptTag({ content: code });
+/** A page with the engine and the measures in it. */
+async function lab() {
+  const page = await browser.newPage();
+  await page.setContent('<!doctype html><title>lab</title>');
+  await page.addScriptTag({ content: code });
+  await page.evaluate(MEASURES);
+  return page;
+}
 
 /** Everything that is measured runs in the page, next to the audio; only numbers come back. */
-const analyse = await page.evaluate(`(() => {
+const MEASURES = `(() => {
   const BANDS = [[20, 60], [60, 120], [120, 250], [250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000], [8000, 20000]];
   const db = (x) => 20 * Math.log10(Math.max(1e-9, x));
   function fft(re, im) {
@@ -68,14 +79,15 @@ const analyse = await page.evaluate(`(() => {
   }
   const shapeOf = (id) => ({ odoCols: ['commits'].includes(id) ? 3 : 0, counts: ['lines', 'pipes', 'streak', 'reviews'].includes(id) ? 1 : 0, big: true, items: { streak: 21, words: 7, repos: 5, pipes: 30, net: 6, badges: 6 }[id] || 0 });
   const PROFILE = { archetype: 'cartographer', modifier: null, commits: 640, streak: 12, nightPct: 18, dawnPct: 6, pipelinePct: 93, reviews: 120, accounts: 5400, languages: ['TypeScript', 'Python', 'Go', 'Rust', 'PHP'] };
-  window.analyseAll = async (seconds) => {
+  window.analyseAll = async (seconds, score, from) => {
     const res = {};
+    const profile = score ? { ...PROFILE, score: Lab.SCORES[score] } : PROFILE;
     for (const id of Lab.SLIDE_ORDER) {
       const steps = [{ at: 0, slide: id }, ...Lab.planFor(id, shapeOf(id)).map((p) => ({ at: 0.5 + p.after, hit: p.name, o: p.o }))];
-      const r = await Lab.renderSession(steps, seconds, PROFILE);
-      const m = measure(r.left, r.right, r.sampleRate, 2.5); const cue = Lab.cueFor(id, PROFILE);
+      const r = await Lab.renderSession(steps, seconds, profile);
+      const m = measure(r.left, r.right, r.sampleRate, from ?? 2.5); const cue = Lab.cueFor(id, profile);
       const notes = r.events.filter((e) => e.k === 'note').length, drums = r.events.filter((e) => e.k === 'drum').length;
-      res[id] = { ...m, bpm: cue.bpm, meter: cue.meter, mode: cue.mode, root: cue.root, onsets: (notes + drums) / seconds, events: r.events.length, hits: steps.length - 1 };
+      res[id] = { ...m, trim: cue.trim, bpm: cue.bpm, meter: cue.meter, mode: cue.mode, root: cue.root, onsets: (notes + drums) / seconds, events: r.events.length, hits: steps.length - 1 };
     }
     return res;
   };
@@ -95,17 +107,8 @@ const analyse = await page.evaluate(`(() => {
     return res;
   };
   return true;
-})()`);
-void analyse;
+})()`;
 
-const cues = await page.evaluate((s) => window.analyseAll(s), seconds);
-const quick = process.argv.includes('--quick');
-const story = await page.evaluate((p) => window.analyseStory(p), quick ? 2 : 6.5);
-const archetypes = await page.evaluate((l) => window.analyseArchetypes(l), quick ? [] : ['scalpel', 'cartographer', 'cathedral', 'gardener', 'lighthouse', 'firefighter', 'alchemist', 'clockmaker', 'storm', 'bridge']);
-const meta = await page.evaluate(() => ({ cues: Object.fromEntries(Lab.SLIDE_ORDER.map((id) => { const c = Lab.CUES[id]; const v = new Set(); for (const l of [c.kick, c.snare, c.clap, c.hat, c.ohat, c.shaker, c.perc, c.bass, c.arp]) if (l) for (const x of [l.voice ?? []].flat()) v.add(x); if (c.lead) v.add(c.lead.voice); if (c.pad) v.add('pad:' + c.pad.voice); if (c.tex) v.add('tex:' + c.tex.kind); const dr = ['kick', 'snare', 'clap', 'hat', 'ohat', 'shaker', 'perc'].filter((k) => c[k]); return [id, { trim: c.trim, instruments: [...v], drums: dr, sections: (c.sections ?? []).length, entry: c.entry, impact: c.kit.impact }]; })) }));
-await browser.close();
-
-// ───── verdict ─────
 const TARGET = -22; const LIMITS = { peakDb: -3, rmsMin: TARGET - 3, rmsMax: TARGET + 3, dc: 0.001, shrillMax: -38 };
 const problems = [];
 const check = (id, m) => {
@@ -115,6 +118,39 @@ const check = (id, m) => {
   if (m.rmsDb < LIMITS.rmsMin || m.rmsDb > LIMITS.rmsMax) problems.push(`${id}: RMS ${m.rmsDb.toFixed(1)} dBFS outside ${LIMITS.rmsMin}…${LIMITS.rmsMax}`);
   if (m.shrillDb !== undefined && m.shrillDb > LIMITS.shrillMax) problems.push(`${id}: high line of ${m.shrillDb.toFixed(1)} dB against the total (maximum ${LIMITS.shrillMax})`);
 };
+const suggest = (m) => Object.fromEntries(Object.entries(m).map(([id, v]) => [id, Math.max(-15, Math.min(15, Math.round((v.trim + TARGET - v.rmsDb) * 2) / 2))]));
+
+if (design) {
+  const todo = design === 'all' ? [...scored] : [design];
+  const results = {};
+  const worker = async () => { const page = await lab(); for (let d = todo.shift(); d; d = todo.shift()) results[d] = await page.evaluate(([s, id]) => window.analyseAll(s, id, 2), [seconds, d]); await page.close(); };
+  await Promise.all(Array.from({ length: Math.min(Number(arg('pages', 4)), todo.length) }, worker));
+  await browser.close();
+  const n = (v) => v.toFixed(1); const span = (l) => `${n(Math.min(...l))} to ${n(Math.max(...l))}`;
+  let table = '| Design | RMS dBFS | Peak dBFS (max) | High line dB (max) | Centroid Hz | BPM | Failures |\n|---|---|---|---|---|---|---|\n';
+  for (const d of Object.keys(results).sort()) {
+    const m = Object.entries(results[d]); const before = problems.length;
+    for (const [id, v] of m) check(`${d} ${id}`, v);
+    const all = m.map(([, v]) => v);
+    table += `| ${d} | ${span(all.map((v) => v.rmsDb))} | ${n(Math.max(...all.map((v) => v.peakDb)))} | ${n(Math.max(...all.map((v) => v.shrillDb)))} | ${Math.round(Math.min(...all.map((v) => v.centroid)))} to ${Math.round(Math.max(...all.map((v) => v.centroid)))} | ${Math.min(...all.map((v) => v.bpm))} to ${Math.max(...all.map((v) => v.bpm))} | ${problems.length - before} |\n`;
+  }
+  const trims = Object.fromEntries(Object.entries(results).map(([d, m]) => [d, suggest(m)]));
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'designs.json'), JSON.stringify({ results, trims, problems }, null, 1));
+  console.log(table); console.log(problems.join('\n') || 'No problems.');
+  console.log(`Level trims (dB): ${join(out, 'designs.json')}, key "trims".`);
+  process.exit(problems.length ? 1 : 0);
+}
+
+const page = await lab();
+const cues = await page.evaluate((s) => window.analyseAll(s), seconds);
+const quick = process.argv.includes('--quick');
+const story = await page.evaluate((p) => window.analyseStory(p), quick ? 2 : 6.5);
+const archetypes = await page.evaluate((l) => window.analyseArchetypes(l), quick ? [] : ['scalpel', 'cartographer', 'cathedral', 'gardener', 'lighthouse', 'firefighter', 'alchemist', 'clockmaker', 'storm', 'bridge']);
+const meta = await page.evaluate(() => ({ cues: Object.fromEntries(Lab.SLIDE_ORDER.map((id) => { const c = Lab.CUES[id]; const v = new Set(); for (const l of [c.kick, c.snare, c.clap, c.hat, c.ohat, c.shaker, c.perc, c.bass, c.arp]) if (l) for (const x of [l.voice ?? []].flat()) v.add(x); if (c.lead) v.add(c.lead.voice); if (c.pad) v.add('pad:' + c.pad.voice); if (c.tex) v.add('tex:' + c.tex.kind); const dr = ['kick', 'snare', 'clap', 'hat', 'ohat', 'shaker', 'perc'].filter((k) => c[k]); return [id, { trim: c.trim, instruments: [...v], drums: dr, sections: (c.sections ?? []).length, entry: c.entry, impact: c.kit.impact }]; })) }));
+await browser.close();
+
+// ───── verdict ─────
 for (const [id, m] of Object.entries(cues)) check(id, m);
 check('whole story', story);
 

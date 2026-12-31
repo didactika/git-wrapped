@@ -3,12 +3,14 @@ import screens from './screens';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 /*
  * The year as a herbarium. Deep grounds (leaf, loam, forest) alternate with pale ones (paper, sage, straw, terracotta).
  * The order follows a plant: it sprouts and grows, flowers, is pressed and named, lives in a garden and is harvested.
  */
 export default {
+  music,
   screens,
   texts: { es, en },
   background: () => '<i class="bo-grain"></i>',
