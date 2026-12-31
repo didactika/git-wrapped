@@ -24,7 +24,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '22.24' }
-      - run: npm ci --no-audit --no-fund --loglevel=error && npm run demo
+      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build && node packages/cli/dist/cli.js demo --out dist-demo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: demo-site, path: dist-demo, retention-days: 1, include-hidden-files: true, if-no-files-found: error }
       - id: suites

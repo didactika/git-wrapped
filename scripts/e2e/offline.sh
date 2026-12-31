@@ -6,7 +6,8 @@
 set -eu
 if [ "${1:-}" != --inside ]; then
   [ "$(id -u)" = 0 ] && exec unshare --net -- sh "$0" --inside "$@"
-  exec sudo -E env "PATH=$PATH" unshare --net -- sh "$0" --inside "$@"
+  # Not every sudo keeps the environment: what the tests read is named one by one.
+  exec sudo unshare --net -- env "PATH=$PATH" "HOME=$HOME" "NODE_PATH=${NODE_PATH:-}" "PW_MODULE=${PW_MODULE:-}" CI=true sh "$0" --inside "$@"
 fi
 shift
 ip link set lo up
