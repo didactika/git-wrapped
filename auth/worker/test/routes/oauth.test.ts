@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handle, type Env } from '../src/index';
+import { handle, type Env } from '../../src/index';
 
 const SITE = 'https://wrapped.example.org';
 const AZ_APP = '11111111-2222-3333-4444-555555555555';
@@ -90,7 +90,7 @@ describe('POST /oauth/token (Gitea, Forgejo, Codeberg and Bitbucket Cloud)', () 
     const limited = { ...env, RATE_LIMIT_PER_MINUTE: '1' };
     const ok = f(() => reply({ access_token: 't' }));
     const mk = () => post('/oauth/token', { provider: 'bitbucket', code: 'c', redirect_uri: `${SITE}/` });
-    const { RateLimiter } = await import('../src/http/rate-limiter');
+    const { RateLimiter } = await import('../../src/http/rate-limiter');
     const limiter = new RateLimiter(1);
     expect((await handle(mk(), limited, { fetch: ok, limiter, ip: '1.1.1.1', now: 0 })).status).toBe(200);
     const second = await handle(mk(), limited, { fetch: ok, limiter, ip: '1.1.1.1', now: 1 });

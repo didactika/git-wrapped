@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ROUTES, SAVE_BODY } from '../src/routes/admin/admin.limits';
+import { ADMIN_ROUTES, SAVE_BODY } from '../../src/routes/admin/admin.limits';
 
 /** The proxies of the self-hosted deployments name every route they let through: a new one must be added to each. */
-const read = (file: string): string => readFileSync(new URL(`../../../deploy/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const read = (file: string): string => readFileSync(new URL(`../../../../deploy/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const nginx = read('compose/nginx.conf');
 
 /** The locations that pass to the sign-in service: which paths each one takes and the largest body it accepts. */

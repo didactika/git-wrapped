@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetHealth, handle, type Env } from '../src/index';
-import { RateLimiter } from '../src/http/rate-limiter';
-import { nameOfAccount } from '../src/routes/admin/access';
-import { RECENT_SECONDS } from '../src/routes/admin/admin.limits';
-import { describeOps } from '../src/routes/admin/describe-ops';
-import { forgetTokens } from '../src/storage/github-store';
-import { PKCS1, PKCS8, fakeRepository, strictFetch } from './github-fake';
-import { generateSealingKeys, open, readPrivateKey } from '../../../packages/core/src/sealed';
+import { forgetHealth, handle, type Env } from '../../src/index';
+import { RateLimiter } from '../../src/http/rate-limiter';
+import { nameOfAccount } from '../../src/routes/admin/access';
+import { RECENT_SECONDS } from '../../src/routes/admin/admin.limits';
+import { describeOps } from '../../src/routes/admin/describe-ops';
+import { forgetTokens } from '../../src/storage/github-store';
+import { PKCS1, PKCS8, fakeRepository, strictFetch } from '../github-fake';
+import { generateSealingKeys, open, readPrivateKey } from '../../../../packages/core/src/sealed';
 
 const SITE = 'https://wrapped.example.org';
 const NOW = Date.parse('2026-12-29T12:00:00Z');
