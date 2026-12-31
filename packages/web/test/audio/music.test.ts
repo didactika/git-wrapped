@@ -18,8 +18,13 @@ import terminal from '../../src/story/designs/terminal/music';
 import transit from '../../src/story/designs/transit/music';
 import vinyl from '../../src/story/designs/vinyl/music';
 import { STAGGERS, planFor } from '../../src/audio/engine/choreo';
+import { DRUMS } from '../../src/audio/synth/drums';
+import { IMPACTS } from '../../src/audio/synth/effects';
+import { NOTES } from '../../src/audio/synth/notes';
+import { PADS } from '../../src/audio/synth/pads';
+import { TEXTURES } from '../../src/audio/synth/textures';
 import { Conductor, LOOKAHEAD, SWITCH_LEAD, SWITCH_WAIT, effective, type Ev } from '../../src/audio/engine/conductor';
-import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../../src/audio/theory/theory';
+import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../../src/audio/theory';
 
 /** Runs a conductor on a virtual clock and collects what it plays. */
 function run(c: Conductor, from: number, to: number, step = 0.05): Ev[] {
@@ -318,9 +323,9 @@ describe('the music of the first design', () => {
 });
 
 describe('the music of each design', () => {
-  const synthDir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'audio', 'synth');
-  const synth = readdirSync(synthDir).map((f) => readFileSync(join(synthDir, f), 'utf8')).join('\n');
-  const played = (v: string) => synth.includes(`case '${v}'`) || synth.includes(`v === '${v}'`) || synth.includes(`kind === '${v}'`) || ['warm', 'strings', 'glass', 'deep', 'air', 'choir', 'boom', 'slam'].includes(v);
+  // A voice the synthesiser has: one of its tables, `ep` (played by the electric piano) or a pad that is the pair of saws.
+  const VOICES = [DRUMS, NOTES, PADS, TEXTURES, IMPACTS].flatMap((table) => Object.keys(table));
+  const played = (v: string) => VOICES.includes(v) || ['ep', 'warm', 'strings', 'glass', 'deep', 'air', 'choir', 'boom', 'slam'].includes(v);
 
   it('every design that has one is here', () => {
     const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'story', 'designs');

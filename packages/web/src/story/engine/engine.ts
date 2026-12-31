@@ -1,24 +1,27 @@
-import { storySlides, type TFn, type WrappedBundle } from '@git-wrapped/core';
-import { slideDef, tapVars, type CoreScreenId, type SlideDef } from '../screens';
-import { applyLook, type DesignModule, type Look } from '../designs';
-import { inDesignOrder, withTexts } from '../designs/use';
-import { figures, type Ctx } from '../shared/ctx';
-import { toneOf } from '../detail/model';
-import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
+import { storySlides, type WrappedBundle } from '@git-wrapped/core';
 import { moduleSlide } from '../../app/modules';
-import { $, $$, esc } from '../shared/util';
-import { isInteractive, openKey, prepareDetail } from '../detail/interact';
+import { applyLook } from '../designs';
+import { inDesignOrder, withTexts } from '../designs/use';
 import { openSheet } from '../detail/detail';
-import { roveKey } from '../shared/rove';
-import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from '../layout/layout';
-import { bubbleCovers, fitGrid, fitText, raiseText, resetFit } from '../layout/fit';
+import { isInteractive, openKey, prepareDetail } from '../detail/interact';
+import { toneOf } from '../detail/model';
+import { LANDSCAPE_PHONE_QUERY, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, tapDir, type Mode } from '../layout/layout';
+import { slideDef, tapVars, type CoreScreenId, type SlideDef } from '../screens';
+import { figures, type Ctx } from '../shared/ctx';
+import { $, $$ } from '../shared/util';
+import { counters } from './counts';
+import type { StoryHandle, StoryOptions } from './engine.types';
+import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
+import { attachGauge } from './gauge';
+import { stageGestures } from './gestures';
+import { P, SVG } from './icons';
+import { playerKeys } from './keyboard';
+import { listener } from './listen';
+import { playerMarkup } from './markup';
+import { stageSizing } from './sizing';
 import { entryMs, slideMs } from './timing';
 
-const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', share: 'M12 16V4M7 8l5-5 5 5M5 13v7h14v-7', close: 'M6 6l12 12M18 6L6 18' };
-
-export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule; /** Where leaving the story leads: the cross a phone shows over the stage. */ exit?: string }
-export interface StoryHandle { destroy(): void }
+export type { StoryHandle, StoryOptions } from './engine.types';
 
 export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOptions): StoryHandle {
   // A Wrapped already published may list the screen of an archetype it has not.
@@ -38,34 +41,17 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
 
   const ground = (d: SlideDef) => design.grounds?.[d.id as CoreScreenId];
   const colors = (d: SlideDef) => ground(d) ?? d.c;
-  const tile = (d: SlideDef, i: number) => `<button type="button" class="th" data-go="${i}" style="--bgc:var(--${colors(d)[0]});--fgc:var(--${colors(d)[1]});--p:${(i / Math.max(1, defs.length - 1)).toFixed(4)}" aria-label="${esc(t('slide.' + d.id))}" tabindex="-1"><span class="tt" aria-hidden="true">${esc(t('slide.' + d.id))}</span><span class="seg tb"><i></i></span></button>`;
-  root.innerHTML = `<div class="story-wrap" data-mode="${mode}"><div class="story-main"><div class="player" tabindex="0" data-mode="${mode}">
-    <div class="sdeck"><button type="button" class="nv nv-prev" data-a="prev" aria-label="${esc(t('ui.prev'))}" title="${esc(t('ui.prev'))}">${SVG(P.prev)}</button>
-    <div class="phone"><div class="stage" data-mode="${mode}">
-      <div class="prog" aria-hidden="true">${defs.map(() => '<span class="seg"><i></i></span>').join('')}</div><span class="actl"></span><span class="toast" role="status"></span>
-      <button type="button" class="shr-btn" data-a="share" aria-label="${esc(t('ui.share'))}" title="${esc(t('ui.share'))}">${SVG(P.share)}</button>
-      ${o.exit ? `<a class="shr-btn xit-btn" href="${esc(o.exit)}" aria-label="${esc(t('view.back'))}" title="${esc(t('view.back'))}">${SVG(P.close)}</a>` : ''}
-      ${defs.map((d) => {
-        const c = colors(d); const lit = ground(d) && c[1] === 'ink' ? ' lit' : '';
-        const st = `--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})`;
-        const html = d.html(ctx);
-        return `<article class="slide sl-${d.id}${lit}" data-v="0" style="${st}" aria-label="${esc(t('slide.' + d.id))}"><div class="bgfx ybg" aria-hidden="true">${design.background?.() ?? '<i></i><i></i><i></i>'}</div>${html}</article>`;
-      }).join('')}
-    </div></div>
-    <button type="button" class="nv nv-next" data-a="next" aria-label="${esc(t('ui.next'))}" title="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
-    <div class="sfoot"><div class="sbar"><div class="ctrl"><button type="button" data-a="prev" aria-label="${esc(t('ui.prev'))}">${SVG(P.prev)}</button><button type="button" data-a="pp" aria-label="${esc(t('ui.pause'))}">${SVG(P.pause)}</button><button type="button" data-a="next" aria-label="${esc(t('ui.next'))}">${SVG(P.next)}</button></div>
-    <p class="cap" data-hint></p></div>
-    <nav class="rail" aria-label="${esc(t('ui.screens'))}"><div class="rail-in">${groups.map((g, n) => `<div class="rg" role="group" aria-label="${esc(actName(n))}" style="--n:${g.count}">${defs.slice(g.start, g.start + g.count).map((d, k) => tile(d, g.start + k)).join('')}</div>`).join('')}</div></nav></div>
-  </div>
-  <p class="sr" role="status" aria-live="polite" data-live></p></div></div>`;
+  root.innerHTML = playerMarkup({ t, ctx, defs, groups, actName, mode, design, exit: o.exit, colors, ground });
 
   applyLook($('.story-wrap', root), look);
   const player = $('.player', root); const stage = $('.stage', root); const prog = $('.prog', root); const toast = $('.toast', root); const rail = $('.rail', root); const deck = $('.sdeck', root);
   const slides = $$('.slide', root); const buttons = $$('.shr-btn', stage); const segs = $$('.prog .seg', root); const rsegs = $$('.rail .seg', root); const tiles = $$('.th', root);
-  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let counter = 0; let tt = 0; let rz = 0; let ht = 0;
+  let idx = 0; let user = false; let hov = false; let off = false; let det = false; let pt = 0; let stopFx: Stop | null = null; let tt = 0; let rz = 0; let ht = 0;
   let share: { close(): void; readonly isOpen: boolean } | null = null;
   const cleanups: (() => void)[] = [];
-  const on = (el: HTMLElement | Window | Document | MediaQueryList, ev: string, fn: (e: never) => void) => { el.addEventListener(ev, fn as EventListener); cleanups.push(() => el.removeEventListener(ev, fn as EventListener)); };
+  const on = listener(cleanups);
+  const counts = counters(ctx, reduce);
+  const runCounts = counts.run;
 
   // Short notice (errors only): not a help bubble, it takes a fixed place at the foot of the screen.
   const hideToast = () => toast.classList.remove('on');
@@ -93,22 +79,7 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
     }).catch(() => say(t('ui.shareError')));
   };
 
-  on(stage, 'pointermove', (e: PointerEvent) => {
-    const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
-    stage.style.setProperty('--px', ((x - 0.5) * 2).toFixed(2)); stage.style.setProperty('--py', ((y - 0.5) * 2).toFixed(2));
-    stage.style.setProperty('--mx', `${(x * 100).toFixed(0)}%`); stage.style.setProperty('--my', `${(y * 100).toFixed(0)}%`);
-  });
-  // A swipe across the screen. What can be dragged (the needle, the print) keeps a finger that drags it; a flick over it moves on all the same.
-  let sx: number | null = null; let sy = 0; let dx0 = 0; let dy0 = 0; let t0 = 0; let onDrag = false;
-  on(stage, 'pointerdown', (e: PointerEvent) => { onDrag = !!(e.target as HTMLElement).closest('[data-drag]'); sx = onDrag && e.pointerType === 'mouse' ? null : e.clientX; sy = e.clientY; dx0 = e.clientX; dy0 = e.clientY; t0 = e.timeStamp; });
-  on(stage, 'pointerup', (e: PointerEvent) => { if (sx === null) return; const dir = swipeDir(e.clientX - sx, e.clientY - sy, e.timeStamp - t0, onDrag); sx = null; if (dir) nav(dir); });
-  // Where the browser may not scroll (a story that fills a phone, what is dragged) Chromium still keeps the inertia of a flick, and
-  // a tap soon after only stops it: it never becomes a click. A finger that moves there is taken whole; two still zoom.
-  let held = false;
-  const feel = (e: TouchEvent) => { held = /^(none|pinch-zoom)$/.test(getComputedStyle(e.target as Element).touchAction); };
-  const hold = (e: TouchEvent) => { if (held && e.touches.length === 1 && e.cancelable) e.preventDefault(); };
-  root.addEventListener('touchstart', feel, { passive: true }); root.addEventListener('touchmove', hold, { passive: false });
-  cleanups.push(() => { root.removeEventListener('touchstart', feel); root.removeEventListener('touchmove', hold); });
+  const gestures = stageGestures(root, stage, on, cleanups, (dir) => nav(dir));
 
   const replay = (el: HTMLElement) => {
     const all = [...el.querySelectorAll<HTMLElement>('*'), el];
@@ -121,36 +92,18 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
     if ((z = tg.closest('[data-d]'))) { open(z.dataset.d as string, z); return; }
     if ((z = tg.closest('[data-replay]'))) replay(z);
     if ((z = tg.closest('.sc'))) { [...z.parentElement!.children].forEach((c) => c.classList.remove('top')); z.classList.add('top'); }
-    if ((side && !ctx.touch) || isInteractive(tg) || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
+    if ((side && !ctx.touch) || isInteractive(tg) || gestures.moved(e)) return;
     const r = stage.getBoundingClientRect(); const dir = tapDir(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
     if (dir) nav(dir);
   });
 
-  // draggable needle of the chronotype
-  const gauge = stage.querySelector<SVGSVGElement>('.gauge');
-  if (gauge) {
-    const nd = gauge.querySelector<SVGGElement>('.needle')!; const ro = stage.querySelector<HTMLElement>('.ro')!; const home = Number(nd.dataset.angle); let down = false;
-    const label = (a: number) => { const p = Math.round(((a + 90) / 180) * 100); ro.textContent = p >= 50 ? t('s.chrono.owlPct', { v: p }) : t('s.chrono.larkPct', { v: 100 - p }); };
-    const ang = (e: PointerEvent) => { const r = gauge.getBoundingClientRect(); return Math.max(-90, Math.min(90, (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + (r.height * 100) / 118))) * 180) / Math.PI)); };
-    const set = (a: number, spring: boolean) => { nd.style.animation = 'none'; nd.style.transition = spring ? 'transform .9s cubic-bezier(.3,1.5,.4,1)' : 'none'; nd.style.transform = `rotate(${a}deg)`; label(a); };
-    gauge.addEventListener('pointerdown', (e) => { down = true; gauge.setPointerCapture(e.pointerId); set(ang(e), false); });
-    gauge.addEventListener('pointermove', (e) => { if (down) set(ang(e), false); });
-    const up = () => { if (down) { down = false; set(home, true); } };
-    gauge.addEventListener('pointerup', up); gauge.addEventListener('pointercancel', up);
-  }
+  attachGauge(stage, t);
 
   const fxMap: Record<string, (x: FxCtx) => Stop> = { print: printFx, figure: figureFx, confetti: confettiFx };
-  const runCounts = (el: HTMLElement) => {
-    const items = $$('[data-count]', el); cancelAnimationFrame(counter);
-    if (reduce || !items.length) return;
-    const t0 = performance.now();
-    const step = (now: number) => { const p = Math.max(0, Math.min(1, (now - t0) / 1500)); const e = 1 - Math.pow(1 - p, 3); items.forEach((n) => { n.textContent = (n.dataset.pre ?? '') + ctx.n(Math.round(Number(n.dataset.count) * e)) + (n.dataset.suf ?? ''); }); if (p < 1) counter = requestAnimationFrame(step); };
-    step(t0);
-  };
-
   const setPaused = () => { player.classList.toggle('paused', user || hov || off || det); player.classList.toggle('still', reduce); };
   const wipe = (x: string, y: string) => { stage.style.setProperty('--wx', x); stage.style.setProperty('--wy', y); };
   const hint = $('[data-hint]', root); const live = $('[data-live]', root); const actl = $('.actl', stage);
+  const { fitHint, fit, layoutStage } = stageSizing({ root, deck, player, stage, hint, slides, land, mode: () => mode, current: () => idx });
   const startFx = () => {
     if (stopFx) { stopFx(); stopFx = null; }
     const d = defs[idx] as SlideDef; const fx = d.fx ? fxMap[d.fx] : undefined;
@@ -194,32 +147,11 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   const act = (dir: -1 | 1) => { const to = jumpAct(groups, idx, dir); if (to !== idx) { wipe(dir < 0 ? '8%' : '92%', '50%'); go(to, false, true); } };
   on(deck, 'mouseenter', () => { hov = true; setPaused(); }); on(deck, 'mouseleave', () => { hov = false; setPaused(); });
   // Keyboard: arrows, home and end from any control of the player; space pauses with the focus on the screen. On phones, with the sheet open the keyboard belongs to the sheet; with the side panel the stage stays live.
-  on(root, 'keydown', (e: KeyboardEvent) => {
-    const tg = e.target as HTMLElement;
-    if (e.key === 'Escape') shareReq++;
-    if (tg.closest('select,input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (tg.closest('.dt-layer')) return;
-    if ((openSheet() || share?.isOpen) && !side) return;
-    if (tg.closest('.rail')) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
-        e.preventDefault(); e.stopPropagation();
-        const k = tiles.indexOf(tg.closest<HTMLElement>('.th') as HTMLElement); const to = e.key === 'Home' ? 0 : e.key === 'End' ? tiles.length - 1 : Math.max(0, Math.min(tiles.length - 1, k + (e.key === 'ArrowRight' ? 1 : -1)));
-        const el = tiles[to]; if (el) { tiles.forEach((n) => { n.tabIndex = n === el ? 0 : -1; }); el.focus(); }
-        return;
-      }
-      if (e.key === 'Enter' || e.key === ' ') return;
-    }
-    if (roveKey(e)) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); nav(1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); nav(-1); }
-    else if (e.key === 'Home') { e.preventDefault(); wipe('8%', '50%'); go(0, false, true); }
-    else if (e.key === 'End') { e.preventDefault(); wipe('92%', '50%'); go(defs.length - 1, false, true); }
-    else if (e.key === ']' || e.key === 'PageDown') { e.preventDefault(); act(1); }
-    else if (e.key === '[' || e.key === 'PageUp') { e.preventDefault(); act(-1); }
-    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); shareOpen($('.shr-btn', root)); }
-    else if ((e.key === ' ' || e.key === 'Spacebar') && tg === player && !reduce) { e.preventDefault(); pp.click(); }
-    else if ((e.key === 'Enter' || e.key === ' ') && tg.matches('[data-replay],[data-d]:not(button)')) { e.preventDefault(); tg.click(); }
-  });
+  // On phones, with the sheet open the keyboard belongs to the sheet; with the side panel the stage stays live.
+  on(root, 'keydown', playerKeys({
+    root, player, tiles, last: defs.length - 1, reduce, side: () => side, shareOpened: () => share?.isOpen, cancelShare: () => { shareReq++; },
+    nav: (dir) => nav(dir), act, go: (i) => go(i, false, true), wipe, share: shareOpen, pause: () => pp.click(),
+  }));
   // What only answers to the pointer can also be reached with the keyboard.
   $$('[data-replay]', stage).forEach((n) => { n.tabIndex = 0; n.setAttribute('role', 'button'); });
   prepareDetail(stage);
@@ -232,37 +164,6 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   // With "reduce motion" there is no autoplay: navigation is by hand only, so the pause button has no purpose.
   if (reduce) pp.hidden = true;
 
-  // The hint gives way to the screen: where it would cover a control or a text, it is not shown (the live region still says it).
-  const fitHint = () => { hint.classList.toggle('covering', !!hint.textContent && bubbleCovers(slides[idx] as HTMLElement, hint.getBoundingClientRect())); };
-  // Sizes: the stage takes the height left in the window, and large texts refit their box.
-  const fit = () => {
-    resetFit(stage); fitText(stage);
-    // Text written larger asks for room: the badges are fitted again after it.
-    if (land.matches) { raiseText(stage, stage.getBoundingClientRect().width / stage.offsetWidth, LANDSCAPE_PHONE_TEXT); fitGrid(stage); }
-    fitHint();
-  };
-  const layoutStage = () => {
-    const slot = root;
-    if (land.matches) {
-      // The stage is composed at a fixed height and scaled to the box left between the buttons at its sides.
-      const box = stageBox(deck.clientWidth, deck.clientHeight, stageRatio(deck.clientWidth, deck.clientHeight)); const k = box.h / LANDSCAPE_PHONE_H;
-      for (const [name, value] of [['--box-w', `${box.w}px`], ['--box-h', `${box.h}px`], ['--stage-k', `${k}`], ['--stage-w', `${box.w / k}px`], ['--stage-ph', `${LANDSCAPE_PHONE_H}px`]] as const) slot.style.setProperty(name, value);
-      return;
-    }
-    const top = deck.getBoundingClientRect().top + window.scrollY; const fullTop = document.fullscreenElement ? 0 : top;
-    if (mode === 'wide') {
-      // The landscape stage is sized here, in pixels: with percentages the row height depended on itself and broke when the panel opened and closed.
-      const rg = parseFloat(getComputedStyle(player).rowGap) || 8;
-      const below = $('.sfoot', root).offsetHeight + rg + 12;
-      const availH = Math.max(240, window.innerHeight - fullTop - below);
-      const availW = $('.phone', root).clientWidth; const box = stageBox(availW, availH, stageRatio(availW, availH));
-      slot.style.setProperty('--stage-h', `${availH}px`); slot.style.setProperty('--stage-w', `${box.w}px`); slot.style.setProperty('--stage-ph', `${box.h}px`);
-      return;
-    }
-    slot.style.removeProperty('--stage-w'); slot.style.removeProperty('--stage-ph');
-    const below = ($('.ctrl', root).offsetHeight || 40) + ($('.cap', root).offsetHeight || 20) + 40;
-    slot.style.setProperty('--stage-h', `${Math.max(320, window.innerHeight - fullTop - below)}px`);
-  };
   const applyMode = () => {
     const wasSide = side; side = mq.matches && !land.matches; mode = mqTablet.matches ? 'wide' : 'narrow';
     // On a phone on its side the cross and the share button stand beside the stage, not on it.
@@ -294,5 +195,5 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   });
 
   applyMode(); setPaused(); go(Math.max(0, Math.min(defs.length - 1, o.start ?? 0)), true);
-  return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); cancelAnimationFrame(counter); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); clearTimeout(ft); clearTimeout(ht); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
+  return { destroy() { openSheet()?.close(); if (share?.isOpen) share.close(); stopFx?.(); counts.stop(); clearTimeout(pt); clearTimeout(tt); clearTimeout(rz); clearTimeout(ft); clearTimeout(ht); cleanups.forEach((c) => c()); root.innerHTML = ''; } };
 }

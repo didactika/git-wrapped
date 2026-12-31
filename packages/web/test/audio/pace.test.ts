@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SLIDE_ORDER, cueFor } from '../../src/audio/cues';
 import { Conductor, LOOKAHEAD } from '../../src/audio/engine/conductor';
-import { METERS } from '../../src/audio/theory/theory';
+import { METERS } from '../../src/audio/theory';
 import { entryMs, slideMs } from '../../src/story/engine/timing';
 
 describe('the time of each screen', () => {
