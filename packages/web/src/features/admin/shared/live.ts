@@ -1,6 +1,6 @@
 /**
  * The settings store seen from the browser: the calls to the sign-in service and what each of its answers means. Nothing is kept
- * here; the administration keeps the state (see `views/admin/saving.ts`).
+ * here; the administration keeps the state (see `shared/saving.ts`).
  */
 import { parse } from 'yaml';
 import { applyOps, withoutAddresses, type Op } from '@git-wrapped/core';

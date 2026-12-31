@@ -26,7 +26,7 @@ export interface Group { type: 'group'; mode: 'all' | 'any'; items: Leaf[]; not?
 export type Item = Leaf | Group;
 export interface CondDraft { mode: 'all' | 'any'; items: Item[]; /** The original condition, when it is more elaborate than the editor can show. */ raw?: Cond; /** The condition as it was read: written back as it was while nothing changes it. */ from?: Cond }
 
-/** Every badge icon, the first ones first; `ICON_CATALOG` (art/catalog) says their category and search words. */
+/** Every badge icon, the first ones first; `ICON_CATALOG` (features/badges/catalog) says their category and search words. */
 export const BADGE_ICONS: readonly string[] = Object.keys(IC);
 export const EMBLEMS: readonly string[] = FIGURE_NAMES;
 export const COLORS = RULE_COLORS;
