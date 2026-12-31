@@ -2,6 +2,12 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Administration: in the editor of badges, each sample of the shape picker is centred in its button; on narrow buttons it shrinks instead of overflowing to the right.
+
 ## 1.1.0
 
 ### Added
