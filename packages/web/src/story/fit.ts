@@ -34,6 +34,19 @@ const tappable = (cell: HTMLElement): boolean => { const r = cell.getBoundingCli
 /** Whether the element is drawn at all: some designs leave out the marks of a large collection. */
 const drawn = (el: Element): boolean => { const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
 
+/** What the screen writes after the box of badges: the note at its foot. */
+function after(grid: HTMLElement, slide: HTMLElement): Element[] {
+  const out: Element[] = [];
+  for (let e: Element | null = grid; e && e !== slide; e = e.parentElement) {
+    for (let n = e.nextElementSibling; n; n = n.nextElementSibling) {
+      // Upright, the panes of a screen have no box of their own: what they hold stands in the screen.
+      const { display, position } = getComputedStyle(n);
+      for (const el of display === 'contents' ? [...n.children] : [n]) if (!['absolute', 'fixed'].includes(position) && drawn(el)) out.push(el);
+    }
+  }
+  return out;
+}
+
 /** Whether every badge of the grid can be pressed and its mark and name are seen whole: nothing cut by a box around it, and no box that scrolls. */
 function fits(grid: HTMLElement, cells: HTMLElement[], bare: boolean): boolean {
   if (grid.scrollHeight > grid.clientHeight + 1 && getComputedStyle(grid).overflowY !== 'visible') return false;
@@ -42,6 +55,10 @@ function fits(grid: HTMLElement, cells: HTMLElement[], bare: boolean): boolean {
   // Nor may it spill out of the pane it was given, over the heading of the screen.
   boxes.push(slide.getBoundingClientRect(), (grid.parentElement ?? slide).getBoundingClientRect());
   const within = (r: DOMRect, q: DOMRect, by: number): boolean => r.top >= q.top - by && r.bottom <= q.bottom + by && r.left >= q.left - by && r.right <= q.right + by;
+  // A box that grows with its badges pushes the note after them into the margin of the screen, where the controls of a phone stand.
+  const scale = grid.getBoundingClientRect().width / grid.offsetWidth || 1;
+  const floor = slide.getBoundingClientRect().bottom - parseFloat(getComputedStyle(slide).paddingBottom) * scale;
+  if (after(grid, slide).some((el) => el.getBoundingClientRect().bottom > floor + 3)) return false;
   return cells.every((cell) => tappable(cell) && [cell.firstElementChild, bare ? null : cell.lastElementChild].every((el) => {
     if (!(el instanceof Element) || !drawn(el)) return true;
     // A name clamped to some lines, or to its column, has all of itself.

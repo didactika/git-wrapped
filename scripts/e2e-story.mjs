@@ -80,7 +80,13 @@ for (const vp of vps) for (const scheme of schemes) {
   const flush = (where) => { for (const e of errs.splice(0)) fail(cfg, `${where}: ${e}`); };
 
   await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' });
-  await page.waitForSelector('.stage .slide', { timeout: 20000 });
+  // A story that never comes says what the page was doing, not only that the wait ran out.
+  await page.waitForSelector('.stage .slide', { timeout: 20000 }).catch(async (e) => {
+    flush('load');
+    console.log(`  the page at ${page.url()}: ${await page.evaluate(() => document.querySelector('#app')?.innerText.slice(0, 300))}`);
+    await page.screenshot({ path: join(dir, 'no-story.png') });
+    throw e;
+  });
   await sleep(1200);
   // landscape composition (tablet and desktop) and panels on one side (desktop only)
   const wide = await page.evaluate(() => document.querySelector('.stage')?.dataset.mode === 'wide');
@@ -516,16 +522,18 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     const edge = (fx) => page.evaluate((fx) => { const r = document.querySelector('.stage').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.02) { const x = r.left + r.width * fx; const y = r.top + r.height * fy; const el = document.elementFromPoint(x, y); const byButton = [...document.querySelectorAll('.stage .shr-btn')].some((b) => { const q = b.getBoundingClientRect(); return q.width && x > q.left - 24 && x < q.right + 24 && y > q.top - 24 && y < q.bottom + 24; }); /* a touch that close to a button is taken as a touch on it */ const pressable = 'button,a,input,[data-d],[role="button"],[data-drag],[data-replay]'; const near = [-24, -12, 0, 12, 24]; const byControl = near.some((dx) => near.some((dy) => document.elementFromPoint(x + dx, y + dy)?.closest(pressable)));
       if (!byButton && !byControl && el?.closest('.stage') && !el.closest(pressable)) return [x, y]; } return null; }, fx);
     // On a phone a thumb swipes in an arc: it starts upwards and then goes across. Nothing may take that gesture away.
-    const finger = async (x, y, dir, { arc = phone, ms = 0 } = {}) => {
-      const touch = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py }] });
+    const finger = async (x, y, dir, { arc = phone, ms = 0, every = 0 } = {}) => {
+      // `every` stamps the touches that many milliseconds apart: the speed of a real finger, however busy the machine is
+      const from = Date.now() / 1000 - (every * 7) / 1000; let n = 0;
+      const touch = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py }], ...(every ? { timestamp: from + (n++ * every) / 1000 } : {}) });
       const steps = [['touchStart', x + dir * 60, y], ...[[0.02, 9], [0.07, 20], [0.25, 24], [0.5, 26], [0.75, 28], [1, 30]].map(([f, up]) => ['touchMove', x + dir * 60 - dir * 140 * f, arc ? y - up : y]), ['touchEnd']];
       // a flick is sent in one go, so that a busy machine does not turn it into a drag; a drag takes its time
       if (!ms) await Promise.all(steps.map((step) => touch(...step)));
       else for (const step of steps) { await sleep(ms / (steps.length - 1)); await touch(...step); }
     };
-    const swipe = async (dir) => {
+    const swipe = async (dir, every = 0) => {
       const at = await page.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.18, 0.85]) { const x = r.left + r.width / 2; const y = r.top + r.height * fy; const free = [-60, 0, 60].every((dx) => { const el = document.elementFromPoint(x + dx, y); return el?.closest('.stage') && !el.closest('[data-drag]'); }); if (free) return [x, y]; } return null; });
-      if (at) await finger(at[0], at[1], dir);
+      if (at) await finger(at[0], at[1], dir, { every });
       else { const held = await draggable(); if (!held) return false; await finger(held[0], held[1], dir, { arc: false }); } // all of it can be dragged: a flick still moves
       return true;
     };
@@ -570,9 +578,10 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on; heard: ${await heard()}`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
     if (phone && exit) {
-      // On a story opened again: now and then, after the walk's flicks sent all at once, Chromium hands the next tap to the page
-      // as touches and never makes a click of it, though nothing cancels them, and the tap after it works.
-      await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 });
+      // Right after a flick at the speed of a finger, which leaves an inertia in the browser: the tap is still a click.
+      await arrived();
+      await swipe(-1, 8);
+      await sleep(100);
       await page.locator('.xit-btn').tap();
       await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 15000 }).catch(() => {});
       if (await page.locator('.stage').count()) {
