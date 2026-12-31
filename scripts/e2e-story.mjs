@@ -9,7 +9,7 @@
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 out
 //
-// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  HASH=#/demo/person/wrapped/2026
+// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  SHARD=1/3 (the share step: one screen in three)  HASH=#/demo/person/wrapped/2026
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +26,7 @@ const VIEWPORTS = { 2560: [2560, 1440], 1920: [1920, 1080], 1440: [1440, 900], 1
 const PC = [1024, 1280, 1366, 1440, 1920, 2560]; const STAGE_SHARE = 0.75;
 const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share,touch,resize');
 const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
 const FORMATS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
 
@@ -278,7 +279,8 @@ for (const vp of vps) for (const scheme of schemes) {
 
   if (steps.includes('share')) {
     const shareIdx = only ?? [...Array(count).keys()].filter((i) => vp === '1440' || [0, 1, 11, 19, 21, count - 1].includes(i));
-    for (const i of shareIdx) {
+    const mine = shareIdx.filter((_, k) => k % shards === shard - 1);
+    for (const i of mine) {
       await goto(i);
       const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
       await page.locator('.shr-btn[data-a="share"]').click();
@@ -303,7 +305,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: the share sheet covers ${c}`); }
       await closeButton(`${name} (share)`); await contrast(name);
       if (geo.sx > 0) fail(cfg, `${name}: sideways scroll with the share sheet`);
-      if (i === shareIdx[0]) {
+      if (i === mine[0]) {
         // links: they carry the site and nothing personal
         const links = await page.evaluate(() => [...document.querySelectorAll('.sh-net')].map((a) => a.href));
         if (links.length !== 6) fail(cfg, `expected 6 networks and found ${links.length}`);

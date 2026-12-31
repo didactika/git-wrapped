@@ -22,7 +22,11 @@ function suites() {
   const all = {};
   // The default design. Every width once and both schemes, a job for each step so that none takes long.
   for (const [vp, scheme] of [['1440', 'light'], ['1024', 'dark'], ['768', 'light'], ['420', 'dark'], ['360', 'light']]) {
-    for (const part of ['slides', 'detail', 'share']) all[`story-${part}-${vp}-${scheme}`] = (out) => [story(out, { VP: vp, SCHEME: scheme, STEPS: part, NO_SIZES: '1', NO_WEBSHARE: '1' })];
+    const env = (part, more) => (out) => [story(out, { VP: vp, SCHEME: scheme, STEPS: part, NO_SIZES: '1', NO_WEBSHARE: '1', ...more })];
+    for (const part of ['slides', 'detail']) all[`story-${part}-${vp}-${scheme}`] = env(part);
+    // At 1440 every screen is shared in every format, by far the slowest step: its screens are dealt among three jobs.
+    if (vp === '1440') for (const n of [1, 2, 3]) all[`story-share-${vp}-${scheme}-${n}of3`] = env('share', { SHARD: `${n}/3` });
+    else all[`story-share-${vp}-${scheme}`] = env('share');
   }
   // What does not depend on those: touch screens, the size of the stage on computers and the native share picker.
   for (const [name, sizes] of [['phones', '360x640,390x844'], ['sideways', '800x360,667x375'], ['tablets', '420x880,1024x768']]) {
