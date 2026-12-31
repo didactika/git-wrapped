@@ -400,6 +400,11 @@ async function peopleFlows(browser, w) {
   const drawers = () => page.locator('.drawer').count();
   const focused = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
   const draft = () => page.evaluate(() => sessionStorage.getItem('gw:draft') || '[]');
+  /** Whether the change gets stored: it is written a moment after what caused it, so it is waited for. */
+  const drafted = async (text) => {
+    for (const end = Date.now() + 5000; !(await draft()).includes(text); await page.waitForTimeout(100)) if (Date.now() > end) return false;
+    return true;
+  };
 
   // states: a word, an icon and the rule, by keyboard
   const words = await page.locator('.dtable .status-why .badge').allInnerTexts();
@@ -470,18 +475,17 @@ async function peopleFlows(browser, w) {
   await shot(page, `flow-${w}-list-error`);
   await modal.getByRole('button', { name: 'Remove b' }).click(); await page.waitForTimeout(100);
   await groups.fill('pending-group'); await page.waitForTimeout(150); await save.click(); await page.waitForSelector('.modal', { state: 'detached' });
-  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('lists',  `what was typed without Enter is lost: ${await draft()}`); else ok('lists: Enter, backspace, paste, errors and save');
+  if (!(await drafted('"groups":["a","c","d","pending-group"]'))) bad('lists',  `what was typed without Enter is lost: ${await draft()}`); else ok('lists: Enter, backspace, paste, errors and save');
   // the only value, still written: saving is possible
   await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
   await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
   await modal.getByLabel('Groups', { exact: true }).fill('only-group'); await page.waitForTimeout(150);
   if (await save.isDisabled()) bad('lists',  'cannot save with pending text'); else await save.click();
-  await page.waitForTimeout(200);
-  if (!(await draft()).includes('"groups":["only-group"]')) bad('lists',  'the pending value does not reach the list');
+  if (!(await drafted('"groups":["only-group"]'))) bad('lists',  'the pending value does not reach the list');
   // closing the panel keeps what was written in the aliases
   await go(page, REAL, '#/admin/people/org-0'); await page.waitForSelector('.drawer');
-  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('lists',  `closing the panel loses the alias: ${await draft()}`);
+  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape');
+  if (!(await drafted('"aliases":["Ana Maria"]'))) bad('lists',  `closing the panel loses the alias: ${await draft()}`);
 
   for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('people',  e);
   for (const c of await page.evaluate(() => window.__csp || [])) bad('people',  `CSP: ${c}`);
