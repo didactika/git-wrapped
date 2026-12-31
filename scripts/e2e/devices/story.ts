@@ -114,6 +114,19 @@ async function forward(win: Win, screen: number): Promise<string> {
   return 'a swipe';
 }
 
+/** Waits until the sheet has come to its place: a loaded machine takes longer to bring it up than to add it to the page. */
+const risen = (page: Page) =>
+  waitFn(
+    page,
+    () =>
+      !document
+        .querySelector('.dt-layer')
+        ?.getAnimations({ subtree: true })
+        .some((a) => a.playState === 'running' && a.effect!.getComputedTiming().endTime !== Infinity),
+    null,
+    { timeout: 8000 },
+  ).catch(() => {});
+
 async function detail(win: Win, where: string): Promise<boolean> {
   const { page } = win;
   const found = page.locator('.stage .slide.on .dtl[data-d]:visible, .stage .slide.on [data-d]:visible');
@@ -130,7 +143,8 @@ async function detail(win: Win, where: string): Promise<boolean> {
     bad(`${win.tag} ${where}`, 'the detail did not open');
     return true;
   }
-  await sleep(700);
+  await sleep(300);
+  await risen(page);
   await win.check(`${where} detail`);
   await win.shot(`${where}-detail`);
   const cross = page.locator('.dt-x');
@@ -178,6 +192,7 @@ async function share(win: Win, where: string): Promise<void> {
     if (img.colours < 8) bad(`${win.tag} ${where}`, `the image has only ${img.colours} colours`);
   }
   await sleep(300);
+  await risen(page);
   await win.check(`${where} share`);
   await win.shot(`${where}-share`);
   const cross = page.locator('.dt-x');

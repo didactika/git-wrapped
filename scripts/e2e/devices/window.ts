@@ -40,7 +40,7 @@ export async function open(
   page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
   page.on('response', (r) => {
     // The demo asks GitHub about new accounts; its quota is not what is tested.
-    if (r.status() >= 400 && !r.url().startsWith('https://api.github.com'))
+    if (r.status() >= 400 && new URL(r.url()).origin !== 'https://api.github.com')
       errors.push(`http ${r.status()}: ${r.url()}`);
   });
   // The demo must not depend on an outside service.
