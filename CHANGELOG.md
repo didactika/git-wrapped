@@ -22,7 +22,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing. Replace the copy of `publish.yml` in the settings repository with the one of this version.
 - A rules file with `replace_defaults` and no archetypes no longer breaks the story: the screen of the archetype is left out, and the summary and the share picture do without it.
 - Classic: an archetype name of one very long word fits its screen instead of being cut at the edge.
-- Every badge shows its whole name: botanical cut the lower names of the last row at the foot of the screen with many badges or on a low screen, and vinyl cut a long name after three lines.
+- Every badge shows its whole name, in every design: with many badges, on a low screen, on a phone on its side or beside the open side panel, names and marks were cut or had to be scrolled to. A collection too large for its screen is now laid out in more columns and with smaller marks, and at last with the marks alone, each name in its detail. Vinyl also cut a long name after three lines.
 - Classic, magazine and terminal: on a phone, a badge name of one long word is hyphenated instead of broken anywhere.
 - The pulse ring of the collaboration screen no longer takes the tap meant for the closest collaborator.
 - Administration: the saving mark has a name for screen readers.

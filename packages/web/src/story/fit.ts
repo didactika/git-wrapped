@@ -23,11 +23,85 @@ export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
   fitGrid(root);
 }
 
-/** A grid of badges that shows every name: its design draws it smaller by `--k`, as far as needed for it to fit its box. */
+/** The grids of badges of the designs: each one shows every badge of the person, without scrolling. */
+export const BADGE_GRIDS = '.badges,.ar-shelf,.bp-parts,.bo-seeds,.cos-medals,.po-stamps,.tm-shelf,.tr-stations,.vn-picks';
+/** Sizes on screen, px: a mark is not made smaller than this, nor is a column narrower than a name or a finger asks for. */
+const MARK_MIN = 24; const NAMED_COL = 64; const BARE_COL = 36;
+
+/** Whether a finger can press the badge. */
+const tappable = (cell: HTMLElement): boolean => { const r = cell.getBoundingClientRect(); return Math.min(r.width, r.height) >= MARK_MIN; };
+
+/** Whether the element is drawn at all: some designs leave out the marks of a large collection. */
+const drawn = (el: Element): boolean => { const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+
+/** Whether every badge of the grid can be pressed and its mark and name are seen whole: nothing cut by a box around it, and no box that scrolls. */
+function fits(grid: HTMLElement, cells: HTMLElement[], bare: boolean): boolean {
+  if (grid.scrollHeight > grid.clientHeight + 1 && getComputedStyle(grid).overflowY !== 'visible') return false;
+  const slide = grid.closest<HTMLElement>('.slide') ?? grid; const boxes: DOMRect[] = [];
+  for (let e: HTMLElement | null = grid; e && e !== slide; e = e.parentElement) if (getComputedStyle(e).overflowY !== 'visible') boxes.push(e.getBoundingClientRect());
+  // Nor may it spill out of the pane it was given, over the heading of the screen.
+  boxes.push(slide.getBoundingClientRect(), (grid.parentElement ?? slide).getBoundingClientRect());
+  const within = (r: DOMRect, q: DOMRect, by: number): boolean => r.top >= q.top - by && r.bottom <= q.bottom + by && r.left >= q.left - by && r.right <= q.right + by;
+  return cells.every((cell) => tappable(cell) && [cell.firstElementChild, bare ? null : cell.lastElementChild].every((el) => {
+    if (!(el instanceof Element) || !drawn(el)) return true;
+    // A name clamped to some lines, or to its column, has all of itself.
+    if (el === cell.lastElementChild && getComputedStyle(el).overflowY !== 'visible' && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) return false;
+    const r = el.getBoundingClientRect();
+    // A cell that clips what does not fit in it is one more box.
+    if (getComputedStyle(cell).overflowY !== 'visible' && !within(r, cell.getBoundingClientRect(), 1.5)) return false;
+    // A tilted mark reaches a little beyond its box.
+    return boxes.every((q) => within(r, q, 3));
+  }));
+}
+
+const upTo = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+
+/**
+ * A grid of badges that does not fit its box is laid out again, only as far as needed: in more columns and then with smaller marks
+ * (`--k` for what a design draws around them), and at last with the marks alone, each name in its detail.
+ */
 export function fitGrid(root: ParentNode): void {
-  root.querySelectorAll<HTMLElement>('.bo-seeds').forEach((el) => {
-    el.style.removeProperty('--k');
-    for (let k = 0.92; k > 0.35 && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1; k -= 0.08) el.style.setProperty('--k', k.toFixed(2));
+  root.querySelectorAll<HTMLElement>(BADGE_GRIDS).forEach((grid) => {
+    const cells = [...grid.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !!c.dataset.d);
+    const marks = cells.map((c) => c.firstElementChild as HTMLElement | SVGElement);
+    /* The layout of the design, without what was done here before. */
+    const reset = (): void => {
+      delete grid.dataset.bare;
+      for (const p of ['--k', '--cols', 'grid-template-columns', 'grid-auto-rows', 'row-gap', 'padding-bottom']) grid.style.removeProperty(p);
+      for (const el of cells) for (const p of ['height', 'max-height', 'min-height']) el.style.removeProperty(p);
+      for (const el of marks) for (const p of ['width', 'height', 'min-height', 'flex']) el.style.removeProperty(p);
+    };
+    reset();
+    if (!cells.length || !grid.clientWidth || !grid.clientHeight || fits(grid, cells, false)) return;
+    // On a phone on its side the whole stage is scaled down.
+    const scale = grid.getBoundingClientRect().width / grid.offsetWidth || 1;
+    // Where the design draws the names alone they are all there is: they are never taken away.
+    const marked = marks.every(drawn);
+    const size = marks.map((m) => { const s = getComputedStyle(m); return [parseFloat(s.width), parseFloat(s.height)] as const; });
+    const smallest = Math.min(...size.map(([w, h]) => Math.max(w, h))) * scale;
+    // A word wider than its column asks for fewer of them, anything else for more.
+    const narrow = marked && cells.some((c) => { const name = c.lastElementChild!; return name.scrollWidth > name.clientWidth + 1 && getComputedStyle(name).overflowX !== 'visible'; });
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 0; const colGap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const first = cells[0]!.offsetTop; const now = Math.max(1, cells.filter((c) => Math.abs(c.offsetTop - first) < cells[0]!.offsetHeight / 2).length);
+    for (const bare of marked ? [false, true] : [false]) {
+      if (bare) grid.dataset.bare = '';
+      const most = Math.max(now, Math.floor((grid.clientWidth + colGap) / ((bare ? BARE_COL : NAMED_COL) / scale + colGap)));
+      for (const k of [1, 0.85, 0.72, 0.6, 0.5, 0.4]) {
+        if (k < 1 && smallest * k < MARK_MIN) break;
+        for (const cols of narrow && !bare ? upTo(2, now - 1).reverse() : upTo(now, most)) {
+          grid.style.setProperty('--k', String(k)); grid.style.setProperty('--cols', String(cols));
+          grid.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; grid.style.gridAutoRows = 'max-content';
+          if (gap) grid.style.rowGap = `${gap * k}px`;
+          for (const c of cells) { c.style.height = 'auto'; c.style.maxHeight = 'none'; c.style.minHeight = `${Math.ceil((MARK_MIN + 1) / scale)}px`; }
+          // What a mark hangs under its cell (a lock, a shadow) stays inside the box.
+          grid.style.paddingBottom = '8px';
+          marks.forEach((m, i) => { const [w, h] = size[i]!; m.style.flex = 'none'; m.style.minHeight = '0'; m.style.width = `${w * k}px`; m.style.height = `${h * k}px`; });
+          if (fits(grid, cells, bare)) return;
+        }
+      }
+    }
+    // Nothing fits: the design's own layout, which scrolls, is better than a half-done one.
+    reset();
   });
 }
 
