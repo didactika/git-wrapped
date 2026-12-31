@@ -9,7 +9,10 @@ export type Pattern = string | string[];
 export type Lines = Partial<Record<LineName, Pattern>>;
 
 export interface ScreenScore extends Lines {
-  meter?: MeterName; bpm?: number; mode?: ModeName; prog?: number[];
+  meter?: MeterName;
+  bpm?: number;
+  mode?: ModeName;
+  prog?: number[];
   /** A melody of this screen (the one of the archetype still wins over it). */
   motif?: Lead['motif'];
   /** What plays from the first section on (the resolved pipelines, the second half, the finale). Without it the section keeps its own lines. */
@@ -19,16 +22,22 @@ export interface ScreenScore extends Lines {
 export interface DesignScore {
   /** The instrument of each line. A line with no instrument here keeps the one of the cue. */
   kit: Partial<Record<LineName, { voice: string; v?: number; oct?: number; len?: number }>>;
-  lead: string; pad: { voice: string; v: number } | null;
+  lead: string;
+  pad: { voice: string; v: number } | null;
   tex?: { kind: string; v: number; from?: number };
   /** Factor on the tempo, delay of the off-beats, and modes that stand for others (the pipelines keep theirs). */
-  tempo: number; swing?: number; modes?: Partial<Record<ModeName, ModeName>>; chord?: ChordKind;
+  tempo: number;
+  swing?: number;
+  modes?: Partial<Record<ModeName, ModeName>>;
+  chord?: ChordKind;
   space: { room: number; hall: number; delay: number; beats: number; fb: number };
   /** Factor on the low-pass of each cue, and saturation. */
-  tone: number; drive?: number;
+  tone: number;
+  drive?: number;
   entry?: Cue['entry'];
   /** Sound of the big hit and of the small ones. */
-  impact: string; tick: string;
+  impact: string;
+  tick: string;
   /** Instruments that stand for others: in hits, in the themes of the archetypes and in module screens. */
   sub: Record<string, string>;
   /** The instruments a programming language is given. */

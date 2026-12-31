@@ -19,6 +19,8 @@ export function slideMs(dur: number | undefined, seconds: number = SLIDE_SECONDS
 
 /** When the entrance of a screen ends: the last of its animations that do end (the endless ones decorate, they do not arrive). */
 export function entryMs(slide: Element): number {
-  const ends = (slide.getAnimations?.({ subtree: true }) ?? []).map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0)).filter(Number.isFinite);
+  const ends = (slide.getAnimations?.({ subtree: true }) ?? [])
+    .map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0))
+    .filter(Number.isFinite);
   return Math.round(Math.min(MAX_ENTRY, Math.max(0, ...ends)));
 }

@@ -9,7 +9,8 @@ export type { Ctx } from './ctx.types';
  * those a text takes as variables.
  */
 export function figures(locale: string, t: TFn): Pick<Ctx, 'n' | 'd' | 't'> {
-  const whole = numberFmt(locale); const decimal = numberFmt(locale, { maximumFractionDigits: 1 });
+  const whole = numberFmt(locale);
+  const decimal = numberFmt(locale, { maximumFractionDigits: 1 });
   const n = (v: number): string => whole.format(v);
   return { n, d: (v) => decimal.format(v), t: (key, vars) => t(key, vars, n) };
 }
@@ -25,11 +26,22 @@ export function label(x: Ctx, key: string, id: string, field: 'name' | 'descript
 }
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
-export const monthName = (locale: string, ym: string): string => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(utc(`${ym}-01`));
-export const monthLong = (locale: string, ym: string): string => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(`${ym}-01`));
-export const dayLabel = (locale: string, iso: string): string => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(utc(iso));
-export const dayLong = (locale: string, iso: string): string => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(iso));
-export const weekdayShort = (locale: string, iso: string): string => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(utc(iso));
+export const monthName = (locale: string, ym: string): string =>
+  new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(utc(`${ym}-01`));
+export const monthLong = (locale: string, ym: string): string =>
+  new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(`${ym}-01`));
+export const dayLabel = (locale: string, iso: string): string =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(utc(iso));
+export const dayLong = (locale: string, iso: string): string =>
+  new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(utc(iso));
+export const weekdayShort = (locale: string, iso: string): string =>
+  new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(utc(iso));
 
 /** Months (YYYY-MM) the period covers, up to 12. */
 export function periodMonths(b: WrappedBundle): string[] {
@@ -46,6 +58,7 @@ export function periodMonths(b: WrappedBundle): string[] {
 }
 
 /** Adds or subtracts days from a YYYY-MM-DD date. */
-export const addDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export const addDays = (iso: string, n: number): string =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 /** Weekday (0 = Monday) of a YYYY-MM-DD date. */
 export const weekdayOf = (iso: string): number => (utc(iso).getUTCDay() + 6) % 7;

@@ -44,7 +44,19 @@ export function slideDef(id: string, screens: Record<CoreScreenId, (x: Ctx) => s
   const m = moduleSlide(id);
   if (!m) return undefined;
   return {
-    id: m.id, act: m.act, c: m.colors, ...(m.dur ? { dur: m.dur } : {}), ...(m.interactive ? { interactive: true } : {}), ...(m.fx ? { moduleFx: m.fx } : {}),
-    html: (x) => { try { return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k))); } catch (e) { console.error(`Module "${m.module}", screen "${m.id}":`, e); return ''; } },
+    id: m.id,
+    act: m.act,
+    c: m.colors,
+    ...(m.dur ? { dur: m.dur } : {}),
+    ...(m.interactive ? { interactive: true } : {}),
+    ...(m.fx ? { moduleFx: m.fx } : {}),
+    html: (x) => {
+      try {
+        return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k)));
+      } catch (e) {
+        console.error(`Module "${m.module}", screen "${m.id}":`, e);
+        return '';
+      }
+    },
   };
 }

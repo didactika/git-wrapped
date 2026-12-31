@@ -12,14 +12,30 @@ import { viewFor } from '../../../src/story/detail/views';
 const slideDef = (id: string) => screenDef(id, classic);
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src', 'locales');
-const dicts = { es: JSON.parse(readFileSync(join(dir, 'es.json'), 'utf8')) as Dict, en: JSON.parse(readFileSync(join(dir, 'en.json'), 'utf8')) as Dict };
+const dicts = {
+  es: JSON.parse(readFileSync(join(dir, 'es.json'), 'utf8')) as Dict,
+  en: JSON.parse(readFileSync(join(dir, 'en.json'), 'utf8')) as Dict,
+};
 
 function ctx(now: Date, locale: 'es' | 'en' = 'en'): Ctx {
   const events = syntheticEvents(3, DEMO_PERSONA, '2026-01-01', '2026-12-31');
   events.commits = events.commits.filter((c) => Date.parse(c.date) <= now.getTime());
-  const b = buildBundle({ person: { id: 'demo', name: 'Demo', login: 'demo-user' }, events, period: resolvePeriod({ mode: 'calendar-year', year: 2026 }, now), now });
+  const b = buildBundle({
+    person: { id: 'demo', name: 'Demo', login: 'demo-user' },
+    events,
+    period: resolvePeriod({ mode: 'calendar-year', year: 2026 }, now),
+    now,
+  });
   const nf = new Intl.NumberFormat(locale);
-  return { b, s: b.stats, t: createT(dicts, locale, 'en'), n: (v) => nf.format(v), d: (v) => nf.format(v), locale, name: 'Demo' };
+  return {
+    b,
+    s: b.stats,
+    t: createT(dicts, locale, 'en'),
+    n: (v) => nf.format(v),
+    d: (v) => nf.format(v),
+    locale,
+    name: 'Demo',
+  };
 }
 const running = new Date('2026-05-10T12:00:00Z');
 const ended = new Date('2027-03-01T00:00:00Z');

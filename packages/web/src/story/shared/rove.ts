@@ -30,6 +30,7 @@ export function roveKey(e: KeyboardEvent, sel = '[data-d]'): boolean {
   if (!from || !group) return false;
   const next = roveTarget([...group.querySelectorAll<HTMLElement>(sel)], from, e.key);
   if (!next) return false;
-  e.preventDefault(); next.focus();
+  e.preventDefault();
+  next.focus();
   return true;
 }

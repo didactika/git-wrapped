@@ -14,7 +14,8 @@ export const isInteractive = (el: Element | null): boolean => !!el?.closest(INTE
 export function prepareDetail(stage: HTMLElement): void {
   stage.querySelectorAll<HTMLElement>('[data-d]:not(button):not([tabindex]):not([aria-hidden="true"])').forEach((n) => {
     if (n.closest('[data-rove]')) return;
-    n.setAttribute('role', 'button'); n.tabIndex = 0;
+    n.setAttribute('role', 'button');
+    n.tabIndex = 0;
   });
   stage.querySelectorAll<HTMLElement>('[data-rove]').forEach((g) => {
     g.querySelectorAll<HTMLElement>('[data-d]:not(button)').forEach((n) => n.setAttribute('role', 'button'));
@@ -35,10 +36,26 @@ export interface DetailHooks {
 }
 
 /** Opens the view `key` in a sheet over `root`, if the datum exists. Returns whether it opened. */
-export function openKey(root: HTMLElement, x: Ctx, key: string, origin: HTMLElement | null, hooks: DetailHooks): boolean {
+export function openKey(
+  root: HTMLElement,
+  x: Ctx,
+  key: string,
+  origin: HTMLElement | null,
+  hooks: DetailHooks,
+): boolean {
   const v = viewFor(x, key);
   if (!v) return false;
-  openDetail(root, v, { resolve: (k) => viewFor(x, k), t: x.t, locale: x.locale, reduce: hooks.reduce, side: hooks.side, tone: hooks.tone, origin, onClosing: hooks.onClosing, onClose: () => hooks.onToggle(false) });
+  openDetail(root, v, {
+    resolve: (k) => viewFor(x, k),
+    t: x.t,
+    locale: x.locale,
+    reduce: hooks.reduce,
+    side: hooks.side,
+    tone: hooks.tone,
+    origin,
+    onClosing: hooks.onClosing,
+    onClose: () => hooks.onToggle(false),
+  });
   hooks.onToggle(true);
   return true;
 }

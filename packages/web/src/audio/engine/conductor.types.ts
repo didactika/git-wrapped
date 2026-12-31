@@ -8,19 +8,48 @@ export type Ev =
   | { t: number; k: 'note'; id: number; v: string; midi: number; dur: number; vel: number }
   | { t: number; k: 'pad'; id: number; v: string; midis: number[]; dur: number; vel: number }
   | { t: number; k: 'tex'; id: number; kind: string; dur: number; vel: number }
-  | { t: number; k: 'fx'; name: 'riser' | 'swell' | 'impact' | 'sparkle'; dur: number; vel: number; kind?: string; midi?: number; voice?: string }
+  | {
+      t: number;
+      k: 'fx';
+      name: 'riser' | 'swell' | 'impact' | 'sparkle';
+      dur: number;
+      vel: number;
+      kind?: string;
+      midi?: number;
+      voice?: string;
+    }
   | { t: number; k: 'bus'; id: number; op: 'sweep' | 'out'; dur: number };
 
 export interface HitOptions {
   /** Moment of the hit on the audio clock. Without it the hit sounds now. */
   at?: number;
   /** Length of a ratchet and number of ticks. */
-  dur?: number; n?: number; even?: boolean;
+  dur?: number;
+  n?: number;
+  even?: boolean;
   /** 0…1 */
   vel?: number;
   /** Position in a run (the 3rd badge, the 5th digit…), which sets the pitch. */
   i?: number;
 }
-export interface PendingHit { name: string; t: number; o: HitOptions; scene: number }
-export interface Playing { id: number; cue: Cue; tl: Timeline; step: number; start: number; padUntil: number; texUntil: number; sectionDone: Set<number> }
-export interface Pending { cue: Cue; time: number; step: number }
+export interface PendingHit {
+  name: string;
+  t: number;
+  o: HitOptions;
+  scene: number;
+}
+export interface Playing {
+  id: number;
+  cue: Cue;
+  tl: Timeline;
+  step: number;
+  start: number;
+  padUntil: number;
+  texUntil: number;
+  sectionDone: Set<number>;
+}
+export interface Pending {
+  cue: Cue;
+  time: number;
+  step: number;
+}

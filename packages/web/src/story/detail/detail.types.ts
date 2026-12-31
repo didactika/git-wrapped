@@ -18,4 +18,13 @@ export interface DetailOptions {
   onClosing?: () => void;
   onClose?: () => void;
 }
-export interface DetailHandle { close(): void; go(key: string): void; back(): void; /** Switches to another view from scratch (in the side panel, without closing and reopening). */ replace(key: string): void; readonly depth: number; readonly isOpen: boolean }
+export interface DetailHandle {
+  close(): void;
+  go(key: string): void;
+  back(): void;
+  /** Switches to another view from scratch (in the side panel, without closing and reopening). */ replace(
+    key: string,
+  ): void;
+  readonly depth: number;
+  readonly isOpen: boolean;
+}

@@ -36,15 +36,25 @@ export type Mode = 'wide' | 'narrow';
 export const modeFor = (viewportWidth: number): Mode => (viewportWidth >= WIDE_MIN ? 'wide' : 'narrow');
 
 /** The ratio that uses the box: the box's own, kept between 4:3 and 16:9. */
-export const stageRatio = (availW: number, availH: number): number => Math.max(TABLET_RATIO, Math.min(STAGE_RATIO, availW / Math.max(1, availH)));
+export const stageRatio = (availW: number, availH: number): number =>
+  Math.max(TABLET_RATIO, Math.min(STAGE_RATIO, availW / Math.max(1, availH)));
 
 /** Largest stage of the given ratio (16:9 by default) that fits in the available box. */
-export function stageBox(availW: number, availH: number, ratio = STAGE_RATIO, maxW = STAGE_MAX_W): { w: number; h: number } {
+export function stageBox(
+  availW: number,
+  availH: number,
+  ratio = STAGE_RATIO,
+  maxW = STAGE_MAX_W,
+): { w: number; h: number } {
   const w = Math.max(0, Math.min(availW, availH * ratio, maxW));
   return { w: Math.floor(w), h: Math.floor(w / ratio) };
 }
 
-export interface ActGroup { act: number | string; start: number; count: number }
+export interface ActGroup {
+  act: number | string;
+  start: number;
+  count: number;
+}
 
 /** Groups consecutive screens of the same act (`acts[i]` is the act of screen i). */
 export function actGroups(acts: readonly (number | string)[]): ActGroup[] {

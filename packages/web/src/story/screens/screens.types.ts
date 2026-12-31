@@ -15,4 +15,6 @@ export interface ScreenMeta {
   moduleFx?: ModuleSlide['fx'];
   interactive?: boolean;
 }
-export interface SlideDef extends ScreenMeta { html: (x: Ctx) => string }
+export interface SlideDef extends ScreenMeta {
+  html: (x: Ctx) => string;
+}

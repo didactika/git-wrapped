@@ -17,7 +17,10 @@ export function targets(v: DetailView): string[] {
 }
 
 export type NavEvent = 'push' | 'pop' | 'none';
-export interface NavEntry { key: string; scroll: number }
+export interface NavEntry {
+  key: string;
+  scroll: number;
+}
 
 /**
  * Navigation stack of the sheet. A view already in the stack is not stacked again: it is gone back to
@@ -25,21 +28,42 @@ export interface NavEntry { key: string; scroll: number }
  */
 export class NavStack {
   private items: NavEntry[] = [];
-  constructor(first?: string, private readonly max = 8) { if (first) this.items.push({ key: first, scroll: 0 }); }
-  get depth(): number { return this.items.length; }
-  get top(): NavEntry | undefined { return this.items[this.items.length - 1]; }
+  constructor(
+    first?: string,
+    private readonly max = 8,
+  ) {
+    if (first) this.items.push({ key: first, scroll: 0 });
+  }
+  get depth(): number {
+    return this.items.length;
+  }
+  get top(): NavEntry | undefined {
+    return this.items[this.items.length - 1];
+  }
   /** Previous view, the one seen on going back. */
-  get below(): NavEntry | undefined { return this.items[this.items.length - 2]; }
-  get keys(): string[] { return this.items.map((i) => i.key); }
-  get canBack(): boolean { return this.items.length > 1; }
+  get below(): NavEntry | undefined {
+    return this.items[this.items.length - 2];
+  }
+  get keys(): string[] {
+    return this.items.map((i) => i.key);
+  }
+  get canBack(): boolean {
+    return this.items.length > 1;
+  }
   /** Keeps the scroll position of the current view. */
-  remember(scroll: number): void { const t = this.top; if (t) t.scroll = scroll; }
+  remember(scroll: number): void {
+    const t = this.top;
+    if (t) t.scroll = scroll;
+  }
   /** Goes to a view. Returns whether it had to stack, unstack or nothing (the same view). */
   go(key: string): NavEvent {
     const t = this.top;
     if (t && t.key === key) return 'none';
     const at = this.items.findIndex((i) => i.key === key);
-    if (at >= 0) { this.items.length = at + 1; return 'pop'; }
+    if (at >= 0) {
+      this.items.length = at + 1;
+      return 'pop';
+    }
     if (this.items.length >= this.max) this.items.splice(1, 1);
     this.items.push({ key, scroll: 0 });
     return 'push';

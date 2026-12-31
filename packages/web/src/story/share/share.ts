@@ -16,7 +16,8 @@ export const FORMAT_ORDER: readonly ShareFormat[] = ['story', 'post', 'square'];
 /** Working canvas in CSS pixels (rasterised by multiplying by `pixelRatio` up to the final size). */
 export const CANVAS_W = 360;
 export function canvasFor(fmt: ShareFormat): { w: number; h: number; ratio: number } {
-  const f = FORMATS[fmt]; const ratio = f.w / CANVAS_W;
+  const f = FORMATS[fmt];
+  const ratio = f.w / CANVAS_W;
   return { w: CANVAS_W, h: Math.round(f.h / ratio), ratio };
 }
 
@@ -25,9 +26,11 @@ export const BRAND_ROOM = 22;
 
 /** The upright 360 × 640 screen is placed centred on the canvas; in story it fills it but for the strip of the brand, in the others it is reduced with a margin. */
 export function cardFor(fmt: ShareFormat): { scale: number; w: number; h: number; x: number; y: number } {
-  const c = canvasFor(fmt); const base = { w: 360, h: 640 };
+  const c = canvasFor(fmt);
+  const base = { w: 360, h: 640 };
   if (fmt === 'story') return { scale: 1, w: base.w, h: base.h - BRAND_ROOM, x: 0, y: 0 };
-  const margin = 22; const room = 26; // the margin above, the margin and the brand below
+  const margin = 22;
+  const room = 26; // the margin above, the margin and the brand below
   const scale = (c.h - margin - margin - room) / base.h;
   const w = base.w * scale;
   return { scale, w, h: base.h * scale, x: (c.w - w) / 2, y: margin };
@@ -35,7 +38,14 @@ export function cardFor(fmt: ShareFormat): { scale: number; w: number; h: number
 
 /** Neutral name (screen and period): it does not carry the person's identifier, which may be their user name. */
 export function fileName(slideId: string, year: string, fmt: ShareFormat): string {
-  const safe = (s: string) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
+  const safe = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/\p{M}+/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'x';
   return `git-wrapped-${safe(slideId)}-${safe(year)}-${fmt}.png`;
 }
 
@@ -69,14 +79,27 @@ export interface Caps {
   copyImage: boolean;
 }
 
-interface NavLike { canShare?: (d: { files?: File[] }) => boolean; share?: unknown; clipboard?: { write?: unknown } }
+interface NavLike {
+  canShare?: (d: { files?: File[] }) => boolean;
+  share?: unknown;
+  clipboard?: { write?: unknown };
+}
 
 /** What this browser can do. `file` is a sample file to ask `canShare` with. */
 export function capabilities(nav: NavLike, hasClipboardItem: boolean, file: File | null): Caps {
   let nativeFiles = false;
-  try { nativeFiles = typeof nav.share === 'function' && typeof nav.canShare === 'function' && !!file && nav.canShare({ files: [file] }); } catch { nativeFiles = false; }
+  try {
+    nativeFiles =
+      typeof nav.share === 'function' &&
+      typeof nav.canShare === 'function' &&
+      !!file &&
+      nav.canShare({ files: [file] });
+  } catch {
+    nativeFiles = false;
+  }
   return { nativeFiles, copyImage: hasClipboardItem && typeof nav.clipboard?.write === 'function' };
 }
 
 /** `true` if the error is that the person closed the share picker (not a failure). */
-export const isCancel = (e: unknown): boolean => !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';
+export const isCancel = (e: unknown): boolean =>
+  !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';

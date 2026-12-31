@@ -20,7 +20,8 @@ const copy = (c: Cue): Cue => structuredClone(c);
  */
 export function cueFor(slide: string, p: MusicProfile = {}): PlayCue {
   const own = Object.hasOwn(CUES, slide) ? undefined : MODULE_CUES.get(slide);
-  const base = own ? own.cue : CUES[slide]; if (!base) throw new Error(`No cue for the screen "${slide}"`);
+  const base = own ? own.cue : CUES[slide];
+  if (!base) throw new Error(`No cue for the screen "${slide}"`);
   const c: PlayCue = copy(base);
   const score = p.score;
   if (score) applyScore(c, score, slide);
@@ -33,13 +34,23 @@ export function cueFor(slide: string, p: MusicProfile = {}): PlayCue {
   if (slide === 'archetype') {
     const th = themeOf(p.archetype);
     if (th) {
-      c.root = th.root; c.bpm = Math.round(th.bpm * (score?.tempo ?? 1)); c.mode = th.mode; c.from = undefined; c.ramp = undefined;
-      if (c.lead) { c.lead.voice = sub(th.lead); c.lead.motif = MOTIFS[th.motif % MOTIFS.length] as Lead['motif']; }
+      c.root = th.root;
+      c.bpm = Math.round(th.bpm * (score?.tempo ?? 1));
+      c.mode = th.mode;
+      c.from = undefined;
+      c.ramp = undefined;
+      if (c.lead) {
+        c.lead.voice = sub(th.lead);
+        c.lead.motif = MOTIFS[th.motif % MOTIFS.length] as Lead['motif'];
+      }
       c.id = `archetype`;
     }
   }
   // The rest of the screens take their key from the archetype, so the whole story shares one tonal centre, but keep their own tempo and mode.
-  else if (p.archetype) { const th = themeOf(p.archetype); if (th) c.root = shiftRoot(c.root, th.root); }
+  else if (p.archetype) {
+    const th = themeOf(p.archetype);
+    if (th) c.root = shiftRoot(c.root, th.root);
+  }
 
   applyModifier(c, p.modifier, sub);
   if (c.from) c.from = Math.min(c.from, c.bpm - 4);
