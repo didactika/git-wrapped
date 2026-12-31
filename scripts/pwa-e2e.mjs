@@ -151,6 +151,8 @@ console.log(`site ${site} served at ${base} and ${base}sub/`);
   ok(/offline|Sin conexión/i.test(off ?? ''), 'without a stored shell, a route that needs the network shows the “offline” page');
   ok(await page.evaluate(() => getComputedStyle(document.body).display === 'grid' && document.images[0].complete && document.images[0].naturalWidth > 0), 'the “offline” page shows with its styles and icon from the cache');
   await shot(page, 'offline-page');
+  // what the page asked for while there was no server fails before there is one again, not after
+  await page.waitForLoadState('networkidle');
   await start(); quiet = false;
   await ctx.close();
 }
@@ -404,6 +406,8 @@ for (const scheme of ['light', 'dark']) {
   quiet = true; await stop();
   await page.goto(`${base}sub/`); await page.waitForSelector('#app *', { timeout: 15000 });
   ok((await page.title()) === 'git-wrapped demo', 'under /sub/ the demo opens offline');
+  // what the page asked for while there was no server fails before there is one again, not after
+  await page.waitForLoadState('networkidle');
   await start(); quiet = false;
   await csp(page, 'sub');
   await ctx.close();
