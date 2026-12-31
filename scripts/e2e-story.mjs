@@ -114,7 +114,8 @@ for (const vp of vps) for (const scheme of schemes) {
       const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       // The print keeps turning: the box of the turned square grows, what is drawn on it is a circle as wide as the canvas.
-      const right = el.matches('canvas.print') ? r.left + r.width / 2 + el.offsetWidth / 2 : r.right;
+      const stage = document.querySelector('.stage'); const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+      const right = el.matches('canvas.print') ? r.left + r.width / 2 + (el.offsetWidth * scale) / 2 : r.right;
       if (r.width && r.height && right > q.left + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(right - q.left)}px`);
     }
     return out.slice(0, 4);
@@ -536,6 +537,10 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       for (let dx = 60; dx >= -60; dx -= 6) if (el.contains(document.elementFromPoint(x + dx, y))) return [x + dx - 60, y];
       return [x, y];
     });
+    // A finger does not stop the clock of the story, and on a busy machine a slow gesture outlasts a screen: it is paused, as a
+    // person would, so that only the gestures move it.
+    await page.locator('.player [data-a="pp"]').first().dispatchEvent('click');
+    if (!(await page.locator('.player.paused').count())) fail(cfg, 'the story does not pause');
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }

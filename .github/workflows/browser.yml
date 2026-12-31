@@ -56,7 +56,8 @@ jobs:
       - name: Playwright and its Chromium, at the pinned version
         run: |
           npm ci --no-audit --no-fund --loglevel=error --prefix scripts/e2e
-          scripts/e2e/node_modules/.bin/playwright install --with-deps chromium
+          # The image of the runner already has the libraries Chromium needs; installing them again waits on the package mirrors.
+          scripts/e2e/node_modules/.bin/playwright install chromium
       - name: Test
         env:
           SUITE: ${{ matrix.suite }}
