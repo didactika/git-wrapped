@@ -24,4 +24,7 @@ spec:
           - { path: /admin/settings, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
           - { path: /admin/history, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
           - { path: /admin/restore, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
+          - { path: /admin/credentials, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
+          - { path: /admin/credentials/save, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
+          - { path: /admin/credentials/remove, pathType: Exact, backend: { service: { name: wrapped-auth, port: { name: http } } } }
           - { path: /, pathType: Prefix, backend: { service: { name: wrapped-web, port: { name: http } } } }

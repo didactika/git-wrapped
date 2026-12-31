@@ -145,6 +145,8 @@ networkPolicy:
 ingress:
   enabled: false
   className: ""
+  # A save with own images weighs up to 800 KB. ingress-nginx lets 1 MB through by default; where the controller allows
+  # less, raise it, for example nginx.ingress.kubernetes.io/proxy-body-size: 800k
   annotations: {}
   host: ""
   tls:
