@@ -1,0 +1,9 @@
+/* tabs */
+.nav-tabs{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--bs-border-color);scrollbar-width:thin}
+.nav-link{display:inline-flex;align-items:center;gap:.4rem;padding:.65rem .9rem;background:none;border:0;border-radius:0;color:var(--bs-secondary-color);font-weight:550;white-space:nowrap;box-shadow:none}
+.nav-link:hover{color:var(--bs-body-color);box-shadow:inset 0 -2px 0 var(--bs-border-color)}
+.nav-link[aria-selected="true"]{color:var(--bs-link-color);box-shadow:inset 0 -2px 0 var(--bs-primary)}
+.nav-link:focus-visible{outline:2px solid var(--bs-focus);outline-offset:-2px;border-radius:var(--r-control)}
+.tab-panel{padding-top:1.25rem;animation:rise .28s ease both}.tab-panel:focus{outline:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:grid;gap:.35rem}

@@ -1,0 +1,32 @@
+/* change between screens */
+[data-tr="slide"] .slide.on:not(.first){animation:tr-slide .7s cubic-bezier(.7,0,.2,1) both}
+[data-tr="rise"] .slide.on:not(.first){animation:tr-rise .75s cubic-bezier(.7,0,.2,1) both}
+[data-tr="diagonal"] .slide.on:not(.first){animation:tr-diagonal .8s cubic-bezier(.7,0,.2,1) both}
+[data-tr="blinds"] .slide.on:not(.first){animation:tr-blinds .7s cubic-bezier(.7,0,.2,1) both}
+@keyframes tr-slide{from{transform:translateX(100%)}}
+@keyframes tr-rise{from{transform:translateY(100%)}}
+@keyframes tr-diagonal{from{clip-path:polygon(0 0,0 0,-60% 100%,-60% 100%)}to{clip-path:polygon(0 0,160% 0,100% 100%,-60% 100%)}}
+@keyframes tr-blinds{from{clip-path:inset(50% 0)}to{clip-path:inset(0 0)}}
+
+/* motion of the texts */
+[data-mo="side"] .on .rv>span{animation-name:mo-side}
+[data-mo="grow"] .on .rv>span{animation-name:mo-grow;transform-origin:0 100%}
+[data-mo="drop"] .on .rv>span{animation-name:mo-drop}
+[data-mo="tilt"] .on .rv>span{animation-name:mo-tilt;transform-origin:0 100%}
+[data-mo="side"] .on .fi{animation-name:mo-fi-side}
+[data-mo="drop"] .on .fi{animation-name:mo-fi-drop}
+@keyframes mo-side{from{transform:translateX(-105%)}}
+@keyframes mo-grow{from{transform:scale(.55);opacity:0}}
+@keyframes mo-drop{from{transform:translateY(-112%)}}
+@keyframes mo-tilt{from{transform:translateY(112%) rotate(9deg)}}
+@keyframes mo-fi-side{from{opacity:0;transform:translateX(-7cqw)}}
+@keyframes mo-fi-drop{from{opacity:0;transform:translateY(-4cqw)}}
+/* The unit under the commits is large text on a light ground: in the ink of the screen. */
+.sl-commits .unit{color:var(--fgc)}
+
+/* grounds: what a dark screen draws has to read on a light one too */
+.slide{--bad:var(--pink)}
+.slide.lit{--bad:var(--ink);--g1:var(--ink);--g2:var(--violet);--g3:var(--blue)}
+.slide.lit .pipes i{background:var(--ink)}
+.slide.lit .pipes i.bad{background:var(--red)}
+.slide.lit .print{background:var(--ink);border-radius:50%}

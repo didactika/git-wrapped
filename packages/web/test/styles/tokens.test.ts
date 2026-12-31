@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { sheet } from './sheet';
 
-const css = readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src', 'tokens.css'), 'utf8');
+const css = sheet('base/tokens.css');
 
 /** The custom properties declared inside the block that starts with `selector`. */
 function block(selector: string): Record<string, string> {
@@ -11,7 +9,7 @@ function block(selector: string): Record<string, string> {
   let depth = 0; let end = at + selector.length;
   for (let i = end; i < css.length; i++) { if (css[i] === '{') depth++; else if (css[i] === '}') { depth--; if (depth === 0) { end = i; break; } } }
   const out: Record<string, string> = {};
-  for (const m of css.slice(at + selector.length + 1, end).matchAll(/(--[\w-]+):([^;]+);/g)) out[m[1] as string] = (m[2] as string).trim();
+  for (const m of css.slice(at + selector.length + 1, end).matchAll(/(--[\w-]+):([^;]+)(?:;|$)/g)) out[m[1] as string] = (m[2] as string).trim();
   return out;
 }
 const light = block(':root');

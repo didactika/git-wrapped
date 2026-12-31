@@ -4,7 +4,6 @@ import { hrefs } from '../../app/route';
 import { asOfDay, summarize } from '../../data/aggregate';
 import { CompareYears } from './components/Compare';
 import { Explorer } from './components/Explorer';
-import './journey.css';
 import { EmptyState, LinkButton, Skeleton, Tabs, tabPanelProps } from '../../ui/kit';
 import { anyYearPublished } from '../../data/years';
 import { Timeline } from '../home/Timeline';

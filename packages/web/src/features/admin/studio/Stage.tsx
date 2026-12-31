@@ -7,7 +7,6 @@ import { slideDef } from '../../../story/screens';
 import { figures, type Ctx } from '../../../story/ctx';
 import { fitText } from '../../../story/fit';
 import { esc } from '../../../story/util';
-import '../../../share.css';
 import { useApp } from '../../../app/ctx';
 import type { Person } from './rule-help';
 

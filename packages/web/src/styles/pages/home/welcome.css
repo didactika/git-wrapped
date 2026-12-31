@@ -1,0 +1,17 @@
+/* the welcome of a site that has not opened its first year */
+.hero-cover.welcome{grid-template-columns:minmax(0,1fr);align-items:center;min-height:20rem}
+.welcome .hero-copy{background:none;grid-template-columns:minmax(0,1fr);min-width:0;gap:.75rem;padding:2rem}
+.welcome .lede{font-size:1.0625rem;max-width:34ch;text-wrap:pretty}
+.welcome-actions{display:flex;flex-wrap:wrap;gap:var(--gap-actions);margin-top:.5rem}
+.welcome-actions .btn{max-width:100%;white-space:normal;text-align:left}
+@media (max-width:640px){.welcome .hero-copy{padding:1.25rem}}
+.welcome-art{display:grid;justify-items:center;align-content:center;gap:.5rem;padding:0 2rem 2rem;min-width:0}
+.welcome-art svg{width:100%;max-width:24rem;height:auto;overflow:visible}
+.welcome-year{font-family:var(--display);font-size:clamp(4rem,14vw,9rem);line-height:.9;font-weight:800;letter-spacing:-.05em;background:linear-gradient(90deg,var(--brand-1),var(--brand-2),var(--accent-4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wa-main,.wa-branch,.wa-next{fill:none;stroke:var(--brand-2);stroke-width:3;stroke-linecap:round}
+.wa-branch{stroke:var(--accent-5)}.wa-next{stroke:var(--bs-border-color);stroke-dasharray:4 8}
+.wa-node{fill:var(--bs-card-bg);stroke:var(--brand-2);stroke-width:3}.wa-node.is-branch{stroke:var(--accent-5)}
+.wa-open{fill:none;stroke:var(--accent-4);stroke-width:3;stroke-dasharray:4 4}
+@media (min-width:760px){.hero-cover.welcome{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.welcome-art{padding:2rem}}
+/* On narrow screens the bars do not run behind the text: they have their own strip above. */
+@media (max-width:1100px){.hero-cover:not(.welcome){display:flex;flex-direction:column;align-items:stretch}.hero-cover .scene{position:relative;inset:auto;height:9rem;overflow:hidden}.scene .scene-fallback{width:100%;height:100%}}

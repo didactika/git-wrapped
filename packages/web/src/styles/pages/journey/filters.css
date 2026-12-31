@@ -1,0 +1,32 @@
+/* ---------- filters ---------- */
+.jx-filters{display:grid;gap:1.1rem}
+.jx-fset{border:0;margin:0;padding:0;display:grid;gap:.4rem;min-width:0}
+.jx-fset legend{font-size:.75rem;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--bs-secondary-color);padding:0;margin-bottom:.35rem;float:left;width:100%}
+.jx-fset legend+*{clear:both}
+.jx-fset-hint{font-size:.75rem;color:var(--bs-secondary-color)}
+.jx-fset-actions{display:flex;gap:.25rem;flex-wrap:wrap}
+.jx-checks{display:grid;gap:.2rem}
+.jx-check{display:block;position:relative;cursor:pointer}
+.jx-check input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.jx-check-body{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.1rem .55rem;padding:.45rem .6rem;border-radius:var(--r-control);border:1px solid transparent;transition:background-color .15s,border-color .15s,opacity .15s;min-height:2.5rem}
+.jx-check-body::before{content:"";grid-column:1;grid-row:1;width:1rem;height:1rem;border-radius:.3rem;border:2px solid var(--bs-border-color);background:var(--bs-card-bg);transition:background-color .15s,border-color .15s;box-sizing:border-box}
+.jx-check-dot{display:none}
+.jx-check-name{grid-column:2;grid-row:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jx-check-count{grid-column:3;grid-row:1;font-size:.8125rem;color:var(--bs-secondary-color);font-variant-numeric:tabular-nums}
+.jx-check-bar{grid-column:2/-1;grid-row:2;height:.25rem;border-radius:99px;background:color-mix(in srgb,var(--bs-body-color) 8%,transparent);overflow:hidden}
+.jx-check-bar i{display:block;height:100%;border-radius:inherit;background:var(--c)}
+.jx-check input:checked+.jx-check-body::before{background:var(--bs-primary);border-color:var(--bs-primary);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:100% 100%}
+.jx-checks:not(.is-repos) .jx-check input:not(:checked)+.jx-check-body{opacity:.62}
+.jx-check:hover .jx-check-body{background:color-mix(in srgb,var(--bs-primary) 7%,transparent)}
+.jx-check input:focus-visible+.jx-check-body{outline:2px solid var(--bs-focus);outline-offset:1px}
+.jx-checks.is-repos .jx-check-body{min-height:2.25rem}
+.jx-reset{justify-self:start}
+.jx-toolbar{display:flex;align-items:center;gap:.6rem;min-width:0}
+.jx-yearchips{display:flex;gap:.4rem;overflow-x:auto;flex:1;min-width:0;padding:.2rem .1rem;scrollbar-width:thin}
+.jx-yearchips .chip{min-height:2.75rem;white-space:nowrap;padding-inline:.7rem}
+.jx-filterbtn{flex:none;min-height:2.75rem}
+.jx-toolbar:not(:has(.jx-yearchips,.jx-yearsbtn)){justify-content:flex-end}
+.jx-yearsbtn{flex:0 1 auto;min-width:0;min-height:2.75rem;margin-right:auto}
+.jx-yearsbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jx-checks.is-many{max-height:17rem;overflow:auto;scrollbar-width:thin}
+.jx-cmp-who .year-select{justify-self:start}

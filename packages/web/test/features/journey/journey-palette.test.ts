@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { sheet } from '../../styles/sheet';
 
-const src = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src');
-const css = readFileSync(join(src, 'features', 'journey', 'journey.css'), 'utf8');
-const app = readFileSync(join(src, 'app.css'), 'utf8');
+const css = sheet('pages/journey/');
+const app = sheet('base/');
 
 /** Colour tokens declared in a block of CSS. */
 const tokens = (block: string): Record<string, string> => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1] as string, (m[2] as string).toLowerCase()]));

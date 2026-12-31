@@ -1,0 +1,34 @@
+/*
+ * Own look of badges and archetypes (see medal.ts). Loaded once for the whole story: each design only says which colours of its
+ * palette the shape takes, with these variables. A colour chosen by the rule (--tint) wins over them.
+ */
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl{position:relative;display:grid;place-items:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;clip-path:none;
+  color:var(--on-tint,var(--mdl-ink,var(--bgc,#10121C)))}
+/* the colours of a shape that nothing else colours: no weight, so that the rule of each design below wins */
+:where(.mdl){--mdl-fill:var(--fgc,currentColor);--mdl-line:var(--fgc,currentColor)}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl::before,:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl::after{content:none}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl>svg.mdl-shape{position:absolute;inset:0;grid-area:1/1;width:100%;height:100%;overflow:visible;fill:none;stroke:none;translate:none;transform:none}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl-shape .mdl-body{fill:var(--tint,var(--mdl-fill));stroke:var(--mdl-line);stroke-width:2.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl-shape .mdl-ribbon{fill:color-mix(in srgb,var(--tint,var(--mdl-fill)) 62%,var(--mdl-line));stroke:var(--mdl-line);stroke-width:2.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl-shape .mdl-rim{fill:none;stroke:var(--on-tint,var(--mdl-ink,var(--bgc,#10121C)));stroke-width:1.6;stroke-opacity:.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl-patch .mdl-rim{stroke-dasharray:5 4;stroke-width:2.4;stroke-opacity:.8}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl>svg.mdl-icon{position:relative;grid-area:1/1;width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;translate:none;transform:none}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl-medal>svg.mdl-icon{width:40%;height:40%;translate:0 -25%}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl-star>svg.mdl-icon{width:38%;height:38%;translate:0 6%}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl-shield>svg.mdl-icon{translate:0 -4%}
+/* a square in the middle of whatever box the design gives its badge (a tall hexagon, a stamp) */
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl>img.mdl-img{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:1;translate:0 -50%;object-fit:cover;border-radius:0}
+/* on a colour of the palette the icon takes the ink that contrasts with it, whatever a design says of its icons */
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl.tint>svg.mdl-icon{color:var(--on-tint)}
+/* not earned: the same forms, drawn in grey */
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.mdl.mdl.mdl.mdl.locked{color:color-mix(in srgb,var(--fgc,#888) 55%,var(--bgc,#fff));--mdl-fill:color-mix(in srgb,var(--fgc,#888) 12%,var(--bgc,#fff));--mdl-line:color-mix(in srgb,var(--fgc,#888) 45%,var(--bgc,#fff))}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.locked .mdl-body{stroke-dasharray:5 4}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.locked .mdl-rim{stroke:currentColor}
+:is(.story-wrap,.snap,.dt-layer,.art-host) .mdl.locked>img.mdl-img{filter:grayscale(1);opacity:.5}
+
+/* A colour alone repaints the badge of the design. */
+:is(.story-wrap,.snap,.dt-layer) .tint.tint.tint.tint.tint.tint:not(.mdl){background-color:var(--tint);color:var(--on-tint)}
+
+/* An own image in the place of the figure of an archetype. */
+/* a square box, so that the rounded corners are those of the picture */
+:is(.story-wrap,.snap) .stage img.emblem-img{inset:6% 0;margin:auto;width:auto;height:88%;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:12%;overflow:clip}

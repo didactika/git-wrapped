@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { sheet } from '../styles/sheet';
 import { TONES, langTone, toneOf } from '../../src/story/model';
 
-const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../src/${f}`, import.meta.url)), 'utf8');
-const css = read('story.css');
+const css = sheet('story/');
 
 type Rgb = [number, number, number];
 const rgb = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
@@ -33,6 +31,6 @@ describe('palettes of the sheets', () => {
   it('the buttons of the sheet keep their colour: the general rule does not weigh more than that of each class', () => {
     expect(css).toContain(':where(.dt-layer) button{');
     expect(css).not.toMatch(/(^|\n)\.dt-layer button\{/);
-    expect(read('share.css')).toMatch(/\.sh-primary\{[^}]*color:var\(--dt-on/);
+    expect(sheet('components/share/')).toMatch(/\.sh-primary\{[^}]*color:var\(--dt-on/);
   });
 });

@@ -1,0 +1,37 @@
+/* The statistics explorer (#/journey). Surfaces, text and borders come from the app tokens (--bs-*); only the colours of the data have tokens of their own (--jx-*),
+   in a light and a dark set that are checked for contrast in the tests. */
+.jx-page{
+  --jx-c1:#0f6cbf;--jx-c2:#b94f08;--jx-c3:#00798a;--jx-c4:#7447c9;--jx-c5:#2f7a2b;--jx-c6:#bd2f78;--jx-c7:#966c00;--jx-c8:#546475;
+  --jx-other:#76818d;--jx-ghost:#6a7684;--jx-up:#2b7a37;--jx-down:#c13526;
+  --jx-grid:color-mix(in srgb,var(--bs-body-color) 11%,transparent);
+  --jx-ease:cubic-bezier(.2,.8,.2,1);
+  max-width:100rem;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .jx-page{
+  --jx-c1:#6aa6f0;--jx-c2:#f08a4b;--jx-c3:#3fc1d3;--jx-c4:#a78bfa;--jx-c5:#6fcf65;--jx-c6:#f06fb0;--jx-c7:#e5b93c;--jx-c8:#9fb0c0;
+  --jx-other:#8e99a6;--jx-ghost:#9aa5b1;--jx-up:#7fd17a;--jx-down:#f0867a}}
+:root[data-theme="dark"] .jx-page{
+  --jx-c1:#6aa6f0;--jx-c2:#f08a4b;--jx-c3:#3fc1d3;--jx-c4:#a78bfa;--jx-c5:#6fcf65;--jx-c6:#f06fb0;--jx-c7:#e5b93c;--jx-c8:#9fb0c0;
+  --jx-other:#8e99a6;--jx-ghost:#9aa5b1;--jx-up:#7fd17a;--jx-down:#f0867a}
+
+/* ---------- layout ---------- */
+.jx-page .tab-panel.jx-panel{padding-top:1rem;animation:jx-fade .3s both}
+.jx-shell{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.jx-shell.has-side{grid-template-columns:15.5rem minmax(0,1fr)}
+.jx-shell.has-side.has-detail{grid-template-columns:15.5rem minmax(0,1fr) 21.5rem}
+.jx-main{display:grid;gap:1.1rem;min-width:0;container:jx/inline-size}
+.jx-grid{display:grid;gap:1.1rem;grid-template-columns:minmax(0,1fr)}
+@container jx (min-width:52rem){.jx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jx-grid>.jx-span2{grid-column:1/-1}}
+.jx-grid>*{min-width:0}
+.jx-pair{display:grid;gap:1.1rem;grid-template-columns:minmax(0,1fr)}
+@container jx (min-width:44rem){.jx-pair{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.jx-split{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr);align-items:start}
+@container jx (min-width:46rem){.jx-split:not(.is-one){grid-template-columns:minmax(0,1.6fr) minmax(13rem,1fr)}}
+.jx-foot{padding-inline:.25rem}
+.jx-years{margin-top:1.5rem}
+.jx-side,.jx-detail{position:sticky;top:calc(var(--topbar-h) + 1rem);max-height:calc(100dvh - var(--topbar-h) - 2rem);overflow:auto;scrollbar-width:thin}
+.jx-side{padding-right:.25rem}
+.jx-detail{background:var(--bs-card-bg);border:1px solid var(--bs-border-color);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:1rem 1.1rem 1.1rem;display:grid;gap:.75rem;align-content:start;animation:jx-in .3s var(--jx-ease) both}
+.jx-detail-x{position:absolute;right:.4rem;top:.4rem}
+.jx-detail{position:sticky}
+@keyframes jx-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}

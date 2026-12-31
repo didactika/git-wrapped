@@ -1,0 +1,30 @@
+/* Controls of the administration on every width. */
+/* controls of the administration keep their labels (the top bar hides them on narrow screens) and a finger-sized target */
+.adm .seg-label,.modal .seg-label,.drawer .seg-label{display:inline}
+.adm .btn-group .btn,.modal .btn-group .btn{min-width:2.75rem}
+.adm .btn-group{flex-wrap:wrap}
+.dtable-sort{display:none}
+@media (max-width:767px){
+  .dtable-sort{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid var(--bs-border-color)}
+  .dtable-sort-by{display:flex;align-items:center;gap:.5rem;flex:1;min-width:0;font-size:.8125rem;color:var(--bs-secondary-color)}.dtable-sort-by select{min-height:2.75rem;flex:1;min-width:0}
+  .pager select{min-height:2.75rem}.pager-size select{min-height:2.75rem}
+  .dtable .table td.sel-col{min-height:2.75rem}
+  .adm .chip{min-width:2.75rem}
+  .yaml summary,.adm summary{min-height:2.75rem}
+  .adm .btn-group .btn{min-height:2.75rem}
+  .adm .th-sort{min-height:2.75rem}
+}
+
+.runs li{flex-wrap:wrap;min-width:0}.runs .grow{flex:1 1 7rem}
+.facts dt::first-letter{text-transform:uppercase}
+@media (max-width:767px){
+  .kpi-text{font-size:1.0625rem;line-height:1.35}
+  .heat-m{font-size:.5625rem;letter-spacing:-.04em}
+  .runs .run-dur{min-width:0}
+}
+.kpi-spark{position:static;justify-self:end}
+@media (min-width:700px){.dash-grid>.span-6{grid-column:span 6}}
+.dtable td{white-space:nowrap}.dtable td.is-main{white-space:normal}
+@media (max-width:1000px) and (min-width:768px){.person-name b{white-space:normal;max-width:none}}
+@media (max-width:767px){.dtable td{white-space:normal}}
+@media (min-width:1100px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.kpi-text{font-size:1.125rem}}

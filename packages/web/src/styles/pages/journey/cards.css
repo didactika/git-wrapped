@@ -1,0 +1,29 @@
+/* ---------- cards ---------- */
+.jx-card{overflow:visible}
+.jx-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.35rem .75rem;padding:.9rem 1rem .1rem}
+.jx-card-titles{min-width:0;flex:1 1 12rem}
+.jx-card-title{font-size:1.0625rem;font-weight:650}
+.jx-card-sub{font-size:.8125rem;color:var(--bs-secondary-color);margin-top:.1rem}
+.jx-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin-left:auto}
+.jx-tool.is-on{background:color-mix(in srgb,var(--bs-primary) 14%,transparent);color:var(--bs-link-color)}
+.jx-tool:disabled{opacity:.35}
+.jx-card-body{padding:.6rem 1rem 1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;min-width:0}
+.jx-card-body>*{min-width:0}
+.jx-page .page-head .btn{justify-self:start}
+.jx-seg .btn{min-height:2rem}
+.jx-seg.is-small .btn{padding-inline:.65rem}
+.jx-metric .form-select{min-height:2rem;width:auto;max-width:12rem}
+.jx-table{max-height:22rem;overflow:auto;scrollbar-gutter:stable;border:1px solid var(--bs-border-color);border-radius:var(--r-control)}
+.jx-table:focus-visible{outline:2px solid var(--bs-focus);outline-offset:2px}
+.jx-table table{width:100%;border-collapse:collapse;font-size:.8125rem}
+.jx-table th,.jx-table td{padding:.4rem .7rem;border-bottom:1px solid var(--bs-border-color);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jx-table thead th{position:sticky;top:0;background:var(--bs-tertiary-bg);z-index:1;font-weight:650}
+.jx-table .text-end{text-align:right}
+.jx-table tbody th{text-transform:none;letter-spacing:0;background:none;font-size:.8125rem;font-weight:600;color:var(--bs-body-color)}
+.jx-table thead th{text-transform:none;letter-spacing:0;font-size:.8125rem;color:var(--bs-secondary-color)}
+.jx-cmp-table{max-height:none}
+.jx-note-line{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--bs-secondary-color)}
+.jx-sub{font-size:.8125rem;font-weight:650;color:var(--bs-secondary-color);margin-top:.4rem}
+.jx-swatch{--c:var(--jx-c1);display:inline-block;flex:none;width:.75rem;height:.75rem;border-radius:.25rem;background:var(--c)}
+.jx-swatch.is-dash{background:none;height:0;border-top:2.5px dashed var(--c);border-radius:0;width:.95rem}
+.jx-swatch.is-tint{background:color-mix(in srgb,var(--bs-body-color) 12%,transparent);border-radius:.2rem}

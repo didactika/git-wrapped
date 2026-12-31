@@ -6,7 +6,6 @@ import { applyUpdate, closeSheet, currentMode, dismiss, dismissForever, openShee
 import { useStore } from './store';
 import { ArtAdd, ArtConfirm, ArtShare, InstallGlyph, PlusSquare, ShareGlyph } from './art';
 import { Icon } from '../../ui/icons';
-import './pwa.css';
 
 interface Props { t: TFn; /** Name of the instance (its title). */ name: string; routeName: string; signedIn: boolean }
 

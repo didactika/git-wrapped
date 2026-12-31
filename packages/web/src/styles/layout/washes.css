@@ -1,0 +1,23 @@
+/* page washes: soft, varied colour behind the whole app (the colours come from the support palette) */
+body{background:radial-gradient(52rem 26rem at 100% -8rem,var(--wash-1),transparent 70%),radial-gradient(46rem 24rem at -10% 6rem,var(--wash-3),transparent 72%),var(--bs-body-bg);background-repeat:no-repeat}
+.topbar{border-bottom-color:color-mix(in srgb,var(--bs-border-color) 70%,var(--brand-2))}
+
+/* summary figures: a thin accent on the side of each tile, a different one for each */
+.tiles>.stat-tile{position:relative;overflow:hidden}
+.tiles>.stat-tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tone,var(--accent-7))}
+.tiles>.stat-tile:nth-child(6n+1){--tone:var(--accent-7)}.tiles>.stat-tile:nth-child(6n+2){--tone:var(--accent-3)}.tiles>.stat-tile:nth-child(6n+3){--tone:var(--accent-2)}
+.tiles>.stat-tile:nth-child(6n+4){--tone:var(--accent-1)}.tiles>.stat-tile:nth-child(6n+5){--tone:var(--accent-4)}.tiles>.stat-tile:nth-child(6n){--tone:var(--accent-5)}
+.empty-icon{background:var(--accent-1-soft);color:var(--accent-1-ink)}
+.badge-info{background:var(--accent-5-soft);color:var(--accent-5-ink)}
+.badge-warning{background:var(--accent-6-soft);color:var(--accent-6-ink)}
+.badge-primary{background:var(--accent-7-soft);color:var(--accent-7-ink)}
+.badge-success{background:var(--accent-3-soft);color:var(--accent-3-ink)}
+.badge-danger{background:var(--err-soft);color:var(--err-ink)}
+
+/* a modal open: the page behind does not scroll */
+body:has(dialog[open]){overflow:hidden}
+/* the name next to the mark stays on one line and gives way before the menus do */
+.topbar .brand{flex:0 1 auto;min-width:0}
+.topbar .brand-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+/* too little room for a readable name: it stays for screen readers and the mark speaks for it */
+@media (max-width:480px){.topbar .brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

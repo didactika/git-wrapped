@@ -1,12 +1,4 @@
-import './app.css';
-import './story.css';
-import './chrome.css';
-import './login.css';
-import './story-page.css';
-import './story-wide.css';
-import './features/badges/art.css';
-import './share.css';
-import './look/looks.css';
+import './styles/index.css';
 import { render } from 'preact';
 import { App } from './app/App';
 import { dicts } from './app/i18n';

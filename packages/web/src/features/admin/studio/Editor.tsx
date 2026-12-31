@@ -20,7 +20,7 @@ import { ByHand } from './People';
 import { Stage, type Shown } from './Stage';
 import { Texts } from './Texts';
 import { Weights } from './Weights';
-import './editor.css';
+import '../../../styles/pages/admin/editor/index.css';
 
 export type Section = 'look' | 'condition' | 'texts' | 'options';
 const SECTIONS: readonly Section[] = ['look', 'condition', 'texts', 'options'];

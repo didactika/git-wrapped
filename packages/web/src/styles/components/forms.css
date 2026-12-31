@@ -1,0 +1,17 @@
+/* forms */
+.field{display:grid;gap:.3rem}.form-label{font-size:.8125rem;font-weight:600}
+.form-hint{font-size:.8125rem;color:var(--bs-secondary-color);display:flex;gap:.3rem;align-items:center}
+.form-error{font-size:.8125rem;color:var(--err-ink);display:flex;gap:.3rem;align-items:center}
+.form-section{border:0;padding:0;margin:0;display:grid;gap:.75rem}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.9rem;min-width:0}
+.float-field{display:grid;gap:.3rem;min-width:0}
+.float-box{position:relative}
+.float-box .form-control{min-height:3.1rem;padding:1.25rem .85rem .4rem;transition:border-color .15s,box-shadow .15s}
+.float-box label,.float-label{position:absolute;left:.85rem;top:.82rem;font-size:.9375rem;color:var(--bs-secondary-color);pointer-events:none;transform-origin:left top;transition:transform .15s ease,color .15s;background:none}
+.float-box .form-control:focus+label,.float-box .form-control:not(:placeholder-shown)+label,.float-label.is-up{transform:translateY(-.6rem) scale(.78)}
+.float-box .form-control:focus+label{color:var(--bs-link-color)}
+.float-box .form-control::placeholder{color:transparent}.float-box .form-control:focus::placeholder{color:var(--bs-secondary-color)}
+.is-mono .form-control{font-family:var(--bs-font-mono);font-size:.8125rem}
+.is-invalid .form-control{border-color:var(--bs-danger)}.is-invalid .form-control:focus{outline-color:color-mix(in srgb,var(--bs-danger) 30%,transparent)}
+.is-valid .form-control{border-color:color-mix(in srgb,var(--bs-success) 70%,var(--bs-border-color))}
+.float-state{position:absolute;right:.75rem;top:50%;transform:translateY(-50%);color:var(--ok-ink);display:grid}

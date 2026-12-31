@@ -1,0 +1,63 @@
+/* compositions: data-v="0" is the one of the story sheet; 1 and 2 arrange the same content in another way */
+
+/* opening: a centred poster, or the year standing along the side */
+.stage .sl-open[data-v="1"]{text-align:center}
+.stage .slide.sl-open[data-v="1"] .ring,.stage .slide.sl-open[data-v="2"] .ring{display:none}
+.stage .slide.sl-open[data-v="1"] .ringc{font-size:34cqw}
+.stage[data-mode="wide"] .slide.sl-open[data-v="1"] .ringc{font-size:42cqw}
+.stage .slide.sl-open[data-v="1"] .foot{max-width:none}
+.stage .slide.sl-open[data-v="2"] .ringc{display:block;position:absolute;inset:0 0 0 auto;margin:auto;width:1em;height:max-content;writing-mode:vertical-rl;rotate:180deg;line-height:1;font-size:30cqw}
+.stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .pv{position:absolute;top:30cqw;bottom:30cqw;right:4cqw;width:30cqw;margin:0;min-height:0}
+.stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .mega{margin-top:auto;max-width:52cqw;font-size:19cqw;margin-bottom:8cqw}
+.stage[data-mode="narrow"] .slide.sl-open[data-v="2"] .foot{margin-top:0}
+
+/* commits: one line drawn across the screen, or a row per month filling from the left */
+.slide.sl-commits[data-v="1"] .mline{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.slide.sl-commits[data-v="1"] .mline line{stroke:var(--fgc);stroke-width:.9cqw;stroke-linecap:round}
+.on.slide.sl-commits[data-v="1"] .mline{animation:mline 1.6s cubic-bezier(.6,0,.2,1) .5s both}
+@keyframes mline{from{clip-path:inset(-10% 100% -10% -2%)}to{clip-path:inset(-10% -2% -10% -2%)}}
+.slide.sl-commits[data-v="1"] .mbars :is(i,button),.slide.sl-commits[data-v="1"] .mbars button.pk{position:relative;background:none;box-shadow:none;animation:none}
+.slide.sl-commits[data-v="1"] .mbars :is(i,button)::before{content:"";position:absolute;left:50%;top:0;width:3cqw;height:3cqw;translate:-50% -50%;border-radius:50%;background:var(--fgc)}
+.slide.sl-commits[data-v="1"] .mbars button.pk::before{width:5cqw;height:5cqw;background:var(--white);border:1cqw solid var(--fgc)}
+.on.slide.sl-commits[data-v="1"] .mbars :is(i,button)::before{animation:pop .4s both;animation-delay:calc(.6s + var(--i)*.11s)}
+.stage .slide.sl-commits[data-v="2"] .mbars{flex-direction:column;align-items:stretch;gap:1cqw;height:auto}
+.stage .slide.sl-commits[data-v="2"] .mbars :is(i,button){flex:none;height:5cqw;width:calc(14cqw + var(--h) * .8);border-radius:0 1.2cqw 1.2cqw 0;text-align:left}
+.slide.sl-commits[data-v="2"] .mbars :is(i,button)::before{content:attr(data-m);display:block;padding-left:1.6cqw;font:700 max(9px,2.6cqw)/5cqw var(--mono);text-transform:uppercase;color:var(--bgc)}
+.slide.sl-commits[data-v="2"] .mbars button.pk::before{color:var(--ink)}
+.on.slide.sl-commits[data-v="2"] .mbars :is(i,button){transform-origin:0 50%;animation-name:bar-x}
+@keyframes bar-x{from{scale:0 1}}
+.slide.sl-commits[data-v="2"] .mbars button:hover,.slide.sl-commits[data-v="2"] .mbars button.bump{transform:none}
+.slide.sl-commits[data-v="2"] .mlab{display:none}
+
+/* calendar: the year as twelve ribbons, or as twelve standing columns */
+.stage .slide.sl-calendar[data-v="1"] .months{grid-template-columns:1fr;gap:1.6cqw}
+.stage .slide.sl-calendar[data-v="1"] .mo{display:grid;grid-template-columns:11cqw minmax(0,1fr);align-items:center;gap:1cqw}
+.stage .slide.sl-calendar[data-v="1"] .mo div{grid-template-columns:repeat(31,minmax(0,1fr));gap:.3cqw}
+.stage .slide.sl-calendar[data-v="1"] .mo :is(i,.c){aspect-ratio:1/2.4}
+.stage .slide.sl-calendar[data-v="1"] .mo i.q,.stage .slide.sl-calendar[data-v="2"] .mo i.q{display:none}
+.stage .slide.sl-calendar[data-v="1"] .mo :is(small,.mn){margin:0}
+.stage .slide.sl-calendar[data-v="2"] .months{grid-template-columns:repeat(12,minmax(0,1fr));gap:1.2cqw;align-items:start}
+.stage .slide.sl-calendar[data-v="2"] .mo div{grid-template-columns:minmax(0,1fr);gap:.4cqw}
+.stage .slide.sl-calendar[data-v="2"] .mo :is(i,.c){aspect-ratio:auto;width:100%;height:2.2cqw}
+.stage[data-mode="wide"] .slide.sl-calendar[data-v="2"] .mo :is(i,.c){height:1.7cqh}
+.stage .slide.sl-calendar[data-v="2"] .mo :is(small,.mn){font-size:max(8px,2cqw);letter-spacing:0;text-align:center;width:100%}
+.stage .slide.sl-calendar[data-v="2"] .mo .mn::after{display:none}
+
+/* archetype: the traits as standing columns, or as four tiles above the crystal */
+.stage .sl-archetype[data-v="1"]{text-align:center}
+.stage .slide.sl-archetype[data-v="1"] .traits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.4cqw;align-items:end}
+.stage .slide.sl-archetype[data-v="1"] .trait{display:flex;flex-direction:column;align-items:center;gap:1cqw;text-align:center;font-size:2.6cqw;align-self:end}
+.stage .slide.sl-archetype[data-v="1"] .trait>span:first-child{min-height:2.6em}
+.stage .slide.sl-archetype[data-v="1"] .trait>span:first-child::after{display:none}
+.stage .slide.sl-archetype[data-v="1"] .trait b{font-size:6cqw}
+.stage .slide.sl-archetype[data-v="1"] .trait .t{order:-1;position:relative;width:100%;height:30cqw;border-radius:1.6cqw}
+.stage .slide.sl-archetype[data-v="1"] .trait .t i{position:absolute;bottom:0;left:0;width:100%;height:var(--w);border-radius:1.6cqw}
+.on.slide.sl-archetype[data-v="1"] .trait .t i{transform-origin:50% 100%;animation-name:bar-y}
+.stage .slide.sl-archetype[data-v="1"] .fig{height:44cqw}
+.stage .slide.sl-archetype[data-v="2"] .traits{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw;margin:4cqw 0 0}
+.stage .slide.sl-archetype[data-v="2"] .trait{display:flex;flex-direction:column-reverse;gap:1cqw;margin:0;padding:3cqw;border:1px solid color-mix(in srgb,var(--fgc) 30%,transparent);border-radius:3cqw}
+.stage .slide.sl-archetype[data-v="2"] .trait b{font-family:var(--display);font-size:12cqw;line-height:1;color:var(--hi)}
+.stage .slide.sl-archetype[data-v="2"] .trait .t{display:none}
+.stage .slide.sl-archetype[data-v="2"] .fig{height:40cqw;margin-top:auto}
+.stage[data-mode="wide"] .slide.sl-archetype[data-v="1"] .fig{height:min(44cqw,32cqh)}
+.stage[data-mode="wide"] .slide.sl-archetype[data-v="2"] .fig{height:min(44cqw,32cqh)}

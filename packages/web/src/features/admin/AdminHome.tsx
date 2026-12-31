@@ -1,4 +1,3 @@
-import '../../admin.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../app/ctx';
 import { ADMIN_PAGES, hrefs, type AdminPage } from '../../app/route';

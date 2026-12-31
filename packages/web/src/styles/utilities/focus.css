@@ -1,0 +1,3 @@
+/* a list or a select shows its ring with the keyboard only; so does whatever a dialog focuses when it opens (see ui/overlay.tsx) */
+button.form-control:focus:not(:focus-visible),button.form-select:focus:not(:focus-visible){outline:none}
+[data-quiet][data-quiet]:focus{outline:none}
