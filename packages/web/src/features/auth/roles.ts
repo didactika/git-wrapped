@@ -1,6 +1,7 @@
 import { PLATFORMS, defaultHostOf, isPlatformId, publicLogin } from '@git-wrapped/core';
 import type { IndexRow, PublicConfig } from '../../data/site.types';
-import type { Role, Session } from './session';
+import type { Role, Session } from './session.types';
+import type { LinkRead } from './roles.types';
 
 const same = (a: string | undefined, b: string | undefined) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
 /** Forgejo and Codeberg accounts are Gitea accounts: the same person under any of the three names. */
@@ -44,8 +45,6 @@ export function resolveRoles(cfg: Pick<PublicConfig, 'admins'> & Partial<Pick<Pu
   return roles;
 }
 
-/** What has been read in this page of the file a personal link opens: whether it says that its link administers. */
-export interface LinkRead { file: string; admin: boolean }
 
 export const linkAdministers = (s: Pick<Session, 'provider' | 'access'> | null, read: LinkRead | null): boolean =>
   s?.provider === 'link' && !!read?.admin && read.file === s.access?.file;

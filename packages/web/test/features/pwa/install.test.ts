@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NAG_KEY, SNOOZE_DAYS, canNotifyUpdate, detect, installMode, isCover, loadNag, never, noNag, offersCard, offersEntry, parseNag, saveNag, shouldShowCard, snooze, type CardInput, type Env } from '../../../src/features/pwa/install';
+import { NAG_KEY, SNOOZE_DAYS, canNotifyUpdate, detect, installMode, isCover, loadNag, never, noNag, offersCard, offersEntry, parseNag, saveNag, shouldShowCard, snooze } from '../../../src/features/pwa/install';
+import type { CardInput, Env } from '../../../src/features/pwa/install.types';
 import { pickColor, STORY_COLOR } from '../../../src/features/pwa/themeColor';
 
 const UA = {

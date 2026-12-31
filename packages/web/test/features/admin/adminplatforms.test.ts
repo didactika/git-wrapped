@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PLATFORMS, PLATFORM_LIST, SOURCE_SCHEMAS, platformNeedsHost, type PlatformId } from '@git-wrapped/core';
-import { accountKinds, accountLabel, accountOwner, filterRows, mergeOps, noFilters, parseAccount, partialAccount, personOps, writtenAccount, type PersonRow } from '../../../src/features/admin/people/people';
+import { accountKinds, accountLabel, accountOwner, filterRows, mergeOps, noFilters, parseAccount, partialAccount, personOps, writtenAccount } from '../../../src/features/admin/people/people';
+import type { PersonRow } from '../../../src/features/admin/people/people.types';
 import { applyOps, validateConfig } from '../../../src/features/admin/shared/ops';
 import { ACCOUNT_PLATFORM_LIST, SIGNIN_PLATFORM_LIST, knownHosts } from '../../../src/features/admin/shared/platforms';
-import { cleanSource, newSource, sourceErrors, sourceTitle, type SourceEntry } from '../../../src/features/admin/sources/sources';
-import { authPatch, validateDrafts, type Draft } from '../../../src/features/auth/draft';
+import { cleanSource, newSource, sourceErrors, sourceTitle } from '../../../src/features/admin/sources/sources';
+import type { SourceEntry } from '../../../src/features/admin/sources/sources.types';
+import { authPatch, validateDrafts } from '../../../src/features/auth/draft';
+import type { Draft } from '../../../src/features/auth/draft.types';
 import { platformIcon } from '../../../src/ui/icons';
 
 /** What a person types for an account of each platform, and the server when the platform asks for it. */

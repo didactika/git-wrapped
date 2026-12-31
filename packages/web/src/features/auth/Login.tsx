@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
-import type { LoginNotice } from '../../app/App';
-import { demoRoles, visibleProviders, type Provider } from './providers';
+import type { LoginNotice } from '../../app/App.types';
+import { demoRoles, visibleProviders } from './providers';
+import type { Provider } from './providers.types';
 import { targetOf } from './oauth';
-import type { Target } from './oauth';
+import type { Target } from './oauth.types';
 import type { PublicConfig } from '../../data/site.types';
 import { BrandMark } from '../../ui/Brand';
 import { LangMenu, ThemeToggle } from '../../ui/Pickers';

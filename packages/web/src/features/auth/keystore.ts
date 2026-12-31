@@ -3,16 +3,10 @@
  * the page can decrypt with it, also after a reload, but no script can read its bytes back. Signing out removes every key.
  */
 import { importKey } from '@git-wrapped/core';
-import type { Access } from './session';
+import type { Access } from './session.types';
+import type { Vault } from './keystore.types';
 
 interface Entry { key: CryptoKey; expiresAt: number }
-export interface Vault {
-  put(file: string, key: CryptoKey, expiresAt: number): Promise<void>;
-  get(file: string, now?: number): Promise<CryptoKey | null>;
-  /** Removes the keys whose session has ended. */
-  prune(now?: number): Promise<void>;
-  clear(): Promise<void>;
-}
 
 const DB = 'gw-keys';
 const STORE = 'keys';

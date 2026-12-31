@@ -1,10 +1,9 @@
 import { PLATFORMS } from '@git-wrapped/core';
 import type { AuthConfig } from '../../data/site.types';
-import { HOSTED, allProviders, customLabel, isGiteaFamily, type ProviderType } from './providers';
+import { HOSTED, allProviders, customLabel, isGiteaFamily } from './providers';
+import type { ProviderType } from './providers.types';
+import type { Draft, DraftErrors } from './draft.types';
 
-/** A provider as the administrator edits it: every field is text until it is checked. */
-export interface Draft { type: ProviderType; label: string; host: string; clientId: string; proxy: string; visible: boolean; tenant?: string }
-export type DraftErrors = Partial<Record<'label' | 'host' | 'clientId' | 'proxy' | 'tenant', 'required' | 'host' | 'url' | 'long' | 'duplicate'>>;
 
 export const draftsFrom = (auth: AuthConfig | undefined): Draft[] =>
   allProviders(auth).map((p) => ({ type: p.type, label: customLabel(p.type, p.label, p.host) ?? '', host: p.host ?? '', clientId: p.clientId, proxy: p.proxy ?? '', visible: p.visible !== false, ...(p.tenant ? { tenant: p.tenant } : {}) }));

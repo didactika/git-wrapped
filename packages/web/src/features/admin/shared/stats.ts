@@ -1,7 +1,6 @@
 import type { SummaryRow } from '../../../data/site.types';
+import type { Range } from './stats.types';
 
-/** A stretch of months (YYYY-MM, both ends included). `null` means no limit on that side. */
-export interface Range { id: string; from: string | null; to: string | null }
 
 export const inRange = (m: string, r: Range): boolean => (r.from === null || m >= r.from) && (r.to === null || m <= r.to);
 

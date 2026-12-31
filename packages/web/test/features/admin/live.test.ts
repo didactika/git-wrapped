@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canSave, completeOps, demoApi, refusalOf, revisionOf, settingsApi, stepText, type Saved } from '../../../src/features/admin/shared/live';
-import type { Session } from '../../../src/features/auth/session';
+import { canSave, completeOps, demoApi, refusalOf, revisionOf, settingsApi, stepText } from '../../../src/features/admin/shared/live';
+import type { Saved } from '../../../src/features/admin/shared/live.types';
+import type { Session } from '../../../src/features/auth/session.types';
 
 const session = (s: Partial<Session> = {}): Session => ({ provider: 'github', login: 'ana', name: 'Ana', token: 't', expiresAt: Date.now() + 1000, ...s });
 const saved = (settings = '', rules: string | null = null): Saved => ({ version: 'v1', settings, rules });

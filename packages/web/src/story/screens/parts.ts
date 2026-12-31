@@ -8,7 +8,8 @@ import { esc, icon } from '../util';
 import { addDays, dayLabel, label, monthName, periodMonths, type Ctx } from '../ctx';
 import { traitValues, viewFor } from '../views';
 import { LANG_COLORS } from '../model';
-import { imageOf, medal, type Medal } from '../../features/badges/medal';
+import { imageOf, medal } from '../../features/badges/medal';
+import type { Medal } from '../../features/badges/medal.types';
 import { figureSvg } from '../figures';
 
 export { addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor };

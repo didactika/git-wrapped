@@ -8,8 +8,8 @@ import { platformIcon } from '../../../ui/icons';
 import { SelectField, TextField } from '../../../ui/inputs';
 import type { IndexAccount } from '../../../data/site.types';
 import { useAdmin } from '../shared/state';
+import type { NewAccount } from './AccountForm.types';
 
-export type NewAccount = IndexAccount & { tenant?: string; subject?: string };
 type Owner = { id: string; name: string; accounts: IndexAccount[] };
 
 /** A server name, with the ones the configuration already uses offered as buttons. */

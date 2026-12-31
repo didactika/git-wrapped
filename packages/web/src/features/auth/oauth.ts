@@ -1,16 +1,12 @@
 import type { AuthConfig } from '../../data/site.types';
-import { findProvider, isGiteaFamily, type Provider } from './providers';
+import { findProvider, isGiteaFamily } from './providers';
+import type { Provider } from './providers.types';
 import { azureIdentity } from '@git-wrapped/core';
 import { challengeS256, randomString } from './pkce';
-import { SESSION_MS, savePending, takePending, type Pending, type Session, type Store, defaultStore } from './session';
+import { SESSION_MS, savePending, takePending, defaultStore } from './session';
+import type { Pending, Session, Store } from './session.types';
+import type { SignInFailure, Target } from './oauth.types';
 
-export type GiteaType = 'gitea' | 'forgejo' | 'codeberg';
-export type Target =
-  | { provider: 'github' }
-  | { provider: 'gitlab'; host: string }
-  | { provider: GiteaType; host: string }
-  | { provider: 'bitbucket' }
-  | { provider: 'azure-devops'; tenant?: string };
 export const GITHUB_SCOPE = 'read:user';
 export const GITHUB_PRIVATE_SCOPE = 'read:user repo';
 export const GITLAB_SCOPE = 'read_user';
@@ -98,7 +94,6 @@ export async function prepareSignIn(auth: AuthConfig, target: Target, o: { scope
   throw new Error('unknown-provider');
 }
 
-export type SignInFailure = 'denied' | 'state' | 'exchange' | 'profile' | 'network' | 'config';
 export type SignInResult = { ok: true; session: Session; next: string } | { ok: false; reason: SignInFailure };
 
 /** The numeric id of the profile a provider returns, as the site publishes it. */

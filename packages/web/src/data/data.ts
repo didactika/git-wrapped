@@ -1,9 +1,11 @@
 import { decryptJSON, importKey, unpackPerson, type ArchivedYear, type DesignChoice, type LightPerson, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import { fetchAccess } from '../features/auth/access';
-import { sealAccess, vault, type Vault } from '../features/auth/keystore';
+import { sealAccess, vault } from '../features/auth/keystore';
+import type { Vault } from '../features/auth/keystore.types';
 import { findRow } from '../features/auth/roles';
-import type { Session } from '../features/auth/session';
+import type { Session } from '../features/auth/session.types';
 import type { IndexRow, PersonFile, PublicConfig, SummaryRow } from './site.types';
+import type { PersonStats } from './data.types';
 
 export async function load<T>(path: string, text = false): Promise<T> {
   const res = await fetch(`./${path}`, { cache: 'no-cache' });
@@ -24,7 +26,6 @@ export type PersonResult =
 
 /** What the administration reads besides the published configuration. `config` and `rules` only come from an encrypted instance. */
 export interface SiteData { index: IndexRow[] | null; summary: SummaryRow[] | null; config: string | null; rules: string | null; /** Only from an encrypted instance: every year with something in it, published or not, and for how many people. */ years?: { year: number; people: number }[]; /** Only where closed years are archived. */ archive?: ArchivedYear[]; /** Only from an encrypted instance: the design of every year, published or not. */ designs?: Record<string, DesignChoice> }
-export interface PersonStats { id: string; name: string; stats: WrappedBundle['stats']; slides: WrappedBundle['slides']; commits: number }
 
 /**
  * Opens the entry of this session in the administration area of an encrypted instance. Every person has one; only the key of an

@@ -3,7 +3,8 @@
  * anything invalid reaches the draft, and the sentences that stand in for the wording of the configuration file.
  */
 import type { AdminPage } from '../../../app/route';
-import { issueText, type Issue } from './ops';
+import { issueText } from './ops';
+import type { Issue } from './ops.types';
 
 /** The problems that name settings of the file: each one has a sentence of its own and the page where it is solved. */
 export const PLAIN_ISSUES: Record<string, AdminPage> = {

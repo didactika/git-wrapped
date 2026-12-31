@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { available, makeT, pickLocale, remember } from './i18n';
-import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf, type SignInFailure, type Target } from '../features/auth/oauth';
+import { completeSignIn, parseCallback, prepareSignIn, redirectUriOf } from '../features/auth/oauth';
+import type { SignInFailure, Target } from '../features/auth/oauth.types';
 import { fetchAccess } from '../features/auth/access';
-import { demoSession, linkAdministers, linkRoleUnknown, resolveRoles, type LinkRead } from '../features/auth/roles';
+import { demoSession, linkAdministers, linkRoleUnknown, resolveRoles } from '../features/auth/roles';
+import type { LinkRead } from '../features/auth/roles.types';
 import { sealAccess, vault } from '../features/auth/keystore';
 import { releaseToken, revokeToken } from '../features/auth/tokens';
-import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext, type Role, type Session } from '../features/auth/session';
-import { Ctx, type AppCtx, type PersonState } from './ctx';
+import { SESSION_MS, expiredSession, loadSession, rememberNext, saveSession, signOut as clearStored, takeNext } from '../features/auth/session';
+import type { Role, Session } from '../features/auth/session.types';
+import { Ctx } from './ctx';
+import type { AppCtx, PersonState } from './ctx.types';
 import { load, loadPerson, loadSite } from '../data/data';
 import { canSave, settingsApi } from '../features/admin/shared/live';
 import { parseRoute, hrefs, needsSession, routeAccess, type Route } from './route';
@@ -26,6 +30,7 @@ import { Button, EmptyState, Skeleton } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { PwaLayer } from '../features/pwa/Layer';
 import { purgePrivateCaches } from '../features/pwa/purge';
+import type { LoginNotice } from './App.types';
 
 /** Ends the session: the token is revoked, what the page kept is forgotten and nothing personal is left in Cache Storage. */
 const clearAll = (s: Session | null, auth: AuthConfig | undefined): void => { if (s) void revokeToken(s, auth); clearStored(); void vault.clear(); void purgePrivateCaches(); };
@@ -33,7 +38,6 @@ const clearAll = (s: Session | null, auth: AuthConfig | undefined): void => { if
 const replaceSession = (next: Session, auth: AuthConfig | undefined): void => { const old = loadSession(); if (old?.token && old.token !== next.token) void revokeToken(old, auth); saveSession(next); };
 
 type Boot = { cfg: PublicConfig } | { error: true };
-export type LoginNotice = { kind: SignInFailure | 'badLink' | 'linkOff' | 'keys' | 'expired' } | null;
 
 function useHash(): string {
   const [h, setH] = useState(location.hash);

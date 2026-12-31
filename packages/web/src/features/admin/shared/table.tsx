@@ -5,9 +5,8 @@ import { Button, pageSizes } from '../../../ui/kit';
 import { Icon } from '../../../ui/icons';
 import { useSteadyColumns } from './columns';
 import { cx } from '../../../utils/cx';
+import type { Col, Sort } from './table.types';
 
-export interface Col<R> { key: string; label: string; render: (r: R) => ComponentChildren; sortable?: boolean; align?: 'end'; /** Hidden below this width (the card layout shows every column). */ from?: 'sm' | 'md' | 'lg'; /** The cell that names the row in the card layout. */ main?: boolean }
-export interface Sort { key: string; dir: 1 | -1 }
 
 /**
  * A list with a sticky head, sortable columns, row selection and the pager of the other lists. On a narrow screen every row becomes a card:

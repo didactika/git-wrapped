@@ -1,5 +1,6 @@
 import { dayOf, summarizeBundle, type YearSummary } from '@git-wrapped/core';
 import type { PersonFile } from './site.types';
+import type { MetricKey } from './aggregate.types';
 
 export { summarizeBundle, type YearSummary } from '@git-wrapped/core';
 
@@ -47,7 +48,6 @@ export function sameSpan(y: YearSummary, cur: YearSummary): YearSummary {
   return { ...y, end, days, commits: active.reduce((a, [, n]) => a + n, 0), activeDays: active.length, streak, busiest, weekdays, monthly: [...months].map(([month, commits]) => ({ month, commits })) };
 }
 
-export type MetricKey = 'commits' | 'activeDays' | 'streak' | 'additions' | 'reviewsGiven' | 'repos';
 export const METRIC_KEYS: MetricKey[] = ['commits', 'activeDays', 'streak', 'additions', 'reviewsGiven', 'repos'];
 export const metricOf = (y: YearSummary, k: MetricKey): number => (y[k] as number | null) ?? 0;
 

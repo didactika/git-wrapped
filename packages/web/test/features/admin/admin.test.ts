@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { authPatch, draftsFrom, hasErrors, move, validateDrafts, type Draft } from '../../../src/features/auth/draft';
+import { authPatch, draftsFrom, hasErrors, move, validateDrafts } from '../../../src/features/auth/draft';
+import type { Draft } from '../../../src/features/auth/draft.types';
 import { mergeConfig, openConfigPr } from '../../../src/features/admin/shared/configpr';
 
 const gh: Draft = { type: 'github', label: '', host: '', clientId: 'id', proxy: 'https://auth.test/', visible: true };

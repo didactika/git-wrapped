@@ -1,12 +1,14 @@
 import { TRIVIA_IDS, WEEKDAYS, describeCond } from '@git-wrapped/core';
 import { draftToCond, leafProblem, metricIds, type CondDraft, type Group, type Item, type Leaf, type LeafType } from './rules';
-import { METRIC_GROUPS, condLang, metricGroup, spread, type Person } from './rule-help';
+import { METRIC_GROUPS, condLang, metricGroup, spread } from './rule-help';
+import type { Person } from './rule-help.types';
 import { useApp } from '../../../app/ctx';
 import { numberFmt } from '../shared/format';
 import { Combo } from '../../../ui/combo';
 import { Alert, Button, Segmented } from '../../../ui/kit';
 import { stringify } from 'yaml';
-import { metricName, useT, type T } from './kit';
+import { metricName, useT } from './kit';
+import type { T } from './kit.types';
 
 export const newLeaf = (type: LeafType): Leaf => (
   type === 'metric' ? { type, metric: 'commits', op: 'gte', value: '10' }

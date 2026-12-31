@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict } from '@git-wrapped/core';
 import type { Ctx } from '../../../src/story/ctx';
 import { targets } from '../../../src/story/model';
-import { SUMMARY_TONE, resolveSummary, summaryView, type SummaryKind } from '../../../src/features/home/summaryViews';
+import { SUMMARY_TONE, resolveSummary, summaryView } from '../../../src/features/home/summaryViews';
+import type { SummaryKind } from '../../../src/features/home/summaryViews.types';
 
 const locales = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'src', 'locales');
 const dicts: Record<string, Dict> = {};

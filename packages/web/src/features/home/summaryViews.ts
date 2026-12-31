@@ -1,13 +1,13 @@
 import { commitsView, streakView, viewFor } from '../../story/views';
 import { dayLabel, dayLong, label, monthLong, monthName, type Ctx } from '../../story/ctx';
 import { keyOf, list, ranking, series, type DetailView, type Point, type Row } from '../../story/model';
+import type { SummaryKind } from './summaryViews.types';
 
 /*
  * The sheet behind each card of "Your year in figures". It is the story's detail sheet: what the story already tells
  * (week, hours, streak, one repository, one language, one badge) is reused, and each card adds what only it says.
  */
 
-export type SummaryKind = 'commits' | 'days' | 'streak' | 'repos' | 'langs' | 'badges';
 export const SUMMARY_TONE: Record<SummaryKind, NonNullable<DetailView['tone']>> = { commits: 'blue', days: 'lemon', streak: 'orange', repos: 'mint', langs: 'violet', badges: 'pink' };
 
 /** Days with commits, oldest first. */

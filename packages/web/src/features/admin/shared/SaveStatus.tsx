@@ -7,7 +7,7 @@ import { Alert, Button } from '../../../ui/kit';
 import { Icon, type IconName } from '../../../ui/icons';
 import { Confirm } from '../../../ui/overlay';
 import { cx } from '../../../utils/cx';
-import type { SaveState } from './saving';
+import type { SaveState } from './saving.types';
 import { useAdmin } from './state';
 
 const STOPPED: readonly SaveState[] = ['failed', 'conflict', 'confirm', 'signin', 'lastAdmin', 'invalid', 'denied'];

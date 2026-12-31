@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { challengeS256, randomString } from '../../../src/features/auth/pkce';
 import { completeSignIn, gitlabAuthorizeUrl, githubAuthorizeUrl, parseCallback, prepareSignIn, redirectUriOf } from '../../../src/features/auth/oauth';
-import { clearSession, loadSession, saveSession, signOut, takePending, type Session, type Store } from '../../../src/features/auth/session';
+import { clearSession, loadSession, saveSession, signOut, takePending } from '../../../src/features/auth/session';
+import type { Session, Store } from '../../../src/features/auth/session.types';
 import { demoSession, findRow, isAdmin, linkAdministers, linkRoleUnknown, resolveRoles } from '../../../src/features/auth/roles';
 import { demoRoles, visibleProviders } from '../../../src/features/auth/providers';
 import { fetchAccess } from '../../../src/features/auth/access';

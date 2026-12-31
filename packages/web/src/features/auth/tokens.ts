@@ -1,7 +1,7 @@
 /** The provider token is kept only while something still needs it, and revoked at the provider where the browser may ask for that. */
 import type { AuthConfig } from '../../data/site.types';
 import { findProvider } from './providers';
-import type { Session } from './session';
+import type { Session } from './session.types';
 
 /** Only GitHub tokens are used after the identity is confirmed: by the live update and by the administration area. */
 export const keepsToken = (s: Pick<Session, 'provider'>): boolean => s.provider === 'github';

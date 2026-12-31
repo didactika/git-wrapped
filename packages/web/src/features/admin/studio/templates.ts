@@ -3,7 +3,8 @@
  * (`adm.tpl.<id>.name` and `.desc`) in every language of the site.
  */
 import type { Dict } from '@git-wrapped/core';
-import { blankArchetype, blankBadge, type ArchetypeDraft, type BadgeDraft, type CmpOp, type Item, type RuleDraft } from './rules';
+import { blankArchetype, blankBadge, type ArchetypeDraft, type BadgeDraft, type Item, type RuleDraft } from './rules';
+import type { CmpOp } from './rules.types';
 
 const at = (metric: string, value: number, op: CmpOp = 'gte'): Item => ({ type: 'metric', metric, op, value: String(value) });
 const all = (...items: Item[]) => ({ mode: 'all' as const, items });

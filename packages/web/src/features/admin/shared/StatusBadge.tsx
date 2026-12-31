@@ -1,6 +1,7 @@
 /* A state with its icon and, within reach of pointer, keyboard and touch, the rule behind it. */
 import { useEffect, useId, useRef } from 'preact/hooks';
-import { ACTIVE_DAYS, FEW_COMMITS, STATUS_LOOK, type Status } from './status';
+import { ACTIVE_DAYS, FEW_COMMITS, STATUS_LOOK } from './status';
+import type { Status } from './status.types';
 import { useApp } from '../../../app/ctx';
 import { Icon } from '../../../ui/icons';
 import { dateText, numberFmt } from './format';

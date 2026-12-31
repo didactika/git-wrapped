@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../../../app/ctx';
 import { numberFmt } from '../../admin/shared/format';
-import { METRIC_KEYS, metricOf, sameSpan, type MetricKey, type YearSummary } from '../../../data/aggregate';
+import { METRIC_KEYS, metricOf, sameSpan, type YearSummary } from '../../../data/aggregate';
+import type { MetricKey } from '../../../data/aggregate.types';
 import { seriesTable } from '../lib/a11y';
-import { CatChart, type Cat, type CatPin, type CatSeries } from './CatChart';
-import type { Pin } from '../model/model';
+import { CatChart } from './CatChart';
+import type { Cat, CatPin, CatSeries } from './CatChart.types';
+import type { Pin } from '../model/model.types';
 import { ChartCard, OTHER_COLOR, Seg, changeText, seriesColor } from './parts';
 import { cx } from '../../../utils/cx';
 import { compact } from '../lib/scale';

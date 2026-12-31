@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue, type YearsKey } from '../../../src/features/admin/years/years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue } from '../../../src/features/admin/years/years';
+import type { YearsKey } from '../../../src/features/admin/years/years.types';
 
 const c: YearsContext = { now: new Date('2027-03-10T12:00:00Z'), timezone: 'UTC', publishOn: '12-01' };
 const years = [2027, 2026, 2025, 2024, 2023];

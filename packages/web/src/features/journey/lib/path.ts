@@ -1,6 +1,5 @@
-/** SVG paths of the charts: straight or smooth (monotone) lines, areas, bands and the stack of a streamgraph. Pure functions. */
-export type Pt = readonly [number, number];
-export type Curve = 'linear' | 'monotone';
+import type { Curve, Pt, StackOffset } from './path.types';
+
 
 const f = (n: number): string => (Math.round(n * 100) / 100).toString();
 
@@ -59,7 +58,6 @@ export function bandPath(top: readonly Pt[], bottom: readonly Pt[], curve: Curve
   return `M${f((top[0] as Pt)[0])},${f((top[0] as Pt)[1])}${segs(top, curve)}L${f((rev[0] as Pt)[0])},${f((rev[0] as Pt)[1])}${segs(rev, curve)}Z`;
 }
 
-export type StackOffset = 'zero' | 'expand' | 'silhouette';
 /** The stack of several series over the same points: for each series and point, the lower and upper edge. 'expand' scales every point to 1; 'silhouette' centres the stack on 0 (a streamgraph). */
 export function stack(series: readonly (readonly number[])[], offset: StackOffset = 'zero'): [number, number][][] {
   const n = series[0]?.length ?? 0;

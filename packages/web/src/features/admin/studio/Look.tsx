@@ -4,7 +4,8 @@ import { ICON_CATALOG, ICON_CATEGORIES, type IconCategory } from '../../badges/c
 import { imageOf } from '../../badges/medal';
 import { TINTS } from '../../badges/shapes';
 import { BADGE_ICONS, EMBLEMS, setExtra, type ArchetypeDraft, type BadgeDraft, type RuleDraft } from './rules';
-import { FULL, drawCrop, openPicture, pictureOf, type Crop, type SourceProblem } from './picture';
+import { FULL, drawCrop, openPicture, pictureOf } from './picture';
+import type { Crop, SourceProblem } from './picture.types';
 import { IC } from '../../../story/util';
 import { figureSvg } from '../../../story/figures';
 import { useApp } from '../../../app/ctx';

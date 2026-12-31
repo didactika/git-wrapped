@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { buildRows, excludeOps, loginsOf, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountKinds, type Activity, type AccountKind, type Filters, type PersonRow, type SortKey } from './people';
-import { STATUSES, STATUS_LOOK, type Status } from '../shared/status';
+import { buildRows, excludeOps, loginsOf, filterCount, filterRows, includeOps, isFiltered, likelyDuplicates, noFilters, sortRows, accountKinds } from './people';
+import type { Activity, AccountKind, Filters, PersonRow, SortKey } from './people.types';
+import { STATUSES, STATUS_LOOK } from '../shared/status';
+import type { Status } from '../shared/status.types';
 import { monthShift, monthsOf } from '../shared/stats';
 import { useApp } from '../../../app/ctx';
 import { hrefs } from '../../../app/route';
@@ -16,7 +18,8 @@ import { PersonDrawer } from './PersonDrawer';
 import { AddPerson, MergeDialog } from './PeopleDialogs';
 import { useAdmin } from '../shared/state';
 import { StatusBadge } from '../shared/StatusBadge';
-import { DataTable, type Col, type Sort } from '../shared/table';
+import { DataTable } from '../shared/table';
+import type { Col, Sort } from '../shared/table.types';
 
 export function People({ sub }: { sub: string | null }) {
   const { t, locale, cfg } = useApp();

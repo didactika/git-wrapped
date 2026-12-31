@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { getMetric, type Dict } from '@git-wrapped/core';
 import { useApp } from '../../../app/ctx';
+import type { T } from './kit.types';
 
-export type T = (k: string, v?: Record<string, string | number>) => string;
 /** Name of a metric: its text if there is one, otherwise the label it was declared with. */
 export const metricName = (t: T, id: string): string => { const k = `adm.metric.${id}`; const v = t(k); return v === k ? getMetric(id)?.label ?? id : v; };
 

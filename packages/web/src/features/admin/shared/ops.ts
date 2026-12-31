@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
-import { applyOps, checkConfig, isOp, messageLang, renderMessage, type ConfigIssue, type FileId, type Op } from '@git-wrapped/core';
+import { applyOps, checkConfig, isOp, messageLang, renderMessage, type FileId, type Op } from '@git-wrapped/core';
+import type { DiffLine, Issue, History } from './ops.types';
 
 /** The draft of the administration area: the operations not yet written, with their history of undo and redo. */
 export { applyOps, isOp, keepWriting, writeYaml, type FileId, type Op } from '@git-wrapped/core';
@@ -42,7 +43,6 @@ function upsertInto(set: Extract<Op, { k: 'set' }>, u: Extract<Op, { k: 'upsert'
 
 export function removeOp(ops: readonly Op[], index: number): Op[] { return ops.filter((_, i) => i !== index); }
 
-export type Issue = ConfigIssue;
 /** The text of a problem of the configuration in the language of the reader. */
 export const issueText = (i: Issue, locale: string): string => renderMessage(i.code, i.params, messageLang(locale));
 
@@ -66,8 +66,6 @@ export function validateConfig(text: string): Issue[] {
   return r.ok ? [] : r.issues;
 }
 
-/** A readable line-by-line comparison. Unchanged stretches far from a change are folded. */
-export interface DiffLine { t: ' ' | '+' | '-' | '…'; text: string; skipped?: number }
 
 export function lineDiff(before: string, after: string, context = 2): DiffLine[] {
   const a = before === '' ? [] : before.replace(/\n$/, '').split('\n'); const b = after === '' ? [] : after.replace(/\n$/, '').split('\n');
@@ -107,7 +105,6 @@ export const diffStats = (d: readonly DiffLine[]): { added: number; removed: num
 
 /* ----- history: undo and redo of the draft ----- */
 
-export interface History { past: Op[][]; present: Op[]; future: Op[][]; stamp: { key: string; at: number } | null }
 export const emptyHistory = (present: Op[] = []): History => ({ past: [], present, future: [], stamp: null });
 /** Edits of the same field in quick succession (typing) are one step of the history. */
 export const COALESCE_MS = 1200;

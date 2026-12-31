@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
 import { available } from '../app/i18n';
-import { drawnTheme, subscribePref, toggleTheme, type Theme } from '../app/theme';
+import { drawnTheme, subscribePref, toggleTheme } from '../app/theme';
+import type { Theme } from '../app/theme.types';
 import { Icon } from './icons';
 import { languageOptions } from './langs';
 import { Menu } from './Menu';

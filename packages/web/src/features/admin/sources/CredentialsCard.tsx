@@ -2,10 +2,12 @@
 import { PLATFORMS, isPlatformId } from '@git-wrapped/core';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { HOW, STATE_TONE, checkedAt, credentialOrigin, credentialRows, deploymentKind, isMultiline, steps, storableCredentials, type CredentialRow, type Step } from './credentials';
-import type { SavedCredential } from '../shared/live';
+import { HOW, STATE_TONE, checkedAt, credentialOrigin, credentialRows, deploymentKind, isMultiline, steps, storableCredentials } from './credentials';
+import type { CredentialRow, Step } from './credentials.types';
+import type { SavedCredential } from '../shared/live.types';
 import { localized, platformName } from '../shared/platforms';
-import { newSource, sourceTitle, type SourceEntry } from './sources';
+import { newSource, sourceTitle } from './sources';
+import type { SourceEntry } from './sources.types';
 import { useApp } from '../../../app/ctx';
 import { loadCredentials } from '../../../data/data';
 import { Badge, Card } from '../../../ui/kit';

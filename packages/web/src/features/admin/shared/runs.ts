@@ -1,9 +1,6 @@
 import { parse } from 'yaml';
+import type { Run, RunsResult, Stage } from './runs.types';
 
-/** One execution of the publishing workflow, as GitHub reports it. */
-export interface Run { id: number; number: number; status: string; conclusion: string | null; event: string; createdAt: string; updatedAt: string; url: string; actor: string | null }
-export type Stage = 'queued' | 'running' | 'success' | 'failed' | 'cancelled';
-export type RunsResult = { ok: true; runs: Run[] } | { ok: false; reason: 'unauthorized' | 'forbidden' | 'notfound' | 'network' | 'other' };
 
 const API = 'https://api.github.com';
 const REPO = /^(?!\.+\/)[\w.-]+\/(?!\.+$)[\w.-]+$/;

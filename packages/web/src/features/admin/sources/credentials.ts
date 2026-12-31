@@ -2,11 +2,10 @@
  * What an administrator has to do to give the instance a credential, for the way it is deployed. Only names are handled here: the
  * value of a credential never reaches the site.
  */
-import { DEPLOYMENTS, credentialBindings, isBinding, sourceCredentials, type CredentialReport, type CredentialState, type CredentialStatus, type Deployment } from '@git-wrapped/core';
+import { DEPLOYMENTS, credentialBindings, isBinding, sourceCredentials, type CredentialReport, type CredentialState, type Deployment } from '@git-wrapped/core';
+import type { CredentialRow, Step } from './credentials.types';
 
 export interface CredentialNeed { deployment: Deployment; name: string; /** A key or a file of several lines. */ multiline?: boolean; repository?: string | null; workflow?: string }
-/** One thing to do: a sentence of the locale, what to copy and where to go. */
-export interface Step { text: string; params?: Record<string, string>; copy?: string; link?: { href: string; text: string }; /** One of the two ways of giving a value, of which one is followed. */ option?: 'env' | 'file'; /** Something to know, not a step. */ note?: boolean }
 
 export const deploymentKind = (v: unknown): Deployment => DEPLOYMENTS.find((d) => d === v) ?? 'manual';
 /** GitHub does not let a secret start with «GITHUB_». */
@@ -51,7 +50,6 @@ export const HOW: Record<CredentialState | 'unknown', string> = { present: 'adm.
 /** When the states were found, or nothing when there is no report to read. */
 export const checkedAt = (report: unknown): string | null => (isReport(report) && report.at ? report.at : null);
 
-export interface CredentialRow { key: string; type: string; label: string; credentials: { field: CredentialStatus['field']; name: string; state: CredentialState | 'unknown'; expires?: string; stored?: boolean }[] }
 
 const isReport = (r: unknown): r is CredentialReport => !!r && Array.isArray((r as CredentialReport).sources);
 

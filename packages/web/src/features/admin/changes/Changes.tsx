@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
-import { diffStats, type DiffLine, type FileId, type Op } from '../shared/ops';
+import { diffStats, type FileId, type Op } from '../shared/ops';
+import type { DiffLine } from '../shared/ops.types';
 import { isPlain, PLAIN_ISSUES, sayIssue } from '../shared/period';
 import { openChangesPr } from '../shared/pr';
 import { GITHUB_PRIVATE_SCOPE } from '../../auth/oauth';
 import { canWriteRepo } from '../../auth/session';
-import type { PrResult } from '../shared/configpr';
+import type { PrResult } from '../shared/configpr.types';
 import { useApp } from '../../../app/ctx';
 import { hrefs, type AdminPage } from '../../../app/route';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Skeleton } from '../../../ui/kit';
@@ -13,7 +14,8 @@ import { Icon, type IconName } from '../../../ui/icons';
 import { Confirm } from '../../../ui/overlay';
 import { CopyButton, PageHead } from '../shared/parts';
 import { cx } from '../../../utils/cx';
-import { useAdmin, type Output } from '../shared/state';
+import { useAdmin } from '../shared/state';
+import type { Output } from '../shared/state.types';
 
 /** The page where each configuration path is edited. */
 export function pageOf(path: string): AdminPage {

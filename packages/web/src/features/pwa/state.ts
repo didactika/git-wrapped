@@ -1,5 +1,6 @@
 import { createStore } from './store';
-import { loadNag, saveNag, installMode, never, snooze, type Env, type Mode, type Nag } from './install';
+import { loadNag, saveNag, installMode, never, snooze } from './install';
+import type { Env, Mode, Nag } from './install.types';
 import { applyUpdate, registerWorker } from './register';
 import { watchThemeColor } from './themeColor';
 

@@ -4,9 +4,8 @@
  * limits here only explain it, and a test keeps them equal to the collector's.
  */
 import type { IconName } from '../../../ui/icons';
-import type { SummaryRow } from '../../../data/site.types';
+import type { Status } from './status.types';
 
-export type Status = SummaryRow['status'];
 export const STATUSES: readonly Status[] = ['activa', 'pasada', 'puntual'];
 /** Up to this many commits in the history the site reads, merges included, a person has «few commits». */
 export const FEW_COMMITS = 30;

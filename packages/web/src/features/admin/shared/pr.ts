@@ -1,5 +1,5 @@
 import { applyOps, type FileId, type Op } from './ops';
-import type { PrResult } from './configpr';
+import type { PrResult } from './configpr.types';
 
 const API = 'https://api.github.com';
 const bytes = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));

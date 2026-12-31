@@ -5,6 +5,7 @@
 import { isBadgeShape, isImageUri, isRuleColor, type Look } from '@git-wrapped/core';
 import { esc, icon } from '../../story/util';
 import { RIBBON, TINTS, clipOf, pathOf, rimOf, SHAPE_POINTS } from './shapes';
+import type { Medal } from './medal.types';
 
 /** An own image of the bundle, only if it has the one form an image is written with. */
 export const imageOf = (images: Record<string, string> | undefined, id: string | undefined): string | null => {
@@ -12,14 +13,6 @@ export const imageOf = (images: Record<string, string> | undefined, id: string |
   return isImageUri(uri) ? uri : null;
 };
 
-export interface Medal {
-  /** Classes to add to the element of the badge. */
-  cls: string;
-  /** Attributes to add to it (with a leading space), or nothing. */
-  attr: string;
-  /** What goes inside it. */
-  inner: string;
-}
 
 /** What a badge looks like, every part of it checked: the markup of a screen and the elements of a sheet are both made of this. */
 export function medalParts(images: Record<string, string> | undefined, b: Look, o: { locked?: boolean } = {}) {

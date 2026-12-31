@@ -14,8 +14,8 @@ import { buildDays, ord, rangeStats } from '../model/data';
 import { useMedia } from '../lib/hooks';
 import { JIcon } from './icons';
 import { Icon } from '../../../ui/icons';
-import type { Pin } from '../model/model';
-import type { Win } from '../lib/brush';
+import type { Pin } from '../model/model.types';
+import type { Win } from '../lib/brush.types';
 import { fmtRange } from '../lib/time';
 import { YEARS_AT_ONCE, startYears, yearsText } from '../model/years';
 

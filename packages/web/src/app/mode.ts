@@ -1,8 +1,7 @@
-import type { Role } from '../features/auth/session';
+import type { Role } from '../features/auth/session.types';
 import { hrefs } from './route';
+import type { Mode } from './mode.types';
 
-/** The last side of the app the visitor used. It is a preference, not a credential, so it may outlive the session. */
-export type Mode = 'admin' | 'person';
 const KEY = 'gw:mode';
 
 export function rememberMode(m: Mode, store: Pick<Storage, 'setItem'> | null = safe()): void { try { store?.setItem(KEY, m); } catch { /* the choice is only not remembered */ } }

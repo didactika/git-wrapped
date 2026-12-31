@@ -1,4 +1,4 @@
-import type { Access, Session } from './session';
+import type { Access, Session } from './session.types';
 
 /**
  * Asks the key service for the personal file and key of an encrypted instance. null: the account is not a member.

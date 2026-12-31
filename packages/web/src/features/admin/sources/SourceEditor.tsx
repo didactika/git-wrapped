@@ -1,7 +1,8 @@
 /* Adds or changes a source of data of any platform: the fields, their names and their help come from the catalogue of the core. */
 import { PLATFORM_LIST, PLATFORMS, type PlatformField, type PlatformId } from '@git-wrapped/core';
 import { useState } from 'preact/hooks';
-import { cleanSource, newSource, reposOf, sourceErrors, type Repos, type SourceEntry } from './sources';
+import { cleanSource, newSource, reposOf, sourceErrors } from './sources';
+import type { Repos, SourceEntry } from './sources.types';
 import { knownHosts, localized } from '../shared/platforms';
 import { addTokens } from '../../../utils/tokens';
 import { useApp } from '../../../app/ctx';

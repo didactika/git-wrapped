@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { dayOf, opensOn, resolvePeriod, type YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, withDesigns, yearsValue, type Mode, type YearsKey } from './years';
+import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, withDesigns, yearsValue } from './years';
+import type { Mode, YearsKey } from './years.types';
 import { useApp } from '../../../app/ctx';
 import { DESIGNS, lookOf } from '../../../story/designs';
 import { hrefs } from '../../../app/route';
@@ -9,7 +10,8 @@ import { SelectField, TextField } from '../../../ui/inputs';
 import { dateText, numberFmt } from '../shared/format';
 import { PageHead } from '../shared/parts';
 import { useAdmin } from '../shared/state';
-import { DataTable, type Col, type Sort } from '../shared/table';
+import { DataTable } from '../shared/table';
+import type { Col, Sort } from '../shared/table.types';
 
 interface Row { year: number; people: number | null; preview: string | null }
 

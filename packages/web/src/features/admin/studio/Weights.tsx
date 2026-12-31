@@ -1,5 +1,6 @@
 import type { ArchetypeDraft } from './rules';
-import { spread, type Person } from './rule-help';
+import { spread } from './rule-help';
+import type { Person } from './rule-help.types';
 import { useApp } from '../../../app/ctx';
 import { numberFmt } from '../shared/format';
 import { Button, Switch } from '../../../ui/kit';

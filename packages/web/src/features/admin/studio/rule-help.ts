@@ -1,8 +1,8 @@
 /** What the editor works out from a draft and the people: nothing here draws anything. */
 import { describeCond, getMetric, condProgress, evalCond, type Cond, type ConditionLang, type Stats } from '@git-wrapped/core';
 import { draftToCond, itemToCond, type BadgeDraft } from './rules';
+import type { Person } from './rule-help.types';
 
-export type Person = { id: string; name: string; stats: Stats };
 
 export const slug = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 /** An identifier no other rule has: the one asked for, or it with a number. */

@@ -1,8 +1,10 @@
 import { KpisSkeleton } from '../../../app/PageSkeleton';
 import { useMemo, useState } from 'preact/hooks';
 import { PLATFORMS, dayOf, type WrappedBundle } from '@git-wrapped/core';
-import { STATUSES, STATUS_LOOK, type Status } from '../shared/status';
-import { change, comparison, healthNotes, heat, isDemo, monthly, monthsOf, rangesFor, ranking, statusCounts, topRepos, totals, type Range } from '../shared/stats';
+import { STATUSES, STATUS_LOOK } from '../shared/status';
+import type { Status } from '../shared/status.types';
+import { change, comparison, healthNotes, heat, isDemo, monthly, monthsOf, rangesFor, ranking, statusCounts, topRepos, totals } from '../shared/stats';
+import type { Range } from '../shared/stats.types';
 import { visibleProviders } from '../../auth/providers';
 import { useApp } from '../../../app/ctx';
 import { hrefs } from '../../../app/route';

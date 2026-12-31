@@ -1,15 +1,13 @@
 import { AUTH_TYPES, PLATFORMS } from '@git-wrapped/core';
 import type { AuthConfig, AuthProvider } from '../../data/site.types';
 import { hostName as host } from '../../utils/text';
+import type { Provider, ProviderType } from './providers.types';
 
-export type ProviderType = AuthProvider['type'];
 /** Platforms whose sign-in lives on a server the visitor's organization runs (the host is part of the address). */
 export const HOSTED: readonly ProviderType[] = AUTH_TYPES.filter((t) => PLATFORMS[t].oauth?.host);
 const GITEA: readonly ProviderType[] = ['gitea', 'forgejo', 'codeberg'];
 export const isGiteaFamily = (t: string): boolean => (GITEA as readonly string[]).includes(t);
 
-/** A sign-in the visitor can use, already validated and ordered. */
-export interface Provider { id: string; type: ProviderType; label?: string; host?: string; tenant?: string; clientId: string; proxy?: string; order: number }
 
 
 /** Every provider in the configuration, shown or hidden, in the order given. The older github/gitlab keys are read as providers too. */

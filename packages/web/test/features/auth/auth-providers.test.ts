@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AZURE_RESOURCE, bitbucketAuthorizeUrl, azureAuthorizeUrl, completeSignIn, giteaAuthorizeUrl, jwtClaims, prepareSignIn, targetOf } from '../../../src/features/auth/oauth';
 import { findRow, isAdmin, resolveRoles } from '../../../src/features/auth/roles';
 import { visibleProviders } from '../../../src/features/auth/providers';
-import { authPatch, draftsFrom, hasErrors, validateDrafts, type Draft } from '../../../src/features/auth/draft';
-import type { Session, Store } from '../../../src/features/auth/session';
+import { authPatch, draftsFrom, hasErrors, validateDrafts } from '../../../src/features/auth/draft';
+import type { Draft } from '../../../src/features/auth/draft.types';
+import type { Session, Store } from '../../../src/features/auth/session.types';
 import type { AuthConfig, IndexRow } from '../../../src/data/site.types';
 
 const mem = (): Store & { data: Map<string, string> } => { const data = new Map<string, string>(); return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) }; };

@@ -1,6 +1,7 @@
 /** What has been saved from the administration, newest first, and the way back to any of it. */
 import { useEffect, useState } from 'preact/hooks';
-import { revisionOf, stepText, type Refusal, type Revision } from '../shared/live';
+import { revisionOf, stepText } from '../shared/live';
+import type { Refusal, Revision } from '../shared/live.types';
 import { useApp } from '../../../app/ctx';
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '../../../ui/kit';
 import { Confirm } from '../../../ui/overlay';

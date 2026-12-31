@@ -1,7 +1,8 @@
 import { PLATFORMS, isPlatformId, type AuthType, type PlatformId } from '@git-wrapped/core';
 import { useMemo, useState } from 'preact/hooks';
 import { draftsFromRaw, isSelf, keyProxyOf, sameAdmin, validAdmin } from './auth';
-import { authPatch, hasErrors, move, validateDrafts, type Draft, type DraftErrors } from '../../auth/draft';
+import { authPatch, hasErrors, move, validateDrafts } from '../../auth/draft';
+import type { Draft, DraftErrors } from '../../auth/draft.types';
 import { redirectUriOf } from '../../auth/oauth';
 import { sayIssue } from '../shared/period';
 import { isDemo } from '../shared/stats';

@@ -3,9 +3,8 @@
  * these functions, so a year is never both enabled and closed, and what a row shows is what the build will do.
  */
 import { dayOf, opensOn, yearAvailable, type DesignSetting, type YearsContext, type YearsRule } from '@git-wrapped/core';
+import type { Mode, YearsKey } from './years.types';
 
-export interface YearsKey { open: YearsRule['open']; automatic_from?: number; closed?: number[]; designs?: Record<string, DesignSetting>; design_seed?: string }
-export type Mode = 'all' | 'last' | 'from' | 'chosen';
 export type YearState = 'published' | 'scheduled' | 'closed' | 'hidden';
 
 /** What the file says. Without the key every year is published, the new ones included. */

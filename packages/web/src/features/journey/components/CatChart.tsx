@@ -2,16 +2,16 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../../app/ctx';
 import { keyStep, speak } from '../lib/a11y';
 import { useFrame, useSize } from '../lib/hooks';
-import { Legend, Readout, isolateHidden, toggleHidden, type ReadRow } from './parts';
+import { Legend, Readout, isolateHidden, toggleHidden } from './parts';
+import type { ReadRow } from './parts.types';
 import { cx } from '../../../utils/cx';
-import { areaPath, bandPath, linePath, stack, type Curve, type Pt, type StackOffset } from '../lib/path';
+import { areaPath, bandPath, linePath, stack } from '../lib/path';
+import type { Curve, Pt, StackOffset } from '../lib/path.types';
 import { linear, niceTicks } from '../lib/scale';
 import { useEntrance, useTweenedMap } from '../lib/tween';
+import type { Cat, CatPin, CatSeries } from './CatChart.types';
 
-export interface Cat { key: string; label: string; long: string }
-export interface CatSeries { key: string; name: string; color: string; values: (number | null)[]; dash?: boolean }
 export type CatMode = 'bars' | 'stack' | 'lines' | 'areas' | 'stream';
-export interface CatPin { cat: number; series: string | null }
 export interface Note { cat: number; series: string; text: string }
 
 export interface CatChartProps {

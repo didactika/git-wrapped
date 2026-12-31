@@ -1,5 +1,5 @@
-/** The data of a chart as text: a table for screen readers (and for the «view as table» switch) and the sentence read when a point is reached with the keyboard. */
-export interface TableData { head: string[]; rows: (string | number)[][] }
+import type { TableData } from './a11y.types';
+
 
 /** The words that announce a point: «label: name value, name value». Series with no value are left out. */
 export function speak(label: string, values: { name: string; text: string | null }[]): string {

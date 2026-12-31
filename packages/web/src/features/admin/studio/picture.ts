@@ -3,11 +3,11 @@
  * as WebP (PNG where the browser cannot), smaller until it is under the limit. Drawing it again leaves its metadata behind.
  */
 import { MAX_IMAGE_SIDE, checkImage } from '@git-wrapped/core';
+import type { Crop, SourceProblem } from './picture.types';
 
 /** Largest source file, and largest source picture, that are opened. */
 export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 50_000_000;
-export type SourceProblem = 'svg' | 'type' | 'big' | 'unreadable';
 
 /** What is wrong with a file before it is opened. SVG is refused: it is a document, not a picture. */
 export function sourceProblem(f: { name: string; type: string; size: number }): SourceProblem | null {
@@ -16,7 +16,6 @@ export function sourceProblem(f: { name: string; type: string; size: number }): 
   return f.size > MAX_SOURCE_BYTES ? 'big' : null;
 }
 
-export interface Crop { /** 1 shows as much as the square can take; more comes closer. */ zoom: number; /** Where the square lies over what is left out, from 0 to 1 on each axis. */ x: number; y: number }
 export const FULL: Crop = { zoom: 1, x: 0.5, y: 0.5 };
 /** The square of the source a crop takes. */
 export function cropSquare(width: number, height: number, c: Crop): { sx: number; sy: number; side: number } {

@@ -1,7 +1,6 @@
 import { clamp } from './scale';
+import type { Win } from './brush.types';
 
-/** Window, zoom and brush arithmetic of the time charts. A window is a stretch [a, b] of the axis (days); the domain is the whole axis. */
-export interface Win { a: number; b: number }
 
 /** Moves the window inside the domain without changing its width (or reduces it to the domain when it is wider). */
 export function clampWin(w: Win, dom: Win, minSpan = 1): Win {

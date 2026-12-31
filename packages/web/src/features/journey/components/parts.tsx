@@ -2,10 +2,12 @@ import type { ComponentChildren } from 'preact';
 import { useId, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../../app/ctx';
 import { Button } from '../../../ui/kit';
-import type { TableData } from '../lib/a11y';
+import type { TableData } from '../lib/a11y.types';
 import { JIcon } from './icons';
-import { linePath, areaPath, type Pt } from '../lib/path';
+import { linePath, areaPath } from '../lib/path';
+import type { Pt } from '../lib/path.types';
 import { cx } from '../../../utils/cx';
+import type { ReadRow } from './parts.types';
 
 /** The colour of the n-th series: a token of the module, so a theme (or dark mode) changes it. */
 export const seriesColor = (i: number): string => `var(--jx-c${(i % 8) + 1})`;
@@ -54,8 +56,6 @@ export const isolateHidden = (hidden: ReadonlySet<string>, key: string, all: str
   return alone ? new Set() : new Set(all.filter((k) => k !== key));
 };
 
-/* ---------- readout ---------- */
-export interface ReadRow { name: string; value: string; color?: string; dash?: boolean; sub?: string; tone?: 'up' | 'down'; strong?: boolean }
 
 /** The reading of a chart: fixed above the plot, so it never covers the data and never jumps. It shows the point under the cursor, the pinned one, or a hint. */
 export function Readout({ title, rows, idle, pinned, onClear, reserve = 3, width = 600 }: { title?: string; rows?: ReadRow[]; idle: string; pinned?: boolean; onClear?: () => void; reserve?: number; width?: number }) {

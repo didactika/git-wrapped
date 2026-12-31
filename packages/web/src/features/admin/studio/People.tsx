@@ -1,4 +1,5 @@
-import { initials, type Person } from './rule-help';
+import { initials } from './rule-help';
+import type { Person } from './rule-help.types';
 import { Combo } from '../../../ui/combo';
 import { Icon } from '../../../ui/icons';
 import { Switch } from '../../../ui/kit';

@@ -4,12 +4,8 @@ import { moduleArchetypes, moduleBadges } from '../../../app/modules';
 import { FIGURE_NAMES } from '../../../story/figures';
 import { IC } from '../../../story/util';
 import type { Op } from '../shared/ops';
+import type { RuleProblem, CmpOp } from './rules.types';
 
-/**
- * What the visual editor can show of a condition: a list joined by «all» or «any», whose items are single conditions or one group of
- * them, each of which may be negated. Anything more elaborate is kept as it is.
- */
-export type CmpOp = 'gte' | 'gt' | 'lte' | 'lt' | 'eq' | 'between';
 export const CMP_OPS: readonly CmpOp[] = ['gte', 'gt', 'lte', 'lt', 'eq', 'between'];
 export const TRIVIA = TRIVIA_IDS;
 export type Trivia = (typeof TRIVIA)[number];
@@ -172,7 +168,6 @@ export function toRule(d: RuleDraft): Record<string, unknown> {
   return { id: d.id, emblem: d.emblem, color: d.color, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...d.extra, ...(when ? { when } : {}), score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight), ...(s.invert ? { invert: true } : {}) })) };
 }
 
-export type RuleProblem = 'id' | 'idTaken' | 'name' | 'condition' | 'number' | 'range' | 'date' | 'hours' | 'people' | 'years' | 'icon' | 'score' | 'weight' | 'emblem' | 'color';
 export const RULE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 const yearsProblem = (y: unknown): boolean => {

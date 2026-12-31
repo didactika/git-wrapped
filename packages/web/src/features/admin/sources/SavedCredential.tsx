@@ -3,7 +3,7 @@
  * sealed and only says its name and the date.
  */
 import { useId, useState } from 'preact/hooks';
-import type { Refusal, SavedCredential } from '../shared/live';
+import type { Refusal, SavedCredential } from '../shared/live.types';
 import { stepText } from '../shared/live';
 import type { storableCredentials } from './credentials';
 import { useApp } from '../../../app/ctx';

@@ -5,7 +5,7 @@ import { useCountUp } from '../../ui/hooks';
 import { Icon, type IconName } from '../../ui/icons';
 import { useEffect, useRef } from 'preact/hooks';
 import { openSummary } from './summarySheet';
-import type { SummaryKind } from './summaryViews';
+import type { SummaryKind } from './summaryViews.types';
 
 /** One accent per kind of figure, so the cards are not all blue. */
 const TONES = [7, 6, 2, 3, 1, 4];

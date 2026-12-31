@@ -3,20 +3,25 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'p
 import { stringify } from 'yaml';
 import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
 import { effectiveText, EDITABLE_KEYS, type DesignChoice } from '@git-wrapped/core';
-import { canSave, completeOps, demoApi, settingsApi, type CredentialsApi, type Saved } from './live';
+import { canSave, completeOps, demoApi, settingsApi, type CredentialsApi } from './live';
+import type { Saved } from './live.types';
 import { keyProxyOf } from '../sign-in/auth';
 import { useDraft } from './draft';
-import { useSaving, type Saving } from './saving';
-import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from './ops';
-import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from './source';
+import { useSaving } from './saving';
+import type { Saving } from './saving.types';
+import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, target, undo, validateConfig, type FileId, type Op } from './ops';
+import type { DiffLine, History, Issue } from './ops.types';
+import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same } from './source';
+import type { FileState } from './source.types';
 import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../studio/rules';
 import { useApp } from '../../../app/ctx';
-import { load, loadAdminStats, loadSite, loadYear, type PersonStats } from '../../../data/data';
+import { load, loadAdminStats, loadSite, loadYear } from '../../../data/data';
+import type { PersonStats } from '../../../data/data.types';
 import type { IndexRow, SummaryRow } from '../../../data/site.types';
+import type { Output } from './state.types';
 
 export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[]; designs?: Record<string, DesignChoice> }
 export type { PersonStats };
-export interface Output { file: FileId; path: string; before: string | null; after: string; diff: DiffLine[]; /** The text shown is only what the draft writes: the file itself could not be read. */ snippet: boolean }
 export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
 export interface Toast { id: number; text: string; undo?: () => void }
 

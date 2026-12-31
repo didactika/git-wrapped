@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
-import { canNotifyUpdate, isCover, offersEntry, shouldShowCard, type Mode } from './install';
+import { canNotifyUpdate, isCover, offersEntry, shouldShowCard } from './install';
+import type { Mode } from './install.types';
 import { applyUpdate, closeSheet, currentMode, dismiss, dismissForever, openSheet, promptInstall, pwa } from './state';
 import { useStore } from './store';
 import { ArtAdd, ArtConfirm, ArtShare, InstallGlyph, PlusSquare, ShareGlyph } from './art';

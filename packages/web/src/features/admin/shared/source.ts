@@ -1,12 +1,7 @@
 import { parse, stringify } from 'yaml';
 import type { PublicConfig } from '../../../data/site.types';
+import type { FileState } from './source.types';
 
-/** The text of a file of the configuration repository, or the reason it could not be read. */
-export type FileState =
-  | { state: 'ready'; text: string; origin: 'repo' | 'demo' | 'site'; sha?: string }
-  /** The repository answered and the file does not exist yet: the changes create it. */
-  | { state: 'missing' }
-  | { state: 'unavailable'; reason: 'unauthorized' | 'forbidden' | 'notfound' | 'network' | 'other' | 'norepo' };
 
 const API = 'https://api.github.com';
 const decodeB64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));

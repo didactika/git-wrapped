@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_REMINDERS, daysUntil } from '@git-wrapped/core';
-import { cadenceOf, cronFor, listRuns, stageOf, type Run, type RunsResult, type Stage } from '../shared/runs';
+import { cadenceOf, cronFor, listRuns, stageOf } from '../shared/runs';
+import type { Run, RunsResult, Stage } from '../shared/runs.types';
 import { GITHUB_PRIVATE_SCOPE } from '../../auth/oauth';
 import { canWriteRepo } from '../../auth/session';
 import { useApp } from '../../../app/ctx';
 import { hrefs } from '../../../app/route';
-import { dispatchWorkflow, type SyncResult } from './sync';
+import { dispatchWorkflow } from './sync';
+import type { SyncResult } from './sync.types';
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '../../../ui/kit';
 import { Icon } from '../../../ui/icons';
 import { Confirm } from '../../../ui/overlay';

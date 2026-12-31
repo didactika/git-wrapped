@@ -1,8 +1,10 @@
 /** The editor of a badge or an archetype: what it will look like on one side, the form in four short sections on the other. */
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { DEFAULT_PACK, autoRarity, type ArchetypeRule, type DesignChoice, type Rarity, type WrappedBundle } from '@git-wrapped/core';
-import { previewArchetype, previewBadge, sameRule, saveOps, setExtra, validateRule, type RuleDraft, type RuleProblem } from './rules';
-import { closest, condLang, freeId, initials, slug, type Person } from './rule-help';
+import { previewArchetype, previewBadge, sameRule, saveOps, setExtra, validateRule, type RuleDraft } from './rules';
+import type { RuleProblem } from './rules.types';
+import { closest, condLang, freeId, initials, slug } from './rule-help';
+import type { Person } from './rule-help.types';
 import type { Op } from '../shared/ops';
 import { useApp } from '../../../app/ctx';
 import { lookOf } from '../../../story/designs';
@@ -17,7 +19,8 @@ import { Look } from './Look';
 import { Mark } from './Mark';
 import { Options } from './Options';
 import { ByHand } from './People';
-import { Stage, type Shown } from './Stage';
+import { Stage } from './Stage';
+import type { Shown } from './Stage.types';
 import { Texts } from './Texts';
 import { Weights } from './Weights';
 import '../../../styles/pages/admin/editor/index.css';

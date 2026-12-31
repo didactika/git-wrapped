@@ -1,9 +1,9 @@
 import type { YearSummary } from '../../../data/aggregate';
 import { bisectLeft } from '../lib/scale';
+import type { CalCell, DaySeries, RangeStats, Streak, Bucket, Gran } from './data.types';
 
 /** Aggregations of the daily commits of a person: buckets by day, week or month, moving averages, peaks and streaks. All pure. */
 
-export type Gran = 'day' | 'week' | 'month';
 const DAY = 86_400_000;
 
 /** Days since 1970-01-01 (UTC) of a YYYY-MM-DD date. */
@@ -14,14 +14,6 @@ export const weekdayOf = (o: number): number => (((o + 3) % 7) + 7) % 7;
 const ym = (o: number): [number, number] => { const d = new Date(o * DAY); return [d.getUTCFullYear(), d.getUTCMonth()]; };
 const monthStart = (y: number, m: number): number => Math.floor(Date.UTC(y, m, 1) / DAY);
 
-export interface DaySeries {
-  /** Ordinal of the first day; the day at index i is start + i. */
-  start: number;
-  /** Commits of each day (0 where there is nothing, or the day belongs to a year that is left out). */
-  counts: number[];
-  /** True for the days of a chosen year. */
-  included: boolean[];
-}
 
 /** A contiguous run of days from the first to the last Wrapped, with the days of the years that are not chosen marked as excluded. */
 export function buildDays(list: YearSummary[], years: ReadonlySet<string>): DaySeries {
@@ -38,11 +30,6 @@ export function buildDays(list: YearSummary[], years: ReadonlySet<string>): DayS
   return { start, counts, included };
 }
 
-export interface Bucket {
-  /** First day (ordinal) and the day after the last. */
-  a: number; b: number;
-  value: number; included: boolean;
-}
 
 /** Sums the days into buckets. A week starts on Monday and a month on its first day; the first and last are cut to the series. */
 export function bucketize(ds: DaySeries, g: Gran): Bucket[] {
@@ -102,7 +89,6 @@ export function lastYearValues(buckets: Bucket[], g: Gran): (number | null)[] {
   });
 }
 
-export interface Streak { a: number; b: number; len: number }
 /** Runs of consecutive days with commits (b is the last day), longest first. */
 export function topStreaks(ds: DaySeries, n = 3, from = ds.start, to = ds.start + ds.counts.length - 1): Streak[] {
   const out: Streak[] = []; let a = -1;
@@ -115,10 +101,6 @@ export function topStreaks(ds: DaySeries, n = 3, from = ds.start, to = ds.start 
   return out.sort((x, y) => y.len - x.len || x.a - y.a).slice(0, n);
 }
 
-export interface RangeStats {
-  commits: number; days: number; activeDays: number; busiest: { o: number; n: number } | null;
-  streak: Streak | null; perActiveDay: number; weekdays: number[]; weeks: number;
-}
 /** Figures of the days a..b (both included) that belong to a chosen year. */
 export function rangeStats(ds: DaySeries, a: number, b: number): RangeStats {
   const lo = Math.max(a, ds.start); const hi = Math.min(b, ds.start + ds.counts.length - 1);
@@ -145,8 +127,6 @@ export function monthsOfYear(y: YearSummary): (number | null)[] {
   return out;
 }
 
-/** Commits per day of the year for the calendar: week columns and weekday rows. */
-export interface CalCell { o: number; n: number; col: number; row: number; inRange: boolean }
 export function calendarCells(y: YearSummary): { cells: CalCell[]; cols: number; max: number; months: { col: number; m: number }[] } {
   const a = ord(y.start); const b = ord(y.end);
   const first = a - weekdayOf(a);

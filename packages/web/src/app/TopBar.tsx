@@ -1,6 +1,7 @@
 import { useApp } from './ctx';
 import { hrefs, type Route } from './route';
-import { landing, recalledMode, rememberMode, type Mode } from './mode';
+import { landing, recalledMode, rememberMode } from './mode';
+import type { Mode } from './mode.types';
 import { BrandMark } from '../ui/Brand';
 import { LangMenu, ThemeToggle } from '../ui/Pickers';
 import { Button, Segmented } from '../ui/kit';

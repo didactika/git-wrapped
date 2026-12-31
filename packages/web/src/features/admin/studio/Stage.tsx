@@ -8,7 +8,8 @@ import { figures, type Ctx } from '../../../story/ctx';
 import { fitText } from '../../../story/fit';
 import { esc } from '../../../story/util';
 import { useApp } from '../../../app/ctx';
-import type { Person } from './rule-help';
+import type { Person } from './rule-help.types';
+import type { Shown } from './Stage.types';
 
 /** Figures to draw with when the site publishes none. */
 export function sampleStats(): Stats {
@@ -16,7 +17,6 @@ export function sampleStats(): Stats {
   return computeStats(syntheticEvents(7, DEMO_PERSONA, period.start, period.end), period, { tz: 'UTC' });
 }
 
-export interface Shown { screen: 'badges' | 'archetype'; profile: WrappedBundle['profile']; person: Person | null; /** The badge the dialog is about. */ focus?: string }
 
 /** `zoom` shows the focused badge large, as that same screen draws it, over the ground of the design. */
 export function Stage({ look, shown, zoom }: { look: Look; shown: Shown; zoom?: boolean }) {

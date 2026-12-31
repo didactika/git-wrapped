@@ -1,23 +1,16 @@
 import { HOSTNAME, PLATFORMS, SAFE_ID, accountKey as coreAccountKey, defaultHostOf, isPlatformId, isSafeId, normalizeHost, publicLogin, safeId } from '@git-wrapped/core';
 import { ACCOUNT_PLATFORM_LIST, accountPlatformName, hostOfAccount } from '../shared/platforms';
 import type { IndexAccount, IndexRow, SummaryRow } from '../../../data/site.types';
-import { inRange, type Range } from '../shared/stats';
-import { statusRank, type Status } from '../shared/status';
+import { inRange } from '../shared/stats';
+import type { Range } from '../shared/stats.types';
+import { statusRank } from '../shared/status';
+import type { Status } from '../shared/status.types';
 import type { Op } from '../shared/ops';
 import { fold } from '../../../utils/text';
+import type { PersonRow, Filters, SortKey } from './people.types';
 
 export type { Status };
 
-export interface PersonRow {
-  id: string; name: string; login: string;
-  /** Null when the site publishes no summary of the person: nothing is assumed. */
-  status: Status | null; first: string | null; last: string | null; prs: number; reviews: number;
-  /** Commits in the range, and in the whole history. */
-  commits: number; total: number;
-  accounts: IndexAccount[]; repos: { name: string; commits: number }[]; byYear: Record<string, number>;
-  /** Commits by month of the last twelve months of the range, for the small chart of the row. */
-  spark: number[];
-}
 
 /** One row for every person of the published data. The index says who has which accounts; the summary says what they did. */
 export function buildRows(index: readonly IndexRow[] | null, summary: readonly SummaryRow[] | null, r: Range, sparkMonths: readonly string[]): PersonRow[] {
@@ -43,10 +36,6 @@ function row(id: string, name: string, login: string, accounts: IndexAccount[], 
   return { id, name, login, status: s?.status ?? null, first: s?.first ?? null, last: s?.last ?? null, prs: s?.prs ?? 0, reviews: s?.reviews ?? 0, commits: s ? commits : fallback, total: s ? total : fallback, accounts, repos, byYear, spark: spark.map((m) => month[m] ?? 0) };
 }
 
-/** 'any', 'several', a platform, or a platform and its server (`gitea@git.example.com`). */
-export type AccountKind = string;
-export type Activity = 'any' | 'recent' | 'quiet';
-export interface Filters { q: string; status: ReadonlySet<Status>; accounts: AccountKind; activity: Activity; repo: string | null; pending: 'any' | 'changed' }
 export const noFilters = (): Filters => ({ q: '', status: new Set(), accounts: 'any', activity: 'any', repo: null, pending: 'any' });
 /** How many filters beside the search box are on: what the «Filters» button of a narrow screen shows. */
 export const filterCount = (f: Filters): number => (f.status.size > 0 ? 1 : 0) + (f.accounts !== 'any' ? 1 : 0) + (f.activity !== 'any' ? 1 : 0) + (f.repo ? 1 : 0) + (f.pending !== 'any' ? 1 : 0);
@@ -69,7 +58,6 @@ export function filterRows(rows: readonly PersonRow[], f: Filters, now: Date, to
   });
 }
 
-export type SortKey = 'name' | 'status' | 'commits' | 'repos' | 'last' | 'accounts';
 export function sortRows(rows: readonly PersonRow[], key: SortKey, dir: 1 | -1, locale: string): PersonRow[] {
   const cmp: Record<SortKey, (a: PersonRow, b: PersonRow) => number> = {
     name: (a, b) => a.name.localeCompare(b.name, locale), status: (a, b) => statusRank(a.status) - statusRank(b.status), commits: (a, b) => a.commits - b.commits,

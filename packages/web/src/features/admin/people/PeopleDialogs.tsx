@@ -1,13 +1,15 @@
 import { PLATFORMS, isPlatformId } from '@git-wrapped/core';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
-import { accountKey, accountLabel, freshId, mergeOps, partialAccount, personOps, type PersonRow } from './people';
+import { accountKey, accountLabel, freshId, mergeOps, partialAccount, personOps } from './people';
+import type { PersonRow } from './people.types';
 import { applyOps } from '../shared/ops';
 import { useApp } from '../../../app/ctx';
 import { hrefs } from '../../../app/route';
 import { Alert, Badge, Button } from '../../../ui/kit';
 import { SelectField, TextField } from '../../../ui/inputs';
-import { useAccountForm, type NewAccount } from './AccountForm';
+import { useAccountForm } from './AccountForm';
+import type { NewAccount } from './AccountForm.types';
 import { AccountLine } from '../shared/accounts';
 import { Modal } from '../../../ui/overlay';
 import { Stepper, TokenInput } from '../shared/parts';

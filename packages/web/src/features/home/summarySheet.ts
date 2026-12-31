@@ -4,7 +4,8 @@ import { Icon, type IconName } from '../../ui/icons';
 import { openDetail } from '../../story/detail';
 import { h } from '../../story/sheet';
 import { dayLong, figures, monthLong, type Ctx } from '../../story/ctx';
-import { activeDays, resolveSummary, summaryView, type SummaryKind } from './summaryViews';
+import { activeDays, resolveSummary, summaryView } from './summaryViews';
+import type { SummaryKind } from './summaryViews.types';
 
 const STATE = 'summarySheet';
 /** The icon of each card, which its sheet carries in its head too. */

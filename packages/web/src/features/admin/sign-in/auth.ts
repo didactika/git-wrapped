@@ -1,8 +1,8 @@
 import { AUTH_TYPES, PLATFORMS } from '@git-wrapped/core';
-import type { Draft } from '../../auth/draft';
+import type { Draft } from '../../auth/draft.types';
 import { HOSTED } from '../../auth/providers';
 import { isAdmin } from '../../auth/roles';
-import type { Session } from '../../auth/session';
+import type { Session } from '../../auth/session.types';
 import { hostName as host } from '../../../utils/text';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');

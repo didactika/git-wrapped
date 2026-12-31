@@ -1,6 +1,7 @@
 /* The detail panel of one person: who they are, what they did, where, with which accounts, and what can be done. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { partialAccount, writtenAccount, type PersonRow } from './people';
+import { partialAccount, writtenAccount } from './people';
+import type { PersonRow } from './people.types';
 import { monthly, monthsOf } from '../shared/stats';
 import { useApp } from '../../../app/ctx';
 import { hrefs } from '../../../app/route';

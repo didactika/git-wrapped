@@ -6,9 +6,8 @@ import { PLATFORMS, isPlatformId, normalizeHost, type PlatformField } from '@git
 import { stringify } from 'yaml';
 import { issueText, validateConfig } from '../shared/ops';
 import { editedSource } from '../shared/unknown';
+import type { SourceEntry, Repos } from './sources.types';
 
-export interface Repos { include?: string[]; exclude?: string[]; archived?: boolean; forks?: boolean }
-export type SourceEntry = { type: string; repos?: Repos } & Record<string, unknown>;
 
 export const fieldsOf = (type: string): PlatformField[] => (isPlatformId(type) ? PLATFORMS[type].fields : []);
 export const hasFilter = (type: string): boolean => fieldsOf(type).some((f) => f.kind === 'filter');
