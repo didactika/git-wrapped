@@ -1,7 +1,7 @@
 {
   "name": "git-wrapped-auth",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "git-wrapped sign-in service (only used to pin the esbuild version of the image).",
   "type": "module",
   "devDependencies": {

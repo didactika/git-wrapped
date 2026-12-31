@@ -16,7 +16,7 @@ for file in package.json packages/*/package.json; do
 done
 chart=deploy/helm/git-wrapped/Chart.yaml
 grep -Fxq "version: $version" "$chart" || fail "the version of $chart is not $version"
-grep -Fxq "appVersion: \"$version\"" "$chart" || fail "the appVersion of $chart is not $version"
+grep -Fxq "appVersion: '$version'" "$chart" || fail "the appVersion of $chart is not $version"
 
 # The notes are the section of the version in the changelog.
 awk -v head="## $version" '$0 == head { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > "$notes"
