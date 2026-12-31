@@ -2,11 +2,12 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.2.0
 
 ### Changed
 
 - The music of the story now follows the design of the year: each of the nine designs has its own instruments, rhythms, tempo and space for every screen; the first design sounds as before.
+- The code is organised by feature, the project scripts are TypeScript and CI checks the formatting. The images, commands and configuration of an instance do not change; for contributors, `scripts/ci.sh`, `scripts/check-images.sh` and `scripts/release.sh` are now in `scripts/ci/` and `scripts/release/`.
 
 ### Fixed
 
@@ -17,6 +18,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 - In Safari, a first visit no longer announces a new version.
 - On a phone, the dialogs of the administration open above the bars of the site, so that their buttons can be pressed.
 - On a phone, a large collection of badges no longer pushes the note below it under the pause button.
+- On a phone on its side, a swipe over the badges that starts upwards or downwards moves on; only a collection that has to be scrolled keeps the finger for scrolling.
 
 ## 1.1.0
 

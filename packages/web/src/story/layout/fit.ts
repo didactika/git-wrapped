@@ -119,6 +119,7 @@ export function fitGrid(root: ParentNode): void {
     /* The layout of the design, without what was done here before. */
     const reset = (): void => {
       delete grid.dataset.bare;
+      delete grid.dataset.scrolls;
       for (const p of ['--k', '--cols', 'grid-template-columns', 'grid-auto-rows', 'row-gap', 'padding-bottom'])
         grid.style.removeProperty(p);
       for (const el of cells) for (const p of ['height', 'max-height', 'min-height']) el.style.removeProperty(p);
@@ -180,6 +181,11 @@ export function fitGrid(root: ParentNode): void {
     }
     // Nothing fits: the design's own layout, which scrolls, is better than a half-done one.
     reset();
+  });
+  // Said for the style sheets: only a box that really scrolls leaves a finger to the browser; on any other it swipes.
+  root.querySelectorAll<HTMLElement>(BADGE_GRIDS).forEach((grid) => {
+    if (grid.scrollHeight > grid.clientHeight + 1 && getComputedStyle(grid).overflowY !== 'visible')
+      grid.dataset.scrolls = '';
   });
 }
 
