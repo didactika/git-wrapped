@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Op } from '@git-wrapped/core';
 import { useDraft } from '../src/views/admin/draft';
 
-const op = (id: string): Op => ({ k: 'remove', file: 'rules', key: 'badges', id }) as Op;
+const op = (value: string): Op => ({ k: 'set', file: 'config', key: 'title', value });
 
 describe('draft of the administration', () => {
   it('is stored in the same turn as the change, without waiting for the page to be painted', () => {
