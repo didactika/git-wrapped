@@ -201,6 +201,8 @@ async function walk(browser, mode, base, w, scheme, locale) {
   // the wizard, step by step
   const fillName = async () => { await page.getByLabel('Name shown').fill('Zoe Tester'); };
   await fillName(); await click(page, 'button', 'Next');
+  // The form opens on the platform of the first source, so GitHub is chosen.
+  await pick(page, 'Platform', 'GitHub');
   // Not “zoe-test”: the seeded changes already give that account to somebody, and an account has one owner.
   await page.getByLabel('User name', { exact: true }).fill('zoe-walk'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
   await shot(page, `${tag}-05-add-person-2`); await audit(page, `${tag} add-person-2`, w);

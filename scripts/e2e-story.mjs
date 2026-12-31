@@ -46,7 +46,10 @@ const still = (page) => waitFn(page, () => !document.querySelector('.dt-layer')?
  * Presses with the endless animations of the screen held at their first frame. The pulsing ring of `net` crosses the closest
  * collaborator for part of each cycle and takes the press meant for it (a fault of the player, not of this test).
  */
-async function press(page, target) {
+async function press(page, target, cfg) {
+  // Said in the log whenever it happens, so that the fault stays in sight.
+  const over = await target.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(top) ? null : top?.getAttribute('class'); });
+  if (over === 'pulse') note(cfg, 'net: the pulsing ring is over the closest collaborator and would take a press');
   const loops = (run) => page.evaluate((run) => {
     for (const a of document.querySelector('.stage .slide.on').getAnimations({ subtree: true })) if (a.effect.getComputedTiming().iterations === Infinity) { if (run) a.play(); else { a.pause(); a.currentTime = 0; } }
   }, run);
@@ -108,7 +111,10 @@ for (const vp of vps) for (const scheme of schemes) {
     for (const el of slide.querySelectorAll('.pane *')) {
       if (el.closest('.odo') || el.tagName === 'defs') continue;
       const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      const r = el.getBoundingClientRect(); if (r.width && r.height && r.right > q.left + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(r.right - q.left)}px`);
+      const r = el.getBoundingClientRect();
+      // The print keeps turning: the box of the turned square grows, what is drawn on it is a circle as wide as the canvas.
+      const right = el.matches('canvas.print') ? r.left + r.width / 2 + el.offsetWidth / 2 : r.right;
+      if (r.width && r.height && right > q.left + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(right - q.left)}px`);
     }
     return out.slice(0, 4);
   });
@@ -249,7 +255,7 @@ for (const vp of vps) for (const scheme of schemes) {
       // the "see more" button if there is one; otherwise, the first pressable element
       const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
-      await target.scrollIntoViewIfNeeded().catch(() => {}); await press(page, target).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
+      await target.scrollIntoViewIfNeeded().catch(() => {}); await press(page, target, cfg).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
       if (!(await page.locator('.dt-layer').waitFor({ timeout: 15000 }).then(() => true, () => false))) { fail(cfg, `${name}: the detail did not open`); continue; }
       await still(page);
       await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
@@ -428,7 +434,7 @@ if (steps.includes('resize')) {
     if (design === 'classic') {
       const panel = [size(1440, 900), size(1100, 900), size(900, 900), size(700, 900), size(500, 900), size(1440, 900)];
       await walk(' with the share panel', panel, async (page) => { await page.locator('.shr-btn[data-a="share"]').click(); await page.waitForSelector('.dt-sheet'); await sleep(900); });
-      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await press(page, page.locator('.stage .slide.on [data-d]').first()); await page.waitForSelector('.dt-sheet'); await sleep(900); });
+      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await press(page, page.locator('.stage .slide.on [data-d]').first(), 'resize'); await page.waitForSelector('.dt-sheet'); await sleep(900); });
       /* full screen in and out, then narrower */
       const { ctx, page } = await open(design, size(1440, 900)); const resize = await resizer(ctx, page);
       await page.locator('.stage-bar button').last().click(); await sleep(1200);
@@ -519,9 +525,15 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     };
     /**
      * Where to aim at what can be dragged on the screen being shown (the needle, the print), if anything can. The finger lands
-     * 60 px to the right of the aim, so on a narrow control the aim is left of its middle: the gesture must start on it.
+     * 60 px to the right of the aim: the aim is chosen so that this point is really on the control, which on a small screen
+     * is narrower than 120 px or partly under something else.
      */
-    const draggable = () => page.evaluate(() => { const r = document.querySelector('.stage .slide.on [data-drag]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2 - Math.max(0, 66 - r.width / 2), r.top + r.height / 2] : null; });
+    const draggable = () => page.evaluate(() => {
+      const el = document.querySelector('.stage .slide.on [data-drag]'); if (!el) return null;
+      const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+      for (let dx = 60; dx >= -60; dx -= 6) if (el.contains(document.elementFromPoint(x + dx, y))) return [x + dx - 60, y];
+      return [x, y];
+    });
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }
