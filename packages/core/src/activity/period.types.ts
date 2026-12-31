@@ -1,10 +1,4 @@
-export type PeriodMode =
-  | 'calendar-year'
-  | 'rolling-12-months'
-  | 'half-year'
-  | 'quarter'
-  | 'three-years'
-  | 'custom';
+export type PeriodMode = 'calendar-year' | 'rolling-12-months' | 'half-year' | 'quarter' | 'three-years' | 'custom';
 
 export interface PeriodConfig {
   mode: PeriodMode;

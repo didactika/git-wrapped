@@ -5,7 +5,16 @@
 import type { WrappedBundle } from './bundle.types';
 import { dayOf, DEFAULT_ROLLOVER, resolvePeriod } from '../activity/period';
 import type { PersonEvents } from '../activity/events.types';
-import type { YearsContext, YearsRule, YearSummary, StoredSummary, YearRef, Totals, StoredPerson, LightPerson } from './years.types';
+import type {
+  YearsContext,
+  YearsRule,
+  YearSummary,
+  StoredSummary,
+  YearRef,
+  Totals,
+  StoredPerson,
+  LightPerson,
+} from './years.types';
 
 /**
  * The day (YYYY-MM-DD) the Wrapped of a year is generated: `publish_on` of that year, or of the following one when the day comes
@@ -17,17 +26,26 @@ export function opensOn(year: number, c: Pick<YearsContext, 'publishOn' | 'rollo
 }
 
 /** The year of the current Wrapped (the one that has just ended until the day of the change). */
-const currentYear = (c: YearsContext): number => Number(resolvePeriod({ mode: 'calendar-year', rollover: c.rollover }, c.now, c.timezone).label);
+const currentYear = (c: YearsContext): number =>
+  Number(resolvePeriod({ mode: 'calendar-year', rollover: c.rollover }, c.now, c.timezone).label);
 
 export function yearAvailable(rule: YearsRule, year: number, c: YearsContext): boolean {
   if (rule.closed.includes(year)) return false;
   const { open } = rule;
   if (open === 'all') return true;
-  if (Array.isArray(open)) { if (open.includes(year)) return true; } else if ('from' in open) { if (year >= open.from) return true; } else {
+  if (Array.isArray(open)) {
+    if (open.includes(year)) return true;
+  } else if ('from' in open) {
+    if (year >= open.from) return true;
+  } else {
     const main = currentYear(c);
     if (year <= main && year > main - open.last) return true;
   }
-  return rule.automaticFrom !== undefined && year >= rule.automaticFrom && dayOf(c.now.toISOString(), c.timezone) >= opensOn(year, c);
+  return (
+    rule.automaticFrom !== undefined &&
+    year >= rule.automaticFrom &&
+    dayOf(c.now.toISOString(), c.timezone) >= opensOn(year, c)
+  );
 }
 
 /** The next year that will open by itself, and its day. null when no year will. */
@@ -62,19 +80,41 @@ const arr = (n: number, v: number[] | undefined) => Array.from({ length: n }, (_
 export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
   const s = b.stats;
   return {
-    key, year: b.period.end.slice(0, 4), start: b.period.start, end: b.period.end,
-    commits: s['volume.commits'], additions: s['volume.additions'], deletions: s['volume.deletions'], activeDays: s['volume.activeDays'], streak: s['streak.longest'],
-    repos: s['volume.repos'], langCount: s['code.langCount'], langs: (s['code.languages'] ?? []).map((l) => ({ name: l.name, pct: l.pct, lines: l.lines ?? 0 })), days: s['calendar.days'] ?? {}, busiest: s['calendar.busiest'] ?? null,
-    archetype: b.profile.archetype?.id ?? null, modifier: b.profile.modifier, badges: b.profile.badges.length, slides: b.slides.length,
-    reviewsGiven: s['collab.reviewsGiven'], reviewsReceived: s['collab.reviewsReceived'], prsMerged: s['collab.prsMerged'],
-    nightPct: s['rhythm.nightPct'], weekendPct: s['rhythm.weekendPct'], peakHour: s['rhythm.peakHour'],
-    hours: arr(24, s['rhythm.hours']), weekdays: arr(7, s['rhythm.weekdays']), monthly: s['volume.monthly'] ?? [],
-    repoList: (s['code.repos'] ?? []).map((r) => ({ name: r.name, commits: r.commits, additions: r.additions })), network: s['collab.network'] ?? null,
+    key,
+    year: b.period.end.slice(0, 4),
+    start: b.period.start,
+    end: b.period.end,
+    commits: s['volume.commits'],
+    additions: s['volume.additions'],
+    deletions: s['volume.deletions'],
+    activeDays: s['volume.activeDays'],
+    streak: s['streak.longest'],
+    repos: s['volume.repos'],
+    langCount: s['code.langCount'],
+    langs: (s['code.languages'] ?? []).map((l) => ({ name: l.name, pct: l.pct, lines: l.lines ?? 0 })),
+    days: s['calendar.days'] ?? {},
+    busiest: s['calendar.busiest'] ?? null,
+    archetype: b.profile.archetype?.id ?? null,
+    modifier: b.profile.modifier,
+    badges: b.profile.badges.length,
+    slides: b.slides.length,
+    reviewsGiven: s['collab.reviewsGiven'],
+    reviewsReceived: s['collab.reviewsReceived'],
+    prsMerged: s['collab.prsMerged'],
+    nightPct: s['rhythm.nightPct'],
+    weekendPct: s['rhythm.weekendPct'],
+    peakHour: s['rhythm.peakHour'],
+    hours: arr(24, s['rhythm.hours']),
+    weekdays: arr(7, s['rhythm.weekdays']),
+    monthly: s['volume.monthly'] ?? [],
+    repoList: (s['code.repos'] ?? []).map((r) => ({ name: r.name, commits: r.commits, additions: r.additions })),
+    network: s['collab.network'] ?? null,
   };
 }
 
 const DAY_MS = 86_400_000;
-const dayIndex = (start: string, date: string): number => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS);
+const dayIndex = (start: string, date: string): number =>
+  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS);
 
 export function packSummary(s: YearSummary): StoredSummary {
   const counts: number[] = [];
@@ -97,10 +137,17 @@ export function unpackSummary(s: StoredSummary): YearSummary {
 }
 
 export function totalsOf(years: readonly YearRef<Omit<YearSummary, 'days' | 'monthly'>>[]): Totals {
-  const sum = (of: (s: Omit<YearSummary, 'days' | 'monthly'>) => number | null) => years.reduce((n, y) => n + (of(y.summary) ?? 0), 0);
+  const sum = (of: (s: Omit<YearSummary, 'days' | 'monthly'>) => number | null) =>
+    years.reduce((n, y) => n + (of(y.summary) ?? 0), 0);
   return {
-    over: years.map((y) => y.year), commits: sum((s) => s.commits), additions: sum((s) => s.additions), deletions: sum((s) => s.deletions), activeDays: sum((s) => s.activeDays),
-    reviewsGiven: sum((s) => s.reviewsGiven), prsMerged: sum((s) => s.prsMerged), repos: new Set(years.flatMap((y) => y.summary.repoList.map((r) => r.name))).size,
+    over: years.map((y) => y.year),
+    commits: sum((s) => s.commits),
+    additions: sum((s) => s.additions),
+    deletions: sum((s) => s.deletions),
+    activeDays: sum((s) => s.activeDays),
+    reviewsGiven: sum((s) => s.reviewsGiven),
+    prsMerged: sum((s) => s.prsMerged),
+    repos: new Set(years.flatMap((y) => y.summary.repoList.map((r) => r.name))).size,
   };
 }
 

@@ -8,10 +8,24 @@
  */
 
 export type PlatformId =
-  | 'github' | 'gitlab' | 'bitbucket' | 'bitbucket-server' | 'gitea' | 'forgejo' | 'codeberg' | 'gogs'
-  | 'azure-devops' | 'sourcehut' | 'gerrit' | 'git' | 'git-remote';
+  | 'github'
+  | 'gitlab'
+  | 'bitbucket'
+  | 'bitbucket-server'
+  | 'gitea'
+  | 'forgejo'
+  | 'codeberg'
+  | 'gogs'
+  | 'azure-devops'
+  | 'sourcehut'
+  | 'gerrit'
+  | 'git'
+  | 'git-remote';
 
-export interface Localized { en: string; es: string }
+export interface Localized {
+  en: string;
+  es: string;
+}
 
 export interface PlatformField {
   name: string;
@@ -53,7 +67,11 @@ export interface OAuthInfo {
 }
 
 /** An additional identifier of an account (Azure DevOps: Microsoft Entra tenant and object). All of them or none. */
-export interface AccountIdentity { name: 'tenant' | 'subject'; label: Localized; pattern: string }
+export interface AccountIdentity {
+  name: 'tenant' | 'subject';
+  label: Localized;
+  pattern: string;
+}
 
 /** How an account of the platform is written in `people[].accounts`, to offer and check it in a form. */
 export interface AccountFormat {

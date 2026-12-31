@@ -28,7 +28,13 @@ export interface SiteContext {
 }
 
 export interface IndexRow {
-  id: string; name: string; login?: string; accounts?: { platform: string; host?: string; login: string; uid?: string }[]; commits: number; years: number[]; demo?: boolean;
+  id: string;
+  name: string;
+  login?: string;
+  accounts?: { platform: string; host?: string; login: string; uid?: string }[];
+  commits: number;
+  years: number[];
+  demo?: boolean;
 }
 
 /** What writing the files of the people leaves for the stages after it. */
@@ -40,7 +46,13 @@ export interface PeopleWritten {
   /** Who administers with the personal link alone (`admin_by_link`). */
   linkAdmins: { id: string; file: string; key: string }[];
   /** The figures of each person for the previews of the administration of an encrypted instance. */
-  adminStats: { id: string; name: string; stats: WrappedBundle['stats']; slides: WrappedBundle['slides']; commits: number }[];
+  adminStats: {
+    id: string;
+    name: string;
+    stats: WrappedBundle['stats'];
+    slides: WrappedBundle['slides'];
+    commits: number;
+  }[];
   /** The size of each light file, to give the one of an administrator without a Wrapped a size like the others. */
   sizes: number[];
   previews: number;

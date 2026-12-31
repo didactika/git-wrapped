@@ -17,8 +17,20 @@ export function eventsUntil(e: PersonEvents, now: Date): { events: PersonEvents;
     ...(p.firstReviewAt && !past(p.firstReviewAt) ? { firstReviewAt: null } : {}),
   }));
   const reviews = only(e.reviews, (r) => r.date);
-  const issues = only(e.issues, (i) => i.createdAt).map((i) => (i.closedAt && !past(i.closedAt) ? { ...i, closedAt: null } : i));
+  const issues = only(e.issues, (i) => i.createdAt).map((i) =>
+    i.closedAt && !past(i.closedAt) ? { ...i, closedAt: null } : i,
+  );
   const pipelines = only(e.pipelines, (p) => p.date);
-  const ignored = e.commits.length - commits.length + e.pulls.length - pulls.length + e.reviews.length - reviews.length + e.issues.length - issues.length + e.pipelines.length - pipelines.length;
+  const ignored =
+    e.commits.length -
+    commits.length +
+    e.pulls.length -
+    pulls.length +
+    e.reviews.length -
+    reviews.length +
+    e.issues.length -
+    issues.length +
+    e.pipelines.length -
+    pipelines.length;
   return { events: { ...e, commits, pulls, reviews, issues, pipelines }, ignored };
 }

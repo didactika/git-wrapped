@@ -11,8 +11,15 @@ function formatter(tz: string): Intl.DateTimeFormat {
   let f = fmtCache.get(tz);
   if (!f) {
     f = new Intl.DateTimeFormat('en-GB', {
-      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short',
+      timeZone: tz,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      weekday: 'short',
     });
     fmtCache.set(tz, f);
   }
@@ -25,7 +32,9 @@ export function localTime(iso: string, tz: string): LocalTime {
   const g = (t: string) => parts.find((p) => p.type === t)?.value ?? '0';
   return {
     date: `${g('year')}-${g('month')}-${g('day')}`,
-    hour: Number(g('hour')), minute: Number(g('minute')), second: Number(g('second')),
+    hour: Number(g('hour')),
+    minute: Number(g('minute')),
+    second: Number(g('second')),
     weekday: WD[g('weekday')] ?? 0,
   };
 }

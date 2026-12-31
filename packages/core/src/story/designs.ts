@@ -7,7 +7,11 @@ import '../shared/zodcfg';
 import { z } from 'zod';
 
 /** What the deal needs to know about a design. `since`: the first year that may be dealt it. */
-export const DesignRefSchema = z.object({ id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/), since: z.number().int().min(0), palettes: z.number().int().min(1) });
+export const DesignRefSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
+  since: z.number().int().min(0),
+  palettes: z.number().int().min(1),
+});
 export type DesignRef = z.infer<typeof DesignRefSchema>;
 
 export const DesignChoiceSchema = z.object({ id: DesignRefSchema.shape.id, palette: z.number().int().min(0).max(99) });
@@ -18,7 +22,16 @@ export const FIRST_DESIGN = 'classic';
 export const FIRST_YEAR = 2026;
 export const BUILT_IN_DESIGNS: DesignRef[] = [{ id: FIRST_DESIGN, since: 0, palettes: 3 }];
 
-const hash = (s: string): number => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ (h >>> 12)) >>> 0; };
+const hash = (s: string): number => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  return (h ^ (h >>> 12)) >>> 0;
+};
 
 /** What `years.designs` may say of a year: a design, or a design with its palette. */
 export const DesignSettingSchema = z.union([DesignRefSchema.shape.id, DesignChoiceSchema]);
@@ -28,18 +41,26 @@ export type DesignSetting = z.infer<typeof DesignSettingSchema>;
  * The designs that ship together, but the first one, in the order of the seed. The years after 2026 take them from the front
  * and the earlier ones from the back, so no design comes twice among neighbouring years on either side of 2026.
  */
-const shuffled = (catalogue: readonly DesignRef[], seed: string): DesignRef[] => catalogue.filter((d) => !d.since && d.id !== FIRST_DESIGN)
-  .sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`) || (a.id < b.id ? -1 : 1));
+const shuffled = (catalogue: readonly DesignRef[], seed: string): DesignRef[] =>
+  catalogue
+    .filter((d) => !d.since && d.id !== FIRST_DESIGN)
+    .sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`) || (a.id < b.id ? -1 : 1));
 
 /**
  * The design of a year. 2026 wears the first one; then each side of it takes its share of the shuffle, and once that is used
  * up the least worn design that is not one of the last three of that side. The answer for a year never depends on which other
  * years are being built. `recorded` wins and counts as handed out.
  */
-export function dealDesign(year: number, catalogue: readonly DesignRef[], seed: string, recorded: Readonly<Record<string, DesignChoice>> = {}): DesignChoice {
+export function dealDesign(
+  year: number,
+  catalogue: readonly DesignRef[],
+  seed: string,
+  recorded: Readonly<Record<string, DesignChoice>> = {},
+): DesignChoice {
   const step = year >= FIRST_YEAR ? 1 : -1;
   const bag = shuffled(catalogue, seed);
-  const elsewhere = (id: string, y: number) => Object.entries(recorded).some(([k, c]) => Number(k) !== y && c.id === id);
+  const elsewhere = (id: string, y: number) =>
+    Object.entries(recorded).some(([k, c]) => Number(k) !== y && c.id === id);
   const planned = (y: number): string | undefined => {
     const k = y - FIRST_YEAR;
     return k > 0 ? bag[k - 1]?.id : bag[bag.length + k]?.id;
@@ -72,17 +93,27 @@ export function dealDesign(year: number, catalogue: readonly DesignRef[], seed: 
   }
 }
 
-export interface DesignSources { catalogue: readonly DesignRef[]; seed: string; configured?: Readonly<Record<string, DesignSetting>>; recorded?: Readonly<Record<string, DesignChoice>> }
+export interface DesignSources {
+  catalogue: readonly DesignRef[];
+  seed: string;
+  configured?: Readonly<Record<string, DesignSetting>>;
+  recorded?: Readonly<Record<string, DesignChoice>>;
+}
 
 /** The design of each of those years, keyed by year. */
 export function designsFor(years: Iterable<number>, o: DesignSources): Record<string, DesignChoice> {
   const fixed: Record<string, DesignChoice> = { ...o.recorded };
   for (const [year, setting] of Object.entries(o.configured ?? {})) {
-    if (typeof setting !== 'string') { fixed[year] = setting; continue; }
+    if (typeof setting !== 'string') {
+      fixed[year] = setting;
+      continue;
+    }
     if (fixed[year]?.id === setting) continue;
     // A design named without its palette keeps the one it would be dealt with.
     const dealt = dealDesign(Number(year), o.catalogue, o.seed, o.recorded);
     fixed[year] = dealt.id === setting ? dealt : { id: setting, palette: 0 };
   }
-  return Object.fromEntries([...new Set(years)].sort((a, b) => a - b).map((y) => [String(y), dealDesign(y, o.catalogue, o.seed, fixed)]));
+  return Object.fromEntries(
+    [...new Set(years)].sort((a, b) => a - b).map((y) => [String(y), dealDesign(y, o.catalogue, o.seed, fixed)]),
+  );
 }

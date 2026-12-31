@@ -1,0 +1,18 @@
+# Build output and dependencies
+dist/
+dist-*/
+node_modules/
+e2e-out/
+.wrapped/
+
+# Documentation and release notes
+docs/
+CHANGELOG.md
+
+# Lockfiles, fonts, minified and generated files
+package-lock.json
+*.woff2
+*.min.*
+
+# Helm templates are not YAML until rendered
+deploy/helm/**/templates/

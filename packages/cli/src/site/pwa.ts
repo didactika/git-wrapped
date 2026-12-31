@@ -40,9 +40,17 @@ export function shortName(title: string, max = 12): string {
   return out || `${[...t].slice(0, max - 1).join('')}…`;
 }
 
-const icon = (src: string, sizes: string, type: string, purpose?: string) => ({ src, sizes, type, ...(purpose ? { purpose } : {}) });
+const icon = (src: string, sizes: string, type: string, purpose?: string) => ({
+  src,
+  sizes,
+  type,
+  ...(purpose ? { purpose } : {}),
+});
 
-export interface ManifestInput { title: string; languages: readonly string[] }
+export interface ManifestInput {
+  title: string;
+  languages: readonly string[];
+}
 
 export function buildManifest(i: ManifestInput) {
   const lang = i.languages[0] ?? 'en';
@@ -73,35 +81,59 @@ export function buildManifest(i: ManifestInput) {
   };
 }
 
-const relUrl = z.string().regex(/^\.\/[\w./#?=&%-]*$/, 'must be a relative path starting with ./').refine((u) => !u.includes('..'), 'cannot leave the site');
+const relUrl = z
+  .string()
+  .regex(/^\.\/[\w./#?=&%-]*$/, 'must be a relative path starting with ./')
+  .refine((u) => !u.includes('..'), 'cannot leave the site');
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
-const manifestIcon = z.object({
-  src: relUrl, sizes: z.string().regex(/^(?:any|\d+x\d+)$/), type: z.string().regex(/^image\/(?:png|svg\+xml|webp)$/),
-  purpose: z.enum(['any', 'maskable', 'monochrome']).optional(),
-}).strict();
+const manifestIcon = z
+  .object({
+    src: relUrl,
+    sizes: z.string().regex(/^(?:any|\d+x\d+)$/),
+    type: z.string().regex(/^image\/(?:png|svg\+xml|webp)$/),
+    purpose: z.enum(['any', 'maskable', 'monochrome']).optional(),
+  })
+  .strict();
 
 /** The manifest the browsers accept as installable: name, a relative start inside the scope, standalone, and icons of 192 and 512 (one maskable). */
-export const ManifestSchema = z.object({
-  name: z.string().min(1).max(200),
-  short_name: z.string().min(1).max(24),
-  description: z.string().min(1).max(300),
-  lang: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/),
-  dir: z.enum(['ltr', 'rtl', 'auto']),
-  start_url: z.literal('./'),
-  scope: z.literal('./'),
-  display: z.enum(['standalone', 'minimal-ui', 'fullscreen']),
-  theme_color: hex,
-  background_color: hex,
-  categories: z.array(z.string().min(1)).min(1),
-  icons: z.array(manifestIcon).min(3),
-  shortcuts: z.array(z.object({ name: z.string().min(1).max(60), short_name: z.string().min(1).max(30), url: relUrl, icons: z.array(manifestIcon).min(1) }).strict()).max(4),
-}).strict().superRefine((m, ctx) => {
-  const has = (size: string, purpose: string) => m.icons.some((i) => i.sizes === size && (i.purpose ?? 'any') === purpose && i.type === 'image/png');
-  if (!has('192x192', 'any')) ctx.addIssue({ code: 'custom', message: 'the 192x192 icon is missing' });
-  if (!has('512x512', 'any')) ctx.addIssue({ code: 'custom', message: 'the 512x512 icon is missing' });
-  if (!has('512x512', 'maskable')) ctx.addIssue({ code: 'custom', message: 'the maskable 512x512 icon is missing' });
-  for (const s of m.shortcuts) if (!s.url.startsWith('./#/')) ctx.addIssue({ code: 'custom', message: `the shortcut ${s.url} must open a route of the app (./#/...)` });
-});
+export const ManifestSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    short_name: z.string().min(1).max(24),
+    description: z.string().min(1).max(300),
+    lang: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/),
+    dir: z.enum(['ltr', 'rtl', 'auto']),
+    start_url: z.literal('./'),
+    scope: z.literal('./'),
+    display: z.enum(['standalone', 'minimal-ui', 'fullscreen']),
+    theme_color: hex,
+    background_color: hex,
+    categories: z.array(z.string().min(1)).min(1),
+    icons: z.array(manifestIcon).min(3),
+    shortcuts: z
+      .array(
+        z
+          .object({
+            name: z.string().min(1).max(60),
+            short_name: z.string().min(1).max(30),
+            url: relUrl,
+            icons: z.array(manifestIcon).min(1),
+          })
+          .strict(),
+      )
+      .max(4),
+  })
+  .strict()
+  .superRefine((m, ctx) => {
+    const has = (size: string, purpose: string) =>
+      m.icons.some((i) => i.sizes === size && (i.purpose ?? 'any') === purpose && i.type === 'image/png');
+    if (!has('192x192', 'any')) ctx.addIssue({ code: 'custom', message: 'the 192x192 icon is missing' });
+    if (!has('512x512', 'any')) ctx.addIssue({ code: 'custom', message: 'the 512x512 icon is missing' });
+    if (!has('512x512', 'maskable')) ctx.addIssue({ code: 'custom', message: 'the maskable 512x512 icon is missing' });
+    for (const s of m.shortcuts)
+      if (!s.url.startsWith('./#/'))
+        ctx.addIssue({ code: 'custom', message: `the shortcut ${s.url} must open a route of the app (./#/...)` });
+  });
 export type Manifest = z.infer<typeof ManifestSchema>;
 
 /** Checks a manifest and that every file it points to exists in the site. Returns the problems (empty when it is valid). */
@@ -109,7 +141,9 @@ export function validateManifest(m: unknown, dir: string): string[] {
   const r = ManifestSchema.safeParse(m);
   if (!r.success) return r.error.issues.map((i) => `${i.path.join('.') || 'manifest'}: ${i.message}`);
   const files = [...r.data.icons.map((i) => i.src), ...r.data.shortcuts.flatMap((s) => s.icons.map((i) => i.src))];
-  return [...new Set(files)].filter((f) => !existsSync(join(dir, f))).map((f) => `the icon ${f} does not exist in the site`);
+  return [...new Set(files)]
+    .filter((f) => !existsSync(join(dir, f)))
+    .map((f) => `the icon ${f} does not exist in the site`);
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -130,7 +164,10 @@ export function injectHead(html: string, name: string, short: string): string {
     `<meta name="application-name" content="${esc(name)}" />`,
   ];
   let out = html
-    .replace(/<meta\b[^>]*\sname\s*=\s*["']?(?:theme-color|mobile-web-app-capable|apple-mobile-web-app-[a-z-]+|application-name)["']?[^>]*>\s*/gi, '')
+    .replace(
+      /<meta\b[^>]*\sname\s*=\s*["']?(?:theme-color|mobile-web-app-capable|apple-mobile-web-app-[a-z-]+|application-name)["']?[^>]*>\s*/gi,
+      '',
+    )
     .replace(/<link\b[^>]*\srel\s*=\s*["']?manifest["']?[^>]*>\s*/gi, '');
   const block = tags.map((t) => `    ${t}`).join('\n');
   if (/<\/head>/i.test(out)) out = out.replace(/[ \t]*<\/head>/i, () => `${block}\n  </head>`);
@@ -138,8 +175,11 @@ export function injectHead(html: string, name: string, short: string): string {
   return out;
 }
 
-
-export interface PwaResult { applied: boolean; manifest?: Manifest; warnings: string[] }
+export interface PwaResult {
+  applied: boolean;
+  manifest?: Manifest;
+  warnings: string[];
+}
 
 /** Before hardening: writes the manifest and links it from the page. Does nothing if the web is not in the output (data only). */
 export function preparePwa(out: string, i: ManifestInput): PwaResult {
@@ -148,7 +188,8 @@ export function preparePwa(out: string, i: ManifestInput): PwaResult {
   const manifest = buildManifest(i);
   const problems = validateManifest(manifest, out);
   // A web folder without the icons (an old or partial one) still publishes: it is just not installable, and the build says so.
-  if (problems.length) return { applied: false, warnings: [`the web app will not be installable: ${problems.join("; ")}`] };
+  if (problems.length)
+    return { applied: false, warnings: [`the web app will not be installable: ${problems.join('; ')}`] };
   writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n');
   writeFileSync(page, injectHead(readFileSync(page, 'utf8'), manifest.name, manifest.short_name));
   return { applied: true, manifest: manifest as Manifest, warnings: [] };
@@ -169,7 +210,10 @@ function walk(dir: string, base: string, acc: string[]): void {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     const rel = relative(base, p).split(sep).join('/');
-    if (e.isDirectory()) { if (rel !== 'data' && !e.name.startsWith('.')) walk(p, base, acc); continue; }
+    if (e.isDirectory()) {
+      if (rel !== 'data' && !e.name.startsWith('.')) walk(p, base, acc);
+      continue;
+    }
     if (!e.isFile() || SKIP.has(rel) || e.name.startsWith('.') || !STATIC.test(rel)) continue;
     acc.push(rel);
   }
@@ -185,14 +229,20 @@ export function shellFiles(out: string): string[] {
 /** A version that changes when any shell file changes (and only then). */
 export function versionOf(out: string, files: string[]): string {
   const h = createHash('sha256');
-  for (const f of files) { h.update(f); h.update('\0'); h.update(readFileSync(join(out, f))); h.update('\0'); }
+  for (const f of files) {
+    h.update(f);
+    h.update('\0');
+    h.update(readFileSync(join(out, f)));
+    h.update('\0');
+  }
   return h.digest('hex').slice(0, 12);
 }
 
 /** Replaces the placeholder in the worker's source with the build. Throws if the worker was not compiled with it. */
 export function fillWorker(source: string, build: Build): string {
   const re = new RegExp(`(["'\`])${SW_PLACEHOLDER}\\1`);
-  if (!re.test(source)) throw new Error(`sw.js does not hold the marker ${SW_PLACEHOLDER}; build the web app with “npm run build”.`);
+  if (!re.test(source))
+    throw new Error(`sw.js does not hold the marker ${SW_PLACEHOLDER}; build the web app with “npm run build”.`);
   return source.replace(re, () => JSON.stringify(JSON.stringify(build)));
 }
 
@@ -203,7 +253,8 @@ export function finishPwa(out: string): { version: string; files: string[] } | n
   const files = shellFiles(out);
   if (!files.includes(SHELL_PAGE)) throw new Error('The site has no index.html to cache.');
   const build = sanitizeBuild({ version: versionOf(out, files), files });
-  if (build.files.length !== files.length) throw new Error('A file of the site was taken as private and would not be cached.');
+  if (build.files.length !== files.length)
+    throw new Error('A file of the site was taken as private and would not be cached.');
   writeFileSync(sw, fillWorker(readFileSync(sw, 'utf8'), build));
   if (statSync(sw).size > 64 * 1024) throw new Error('sw.js is too large.');
   return build;

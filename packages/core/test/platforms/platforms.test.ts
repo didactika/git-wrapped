@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigSchema, PLATFORMS, PLATFORM_LIST, SOURCE_TYPES, accountKey, isBotAccount, parseAccountKey, parseConfig, originOf, platformCatalog, credentialEnvNames } from '../../src';
+import {
+  ConfigSchema,
+  PLATFORMS,
+  PLATFORM_LIST,
+  SOURCE_TYPES,
+  accountKey,
+  isBotAccount,
+  parseAccountKey,
+  parseConfig,
+  originOf,
+  platformCatalog,
+  credentialEnvNames,
+} from '../../src';
 
 const fails = (yaml: string, text: RegExp) => expect(() => parseConfig(yaml)).toThrow(text);
 const src = (s: string) => parseConfig(`sources:\n  - ${s}\n`).sources[0] as Record<string, unknown>;
@@ -17,7 +29,23 @@ describe('platform catalogue', () => {
       expect(cfg.sources[0]!.type).toBe(p.id);
       if (p.tokenEnv) expect(p.fields.some((f) => f.name === 'token_env')).toBe(true);
     }
-    expect(PLATFORM_LIST.map((p) => p.id)).toEqual(expect.arrayContaining(['github', 'gitlab', 'bitbucket', 'bitbucket-server', 'gitea', 'forgejo', 'codeberg', 'gogs', 'azure-devops', 'sourcehut', 'gerrit', 'git', 'git-remote']));
+    expect(PLATFORM_LIST.map((p) => p.id)).toEqual(
+      expect.arrayContaining([
+        'github',
+        'gitlab',
+        'bitbucket',
+        'bitbucket-server',
+        'gitea',
+        'forgejo',
+        'codeberg',
+        'gogs',
+        'azure-devops',
+        'sourcehut',
+        'gerrit',
+        'git',
+        'git-remote',
+      ]),
+    );
   });
   it('the catalogue is pure JSON: the interface can serialise it', () => {
     expect(() => JSON.stringify(platformCatalog())).not.toThrow();
@@ -33,18 +61,33 @@ describe('platform catalogue', () => {
 
 describe('configuration sources', () => {
   it('existing configurations stay valid and keep their default values', () => {
-    expect(src('{ type: github, org: acme }')).toMatchObject({ token_env: 'GITHUB_TOKEN', repos: { include: ['*'], exclude: [], archived: false, forks: false } });
+    expect(src('{ type: github, org: acme }')).toMatchObject({
+      token_env: 'GITHUB_TOKEN',
+      repos: { include: ['*'], exclude: [], archived: false, forks: false },
+    });
     expect(src('{ type: gitlab, groups: [a/b] }')).toMatchObject({ host: 'gitlab.com', token_env: 'GITLAB_TOKEN' });
     expect(src('{ type: git, path: ./r }')).toEqual({ type: 'git', path: './r' });
   });
   it('fills in the default values of each new platform', () => {
-    expect(src('{ type: bitbucket, workspace: acme }')).toMatchObject({ token_env: 'BITBUCKET_TOKEN', line_stats: true });
-    expect(src('{ type: bitbucket-server, host: bb.example.com, projects: [PRJ, "~ana"] }')).toMatchObject({ token_env: 'BITBUCKET_SERVER_TOKEN' });
+    expect(src('{ type: bitbucket, workspace: acme }')).toMatchObject({
+      token_env: 'BITBUCKET_TOKEN',
+      line_stats: true,
+    });
+    expect(src('{ type: bitbucket-server, host: bb.example.com, projects: [PRJ, "~ana"] }')).toMatchObject({
+      token_env: 'BITBUCKET_SERVER_TOKEN',
+    });
     expect(src('{ type: codeberg, owners: [a] }')).toMatchObject({ host: 'codeberg.org', token_env: 'CODEBERG_TOKEN' });
     expect(src('{ type: forgejo, host: git.example.com, owners: [a] }')).toMatchObject({ token_env: 'FORGEJO_TOKEN' });
-    expect(src('{ type: azure-devops, organization: contoso }')).toMatchObject({ host: 'dev.azure.com', projects: [], token_env: 'AZURE_DEVOPS_TOKEN' });
+    expect(src('{ type: azure-devops, organization: contoso }')).toMatchObject({
+      host: 'dev.azure.com',
+      projects: [],
+      token_env: 'AZURE_DEVOPS_TOKEN',
+    });
     expect(src('{ type: sourcehut, users: ["~ana"] }')).toMatchObject({ host: 'sr.ht', token_env: 'SOURCEHUT_TOKEN' });
-    expect(src('{ type: gerrit, host: g.example.com }')).toMatchObject({ user_env: 'GERRIT_USER', token_env: 'GERRIT_TOKEN' });
+    expect(src('{ type: gerrit, host: g.example.com }')).toMatchObject({
+      user_env: 'GERRIT_USER',
+      token_env: 'GERRIT_TOKEN',
+    });
     expect(src('{ type: git-remote, url: "https://h.example/a.git" }')).toMatchObject({ token_user: 'x-access-token' });
     expect(src('{ type: github, org: acme, host: ghe.example.com }')).toMatchObject({ host: 'ghe.example.com' });
   });
@@ -54,10 +97,19 @@ describe('configuration sources', () => {
     fails('sources:\n  - { type: gitea, host: x.example.com, owners: [] }\n', /sources\.0\.owners: name at least/);
     fails('sources:\n  - { type: bitbucket }\n', /sources\.0\.workspace/);
     fails('sources:\n  - { type: gerrit, host: "https://g.example.com" }\n', /sources\.0\.host: must be a server name/);
-    fails('sources:\n  - { type: gerrit, host: g.example.com, token_env: "not valid" }\n', /sources\.0\.token_env: must be the name of an environment variable/);
+    fails(
+      'sources:\n  - { type: gerrit, host: g.example.com, token_env: "not valid" }\n',
+      /sources\.0\.token_env: must be the name of an environment variable/,
+    );
     fails('sources:\n  - { type: sourcehut, users: [] }\n', /sources\.0\.users/);
-    fails('sources:\n  - { type: bitbucket-server, host: b.example.com, projects: [A], context_path: "/a b" }\n', /sources\.0\.context_path/);
-    fails('sources:\n  - { type: gitea, host: git.example.com, owners: [a], insecure: true }\n', /sources\.0\.insecure: http is only accepted with “localhost”/);
+    fails(
+      'sources:\n  - { type: bitbucket-server, host: b.example.com, projects: [A], context_path: "/a b" }\n',
+      /sources\.0\.context_path/,
+    );
+    fails(
+      'sources:\n  - { type: gitea, host: git.example.com, owners: [a], insecure: true }\n',
+      /sources\.0\.insecure: http is only accepted with “localhost”/,
+    );
     fails('sources:\n  - { owner: a }\n', /sources\.0/);
   });
   it('http only on local servers', () => {
@@ -67,13 +119,23 @@ describe('configuration sources', () => {
     expect(originOf('127.0.0.1:3000', false)).toBe('https://127.0.0.1:3000');
   });
   it('people accounts admit any platform and demand the server when it has none of its own', () => {
-    const ok = parseConfig('people:\n  - { id: a, name: A, accounts: [{ platform: codeberg, login: a }, { platform: gitea, host: g.example.com, login: a }, { platform: bitbucket, login: a }, { platform: azure-devops, login: a@x.io }, { platform: sourcehut, login: "~a" }, { platform: gerrit, host: g.example.com, login: a }] }\n');
+    const ok = parseConfig(
+      'people:\n  - { id: a, name: A, accounts: [{ platform: codeberg, login: a }, { platform: gitea, host: g.example.com, login: a }, { platform: bitbucket, login: a }, { platform: azure-devops, login: a@x.io }, { platform: sourcehut, login: "~a" }, { platform: gerrit, host: g.example.com, login: a }] }\n',
+    );
     expect(ok.people[0]!.accounts).toHaveLength(6);
-    fails('people:\n  - { id: a, name: A, accounts: [{ platform: gitea, login: a }] }\n', /people\.0\.accounts\.0\.host: the platform “gitea” needs “host”/);
-    fails('people:\n  - { id: a, name: A, accounts: [{ platform: svn, login: a }] }\n', /accounts\.0\.platform: must be one of: github, gitlab/);
+    fails(
+      'people:\n  - { id: a, name: A, accounts: [{ platform: gitea, login: a }] }\n',
+      /people\.0\.accounts\.0\.host: the platform “gitea” needs “host”/,
+    );
+    fails(
+      'people:\n  - { id: a, name: A, accounts: [{ platform: svn, login: a }] }\n',
+      /accounts\.0\.platform: must be one of: github, gitlab/,
+    );
   });
   it('the names of the variables with credentials are detected to redact them', () => {
-    const cfg = parseConfig('sources:\n  - { type: gerrit, host: g.example.com, user_env: GU, token_env: MIPASS }\n  - { type: git-remote, url: "git@h.example:a.git", ssh_key_env: KEY, known_hosts_env: KH }\n  - { type: git, path: . }\n');
+    const cfg = parseConfig(
+      'sources:\n  - { type: gerrit, host: g.example.com, user_env: GU, token_env: MIPASS }\n  - { type: git-remote, url: "git@h.example:a.git", ssh_key_env: KEY, known_hosts_env: KH }\n  - { type: git, path: . }\n',
+    );
     expect(credentialEnvNames(cfg.sources).sort()).toEqual(['KEY', 'MIPASS']);
   });
 });
@@ -96,10 +158,22 @@ describe('account keys', () => {
   });
   it('can be split, also with a port in the server', () => {
     expect(parseAccountKey('github:ana')).toEqual({ platform: 'github', login: 'ana' });
-    expect(parseAccountKey('github:ghe.example.com:ana')).toEqual({ platform: 'github', host: 'ghe.example.com', login: 'ana' });
-    expect(parseAccountKey('gitlab:g.example.com:8443:ana')).toEqual({ platform: 'gitlab', host: 'g.example.com:8443', login: 'ana' });
+    expect(parseAccountKey('github:ghe.example.com:ana')).toEqual({
+      platform: 'github',
+      host: 'ghe.example.com',
+      login: 'ana',
+    });
+    expect(parseAccountKey('gitlab:g.example.com:8443:ana')).toEqual({
+      platform: 'gitlab',
+      host: 'g.example.com:8443',
+      login: 'ana',
+    });
     expect(parseAccountKey('email:ana@x.io')).toEqual({ platform: 'email', login: 'ana@x.io' });
-    expect(parseAccountKey('azure-devops:dev.azure.com:ana@x.io')).toEqual({ platform: 'azure-devops', host: 'dev.azure.com', login: 'ana@x.io' });
+    expect(parseAccountKey('azure-devops:dev.azure.com:ana@x.io')).toEqual({
+      platform: 'azure-devops',
+      host: 'dev.azure.com',
+      login: 'ana@x.io',
+    });
   });
   it('recognises automation accounts per platform', () => {
     expect(isBotAccount('github', 'dependabot[bot]')).toBe(true);
@@ -120,8 +194,11 @@ function parseYamlLite(text: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const line of text.split('\n')) {
     const i = line.indexOf(':');
-    const k = line.slice(0, i).trim(); const v = line.slice(i + 1).trim();
-    out[k] = v.startsWith('[') ? JSON.parse(v.replace(/([A-Za-z0-9~._-]+)(?=[,\]])/g, '"$1"').replace(/\["\[/, '[')) : v.replace(/^"|"$/g, '');
+    const k = line.slice(0, i).trim();
+    const v = line.slice(i + 1).trim();
+    out[k] = v.startsWith('[')
+      ? JSON.parse(v.replace(/([A-Za-z0-9~._-]+)(?=[,\]])/g, '"$1"').replace(/\["\[/, '['))
+      : v.replace(/^"|"$/g, '');
   }
   return out;
 }

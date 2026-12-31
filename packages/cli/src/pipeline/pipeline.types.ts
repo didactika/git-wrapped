@@ -1,5 +1,12 @@
 import type { CspOptions } from '../site/harden.types';
-import type { MessageLang, RulePack, PersonEvents, WrappedBundle, WrappedConfig, SourceStatus } from '@git-wrapped/core';
+import type {
+  MessageLang,
+  RulePack,
+  PersonEvents,
+  WrappedBundle,
+  WrappedConfig,
+  SourceStatus,
+} from '@git-wrapped/core';
 import type { Archive, Rebuild } from '../archive';
 import type { CompiledModules } from '../modules';
 import type { AppTokens } from '../access/app-token.types';
@@ -7,7 +14,9 @@ import type { Assembled, Notice } from '@git-wrapped/collect/node';
 
 export type Log = (m: string) => void;
 export interface Dataset {
-  events: Map<string, PersonEvents>; names: Map<string, string>; unmatched: string[];
+  events: Map<string, PersonEvents>;
+  names: Map<string, string>;
+  unmatched: string[];
   /** What could not be read. Not published: summed up in the log. */
   notices?: Notice[];
   /** Numeric identifier the collection has already read, by account. Not cached: it is asked again. */
@@ -20,7 +29,14 @@ export type ModuleDataByPeriod = Map<string, Map<string, Record<string, unknown>
 /** Whether a year is published; null when the configuration does not choose years, and every one is. */
 export type Shown = ((year: number) => boolean) | null;
 
-export interface PersonFile { v: 1; id: string; name: string; login?: string; current: string; bundles: Record<string, WrappedBundle> }
+export interface PersonFile {
+  v: 1;
+  id: string;
+  name: string;
+  login?: string;
+  current: string;
+  bundles: Record<string, WrappedBundle>;
+}
 
 export interface WriteOptions {
   /** Credentials created during the build, which are not in the environment and cannot appear in the site either. */
@@ -33,8 +49,16 @@ export interface WriteOptions {
   statuses?: SourceStatus[];
   /** Identifiers the collection has already read. */
   ids?: Map<string, string>;
-  cfg: WrappedConfig; assembled: Assembled[]; out: string; webDir?: string; now: Date; env: Record<string, string | undefined>;
-  keysOut?: string; demoId?: string; pack?: RulePack; log: Log;
+  cfg: WrappedConfig;
+  assembled: Assembled[];
+  out: string;
+  webDir?: string;
+  now: Date;
+  env: Record<string, string | undefined>;
+  keysOut?: string;
+  demoId?: string;
+  pack?: RulePack;
+  log: Log;
   /** Compiled modules: written into the site, they bring their screens. */
   modules?: CompiledModules | null;
   /** Data of the modules, by person and period (see `attachModuleData`). */
@@ -50,11 +74,26 @@ export interface WriteOptions {
   /** To ask the providers for the identifier of accounts. Tests replace it. */
   fetch?: typeof fetch;
   /** The archive of closed years, already read, and what to do with it in this build. */
-  archive?: { data: Archive; rebuild?: Rebuild; force?: boolean; forget?: string; publicOnly?: boolean; incomplete?: boolean };
+  archive?: {
+    data: Archive;
+    rebuild?: Rebuild;
+    force?: boolean;
+    forget?: string;
+    publicOnly?: boolean;
+    incomplete?: boolean;
+  };
 }
 
 export interface BuildOptions {
-  out: string; webDir?: string; cache?: string; fromCache?: boolean; keysOut?: string; env?: Record<string, string | undefined>; now?: Date; log?: Log; csp?: CspOptions;
+  out: string;
+  webDir?: string;
+  cache?: string;
+  fromCache?: boolean;
+  keysOut?: string;
+  env?: Record<string, string | undefined>;
+  now?: Date;
+  log?: Log;
+  csp?: CspOptions;
   /** Where to leave the state of the credentials if the build fails because of one (the site that stays published). */
   statusFile?: string;
   /** Archived years to compute again, and whether to do it when that leaves less than the archive holds. */

@@ -2,7 +2,20 @@ import { isBadgeShape, isRuleColor } from './choices';
 import { byHandText } from './condition-text';
 import { isImageUri } from './images';
 import type { Stats } from '../stats/stats.types';
-import type { MetricDef, ArchetypeRule, CondPart, RulePack, Look, BadgeRule, Rarity, LockedBadge, ProfileContext, ProfileResult, Years, Label } from './rules.types';
+import type {
+  MetricDef,
+  ArchetypeRule,
+  CondPart,
+  RulePack,
+  Look,
+  BadgeRule,
+  Rarity,
+  LockedBadge,
+  ProfileContext,
+  ProfileResult,
+  Years,
+  Label,
+} from './rules.types';
 import { getMetric } from './metrics';
 import { condProgress, inYears, evalCond } from './conditions';
 
@@ -10,7 +23,9 @@ const norm = (v: number, m: MetricDef) => Math.max(0, Math.min(1, (v - m.min) / 
 
 /** Affinity of a person with an archetype, from 0 to 1. Null if no data apply. */
 export function archetypeScore(rule: ArchetypeRule, s: Stats): number | null {
-  let total = 0; let weights = 0; let known = 0;
+  let total = 0;
+  let weights = 0;
+  let known = 0;
   for (const part of rule.score) {
     const m = getMetric(part.metric);
     const v = m?.get(s);
@@ -53,7 +68,12 @@ function lockedBadge(b: BadgeRule, s: Stats, pack: RulePack): LockedBadge {
   // A secret one keeps to itself even what it looks like.
   if (b.secret) return { ...badge, secret: true };
   const progress = b.when ? condProgress(b.when, s).parts.map(shown) : [];
-  return { ...badge, ...lookOf(b, pack), condition: byHandText(b.when, !!b.people), ...(progress.length ? { progress } : {}) };
+  return {
+    ...badge,
+    ...lookOf(b, pack),
+    condition: byHandText(b.when, !!b.people),
+    ...(progress.length ? { progress } : {}),
+  };
 }
 
 export function evaluateProfile(s: Stats, pack: RulePack, ctx: ProfileContext = {}): ProfileResult {
@@ -66,15 +86,38 @@ export function evaluateProfile(s: Stats, pack: RulePack, ctx: ProfileContext = 
     .filter((x): x is { a: ArchetypeRule; v: number } => x.v !== null && s['volume.commits'] > 0)
     .sort((x, y) => y.v - x.v);
   const custom: ProfileResult['custom'] = {};
-  const note = (r: { id: string; name?: Label; description?: Label }) => { if (r.name || r.description) custom[r.id] = { name: r.name, description: r.description }; };
+  const note = (r: { id: string; name?: Label; description?: Label }) => {
+    if (r.name || r.description) custom[r.id] = { name: r.name, description: r.description };
+  };
   const images: Record<string, string> = {};
-  const use = (id: string | undefined) => { const uri = imageOf(id, pack); if (uri) images[id as string] = uri; };
+  const use = (id: string | undefined) => {
+    const uri = imageOf(id, pack);
+    if (uri) images[id as string] = uri;
+  };
   const best = scored[0]?.a;
   const picture = best && imageOf(best.image, pack) ? best.image : undefined;
-  const archetype = best ? { id: best.id, score: Math.round(scored[0]!.v * 100) / 100, second: scored[1]?.a.id ?? null, emblem: best.emblem, color: best.color, ...(picture ? { image: picture } : {}) } : null;
-  if (best) { note(best); use(picture); }
+  const archetype = best
+    ? {
+        id: best.id,
+        score: Math.round(scored[0]!.v * 100) / 100,
+        second: scored[1]?.a.id ?? null,
+        emblem: best.emblem,
+        color: best.color,
+        ...(picture ? { image: picture } : {}),
+      }
+    : null;
+  if (best) {
+    note(best);
+    use(picture);
+  }
   let modifier: string | null = null;
-  for (const m of running(pack.modifiers)) { if (evalCond(m.when, s) === true) { modifier = m.id; note(m); break; } }
+  for (const m of running(pack.modifiers)) {
+    if (evalCond(m.when, s) === true) {
+      modifier = m.id;
+      note(m);
+      break;
+    }
+  }
   const badges: ProfileResult['badges'] = [];
   const close: { id: string; ratio: number }[] = [];
   const locked: LockedBadge[] = [];
@@ -83,12 +126,17 @@ export function evaluateProfile(s: Stats, pack: RulePack, ctx: ProfileContext = 
     const granted = byHand && ctx.personId !== undefined && b.people!.includes(ctx.personId);
     // Without the data of the condition (null) nothing can be said about the badge: it is left out, unless a hand grants it.
     const r = granted ? true : b.when ? evalCond(b.when, s) : byHand ? false : null;
-    if (r === true) { const look = lookOf(b, pack); badges.push({ id: b.id, icon: b.icon ?? 'star', rarity: rarityOf(b), ...look }); note(b); use(look.image); }
-    else if (r === false) {
+    if (r === true) {
+      const look = lookOf(b, pack);
+      badges.push({ id: b.id, icon: b.icon ?? 'star', rarity: rarityOf(b), ...look });
+      note(b);
+      use(look.image);
+    } else if (r === false) {
       const l = lockedBadge(b, s, pack);
       locked.push(l);
       if (b.secret) continue;
-      note(b); use(l.image);
+      note(b);
+      use(l.image);
       // Almost earned: it has measurable progress (it is not a calendar one) and has already covered much of the threshold.
       const p = b.when ? condProgress(b.when, s) : null;
       if (p && p.known && p.parts.length && p.ratio >= NEAR_MIN_RATIO) close.push({ id: b.id, ratio: p.ratio });
@@ -98,7 +146,16 @@ export function evaluateProfile(s: Stats, pack: RulePack, ctx: ProfileContext = 
   const top = close.slice(0, NEAR_MAX);
   const nearProgress: Record<string, number> = {};
   for (const e of top) nearProgress[e.id] = Math.min(0.99, Math.round(e.ratio * 100) / 100);
-  return { archetype, modifier, badges, near: top.map((e) => e.id), nearProgress, custom, locked, ...(Object.keys(images).length ? { images } : {}) };
+  return {
+    archetype,
+    modifier,
+    badges,
+    near: top.map((e) => e.id),
+    nearProgress,
+    custom,
+    locked,
+    ...(Object.keys(images).length ? { images } : {}),
+  };
 }
 
 /** Automatic rarity from how many people of the population earn the badge. */

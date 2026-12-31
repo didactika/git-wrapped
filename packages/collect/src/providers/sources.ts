@@ -17,20 +17,36 @@ export const folderName = (path: string): string => path.split(/[\\/]/).filter(B
  * GitHub and GitLab have collectors of their own (see `collectGitHubOrg` and `collectGitLabGroups`) because
  * they return more data; the rest goes through here.
  */
-export async function collectApiSource(src: Exclude<Source, { type: 'github' | 'gitlab' }>, ctx: CollectContext): Promise<CollectResult> {
+export async function collectApiSource(
+  src: Exclude<Source, { type: 'github' | 'gitlab' }>,
+  ctx: CollectContext,
+): Promise<CollectResult> {
   switch (src.type) {
-    case 'bitbucket': return collectBitbucket(src, ctx);
-    case 'bitbucket-server': return collectBitbucketServer(src, ctx);
-    case 'gitea': case 'forgejo': case 'codeberg': return collectGitea(src, ctx);
-    case 'gogs': return collectGogs(src, ctx);
-    case 'azure-devops': return collectAzure(src, ctx);
-    case 'sourcehut': return collectSourceHut(src, ctx);
-    case 'gerrit': return collectGerrit(src, ctx);
-    case 'git-remote': return collectGitRemoteSource(src, ctx);
+    case 'bitbucket':
+      return collectBitbucket(src, ctx);
+    case 'bitbucket-server':
+      return collectBitbucketServer(src, ctx);
+    case 'gitea':
+    case 'forgejo':
+    case 'codeberg':
+      return collectGitea(src, ctx);
+    case 'gogs':
+      return collectGogs(src, ctx);
+    case 'azure-devops':
+      return collectAzure(src, ctx);
+    case 'sourcehut':
+      return collectSourceHut(src, ctx);
+    case 'gerrit':
+      return collectGerrit(src, ctx);
+    case 'git-remote':
+      return collectGitRemoteSource(src, ctx);
     case 'git': {
       const { events, names } = await collectLocalGit(src.path, src.name ?? folderName(src.path), ctx.since);
       return { ...emptyResult(), events, names };
     }
-    default: throw new Error(`Unsupported source type: ${(src as { type: string }).type} (see ${Object.keys(PLATFORMS).join(', ')})`);
+    default:
+      throw new Error(
+        `Unsupported source type: ${(src as { type: string }).type} (see ${Object.keys(PLATFORMS).join(', ')})`,
+      );
   }
 }

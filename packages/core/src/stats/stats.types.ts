@@ -1,4 +1,7 @@
-export interface RankedItem { name: string; value: number }
+export interface RankedItem {
+  name: string;
+  value: number;
+}
 export interface Stats {
   periodLabel: string;
   'volume.commits': number;
@@ -29,7 +32,15 @@ export interface Stats {
   'code.langDetail'?: Record<string, LangDetail>;
   'code.langCount': number;
   'code.repos': { name: string; commits: number; additions: number }[];
-  'code.biggest': { sha: string; repo: string; additions: number; deletions: number; files: number; date: string; message: string } | null;
+  'code.biggest': {
+    sha: string;
+    repo: string;
+    additions: number;
+    deletions: number;
+    files: number;
+    date: string;
+    message: string;
+  } | null;
   'code.deleteRatio': number;
   'code.avgLines': number;
   'text.words': { word: string; count: number }[];
@@ -61,16 +72,48 @@ export interface Stats {
   /** Average duration of a pipeline, in seconds. */
   'delivery.avgDurationSec'?: number | null;
   /** First half against the second of the period; with the period in progress, of the days elapsed until `until`. */
-  'growth': { first: HalfStats; second: HalfStats; until?: string } | null;
+  growth: { first: HalfStats; second: HalfStats; until?: string } | null;
   'burst.top20Share': number;
-  'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
+  trivia: {
+    palindrome: boolean;
+    sunday: boolean;
+    newYear: boolean;
+    christmas: boolean;
+    newYearsEve: boolean;
+    perseids: boolean;
+    sameSecond: boolean;
+    oneLineFix: boolean;
+    maxRepoCommits: number;
+    monthsWith20: number;
+  };
   /** Data of the modules by module identifier (plain JSON). */
-  'ext': Record<string, unknown>;
+  ext: Record<string, unknown>;
 }
-export interface DeliveryMonth { month: string; ok: number; failed: number }
-export interface DeliveryRepo { name: string; runs: number; failed: number }
-export interface DeliveryRecovery { count: number; avgHours: number; medianHours: number; fastestHours: number; slowestHours: number }
+export interface DeliveryMonth {
+  month: string;
+  ok: number;
+  failed: number;
+}
+export interface DeliveryRepo {
+  name: string;
+  runs: number;
+  failed: number;
+}
+export interface DeliveryRecovery {
+  count: number;
+  avgHours: number;
+  medianHours: number;
+  fastestHours: number;
+  slowestHours: number;
+}
 
-export interface HalfStats { commits: number; avgFirstReviewHours: number | null; langCount: number }
+export interface HalfStats {
+  commits: number;
+  avgFirstReviewHours: number | null;
+  langCount: number;
+}
 
-export interface LangDetail { repos: { name: string; lines: number }[]; monthly: { month: string; lines: number }[] }
+export interface LangDetail {
+  repos: { name: string; lines: number }[];
+  monthly: { month: string; lines: number }[];
+}

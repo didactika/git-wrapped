@@ -12,14 +12,22 @@ describe('without eval or new Function in the browser', () => {
     const calls: string[] = [];
     const Real = globalThis.Function;
     globalThis.Function = new Proxy(Real, {
-      construct(target, args, newTarget) { calls.push(args.join(',')); return Reflect.construct(target, args, newTarget); },
-      apply(target, thisArg, args) { calls.push(args.join(',')); return Reflect.apply(target, thisArg, args); },
+      construct(target, args, newTarget) {
+        calls.push(args.join(','));
+        return Reflect.construct(target, args, newTarget);
+      },
+      apply(target, thisArg, args) {
+        calls.push(args.join(','));
+        return Reflect.apply(target, thisArg, args);
+      },
     });
     try {
       const core = await import('../../src/index');
       core.parseConfig('title: Team\nlanguages: [es, en]\nsources: []\npeople: []\n');
       expect(() => core.parseConfig('title: 3\nsources: nope')).toThrow();
-    } finally { globalThis.Function = Real; }
+    } finally {
+      globalThis.Function = Real;
+    }
     expect(calls).toEqual([]);
   });
 

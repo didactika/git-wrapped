@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { checkConfig, emptyEvents, eventsOfYears, nextYear, opensOn, packSummary, unpackSummary, yearAvailable, type YearSummary, type YearsRule } from '../../src/index';
+import {
+  checkConfig,
+  emptyEvents,
+  eventsOfYears,
+  nextYear,
+  opensOn,
+  packSummary,
+  unpackSummary,
+  yearAvailable,
+  type YearSummary,
+  type YearsRule,
+} from '../../src/index';
 
-const at = (iso: string, o: { publishOn?: string; timezone?: string } = {}) => ({ now: new Date(iso), timezone: o.timezone ?? 'UTC', publishOn: o.publishOn });
+const at = (iso: string, o: { publishOn?: string; timezone?: string } = {}) => ({
+  now: new Date(iso),
+  timezone: o.timezone ?? 'UTC',
+  publishOn: o.publishOn,
+});
 const rule = (open: YearsRule['open'], o: Partial<YearsRule> = {}): YearsRule => ({ open, closed: [], ...o });
 const years = [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027];
 const shown = (r: YearsRule, c: ReturnType<typeof at>) => years.filter((y) => yearAvailable(r, y, c));
@@ -39,20 +54,46 @@ describe('which years are published', () => {
   it('says no next year when nothing opens by itself', () => {
     expect(nextYear(rule([]), now)).toBeNull();
     expect(nextYear(rule('all', { automaticFrom: 2027 }), now)).toBeNull();
-    expect(nextYear(rule([], { automaticFrom: 2027, closed: [2027] }), now)).toEqual({ year: 2028, date: '2028-12-01' });
+    expect(nextYear(rule([], { automaticFrom: 2027, closed: [2027] }), now)).toEqual({
+      year: 2028,
+      date: '2028-12-01',
+    });
   });
 
   it('leaves out what is dated in hidden years and keeps the merge of a published one', () => {
     const e = emptyEvents();
-    e.commits = ['2024-05-01', '2025-05-01'].map((date, i) => ({ repo: 'r', sha: String(i), date, additions: 1, deletions: 0, files: 1, message: 'x' }));
-    e.pulls = [['2024-12-30', '2025-01-02'], ['2024-03-01', '2024-03-02']].map(([createdAt, mergedAt], i) => ({ repo: 'r', number: i, createdAt: createdAt!, mergedAt, state: 'merged' as const, additions: 0, deletions: 0, reviewers: [] }));
+    e.commits = ['2024-05-01', '2025-05-01'].map((date, i) => ({
+      repo: 'r',
+      sha: String(i),
+      date,
+      additions: 1,
+      deletions: 0,
+      files: 1,
+      message: 'x',
+    }));
+    e.pulls = [
+      ['2024-12-30', '2025-01-02'],
+      ['2024-03-01', '2024-03-02'],
+    ].map(([createdAt, mergedAt], i) => ({
+      repo: 'r',
+      number: i,
+      createdAt: createdAt!,
+      mergedAt,
+      state: 'merged' as const,
+      additions: 0,
+      deletions: 0,
+      reviewers: [],
+    }));
     const out = eventsOfYears(e, (d) => d.startsWith('2025'));
     expect(out.commits.map((c) => c.date)).toEqual(['2025-05-01']);
     expect(out.pulls.map((p) => p.number)).toEqual([0]);
   });
 
   it('refuses contradictory values', () => {
-    const issues = (raw: unknown) => { const r = checkConfig(raw); return r.ok ? [] : r.issues.map((i) => i.code); };
+    const issues = (raw: unknown) => {
+      const r = checkConfig(raw);
+      return r.ok ? [] : r.issues.map((i) => i.code);
+    };
     expect(issues({ years: {} })).toEqual([]);
     expect(issues({ years: { open: [2024], closed: [2024] } })).toContain('years.both');
     expect(issues({ period: { mode: 'quarter' }, years: {} })).toContain('years.mode');

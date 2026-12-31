@@ -42,7 +42,11 @@ export function randomKey(): string {
 /** Checks that a secret is base64url of at least 256 bits. Throws an error whose message does not include the value. */
 export function assertKey(value: string, what = '@key.theKey'): Uint8Array {
   let bytes: Uint8Array;
-  try { bytes = fromB64Url(value); } catch { throw new CodedError('key.encoding', { what }); }
+  try {
+    bytes = fromB64Url(value);
+  } catch {
+    throw new CodedError('key.encoding', { what });
+  }
   if (bytes.length < KEY_BYTES) throw new CodedError('key.short', { what, bits: bytes.length * 8 });
   return bytes;
 }
@@ -57,14 +61,25 @@ export async function importKey(key: string): Promise<CryptoKey> {
 /** Derives a key per person from a master secret and an identifier (HKDF). */
 export async function deriveKey(master: string, id: string): Promise<string> {
   if (!id) throw new CodedError('key.noId');
-  const base = await crypto.subtle.importKey('raw', assertKey(master, '@key.master') as BufferSource, 'HKDF', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('git-wrapped'), info: enc.encode(id) }, base, KEY_BYTES * 8);
+  const base = await crypto.subtle.importKey('raw', assertKey(master, '@key.master') as BufferSource, 'HKDF', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: enc.encode('git-wrapped'), info: enc.encode(id) },
+    base,
+    KEY_BYTES * 8,
+  );
   return toB64Url(bits);
 }
 
 function algorithm(iv: Uint8Array, name: string): AesGcmParams {
   if (!name) throw new CodedError('file.noName');
-  return { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BYTES * 8, additionalData: enc.encode(`git-wrapped/enc/${VERSION}/${name}`) };
+  return {
+    name: 'AES-GCM',
+    iv: iv as BufferSource,
+    tagLength: TAG_BYTES * 8,
+    additionalData: enc.encode(`git-wrapped/enc/${VERSION}/${name}`),
+  };
 }
 
 /** Encrypts a value for the file `name` (the public name, without extension). */
@@ -72,7 +87,9 @@ export async function encryptJSON(value: unknown, key: string, name: string): Pr
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const ct = await crypto.subtle.encrypt(algorithm(iv, name), await importKey(key), enc.encode(JSON.stringify(value)));
   const out = new Uint8Array(1 + iv.length + ct.byteLength);
-  out[0] = VERSION; out.set(iv, 1); out.set(new Uint8Array(ct), 1 + iv.length);
+  out[0] = VERSION;
+  out.set(iv, 1);
+  out.set(new Uint8Array(ct), 1 + iv.length);
   return toB64Url(out);
 }
 
@@ -82,7 +99,11 @@ export async function decryptJSON<T = unknown>(blob: string, key: string | Crypt
   try {
     const all = fromB64Url(blob.trim());
     if (all.length < 1 + IV_BYTES + TAG_BYTES || all[0] !== VERSION) throw new Error('formato');
-    const pt = await crypto.subtle.decrypt(algorithm(all.slice(1, 1 + IV_BYTES), name), typeof key === 'string' ? await importKey(key) : key, all.slice(1 + IV_BYTES) as BufferSource);
+    const pt = await crypto.subtle.decrypt(
+      algorithm(all.slice(1, 1 + IV_BYTES), name),
+      typeof key === 'string' ? await importKey(key) : key,
+      all.slice(1 + IV_BYTES) as BufferSource,
+    );
     return JSON.parse(dec.decode(pt)) as T;
   } catch {
     throw new Error(DECRYPT_ERROR);

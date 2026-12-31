@@ -5,13 +5,21 @@ export type Fetch = typeof fetch;
 
 export class HttpError extends Error {
   /** `limited` tells a rate limit (which says nothing about the requested resource) from a “no permission”. */
-  constructor(public status: number, public url: string, body: string, public limited = false) {
+  constructor(
+    public status: number,
+    public url: string,
+    body: string,
+    public limited = false,
+  ) {
     super(redact(`HTTP ${status} at ${withoutQuery(url)}${limited ? ' (API rate limit)' : ''}: ${body.slice(0, 200)}`));
   }
 }
 
 /** The address without query or fragment (no regular expression with '.*' over external text). */
-const withoutQuery = (u: string): string => { const i = u.search(/[?#]/); return i < 0 ? u : u.slice(0, i); };
+const withoutQuery = (u: string): string => {
+  const i = u.search(/[?#]/);
+  return i < 0 ? u : u.slice(0, i);
+};
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const MAX_REDIRECTS = 3;
 /** Longest wait between two attempts, even if the server asks for more (seconds). */
@@ -21,7 +29,12 @@ const TIMEOUT_MS = 120_000;
 const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 
 /** Only the wait options of an object that has others too, to pass them to another client. */
-export const waiting = ({ sleep, maxWaitSeconds, onWait, now }: RequestOptions): RequestOptions => ({ sleep, maxWaitSeconds, onWait, now });
+export const waiting = ({ sleep, maxWaitSeconds, onWait, now }: RequestOptions): RequestOptions => ({
+  sleep,
+  maxWaitSeconds,
+  onWait,
+  now,
+});
 
 /** Long waits one request takes before giving up. */
 export const MAX_LONG_WAITS = 5;
@@ -85,23 +98,39 @@ export function retrier(retries: number, opts: RequestOptions = {}): (failure?: 
  * of its own, such as PRIVATE-TOKEN) is never forwarded to another server. In the browser the standard already drops credentials across origins.
  * Retries respect `Retry-After` (up to MAX_WAIT_SECONDS, or up to `maxWaitSeconds` for a rate limit).
  */
-export async function request(f: Fetch, url: string, init: RequestInit, retries = 3, opts: RequestOptions = {}): Promise<Response> {
+export async function request(
+  f: Fetch,
+  url: string,
+  init: RequestInit,
+  retries = 3,
+  opts: RequestOptions = {},
+): Promise<Response> {
   const retry = retrier(retries, opts);
   for (;;) {
     let target = url;
-    const signal = init.signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined);
+    const signal =
+      init.signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined);
     const own: RequestInit = { ...init, ...(signal ? { signal } : {}) };
     /** One network attempt. A connection failure returns `null` if, after waiting, it can be retried. */
     const send = async (to: string): Promise<Response | null> => {
-      try { return await f(to, inBrowser ? own : { ...own, redirect: 'manual' }); } catch (e) {
-        if (!init.signal?.aborted && await retry()) return null;
+      try {
+        return await f(to, inBrowser ? own : { ...own, redirect: 'manual' });
+      } catch (e) {
+        if (!init.signal?.aborted && (await retry())) return null;
         throw new Error(redact(`Network error requesting ${withoutQuery(to)}: ${(e as Error).message}`));
       }
     };
     let res = await send(target);
-    for (let hop = 0; res && !inBrowser && res.status >= 300 && res.status < 400 && res.headers.get('location'); hop++) {
+    for (
+      let hop = 0;
+      res && !inBrowser && res.status >= 300 && res.status < 400 && res.headers.get('location');
+      hop++
+    ) {
       const next = new URL(res.headers.get('location') as string, target);
-      if (next.origin !== new URL(target).origin) throw new Error(`Redirect to another server blocked (${next.origin}): credentials are not sent outside ${new URL(target).origin}.`);
+      if (next.origin !== new URL(target).origin)
+        throw new Error(
+          `Redirect to another server blocked (${next.origin}): credentials are not sent outside ${new URL(target).origin}.`,
+        );
       if (hop >= MAX_REDIRECTS) throw new Error('Too many redirects.');
       target = next.href;
       res = await send(target);
@@ -109,8 +138,17 @@ export async function request(f: Fetch, url: string, init: RequestInit, retries 
     if (!res) continue;
     if (res.ok) return res;
     const body = await res.text();
-    const limited = res.status === 429 || (res.status === 403 && (/rate limit|abuse|too many/i.test(body) || res.headers.has('retry-after') || res.headers.get('x-ratelimit-remaining') === '0'));
-    if ((limited || (res.status >= 500 && res.status !== 501)) && await retry({ headers: res.headers, limited, secondary: limited && SECONDARY.test(body) })) continue;
+    const limited =
+      res.status === 429 ||
+      (res.status === 403 &&
+        (/rate limit|abuse|too many/i.test(body) ||
+          res.headers.has('retry-after') ||
+          res.headers.get('x-ratelimit-remaining') === '0'));
+    if (
+      (limited || (res.status >= 500 && res.status !== 501)) &&
+      (await retry({ headers: res.headers, limited, secondary: limited && SECONDARY.test(body) }))
+    )
+      continue;
     throw new HttpError(res.status, target, body, limited);
   }
 }

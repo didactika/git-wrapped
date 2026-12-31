@@ -8,9 +8,16 @@ type RawRepo = { name: string; private: boolean; archived: boolean; fork: boolea
 /** Called when a page limit leaves data unread. */
 type OnLimit = () => void;
 
-const toRepo = (r: RawRepo): RepoInfo => ({ owner: r.owner.login, name: r.name, private: r.private, archived: r.archived, fork: r.fork });
+const toRepo = (r: RawRepo): RepoInfo => ({
+  owner: r.owner.login,
+  name: r.name,
+  private: r.private,
+  archived: r.archived,
+  fork: r.fork,
+});
 
-export const FIXED_APP_TOKEN = 'The installation token of a GitHub App lasts one hour and this one was received already made (for example, with “app-client-id” of the GitHub Action), so it cannot be renewed. For longer collections, hand git-wrapped the credentials of the App in GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY, without a token.';
+export const FIXED_APP_TOKEN =
+  'The installation token of a GitHub App lasts one hour and this one was received already made (for example, with “app-client-id” of the GitHub Action), so it cannot be renewed. For longer collections, hand git-wrapped the credentials of the App in GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY, without a token.';
 
 export class GitHub {
   private f: Fetch;
@@ -30,16 +37,28 @@ export class GitHub {
    * rejected is asked for again and the request is repeated only once.
    */
   private authorized: Fetch = async (input, init) => {
-    const send = (token: string) => this.f(input, { ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+    const send = (token: string) =>
+      this.f(input, {
+        ...init,
+        headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${token}` },
+      });
     const token = await this.access();
     const res = await send(token);
     if (res.status !== 401 || typeof this.o.token === 'string') return res;
     return send(await this.access(token));
   };
   private async send(url: string, init: RequestInit): Promise<Response> {
-    try { return await request(this.authorized, url, init, 3, waiting(this.o)); } catch (e) {
+    try {
+      return await request(this.authorized, url, init, 3, waiting(this.o));
+    } catch (e) {
       // An installation token that arrives already made (`ghs_`) cannot be renewed: say why it stopped working.
-      if (e instanceof HttpError && e.status === 401 && typeof this.o.token === 'string' && this.o.token.startsWith('ghs_')) e.message += `. ${FIXED_APP_TOKEN}`;
+      if (
+        e instanceof HttpError &&
+        e.status === 401 &&
+        typeof this.o.token === 'string' &&
+        this.o.token.startsWith('ghs_')
+      )
+        e.message += `. ${FIXED_APP_TOKEN}`;
       throw e;
     }
   }
@@ -50,7 +69,11 @@ export class GitHub {
   async gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const retry = retrier(3, this.o);
     for (;;) {
-      const res = await this.send(this.gqlUrl, { method: 'POST', headers: this.headers(), body: JSON.stringify({ query, variables }) });
+      const res = await this.send(this.gqlUrl, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ query, variables }),
+      });
       const json = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
       const errors = json.errors ?? [];
       if (!errors.length) return json.data as T;
@@ -59,7 +82,11 @@ export class GitHub {
       // RATE_LIMITED says the quota is not enough, even with some points left: wait for it to reset.
       const exhausted = !secondary && errors.some((e) => e.type === 'RATE_LIMITED');
       const limited = secondary || exhausted;
-      if ((limited || /something went wrong|timeout|loading/i.test(message)) && await retry({ headers: res.headers, limited, secondary, exhausted })) continue;
+      if (
+        (limited || /something went wrong|timeout|loading/i.test(message)) &&
+        (await retry({ headers: res.headers, limited, secondary, exhausted }))
+      )
+        continue;
       if (limited) throw new HttpError(429, this.gqlUrl, message, true);
       if (errors.every((e) => e.type === 'FORBIDDEN')) throw new HttpError(403, this.gqlUrl, message);
       if (errors.every((e) => e.type === 'NOT_FOUND')) throw new HttpError(404, this.gqlUrl, message);
@@ -82,28 +109,47 @@ export class GitHub {
     return out;
   }
   async viewer(): Promise<{ login: string; id: string; name: string | null }> {
-    const d = await this.gql<{ viewer: { login: string; id: string; name: string | null } }>('{ viewer { login id name } }', {});
+    const d = await this.gql<{ viewer: { login: string; id: string; name: string | null } }>(
+      '{ viewer { login id name } }',
+      {},
+    );
     return d.viewer;
   }
   async listOrgRepos(org: string, onLimit?: OnLimit): Promise<RepoInfo[]> {
     return (await this.restPages<RawRepo>(`/orgs/${encodeURIComponent(org)}/repos?type=all`, 100, onLimit)).map(toRepo);
   }
   async listUserRepos(login: string, onLimit?: OnLimit): Promise<RepoInfo[]> {
-    return (await this.restPages<RawRepo>(`/users/${encodeURIComponent(login)}/repos?type=owner`, 100, onLimit)).map(toRepo);
+    return (await this.restPages<RawRepo>(`/users/${encodeURIComponent(login)}/repos?type=owner`, 100, onLimit)).map(
+      toRepo,
+    );
   }
   /** Repositories the signed-in account owns. With the `repo` scope this includes the private ones; without it, only the public ones. */
   async listViewerRepos(onLimit?: OnLimit): Promise<RepoInfo[]> {
     return (await this.restPages<RawRepo>(`/user/repos?affiliation=owner`, 100, onLimit)).map(toRepo);
   }
   languages(owner: string, name: string): Promise<Record<string, number>> {
-    return this.rest<Record<string, number>>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`);
+    return this.rest<Record<string, number>>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/languages`,
+    );
   }
-  async commits(repo: RepoInfo, opts: { since?: string; authorId?: string; onLimit?: OnLimit } = {}): Promise<CommitNode[]> {
+  async commits(
+    repo: RepoInfo,
+    opts: { since?: string; authorId?: string; onLimit?: OnLimit } = {},
+  ): Promise<CommitNode[]> {
     const out: CommitNode[] = [];
     let after: string | null = null;
     for (let i = 0; i < 1000; i++) {
-      const d: { repository: { defaultBranchRef: { target: { history?: { pageInfo: Page; nodes: CommitNode[] } } } | null } | null } =
-        await this.gql(COMMITS_Q, { owner: repo.owner, name: repo.name, after, since: opts.since ?? null, author: opts.authorId ? { id: opts.authorId } : null });
+      const d: {
+        repository: {
+          defaultBranchRef: { target: { history?: { pageInfo: Page; nodes: CommitNode[] } } } | null;
+        } | null;
+      } = await this.gql(COMMITS_Q, {
+        owner: repo.owner,
+        name: repo.name,
+        after,
+        since: opts.since ?? null,
+        author: opts.authorId ? { id: opts.authorId } : null,
+      });
       const h = d.repository?.defaultBranchRef?.target?.history;
       if (!h) return out;
       out.push(...h.nodes);
@@ -119,14 +165,21 @@ export class GitHub {
     let after: string | null = null;
     const done = () => unique(out, (p) => p.number);
     for (let i = 0; i < 400; i++) {
-      const d: { repository: { pullRequests: { pageInfo: Page; nodes: Pull[] } } | null } = await this.gql(PULLS_Q, { owner: repo.owner, name: repo.name, after });
+      const d: { repository: { pullRequests: { pageInfo: Page; nodes: Pull[] } } | null } = await this.gql(PULLS_Q, {
+        owner: repo.owner,
+        name: repo.name,
+        after,
+      });
       const prs = d.repository?.pullRequests;
       if (!prs) return done();
       for (const p of prs.nodes) {
         if (since && Date.parse(p.updatedAt ?? p.createdAt) < Date.parse(since)) return done();
         let page = p.reviews.pageInfo;
         for (let n = 0; page?.hasNextPage; n++) {
-          if (n >= 50) { onLimit?.(); break; }
+          if (n >= 50) {
+            onLimit?.();
+            break;
+          }
           const more: { repository: { pullRequest: { reviews: { pageInfo: Page; nodes: Review[] } } | null } | null } =
             await this.gql(REVIEWS_Q, { owner: repo.owner, name: repo.name, number: p.number, after: page.endCursor });
           const r = more.repository?.pullRequest?.reviews;
@@ -147,7 +200,11 @@ export class GitHub {
     let after: string | null = null;
     const done = () => unique(out, (n) => n.number);
     for (let i = 0; i < 200; i++) {
-      const d: { repository: { issues: { pageInfo: Page; nodes: Issue[] } } | null } = await this.gql(ISSUES_Q, { owner: repo.owner, name: repo.name, after });
+      const d: { repository: { issues: { pageInfo: Page; nodes: Issue[] } } | null } = await this.gql(ISSUES_Q, {
+        owner: repo.owner,
+        name: repo.name,
+        after,
+      });
       const is = d.repository?.issues;
       if (!is) return done();
       for (const n of is.nodes) {

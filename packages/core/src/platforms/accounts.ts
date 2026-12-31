@@ -4,13 +4,21 @@ import { trimSlashes } from '../shared/security';
 import { isPlatformId, PLATFORMS } from './catalog';
 
 /** Server of an account or source, in lower case and without scheme. */
-export const normalizeHost = (h: string): string => trimSlashes(h.trim().toLowerCase().replace(/^https?:\/\//, ''));
+export const normalizeHost = (h: string): string =>
+  trimSlashes(
+    h
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, ''),
+  );
 
 /** Default server of a platform (empty if it has none). */
-export const defaultHostOf = (platform: string): string => (isPlatformId(platform) ? PLATFORMS[platform].defaultHost ?? '' : '');
+export const defaultHostOf = (platform: string): string =>
+  isPlatformId(platform) ? (PLATFORMS[platform].defaultHost ?? '') : '';
 
 /** Accounts of this type require `host` (they have no default server). */
-export const platformNeedsHost = (platform: string): boolean => isPlatformId(platform) && PLATFORMS[platform].hostRequired;
+export const platformNeedsHost = (platform: string): boolean =>
+  isPlatformId(platform) && PLATFORMS[platform].hostRequired;
 
 /** A platform identified by e-mail only (local or remote git). */
 const isEmailPlatform = (platform: string): boolean => platform === 'git' || platform === 'git-remote';
@@ -67,11 +75,18 @@ export function isBotAccount(platform: string, login: string): boolean {
   if (COMMON_BOTS.test(l)) return true;
   const info = isPlatformId(platform) ? PLATFORMS[platform] : undefined;
   if (!info?.botPattern) return false;
-  try { return new RegExp(info.botPattern, 'i').test(l); } catch { return false; }
+  try {
+    return new RegExp(info.botPattern, 'i').test(l);
+  } catch {
+    return false;
+  }
 }
 
 /** Validation problem of an account: platforms that need their own server require `host`. */
-export function accountHostIssue(platform: string, host: string | undefined): { code: MessageCode; params: MessageParams } | null {
+export function accountHostIssue(
+  platform: string,
+  host: string | undefined,
+): { code: MessageCode; params: MessageParams } | null {
   if (platformNeedsHost(platform) && !host) return { code: 'account.hostNeeded', params: { platform } };
   return null;
 }

@@ -11,7 +11,8 @@ const ORIGIN = /^https:\/\/(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i;
 /** Normalises “host”, “https://host” or “https://host/path” to an https origin. Rejects full wildcards and http. */
 export function normalizeOrigin(raw: string): string {
   const s = raw.trim();
-  if (!s || /\s/.test(s) || s === '*' || /^[a-z]+:\*?$/i.test(s)) throw new Error(`Invalid CSP origin: “${raw}” (a full wildcard would open the policy).`);
+  if (!s || /\s/.test(s) || s === '*' || /^[a-z]+:\*?$/i.test(s))
+    throw new Error(`Invalid CSP origin: “${raw}” (a full wildcard would open the policy).`);
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`;
   const m = /^(https?:\/\/)([^/?#\s]+)/i.exec(withScheme);
   const origin = m ? `${m[1]}${m[2]}`.toLowerCase() : '';
@@ -19,7 +20,8 @@ export function normalizeOrigin(raw: string): string {
   return origin;
 }
 
-const asRecord = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const asRecord = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
 /**
@@ -30,7 +32,10 @@ export function connectOrigins(cfg: unknown): string[] {
   const auth = asRecord(asRecord(cfg)?.auth);
   if (!auth) return [];
   const out = new Set<string>();
-  const add = (v: unknown) => { const s = str(v); if (s) out.add(normalizeOrigin(s)); };
+  const add = (v: unknown) => {
+    const s = str(v);
+    if (s) out.add(normalizeOrigin(s));
+  };
   add(auth.key_proxy);
   add(asRecord(auth.github)?.proxy);
   for (const g of Array.isArray(auth.gitlab) ? auth.gitlab : []) add(asRecord(g)?.host);
@@ -51,7 +56,9 @@ export function connectOrigins(cfg: unknown): string[] {
 const sha256 = (s: string) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 
 /** Builds the policy. `header: true` adds `frame-ancestors`, which is only honoured as an HTTP header. */
-export function buildCsp(o: CspOptions & { scriptHashes?: string[]; styleHashes?: string[]; header?: boolean } = {}): string {
+export function buildCsp(
+  o: CspOptions & { scriptHashes?: string[]; styleHashes?: string[]; header?: boolean } = {},
+): string {
   const connect = [...new Set([...DEFAULT_CONNECT, ...(o.connect ?? []).map(normalizeOrigin)])];
   const style = ["'self'", ...(o.styleHashes ?? []), ...(o.styleInline ? ["'unsafe-inline'"] : [])];
   const d = [
@@ -75,10 +82,16 @@ export function buildCsp(o: CspOptions & { scriptHashes?: string[]; styleHashes?
   return d.join('; ');
 }
 
-export const PERMISSIONS_POLICY = 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()';
+export const PERMISSIONS_POLICY =
+  'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()';
 
-const isRemote = (u: string) => /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(u.trim()) || /^(?:https?|ftp|ws|wss):/i.test(u.trim());
-const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((x) => x !== undefined);
+const isRemote = (u: string) =>
+  /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(u.trim()) || /^(?:https?|ftp|ws|wss):/i.test(u.trim());
+const attr = (tag: string, name: string): string | undefined =>
+  new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')
+    .exec(tag)
+    ?.slice(1)
+    .find((x) => x !== undefined);
 
 /**
  * Prepares the generated index.html: replaces any CSP with that of the site, removes remote stylesheets and resources,
@@ -92,27 +105,40 @@ export function hardenHtml(html: string, opts: CspOptions = {}): HardenResult {
 
   out = out.replace(/<link\b[^>]*>\s*/gi, (tag) => {
     const href = attr(tag, 'href');
-    if (href && isRemote(href)) { removed.push(href); return ''; }
+    if (href && isRemote(href)) {
+      removed.push(href);
+      return '';
+    }
     return tag;
   });
 
-  const scriptHashes: string[] = []; const styleHashes: string[] = [];
+  const scriptHashes: string[] = [];
+  const styleHashes: string[] = [];
   for (const m of out.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
-    const open = m[1] as string; const body = m[2] as string;
+    const open = m[1] as string;
+    const body = m[2] as string;
     const src = attr(`<script ${open}>`, 'src');
     if (src !== undefined) {
-      if (isRemote(src)) throw new Error(`The generated HTML loads a remote script (${src}); the site cannot depend on third-party servers.`);
+      if (isRemote(src))
+        throw new Error(
+          `The generated HTML loads a remote script (${src}); the site cannot depend on third-party servers.`,
+        );
       continue;
     }
     const type = (attr(`<script ${open}>`, 'type') ?? '').toLowerCase();
     if (/json/.test(type) && type !== 'importmap') continue; // data, not executed
     if (body.trim()) scriptHashes.push(sha256(body));
   }
-  for (const m of out.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style[^>]*>/gi)) if ((m[1] as string).trim()) styleHashes.push(sha256(m[1] as string));
+  for (const m of out.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style[^>]*>/gi))
+    if ((m[1] as string).trim()) styleHashes.push(sha256(m[1] as string));
 
   for (const tag of out.match(/<[a-z][^<>]*>/gi) ?? []) {
-    if (/\son[a-z]+\s*=/i.test(tag)) throw new Error(`The generated HTML holds an inline event handler (${tag.slice(0, 60)}…); the policy would block it.`);
-    if (/\s(?:href|src|action|formaction)\s*=\s*["']?\s*javascript:/i.test(tag)) throw new Error('The generated HTML holds a javascript: URL.');
+    if (/\son[a-z]+\s*=/i.test(tag))
+      throw new Error(
+        `The generated HTML holds an inline event handler (${tag.slice(0, 60)}…); the policy would block it.`,
+      );
+    if (/\s(?:href|src|action|formaction)\s*=\s*["']?\s*javascript:/i.test(tag))
+      throw new Error('The generated HTML holds a javascript: URL.');
     if (!/^<(?:a|link|base)\b/i.test(tag)) {
       const src = attr(tag, 'src');
       if (src && isRemote(src)) throw new Error(`The generated HTML loads a remote resource (${src}).`);
@@ -122,7 +148,9 @@ export function hardenHtml(html: string, opts: CspOptions = {}): HardenResult {
   const csp = buildCsp({ ...opts, scriptHashes, styleHashes });
   const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <meta name="referrer" content="no-referrer" />`;
   const charset = /<meta\b[^>]*charset[^>]*>/i.exec(out);
-  if (charset) out = out.slice(0, charset.index + charset[0].length) + `\n    ${meta}` + out.slice(charset.index + charset[0].length);
+  if (charset)
+    out =
+      out.slice(0, charset.index + charset[0].length) + `\n    ${meta}` + out.slice(charset.index + charset[0].length);
   else if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, (h) => `${h}\n    ${meta}`);
   else throw new Error('The generated HTML has no <head>: the security policy cannot be inserted.');
   return { html: out, csp, removed, scriptHashes, styleHashes };
@@ -153,7 +181,8 @@ export function headersFile(opts: CspOptions = {}, scriptHashes: string[] = [], 
 export function hardenSite(out: string, opts: CspOptions = {}): HardenSiteResult {
   const file = join(out, 'index.html');
   const warnings: string[] = [];
-  if (!existsSync(file)) return { applied: false, warnings: ['there is no index.html in the output; the security policy is not applied'] };
+  if (!existsSync(file))
+    return { applied: false, warnings: ['there is no index.html in the output; the security policy is not applied'] };
   const r = hardenHtml(readFileSync(file, 'utf8'), opts);
   writeFileSync(file, r.html);
   for (const u of r.removed) warnings.push(`the remote resource ${u} was removed from index.html`);
@@ -176,7 +205,8 @@ function listFiles(dir: string, keep: (p: string) => boolean = () => true, max =
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (out.length >= max) return;
       const p = join(d, e.name);
-      if (e.isDirectory()) walk(p); else if (e.isFile() && keep(p)) out.push(p);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile() && keep(p)) out.push(p);
     }
   };
   if (existsSync(dir)) walk(dir);
@@ -190,9 +220,15 @@ export const isInside = (child: string, parent: string): boolean => {
 };
 
 /** Resolves `p` against `base` and requires it to stay inside one of the allowed directories (by default `base` and the working directory). */
-export function resolveInside(base: string, p: string, roots: string[] = [base, process.cwd()], what = 'The path'): string {
+export function resolveInside(
+  base: string,
+  p: string,
+  roots: string[] = [base, process.cwd()],
+  what = 'The path',
+): string {
   const full = resolve(base, p);
-  if (!roots.some((r) => isInside(full, r))) throw new Error(`${what} “${p}” is outside the configuration directory and the working directory.`);
+  if (!roots.some((r) => isInside(full, r)))
+    throw new Error(`${what} “${p}” is outside the configuration directory and the working directory.`);
   return full;
 }
 
@@ -211,6 +247,7 @@ export function assertNoSecrets(dir: string, secrets: Iterable<string | undefine
   for (const f of listFiles(dir)) {
     if (statSync(f).size > 64 * 1024 * 1024) continue;
     const text = readFileSync(f, 'latin1');
-    if (needles.some((n) => text.includes(n))) throw new Error(`A secret appears in the generated site (${relative(dir, f)}). Nothing is published.`);
+    if (needles.some((n) => text.includes(n)))
+      throw new Error(`A secret appears in the generated site (${relative(dir, f)}). Nothing is published.`);
   }
 }

@@ -18,7 +18,12 @@ export interface Notice {
 }
 export type Warn = (n: Notice) => void;
 
-export interface Step { source: string; repo?: string; step: string; warn?: Warn }
+export interface Step {
+  source: string;
+  repo?: string;
+  step: string;
+  warn?: Warn;
+}
 
 /** What every collector receives from the general configuration. */
 export interface CollectContext extends RequestOptions {

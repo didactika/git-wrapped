@@ -1,4 +1,10 @@
-import { redact, secretsFromEnv, type AnalyticsConfig, type AnalyticsEngine, type WrappedConfig } from '@git-wrapped/core';
+import {
+  redact,
+  secretsFromEnv,
+  type AnalyticsConfig,
+  type AnalyticsEngine,
+  type WrappedConfig,
+} from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect';
 import { parseConnection } from './connection/connection';
 import type { Connection } from './connection/connection.types';
@@ -18,7 +24,12 @@ export * from './model/schema.types';
 export * from './model/schema';
 export * from './settings-db';
 
-const WRITERS: Record<AnalyticsEngine, (c: Connection) => Promise<Writer>> = { neo4j: neo4jWriter, mongodb: mongoWriter, mysql: mysqlWriter, postgresql: postgresWriter };
+const WRITERS: Record<AnalyticsEngine, (c: Connection) => Promise<Writer>> = {
+  neo4j: neo4jWriter,
+  mongodb: mongoWriter,
+  mysql: mysqlWriter,
+  postgresql: postgresWriter,
+};
 
 export interface ExportOptions {
   engine: AnalyticsEngine;
@@ -32,12 +43,17 @@ export interface ExportOptions {
   log: (m: string) => void;
 }
 
-const describe = (n: Counts): string => TABLE_NAMES.filter((t) => t !== 'instance').map((t) => `${t} ${n[t]}`).join(', ');
+const describe = (n: Counts): string =>
+  TABLE_NAMES.filter((t) => t !== 'instance')
+    .map((t) => `${t} ${n[t]}`)
+    .join(', ');
 
 /** Message of a failure of the driver or the server, without credentials or connection data. */
 export function safeMessage(e: unknown, secrets: string[]): string {
   const err = e as { message?: string; code?: unknown };
-  let message = String(err?.message || err?.code || 'unknown error').split('\n')[0]!.slice(0, 500);
+  let message = String(err?.message || err?.code || 'unknown error')
+    .split('\n')[0]!
+    .slice(0, 500);
   for (const s of secrets) if (s.length >= 4) message = message.split(s).join('***');
   return redact(message, secrets);
 }
@@ -45,7 +61,14 @@ export function safeMessage(e: unknown, secrets: string[]): string {
 export async function runExport(o: ExportOptions): Promise<Counts> {
   // No connection in a dry run: the address is not needed.
   const connection = o.dryRun ? null : parseConnection(o.engine, o.section, o.env);
-  const model = buildModel({ cfg: o.cfg, assembled: await o.load(), instance: o.section.instance, commitMessages: o.section.commit_messages, now: o.now ?? new Date(), log: o.log });
+  const model = buildModel({
+    cfg: o.cfg,
+    assembled: await o.load(),
+    instance: o.section.instance,
+    commitMessages: o.section.commit_messages,
+    now: o.now ?? new Date(),
+    log: o.log,
+  });
   if (!connection) {
     o.log(`dry run, nothing written: ${o.engine}, instance “${model.instance}”: ${describe(counts(model))}`);
     return counts(model);
@@ -61,6 +84,8 @@ export async function runExport(o: ExportOptions): Promise<Counts> {
   } catch (e) {
     throw new Error(`The export to ${o.engine} failed: ${safeMessage(e, secrets)}`);
   } finally {
-    await writer?.close().catch(() => { /* the main failure is already reported */ });
+    await writer?.close().catch(() => {
+      /* the main failure is already reported */
+    });
   }
 }

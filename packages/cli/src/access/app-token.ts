@@ -22,43 +22,79 @@ export function appCredentials(env: Record<string, string | undefined>): AppCred
   if (!appId) return null;
   const raw = credentialValue(env, 'GITHUB_APP_PRIVATE_KEY', (f) => readFileSync(f, 'utf8'));
   if (!raw) throw new Error('With GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY or GITHUB_APP_PRIVATE_KEY_FILE is needed.');
-  return { appId, privateKey: raw.replace(/\\n/g, '\n'), installationId: env.GITHUB_APP_INSTALLATION_ID?.trim() || undefined };
+  return {
+    appId,
+    privateKey: raw.replace(/\\n/g, '\n'),
+    installationId: env.GITHUB_APP_INSTALLATION_ID?.trim() || undefined,
+  };
 }
 
-interface AppRequest { apiUrl?: string; fetch?: Fetch; now?: number; sleep?: (ms: number) => Promise<void> }
+interface AppRequest {
+  apiUrl?: string;
+  fetch?: Fetch;
+  now?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
 
 /** The only thing the collection uses, always read-only. Without `contents` there is nothing to read; without the others, it goes on. */
 const PERMISSIONS = ['contents', 'pull_requests', 'issues', 'metadata'] as const;
 const OPTIONAL = ['pull_requests', 'issues'] as const;
 
 /** An installation token of a GitHub App to read the organisation `owner`, with the moment it expires (one hour). */
-export async function installationAccess(c: AppCredentials, owner: string, o: AppRequest = {}): Promise<InstallationAccess> {
+export async function installationAccess(
+  c: AppCredentials,
+  owner: string,
+  o: AppRequest = {},
+): Promise<InstallationAccess> {
   const api = o.apiUrl ?? 'https://api.github.com';
   const f = o.fetch ?? fetch;
   const jwt = appJwt(c.appId, c.privateKey, o.now);
-  const headers = { Authorization: `Bearer ${jwt}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'git-wrapped' };
+  const headers = {
+    Authorization: `Bearer ${jwt}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'git-wrapped',
+  };
   // With the retries of any request: a passing failure while renewing cannot bring down a build of hours.
   const call = async <T>(url: string, init?: RequestInit): Promise<T> => {
-    try { return (await (await request(f, url, { ...init, headers }, 3, { sleep: o.sleep })).json()) as T; } catch (e) {
+    try {
+      return (await (await request(f, url, { ...init, headers }, 3, { sleep: o.sleep })).json()) as T;
+    } catch (e) {
       if (!(e instanceof HttpError)) throw e;
-      throw new Error(`GitHub answered ${e.status} to the request for the App token (${new URL(url).pathname}). Check that the App is installed in “${owner}”.`, { cause: e });
+      throw new Error(
+        `GitHub answered ${e.status} to the request for the App token (${new URL(url).pathname}). Check that the App is installed in “${owner}”.`,
+        { cause: e },
+      );
     }
   };
   type Installation = { id?: number; permissions?: Record<string, string> };
   let installation: Installation;
   if (c.installationId) installation = await call<Installation>(`${api}/app/installations/${c.installationId}`);
   else {
-    try { installation = await call<Installation>(`${api}/orgs/${owner}/installation`); }
-    catch { installation = await call<Installation>(`${api}/users/${owner}/installation`); }
+    try {
+      installation = await call<Installation>(`${api}/orgs/${owner}/installation`);
+    } catch {
+      installation = await call<Installation>(`${api}/users/${owner}/installation`);
+    }
   }
   // The intersection with what the App has is requested: asking for more makes GitHub reject the whole request (422).
   const granted = installation.permissions ?? {};
-  if (!granted.contents) throw new Error(`The GitHub App installed in “${owner}” lacks the repository permission “Contents”. Grant it as “Read-only” and accept the change in the installation.`);
+  if (!granted.contents)
+    throw new Error(
+      `The GitHub App installed in “${owner}” lacks the repository permission “Contents”. Grant it as “Read-only” and accept the change in the installation.`,
+    );
   const permissions = Object.fromEntries(PERMISSIONS.filter((p) => granted[p]).map((p) => [p, 'read']));
-  const t = await call<{ token?: string; expires_at?: string }>(`${api}/app/installations/${c.installationId ?? installation.id}/access_tokens`, { method: 'POST', body: JSON.stringify({ permissions }) });
+  const t = await call<{ token?: string; expires_at?: string }>(
+    `${api}/app/installations/${c.installationId ?? installation.id}/access_tokens`,
+    { method: 'POST', body: JSON.stringify({ permissions }) },
+  );
   if (!t.token) throw new Error('GitHub did not return an installation token.');
   const expires = Date.parse(t.expires_at ?? '');
-  return { token: t.token, expiresAt: Number.isNaN(expires) ? (o.now ?? Date.now()) + 3_600_000 : expires, missing: OPTIONAL.filter((p) => !granted[p]) };
+  return {
+    token: t.token,
+    expiresAt: Number.isNaN(expires) ? (o.now ?? Date.now()) + 3_600_000 : expires,
+    missing: OPTIONAL.filter((p) => !granted[p]),
+  };
 }
 
 /** Only the token, for whoever uses it once. */
@@ -66,7 +102,16 @@ export async function installationToken(c: AppCredentials, owner: string, o: App
   return (await installationAccess(c, owner, o)).token;
 }
 
-export function appTokens(env: Record<string, string | undefined>, o: { fetch?: Fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; log: (m: string) => void }): AppTokens {
+export function appTokens(
+  env: Record<string, string | undefined>,
+  o: {
+    fetch?: Fetch;
+    sleep?: (ms: number) => Promise<void>;
+    now?: () => number;
+    minted?: Set<string>;
+    log: (m: string) => void;
+  },
+): AppTokens {
   const minted = o.minted ?? new Set<string>();
   const now = o.now ?? Date.now;
   const latest = new Map<string, AccessToken>();
@@ -81,7 +126,10 @@ export function appTokens(env: Record<string, string | undefined>, o: { fetch?: 
       const got = await installationAccess(app, owner, { fetch: o.fetch, sleep: o.sleep, now: o.now?.() });
       minted.add(got.token);
       latest.set(k, got);
-      if (first && got.missing.length) o.log(`warning: the GitHub App of “${owner}” lacks the read permission for ${got.missing.map((p) => `“${p}”`).join(' and ')}: those data may stay unread`);
+      if (first && got.missing.length)
+        o.log(
+          `warning: the GitHub App of “${owner}” lacks the read permission for ${got.missing.map((p) => `“${p}”`).join(' and ')}: those data may stay unread`,
+        );
       o.log(`GitHub App installation token ${first ? 'obtained' : 'renewed'}`);
       return got;
     };

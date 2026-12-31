@@ -13,4 +13,9 @@ export interface RequestOptions {
 }
 
 /** What is known of a passing failure when deciding how long to wait. */
-export interface Failure { headers?: Headers; limited?: boolean; secondary?: boolean; exhausted?: boolean }
+export interface Failure {
+  headers?: Headers;
+  limited?: boolean;
+  secondary?: boolean;
+  exhausted?: boolean;
+}

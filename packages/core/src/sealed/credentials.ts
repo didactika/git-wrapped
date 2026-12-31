@@ -22,7 +22,9 @@ export function deploymentOf(env: Env): Deployment {
 
 /** The file of `NAME_FILE` exists and cannot be read. The message names the variable and nothing else. */
 export class CredentialFileError extends CodedError {
-  constructor(readonly variable: string) { super('credential.unreadable', { variable }); }
+  constructor(readonly variable: string) {
+    super('credential.unreadable', { variable });
+  }
 }
 
 /**
@@ -33,7 +35,11 @@ export function credentialValue(env: Env, name: string, read: (path: string) => 
   const file = env[`${name}_FILE`];
   if (file) {
     let text = '';
-    try { text = read(file); } catch (e) { if ((e as { code?: string }).code !== 'ENOENT') throw new CredentialFileError(name); }
+    try {
+      text = read(file);
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'ENOENT') throw new CredentialFileError(name);
+    }
     let end = text.length;
     while (end > 0 && (text[end - 1] === '\n' || text[end - 1] === '\r')) end--;
     // A key of several lines (PEM, ssh) is handed over exactly as it is in the file.

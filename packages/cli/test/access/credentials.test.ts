@@ -3,7 +3,16 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CredentialFileError, credentialValue, decryptJSON, deploymentOf, parseConfig, redact, secretsFromEnv, type CredentialReport } from '@git-wrapped/core';
+import {
+  CredentialFileError,
+  credentialValue,
+  decryptJSON,
+  deploymentOf,
+  parseConfig,
+  redact,
+  secretsFromEnv,
+  type CredentialReport,
+} from '@git-wrapped/core';
 import { noteExpiry, readSecretFile, secretValues, sourceStatuses } from '../../src/access/credentials';
 import { buildFromConfig } from '../../src/pipeline';
 import { rewriteAdminReports } from '../../src/site/admin-area';
@@ -12,25 +21,40 @@ const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-cred-'));
 /** No known token shape: if it does not show it is because it is treated as a secret, not because a pattern recognises it. */
 const MARKER = 'marker-credential-7f3a9c2e51';
-const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
-const YAML = 'timezone: UTC\nperiod: { year: 2026 }\nsources:\n  - type: gitea\n    host: git.example.com\n    owners: [acme]\n    token_env: ACME_TOKEN\n';
+const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+const YAML =
+  'timezone: UTC\nperiod: { year: 2026 }\nsources:\n  - type: gitea\n    host: git.example.com\n    owners: [acme]\n    token_env: ACME_TOKEN\n';
 
 function setup(yaml = YAML): { dir: string; cfg: string; out: string; status: string } {
-  const dir = tmp(); const cfg = join(dir, 'wrapped.yml'); writeFileSync(cfg, yaml);
+  const dir = tmp();
+  const cfg = join(dir, 'wrapped.yml');
+  writeFileSync(cfg, yaml);
   mkdirSync(join(dir, 'published', 'data'), { recursive: true });
   return { dir, cfg, out: join(dir, 'site'), status: join(dir, 'published', 'data', 'credentials.json') };
 }
 const report = (path: string): CredentialReport => JSON.parse(readFileSync(path, 'utf8')) as CredentialReport;
-const everyFile = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? everyFile(p) : [readFileSync(p, 'utf8')]; });
+const everyFile = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? everyFile(p) : [readFileSync(p, 'utf8')];
+  });
 async function withFetch<T>(fake: (url: string) => Response, run: () => Promise<T>): Promise<T> {
   const real = globalThis.fetch;
   globalThis.fetch = (async (u: string) => fake(String(u))) as typeof fetch;
-  try { return await run(); } finally { globalThis.fetch = real; }
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = real;
+  }
 }
 
 describe('NAME and NAME_FILE', () => {
-  const dir = tmp(); const file = join(dir, 'token'); writeFileSync(file, 'from-file\r\n');
-  const empty = join(dir, 'empty'); writeFileSync(empty, '\n');
+  const dir = tmp();
+  const file = join(dir, 'token');
+  writeFileSync(file, 'from-file\r\n');
+  const empty = join(dir, 'empty');
+  writeFileSync(empty, '\n');
   it('the file takes precedence and does not drag the line break', () => {
     expect(credentialValue({ X: 'direct', X_FILE: file }, 'X', readSecretFile)).toBe('from-file');
   });
@@ -48,9 +72,13 @@ describe('NAME and NAME_FILE', () => {
     }
   });
   it('an unreadable file is an error that names the variable and nothing else', () => {
-    const read = () => { throw Object.assign(new Error(`EACCES: ${MARKER}`), { code: 'EACCES' }); };
+    const read = () => {
+      throw Object.assign(new Error(`EACCES: ${MARKER}`), { code: 'EACCES' });
+    };
     expect(() => credentialValue({ X: 'direct', X_FILE: '/run/x' }, 'X', read)).toThrow(CredentialFileError);
-    expect(() => credentialValue({ X_FILE: '/run/x' }, 'X', read)).toThrow(/^The file named by X_FILE cannot be read: check its permissions\.$/);
+    expect(() => credentialValue({ X_FILE: '/run/x' }, 'X', read)).toThrow(
+      /^The file named by X_FILE cannot be read: check its permissions\.$/,
+    );
   });
 });
 
@@ -69,18 +97,37 @@ describe('state of the credentials', () => {
 
   it('present: published with the build, with the word of the deployment and without the value', async () => {
     const { dir, cfg, out } = setup();
-    const token = join(dir, 'token'); writeFileSync(token, `${MARKER}\n`);
+    const token = join(dir, 'token');
+    writeFileSync(token, `${MARKER}\n`);
     const logs: string[] = [];
-    await withFetch(site, () => buildFromConfig(cfg, { out, now, env: { ACME_TOKEN_FILE: token, GW_DEPLOYMENT: 'compose' }, log: (m) => logs.push(m) }));
-    expect(report(join(out, 'data/credentials.json')).sources).toEqual([{ source: 0, type: 'gitea', label: 'git.example.com', credentials: [{ field: 'token_env', name: 'ACME_TOKEN', state: 'present' }] }]);
+    await withFetch(site, () =>
+      buildFromConfig(cfg, {
+        out,
+        now,
+        env: { ACME_TOKEN_FILE: token, GW_DEPLOYMENT: 'compose' },
+        log: (m) => logs.push(m),
+      }),
+    );
+    expect(report(join(out, 'data/credentials.json')).sources).toEqual([
+      {
+        source: 0,
+        type: 'gitea',
+        label: 'git.example.com',
+        credentials: [{ field: 'token_env', name: 'ACME_TOKEN', state: 'present' }],
+      },
+    ]);
     expect(JSON.parse(readFileSync(join(out, 'data/config.json'), 'utf8')).deployment).toBe('compose');
     expect([...logs, ...everyFile(out)].join('\n')).not.toContain(MARKER);
   });
 
   it('missing: the build stops and the report stays in the site that is still published', async () => {
     const { cfg, out, status } = setup();
-    await expect(withFetch(site, () => buildFromConfig(cfg, { out, now, env: {}, statusFile: status, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
-    expect(report(status).sources[0]!.credentials).toEqual([{ field: 'token_env', name: 'ACME_TOKEN', state: 'missing' }]);
+    await expect(
+      withFetch(site, () => buildFromConfig(cfg, { out, now, env: {}, statusFile: status, log: () => {} })),
+    ).rejects.toThrow(/ACME_TOKEN/);
+    expect(report(status).sources[0]!.credentials).toEqual([
+      { field: 'token_env', name: 'ACME_TOKEN', state: 'missing' },
+    ]);
     expect(existsSync(out)).toBe(false);
   });
 
@@ -88,7 +135,10 @@ describe('state of the credentials', () => {
     const { cfg, out, status } = setup();
     const env = { ACME_TOKEN: MARKER };
     const logs: string[] = [];
-    const error = await withFetch(() => reply({ message: `bad token ${MARKER}` }, 401), () => buildFromConfig(cfg, { out, now, env, statusFile: status, log: (m) => logs.push(m) })).catch((e: Error) => e);
+    const error = await withFetch(
+      () => reply({ message: `bad token ${MARKER}` }, 401),
+      () => buildFromConfig(cfg, { out, now, env, statusFile: status, log: (m) => logs.push(m) }),
+    ).catch((e: Error) => e);
     expect(report(status).sources[0]!.credentials[0]!.state).toBe('rejected');
     // This is how the command line prints errors.
     const printed = redact((error as Error).message, secretsFromEnv(env, ['ACME_TOKEN']));
@@ -97,7 +147,9 @@ describe('state of the credentials', () => {
 
   it('an unreadable file stops the build without showing its contents', async () => {
     const { dir, cfg, out, status } = setup();
-    await expect(buildFromConfig(cfg, { out, now, env: { ACME_TOKEN_FILE: dir }, statusFile: status, log: () => {} })).rejects.toThrow(/ACME_TOKEN_FILE/);
+    await expect(
+      buildFromConfig(cfg, { out, now, env: { ACME_TOKEN_FILE: dir }, statusFile: status, log: () => {} }),
+    ).rejects.toThrow(/ACME_TOKEN_FILE/);
     expect(report(status).sources[0]!.credentials[0]!.state).toBe('missing');
   });
 
@@ -108,9 +160,15 @@ describe('state of the credentials', () => {
 
   it('warns about the expiry the provider says', async () => {
     const { cfg, out } = setup('timezone: UTC\nperiod: { year: 2026 }\nsources:\n  - type: github\n    org: acme\n');
-    const fake = (url: string) => (url.includes('/graphql') ? reply({ data: {} }) : reply([], 200, { 'github-authentication-token-expiration': '2027-01-03 10:00:00 UTC' }));
+    const fake = (url: string) =>
+      url.includes('/graphql')
+        ? reply({ data: {} })
+        : reply([], 200, { 'github-authentication-token-expiration': '2027-01-03 10:00:00 UTC' });
     await withFetch(fake, () => buildFromConfig(cfg, { out, now, env: { GITHUB_TOKEN: MARKER }, log: () => {} }));
-    expect(report(join(out, 'data/credentials.json')).sources[0]!.credentials[0]).toMatchObject({ state: 'expiring', expires: '2027-01-03' });
+    expect(report(join(out, 'data/credentials.json')).sources[0]!.credentials[0]).toMatchObject({
+      state: 'expiring',
+      expires: '2027-01-03',
+    });
     const far = sourceStatuses(parseConfig(YAML), { ACME_TOKEN: MARKER })[0]!;
     noteExpiry(far, '2027-06-01', now);
     expect(far.credentials[0]).toMatchObject({ state: 'present', expires: '2027-06-01' });
@@ -131,13 +189,29 @@ describe('state of the credentials', () => {
 describe('messages', () => {
   it('neither do they repeat those of the database or the App key, whether given by variable or file', () => {
     const dir = tmp();
-    const file = (name: string, value: string) => { const p = join(dir, name); writeFileSync(p, `${value}\n`); return p; };
-    const env = {
-      DB_URL_FILE: file('url', `postgresql://reader:url%40${MARKER}@db.example.com/wrapped`), DB_PASSWORD_FILE: file('password', `password-${MARKER}`),
-      DB_USER: `user-${MARKER}`, GITHUB_APP_PRIVATE_KEY_FILE: file('key', `key-${MARKER}`), ACME_TOKEN_FILE: file('token', `token-${MARKER}`),
+    const file = (name: string, value: string) => {
+      const p = join(dir, name);
+      writeFileSync(p, `${value}\n`);
+      return p;
     };
-    const cfg = parseConfig(`${YAML}analytics:\n  instance: acme\n  url_env: DB_URL\n  user_env: DB_USER\n  password_env: DB_PASSWORD\n`);
-    const message = [env.DB_USER, `url@${MARKER}`, `url%40${MARKER}`, `password-${MARKER}`, `key-${MARKER}`, `token-${MARKER}`].join(' | ');
+    const env = {
+      DB_URL_FILE: file('url', `postgresql://reader:url%40${MARKER}@db.example.com/wrapped`),
+      DB_PASSWORD_FILE: file('password', `password-${MARKER}`),
+      DB_USER: `user-${MARKER}`,
+      GITHUB_APP_PRIVATE_KEY_FILE: file('key', `key-${MARKER}`),
+      ACME_TOKEN_FILE: file('token', `token-${MARKER}`),
+    };
+    const cfg = parseConfig(
+      `${YAML}analytics:\n  instance: acme\n  url_env: DB_URL\n  user_env: DB_USER\n  password_env: DB_PASSWORD\n`,
+    );
+    const message = [
+      env.DB_USER,
+      `url@${MARKER}`,
+      `url%40${MARKER}`,
+      `password-${MARKER}`,
+      `key-${MARKER}`,
+      `token-${MARKER}`,
+    ].join(' | ');
     expect(redact(message, secretValues(cfg, env))).not.toContain(MARKER);
   });
 });
@@ -146,17 +220,53 @@ describe('encrypted instance', () => {
   const MASTER = 'm'.repeat(43);
   const ENCRYPTED = `encrypt: true\npeople_mode: list\n${YAML}people:\n  - { id: ana, name: Ana, accounts: [{ platform: gitea, host: git.example.com, login: ana, id: "7" }] }\n  - { id: bea, name: Bea, accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }] }\nadmins: [git.example.com/ana]\n`;
   const date = '2026-03-02T10:00:00Z';
-  const commit = (login: string) => ({ sha: login.repeat(14).slice(0, 40), commit: { message: 'feat: x', author: { name: login, email: `${login}@example.com`, date }, committer: { date } }, author: { login }, stats: { additions: 1, deletions: 0 }, files: [{ filename: 'a.ts' }] });
-  const gitea = (url: string) => (url.includes('/orgs/') ? reply([{ name: 'app', full_name: 'acme/app', owner: { login: 'acme' }, private: false, archived: false, fork: false, has_issues: false, has_pull_requests: false }])
-    : url.includes('/commits') ? reply([commit('ana'), commit('bea')]) : reply([]));
+  const commit = (login: string) => ({
+    sha: login.repeat(14).slice(0, 40),
+    commit: { message: 'feat: x', author: { name: login, email: `${login}@example.com`, date }, committer: { date } },
+    author: { login },
+    stats: { additions: 1, deletions: 0 },
+    files: [{ filename: 'a.ts' }],
+  });
+  const gitea = (url: string) =>
+    url.includes('/orgs/')
+      ? reply([
+          {
+            name: 'app',
+            full_name: 'acme/app',
+            owner: { login: 'acme' },
+            private: false,
+            archived: false,
+            fork: false,
+            has_issues: false,
+            has_pull_requests: false,
+          },
+        ])
+      : url.includes('/commits')
+        ? reply([commit('ana'), commit('bea')])
+        : reply([]);
 
   async function built() {
     const s = setup(ENCRYPTED);
     const keysOut = join(s.dir, 'keys', 'keys.json');
     const published = join(s.dir, 'published');
-    await withFetch(gitea, () => buildFromConfig(s.cfg, { out: published, now, keysOut, env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER }, log: () => {} }));
-    const keys = (JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> }).people;
-    const read = async (who: { file: string; key: string }, of = who.file) => decryptJSON<CredentialReport>(readFileSync(join(published, 'data/admin', `${of}.enc`), 'utf8'), who.key, `admin/${of}`);
+    await withFetch(gitea, () =>
+      buildFromConfig(s.cfg, {
+        out: published,
+        now,
+        keysOut,
+        env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER },
+        log: () => {},
+      }),
+    );
+    const keys = (
+      JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> }
+    ).people;
+    const read = async (who: { file: string; key: string }, of = who.file) =>
+      decryptJSON<CredentialReport>(
+        readFileSync(join(published, 'data/admin', `${of}.enc`), 'utf8'),
+        who.key,
+        `admin/${of}`,
+      );
     return { ...s, keysOut, published, keys, read };
   }
 
@@ -180,7 +290,10 @@ describe('encrypted instance', () => {
     const dir = join(published, 'data/admin');
     const sizes = () => names.map((f) => statSync(join(dir, f)).size);
     const texts = () => names.map((f) => readFileSync(join(dir, f), 'utf8'));
-    const report = { generatedAt: now.toISOString(), sources: [{ id: 'gitea', note: '“Ñandú” — acción é'.repeat(400), credentials: [] }] } as unknown as CredentialReport;
+    const report = {
+      generatedAt: now.toISOString(),
+      sources: [{ id: 'gitea', note: '“Ñandú” — acción é'.repeat(400), credentials: [] }],
+    } as unknown as CredentialReport;
     const before = texts();
     await rewriteAdminReports(join(published, 'data'), keysOut, report);
     expect(new Set(sizes()).size).toBe(1);
@@ -188,7 +301,18 @@ describe('encrypted instance', () => {
     expect(sizes()[0]).toBeGreaterThan(before[0]!.length);
     texts().forEach((t, i) => expect(t).not.toBe(before[i]));
     const again = texts();
-    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile: join(published, 'data/credentials.json'), env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    await expect(
+      withFetch(gitea, () =>
+        buildFromConfig(cfg, {
+          out,
+          now,
+          keysOut,
+          statusFile: join(published, 'data/credentials.json'),
+          env: { WRAPPED_MASTER_KEY: MASTER },
+          log: () => {},
+        }),
+      ),
+    ).rejects.toThrow(/ACME_TOKEN/);
     expect(new Set(sizes()).size).toBe(1);
     texts().forEach((t, i) => expect(t).not.toBe(again[i]));
   });
@@ -205,17 +329,33 @@ describe('encrypted instance', () => {
 
   it('the role belongs to the account written in admins: only the entry of the Wrapped that account opens can be read', async () => {
     // Bea has two accounts and “admins” names the one of a server where Ana is not: the other account of Bea gives the role to nobody else.
-    const yaml = ENCRYPTED.replace('accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }]', 'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }, { platform: gitlab, host: gitlab.com, login: bea, id: "9" }]')
-      .replace('admins: [git.example.com/ana]', 'admins: [gitlab.com/bea]');
+    const yaml = ENCRYPTED.replace(
+      'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }]',
+      'accounts: [{ platform: gitea, host: git.example.com, login: bea, id: "8" }, { platform: gitlab, host: gitlab.com, login: bea, id: "9" }]',
+    ).replace('admins: [git.example.com/ana]', 'admins: [gitlab.com/bea]');
     const s = setup(yaml);
     const keysOut = join(s.dir, 'keys', 'keys.json');
     const published = join(s.dir, 'published');
-    await withFetch(gitea, () => buildFromConfig(s.cfg, { out: published, now, keysOut, env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER }, log: () => {} }));
-    const { people } = JSON.parse(readFileSync(keysOut, 'utf8')) as { people: Record<string, { file: string; key: string }> };
-    const map = JSON.parse(readFileSync(join(s.dir, 'keys', 'worker-accounts.json'), 'utf8')) as Record<string, { file?: string; admin: boolean }>;
+    await withFetch(gitea, () =>
+      buildFromConfig(s.cfg, {
+        out: published,
+        now,
+        keysOut,
+        env: { ACME_TOKEN: MARKER, WRAPPED_MASTER_KEY: MASTER },
+        log: () => {},
+      }),
+    );
+    const { people } = JSON.parse(readFileSync(keysOut, 'utf8')) as {
+      people: Record<string, { file: string; key: string }>;
+    };
+    const map = JSON.parse(readFileSync(join(s.dir, 'keys', 'worker-accounts.json'), 'utf8')) as Record<
+      string,
+      { file?: string; admin: boolean }
+    >;
     expect(map['gitea:git.example.com:bea']).toMatchObject({ file: people.bea!.file, admin: false });
     expect(map['gitlab:gitlab.com:bea']).toMatchObject({ file: people.bea!.file, admin: true });
-    const open = (who: { file: string; key: string }) => decryptJSON(readFileSync(join(published, 'data/admin', `${who.file}.enc`), 'utf8'), who.key, `admin/${who.file}`);
+    const open = (who: { file: string; key: string }) =>
+      decryptJSON(readFileSync(join(published, 'data/admin', `${who.file}.enc`), 'utf8'), who.key, `admin/${who.file}`);
     await expect(open(people.bea!)).resolves.toHaveProperty('dataKey');
     await expect(open(people.ana!)).rejects.toThrow();
   });
@@ -225,14 +365,24 @@ describe('encrypted instance', () => {
     const statusFile = join(published, 'data/credentials.json');
     const file = join(published, 'data/admin', `${keys.ana!.file}.enc`);
     const before = readFileSync(file, 'utf8');
-    await expect(buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, requireMasterKey: true, log: () => {} })).rejects.toThrow(/WRAPPED_MASTER_KEY/);
-    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    await expect(
+      buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, requireMasterKey: true, log: () => {} }),
+    ).rejects.toThrow(/WRAPPED_MASTER_KEY/);
+    await expect(
+      withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: {}, log: () => {} })),
+    ).rejects.toThrow(/ACME_TOKEN/);
     expect(readFileSync(file, 'utf8')).toBe(before);
-    await expect(withFetch(gitea, () => buildFromConfig(cfg, { out, now, keysOut, statusFile, env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }))).rejects.toThrow(/ACME_TOKEN/);
+    await expect(
+      withFetch(gitea, () =>
+        buildFromConfig(cfg, { out, now, keysOut, statusFile, env: { WRAPPED_MASTER_KEY: MASTER }, log: () => {} }),
+      ),
+    ).rejects.toThrow(/ACME_TOKEN/);
     expect((await read(keys.ana!)).sources[0]!.credentials[0]!.state).toBe('missing');
     // The key of the shared files survives the rewrite.
     const { dataKey } = (await read(keys.ana!)) as CredentialReport & { dataKey: string };
-    await expect(decryptJSON(readFileSync(join(published, 'data/admin/site.enc'), 'utf8'), dataKey, 'admin/site')).resolves.toHaveProperty('index');
+    await expect(
+      decryptJSON(readFileSync(join(published, 'data/admin/site.enc'), 'utf8'), dataKey, 'admin/site'),
+    ).resolves.toHaveProperty('index');
     expect(existsSync(statusFile)).toBe(false);
   });
 });

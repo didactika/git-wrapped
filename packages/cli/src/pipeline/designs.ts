@@ -2,7 +2,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { BUILT_IN_DESIGNS, DesignRefSchema, type DesignChoice, type DesignRef, type WrappedConfig } from '@git-wrapped/core';
+import {
+  BUILT_IN_DESIGNS,
+  DesignRefSchema,
+  type DesignChoice,
+  type DesignRef,
+  type WrappedConfig,
+} from '@git-wrapped/core';
 import type { Archive } from '../archive';
 
 const FILE = 'designs.json';
@@ -10,7 +16,12 @@ const FILE = 'designs.json';
 /** The catalogue the web build wrote next to the app. */
 export function catalogueOf(webDir: string): DesignRef[] {
   const path = join(webDir, FILE);
-  return existsSync(path) ? z.array(DesignRefSchema).min(1).parse(JSON.parse(readFileSync(path, 'utf8'))) : BUILT_IN_DESIGNS;
+  return existsSync(path)
+    ? z
+        .array(DesignRefSchema)
+        .min(1)
+        .parse(JSON.parse(readFileSync(path, 'utf8')))
+    : BUILT_IN_DESIGNS;
 }
 
 /** Records the deal of the years in the archive, which keeps it from then on. An archive with nothing in it is not created for this. */

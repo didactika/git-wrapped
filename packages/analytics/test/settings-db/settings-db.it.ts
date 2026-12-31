@@ -18,16 +18,31 @@ import { parseConnection } from '../../src/connection/connection';
 
 const engine = process.env.GW_AN_ENGINE;
 const env = {
-  SETTINGS_DATABASE_URL: process.env.GW_AN_URL, SETTINGS_DATABASE_USER: process.env.GW_AN_USER,
-  SETTINGS_DATABASE_PASSWORD: process.env.GW_AN_PASSWORD, SETTINGS_DATABASE_PLAINTEXT_HOSTS: 'db',
+  SETTINGS_DATABASE_URL: process.env.GW_AN_URL,
+  SETTINGS_DATABASE_USER: process.env.GW_AN_USER,
+  SETTINGS_DATABASE_PASSWORD: process.env.GW_AN_PASSWORD,
+  SETTINGS_DATABASE_PLAINTEXT_HOSTS: 'db',
 };
 
 /** The user of the service may only read, add and create: emptying the database is the administrator's. */
-const admin = { ...env, SETTINGS_DATABASE_URL: process.env.GW_AN_ADMIN_URL || env.SETTINGS_DATABASE_URL, SETTINGS_DATABASE_USER: process.env.GW_AN_ADMIN_USER || env.SETTINGS_DATABASE_USER };
+const admin = {
+  ...env,
+  SETTINGS_DATABASE_URL: process.env.GW_AN_ADMIN_URL || env.SETTINGS_DATABASE_URL,
+  SETTINGS_DATABASE_USER: process.env.GW_AN_ADMIN_USER || env.SETTINGS_DATABASE_USER,
+};
 
 async function drop(): Promise<void> {
   const kind = engine === 'mariadb' ? 'mysql' : (engine as 'mysql' | 'postgresql' | 'mongodb');
-  const c = parseConnection(kind, { url_env: 'SETTINGS_DATABASE_URL', user_env: 'SETTINGS_DATABASE_USER', password_env: 'SETTINGS_DATABASE_PASSWORD', allow_plaintext_to_hosts: ['db'] }, admin);
+  const c = parseConnection(
+    kind,
+    {
+      url_env: 'SETTINGS_DATABASE_URL',
+      user_env: 'SETTINGS_DATABASE_USER',
+      password_env: 'SETTINGS_DATABASE_PASSWORD',
+      allow_plaintext_to_hosts: ['db'],
+    },
+    admin,
+  );
   if (kind === 'mongodb') {
     const client = await mongoClient(c);
     await client.db(c.database).collection(SETTINGS_TABLE).drop();
@@ -81,7 +96,13 @@ describe.skipIf(!engine || engine === 'neo4j')(`settings in ${engine}`, () => {
   });
 
   it('a wrong password fails without repeating it', async () => {
-    const o = { env: { ...env, SETTINGS_DATABASE_PASSWORD: 'Wrong-password-9' }, load: async () => analytics, log: () => {} };
-    await expect(pullStore(mkdtempSync(join(tmpdir(), 'gw-pull-')), o)).rejects.toThrow(/^The database of the settings failed: (?!.*Wrong-password-9)/);
+    const o = {
+      env: { ...env, SETTINGS_DATABASE_PASSWORD: 'Wrong-password-9' },
+      load: async () => analytics,
+      log: () => {},
+    };
+    await expect(pullStore(mkdtempSync(join(tmpdir(), 'gw-pull-')), o)).rejects.toThrow(
+      /^The database of the settings failed: (?!.*Wrong-password-9)/,
+    );
   });
 });

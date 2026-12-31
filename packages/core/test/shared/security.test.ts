@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ConfigSchema, DECRYPT_ERROR, assertKey, decryptJSON, deriveKey, encryptJSON, importKey, isSafeId, maskEmails, matchGlob, parseConfig, randomKey, redact, safeId, secretsFromEnv,
+  ConfigSchema,
+  DECRYPT_ERROR,
+  assertKey,
+  decryptJSON,
+  deriveKey,
+  encryptJSON,
+  importKey,
+  isSafeId,
+  maskEmails,
+  matchGlob,
+  parseConfig,
+  randomKey,
+  redact,
+  safeId,
+  secretsFromEnv,
 } from '@git-wrapped/core';
 
 const flip = (blob: string, at: number): string => {
@@ -14,17 +28,27 @@ describe('encryption: tampering and keys', () => {
     const key = randomKey();
     const blob = await encryptJSON({ secreto: 'x'.repeat(200) }, key, 'f1');
     expect(await decryptJSON(blob, key, 'f1')).toEqual({ secreto: 'x'.repeat(200) });
-    for (const at of [0, 5, 40, -3]) await expect(decryptJSON(flip(blob, at), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
+    for (const at of [0, 5, 40, -3])
+      await expect(decryptJSON(flip(blob, at), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
   });
   it('rejects truncated, extended or non-base64url data, always with the same message', async () => {
     const key = randomKey();
     const blob = await encryptJSON({ a: 1 }, key, 'f1');
-    for (const bad of ['', 'abc', blob.slice(0, 20), blob.slice(0, -4), blob + 'AAAA', '!!!!', blob.replace(/./, '*')]) {
+    for (const bad of [
+      '',
+      'abc',
+      blob.slice(0, 20),
+      blob.slice(0, -4),
+      blob + 'AAAA',
+      '!!!!',
+      blob.replace(/./, '*'),
+    ]) {
       await expect(decryptJSON(bad, key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
     }
   });
   it('with the wrong key, the error does not tell the cause or include the keys', async () => {
-    const good = randomKey(); const bad = randomKey();
+    const good = randomKey();
+    const bad = randomKey();
     const blob = await encryptJSON({ a: 1 }, good, 'f1');
     const err = await decryptJSON(blob, bad, 'f1').catch((e: Error) => e);
     expect((err as Error).message).toBe(DECRYPT_ERROR);
@@ -53,7 +77,8 @@ describe('encryption: tampering and keys', () => {
     await expect(deriveKey(randomKey(), '')).rejects.toThrow();
   });
   it('the derivation is deterministic, 256-bit and separates people and master secrets', async () => {
-    const m1 = randomKey(); const m2 = randomKey();
+    const m1 = randomKey();
+    const m2 = randomKey();
     const a = await deriveKey(m1, 'ana');
     expect(a).toBe(await deriveKey(m1, 'ana'));
     expect(a).not.toBe(await deriveKey(m1, 'ana2'));
@@ -76,7 +101,8 @@ describe('encryption: tampering and keys', () => {
   it('a file without version 2 is not read', async () => {
     const key = randomKey();
     const bytes = Buffer.from(await encryptJSON({ a: 1 }, key, 'f1'), 'base64url');
-    for (const old of [bytes.subarray(1), Buffer.concat([Buffer.from([1]), bytes.subarray(1)])]) await expect(decryptJSON(old.toString('base64url'), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
+    for (const old of [bytes.subarray(1), Buffer.concat([Buffer.from([1]), bytes.subarray(1)])])
+      await expect(decryptJSON(old.toString('base64url'), key, 'f1')).rejects.toThrow(DECRYPT_ERROR);
   });
   it('decrypts with a CryptoKey that cannot be read back', async () => {
     const key = randomKey();
@@ -91,7 +117,22 @@ describe('encryption: tampering and keys', () => {
 describe('identifiers and configuration', () => {
   it('recognises safe identifiers and sanitises the rest', () => {
     for (const ok of ['ana', 'Ana.Dev', 'a_b-c', 'org-3', '0abc']) expect(isSafeId(ok), ok).toBe(true);
-    for (const bad of ['', '.', '..', '../x', 'a/b', 'a\\b', '.hidden', '-x', 'a b', 'a..b', 'x'.repeat(65), 'a\0b', 'ñu']) expect(isSafeId(bad), bad).toBe(false);
+    for (const bad of [
+      '',
+      '.',
+      '..',
+      '../x',
+      'a/b',
+      'a\\b',
+      '.hidden',
+      '-x',
+      'a b',
+      'a..b',
+      'x'.repeat(65),
+      'a\0b',
+      'ñu',
+    ])
+      expect(isSafeId(bad), bad).toBe(false);
     expect(safeId('../../etc/passwd')).toBe('etc-passwd');
     expect(safeId('..')).toBe('user');
     expect(safeId('Ana Dev <a@x.io>')).toBe('Ana-Dev-a-x.io-');
@@ -103,7 +144,9 @@ describe('identifiers and configuration', () => {
     for (const id of ['../x', 'a/b', '..', '.x']) expect(() => parseConfig(base.replace('%ID%', id)), id).toThrow();
     expect(() => parseConfig('sources:\n  - { type: gitlab, host: "evil.com/x#", groups: [a] }')).toThrow();
     expect(() => parseConfig('sources:\n  - { type: gitlab, host: "https://gitlab.com", groups: [a] }')).toThrow();
-    expect(() => parseConfig('sources:\n  - { type: gitlab, host: "gitlab.example.com:8443", groups: [a/b] }')).not.toThrow();
+    expect(() =>
+      parseConfig('sources:\n  - { type: gitlab, host: "gitlab.example.com:8443", groups: [a/b] }'),
+    ).not.toThrow();
     expect(() => parseConfig('sources:\n  - { type: github, org: "a/../b?x=1", token_env: GITHUB_TOKEN }')).toThrow();
     expect(() => parseConfig('sources:\n  - { type: github, org: acme, token_env: "A B" }')).toThrow();
     expect(() => parseConfig('domain: "x.org\\nevil"')).toThrow();
@@ -119,7 +162,9 @@ describe('identifiers and configuration', () => {
 
 describe('secrets in messages', () => {
   it('replaces known values and usual token formats', () => {
-    const t = 'ghp_' + 'a1B2c3D4e5F6g7H8i9J0'; const pat = 'github_pat_' + 'A'.repeat(30); const gl = 'glpat-' + 'x'.repeat(20);
+    const t = 'ghp_' + 'a1B2c3D4e5F6g7H8i9J0';
+    const pat = 'github_pat_' + 'A'.repeat(30);
+    const gl = 'glpat-' + 'x'.repeat(20);
     const msg = `failure with ${t}, ${pat}, ${gl}, Bearer abcdefghijklmnop12345, https://user:pw@host/x and MYSECRETVALUE`;
     const out = redact(msg, ['MYSECRETVALUE']);
     for (const s of [t, pat, gl, 'abcdefghijklmnop12345', 'user:pw', 'MYSECRETVALUE']) expect(out).not.toContain(s);
@@ -127,7 +172,14 @@ describe('secrets in messages', () => {
     expect(redact('no secrets: 12 commits')).toBe('no secrets: 12 commits');
   });
   it('takes from the environment only the variables that look like secrets', () => {
-    const env = { GITHUB_TOKEN: 'ghs_12345678901234567890', WRAPPED_MASTER_KEY: 'k'.repeat(43), PATH: '/usr/bin', CI: 'true', MY_TOKEN: 'short', OTHER: 'long-value-but-not-a-secret' };
+    const env = {
+      GITHUB_TOKEN: 'ghs_12345678901234567890',
+      WRAPPED_MASTER_KEY: 'k'.repeat(43),
+      PATH: '/usr/bin',
+      CI: 'true',
+      MY_TOKEN: 'short',
+      OTHER: 'long-value-but-not-a-secret',
+    };
     expect(secretsFromEnv(env).sort()).toEqual(['k'.repeat(43), 'ghs_12345678901234567890'].sort());
     expect(secretsFromEnv(env, ['OTHER'])).toContain('long-value-but-not-a-secret');
   });

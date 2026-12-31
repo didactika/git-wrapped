@@ -10,14 +10,43 @@ export interface GitHubOptions extends RequestOptions {
   fetch?: Fetch;
 }
 
-export interface RepoInfo { owner: string; name: string; private: boolean; archived: boolean; fork: boolean }
+export interface RepoInfo {
+  owner: string;
+  name: string;
+  private: boolean;
+  archived: boolean;
+  fork: boolean;
+}
 export type Progress = (msg: string) => void;
 export type Page = { hasNextPage: boolean; endCursor: string };
 
 export interface CommitNode {
-  oid: string; committedDate: string; additions: number; deletions: number; changedFilesIfAvailable: number | null; message: string;
-  parents: { totalCount: number }; author: { name: string | null; user: { login: string } | null } | null;
+  oid: string;
+  committedDate: string;
+  additions: number;
+  deletions: number;
+  changedFilesIfAvailable: number | null;
+  message: string;
+  parents: { totalCount: number };
+  author: { name: string | null; user: { login: string } | null } | null;
 }
 export type Review = { author: { login: string } | null; submittedAt: string | null; state: string };
-export type Pull = { number: number; createdAt: string; updatedAt?: string; mergedAt: string | null; closedAt: string | null; state: string; additions: number; deletions: number; author: { login: string } | null; reviews: { pageInfo?: Page; nodes: Review[] } };
-export type Issue = { number: number; createdAt: string; updatedAt?: string; closedAt: string | null; author: { login: string } | null };
+export type Pull = {
+  number: number;
+  createdAt: string;
+  updatedAt?: string;
+  mergedAt: string | null;
+  closedAt: string | null;
+  state: string;
+  additions: number;
+  deletions: number;
+  author: { login: string } | null;
+  reviews: { pageInfo?: Page; nodes: Review[] };
+};
+export type Issue = {
+  number: number;
+  createdAt: string;
+  updatedAt?: string;
+  closedAt: string | null;
+  author: { login: string } | null;
+};

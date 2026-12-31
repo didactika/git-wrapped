@@ -20,9 +20,14 @@ export interface Archive {
 }
 
 export interface SyncOptions {
-  cfg: WrappedConfig; pack: RulePack; now: Date; log: (m: string) => void;
+  cfg: WrappedConfig;
+  pack: RulePack;
+  now: Date;
+  log: (m: string) => void;
   assembled: Assembled[];
-  rebuild?: Rebuild; force?: boolean; forget?: string;
+  rebuild?: Rebuild;
+  force?: boolean;
+  forget?: string;
   /** Keep only the years `shown` says: the archive can be read by anyone. */
   publicOnly: boolean;
   shown: (year: number) => boolean;

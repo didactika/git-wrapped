@@ -17,7 +17,11 @@ export function writeApp(o: WriteOptions, web: string): void {
   writeFileSync(join(out, '.nojekyll'), '');
   // The site as an app: manifest and links first, then the security policy over the final pages, then the worker with the content of the shell.
   const csp: CspOptions = { ...o.csp, connect: [...(o.csp?.connect ?? []), ...connectOrigins(cfg)] };
-  writeSocial(out, { title: cfg.title, languages: cfg.languages, url: cfg.url ?? (cfg.domain ? `https://${cfg.domain}/` : undefined) });
+  writeSocial(out, {
+    title: cfg.title,
+    languages: cfg.languages,
+    url: cfg.url ?? (cfg.domain ? `https://${cfg.domain}/` : undefined),
+  });
   const app = preparePwa(out, { title: cfg.title, languages: cfg.languages });
   app.warnings.forEach((w) => log(`warning: ${w}`));
   const sec = hardenSite(out, csp);

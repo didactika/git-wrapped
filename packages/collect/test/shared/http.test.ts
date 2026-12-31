@@ -12,8 +12,22 @@ describe('retries and rate limits', () => {
   });
   it('retries on 429, 503 and 403 with Retry-After, and not on 404', async () => {
     const slept: number[] = [];
-    const sleep = async (ms: number) => { slept.push(ms); };
-    const srv = mockServer([[/./, (_c, n) => (n === 1 ? json({}, { status: 429, headers: { 'retry-after': '2' } }) : n === 2 ? json({}, { status: 503 }) : n === 3 ? new Response('denied', { status: 403, headers: { 'retry-after': '5' } }) : json({ ok: true }))]]);
+    const sleep = async (ms: number) => {
+      slept.push(ms);
+    };
+    const srv = mockServer([
+      [
+        /./,
+        (_c, n) =>
+          n === 1
+            ? json({}, { status: 429, headers: { 'retry-after': '2' } })
+            : n === 2
+              ? json({}, { status: 503 })
+              : n === 3
+                ? new Response('denied', { status: 403, headers: { 'retry-after': '5' } })
+                : json({ ok: true }),
+      ],
+    ]);
     const res = await request(srv.fetch, 'https://h.example/x', {}, 3, { sleep });
     expect(await res.json()).toEqual({ ok: true });
     expect(slept).toEqual([2000, 4000, 5000]);
@@ -24,13 +38,21 @@ describe('retries and rate limits', () => {
   it('gives up after the retries and limits the wait asked for', async () => {
     const slept: number[] = [];
     const srv = mockServer([[/./, json({}, { status: 429, headers: { 'retry-after': '99999' } })]]);
-    await expect(request(srv.fetch, 'https://h.example/x', {}, 2, { sleep: async (ms) => { slept.push(ms); } })).rejects.toThrow(/HTTP 429/);
+    await expect(
+      request(srv.fetch, 'https://h.example/x', {}, 2, {
+        sleep: async (ms) => {
+          slept.push(ms);
+        },
+      }),
+    ).rejects.toThrow(/HTTP 429/);
     expect(slept).toEqual([120000, 120000]);
     expect(srv.calls).toHaveLength(3);
   });
   it('a 403 unrelated to the rate limit is not retried', async () => {
     const srv = mockServer([[/./, new Response('Resource not accessible', { status: 403 })]]);
-    await expect(request(srv.fetch, 'https://h.example/x', {}, 3, { sleep: async () => {} })).rejects.toThrow(/HTTP 403/);
+    await expect(request(srv.fetch, 'https://h.example/x', {}, 3, { sleep: async () => {} })).rejects.toThrow(
+      /HTTP 403/,
+    );
     expect(srv.calls).toHaveLength(1);
   });
 });

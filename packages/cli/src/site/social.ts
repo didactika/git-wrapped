@@ -8,8 +8,17 @@ import { join } from 'node:path';
 export const SOCIAL_IMAGE = 'og-image.png';
 
 const COPY = {
-  en: { locale: 'en_US', description: 'Your year in git, told as a story: commits, rhythm, languages, badges and your own archetype.', image: 'git-wrapped: your year in git, told as a story' },
-  es: { locale: 'es_ES', description: 'Tu año en git, contado como una historia: commits, ritmo, lenguajes, insignias y un arquetipo propio.', image: 'git-wrapped: tu año en git, contado como una historia' },
+  en: {
+    locale: 'en_US',
+    description: 'Your year in git, told as a story: commits, rhythm, languages, badges and your own archetype.',
+    image: 'git-wrapped: your year in git, told as a story',
+  },
+  es: {
+    locale: 'es_ES',
+    description:
+      'Tu año en git, contado como una historia: commits, ritmo, lenguajes, insignias y un arquetipo propio.',
+    image: 'git-wrapped: tu año en git, contado como una historia',
+  },
 };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -22,13 +31,17 @@ export interface SocialInput {
 }
 
 /** The address as a folder, without query or fragment. */
-const folder = (url: string): string => { const u = new URL(url); return `${u.origin}${u.pathname.replace(/\/?$/, '/')}`; };
+const folder = (url: string): string => {
+  const u = new URL(url);
+  return `${u.origin}${u.pathname.replace(/\/?$/, '/')}`;
+};
 
 export function injectSocial(html: string, i: SocialInput, image: boolean): string {
   const copy = i.languages[0]?.startsWith('es') ? COPY.es : COPY.en;
   const base = i.url ? folder(i.url) : null;
   const picture = base && image ? `${base}${SOCIAL_IMAGE}` : null;
-  const meta = (key: 'name' | 'property', id: string, content: string) => `<meta ${key}="${id}" content="${esc(content)}" />`;
+  const meta = (key: 'name' | 'property', id: string, content: string) =>
+    `<meta ${key}="${id}" content="${esc(content)}" />`;
   const tags = [
     meta('name', 'description', copy.description),
     meta('property', 'og:type', 'website'),
@@ -37,7 +50,15 @@ export function injectSocial(html: string, i: SocialInput, image: boolean): stri
     meta('property', 'og:description', copy.description),
     meta('property', 'og:locale', copy.locale),
     ...(base ? [meta('property', 'og:url', base)] : []),
-    ...(picture ? [meta('property', 'og:image', picture), meta('property', 'og:image:type', 'image/png'), meta('property', 'og:image:width', '1200'), meta('property', 'og:image:height', '630'), meta('property', 'og:image:alt', copy.image)] : []),
+    ...(picture
+      ? [
+          meta('property', 'og:image', picture),
+          meta('property', 'og:image:type', 'image/png'),
+          meta('property', 'og:image:width', '1200'),
+          meta('property', 'og:image:height', '630'),
+          meta('property', 'og:image:alt', copy.image),
+        ]
+      : []),
     meta('name', 'twitter:card', picture ? 'summary_large_image' : 'summary'),
     meta('name', 'twitter:title', i.title),
     meta('name', 'twitter:description', copy.description),

@@ -17,7 +17,12 @@ export const DEFAULT_ROLLOVER = '02-01';
 
 /** The calendar day (at midnight UTC, to operate with it) it is in a time zone at a given instant. */
 function dayIn(tz: string, at: Date): Date {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(at);
   const of = (type: string) => Number(parts.find((p) => p.type === type)!.value);
   return utc(of('year'), of('month') - 1, of('day'));
 }
@@ -111,7 +116,16 @@ export function inPeriod(dateIso: string, start: string, end: string, tz = 'UTC'
 /** The instant (ISO 8601) a day starts in a time zone. */
 export function startOfDay(day: string, tz = 'UTC'): string {
   const midnight = Date.parse(`${day}T00:00:00Z`);
-  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const f = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
   /** How far the clock of the zone is ahead of UTC at an instant. */
   const offset = (t: number): number => {
     const parts = f.formatToParts(new Date(t));

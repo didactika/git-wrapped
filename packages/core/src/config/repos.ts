@@ -2,9 +2,14 @@ import type { RepoFilter } from '../platforms';
 import type { WrappedConfig } from './schema';
 
 /** Module of the configuration in its full form. */
-export interface ModuleRef { path: string; options: Record<string, unknown> }
+export interface ModuleRef {
+  path: string;
+  options: Record<string, unknown>;
+}
 export function moduleRefs(cfg: Pick<WrappedConfig, 'modules'>): ModuleRef[] {
-  return cfg.modules.map((m) => (typeof m === 'string' ? { path: m, options: {} } : { path: m.path, options: m.options }));
+  return cfg.modules.map((m) =>
+    typeof m === 'string' ? { path: m, options: {} } : { path: m.path, options: m.options },
+  );
 }
 /** Simple match with * wildcards for repository names. */
 export function matchGlob(pattern: string, name: string): boolean {

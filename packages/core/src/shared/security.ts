@@ -9,7 +9,11 @@ export const isSafeId = (s: string): boolean => SAFE_ID.test(s) && !s.includes('
 
 /** Turns any text (user, e-mail) into a valid identifier. Never returns an empty string. */
 export function safeId(raw: string, fallback = 'user'): string {
-  const s = raw.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/\.{2,}/g, '.').replace(/^[.-]+/, '').slice(0, 64);
+  const s = raw
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^[.-]+/, '')
+    .slice(0, 64);
   return s || fallback;
 }
 
@@ -41,7 +45,9 @@ export const SECRET_ENV_NAME = /(TOKEN|SECRET|PASSWORD|PASSWD|PRIVATE_KEY|MASTER
 /** Names of the environment variables with credentials that the source configuration declares (`token_env`, `user_env`, ssh keys…). */
 export function credentialEnvNames(sources: readonly object[]): string[] {
   const out = new Set<string>();
-  for (const s of sources) for (const [k, v] of Object.entries(s)) if (/_env$/.test(k) && k !== 'user_env' && k !== 'known_hosts_env' && typeof v === 'string') out.add(v);
+  for (const s of sources)
+    for (const [k, v] of Object.entries(s))
+      if (/_env$/.test(k) && k !== 'user_env' && k !== 'known_hosts_env' && typeof v === 'string') out.add(v);
   return [...out];
 }
 
@@ -50,7 +56,10 @@ export function secretsFromEnv(env: Record<string, string | undefined>, extraNam
   const names = new Set<string>(extraNames);
   for (const k of Object.keys(env)) if (SECRET_ENV_NAME.test(k)) names.add(k);
   const out = new Set<string>();
-  for (const n of names) { const v = env[n]; if (v && v.length >= 8) out.add(v); }
+  for (const n of names) {
+    const v = env[n];
+    if (v && v.length >= 8) out.add(v);
+  }
   return [...out];
 }
 
@@ -58,7 +67,10 @@ export function secretsFromEnv(env: Record<string, string | undefined>, extraNam
 export function redact(text: string, secrets: Iterable<string | undefined> = []): string {
   let out = text;
   for (const s of secrets) if (s && s.length >= 8) out = out.split(s).join('***');
-  for (const re of SECRET_PATTERNS) out = out.replace(re, (m, g1) => (typeof g1 === 'string' && /:\/\/$/.test(g1) ? `${g1}***@` : /^bearer\s/i.test(m) ? 'Bearer ***' : '***'));
+  for (const re of SECRET_PATTERNS)
+    out = out.replace(re, (m, g1) =>
+      typeof g1 === 'string' && /:\/\/$/.test(g1) ? `${g1}***@` : /^bearer\s/i.test(m) ? 'Bearer ***' : '***',
+    );
   return out;
 }
 
@@ -70,7 +82,8 @@ export function trimSlashes(s: string): string {
 }
 
 /** What is published of a user: if it is an e-mail address (Azure DevOps identifies accounts that way), only its local part. */
-export const publicLogin = (login: string): string => (/^[^\s@]+@[^\s@]+$/.test(login) ? login.slice(0, login.indexOf('@')) : login);
+export const publicLogin = (login: string): string =>
+  /^[^\s@]+@[^\s@]+$/.test(login) ? login.slice(0, login.indexOf('@')) : login;
 
 /** Hides most of the e-mail address: “ana@x.io” becomes “an***@x.io”. */
 export function maskEmails(text: string): string {

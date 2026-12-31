@@ -11,7 +11,12 @@ const HOUR = 3_600_000;
 /** Fake clock, a provider that numbers the tokens and a server that records which one it was asked with. */
 function setup(answer: (auth: string, n: number) => Response = () => json({ ok: true })) {
   let t = Date.parse('2026-05-01T10:00:00Z');
-  const clock = { now: () => t, advance: (ms: number) => { t += ms; } };
+  const clock = {
+    now: () => t,
+    advance: (ms: number) => {
+      t += ms;
+    },
+  };
   let issued = 0;
   const provider: TokenProvider = async () => {
     await new Promise((r) => setTimeout(r, 5));
@@ -38,12 +43,16 @@ describe('token renewal', () => {
     expect(used).toEqual(['token-1', 'token-1', 'token-2']);
   });
   it('after a long wait on a limit, the retry carries a new token', async () => {
-    const { gh, used } = setup((_a, n) => (n === 1 ? json({}, { status: 429, headers: { 'retry-after': '3500' } }) : json({ ok: true })));
+    const { gh, used } = setup((_a, n) =>
+      n === 1 ? json({}, { status: 429, headers: { 'retry-after': '3500' } }) : json({ ok: true }),
+    );
     await gh.rest('/a');
     expect(used).toEqual(['token-1', 'token-2']);
   });
   it('on a 401 it renews and repeats once, also in GraphQL', async () => {
-    const good = setup((a) => (a === 'token-1' ? json({ message: 'Bad credentials' }, { status: 401 }) : json({ data: { ok: 1 } })));
+    const good = setup((a) =>
+      a === 'token-1' ? json({ message: 'Bad credentials' }, { status: 401 }) : json({ data: { ok: 1 } }),
+    );
     await expect(good.gh.gql('{ x }', {})).resolves.toEqual({ ok: 1 });
     expect(good.used).toEqual(['token-1', 'token-2']);
     const bad = setup(() => json({ message: 'Bad credentials' }, { status: 401 }));
@@ -69,7 +78,10 @@ describe('token renewal', () => {
     await expect(classic.rest('/a')).rejects.not.toThrow(/already made/);
   });
   it('both formats of installation token are hidden', () => {
-    for (const token of ['ghs_abcdefghijklmnopqrstuvwxyz0123456789', 'ghs_123456_eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjMifQ.c2ln-bmF_0dXJl']) {
+    for (const token of [
+      'ghs_abcdefghijklmnopqrstuvwxyz0123456789',
+      'ghs_123456_eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjMifQ.c2ln-bmF_0dXJl',
+    ]) {
       expect(redact(`failure with ${token} while reading`)).toBe('failure with *** while reading');
     }
   });

@@ -1,6 +1,10 @@
 import type { AccessToken, TokenProvider } from '@git-wrapped/collect';
 
-export interface AppCredentials { appId: string; privateKey: string; installationId?: string }
+export interface AppCredentials {
+  appId: string;
+  privateKey: string;
+  installationId?: string;
+}
 
 export interface InstallationAccess extends AccessToken {
   /** Read permissions the App lacks that do not prevent collecting. */

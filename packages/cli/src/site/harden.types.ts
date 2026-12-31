@@ -13,6 +13,16 @@ export interface CspOptions {
  * HTML
  * ------------------------------------------------------------------------------------------- */
 
-export interface HardenResult { html: string; csp: string; removed: string[]; scriptHashes: string[]; styleHashes: string[] }
+export interface HardenResult {
+  html: string;
+  csp: string;
+  removed: string[];
+  scriptHashes: string[];
+  styleHashes: string[];
+}
 
-export interface HardenSiteResult { applied: boolean; csp?: string; warnings: string[] }
+export interface HardenSiteResult {
+  applied: boolean;
+  csp?: string;
+  warnings: string[];
+}

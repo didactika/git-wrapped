@@ -1,6 +1,19 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { CodedError, ConfigError, DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, messageLang, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
+import {
+  CodedError,
+  ConfigError,
+  DEFAULT_REMINDERS,
+  LANG_CODE,
+  PLATFORM_LIST,
+  credentialEnvNames,
+  daysUntil,
+  dueReminder,
+  messageLang,
+  parseConfig,
+  redact,
+  secretsFromEnv,
+} from '@git-wrapped/core';
 import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
 import { parseRebuild } from './archive';
 import { restoreArchive } from './archive/branch';
@@ -42,19 +55,31 @@ named by NAME_FILE, which takes precedence.`;
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string | true> } {
   const [cmd = 'help', ...rest] = argv;
-  const pos: string[] = []; const flags: Record<string, string | true> = {};
+  const pos: string[] = [];
+  const flags: Record<string, string | true> = {};
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i] as string;
     if (a.startsWith('--')) {
-      const k = a.slice(2); const next = rest[i + 1];
-      if (next === undefined || next.startsWith('--')) flags[k] = true; else { flags[k] = next; i++; }
+      const k = a.slice(2);
+      const next = rest[i + 1];
+      if (next === undefined || next.startsWith('--')) flags[k] = true;
+      else {
+        flags[k] = next;
+        i++;
+      }
     } else pos.push(a);
   }
   return { cmd, pos, flags };
 }
 
 /** List separated by commas or line breaks. */
-const names = (v: string | true | undefined): string[] => (typeof v === 'string' ? v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : []);
+const names = (v: string | true | undefined): string[] =>
+  typeof v === 'string'
+    ? v
+        .split(/[,\n]/)
+        .map((x) => x.trim())
+        .filter(Boolean)
+    : [];
 const str = (v: string | true | undefined, d?: string): string | undefined => (typeof v === 'string' ? v : d);
 
 /** Names of the credential variables the configuration declares: their values never appear in a message. */
@@ -68,7 +93,9 @@ function learnCredentials(path: string): void {
     credentialNames = credentialEnvNames([...cfg.sources, ...(cfg.analytics ? [cfg.analytics] : [])]);
     // Values arriving in a file cannot appear in a message either, nor the password of an address.
     hidden = secretValues(cfg, process.env);
-  } catch { credentialNames = []; }
+  } catch {
+    credentialNames = [];
+  }
 }
 
 /** Language of the validation messages: --lang, otherwise that of LANG and otherwise English. */
@@ -78,7 +105,8 @@ async function main(): Promise<void> {
   const { cmd, pos, flags } = parseArgs(process.argv.slice(2));
   if (typeof flags.lang === 'string') lang = messageLang(flags.lang);
   const log = (m: string) => console.log(redact(m, secrets()));
-  if (cmd === 'collect' || cmd === 'build' || cmd === 'export') learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
+  if (cmd === 'collect' || cmd === 'build' || cmd === 'export')
+    learnCredentials(str(flags.config, 'config/wrapped.yml') as string);
   switch (cmd) {
     case 'init': {
       const dir = resolve(str(flags.dir, '.') as string, 'config');
@@ -86,13 +114,20 @@ async function main(): Promise<void> {
       const text = exampleConfig(platform);
       mkdirSync(dir, { recursive: true });
       const f = join(dir, 'wrapped.yml');
-      if (existsSync(f)) { log(`${f} already exists; it is not overwritten.`); return; }
+      if (existsSync(f)) {
+        log(`${f} already exists; it is not overwritten.`);
+        return;
+      }
       writeFileSync(f, text);
       log(`created ${f} (platform: ${platform})`);
       return;
     }
     case 'sources': {
-      if (pos[0] !== 'list') { log('Usage: git-wrapped sources list [--json]'); process.exitCode = 1; return; }
+      if (pos[0] !== 'list') {
+        log('Usage: git-wrapped sources list [--json]');
+        process.exitCode = 1;
+        return;
+      }
       log(flags.json === true ? JSON.stringify(PLATFORM_LIST, null, 2) : formatCatalog());
       return;
     }
@@ -106,11 +141,26 @@ async function main(): Promise<void> {
     }
     case 'build': {
       await buildFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
-        out: str(flags.out, 'dist') as string, webDir: str(flags.web), cache: str(flags.cache, '.wrapped/dataset.json'),
-        fromCache: flags['from-cache'] === true, keysOut: str(flags['keys-out']), log, lang, modules: names(flags.modules),
-        requireMasterKey: flags['require-master-key'] === true, statusFile: str(flags['status-file']),
-        rebuild: typeof flags['rebuild-years'] === 'string' ? parseRebuild(flags['rebuild-years']) : undefined, force: flags.force === true, forget: str(flags.forget),
-        csp: { connect: (str(flags['csp-connect']) ?? '').split(',').map((x) => x.trim()).filter(Boolean), styleInline: flags['csp-style-inline'] === true },
+        out: str(flags.out, 'dist') as string,
+        webDir: str(flags.web),
+        cache: str(flags.cache, '.wrapped/dataset.json'),
+        fromCache: flags['from-cache'] === true,
+        keysOut: str(flags['keys-out']),
+        log,
+        lang,
+        modules: names(flags.modules),
+        requireMasterKey: flags['require-master-key'] === true,
+        statusFile: str(flags['status-file']),
+        rebuild: typeof flags['rebuild-years'] === 'string' ? parseRebuild(flags['rebuild-years']) : undefined,
+        force: flags.force === true,
+        forget: str(flags.forget),
+        csp: {
+          connect: (str(flags['csp-connect']) ?? '')
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean),
+          styleInline: flags['csp-style-inline'] === true,
+        },
       });
       return;
     }
@@ -119,31 +169,62 @@ async function main(): Promise<void> {
       return;
     }
     case 'demo': {
-      await buildDemo({ out: str(flags.out, 'dist') as string, webDir: str(flags.web), domain: str(flags.domain), modules: names(flags.modules), log });
+      await buildDemo({
+        out: str(flags.out, 'dist') as string,
+        webDir: str(flags.web),
+        domain: str(flags.domain),
+        modules: names(flags.modules),
+        log,
+      });
       return;
     }
     case 'reminders': {
       const cfg = readEffective(str(flags.config, 'config/wrapped.yml') as string).config;
       const publishOn = cfg.publish_on;
-      if (!publishOn) { log('left=\ndue=\nnone=true'); return; }
+      if (!publishOn) {
+        log('left=\ndue=\nnone=true');
+        return;
+      }
       const today = flags.today ? new Date(`${flags.today}T00:00:00Z`) : new Date();
       const left = daysUntil(publishOn, today);
-      const list = (str(flags.remind) ?? DEFAULT_REMINDERS.join(',')).split(',').map((x) => x.trim()).filter(Boolean);
+      const list = (str(flags.remind) ?? DEFAULT_REMINDERS.join(','))
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
       const due = dueReminder(list, left);
       log(`left=${left}\ndue=${due ?? ''}\nnone=${due ? 'false' : 'true'}\npublish_on=${publishOn}`);
       return;
     }
     case 'notify': {
-      await notifyFromConfig(str(flags.config, 'config/wrapped.yml') as string, { dryRun: flags['dry-run'] === true, log });
+      await notifyFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
+        dryRun: flags['dry-run'] === true,
+        log,
+      });
       return;
     }
     case 'i18n': {
-      if (pos[0] !== 'new' || !pos[1]) { log('Usage: git-wrapped i18n new <code>'); process.exitCode = 1; return; }
-      if (!LANG_CODE.test(pos[1])) { log(`“${pos[1]}” is not a valid language code (for example es, pt-BR).`); process.exitCode = 1; return; }
+      if (pos[0] !== 'new' || !pos[1]) {
+        log('Usage: git-wrapped i18n new <code>');
+        process.exitCode = 1;
+        return;
+      }
+      if (!LANG_CODE.test(pos[1])) {
+        log(`“${pos[1]}” is not a valid language code (for example es, pt-BR).`);
+        process.exitCode = 1;
+        return;
+      }
       const dir = resolve(str(flags.dir, 'packages/web/src/locales') as string);
-      const src = join(dir, 'en.json'); const dst = join(dir, `${pos[1]}.json`);
-      if (!existsSync(src)) { log(`${src} is not found`); process.exitCode = 1; return; }
-      if (existsSync(dst)) { log(`${dst} already exists.`); return; }
+      const src = join(dir, 'en.json');
+      const dst = join(dir, `${pos[1]}.json`);
+      if (!existsSync(src)) {
+        log(`${src} is not found`);
+        process.exitCode = 1;
+        return;
+      }
+      if (existsSync(dst)) {
+        log(`${dst} already exists.`);
+        return;
+      }
       mkdirSync(dirname(dst), { recursive: true });
       copyFileSync(src, dst);
       log(`created ${dst}. Translate the values and add "${pos[1]}" to "languages" in your configuration.`);
@@ -151,20 +232,37 @@ async function main(): Promise<void> {
     }
     case 'export': {
       await exportFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
-        to: str(flags.to), cache: str(flags.cache, '.wrapped/dataset.json') as string, fromCache: flags['from-cache'] === true, dryRun: flags['dry-run'] === true, log,
+        to: str(flags.to),
+        cache: str(flags.cache, '.wrapped/dataset.json') as string,
+        fromCache: flags['from-cache'] === true,
+        dryRun: flags['dry-run'] === true,
+        log,
       });
       return;
     }
     case 'credentials': {
-      if (pos[0] !== 'keys' || typeof flags.dir !== 'string') { log('Usage: git-wrapped credentials keys --dir <dir>'); process.exitCode = 1; return; }
+      if (pos[0] !== 'keys' || typeof flags.dir !== 'string') {
+        log('Usage: git-wrapped credentials keys --dir <dir>');
+        process.exitCode = 1;
+        return;
+      }
       await writeKeyPair(resolve(flags.dir), log);
       return;
     }
     case 'settings': {
-      if (pos[0] === 'pull' && typeof flags.dir === 'string') { await pullStore(flags.dir, { log, config: str(flags.config) }); return; }
+      if (pos[0] === 'pull' && typeof flags.dir === 'string') {
+        await pullStore(flags.dir, { log, config: str(flags.config) });
+        return;
+      }
       const config = str(flags.config, 'config/wrapped.yml') as string;
       const dir = str(pos[0] === 'export' ? flags.dir : flags.from);
-      if ((pos[0] !== 'export' && pos[0] !== 'import') || !dir) { log('Usage: git-wrapped settings export --config <yml> --dir <dir> | import --config <yml> --from <dir> | pull --dir <dir> [--config <yml>]'); process.exitCode = 1; return; }
+      if ((pos[0] !== 'export' && pos[0] !== 'import') || !dir) {
+        log(
+          'Usage: git-wrapped settings export --config <yml> --dir <dir> | import --config <yml> --from <dir> | pull --dir <dir> [--config <yml>]',
+        );
+        process.exitCode = 1;
+        return;
+      }
       (pos[0] === 'export' ? exportStore : importStore)(config, dir, log);
       return;
     }
@@ -175,7 +273,8 @@ async function main(): Promise<void> {
 
 /** Error messages never carry tokens: the secret values of the environment and the usual formats are replaced. */
 main().catch((e: unknown) => {
-  const text = e instanceof ConfigError || e instanceof CodedError ? e.text(lang) : e instanceof Error ? e.message : String(e);
+  const text =
+    e instanceof ConfigError || e instanceof CodedError ? e.text(lang) : e instanceof Error ? e.message : String(e);
   console.error(redact(text, secrets()));
   process.exit(1);
 });

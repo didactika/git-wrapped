@@ -5,7 +5,8 @@ import type { Connection } from './connection.types';
 type Env = Record<string, string | undefined>;
 
 /** The value of `NAME`; the file named by `NAME_FILE` (mounted secrets) takes precedence. */
-export const fromEnv = (env: Env, name: string): string | undefined => credentialValue(env, name, (f) => readFileSync(f, 'utf8'));
+export const fromEnv = (env: Env, name: string): string | undefined =>
+  credentialValue(env, name, (f) => readFileSync(f, 'utf8'));
 
 const SCHEMES: Record<AnalyticsEngine, string[]> = {
   neo4j: ['neo4j', 'neo4j+s', 'neo4j+ssc', 'bolt', 'bolt+s', 'bolt+ssc'],
@@ -14,29 +15,53 @@ const SCHEMES: Record<AnalyticsEngine, string[]> = {
   postgresql: ['postgresql', 'postgres'],
 };
 
-export const isLoopback = (host: string): boolean => host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host);
+export const isLoopback = (host: string): boolean =>
+  host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host);
 
-const decode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
+const decode = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
 
 /** `scheme://[user[:password]@]servers[/database][?parameters]`. `URL` is not used: MongoDB accepts several servers. */
 const ADDRESS = /^([a-z][a-z0-9+]*):\/\/(?:([^/?#]*)@)?([^/?#@]+)(?:\/([^?#]*))?(?:\?([^#]*))?$/i;
 
 /** Parameters of a MongoDB address that remove encryption or certificate verification. */
-const UNSAFE_MONGO = ['tls=false', 'ssl=false', 'tlsinsecure=true', 'tlsallowinvalidcertificates=true', 'tlsallowinvalidhostnames=true'];
+const UNSAFE_MONGO = [
+  'tls=false',
+  'ssl=false',
+  'tlsinsecure=true',
+  'tlsallowinvalidcertificates=true',
+  'tlsallowinvalidhostnames=true',
+];
 
 /**
  * Checks the address and decides the encryption: always TLS with a verified certificate, except on this machine or on the
  * servers the configuration expressly allows. No message repeats the address, which may carry the password.
  */
 export function parseConnection(
-  engine: AnalyticsEngine, cfg: Pick<AnalyticsConfig, 'url_env' | 'user_env' | 'password_env' | 'allow_plaintext_to_hosts'>, env: Env,
+  engine: AnalyticsEngine,
+  cfg: Pick<AnalyticsConfig, 'url_env' | 'user_env' | 'password_env' | 'allow_plaintext_to_hosts'>,
+  env: Env,
   /** How the message names the list of hosts reached without encryption. */
   allowName = 'analytics.allow_plaintext_to_hosts',
 ): Connection {
   const address = fromEnv(env, cfg.url_env);
-  if (!address) throw new Error(`The variable ${cfg.url_env} with the address of ${engine} is missing (for example ${EXAMPLE[engine]}).`);
-  const bad = (why: string): never => { throw new Error(`The address in ${cfg.url_env} is not valid for ${engine}: ${why}.`); };
-  const m = ADDRESS.exec(address.trim()) ?? bad(`${EXAMPLE[engine]} is expected; special characters of the user and the password are written encoded (%40 instead of @)`);
+  if (!address)
+    throw new Error(
+      `The variable ${cfg.url_env} with the address of ${engine} is missing (for example ${EXAMPLE[engine]}).`,
+    );
+  const bad = (why: string): never => {
+    throw new Error(`The address in ${cfg.url_env} is not valid for ${engine}: ${why}.`);
+  };
+  const m =
+    ADDRESS.exec(address.trim()) ??
+    bad(
+      `${EXAMPLE[engine]} is expected; special characters of the user and the password are written encoded (%40 instead of @)`,
+    );
   const [, rawScheme, userinfo = '', authority, path = '', query = ''] = m as unknown as string[];
   const scheme = rawScheme!.toLowerCase();
   if (!SCHEMES[engine].includes(scheme)) bad(`the scheme must be ${SCHEMES[engine].join(' or ')}`);
@@ -60,11 +85,13 @@ export function parseConnection(
   let tls = !exempt;
   if (engine === 'neo4j') {
     if (query) bad('it takes no parameters');
-    if (scheme.endsWith('+ssc') && !exempt) bad(`“+ssc” does not verify the certificate; use “+s” or add the server to “${allowName}”`);
+    if (scheme.endsWith('+ssc') && !exempt)
+      bad(`“+ssc” does not verify the certificate; use “+s” or add the server to “${allowName}”`);
     tls = scheme.includes('+') || !exempt;
   } else if (engine === 'mongodb') {
     const given = [...params].map(([k, v]) => `${k}=${v}`.toLowerCase());
-    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p))) bad(`it turns off encryption or certificate verification; to accept it, add the server to “${allowName}”`);
+    if (!exempt && given.some((p) => UNSAFE_MONGO.includes(p)))
+      bad(`it turns off encryption or certificate verification; to accept it, add the server to “${allowName}”`);
     const asked = given.find((p) => p.startsWith('tls=') || p.startsWith('ssl='));
     tls = asked ? asked.endsWith('=true') : scheme === 'mongodb+srv' || !exempt;
   } else {
@@ -72,7 +99,10 @@ export function parseConnection(
     for (const [k, v] of params) {
       if (engine === 'postgresql' && k === 'sslmode') {
         if (v === 'require' || v === 'verify-ca' || v === 'verify-full') tls = true;
-        else if (v !== 'disable' || !exempt) bad('“sslmode” only takes require, verify-ca or verify-full (disable, on this machine or on an allowed server)');
+        else if (v !== 'disable' || !exempt)
+          bad(
+            '“sslmode” only takes require, verify-ca or verify-full (disable, on this machine or on an allowed server)',
+          );
       } else if (engine === 'mysql' && k === 'ssl' && v === 'true') tls = true;
       else bad(`it does not take the parameter “${k.slice(0, 40)}”`);
     }
@@ -83,11 +113,19 @@ export function parseConnection(
     url: `${scheme}://${where}${query ? `?${query}` : ''}`,
     host: hosts[0]!.host,
     port: hosts[0]!.port,
-    user, password, database, tls,
-    secrets: [address, password, urlPassword, colon < 0 ? undefined : userinfo.slice(colon + 1)].filter((s): s is string => !!s),
+    user,
+    password,
+    database,
+    tls,
+    secrets: [address, password, urlPassword, colon < 0 ? undefined : userinfo.slice(colon + 1)].filter(
+      (s): s is string => !!s,
+    ),
   };
 }
 
 const EXAMPLE: Record<AnalyticsEngine, string> = {
-  neo4j: 'neo4j+s://server:7687', mongodb: 'mongodb://server:27017/git_wrapped', mysql: 'mysql://server:3306/git_wrapped', postgresql: 'postgresql://server:5432/git_wrapped',
+  neo4j: 'neo4j+s://server:7687',
+  mongodb: 'mongodb://server:27017/git_wrapped',
+  mysql: 'mysql://server:3306/git_wrapped',
+  postgresql: 'postgresql://server:5432/git_wrapped',
 };

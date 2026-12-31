@@ -1,4 +1,11 @@
-import { computeStats, isSafeId, publicLogin, resolvePeriod, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
+import {
+  computeStats,
+  isSafeId,
+  publicLogin,
+  resolvePeriod,
+  type PersonEvents,
+  type WrappedConfig,
+} from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect';
 import { MAX_LENGTH, TABLE_NAMES, type TableName } from './schema';
 import type { Row } from './schema.types';
@@ -15,7 +22,8 @@ export interface ModelInput {
 }
 
 const MAX_INT = 2147483647;
-const int = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-MAX_INT, Math.min(MAX_INT, Math.round(v))) : 0);
+const int = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(-MAX_INT, Math.min(MAX_INT, Math.round(v))) : 0;
 const optionalInt = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? int(v) : null);
 const time = (v: string | null | undefined): Date | null => {
   const t = v ? Date.parse(v) : NaN;
@@ -39,9 +47,17 @@ export function buildModel(o: ModelInput): Model {
 
   const repositories = new Set<string>();
   const languages = new Set<string>();
-  const repo = (r: string): string => { const n = name(r); repositories.add(n); return n; };
+  const repo = (r: string): string => {
+    const n = name(r);
+    repositories.add(n);
+    return n;
+  };
   const seen = new Set<string>();
-  const first = (key: string): boolean => { if (seen.has(key)) return false; seen.add(key); return true; };
+  const first = (key: string): boolean => {
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
   const ids = new Set<string>();
   /** Published user (lower case) → people who hold it: to know whose a reviewed change is. */
   const byLogin = new Map<string, Set<string>>();
@@ -67,12 +83,23 @@ export function buildModel(o: ModelInput): Model {
   for (const { person, events } of published) {
     for (const k of events.commits) {
       const at = time(k.date);
-      if (!at) { undated++; continue; }
-      const repository = repo(k.repo); const sha = id(k.sha);
+      if (!at) {
+        undated++;
+        continue;
+      }
+      const repository = repo(k.repo);
+      const sha = id(k.sha);
       if (!first(`commit ${JSON.stringify([repository, sha])}`)) continue;
       rows.commit.push({
-        repository, sha, person_id: person.id, committed_at: at, additions: int(k.additions), deletions: int(k.deletions), changed_files: int(k.files),
-        is_merge: !!k.merge, message: o.commitMessages ? text(k.message, MAX_LENGTH.text) : null,
+        repository,
+        sha,
+        person_id: person.id,
+        committed_at: at,
+        additions: int(k.additions),
+        deletions: int(k.deletions),
+        changed_files: int(k.files),
+        is_merge: !!k.merge,
+        message: o.commitMessages ? text(k.message, MAX_LENGTH.text) : null,
       });
       const lines = new Map<string, number>();
       for (const [l, n] of Object.entries(k.langs ?? {})) lines.set(short(l), (lines.get(short(l)) ?? 0) + int(n));
@@ -83,20 +110,36 @@ export function buildModel(o: ModelInput): Model {
     }
     for (const p of events.pulls) {
       const at = time(p.createdAt);
-      if (!at) { undated++; continue; }
-      const repository = repo(p.repo); const number = int(p.number);
+      if (!at) {
+        undated++;
+        continue;
+      }
+      const repository = repo(p.repo);
+      const number = int(p.number);
       const key = JSON.stringify([repository, number]);
       if (!first(`pull ${key}`)) continue;
       pullAuthor.set(key, person.id);
       rows.pull_request.push({
-        repository, number, person_id: person.id, state: short(p.state), created_at: at, merged_at: time(p.mergedAt), closed_at: time(p.closedAt),
-        first_review_at: time(p.firstReviewAt), additions: int(p.additions), deletions: int(p.deletions),
+        repository,
+        number,
+        person_id: person.id,
+        state: short(p.state),
+        created_at: at,
+        merged_at: time(p.mergedAt),
+        closed_at: time(p.closedAt),
+        first_review_at: time(p.firstReviewAt),
+        additions: int(p.additions),
+        deletions: int(p.deletions),
       });
     }
     for (const i of events.issues) {
       const at = time(i.createdAt);
-      if (!at) { undated++; continue; }
-      const repository = repo(i.repo); const number = int(i.number);
+      if (!at) {
+        undated++;
+        continue;
+      }
+      const repository = repo(i.repo);
+      const number = int(i.number);
       if (!first(`issue ${JSON.stringify([repository, number])}`)) continue;
       rows.issue.push({ repository, number, person_id: person.id, created_at: at, closed_at: time(i.closedAt) });
     }
@@ -113,28 +156,60 @@ export function buildModel(o: ModelInput): Model {
   for (const { person, events } of published) {
     for (const r of events.reviews) {
       const at = time(r.date);
-      if (!at) { undated++; continue; }
-      const repository = repo(r.repo); const number = int(r.pr);
+      if (!at) {
+        undated++;
+        continue;
+      }
+      const repository = repo(r.repo);
+      const number = int(r.pr);
       const known = pullAuthor.get(JSON.stringify([repository, number]));
       // If the author is not a person of the instance (excluded, or off the list), their user is not stored.
       const candidates = byLogin.get(name(publicLogin(r.author)).toLowerCase());
       const author = known ?? (candidates?.size === 1 ? [...candidates][0]! : null);
       const state = short(r.state);
       rows.review.push({
-        uid: unique('review', person.id, repository, number, at.toISOString(), state), repository, number,
-        pull_request_number: known ? number : null, reviewer_id: person.id, author_id: author, submitted_at: at, state,
+        uid: unique('review', person.id, repository, number, at.toISOString(), state),
+        repository,
+        number,
+        pull_request_number: known ? number : null,
+        reviewer_id: person.id,
+        author_id: author,
+        submitted_at: at,
+        state,
       });
     }
     for (const p of events.pipelines) {
       const at = time(p.date);
-      if (!at) { undated++; continue; }
-      const repository = repo(p.repo); const status = short(p.status); const duration = optionalInt(p.durationSec);
-      rows.pipeline.push({ uid: unique('pipeline', person.id, repository, at.toISOString(), status, duration, !!p.fixed), repository, person_id: person.id, ran_at: at, status, duration_seconds: duration, fixed: !!p.fixed });
+      if (!at) {
+        undated++;
+        continue;
+      }
+      const repository = repo(p.repo);
+      const status = short(p.status);
+      const duration = optionalInt(p.durationSec);
+      rows.pipeline.push({
+        uid: unique('pipeline', person.id, repository, at.toISOString(), status, duration, !!p.fixed),
+        repository,
+        person_id: person.id,
+        ran_at: at,
+        status,
+        duration_seconds: duration,
+        fixed: !!p.fixed,
+      });
     }
   }
 
   const period = resolvePeriod(o.cfg.period, o.now, o.cfg.timezone);
-  for (const { person, events } of published) rows.period_stats.push(periodRow(person.id, dated(events), person.accounts.map((a) => a.login), period, o.cfg.timezone));
+  for (const { person, events } of published)
+    rows.period_stats.push(
+      periodRow(
+        person.id,
+        dated(events),
+        person.accounts.map((a) => a.login),
+        period,
+        o.cfg.timezone,
+      ),
+    );
 
   rows.repository = [...repositories].sort().map((n) => ({ name: n }));
   rows.language = [...languages].sort().map((n) => ({ name: n }));
@@ -145,19 +220,40 @@ export function buildModel(o: ModelInput): Model {
 /** Statistics do not accept dates that cannot be read. */
 const dated = (e: PersonEvents): PersonEvents => ({
   ...e,
-  commits: e.commits.filter((x) => time(x.date)), pulls: e.pulls.filter((x) => time(x.createdAt)), reviews: e.reviews.filter((x) => time(x.date)),
-  issues: e.issues.filter((x) => time(x.createdAt)), pipelines: e.pipelines.filter((x) => time(x.date)),
+  commits: e.commits.filter((x) => time(x.date)),
+  pulls: e.pulls.filter((x) => time(x.createdAt)),
+  reviews: e.reviews.filter((x) => time(x.date)),
+  issues: e.issues.filter((x) => time(x.createdAt)),
+  pipelines: e.pipelines.filter((x) => time(x.date)),
 });
 
-function periodRow(personId: string, events: PersonEvents, me: string[], period: ReturnType<typeof resolvePeriod>, tz: string): Row {
+function periodRow(
+  personId: string,
+  events: PersonEvents,
+  me: string[],
+  period: ReturnType<typeof resolvePeriod>,
+  tz: string,
+): Row {
   const s = computeStats(events, period, { tz, me });
   return {
-    person_id: personId, period_label: short(period.label), start_date: period.start, end_date: period.end,
-    commits: int(s['volume.commits']), additions: int(s['volume.additions']), deletions: int(s['volume.deletions']), changed_files: int(s['volume.files']),
-    repositories: int(s['volume.repos']), active_days: int(s['volume.activeDays']), longest_streak: int(s['streak.longest']),
-    pull_requests_opened: optionalInt(s['collab.prsOpened']), pull_requests_merged: optionalInt(s['collab.prsMerged']),
-    reviews_given: optionalInt(s['collab.reviewsGiven']), reviews_received: optionalInt(s['collab.reviewsReceived']),
-    issues_opened: optionalInt(s['collab.issuesOpened']), issues_closed: optionalInt(s['collab.issuesClosed']),
-    pipelines: optionalInt(s['delivery.pipelines']), success_percent: typeof s['delivery.successPct'] === 'number' ? s['delivery.successPct'] : null,
+    person_id: personId,
+    period_label: short(period.label),
+    start_date: period.start,
+    end_date: period.end,
+    commits: int(s['volume.commits']),
+    additions: int(s['volume.additions']),
+    deletions: int(s['volume.deletions']),
+    changed_files: int(s['volume.files']),
+    repositories: int(s['volume.repos']),
+    active_days: int(s['volume.activeDays']),
+    longest_streak: int(s['streak.longest']),
+    pull_requests_opened: optionalInt(s['collab.prsOpened']),
+    pull_requests_merged: optionalInt(s['collab.prsMerged']),
+    reviews_given: optionalInt(s['collab.reviewsGiven']),
+    reviews_received: optionalInt(s['collab.reviewsReceived']),
+    issues_opened: optionalInt(s['collab.issuesOpened']),
+    issues_closed: optionalInt(s['collab.issuesClosed']),
+    pipelines: optionalInt(s['delivery.pipelines']),
+    success_percent: typeof s['delivery.successPct'] === 'number' ? s['delivery.successPct'] : null,
   };
 }

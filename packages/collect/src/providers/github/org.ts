@@ -1,5 +1,15 @@
 import { emptyEvents, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
-import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, shareOf, upstreamFirst } from '../../shared/common';
+import {
+  CONCURRENCY,
+  MAX_REPOS,
+  assertReadable,
+  attempt,
+  capRepos,
+  limitNotice,
+  mapLimit,
+  shareOf,
+  upstreamFirst,
+} from '../../shared/common';
 import type { Step, Warn } from '../../shared/common.types';
 import { mergeEvents } from '../../shared/merge';
 import { GitHub } from './client';
@@ -10,45 +20,133 @@ type Sink = (login: string) => PersonEvents;
 /** Events split by user. */
 function bag(): { people: Map<string, PersonEvents>; get: Sink } {
   const people = new Map<string, PersonEvents>();
-  return { people, get: (login) => { let p = people.get(login); if (!p) { p = emptyEvents(); p.langsEstimated = true; people.set(login, p); } return p; } };
+  return {
+    people,
+    get: (login) => {
+      let p = people.get(login);
+      if (!p) {
+        p = emptyEvents();
+        p.langsEstimated = true;
+        people.set(login, p);
+      }
+      return p;
+    },
+  };
 }
 function absorb(into: Map<string, PersonEvents>, part: Map<string, PersonEvents>): void {
   for (const [k, v] of part) into.set(k, mergeEvents(into.get(k) ?? emptyEvents(), v));
 }
 
-interface RepoRead { commits: number; denied: boolean; people: Map<string, PersonEvents> }
+interface RepoRead {
+  commits: number;
+  denied: boolean;
+  people: Map<string, PersonEvents>;
+}
 
 /** Reads a repository. `authorId` limits the commits to one person (personal mode). */
-async function readRepo(gh: GitHub, source: string, repo: RepoInfo, sink: ReturnType<typeof bag>, opts: { since?: string; warn?: Warn; authorId?: string; loginOf?: (c: CommitNode) => string | undefined }): Promise<RepoRead> {
+async function readRepo(
+  gh: GitHub,
+  source: string,
+  repo: RepoInfo,
+  sink: ReturnType<typeof bag>,
+  opts: { since?: string; warn?: Warn; authorId?: string; loginOf?: (c: CommitNode) => string | undefined },
+): Promise<RepoRead> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn: opts.warn });
-  const shares = shareOf(await attempt(at('languages'), () => gh.languages(repo.owner, repo.name), {} as Record<string, number>));
+  const shares = shareOf(
+    await attempt(at('languages'), () => gh.languages(repo.owner, repo.name), {} as Record<string, number>),
+  );
   let denied = false;
-  const commits = await attempt(at('commits'), () => gh.commits(repo, { since: opts.since, authorId: opts.authorId, onLimit: limitNotice(at('commits'), '100,000 commits') }), [] as CommitNode[], [403, 404, 409, 451], () => { denied = true; });
+  const commits = await attempt(
+    at('commits'),
+    () =>
+      gh.commits(repo, {
+        since: opts.since,
+        authorId: opts.authorId,
+        onLimit: limitNotice(at('commits'), '100,000 commits'),
+      }),
+    [] as CommitNode[],
+    [403, 404, 409, 451],
+    () => {
+      denied = true;
+    },
+  );
   const loginOf = opts.loginOf ?? ((c: CommitNode) => c.author?.user?.login);
   for (const c of commits) {
     const login = loginOf(c);
     if (!login) continue;
     const share: Record<string, number> = {};
     for (const [k, v] of Object.entries(shares)) share[k] = Math.round(c.additions * v);
-    sink.get(login).commits.push({ repo: repo.name, sha: c.oid, date: c.committedDate, additions: c.additions, deletions: c.deletions, files: c.changedFilesIfAvailable ?? 0, message: c.message, langs: share, merge: c.parents.totalCount > 1 });
+    sink
+      .get(login)
+      .commits.push({
+        repo: repo.name,
+        sha: c.oid,
+        date: c.committedDate,
+        additions: c.additions,
+        deletions: c.deletions,
+        files: c.changedFilesIfAvailable ?? 0,
+        message: c.message,
+        langs: share,
+        merge: c.parents.totalCount > 1,
+      });
   }
   return { commits: commits.length, denied, people: sink.people };
 }
 
-async function readCollaboration(gh: GitHub, source: string, repo: RepoInfo, sink: Sink, since?: string, warn?: Warn): Promise<void> {
+async function readCollaboration(
+  gh: GitHub,
+  source: string,
+  repo: RepoInfo,
+  sink: Sink,
+  since?: string,
+  warn?: Warn,
+): Promise<void> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn });
-  const pulls = await attempt(at('pull requests and reviews'), () => gh.pulls(repo, since, limitNotice(at('pull requests and reviews'), '20,000 pull requests')), [] as Pull[]);
+  const pulls = await attempt(
+    at('pull requests and reviews'),
+    () => gh.pulls(repo, since, limitNotice(at('pull requests and reviews'), '20,000 pull requests')),
+    [] as Pull[],
+  );
   for (const p of pulls) {
     const author = p.author?.login;
     const rv = p.reviews.nodes.filter((r) => r.author && r.author.login !== author && r.submittedAt);
     if (author) {
       const first = rv.map((r) => r.submittedAt as string).sort()[0] ?? null;
-      sink(author).pulls.push({ repo: repo.name, number: p.number, createdAt: p.createdAt, mergedAt: p.mergedAt, closedAt: p.closedAt, state: p.mergedAt ? 'merged' : p.state === 'OPEN' ? 'open' : 'closed', additions: p.additions, deletions: p.deletions, reviewers: [...new Set(rv.map((r) => (r.author as { login: string }).login))], firstReviewAt: first });
+      sink(author).pulls.push({
+        repo: repo.name,
+        number: p.number,
+        createdAt: p.createdAt,
+        mergedAt: p.mergedAt,
+        closedAt: p.closedAt,
+        state: p.mergedAt ? 'merged' : p.state === 'OPEN' ? 'open' : 'closed',
+        additions: p.additions,
+        deletions: p.deletions,
+        reviewers: [...new Set(rv.map((r) => (r.author as { login: string }).login))],
+        firstReviewAt: first,
+      });
     }
-    for (const r of rv) sink((r.author as { login: string }).login).reviews.push({ repo: repo.name, pr: p.number, date: r.submittedAt as string, state: r.state, author: author ?? '' });
+    for (const r of rv)
+      sink((r.author as { login: string }).login).reviews.push({
+        repo: repo.name,
+        pr: p.number,
+        date: r.submittedAt as string,
+        state: r.state,
+        author: author ?? '',
+      });
   }
-  const issues = await attempt(at('issues'), () => gh.issues(repo, since, limitNotice(at('issues'), '20,000 issues')), [] as Issue[]);
-  for (const n of issues) if (n.author) sink(n.author.login).issues.push({ repo: repo.name, number: n.number, createdAt: n.createdAt, closedAt: n.closedAt });
+  const issues = await attempt(
+    at('issues'),
+    () => gh.issues(repo, since, limitNotice(at('issues'), '20,000 issues')),
+    [] as Issue[],
+  );
+  for (const n of issues)
+    if (n.author)
+      sink(n.author.login).issues.push({
+        repo: repo.name,
+        number: n.number,
+        createdAt: n.createdAt,
+        closedAt: n.closedAt,
+      });
 }
 
 /** Collects a whole organisation and splits the events by GitHub user. */
@@ -61,8 +159,21 @@ export async function collectGitHubOrg(
   const source = `GitHub ${src.org}`;
   const at: Step = { source, step: 'repositories', warn: opts.warn };
   const all = await attempt(at, () => gh.listOrgRepos(src.org, limitNotice(at, '10,000 repositories')));
-  const allowed = all.filter((r) => (opts.visibility === 'all' || !r.private) && repoAllowed(src.repos, r.name, { archived: r.archived, fork: r.fork }));
-  const repos = capRepos(upstreamFirst(allowed, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? MAX_REPOS, (r) => r.name, at);
+  const allowed = all.filter(
+    (r) =>
+      (opts.visibility === 'all' || !r.private) &&
+      repoAllowed(src.repos, r.name, { archived: r.archived, fork: r.fork }),
+  );
+  const repos = capRepos(
+    upstreamFirst(
+      allowed,
+      (r) => r.fork,
+      (r) => `${r.owner}/${r.name}`,
+    ),
+    opts.maxRepos ?? MAX_REPOS,
+    (r) => r.name,
+    at,
+  );
   say(`${source}: ${repos.length} repositories`);
   const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
     const sink = bag();
@@ -91,16 +202,39 @@ export async function collectViewer(
   const source = 'GitHub';
   const at: Step = { source, step: 'repositories', warn };
   const found: RepoInfo[] = [];
-  for (const org of opts.orgs ?? []) found.push(...(await gh.listOrgRepos(org, limitNotice(at, '10,000 repositories'))));
+  for (const org of opts.orgs ?? [])
+    found.push(...(await gh.listOrgRepos(org, limitNotice(at, '10,000 repositories'))));
   if (!opts.orgs?.length) found.push(...(await gh.listViewerRepos(limitNotice(at, '10,000 repositories'))));
-  const list = capRepos(upstreamFirst(found, (r) => r.fork, (r) => `${r.owner}/${r.name}`), opts.maxRepos ?? 1000, (r) => r.name, at);
+  const list = capRepos(
+    upstreamFirst(
+      found,
+      (r) => r.fork,
+      (r) => `${r.owner}/${r.name}`,
+    ),
+    opts.maxRepos ?? 1000,
+    (r) => r.name,
+    at,
+  );
   say(`${list.length} repositories`);
   const mine = (login: string): boolean => login.toLowerCase() === me.login.toLowerCase();
   let n = 0;
   const read = await mapLimit(list, CONCURRENCY, async (repo) => {
     const sink = bag();
-    const got = await readRepo(gh, source, repo, sink, { since: opts.since, warn, authorId: me.id, loginOf: () => me.login });
-    if (got.commits) await readCollaboration(gh, source, repo, (login) => (mine(login) ? sink.get(me.login) : emptyEvents()), opts.since, warn);
+    const got = await readRepo(gh, source, repo, sink, {
+      since: opts.since,
+      warn,
+      authorId: me.id,
+      loginOf: () => me.login,
+    });
+    if (got.commits)
+      await readCollaboration(
+        gh,
+        source,
+        repo,
+        (login) => (mine(login) ? sink.get(me.login) : emptyEvents()),
+        opts.since,
+        warn,
+      );
     say(`${++n}/${list.length} ${repo.name}: ${got.commits} commits`);
     return got;
   });

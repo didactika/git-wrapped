@@ -16,7 +16,11 @@ import type { ModuleDefinition } from '@git-wrapped/module-api';
 export type Log = (m: string) => void;
 
 /** What the build keeps of a module after loading it. Functions are only markers: they run in the browser. */
-export interface LoadedModule { id: string; def: ModuleDefinition & Record<string, unknown>; ref: ModuleRef }
+export interface LoadedModule {
+  id: string;
+  def: ModuleDefinition & Record<string, unknown>;
+  ref: ModuleRef;
+}
 
 export interface CompiledModules {
   js: string;

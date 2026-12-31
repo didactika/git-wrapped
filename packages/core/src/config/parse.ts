@@ -4,7 +4,10 @@ import type { ConfigIssue } from '../shared/messages';
 import { type WrappedConfig, ConfigSchema } from './schema';
 
 /** Result of reading the configuration: the values and the notices about keys the engine no longer uses. */
-export interface ParsedConfig { config: WrappedConfig; notes: ConfigIssue[] }
+export interface ParsedConfig {
+  config: WrappedConfig;
+  notes: ConfigIssue[];
+}
 
 /** Notices about keys of earlier versions. They are never errors: the old configuration is still read. */
 export function legacyNotes(raw: unknown): ConfigIssue[] {
@@ -25,7 +28,13 @@ export function checkConfig(raw: unknown): { ok: true; config: WrappedConfig } |
 
 export function parseConfigDetailed(yamlText: string): ParsedConfig {
   let raw: unknown;
-  try { raw = parse(yamlText) ?? {}; } catch (e) { throw new ConfigError([{ path: '', code: 'config.yaml', params: { detail: (e as Error).message.split('\n')[0] ?? '' } }]); }
+  try {
+    raw = parse(yamlText) ?? {};
+  } catch (e) {
+    throw new ConfigError([
+      { path: '', code: 'config.yaml', params: { detail: (e as Error).message.split('\n')[0] ?? '' } },
+    ]);
+  }
   const r = checkConfig(raw);
   if (r.ok) return { config: r.config, notes: legacyNotes(raw) };
   throw new ConfigError(r.issues);

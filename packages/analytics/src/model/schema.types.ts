@@ -4,7 +4,11 @@
  */
 export type ColumnType = 'id' | 'name' | 'short' | 'hash' | 'int' | 'num' | 'bool' | 'time' | 'text';
 
-export interface Column { name: string; type: ColumnType; optional?: boolean }
+export interface Column {
+  name: string;
+  type: ColumnType;
+  optional?: boolean;
+}
 
 export type Value = string | number | boolean | Date | null;
 export type Row = Record<string, Value>;

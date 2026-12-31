@@ -1,4 +1,11 @@
-import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, trimSlashes, type PersonEvents } from '@git-wrapped/core';
+import {
+  LANGUAGE_BY_EXT,
+  accountKey,
+  emptyEvents,
+  isLoopbackHost,
+  trimSlashes,
+  type PersonEvents,
+} from '@git-wrapped/core';
 import { HttpError, request, waiting, type Fetch } from './http';
 import type { RequestOptions } from './http.types';
 import { mergeEvents } from './merge';
@@ -15,27 +22,60 @@ export const UNAVAILABLE = [403, 404, 410, 451, 501];
  * `statuses` (never a rate limit or a server or network error) leave a notice and return `fallback`.
  */
 export async function attempt<T>(at: Step, run: () => Promise<T>): Promise<T>;
-export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback: F, statuses?: number[], denied?: () => void): Promise<T | F>;
-export async function attempt<T, F>(at: Step, run: () => Promise<T>, fallback?: F, statuses: number[] = UNAVAILABLE, denied?: () => void): Promise<T | F> {
-  try { return await run(); } catch (e) {
+export async function attempt<T, F>(
+  at: Step,
+  run: () => Promise<T>,
+  fallback: F,
+  statuses?: number[],
+  denied?: () => void,
+): Promise<T | F>;
+export async function attempt<T, F>(
+  at: Step,
+  run: () => Promise<T>,
+  fallback?: F,
+  statuses: number[] = UNAVAILABLE,
+  denied?: () => void,
+): Promise<T | F> {
+  try {
+    return await run();
+  } catch (e) {
     if (e instanceof CollectError) throw e;
     if (fallback !== undefined && e instanceof HttpError && !e.limited && statuses.includes(e.status)) {
-      at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `empty, disabled or no permission (HTTP ${e.status})`, ...(e.status === 409 || e.status === 410 ? { harmless: true } : {}) });
+      at.warn?.({
+        source: at.source,
+        ...(at.repo ? { repo: at.repo } : {}),
+        step: at.step,
+        reason: `empty, disabled or no permission (HTTP ${e.status})`,
+        ...(e.status === 409 || e.status === 410 ? { harmless: true } : {}),
+      });
       if (e.status === 401 || e.status === 403) denied?.();
       return fallback;
     }
-    throw new CollectError(`Could not read “${at.step}” of ${at.repo ? `${at.repo} (${at.source})` : at.source}: ${(e as Error).message}. An incomplete Wrapped is not published.`, { cause: e });
+    throw new CollectError(
+      `Could not read “${at.step}” of ${at.repo ? `${at.repo} (${at.source})` : at.source}: ${(e as Error).message}. An incomplete Wrapped is not published.`,
+      { cause: e },
+    );
   }
 }
 
 /** If no repository lets its commits be read, it is not a matter of one repository but of the credential. */
 export function assertReadable(source: string, denied: number, total: number): void {
-  if (total && denied >= total) throw new CollectError(`${source}: the credential cannot read the commits of any of the ${total} repositories. Check the permissions of the credential.`);
+  if (total && denied >= total)
+    throw new CollectError(
+      `${source}: the credential cannot read the commits of any of the ${total} repositories. Check the permissions of the credential.`,
+    );
 }
 
 /** Notice that a limit of our own has left data unread. */
-export const limitNotice = (at: Step, what: string): (() => void) => () =>
-  at.warn?.({ source: at.source, ...(at.repo ? { repo: at.repo } : {}), step: at.step, reason: `the limit of ${what} was reached: what goes beyond it is not read` });
+export const limitNotice =
+  (at: Step, what: string): (() => void) =>
+  () =>
+    at.warn?.({
+      source: at.source,
+      ...(at.repo ? { repo: at.repo } : {}),
+      step: at.step,
+      reason: `the limit of ${what} was reached: what goes beyond it is not read`,
+    });
 
 /** Most repositories per source when no other number is given. */
 export const MAX_REPOS = 5000;
@@ -46,25 +86,39 @@ export const CONCURRENCY = 4;
 export function capRepos<T>(repos: T[], max: number, name: (r: T) => string, at: Step): T[] {
   if (repos.length > max) {
     const left = repos.slice(max).map(name);
-    at.warn?.({ source: at.source, step: 'repositories', reason: `only ${max} are read; left out ${left.length}: ${left.slice(0, 10).join(', ')}${left.length > 10 ? '…' : ''}` });
+    at.warn?.({
+      source: at.source,
+      step: 'repositories',
+      reason: `only ${max} are read; left out ${left.length}: ${left.slice(0, 10).join(', ')}${left.length > 10 ? '…' : ''}`,
+    });
   }
   return repos.slice(0, max);
 }
 
 /** Fixed order, with original repositories before their forks: a repeated commit counts in the original. */
 export function upstreamFirst<T>(repos: T[], isFork: (r: T) => boolean, name: (r: T) => string): T[] {
-  return [...repos].sort((a, b) => Number(isFork(a)) - Number(isFork(b)) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+  return [...repos].sort(
+    (a, b) => Number(isFork(a)) - Number(isFork(b)) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0),
+  );
 }
 
 /** Like `Promise.all` over `items`, `limit` at a time and the result in input order. On a failure it starts no more. */
-export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, i: number) => Promise<R>,
+): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   let failed: { error: unknown } | undefined;
   const worker = async (): Promise<void> => {
     while (!failed && next < items.length) {
       const i = next++;
-      try { out[i] = await fn(items[i] as T, i); } catch (error) { failed ??= { error }; }
+      try {
+        out[i] = await fn(items[i] as T, i);
+      } catch (error) {
+        failed ??= { error };
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -79,27 +133,43 @@ export class Sink {
   readonly events = new Map<string, PersonEvents>();
   readonly names = new Map<string, string>();
   readonly unmatched = new Map<string, number>();
-  constructor(private platform: string, private host: string | undefined, private estimated: boolean) {}
-  key(login: string): string { return accountKey(this.platform, login, this.host); }
+  constructor(
+    private platform: string,
+    private host: string | undefined,
+    private estimated: boolean,
+  ) {}
+  key(login: string): string {
+    return accountKey(this.platform, login, this.host);
+  }
   get(login: string): PersonEvents {
     const k = this.key(login);
     let p = this.events.get(k);
-    if (!p) { p = emptyEvents(); if (this.estimated) p.langsEstimated = true; this.events.set(k, p); }
+    if (!p) {
+      p = emptyEvents();
+      if (this.estimated) p.langsEstimated = true;
+      this.events.set(k, p);
+    }
     return p;
   }
   name(login: string, display?: string | null): void {
     const d = display?.trim();
     if (d && d !== login) this.names.set(this.key(login), d);
   }
-  miss(who: string): void { this.unmatched.set(who, (this.unmatched.get(who) ?? 0) + 1); }
+  miss(who: string): void {
+    this.unmatched.set(who, (this.unmatched.get(who) ?? 0) + 1);
+  }
   /** Adds what was read in a repository; a commit already there (same account and sha) is not repeated. */
   absorb(part: Sink): void {
     for (const [k, v] of part.events) this.events.set(k, mergeEvents(this.events.get(k) ?? emptyEvents(), v));
     for (const [k, v] of part.names) this.names.set(k, v);
     for (const [k, n] of part.unmatched) this.unmatched.set(k, (this.unmatched.get(k) ?? 0) + n);
   }
-  part(): Sink { return new Sink(this.platform, this.host, this.estimated); }
-  result(): CollectResult { return { events: this.events, names: this.names, unmatched: this.unmatched }; }
+  part(): Sink {
+    return new Sink(this.platform, this.host, this.estimated);
+  }
+  result(): CollectResult {
+    return { events: this.events, names: this.names, unmatched: this.unmatched };
+  }
 }
 
 /** Bytes per language turned into shares that add up to 1. */
@@ -161,13 +231,18 @@ export function parseUnifiedDiff(diff: string): { path: string; additions: numbe
 
 /** Checks that an absolute address coming from an answer (pagination) has the same origin as the API. */
 export function sameOrigin(base: string, candidate: string): boolean {
-  try { return new URL(candidate, base).origin === new URL(base).origin; } catch { return false; }
+  try {
+    return new URL(candidate, base).origin === new URL(base).origin;
+  } catch {
+    return false;
+  }
 }
 
 /** `http` address on local servers only: no token travels unencrypted over a network. */
 export function assertSecureBase(base: string): void {
   const u = new URL(base);
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLoopbackHost(u.host))) throw new Error(`Only https is accepted (http on localhost only): ${u.origin}`);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLoopbackHost(u.host)))
+    throw new Error(`Only https is accepted (http on localhost only): ${u.origin}`);
 }
 
 /** Client of a JSON API with retries, redirects to the same origin only and pagination that does not leave the API. */
@@ -184,21 +259,40 @@ export class ApiClient {
   /** Absolute address of an API path. A full address only counts if it is of the same origin. */
   url(path: string): string {
     if (/^https?:\/\//i.test(path)) {
-      if (!sameOrigin(this.base, path)) throw new Error(`The API returned an address of another server (${new URL(path).origin}); it is not followed.`);
+      if (!sameOrigin(this.base, path))
+        throw new Error(`The API returned an address of another server (${new URL(path).origin}); it is not followed.`);
       return path;
     }
     return `${this.base}${path.startsWith('/') ? '' : '/'}${path}`;
   }
-  headers(extra: Record<string, string> = {}): Record<string, string> { return { 'User-Agent': 'git-wrapped', ...this.o.headers, ...extra }; }
+  headers(extra: Record<string, string> = {}): Record<string, string> {
+    return { 'User-Agent': 'git-wrapped', ...this.o.headers, ...extra };
+  }
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
-    return request(this.f, this.url(path), { ...init, headers: this.headers(init.headers as Record<string, string> | undefined) }, 3, this.ro);
+    return request(
+      this.f,
+      this.url(path),
+      { ...init, headers: this.headers(init.headers as Record<string, string> | undefined) },
+      3,
+      this.ro,
+    );
   }
   async json<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await this.fetch(path, init);
-    try { return (await res.json()) as T; } catch { throw new Error(`Invalid answer (not JSON) from ${new URL(this.url(path)).origin}${new URL(this.url(path)).pathname}`); }
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new Error(
+        `Invalid answer (not JSON) from ${new URL(this.url(path)).origin}${new URL(this.url(path)).pathname}`,
+      );
+    }
   }
   post<T>(path: string, body: unknown): Promise<T> {
-    return this.json<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return this.json<T>(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   }
 }
 
@@ -227,9 +321,11 @@ export function unique<T>(items: readonly T[], key: (item: T) => string | number
 export const ms = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);
 
 /** True if the date falls before the `since` limit. */
-export const before = (date: string | null | undefined, since?: string): boolean => !!since && !!date && ms(date) < ms(since);
+export const before = (date: string | null | undefined, since?: string): boolean =>
+  !!since && !!date && ms(date) < ms(since);
 
-export const iso = (v: string | number | Date | null | undefined): string => (v === null || v === undefined ? '' : new Date(v).toISOString());
+export const iso = (v: string | number | Date | null | undefined): string =>
+  v === null || v === undefined ? '' : new Date(v).toISOString();
 
 /** Value of the `Authorization: Basic` header (UTF-8, without Buffer: it works in Node and in the browser). */
 export function basicAuth(user: string, secret: string): string {

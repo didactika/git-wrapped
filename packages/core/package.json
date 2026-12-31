@@ -12,6 +12,8 @@
     "yaml": "^2.7.0",
     "zod": "^4.6.7"
   },
-  "engines": { "node": ">=22.24.0" },
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "license": "Apache-2.0"
 }

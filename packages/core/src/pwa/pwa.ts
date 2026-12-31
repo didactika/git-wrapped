@@ -15,13 +15,23 @@ export const OFFLINE_PAGE = 'offline.html';
 
 /** The path of `url` relative to the worker's scope, or null when it is another origin or outside the scope. Query and hash are dropped. */
 export function relativePath(url: string, scope: string): string | null {
-  let u: URL; let s: URL;
-  try { u = new URL(url); s = new URL(scope); } catch { return null; }
+  let u: URL;
+  let s: URL;
+  try {
+    u = new URL(url);
+    s = new URL(scope);
+  } catch {
+    return null;
+  }
   if (u.origin !== s.origin) return null;
   const base = s.pathname.endsWith('/') ? s.pathname : `${s.pathname}/`;
   if (!u.pathname.startsWith(base)) return null;
   let rel: string;
-  try { rel = decodeURIComponent(u.pathname.slice(base.length)); } catch { return null; }
+  try {
+    rel = decodeURIComponent(u.pathname.slice(base.length));
+  } catch {
+    return null;
+  }
   return rel === '' ? './' : rel;
 }
 
@@ -43,7 +53,13 @@ export function isPrivatePath(rel: string): boolean {
 
 /** True when the URL's query holds something a sign-in leaves behind (`code`, `state`, `token`, `key`): such a URL is never stored. */
 export function hasSecretQuery(url: string): boolean {
-  try { return [...new URL(url).searchParams.keys()].some((k) => /^(?:code|state|token|access_token|id_token|key|k|u|session|password|secret)$/i.test(k)); } catch { return true; }
+  try {
+    return [...new URL(url).searchParams.keys()].some((k) =>
+      /^(?:code|state|token|access_token|id_token|key|k|u|session|password|secret)$/i.test(k),
+    );
+  } catch {
+    return true;
+  }
 }
 
 /** Decides what the worker does with a request. `precache` is the set of shell paths of this build, relative to the scope. */
@@ -70,26 +86,36 @@ export function isStorable(res: ResponseFacts): boolean {
 /** Short, stable identifier of a scope (FNV-1a of its path). Several sites can share one origin (a second site may live under /sub/), and each keeps its own caches. */
 export function scopeId(scope: string): string {
   let path = '/';
-  try { path = new URL(scope).pathname; } catch { /* keep the root */ }
+  try {
+    path = new URL(scope).pathname;
+  } catch {
+    /* keep the root */
+  }
   let h = 0x811c9dc5;
-  for (let i = 0; i < path.length; i++) { h ^= path.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  for (let i = 0; i < path.length; i++) {
+    h ^= path.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
   return h.toString(36);
 }
 /** Name of the cache of one build of the site at one scope. */
 export const cacheName = (version: string, scope: string): string => `${CACHE_PREFIX}${scopeId(scope)}-${version}`;
 /** A cache of this site, at this scope, that belongs to another build: to be deleted when a new worker takes over. Other scopes are never touched. */
-export const isStaleCache = (name: string, version: string, scope: string): boolean => name.startsWith(`${CACHE_PREFIX}${scopeId(scope)}-`) && name !== cacheName(version, scope);
+export const isStaleCache = (name: string, version: string, scope: string): boolean =>
+  name.startsWith(`${CACHE_PREFIX}${scopeId(scope)}-`) && name !== cacheName(version, scope);
 /** A defensive reading of the build: anything private in the list is dropped, so a bad build can never precache personal data. */
 export function sanitizeBuild(b: unknown): Build {
   const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
   const version = typeof o.version === 'string' && /^[\w.-]{1,64}$/.test(o.version) ? o.version : 'dev';
-  const files = (Array.isArray(o.files) ? o.files : []).filter((f): f is string => typeof f === 'string' && !!f && !f.startsWith('/') && !f.includes('..') && !isPrivatePath(f));
+  const files = (Array.isArray(o.files) ? o.files : []).filter(
+    (f): f is string => typeof f === 'string' && !!f && !f.startsWith('/') && !f.includes('..') && !isPrivatePath(f),
+  );
   return { version, files };
 }
 
 /** Builds the key under which a navigation is answered: always the shell page, never the URL that was asked for. */
 export const shellKey = (): string => SHELL_PAGE;
- // icons, manifest, offline page: fetched again in the background and replaced
+// icons, manifest, offline page: fetched again in the background and replaced
 export function revalidation(rel: string): Revalidation {
   if (rel.startsWith('assets/')) return 'none';
   if (rel === SHELL_PAGE || rel === './') return 'worker';
@@ -103,7 +129,14 @@ export function revalidation(rel: string): Revalidation {
 export function landedWhereAsked(asked: string, final: string): boolean {
   if (!final || final === asked) return true;
   try {
-    const a = new URL(asked); const f = new URL(final);
-    return f.origin === a.origin && (f.pathname === a.pathname || (a.pathname.endsWith('/index.html') && f.pathname === a.pathname.slice(0, -'index.html'.length)));
-  } catch { return false; }
+    const a = new URL(asked);
+    const f = new URL(final);
+    return (
+      f.origin === a.origin &&
+      (f.pathname === a.pathname ||
+        (a.pathname.endsWith('/index.html') && f.pathname === a.pathname.slice(0, -'index.html'.length)))
+    );
+  } catch {
+    return false;
+  }
 }

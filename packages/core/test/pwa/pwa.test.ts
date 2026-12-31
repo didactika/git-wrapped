@@ -1,9 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { cacheName, hasSecretQuery, isPrivatePath, isStaleCache, isStorable, landedWhereAsked, relativePath, revalidation, sanitizeBuild, scopeId, strategyFor } from '../../src/pwa/pwa';
+import {
+  cacheName,
+  hasSecretQuery,
+  isPrivatePath,
+  isStaleCache,
+  isStorable,
+  landedWhereAsked,
+  relativePath,
+  revalidation,
+  sanitizeBuild,
+  scopeId,
+  strategyFor,
+} from '../../src/pwa/pwa';
 import type { RequestFacts } from '../../src/pwa/pwa.types';
 
 const SCOPE = 'https://wrapped.example.org/';
-const SHELL = new Set(['index.html', 'offline.html', 'manifest.webmanifest', 'icon-192.png', 'assets/index-AbC123.js', 'assets/index-AbC123.css', 'assets/inter-latin-Xy.woff2']);
+const SHELL = new Set([
+  'index.html',
+  'offline.html',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'assets/index-AbC123.js',
+  'assets/index-AbC123.css',
+  'assets/inter-latin-Xy.woff2',
+]);
 const get = (url: string, extra: Partial<RequestFacts> = {}): RequestFacts => ({ method: 'GET', url, ...extra });
 const s = (url: string, extra: Partial<RequestFacts> = {}, scope = SCOPE) => strategyFor(get(url, extra), scope, SHELL);
 
@@ -16,18 +36,46 @@ describe('paths relative to the scope', () => {
     expect(relativePath('https://wrapped.example.org:8443/a.js', SCOPE)).toBeNull();
     expect(relativePath('https://wrapped.example.org/sub/a.js', 'https://wrapped.example.org/other/')).toBeNull();
     expect(relativePath('not a url', SCOPE)).toBeNull();
-    expect(relativePath('https://wrapped.example.org/sub/data/config.json', 'https://wrapped.example.org/sub/')).toBe('data/config.json');
+    expect(relativePath('https://wrapped.example.org/sub/data/config.json', 'https://wrapped.example.org/sub/')).toBe(
+      'data/config.json',
+    );
     expect(relativePath('https://wrapped.example.org/subx/a.js', 'https://wrapped.example.org/sub/')).toBeNull();
   });
 });
 
 describe('what is private', () => {
   it('personal, encrypted and sign-in data are never stored', () => {
-    for (const p of ['data/people/demo.json', 'data/people/ab12cd.enc', 'data/index.json', 'data/summary.json', 'x/data/people/a.json', 'keys.json', 'a.enc', 'DATA/People/X.JSON', 'auth/token', 'api/keys', 'oauth/callback', 'login', 'session-data'])
+    for (const p of [
+      'data/people/demo.json',
+      'data/people/ab12cd.enc',
+      'data/index.json',
+      'data/summary.json',
+      'x/data/people/a.json',
+      'keys.json',
+      'a.enc',
+      'DATA/People/X.JSON',
+      'auth/token',
+      'api/keys',
+      'oauth/callback',
+      'login',
+      'session-data',
+    ])
       expect(isPrivatePath(p), p).toBe(true);
   });
   it('the static shell and the public configuration are stored', () => {
-    for (const p of ['index.html', 'offline.html', 'offline.js', 'manifest.webmanifest', 'icon-192.png', 'favicon.svg', 'assets/index-AbC123.js', 'assets/api-Q1w2.js', 'assets/auth-Q1w2.js', 'assets/inter-latin-Xy.woff2', 'data/config.json'])
+    for (const p of [
+      'index.html',
+      'offline.html',
+      'offline.js',
+      'manifest.webmanifest',
+      'icon-192.png',
+      'favicon.svg',
+      'assets/index-AbC123.js',
+      'assets/api-Q1w2.js',
+      'assets/auth-Q1w2.js',
+      'assets/inter-latin-Xy.woff2',
+      'data/config.json',
+    ])
       expect(isPrivatePath(p), p).toBe(false);
   });
   it('an address with leftovers of a sign-in cannot be stored', () => {
@@ -93,8 +141,10 @@ describe('answers that can be stored', () => {
 
 describe('cache versions', () => {
   it('every version has its cache and those of other versions are cleared, without touching those of another site of the same origin', () => {
-    const root = 'https://wrapped.example.org/'; const sub = 'https://wrapped.example.org/sub/';
-    const a = cacheName('abc', root); const t = cacheName('abc', sub);
+    const root = 'https://wrapped.example.org/';
+    const sub = 'https://wrapped.example.org/sub/';
+    const a = cacheName('abc', root);
+    const t = cacheName('abc', sub);
     expect(a).toMatch(/^gw-[0-9a-z]+-abc$/);
     expect(a).not.toBe(t);
     expect(cacheName('abc', root)).toBe(a);
@@ -107,7 +157,10 @@ describe('cache versions', () => {
     expect(scopeId(sub)).not.toBe(scopeId(root));
   });
   it('the version description is read with care: what is private, absolute or leaves the site is dropped', () => {
-    const b = sanitizeBuild({ version: 'a1b2c3', files: ['index.html', 'data/people/x.json', 'a.enc', '/etc/passwd', '../x.js', 'assets/a.js', 7] });
+    const b = sanitizeBuild({
+      version: 'a1b2c3',
+      files: ['index.html', 'data/people/x.json', 'a.enc', '/etc/passwd', '../x.js', 'assets/a.js', 7],
+    });
     expect(b).toEqual({ version: 'a1b2c3', files: ['index.html', 'assets/a.js'] });
     expect(sanitizeBuild(null)).toEqual({ version: 'dev', files: [] });
     expect(sanitizeBuild({ version: 'not valid!', files: 'x' })).toEqual({ version: 'dev', files: [] });
@@ -127,8 +180,12 @@ describe('where what is asked for arrives from', () => {
     expect(landedWhereAsked(a, '')).toBe(true);
     expect(landedWhereAsked(a, 'https://sso.example.org/login?next=x')).toBe(false);
     expect(landedWhereAsked(a, 'https://wrapped.example.org/login')).toBe(false);
-    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/sub/')).toBe(true);
-    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/login')).toBe(false);
+    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/sub/')).toBe(
+      true,
+    );
+    expect(landedWhereAsked('https://wrapped.example.org/sub/index.html', 'https://wrapped.example.org/login')).toBe(
+      false,
+    );
     expect(landedWhereAsked('nope', 'also nope')).toBe(false);
   });
 });

@@ -1,6 +1,18 @@
 /** The archive of closed years: it outlives its sources, it is never read without being checked and nothing in it is lost by accident. */
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,49 +27,110 @@ import { fakeWeb } from '../site-fixture';
 const now = new Date('2026-12-29T12:00:00Z');
 const MASTER = 'm'.repeat(43);
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-archive-'));
-const everyFile = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? everyFile(p) : [p]; });
-const files = (dir: string) => everyFile(dir).map((f) => relative(dir, f).replaceAll('\\', '/')).sort();
+const everyFile = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? everyFile(p) : [p];
+  });
+const files = (dir: string) =>
+  everyFile(dir)
+    .map((f) => relative(dir, f).replaceAll('\\', '/'))
+    .sort();
 
 /** `commits` commits in each year, in a repository named after it. */
 function person(id: string, years: number[], commits = 10): Assembled {
   const events = emptyEvents();
   for (const y of years) {
-    for (let i = 0; i < commits; i++) events.commits.push({ repo: `acme/repo-of-${y}`, sha: `${id}-${y}-${i}`, date: `${y}-03-${String(i + 10)}T10:00:00Z`, additions: 5, deletions: 1, files: 1, message: 'feat: x' });
+    for (let i = 0; i < commits; i++)
+      events.commits.push({
+        repo: `acme/repo-of-${y}`,
+        sha: `${id}-${y}-${i}`,
+        date: `${y}-03-${String(i + 10)}T10:00:00Z`,
+        additions: 5,
+        deletions: 1,
+        files: 1,
+        message: 'feat: x',
+      });
   }
-  return { person: { id, name: id.toUpperCase(), accounts: [{ platform: 'github', login: id }] }, events, sources: ['github'] };
+  return {
+    person: { id, name: id.toUpperCase(), accounts: [{ platform: 'github', login: id }] },
+    events,
+    sources: ['github'],
+  };
 }
 const team = () => [person('ana', [2024, 2025, 2026]), person('bea', [2025])];
 
-interface Run { dir: string; people?: Assembled[]; yaml?: string; key?: string; previous?: string; rebuild?: Rebuild; force?: boolean; forget?: string; publicOnly?: boolean; incomplete?: boolean; out?: string }
+interface Run {
+  dir: string;
+  people?: Assembled[];
+  yaml?: string;
+  key?: string;
+  previous?: string;
+  rebuild?: Rebuild;
+  force?: boolean;
+  forget?: string;
+  publicOnly?: boolean;
+  incomplete?: boolean;
+  out?: string;
+}
 
 async function build(r: Run) {
   const logs: string[] = [];
   const out = r.out ?? tmp();
   const cfg = parseConfig(`archive: { dir: a }\n${r.yaml ?? ''}`);
   const log = (m: string) => logs.push(m);
-  const master = cfg.encrypt ? r.key ?? MASTER : '';
+  const master = cfg.encrypt ? (r.key ?? MASTER) : '';
   const data = await openArchive(r.dir, { encrypt: cfg.encrypt, master, previous: r.previous, log });
   await writeSite({
-    cfg, assembled: r.people ?? team(), out, now, env: cfg.encrypt ? { WRAPPED_MASTER_KEY: master, WRAPPED_MASTER_KEY_PREVIOUS: r.previous } : {}, keysOut: join(tmp(), 'keys.json'), log, webDir: fakeWeb(),
+    cfg,
+    assembled: r.people ?? team(),
+    out,
+    now,
+    env: cfg.encrypt ? { WRAPPED_MASTER_KEY: master, WRAPPED_MASTER_KEY_PREVIOUS: r.previous } : {},
+    keysOut: join(tmp(), 'keys.json'),
+    log,
+    webDir: fakeWeb(),
     fetch: (async () => new Response('{"id":1}')) as typeof fetch,
-    archive: { data, rebuild: r.rebuild, force: r.force, forget: r.forget, publicOnly: r.publicOnly, incomplete: r.incomplete },
+    archive: {
+      data,
+      rebuild: r.rebuild,
+      force: r.force,
+      forget: r.forget,
+      publicOnly: r.publicOnly,
+      incomplete: r.incomplete,
+    },
   });
   const read = <T>(f: string) => JSON.parse(readFileSync(join(out, 'data', f), 'utf8')) as T;
   return { out, logs: logs.join('\n'), read };
 }
-const years = (read: <T>(f: string) => T, id: string) => read<StoredPerson>(`people/${id}.json`).years.map((y) => [y.year, y.summary.commits]);
+const years = (read: <T>(f: string) => T, id: string) =>
+  read<StoredPerson>(`people/${id}.json`).years.map((y) => [y.year, y.summary.commits]);
 
 describe('the archive of closed years', () => {
   it('keeps the closed years, not the current one, and publishes them when the sources no longer give them', async () => {
     const dir = tmp();
     await build({ dir });
-    expect(files(dir)).toEqual(['entries/ana/2024.json', 'entries/ana/2025.json', 'entries/bea/2025.json', 'index.json']);
+    expect(files(dir)).toEqual([
+      'entries/ana/2024.json',
+      'entries/ana/2025.json',
+      'entries/bea/2025.json',
+      'index.json',
+    ]);
     const lost = await build({ dir, people: [person('ana', [2026]), person('bea', [])] });
-    expect(years(lost.read, 'ana')).toEqual([[2024, 10], [2025, 10], [2026, 10]]);
+    expect(years(lost.read, 'ana')).toEqual([
+      [2024, 10],
+      [2025, 10],
+      [2026, 10],
+    ]);
     expect(years(lost.read, 'bea')).toEqual([[2025, 10]]);
     expect(lost.read<WrappedBundle>('people/ana/2024.json').stats['volume.commits']).toBe(10);
-    expect(lost.read<{ id: string; repos: Record<string, unknown> }[]>('summary.json').find((r) => r.id === 'ana')!.repos).toHaveProperty('acme/repo-of-2024');
-    expect(lost.read<{ archive: unknown }>('config.json').archive).toEqual([{ year: 2025, people: 2, older: 0, changed: 0, incomplete: 0 }, { year: 2024, people: 1, older: 0, changed: 0, incomplete: 0 }]);
+    expect(
+      lost.read<{ id: string; repos: Record<string, unknown> }[]>('summary.json').find((r) => r.id === 'ana')!.repos,
+    ).toHaveProperty('acme/repo-of-2024');
+    expect(lost.read<{ archive: unknown }>('config.json').archive).toEqual([
+      { year: 2025, people: 2, older: 0, changed: 0, incomplete: 0 },
+      { year: 2024, people: 1, older: 0, changed: 0, incomplete: 0 },
+    ]);
   });
 
   it('wins over the sources until a rebuild is asked for, and a rebuild that loses data needs --force', async () => {
@@ -65,13 +138,20 @@ describe('the archive of closed years', () => {
     await build({ dir });
     const fewer = [person('ana', [2024, 2025, 2026], 3), person('bea', [2025])];
     const kept = await build({ dir, people: fewer });
-    expect(years(kept.read, 'ana')).toEqual([[2024, 10], [2025, 10], [2026, 3]]);
+    expect(years(kept.read, 'ana')).toEqual([
+      [2024, 10],
+      [2025, 10],
+      [2026, 3],
+    ]);
     expect(kept.logs).toContain('2 archived years differ');
     const held = await build({ dir, people: fewer, rebuild: [2024] });
     expect(years(held.read, 'ana')[0]).toEqual([2024, 10]);
     expect(held.logs).toContain('“--force”');
     const forced = await build({ dir, people: fewer, rebuild: [2024], force: true });
-    expect(years(forced.read, 'ana').slice(0, 2)).toEqual([[2024, 3], [2025, 10]]);
+    expect(years(forced.read, 'ana').slice(0, 2)).toEqual([
+      [2024, 3],
+      [2025, 10],
+    ]);
     const after = await build({ dir });
     expect(years(after.read, 'ana')[0]).toEqual([2024, 3]);
   });
@@ -98,7 +178,8 @@ describe('the archive of closed years', () => {
 
   it('does not publish who was taken out of “people”, says how many without naming them, and --forget deletes them', async () => {
     const dir = tmp();
-    const yaml = (ids: string[]) => `people_mode: list\npeople: [${ids.map((id) => `{ id: ${id}, name: ${id.toUpperCase()}, accounts: [{ platform: github, login: ${id} }] }`).join(', ')}]`;
+    const yaml = (ids: string[]) =>
+      `people_mode: list\npeople: [${ids.map((id) => `{ id: ${id}, name: ${id.toUpperCase()}, accounts: [{ platform: github, login: ${id} }] }`).join(', ')}]`;
     await build({ dir, yaml: yaml(['ana', 'bea']) });
     const without = await build({ dir, yaml: yaml(['ana']), people: [person('ana', [2026])] });
     expect(existsSync(join(without.out, 'data/people/bea.json'))).toBe(false);
@@ -125,7 +206,9 @@ describe('the archive of closed years', () => {
     const some = [person('ana', [2024, 2025, 2026], 6), person('bea', [2025])];
     const first = await build({ dir, people: some, incomplete: true });
     expect(first.logs).toContain('are incomplete, because not everything could be read: 2024 (1), 2025 (2)');
-    expect(first.read<{ archive: { incomplete: number }[] }>('config.json').archive.map((y) => y.incomplete)).toEqual([2, 1]);
+    expect(first.read<{ archive: { incomplete: number }[] }>('config.json').archive.map((y) => y.incomplete)).toEqual([
+      2, 1,
+    ]);
     expect(stored().incomplete).toBe(true);
     // Reads less: the archive is kept, still incomplete.
     const less = await build({ dir, people: [person('ana', [2024, 2025, 2026], 3), person('bea', [2025])] });
@@ -145,7 +228,12 @@ describe('the archive of closed years', () => {
     const dir = tmp();
     await build({ dir });
     const added = person('ana', [2024, 2025, 2026]);
-    added.events.commits.push({ ...added.events.commits[0]!, repo: 'other/new', sha: 'new-1', date: '2024-05-02T10:00:00Z' });
+    added.events.commits.push({
+      ...added.events.commits[0]!,
+      repo: 'other/new',
+      sha: 'new-1',
+      date: '2024-05-02T10:00:00Z',
+    });
     const more = await build({ dir, people: [added, person('bea', [2025])] });
     expect(years(more.read, 'ana')[0]).toEqual([2024, 10]);
     expect(more.logs).toContain('1 archived years differ');
@@ -169,8 +257,15 @@ describe('the archive of closed years', () => {
 
 describe('the archive of an encrypted instance', () => {
   const yaml = 'encrypt: true';
-  const archived = async () => { const dir = tmp(); await build({ dir, yaml }); return dir; };
-  const entries = (dir: string) => readdirSync(join(dir, 'entries')).map((f) => join(dir, 'entries', f)).sort();
+  const archived = async () => {
+    const dir = tmp();
+    await build({ dir, yaml });
+    return dir;
+  };
+  const entries = (dir: string) =>
+    readdirSync(join(dir, 'entries'))
+      .map((f) => join(dir, 'entries', f))
+      .sort();
 
   it('has opaque names and nothing readable', async () => {
     const dir = await archived();
@@ -189,14 +284,24 @@ describe('the archive of an encrypted instance', () => {
     const dir = await archived();
     const [a, b] = entries(dir) as [string, string];
     const copy = tmp();
-    const broken = async (damage: (first: string, second: string) => void, names: string | RegExp = relative(dir, a).replaceAll('\\', '/')) => {
+    const broken = async (
+      damage: (first: string, second: string) => void,
+      names: string | RegExp = relative(dir, a).replaceAll('\\', '/'),
+    ) => {
       rmSync(copy, { recursive: true, force: true });
       cpSync(dir, copy, { recursive: true });
       damage(join(copy, relative(dir, a)), join(copy, relative(dir, b)));
       await expect(build({ dir: copy, yaml })).rejects.toThrow(names);
     };
-    await broken((f) => { const t = readFileSync(f, 'utf8'); writeFileSync(f, t.slice(0, 40) + (t[40] === 'A' ? 'B' : 'A') + t.slice(41)); });
-    await broken((f, g) => { const t = readFileSync(f, 'utf8'); writeFileSync(f, readFileSync(g, 'utf8')); writeFileSync(g, t); }, /entries\/[0-9a-f]{16}\.enc cannot be decrypted/);
+    await broken((f) => {
+      const t = readFileSync(f, 'utf8');
+      writeFileSync(f, t.slice(0, 40) + (t[40] === 'A' ? 'B' : 'A') + t.slice(41));
+    });
+    await broken((f, g) => {
+      const t = readFileSync(f, 'utf8');
+      writeFileSync(f, readFileSync(g, 'utf8'));
+      writeFileSync(g, t);
+    }, /entries\/[0-9a-f]{16}\.enc cannot be decrypted/);
     await broken((f) => rmSync(f));
     rmSync(join(copy, 'index.enc'));
     await expect(build({ dir: copy, yaml })).rejects.toThrow(/no index/);
@@ -237,9 +342,23 @@ describe('archive in a build', () => {
     writeFileSync(file, 'archive: { dir: archive }');
     const cache = join(root, 'dataset.json');
     const run = async (notices: Notice[]) => {
-      saveDataset(cache, { events: new Map([['github:ana', person('ana', [2025]).events]]), names: new Map(), unmatched: [], notices });
-      await buildFromConfig(file, { out: join(root, 'dist'), webDir: fakeWeb(), cache, fromCache: true, env: {}, now, log: () => {} });
-      return (JSON.parse(readFileSync(join(root, 'archive/entries/ana/2025.json'), 'utf8')) as { incomplete?: boolean }).incomplete;
+      saveDataset(cache, {
+        events: new Map([['github:ana', person('ana', [2025]).events]]),
+        names: new Map(),
+        unmatched: [],
+        notices,
+      });
+      await buildFromConfig(file, {
+        out: join(root, 'dist'),
+        webDir: fakeWeb(),
+        cache,
+        fromCache: true,
+        env: {},
+        now,
+        log: () => {},
+      });
+      return (JSON.parse(readFileSync(join(root, 'archive/entries/ana/2025.json'), 'utf8')) as { incomplete?: boolean })
+        .incomplete;
     };
     const notice = { source: 'GitHub acme', step: 'commits', reason: 'x' };
     expect(await run([notice])).toBe(true);
@@ -252,8 +371,25 @@ describe('archive in a build', () => {
     const file = join(root, 'config/wrapped.yml');
     writeFileSync(file, `archive: { dir: ../archive }\n${extra}`);
     const cache = join(root, 'dataset.json');
-    saveDataset(cache, { events: new Map([['github:ana', person('ana', [2025]).events]]), names: new Map(), unmatched: [] });
-    return { root, run: (env: Record<string, string>, o: { rebuild?: Rebuild } = {}) => buildFromConfig(file, { out: join(root, 'dist'), webDir: fakeWeb(), cache, fromCache: true, env, now, log: () => {}, ...o }) };
+    saveDataset(cache, {
+      events: new Map([['github:ana', person('ana', [2025]).events]]),
+      names: new Map(),
+      unmatched: [],
+    });
+    return {
+      root,
+      run: (env: Record<string, string>, o: { rebuild?: Rebuild } = {}) =>
+        buildFromConfig(file, {
+          out: join(root, 'dist'),
+          webDir: fakeWeb(),
+          cache,
+          fromCache: true,
+          env,
+          now,
+          log: () => {},
+          ...o,
+        }),
+    };
   };
 
   it('is off without the key', () => {
@@ -275,7 +411,12 @@ describe('archive in a build', () => {
   });
 });
 
-const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
 
 /** A bare repository that stands for the one of the workflow. */
 function remote(): { server: string; path: string } {
@@ -285,10 +426,17 @@ function remote(): { server: string; path: string } {
 }
 
 /** The script of the job that writes the branch, as the workflow to copy carries it. */
-const workflow = parse(readFileSync(new URL('../../../../deploy/github/wrapped-with-archive.yml', import.meta.url), 'utf8')) as { jobs: Record<string, { permissions: Record<string, string>; if?: string; steps: { run?: string; uses?: string }[] }> };
+const workflow = parse(
+  readFileSync(new URL('../../../../deploy/github/wrapped-with-archive.yml', import.meta.url), 'utf8'),
+) as {
+  jobs: Record<string, { permissions: Record<string, string>; if?: string; steps: { run?: string; uses?: string }[] }>;
+};
 const keepScript = workflow.jobs['keep-archive']!.steps.find((s) => s.run)!.run!;
 
-function keep(received: Record<string, string>, o: { server: string; base?: string; visibility?: string; link?: boolean }) {
+function keep(
+  received: Record<string, string>,
+  o: { server: string; base?: string; visibility?: string; link?: boolean },
+) {
   const work = tmp();
   for (const [name, text] of Object.entries(received)) {
     mkdirSync(join(work, 'received', name, '..'), { recursive: true });
@@ -297,7 +445,19 @@ function keep(received: Record<string, string>, o: { server: string; base?: stri
   if (o.link) symlinkSync('/etc/hostname', join(work, 'received/entries/0123456789abcdef.enc'));
   writeFileSync(join(work, 'gh'), `#!/bin/sh\necho ${o.visibility ?? 'private'}\n`);
   chmodSync(join(work, 'gh'), 0o755);
-  return execFileSync('bash', ['-c', keepScript], { cwd: work, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: `${work}:${process.env.PATH}`, GITHUB_SERVER_URL: o.server, GITHUB_REPOSITORY: 'repo', BASE: o.base ?? '', GH_TOKEN: 'none' } });
+  return execFileSync('bash', ['-c', keepScript], {
+    cwd: work,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      PATH: `${work}:${process.env.PATH}`,
+      GITHUB_SERVER_URL: o.server,
+      GITHUB_REPOSITORY: 'repo',
+      BASE: o.base ?? '',
+      GH_TOKEN: 'none',
+    },
+  });
 }
 const head = (path: string) => git(path, 'rev-parse', 'wrapped-archive');
 
@@ -308,13 +468,27 @@ describe('the branch of the archive', () => {
     const job = workflow.jobs['keep-archive']!;
     expect(job.permissions).toEqual({ contents: 'write' });
     // The condition, evaluated: a schedule may bring no repository in the event.
-    const allowed = (event: string, ref: string, branch = '') => new Function('needs', 'github', 'format', `return ${job.if!.replaceAll('needs.build.outputs.archive', 'needs.archive').replaceAll('!=', '!==').replace(/(?<![!=])==/g, '===')}`)(
-      { archive: 'true' }, { event_name: event, ref, event: { repository: { default_branch: branch } } }, (f: string, x: string) => f.replace('{0}', x)) as boolean;
+    const allowed = (event: string, ref: string, branch = '') =>
+      new Function(
+        'needs',
+        'github',
+        'format',
+        `return ${job
+          .if!.replaceAll('needs.build.outputs.archive', 'needs.archive')
+          .replaceAll('!=', '!==')
+          .replace(/(?<![!=])==/g, '===')}`,
+      )(
+        { archive: 'true' },
+        { event_name: event, ref, event: { repository: { default_branch: branch } } },
+        (f: string, x: string) => f.replace('{0}', x),
+      ) as boolean;
     expect(allowed('schedule', 'refs/heads/main')).toBe(true);
     expect(allowed('workflow_dispatch', 'refs/heads/main', 'main')).toBe(true);
     expect(allowed('workflow_dispatch', 'refs/heads/other', 'main')).toBe(false);
     expect(allowed('pull_request', 'refs/heads/main', 'main')).toBe(false);
-    expect(job.steps.filter((s) => s.uses).map((s) => s.uses)).toEqual([expect.stringMatching(/^actions\/download-artifact@[0-9a-f]{40}$/)]);
+    expect(job.steps.filter((s) => s.uses).map((s) => s.uses)).toEqual([
+      expect.stringMatching(/^actions\/download-artifact@[0-9a-f]{40}$/),
+    ]);
     expect(keepScript).not.toContain('${{');
     expect(workflow.jobs.build!.permissions).toEqual({ contents: 'read' });
   });
@@ -330,7 +504,11 @@ describe('the branch of the archive', () => {
     writeFileSync(join(root, 'wrapped.yml'), 'archive: { dir: archive }');
     const output = join(root, 'output');
     writeFileSync(output, '');
-    restoreArchive(join(root, 'wrapped.yml'), { GITHUB_SERVER_URL: r.server, GITHUB_REPOSITORY: 'repo', GITHUB_OUTPUT: output }, () => {});
+    restoreArchive(
+      join(root, 'wrapped.yml'),
+      { GITHUB_SERVER_URL: r.server, GITHUB_REPOSITORY: 'repo', GITHUB_OUTPUT: output },
+      () => {},
+    );
     expect(files(join(root, 'archive'))).toEqual(['entries/00000000000000aa.enc', 'index.enc']);
     expect(readFileSync(output, 'utf8')).toContain(`sha=${head(r.path)}`);
   });
@@ -355,6 +533,8 @@ describe('the branch of the archive', () => {
     const env = { GITHUB_SERVER_URL: r.server, GITHUB_REPOSITORY: 'repo' };
     restoreArchive(join(root, 'wrapped.yml'), env, () => {});
     expect(existsSync(join(root, 'archive'))).toBe(false);
-    expect(() => restoreArchive(join(root, 'wrapped.yml'), { ...env, GITHUB_REPOSITORY: 'gone' }, () => {})).toThrow(/could not be checked/);
+    expect(() => restoreArchive(join(root, 'wrapped.yml'), { ...env, GITHUB_REPOSITORY: 'gone' }, () => {})).toThrow(
+      /could not be checked/,
+    );
   });
 });

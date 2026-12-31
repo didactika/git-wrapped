@@ -46,20 +46,41 @@ admins: [hector-ae21, e2rd0]
     fails('auth:\n  key_proxy: ftp://x.org\n', /auth\.key_proxy/);
     fails('auth:\n  gitlab: [{ host: a.b }]\n', /auth\.gitlab\.0\.client_id/);
     fails('admins: [""]\n', /admins\.0/);
-    fails('auth:\n  providers: [{ type: svn, client_id: a }]\n', /auth\.providers\.0\.type: must be one of: github, gitlab/);
-    fails('auth:\n  providers: [{ type: github, client_id: a }]\n', /auth\.providers\.0\.proxy: is required with GitHub/);
-    fails(`auth:\n  providers: [{ type: github, client_id: a, proxy: ${PROXY}, host: x.y }]\n`, /auth\.providers\.0\.host/);
-    fails(`auth:\n  providers: [{ type: gitlab, client_id: a, proxy: ${PROXY} }]\n`, /auth\.providers\.0\.proxy: GitLab uses PKCE/);
+    fails(
+      'auth:\n  providers: [{ type: svn, client_id: a }]\n',
+      /auth\.providers\.0\.type: must be one of: github, gitlab/,
+    );
+    fails(
+      'auth:\n  providers: [{ type: github, client_id: a }]\n',
+      /auth\.providers\.0\.proxy: is required with GitHub/,
+    );
+    fails(
+      `auth:\n  providers: [{ type: github, client_id: a, proxy: ${PROXY}, host: x.y }]\n`,
+      /auth\.providers\.0\.host/,
+    );
+    fails(
+      `auth:\n  providers: [{ type: gitlab, client_id: a, proxy: ${PROXY} }]\n`,
+      /auth\.providers\.0\.proxy: GitLab uses PKCE/,
+    );
     fails('auth:\n  providers: [{ type: gitlab, client_id: a, host: "not valid/x" }]\n', /auth\.providers\.0\.host/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: "" }]\n', /auth\.providers\.0\.client_id/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: a, order: 1.5 }]\n', /auth\.providers\.0\.order/);
     fails('auth:\n  providers: [{ type: gitlab, client_id: a, secret: s }]\n', /auth\.providers\.0/);
     fails('auth:\n  unknown_key: []\n', /auth/);
-    fails('auth:\n  providers: [{ type: gitlab, client_id: a }, { type: gitlab, client_id: b, host: GitLab.com }]\n', /repeated/);
-    fails('auth:\n  gitlab: [{ host: gitlab.com, client_id: a }]\n  providers: [{ type: gitlab, client_id: b }]\n', /repeated/);
+    fails(
+      'auth:\n  providers: [{ type: gitlab, client_id: a }, { type: gitlab, client_id: b, host: GitLab.com }]\n',
+      /repeated/,
+    );
+    fails(
+      'auth:\n  gitlab: [{ host: gitlab.com, client_id: a }]\n  providers: [{ type: gitlab, client_id: b }]\n',
+      /repeated/,
+    );
   });
   it('the error message starts with a heading and lists one field per line', () => {
-    try { parseConfig('auth:\n  providers: [{ type: github }]\n'); expect.unreachable(); } catch (e) {
+    try {
+      parseConfig('auth:\n  providers: [{ type: github }]\n');
+      expect.unreachable();
+    } catch (e) {
       const m = (e as Error).message.split('\n');
       expect(m[0]).toBe('The configuration is not valid:');
       expect(m.slice(1).every((l) => l.startsWith('  - auth.providers.0.'))).toBe(true);
@@ -70,7 +91,10 @@ admins: [hector-ae21, e2rd0]
 
 describe('personal_links', () => {
   const sign = 'auth:\n  providers: [{ type: gitlab, client_id: abc }]\n  key_proxy: https://keys.example.com\n';
-  const paths = (yaml: string): string[] => { const r = checkConfig(parseYaml(yaml)); return r.ok ? [] : r.issues.map((i) => `${i.path}:${i.code}`); };
+  const paths = (yaml: string): string[] => {
+    const r = checkConfig(parseYaml(yaml));
+    return r.ok ? [] : r.issues.map((i) => `${i.path}:${i.code}`);
+  };
   it('is on by default and can be turned off where somebody can still enter', () => {
     expect(parseConfig('').personal_links).toBe(true);
     expect(parseConfig(`personal_links: false\nencrypt: true\n${sign}`).personal_links).toBe(false);
@@ -79,11 +103,21 @@ describe('personal_links', () => {
   it('is refused on an encrypted instance that nobody could enter', () => {
     const refused = ['personal_links:links.noSignIn'];
     expect(paths('personal_links: false\nencrypt: true')).toEqual(refused);
-    expect(paths('personal_links: false\nencrypt: true\nauth: { providers: [{ type: gitlab, client_id: abc }] }')).toEqual(refused);
-    expect(paths('personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com" }')).toEqual(refused);
-    expect(paths('personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com", providers: [{ type: gitlab, client_id: abc, visible: false }] }')).toEqual(refused);
+    expect(
+      paths('personal_links: false\nencrypt: true\nauth: { providers: [{ type: gitlab, client_id: abc }] }'),
+    ).toEqual(refused);
+    expect(paths('personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com" }')).toEqual(
+      refused,
+    );
+    expect(
+      paths(
+        'personal_links: false\nencrypt: true\nauth: { key_proxy: "https://keys.example.com", providers: [{ type: gitlab, client_id: abc, visible: false }] }',
+      ),
+    ).toEqual(refused);
   });
   it('is refused together with admin_by_link', () => {
-    expect(paths(`personal_links: false\nadmin_by_link: true\nencrypt: true\n${sign}`)).toEqual(['admin_by_link:links.adminByLink']);
+    expect(paths(`personal_links: false\nadmin_by_link: true\nencrypt: true\n${sign}`)).toEqual([
+      'admin_by_link:links.adminByLink',
+    ]);
   });
 });

@@ -7,7 +7,10 @@ import { decryptJSON, encryptJSON, randomKey, type CredentialReport } from '@git
  * an administrator holds the key of the shared files and the state of the credentials, and the others are filler no key opens. So
  * neither the content nor the list of files says who administers. The shared files are written once, whoever administers.
  */
-export interface AdminKey { file: string; key: string }
+export interface AdminKey {
+  file: string;
+  key: string;
+}
 
 /** The size, in UTF-8 bytes as it is encrypted, is rounded up so that a report that grows or shrinks does not stand out. */
 const BLOCK = 4096;
@@ -22,16 +25,19 @@ async function writeEncrypted(path: string, value: unknown, key: string, name: s
   renameSync(`${path}.tmp`, path);
 }
 
-export async function writeAdminArea(data: string, o: {
-  admins: readonly AdminKey[];
-  /** The files of everybody who is not an administrator. */
-  others: readonly string[];
-  report?: CredentialReport;
-  /** What an open instance publishes in the clear (index and summary) and what only the repository holds (configuration and rules). */
-  site: unknown;
-  /** The figures of each person, for the previews of the administration. */
-  stats: unknown;
-}): Promise<string> {
+export async function writeAdminArea(
+  data: string,
+  o: {
+    admins: readonly AdminKey[];
+    /** The files of everybody who is not an administrator. */
+    others: readonly string[];
+    report?: CredentialReport;
+    /** What an open instance publishes in the clear (index and summary) and what only the repository holds (configuration and rules). */
+    site: unknown;
+    /** The figures of each person, for the previews of the administration. */
+    stats: unknown;
+  },
+): Promise<string> {
   const dir = join(data, 'admin');
   mkdirSync(dir, { recursive: true });
   const dataKey = randomKey();
@@ -39,7 +45,9 @@ export async function writeAdminArea(data: string, o: {
   const length = bytes(entry);
   for (const { file, key } of o.admins) await writeEncrypted(join(dir, `${file}.enc`), entry, key, `admin/${file}`);
   const real = new Set(o.admins.map((a) => a.file));
-  for (const file of o.others) if (!real.has(file)) await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
+  for (const file of o.others)
+    if (!real.has(file))
+      await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
   await writeEncrypted(join(dir, 'site.enc'), o.site, dataKey, 'admin/site');
   await writeEncrypted(join(dir, 'stats.enc'), o.stats, dataKey, 'admin/stats');
   return dataKey;
@@ -53,14 +61,27 @@ export async function writeAdminArea(data: string, o: {
  */
 export async function rewriteAdminReports(data: string, keysFile: string, report: CredentialReport): Promise<void> {
   if (!existsSync(join(data, 'admin')) || !existsSync(keysFile)) return;
-  const { people = {}, admins = {} } = JSON.parse(readFileSync(keysFile, 'utf8')) as { people?: Record<string, AdminKey>; admins?: Record<string, AdminKey> };
+  const { people = {}, admins = {} } = JSON.parse(readFileSync(keysFile, 'utf8')) as {
+    people?: Record<string, AdminKey>;
+    admins?: Record<string, AdminKey>;
+  };
   const dir = join(data, 'admin');
-  const files = new Set(readdirSync(dir).filter((f) => f.endsWith('.enc') && f !== 'site.enc' && f !== 'stats.enc').map((f) => f.slice(0, -4)));
+  const files = new Set(
+    readdirSync(dir)
+      .filter((f) => f.endsWith('.enc') && f !== 'site.enc' && f !== 'stats.enc')
+      .map((f) => f.slice(0, -4)),
+  );
   const real: { file: string; key: string; entry: object }[] = [];
   for (const { file, key } of [...Object.values(people), ...Object.values(admins)]) {
     if (!files.has(file)) continue;
     let dataKey: string | undefined;
-    try { dataKey = (await decryptJSON<{ dataKey?: string }>(readFileSync(join(dir, `${file}.enc`), 'utf8'), key, `admin/${file}`)).dataKey; } catch { continue; }
+    try {
+      dataKey = (
+        await decryptJSON<{ dataKey?: string }>(readFileSync(join(dir, `${file}.enc`), 'utf8'), key, `admin/${file}`)
+      ).dataKey;
+    } catch {
+      continue;
+    }
     real.push({ file, key, entry: sized({ ...report, dataKey }) });
   }
   if (!real.length) return;
@@ -69,7 +90,8 @@ export async function rewriteAdminReports(data: string, keysFile: string, report
     await writeEncrypted(join(dir, `${file}.enc`), entry, key, `admin/${file}`);
     files.delete(file);
   }
-  for (const file of files) await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
+  for (const file of files)
+    await writeEncrypted(join(dir, `${file}.enc`), sized({}, length), randomKey(), `admin/${file}`);
 }
 
 /**

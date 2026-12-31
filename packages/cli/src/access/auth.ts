@@ -1,4 +1,18 @@
-import { AUTH_TYPES, accountKey, azureIdentity, defaultHostOf, normalizeHost, publicLogin, resolveProviders, trimSlashes, usesNumericId, type Account, type ResolvedProvider, type WrappedConfig, adminName, } from '@git-wrapped/core';
+import {
+  AUTH_TYPES,
+  accountKey,
+  azureIdentity,
+  defaultHostOf,
+  normalizeHost,
+  publicLogin,
+  resolveProviders,
+  trimSlashes,
+  usesNumericId,
+  type Account,
+  type ResolvedProvider,
+  type WrappedConfig,
+  adminName,
+} from '@git-wrapped/core';
 import { pinnedOnly } from './identity';
 import type { Identify } from './identity.types';
 
@@ -12,7 +26,12 @@ export interface PublicAuth {
 }
 
 /** Entry of `ACCOUNTS`. Without `file` or `key`: an administrator without a Wrapped. */
-export interface WorkerAccount { file?: string; key?: string; admin: boolean; /** GitHub, GitLab and Gitea: the identifier the provider must give. */ id?: string }
+export interface WorkerAccount {
+  file?: string;
+  key?: string;
+  admin: boolean;
+  /** GitHub, GitLab and Gitea: the identifier the provider must give. */ id?: string;
+}
 
 const trimSlash = trimSlashes;
 
@@ -25,7 +44,11 @@ export const MAX_PARTS = 50;
  * The accounts map as the secrets of the sign-in service: `ACCOUNTS_1` … `ACCOUNTS_<n>`, each a JSON object of at most `size`
  * bytes, and `ACCOUNTS_PARTS` with their number.
  */
-export function accountSecrets(entries: [string, WorkerAccount][], size = PART_BYTES, max = MAX_PARTS): Record<string, string> {
+export function accountSecrets(
+  entries: [string, WorkerAccount][],
+  size = PART_BYTES,
+  max = MAX_PARTS,
+): Record<string, string> {
   const parts: string[][] = [[]];
   const seen = new Set<string>();
   let used = 2; // The braces.
@@ -36,14 +59,21 @@ export function accountSecrets(entries: [string, WorkerAccount][], size = PART_B
     const bytes = Buffer.byteLength(item);
     if (bytes + 2 > size) throw new Error('A sign-in account does not fit in one secret of the service.');
     let part = parts[parts.length - 1] as string[];
-    if (part.length && used + bytes + 1 > size) { part = []; parts.push(part); used = 2; }
+    if (part.length && used + bytes + 1 > size) {
+      part = [];
+      parts.push(part);
+      used = 2;
+    }
     used += bytes + (part.length ? 1 : 0);
     part.push(item);
   }
-  if (parts.length > max) throw new Error(`The accounts need ${parts.length} secrets and the sign-in service takes ${max}.`);
-  return Object.fromEntries([['ACCOUNTS_PARTS', String(parts.length)], ...parts.map((x, i) => [`ACCOUNTS_${i + 1}`, `{${x.join(',')}}`])]);
+  if (parts.length > max)
+    throw new Error(`The accounts need ${parts.length} secrets and the sign-in service takes ${max}.`);
+  return Object.fromEntries([
+    ['ACCOUNTS_PARTS', String(parts.length)],
+    ...parts.map((x, i) => [`ACCOUNTS_${i + 1}`, `{${x.join(',')}}`]),
+  ]);
 }
-
 
 /** Public part of the sign-in configuration (never holds secrets). Only configured and visible providers are published. */
 export function publicAuth(cfg: WrappedConfig): PublicAuth {
@@ -71,7 +101,8 @@ export function loginAccounts(accounts: Account[]): Account[] {
  * An Azure DevOps account without `tenant` and `subject` has no key: its e-mail or sign-in name does not identify it.
  */
 export function workerKey(a: Account): string | undefined {
-  if (a.platform === 'azure-devops') return a.tenant && a.subject ? `azure-devops:${a.tenant}:${a.subject}`.toLowerCase() : undefined;
+  if (a.platform === 'azure-devops')
+    return a.tenant && a.subject ? `azure-devops:${a.tenant}:${a.subject}`.toLowerCase() : undefined;
   return accountKey(a.platform, a.login, a.host);
 }
 
@@ -81,8 +112,9 @@ function adminAccount(entry: string, providers: ResolvedProvider[]): Account | u
   if (slash < 0) return entry.includes('@') ? undefined : { platform: 'github', login: entry };
   const host = normalizeHost(entry.slice(0, slash));
   const login = entry.slice(slash + 1);
-  const type = providers.find((p) => p.host === host && p.type !== 'github')?.type
-    ?? (['gitlab', 'codeberg', 'bitbucket'] as const).find((p) => defaultHostOf(p) === host);
+  const type =
+    providers.find((p) => p.host === host && p.type !== 'github')?.type ??
+    (['gitlab', 'codeberg', 'bitbucket'] as const).find((p) => defaultHostOf(p) === host);
   return type && login ? { platform: type, host, login } : undefined;
 }
 
@@ -100,8 +132,15 @@ export function administers(accounts: Account[], admins: string[]): boolean {
 }
 
 /** All the accounts whose identifier is needed: those of the people and of the administrators. */
-export function identifiable(accounts: Account[], admins: string[], opts: { known?: Account[]; providers?: ResolvedProvider[] } = {}): Account[] {
-  return [...loginAccounts(accounts), ...admins.flatMap((e) => accountsOfAdmin(e, opts.known ?? [], opts.providers ?? []))];
+export function identifiable(
+  accounts: Account[],
+  admins: string[],
+  opts: { known?: Account[]; providers?: ResolvedProvider[] } = {},
+): Account[] {
+  return [
+    ...loginAccounts(accounts),
+    ...admins.flatMap((e) => accountsOfAdmin(e, opts.known ?? [], opts.providers ?? [])),
+  ];
 }
 
 /** The account only serves if it is known who it is: on GitHub, GitLab and Gitea, with an identifier that has not changed. */
@@ -119,10 +158,16 @@ export async function publicIdentity(a: Account, identify: Identify): Promise<st
 }
 
 /** Identifiers of each published entry of `admins`: with them, the web does not recognise an administrator by name alone. */
-export async function adminIdentities(admins: string[], identify: Identify, opts: { known?: Account[]; providers?: ResolvedProvider[] } = {}): Promise<Record<string, string[]>> {
+export async function adminIdentities(
+  admins: string[],
+  identify: Identify,
+  opts: { known?: Account[]; providers?: ResolvedProvider[] } = {},
+): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   for (const entry of admins) {
-    const ids = await Promise.all(accountsOfAdmin(entry, opts.known ?? [], opts.providers ?? []).map((a) => publicIdentity(a, identify)));
+    const ids = await Promise.all(
+      accountsOfAdmin(entry, opts.known ?? [], opts.providers ?? []).map((a) => publicIdentity(a, identify)),
+    );
     const found = [...new Set(ids.filter((x): x is string => !!x))];
     if (found.length) out[publicLogin(entry)] = found;
   }
@@ -132,10 +177,14 @@ export async function adminIdentities(admins: string[], identify: Identify, opts
 /** Accounts, written as in `admins`, without the role although another of the same person is in `admins`. */
 export function accountsWithoutRole(people: { accounts: Account[] }[], admins: string[]): string[] {
   const listed = new Set(admins.map((x) => x.toLowerCase()));
-  return [...new Set(people.flatMap((p) => {
-    const names = loginAccounts(p.accounts).map(adminName);
-    return names.some((n) => listed.has(n)) ? names.filter((n) => !listed.has(n)) : [];
-  }))];
+  return [
+    ...new Set(
+      people.flatMap((p) => {
+        const names = loginAccounts(p.accounts).map(adminName);
+        return names.some((n) => listed.has(n)) ? names.filter((n) => !listed.has(n)) : [];
+      }),
+    ),
+  ];
 }
 
 /**

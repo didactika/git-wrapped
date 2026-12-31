@@ -14,10 +14,19 @@ await build({
   target: 'node22',
   // esbuild compiles the modules at run time and needs its own binary: it cannot be bundled.
   external: ['esbuild'],
-  banner: { js: '#!/usr/bin/env node\nimport { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
+  banner: {
+    js: '#!/usr/bin/env node\nimport { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);',
+  },
 });
 // The API that modules import: compiled next to the tool, so a module only needs the engine.
-await build({ entryPoints: [resolve(here, '../module-api/src/index.ts')], outfile: resolve(here, 'dist/module-api.js'), bundle: true, platform: 'neutral', format: 'esm', target: 'es2022' });
+await build({
+  entryPoints: [resolve(here, '../module-api/src/index.ts')],
+  outfile: resolve(here, 'dist/module-api.js'),
+  bundle: true,
+  platform: 'neutral',
+  format: 'esm',
+  target: 'es2022',
+});
 const web = resolve(here, '../web/dist');
 if (existsSync(web)) {
   mkdirSync(resolve(here, 'dist/web'), { recursive: true });

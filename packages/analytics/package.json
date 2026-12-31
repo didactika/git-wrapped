@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "main": "src/index.ts",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "build": "node build.mjs" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
   "dependencies": {
     "@git-wrapped/collect": "*",
     "@git-wrapped/core": "*",
@@ -14,7 +18,12 @@
     "neo4j-driver": "6.3.2",
     "pg": "8.23.1"
   },
-  "devDependencies": { "@types/pg": "8.23.1", "esbuild": "^0.28.2" },
-  "engines": { "node": ">=22.24.0" },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "license": "Apache-2.0"
 }

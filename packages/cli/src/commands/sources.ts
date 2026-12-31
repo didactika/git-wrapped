@@ -15,8 +15,12 @@ export function formatCatalog(list: PlatformInfo[] = PLATFORM_LIST, lang: 'es' |
     if (p.tokenEnv) out.push(`  token: variable ${p.tokenEnv}${p.userEnv ? ` (and ${p.userEnv} with the user)` : ''}`);
     if (p.defaultHost) out.push(`  default server: ${p.defaultHost}`);
     out.push(`  minimum permissions: ${p.permissions.join('; ')}`);
-    out.push(`  data: commits ${yn(c.commits)}, lines ${LINES[c.lines]}, languages ${c.languages === 'none' ? 'no' : c.languages === 'exact' ? 'exact' : 'estimated'}, PR ${yn(c.pulls)}, reviews ${yn(c.reviews)}, issues ${yn(c.issues)}, pipelines ${yn(c.pipelines)}`);
-    out.push(`  sign-in: ${p.oauth ? (p.oauth.flow === 'pkce' ? 'yes (PKCE)' : 'yes (with the sign-in service)') : 'no'}`);
+    out.push(
+      `  data: commits ${yn(c.commits)}, lines ${LINES[c.lines]}, languages ${c.languages === 'none' ? 'no' : c.languages === 'exact' ? 'exact' : 'estimated'}, PR ${yn(c.pulls)}, reviews ${yn(c.reviews)}, issues ${yn(c.issues)}, pipelines ${yn(c.pipelines)}`,
+    );
+    out.push(
+      `  sign-in: ${p.oauth ? (p.oauth.flow === 'pkce' ? 'yes (PKCE)' : 'yes (with the sign-in service)') : 'no'}`,
+    );
     out.push('');
   }
   out.push('* required field. Tokens are always read from environment variables, never from the configuration.');
@@ -33,7 +37,8 @@ export function sourceExample(id: string): string | null {
 /** Example configuration file with a source of the chosen platform. */
 export function exampleConfig(platform = 'github'): string {
   const src = sourceExample(platform);
-  if (!src) throw new Error(`Unknown platform: “${platform}”. Use one of:  ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
+  if (!src)
+    throw new Error(`Unknown platform: “${platform}”. Use one of:  ${PLATFORM_LIST.map((p) => p.id).join(', ')}.`);
   return `# git-wrapped configuration. Documentation: https://docs.didactika.org
 title: My team
 # Modules that add data, screens or rules of their own (paths of this repository).

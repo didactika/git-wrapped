@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { handle, type Env } from '../../../../auth/worker/src/index';
 import { accountSecrets, MAX_PARTS, PART_BYTES, type WorkerAccount } from '../../src/access/auth';
 
-const account = (i: number): WorkerAccount => ({ file: `f-${i}`, key: 'k'.repeat(43), admin: false, id: String(i + 1) });
-const team = (n: number, name = 'github:person-'): [string, WorkerAccount][] => Array.from({ length: n }, (_, i) => [`${name}${i}`, account(i)]);
-const partsOf = (s: Record<string, string>) => Array.from({ length: Number(s.ACCOUNTS_PARTS) }, (_, i) => s[`ACCOUNTS_${i + 1}`] as string);
-const joined = (s: Record<string, string>) => Object.fromEntries(partsOf(s).flatMap((p) => Object.entries(JSON.parse(p) as object)));
+const account = (i: number): WorkerAccount => ({
+  file: `f-${i}`,
+  key: 'k'.repeat(43),
+  admin: false,
+  id: String(i + 1),
+});
+const team = (n: number, name = 'github:person-'): [string, WorkerAccount][] =>
+  Array.from({ length: n }, (_, i) => [`${name}${i}`, account(i)]);
+const partsOf = (s: Record<string, string>) =>
+  Array.from({ length: Number(s.ACCOUNTS_PARTS) }, (_, i) => s[`ACCOUNTS_${i + 1}`] as string);
+const joined = (s: Record<string, string>) =>
+  Object.fromEntries(partsOf(s).flatMap((p) => Object.entries(JSON.parse(p) as object)));
 
 describe('the accounts as secrets of the sign-in service', () => {
   it('splits by bytes, keeps every account once and stays under the size', () => {
@@ -40,11 +48,23 @@ describe('the accounts as secrets of the sign-in service', () => {
     const big = accountSecrets(team(200));
     const small = accountSecrets(team(3));
     // A deployment keeps the secrets it does not name: the parts of the bigger team stay.
-    const env: Env = { ALLOWED_ORIGINS: SITE, GITHUB_CLIENT_ID: 'Iv1', GITHUB_CLIENT_SECRET: 's', RATE_LIMIT_PER_MINUTE: '0', ...big, ...small };
+    const env: Env = {
+      ALLOWED_ORIGINS: SITE,
+      GITHUB_CLIENT_ID: 'Iv1',
+      GITHUB_CLIENT_SECRET: 's',
+      RATE_LIMIT_PER_MINUTE: '0',
+      ...big,
+      ...small,
+    };
     expect(Object.keys(env).filter((k) => /^ACCOUNTS_\d/.test(k)).length).toBeGreaterThan(Number(env.ACCOUNTS_PARTS));
     const ask = async (i: number) => {
-      const user = async () => new Response(JSON.stringify({ app: { client_id: 'Iv1' }, user: { login: `person-${i}`, id: i + 1 } }));
-      const req = new Request('https://auth.example/key', { method: 'POST', headers: { Origin: SITE, Authorization: 'Bearer t', 'Content-Type': 'application/json' }, body: '{"provider":"github"}' });
+      const user = async () =>
+        new Response(JSON.stringify({ app: { client_id: 'Iv1' }, user: { login: `person-${i}`, id: i + 1 } }));
+      const req = new Request('https://auth.example/key', {
+        method: 'POST',
+        headers: { Origin: SITE, Authorization: 'Bearer t', 'Content-Type': 'application/json' },
+        body: '{"provider":"github"}',
+      });
       return (await handle(req, env, user as unknown as typeof fetch)).status;
     };
     expect(await ask(2)).toBe(200);

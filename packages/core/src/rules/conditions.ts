@@ -4,13 +4,24 @@ import type { Cond, MetricId, Years, CondPart, CondRatio } from './rules.types';
 import { getMetric } from './metrics';
 
 /** The hours of a range [from, to) of a day, crossing midnight if it goes backwards. */
-const hoursOf = ([from, to]: [number, number]): number[] => Array.from({ length: 24 }, (_, h) => h).filter((h) => (from <= to ? h >= from && h < to : h >= from || h < to));
+const hoursOf = ([from, to]: [number, number]): number[] =>
+  Array.from({ length: 24 }, (_, h) => h).filter((h) => (from <= to ? h >= from && h < to : h >= from || h < to));
 
 /** Whether there was a commit at a moment of the calendar; null without the data for it. */
 function calendarCond(cond: Cond, s: Stats): boolean | null {
-  if ('date' in cond) { const days = s['calendar.days']; return days ? Object.keys(days).some((d) => d.slice(5) === cond.date) : null; }
-  if ('weekday' in cond) { const w = s['rhythm.weekdays']; const i = WEEKDAYS.indexOf(cond.weekday); return w && i >= 0 ? (w[i] ?? 0) > 0 : null; }
-  if ('hours' in cond) { const h = s['rhythm.hours']; return h && Array.isArray(cond.hours) ? hoursOf(cond.hours).some((i) => (h[i] ?? 0) > 0) : null; }
+  if ('date' in cond) {
+    const days = s['calendar.days'];
+    return days ? Object.keys(days).some((d) => d.slice(5) === cond.date) : null;
+  }
+  if ('weekday' in cond) {
+    const w = s['rhythm.weekdays'];
+    const i = WEEKDAYS.indexOf(cond.weekday);
+    return w && i >= 0 ? (w[i] ?? 0) > 0 : null;
+  }
+  if ('hours' in cond) {
+    const h = s['rhythm.hours'];
+    return h && Array.isArray(cond.hours) ? hoursOf(cond.hours).some((i) => (h[i] ?? 0) > 0) : null;
+  }
   return null;
 }
 
@@ -29,16 +40,27 @@ export function evalCond(cond: Cond, s: Stats): boolean | null {
   if ('all' in cond) {
     if (!Array.isArray(cond.all)) return null;
     let unknown = false;
-    for (const x of cond.all) { const r = evalCond(x, s); if (r === null) unknown = true; else if (!r) return false; }
+    for (const x of cond.all) {
+      const r = evalCond(x, s);
+      if (r === null) unknown = true;
+      else if (!r) return false;
+    }
     return unknown ? null : true;
   }
   if ('any' in cond) {
     if (!Array.isArray(cond.any)) return null;
     let unknown = false;
-    for (const x of cond.any) { const r = evalCond(x, s); if (r === true) return true; if (r === null) unknown = true; }
+    for (const x of cond.any) {
+      const r = evalCond(x, s);
+      if (r === true) return true;
+      if (r === null) unknown = true;
+    }
     return unknown ? null : false;
   }
-  if ('not' in cond) { const r = evalCond(cond.not, s); return r === null ? null : !r; }
+  if ('not' in cond) {
+    const r = evalCond(cond.not, s);
+    return r === null ? null : !r;
+  }
   if ('trivia' in cond) return !!s.trivia[cond.trivia];
   if (!('metric' in cond)) return calendarCond(cond, s);
   const v = getMetric(cond.metric)?.get(s);
@@ -62,10 +84,24 @@ export function inYears(years: Years | undefined, year: number | undefined): boo
 /** How far one number is from its target, from 0 to 1. */
 export function partRatio(p: CondPart): number {
   if (p.met) return 1;
-  const ratio = p.op === 'gte' || p.op === 'gt' ? (p.target > 0 ? p.value / p.target : 0)
-    : p.op === 'eq' ? 0
-    : p.op === 'between' ? (p.value < p.target ? (p.target > 0 ? p.value / p.target : 0) : p.value > 0 ? (p.targetMax ?? p.target) / p.value : 0)
-    : p.value > 0 ? p.target / p.value : 0;
+  const ratio =
+    p.op === 'gte' || p.op === 'gt'
+      ? p.target > 0
+        ? p.value / p.target
+        : 0
+      : p.op === 'eq'
+        ? 0
+        : p.op === 'between'
+          ? p.value < p.target
+            ? p.target > 0
+              ? p.value / p.target
+              : 0
+            : p.value > 0
+              ? (p.targetMax ?? p.target) / p.value
+              : 0
+          : p.value > 0
+            ? p.target / p.value
+            : 0;
   return Math.max(0, Math.min(0.99, ratio));
 }
 
@@ -77,15 +113,23 @@ export function condProgress(c: Cond, s: Stats): CondRatio {
   const none: CondRatio = { ratio: 0, parts: [], known: false };
   if (!c || typeof c !== 'object') return none;
   if ('all' in c || 'any' in c) {
-    const all = 'all' in c; const list = all ? c.all : (c as { any: Cond[] }).any;
+    const all = 'all' in c;
+    const list = all ? c.all : (c as { any: Cond[] }).any;
     if (!Array.isArray(list) || !list.length) return none;
     const rs = list.map((k) => condProgress(k, s));
-    return { ratio: (all ? Math.min : Math.max)(...rs.map((r) => r.ratio)), parts: rs.flatMap((r) => r.parts), known: all ? rs.every((r) => r.known) : rs.some((r) => r.known) };
+    return {
+      ratio: (all ? Math.min : Math.max)(...rs.map((r) => r.ratio)),
+      parts: rs.flatMap((r) => r.parts),
+      known: all ? rs.every((r) => r.known) : rs.some((r) => r.known),
+    };
   }
   if (!('metric' in c)) return { ratio: evalCond(c, s) === true ? 1 : 0, parts: [], known: false };
   const v = getMetric(c.metric)?.get(s);
   if (v === null || v === undefined) return none;
-  const op = c.between !== undefined ? 'between' : (['gte', 'gt', 'lte', 'lt', 'eq'] as const).find((k) => c[k] !== undefined) ?? 'gte';
+  const op =
+    c.between !== undefined
+      ? 'between'
+      : ((['gte', 'gt', 'lte', 'lt', 'eq'] as const).find((k) => c[k] !== undefined) ?? 'gte');
   const bounds = op === 'between' ? { target: c.between![0], targetMax: c.between![1] } : { target: c[op] as number };
   const part: CondPart = { id: c.metric, value: v, ...bounds, op, met: evalCond(c, s) === true };
   return { ratio: partRatio(part), parts: [part], known: true };
