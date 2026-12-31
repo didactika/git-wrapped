@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url));
-const PRELOAD = new URL('./notify-receivers.mjs', import.meta.url).href;
+const PRELOAD = new URL('./notify-receivers.ts', import.meta.url).href;
 
 const SITE = 'https://wrapped.example.org/';
 const HOOK_PATH = '/T000/B000/made-up-secret-part';
