@@ -2,7 +2,7 @@ import { unique } from '../../shared/common';
 import { HttpError, request, retrier, waiting, type Fetch } from '../../shared/http';
 import { renewableToken } from '../../shared/token';
 import type { BranchTip } from '../../shared/branches.types';
-import { COMMITS_Q, BRANCHES_Q, COMPARE_Q, BRANCH_HISTORY_Q, PULLS_Q, REVIEWS_Q, ISSUES_Q } from './queries';
+import { COMMITS_Q, BRANCHES_Q, COMPARE_Q, PULLS_Q, REVIEWS_Q, ISSUES_Q } from './queries';
 import type { RepoInfo, GitHubOptions, CommitNode, Page, Pull, Review, Issue } from './client.types';
 
 type RawRepo = { name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } };
@@ -184,8 +184,8 @@ export class GitHub {
     return { main, tips };
   }
   /**
-   * The commits of `branch` that are not in `main`, since `since`. A branch with no common history cannot be compared:
-   * its own history is read.
+   * The commits of `branch` that are not in `main`, since `since`. A branch without common history (an orphan one) is
+   * compared too: all of its commits are ahead.
    */
   async branchCommits(
     repo: RepoInfo,
@@ -194,42 +194,29 @@ export class GitHub {
     since?: string,
     onLimit?: OnLimit,
   ): Promise<CommitNode[]> {
-    const vars = { owner: repo.owner, name: repo.name, head: `refs/heads/${branch}` };
-    type Commits = { pageInfo: Page; nodes: CommitNode[] };
-    const all = async (read: (after: string | null) => Promise<Commits | null>): Promise<CommitNode[] | null> => {
-      const out: CommitNode[] = [];
-      let after: string | null = null;
-      for (let i = 0; i < 100; i++) {
-        const page: Commits | null = await read(after);
-        if (!page) return i ? out : null;
-        out.push(...page.nodes);
-        if (!page.pageInfo.hasNextPage) return out;
-        after = page.pageInfo.endCursor;
-      }
-      onLimit?.();
-      return out;
-    };
-    try {
-      const ahead = await all(async (after) => {
-        const d = await this.gql<{
-          repository: { ref: { compare: { aheadBy: number; commits: Commits } | null } | null } | null;
-        }>(COMPARE_Q, { ...vars, base: `refs/heads/${main}`, after });
-        const c = d.repository?.ref?.compare;
-        if (!c) return null;
-        return c.aheadBy ? c.commits : { pageInfo: { hasNextPage: false, endCursor: '' }, nodes: [] };
+    const out: CommitNode[] = [];
+    let after: string | null = null;
+    const done = () => (since ? out.filter((c) => Date.parse(c.committedDate) >= Date.parse(since)) : out);
+    for (let i = 0; i < 100; i++) {
+      const d: {
+        repository: {
+          ref: { compare: { aheadBy: number; commits: { pageInfo: Page; nodes: CommitNode[] } } | null } | null;
+        } | null;
+      } = await this.gql(COMPARE_Q, {
+        owner: repo.owner,
+        name: repo.name,
+        base: `refs/heads/${main}`,
+        head: `refs/heads/${branch}`,
+        after,
       });
-      if (ahead) return since ? ahead.filter((c) => Date.parse(c.committedDate) >= Date.parse(since)) : ahead;
-    } catch (e) {
-      if (!/common (ancestor|history)/i.test((e as Error).message)) throw e;
+      const c = d.repository?.ref?.compare;
+      if (!c?.aheadBy) return done();
+      out.push(...c.commits.nodes);
+      if (!c.commits.pageInfo.hasNextPage) return done();
+      after = c.commits.pageInfo.endCursor;
     }
-    const own = await all(async (after) => {
-      const d = await this.gql<{ repository: { ref: { target: { history?: Commits } } | null } | null }>(
-        BRANCH_HISTORY_Q,
-        { ...vars, after, since: since ?? null },
-      );
-      return d.repository?.ref?.target.history ?? null;
-    });
-    return own ?? [];
+    onLimit?.();
+    return done();
   }
   /** The PRs updated since `since`, with all their reviews. */
   async pulls(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Pull[]> {

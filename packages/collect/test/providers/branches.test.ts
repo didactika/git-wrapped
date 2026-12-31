@@ -329,6 +329,18 @@ describe.each(platforms)('$name: other branches', ({ run, branchRead, branchList
   });
 });
 
+describe('GitHub: orphan branch', () => {
+  // GitHub compares a branch without common history as any other one (“DIVERGED”, every commit of it ahead), not as an error.
+  it('counts all of its commits through the comparison', async () => {
+    const r = await platforms[1]!.run({
+      main: [c('m1', 1)],
+      branches: [{ name: 'orphan', commits: [c('o1', 2, { parents: [] }), c('o2', 3)] }],
+    });
+    expect(shas(r, 'ana')).toEqual(['m1', 'o1', 'o2']);
+    expect(r.notices).toEqual([]);
+  });
+});
+
 describe('local git: other branches', () => {
   it('reads every branch once, without tags, stash or generated ones, and only HEAD by default', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gw-branches-'));

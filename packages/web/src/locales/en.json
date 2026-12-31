@@ -268,7 +268,7 @@
   "admin.exclude": "Exclude (patterns)",
   "admin.archived": "Include archived",
   "admin.forks": "Include forks",
-  "admin.branches": "Count every branch",
+  "admin.branches": "Include every branch",
   "admin.valid": "Valid configuration",
   "admin.invalid": "Configuration error",
   "admin.studio.metric": "Metric",
