@@ -4,6 +4,7 @@
  * service or anything a build would run or send data to.
  */
 import './zodcfg';
+import { MAX_IMAGES_BYTES, imagesIssues } from './images';
 import { parse, parseDocument } from 'yaml';
 import { z } from 'zod';
 import { ConfigSchema } from './config';
@@ -19,6 +20,8 @@ export const LOOK_KEYS = ['title', 'languages', 'story'] as const;
 
 /** The most a settings or rules file may weigh. */
 export const MAX_SETTINGS_BYTES = 256 * 1024;
+/** The most a rules file may weigh with its images, which are written in base64. */
+export const MAX_RULES_BYTES = MAX_SETTINGS_BYTES + Math.ceil(MAX_IMAGES_BYTES / 3) * 4;
 const MAX_OPS = 200;
 
 const patterns = z.array(z.string().min(1).max(200)).max(1000);
@@ -84,8 +87,8 @@ function restoreEmails(key: string, saved: unknown, base: unknown): unknown {
   });
 }
 
-function readYaml(text: string): { ok: true; value: Record<string, unknown> } | { ok: false; issues: ConfigIssue[] } {
-  if (text.length > MAX_SETTINGS_BYTES) return { ok: false, issues: [{ path: '', code: 'config.unreadable', params: {} }] };
+function readYaml(text: string, max = MAX_SETTINGS_BYTES): { ok: true; value: Record<string, unknown> } | { ok: false; issues: ConfigIssue[] } {
+  if (text.length > max) return { ok: false, issues: [{ path: '', code: 'config.unreadable', params: {} }] };
   let value: unknown;
   try { value = parse(text) ?? {}; } catch (e) { return { ok: false, issues: [{ path: '', code: 'config.yaml', params: { detail: (e as Error).message.split('\n')[0] ?? '' } }] }; }
   return isMap(value) ? { ok: true, value } : { ok: false, issues: [{ path: '', code: 'type.object', params: {} }] };
@@ -98,11 +101,15 @@ export function checkSettings(text: string): { ok: true; settings: Settings } | 
   return r.success ? { ok: true, settings: read.value } : { ok: false, issues: r.error.issues.map(issueOf) };
 }
 
-/** A rules file of the administration: lists of badges, archetypes and modifiers, each with its identifier. */
+/** A rules file of the administration: lists of badges, archetypes and modifiers, each with its identifier, and the own images. */
 export function checkRules(text: string): ConfigIssue[] {
-  const read = readYaml(text);
+  const read = readYaml(text, MAX_RULES_BYTES);
   if (!read.ok) return read.issues;
+  // Only the images may take the file beyond the size of the settings.
+  const images = isMap(read.value.images) ? Object.values(read.value.images).reduce<number>((t, v) => t + (typeof v === 'string' ? v.length : 0), 0) : 0;
+  if (text.length - images > MAX_SETTINGS_BYTES) return [{ path: '', code: 'config.unreadable', params: {} }];
   return Object.entries(read.value).flatMap(([key, v]): ConfigIssue[] => {
+    if (key === 'images') return imagesIssues(v).map((i) => ({ path: i.id ? `images.${i.id}` : 'images', code: `rules.image.${i.problem}` as const, params: { id: i.id } }));
     const ok = key === 'replace_defaults' ? typeof v === 'boolean'
       : ['badges', 'archetypes', 'modifiers'].includes(key) && Array.isArray(v) && v.every((x) => isMap(x) && typeof x.id === 'string');
     return ok ? [] : [{ path: key, code: 'type.other', params: {} }];

@@ -4,9 +4,8 @@
  */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
-import { figureSvg } from '../../figures';
 import { esc, rv } from '../../util';
-import { A, V, B, dd, more, chronoKind, collaborators, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, collaborators, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, archetypeArt } from '../../screens/parts';
 import { tapVars } from '../../screens';
 import type { Ctx } from '../../ctx';
 
@@ -256,7 +255,7 @@ const screens: DesignModule['screens'] = {
       return `<button type="button" class="po-trait" style="--i:${i}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><span class="po-units" aria-hidden="true">${units}</span><b>${v}</b></button>`;
     }).join('');
     return A(`${kicker(x.t('po.archetype.k'))}<h4 class="po-h po-arch h2">${esc(name)}</h4>${mod ? `<p class="po-mod">${esc(label(x, 'modifier.' + mod, mod))}</p>` : ''}`)
-      + V(`<div class="po-seal"><button type="button" class="fig po-emblem" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`)
+      + V(`<div class="po-seal"><button type="button" class="fig po-emblem" aria-label="${esc(name)}">${archetypeArt(x, name)}</button></div>`)
       + B(`<div class="po-traits" data-rove>${rows}</div>`);
   },
   share: (x) => {

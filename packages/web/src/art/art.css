@@ -1,0 +1,83 @@
+/*
+ * Own look of badges and archetypes (see medal.ts). Loaded once for the whole story: each design only says which colours of its
+ * palette the shape takes, with these variables. A colour chosen by the rule (--tint) wins over them.
+ */
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl{position:relative;display:grid;place-items:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;clip-path:none;
+  color:var(--on-tint,var(--mdl-ink,var(--bgc,#10121C)))}
+/* the colours of a shape that nothing else colours: no weight, so that the rule of each design below wins */
+:where(.mdl){--mdl-fill:var(--fgc,currentColor);--mdl-line:var(--fgc,currentColor)}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl::before,:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl::after{content:none}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl>svg.mdl-shape{position:absolute;inset:0;grid-area:1/1;width:100%;height:100%;overflow:visible;fill:none;stroke:none;translate:none;transform:none}
+:is(.story-wrap,.snap,.dt-layer) .mdl-shape .mdl-body{fill:var(--tint,var(--mdl-fill));stroke:var(--mdl-line);stroke-width:2.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer) .mdl-shape .mdl-ribbon{fill:color-mix(in srgb,var(--tint,var(--mdl-fill)) 62%,var(--mdl-line));stroke:var(--mdl-line);stroke-width:2.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer) .mdl-shape .mdl-rim{fill:none;stroke:var(--on-tint,var(--mdl-ink,var(--bgc,#10121C)));stroke-width:1.6;stroke-opacity:.5;stroke-linejoin:round}
+:is(.story-wrap,.snap,.dt-layer) .mdl-patch .mdl-rim{stroke-dasharray:5 4;stroke-width:2.4;stroke-opacity:.8}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl>svg.mdl-icon{position:relative;grid-area:1/1;width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;translate:none;transform:none}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl-medal>svg.mdl-icon{width:40%;height:40%;translate:0 -25%}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl-star>svg.mdl-icon{width:38%;height:38%;translate:0 6%}
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl-shield>svg.mdl-icon{translate:0 -4%}
+/* a square in the middle of whatever box the design gives its badge (a tall hexagon, a stamp) */
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl>img.mdl-img{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:1;translate:0 -50%;object-fit:cover;border-radius:0}
+/* on a colour of the palette the icon takes the ink that contrasts with it, whatever a design says of its icons */
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl.tint>svg.mdl-icon{color:var(--on-tint)}
+/* not earned: the same forms, drawn in grey */
+:is(.story-wrap,.snap,.dt-layer) .mdl.mdl.mdl.mdl.mdl.locked{color:color-mix(in srgb,var(--fgc,#888) 55%,var(--bgc,#fff));--mdl-fill:color-mix(in srgb,var(--fgc,#888) 12%,var(--bgc,#fff));--mdl-line:color-mix(in srgb,var(--fgc,#888) 45%,var(--bgc,#fff))}
+:is(.story-wrap,.snap,.dt-layer) .mdl.locked .mdl-body{stroke-dasharray:5 4}
+:is(.story-wrap,.snap,.dt-layer) .mdl.locked .mdl-rim{stroke:currentColor}
+:is(.story-wrap,.snap,.dt-layer) .mdl.locked>img.mdl-img{filter:grayscale(1);opacity:.5}
+
+/* A colour alone repaints the badge of the design. */
+:is(.story-wrap,.snap,.dt-layer) .tint.tint.tint.tint.tint.tint:not(.mdl){background-color:var(--tint);color:var(--on-tint)}
+
+/* An own image in the place of the figure of an archetype. */
+/* a square box, so that the rounded corners are those of the picture */
+:is(.story-wrap,.snap) .stage img.emblem-img{inset:6% 0;margin:auto;width:auto;height:88%;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:12%;overflow:clip}
+
+/* ── the colours each design gives a shape that chose none ── */
+:is(.story-wrap,.snap)[data-design="classic"] .bd .hx.mdl{--mdl-fill:var(--c,var(--fgc));--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap)[data-design="blueprint"] .bd .hx.mdl{--mdl-fill:var(--bgc);--mdl-ink:var(--fgc)}
+:is(.story-wrap,.snap)[data-design="blueprint"] .bd:nth-child(3n+1) .hx.mdl:not(.locked){--mdl-fill:var(--hi);--mdl-ink:var(--bgc)}
+:is(.story-wrap,.snap)[data-design="botanical"] .bd .hx.mdl{--mdl-fill:var(--c,var(--blue));--mdl-line:var(--ink);--mdl-ink:var(--white)}
+:is(.story-wrap,.snap)[data-design="botanical"] .bd:is(:nth-child(6n+2),:nth-child(6n+3),:nth-child(6n+4),:nth-child(6n)) .hx.mdl:not(.locked){--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap)[data-design="magazine"] .bd .hx.mdl{--mdl-fill:var(--orange);--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap)[data-design="magazine"] .bd:nth-child(4n+2) .hx.mdl{--mdl-fill:var(--mint)}
+:is(.story-wrap,.snap)[data-design="magazine"] .bd:nth-child(4n+3) .hx.mdl{--mdl-fill:var(--pink)}
+:is(.story-wrap,.snap)[data-design="poster"] .bd .hx.mdl{--mdl-fill:var(--hi);--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap)[data-design="poster"] .bd:nth-child(6n+2) .hx.mdl:not(.locked){--mdl-fill:var(--lo)}
+:is(.story-wrap,.snap)[data-design="poster"] .bd:nth-child(6n+3) .hx.mdl:not(.locked){--mdl-fill:var(--pink)}
+:is(.story-wrap,.snap)[data-design="poster"] .bd:nth-child(6n+4) .hx.mdl:not(.locked){--mdl-fill:var(--mint)}
+:is(.story-wrap,.snap)[data-design="vinyl"] .mdl.vn-plectrum{--mdl-fill:var(--c);--mdl-ink:var(--t)}
+/* these paint a tile of their own behind some badges: a chosen shape stands alone, as the silhouette the rule asked for */
+:is(.story-wrap,.snap):is([data-design="blueprint"],[data-design="botanical"],[data-design="poster"]) .bd .hx.mdl.mdl.mdl.mdl.mdl{background:none;border:0;border-radius:0;box-shadow:none;clip-path:none}
+/* pixel art: thick ink and square corners */
+:is(.story-wrap,.snap)[data-design="arcade"] .ar-medal.mdl{--mdl-fill:var(--lemon);--mdl-line:var(--ink);--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap)[data-design="arcade"] .k1 .ar-medal.mdl:not(.locked){--mdl-fill:var(--mint)}
+:is(.story-wrap,.snap)[data-design="arcade"] .k2 .ar-medal.mdl:not(.locked){--mdl-fill:var(--pink)}
+:is(.story-wrap,.snap)[data-design="arcade"] .k3 .ar-medal.mdl:not(.locked){--mdl-fill:var(--orange)}
+:is(.story-wrap,.snap)[data-design="arcade"] .mdl-shape .mdl-body{stroke-width:5;stroke-linejoin:miter}
+:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-bg .o.mdl{--mdl-fill:var(--lemon);--mdl-line:var(--blue);--mdl-ink:var(--ink)}
+:is(.story-wrap,.snap,.dt-layer)[data-design="transit"] .tr-bg .mdl-shape .mdl-body{stroke-width:6}
+/* terminal: line art in one colour */
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-bd .tm-mark{display:grid;place-items:center;flex:none;width:2.6em;height:2.6em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-shelf[data-size="xl"] .tm-bd .tm-mark{width:2.1em;height:2.1em}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-mark.mdl{--mdl-fill:var(--bgc);--mdl-line:var(--hi);--mdl-ink:var(--hi)}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-mark.tint:not(.mdl){border-radius:2px}
+:is(.story-wrap,.snap)[data-design="terminal"] .tm-mark.tint:not(.mdl)>svg{color:inherit}
+:is(.story-wrap,.snap)[data-design="terminal"] .mdl-shape .mdl-body{stroke-linejoin:miter}
+/* cosmos: a drawing on the sky, inside the graduated ring */
+:is(.story-wrap,.snap)[data-design="cosmos"] .cos-medal .cos-mark{position:relative;width:60%;height:60%}
+:is(.story-wrap,.snap)[data-design="cosmos"] .cos-mark.mdl{--mdl-fill:var(--bgc);--mdl-ink:var(--hi)}
+:is(.story-wrap,.snap)[data-design="cosmos"] .cos-mark.tint{--mdl-fill:var(--tint)}
+:is(.story-wrap,.snap)[data-design="cosmos"] .cos-medal .d.tint.tint.tint.tint.tint.tint{background:none;color:inherit;--hi:color-mix(in srgb,var(--tint) 50%,var(--fgc))}
+/* vinyl: the colour of the rule is that of the pick */
+:is(.story-wrap,.snap)[data-design="vinyl"] .vn-plectrum.tint.tint.tint.tint.tint.tint:not(.mdl){background:none;--c:var(--tint);--t:var(--on-tint)}
+
+/* the detail of a badge */
+.dt-layer .dt-medal.mdl{width:3.25rem;height:3.25rem;--mdl-fill:var(--dt-primary);--mdl-line:var(--dt-primary);--mdl-ink:var(--dt-on,#fff)}
+.dt-layer .dt-medal.tint:not(.mdl){background:var(--tint);color:var(--on-tint)}
+
+/* archetypes with an image of their own */
+:is(.story-wrap,.snap)[data-design="cosmos"] .cos-art.picture .emblem{opacity:1;inset:22%;width:56%;height:56%;border-radius:50%;object-fit:cover}
+:is(.story-wrap,.snap)[data-design="arcade"] img.ar-picture{width:calc(var(--s) * 11);max-width:40%;aspect-ratio:1;height:auto;object-fit:contain;image-rendering:auto}
+:is(.story-wrap,.snap)[data-design="poster"] .po-seal img.emblem-img{border-radius:50%;object-fit:cover}
+:is(.story-wrap,.snap)[data-design="vinyl"] .vn-arc img.emblem-img{object-fit:contain}

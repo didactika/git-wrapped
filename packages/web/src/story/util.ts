@@ -1,5 +1,9 @@
 import { esc, rv, odo, rng, hashStr, IC, icon } from '@git-wrapped/module-api/html';
+import { MORE_ICONS } from '../art/icons';
 export { esc, rv, odo, rng, hashStr, IC, icon };
+
+// The library of badge icons joins the ones a module can name: `icon` draws any of them.
+Object.assign(IC, MORE_ICONS);
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T => root.querySelector(sel) as T;
 export const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T[] => [...root.querySelectorAll(sel)] as T[];

@@ -1,4 +1,6 @@
 import { SLIDE_COLORS } from './types';
+import { BADGE_SHAPES, RULE_COLORS, WEEKDAYS } from '../../core/src/choices';
+import { IMAGE_ID } from '../../core/src/images';
 
 /**
  * Strict check of what a module declares. Returns the list of problems (empty if it is valid).
@@ -64,9 +66,25 @@ function condProblem(c: unknown, where: string, out: string[], depth = 0): void 
     list.forEach((x, i) => condProblem(x, `${where}[${i}]`, out, depth + 1));
     return;
   }
+  if ('not' in c) { condProblem(c.not, `${where}.not`, out, depth + 1); return; }
   if ('trivia' in c) { if (!str(c.trivia, 30)) out.push(`${where}.trivia is not valid`); return; }
+  if ('date' in c) { if (typeof c.date !== 'string' || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(c.date)) out.push(`${where}.date must be “MM-DD”`); return; }
+  if ('weekday' in c) { if (!(WEEKDAYS as readonly unknown[]).includes(c.weekday)) out.push(`${where}.weekday must be one of ${WEEKDAYS.join(', ')}`); return; }
+  if ('hours' in c) { const h = c.hours; if (!Array.isArray(h) || h.length !== 2 || !int(h[0], 0, 23) || !int(h[1], 0, 24) || h[0] === h[1]) out.push(`${where}.hours must be [from, to] with hours of the day`); return; }
   if (!str(c.metric, 31) || !METRIC_ID.test(c.metric as string)) out.push(`${where}.metric is not valid`);
   for (const k of ['gte', 'gt', 'lte', 'lt', 'eq']) if (k in c && !num(c[k])) out.push(`${where}.${k} must be a number`);
+  if ('between' in c) { const b = c.between; if (!Array.isArray(b) || b.length !== 2 || !num(b[0]) || !num(b[1]) || Number(b[0]) > Number(b[1])) out.push(`${where}.between must be two numbers, the smaller first`); }
+}
+
+/** The optional fields of a rule about where it counts and how it looks. */
+function lookProblem(x: Record<string, unknown>, where: string, out: string[]): void {
+  if (x.years !== undefined) {
+    const y = x.years;
+    const ok = Array.isArray(y) ? y.length <= 100 && y.every((v) => int(v, 1970, 9999))
+      : rec(y) && Object.keys(y).every((k) => (k === 'from' || k === 'to') && int(y[k], 1970, 9999));
+    if (!ok) out.push(`${where}.years must be a list of years or { from, to }`);
+  }
+  if (x.image !== undefined && !(typeof x.image === 'string' && IMAGE_ID.test(x.image))) out.push(`${where}.image must be the id of an image`);
 }
 
 function layerProblem(l: unknown, where: string, out: string[]): void {
@@ -200,7 +218,12 @@ export function validateModule(def: unknown): string[] {
           const bb = b as Record<string, unknown>;
           if (!str(bb.icon, 25) || !ICON.test(bb.icon as string)) out.push(`${w}.icon is not valid`);
           if (!(bb.rarity === 'auto' || (int(bb.rarity, 0, 3)))) out.push(`${w}.rarity must be 0, 1, 2, 3 or “auto”`);
-          condProblem(bb.when, `${w}.when`, out);
+          if (bb.people !== undefined && !(Array.isArray(bb.people) && bb.people.length <= 1000 && bb.people.every((p) => str(p, 64)))) out.push(`${w}.people must be a list of person ids`);
+          if (bb.shape !== undefined && !(BADGE_SHAPES as readonly unknown[]).includes(bb.shape)) out.push(`${w}.shape must be one of ${BADGE_SHAPES.join(', ')}`);
+          if (bb.color !== undefined && bb.color !== 'auto' && !(RULE_COLORS as readonly unknown[]).includes(bb.color)) out.push(`${w}.color is not valid`);
+          // A badge granted only by hand needs no condition.
+          if (bb.when !== undefined || bb.people === undefined) condProblem(bb.when, `${w}.when`, out);
+          lookProblem(bb, w, out);
         });
       }
       if (r.archetypes !== undefined) {
@@ -208,6 +231,8 @@ export function validateModule(def: unknown): string[] {
         else r.archetypes.forEach((a, i) => {
           const w = `rules.archetypes[${i}]`; if (!common(a, w, 'archetype')) return;
           const aa = a as Record<string, unknown>;
+          if (aa.when !== undefined) condProblem(aa.when, `${w}.when`, out);
+          lookProblem(aa, w, out);
           if (!str(aa.emblem, 25) || !ICON.test(aa.emblem as string)) out.push(`${w}.emblem is not valid`);
           if (!str(aa.color, 20) || !/^[a-z]+$/.test(aa.color as string)) out.push(`${w}.color is not valid`);
           if (!int(aa.rarity, 0, 3)) out.push(`${w}.rarity must be 0, 1, 2 or 3`);
@@ -216,7 +241,7 @@ export function validateModule(def: unknown): string[] {
       }
       if (r.modifiers !== undefined) {
         if (!Array.isArray(r.modifiers) || r.modifiers.length > 20) out.push('rules.modifiers must be a list of up to 20');
-        else r.modifiers.forEach((m, i) => { const w = `rules.modifiers[${i}]`; if (common(m, w, 'modifier')) condProblem((m as Record<string, unknown>).when, `${w}.when`, out); });
+        else r.modifiers.forEach((m, i) => { const w = `rules.modifiers[${i}]`; if (common(m, w, 'modifier')) { condProblem((m as Record<string, unknown>).when, `${w}.when`, out); lookProblem(m as Record<string, unknown>, w, out); } });
       }
       if (r.metrics !== undefined) {
         if (!rec(r.metrics)) out.push('rules.metrics must be an object');

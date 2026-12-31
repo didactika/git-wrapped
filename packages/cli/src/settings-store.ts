@@ -10,6 +10,7 @@ import {
 } from '@git-wrapped/core';
 import { readLimited, resolveInside } from './harden';
 
+/** A rules file with images stays within this too (`MAX_RULES_BYTES`). */
 const MAX = 1024 * 1024;
 const SETTINGS = 'settings.yml';
 const RULES = 'rules.yml';

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { stringify } from 'yaml';
 import { DEFAULT_PACK, getMetric, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
-import { BADGE_ICONS, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, builtinArchetypes, builtinBadges, metricIds, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, ruleDropOps, ruleOps, sameRule, toRule, validateRule, withBuiltinNames, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
+import { BADGE_ICONS, CMP_OPS, CMP_SIGN, COLORS, EMBLEMS, builtinArchetypes, builtinBadges, metricIds, TRIVIA, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, imageOps, ruleDropOps, ruleOps, sameRule, toRule, validateRule, withBuiltinNames, type ArchetypeDraft, type BadgeDraft, type CmpOp, type CondDraft, type ImportItem, type Leaf, type RuleDraft } from '../../admin/rules';
 import { useApp } from '../../ctx';
 import { dicts } from '../../i18n';
 import { hrefs } from '../../route';
 import { IC } from '../../story/util';
+import { MAX_RULES_BYTES } from '@git-wrapped/core';
 import { Alert, Badge, Button, Card, EmptyState, LinkButton, Segmented, Skeleton, Switch, Tabs } from '../../ui/kit';
 import { BadgeIcon, Icon } from '../../ui/icons';
 import { SearchBox, SelectField, TextField } from '../../ui/inputs';
@@ -123,7 +124,7 @@ export function Studio({ sub }: { sub: string | null }) {
       {editing && <RuleEditor key={`${editing.draft.kind}:${editing.draft.id}:${editing.isNew}`} initial={editing.draft} isNew={editing.isNew} builtin={!!editing.builtin} people={people} taken={new Set([...(editing.draft.kind === 'badge' ? badgeEntries : archEntries).map((x) => x.draft.id)].filter((id) => editing.isNew || id !== editing.draft.id))} langs={cfg.languages} onClose={close} onSave={save} others={packFor().archetypes as ArchetypeRule[]} />}
       {sub && !editing && sub !== 'new' && !sub.startsWith('new') && <Alert tone="warning" title={t('adm.studio.gone')} actions={<Button size="sm" variant="outline" onClick={close}>{t('ui.close')}</Button>}>{t('adm.studio.goneText')}</Alert>}
       {del && <Confirm danger={del.origin !== 'override'} title={t(del.origin === 'override' ? 'adm.studio.restoreTitle' : 'adm.studio.deleteTitle')} confirm={t(del.origin === 'override' ? 'adm.studio.restore2' : 'adm.studio.delete2')} cancel={t('adm.cancel')} onCancel={() => setDel(null)} onConfirm={() => remove(del)}><p>{t(del.origin === 'override' ? 'adm.studio.restoreText' : 'adm.studio.deleteText', { name: nameOf(del.draft, false) })}</p></Confirm>}
-      {imp && <ImportDialog existing={existing} onClose={() => setImp(false)} onDone={(items) => { ensureRules(); a.putMany(items.map((i) => ruleOps(i.draft))); a.notify(t('adm.studio.imported', { n: items.length }), a.undo); setImp(false); }} />}
+      {imp && <ImportDialog existing={existing} onClose={() => setImp(false)} onDone={(items) => { ensureRules(); a.putMany(items.flatMap((i) => [...(i.image ? [imageOps(i.image.id, i.image.data)] : []), ruleOps(i.draft)])); a.notify(t('adm.studio.imported', { n: items.length }), a.undo); setImp(false); }} />}
     </div>
   );
 }
@@ -261,7 +262,7 @@ function ImportDialog({ existing, onClose, onDone }: { existing: Set<string>; on
   const res = useMemo(() => (text.trim() ? importRules(text, existing) : null), [text, existing]);
   const items = res?.ok ? res.items : [];
   const good = items.filter((i) => Object.keys(i.problems).length === 0);
-  const read = async (f: File | undefined) => { if (!f) return; if (f.size > 512 * 1024) { setFileErr(true); return; } setFileErr(false); setText(await f.text()); };
+  const read = async (f: File | undefined) => { if (!f) return; if (f.size > MAX_RULES_BYTES) { setFileErr(true); return; } setFileErr(false); setText(await f.text()); };
   return (
     <Modal size="lg" title={t('adm.studio.import')} lede={t('adm.studio.importLede')} icon="upload" closeLabel={t('ui.close')} onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>{t('adm.cancel')}</Button><Button variant="primary" icon="check" disabled={!good.length} onClick={() => onDone(good)}>{t('adm.studio.importConfirm', { n: good.length })}</Button></>}>

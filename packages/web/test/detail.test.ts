@@ -161,7 +161,7 @@ describe('detail views from the data bundle', () => {
     const earned = full.profile.badges[0] as { id: string };
     const v = viewFor(x, `badge:${earned.id}`) as DetailView;
     expect(v.title).not.toBe(earned.id);
-    const unearned = DEFAULT_PACK.badges.find((b) => !b.secret && !full.profile.badges.some((e) => e.id === b.id) && 'metric' in b.when);
+    const unearned = DEFAULT_PACK.badges.find((b) => !b.secret && !full.profile.badges.some((e) => e.id === b.id) && !!b.when && 'metric' in b.when);
     if (unearned) {
       const lv = viewFor(x, `badge:${unearned.id}`) as DetailView;
       const prog = lv.blocks.find((b) => b.kind === 'progress');

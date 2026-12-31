@@ -5,9 +5,8 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import type { Ctx } from '../../ctx';
-import { figureSvg } from '../../figures';
 import { breakParts, esc } from '../../util';
-import { A, V, B, dd, more, chronoKind, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, collaborators, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, traits, badgeCells, badgeSize, addDays, dayLabel, label, monthName, periodMonths, streakDots, collaborators, viewFor, archetypeArt } from '../../screens/parts';
 import { tapVars } from '../../screens';
 import { bust, coverArt, envelope, fleuron, hatchCircle, lark, moon, owl, postmark, sun } from './art';
 
@@ -282,7 +281,7 @@ const archetype: DesignModule['screens']['archetype'] = (x) => {
   const mod = x.b.profile.modifier ? label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '';
   const frame = `<svg class="mz-art mz-frame" viewBox="0 0 160 190" aria-hidden="true"><ellipse class="w-mint" cx="80" cy="95" rx="70" ry="85"/><ellipse class="line" cx="80" cy="95" rx="70" ry="85"/><ellipse class="thin" cx="80" cy="95" rx="76" ry="91"/>${hatchCircle(80, 122, 52, 4, 0.55)}<path class="w-blue" d="M80 0l5 4-5 4-5-4zM80 182l5 4-5 4-5-4z"/></svg>`;
   return A(`${kicker(x, 'mz.archetype.k')}<p class="mz-lead fi">${esc(x.t('s.archetype.you'))}</p><p class="arch">${esc(name)}</p>${mod ? `<p class="mz-mod fi" style="--i:2">${esc(mod)}</p>` : ''}`)
-    + V(`<div class="mz-portrait">${frame}<button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`)
+    + V(`<div class="mz-portrait">${frame}<button type="button" class="fig" aria-label="${esc(name)}">${archetypeArt(x, name)}</button></div>`)
     + B(`<ul class="mz-traits" data-rove>${traits(x.s).map((tr, i) => `<li class="fi" style="--i:${4 + i}"><button type="button" data-d="trait:${tr[0]}" aria-label="${esc(`${x.t('trait.' + tr[0])}: ${tr[1]}`)}"><span class="nm">${esc(x.t('trait.' + tr[0]))}</span><span class="dots" aria-hidden="true">${Array.from({ length: 10 }, (_, k) => `<i${k < Math.round(tr[1] / 10) ? ' class="on"' : ''}></i>`).join('')}</span><b>${tr[1]}</b></button></li>`).join('')}</ul>`);
 };
 

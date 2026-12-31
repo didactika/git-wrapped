@@ -384,6 +384,20 @@ describe('GET /health/settings', () => {
   });
 });
 
+describe('saving own images', () => {
+  const image = `data:image/png;base64,${'A'.repeat(200 * 1024)}`;
+  it('lets the body of a save grow for the rules file only', async () => {
+    const { call, version } = setup();
+    const v = await version();
+    const big = await call('/admin/settings', { body: { version: v, ops: title('x'.repeat(70 * 1024)) } });
+    expect(big).toEqual({ status: 413, body: { error: 'payload_too_large' } });
+    // Large operations of the rules are read and then checked: this one is not an image.
+    const rules = await call('/admin/settings', { body: { version: v, ops: [{ k: 'upsert', file: 'rules', key: 'images', id: 'a', value: { data: image } }, { k: 'upsert', file: 'rules', key: 'badges', id: 'a', value: { id: 'a', image: 'a' } }] } });
+    expect(rules.status).toBe(400);
+    expect(rules.body.issues).toMatchObject([{ path: 'images.a' }]);
+  });
+});
+
 describe('saving credentials', () => {
   const VALUE = 'synthetic-credential-0123456789';
   const binding = { name: 'GITEA_TOKEN', type: 'gitea', host: 'git.example.com' };
