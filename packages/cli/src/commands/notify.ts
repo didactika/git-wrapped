@@ -279,10 +279,15 @@ export async function notify(cfg: WrappedConfig, o: NotifyOptions = {}): Promise
         const { open } = noticeText(cfg.languages, t.year, n.site_url);
         await b.post(t, open);
         log(`${nameOf(c, env)}: notice of ${t.year} posted`);
-        // Once, and only after the record of the first channel is written: a failure is reported and not tried again.
+        // Once, and only after the record of the first channel is written: a failure is reported, not tried again, and
+        // holds back no other notice.
         if (hook && at === 0) {
-          await webhook(env[hook.url_env], hook.url_env, open, f);
-          log(`webhook: notice of ${t.year} sent`);
+          try {
+            await webhook(env[hook.url_env], hook.url_env, open, f);
+            log(`webhook: notice of ${t.year} sent`);
+          } catch (e) {
+            failures.push((e as Error).message);
+          }
         }
       }
     } catch (e) {

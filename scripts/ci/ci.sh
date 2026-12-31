@@ -11,6 +11,8 @@ echo "--- scheduled synchronisation"
 sh scripts/ci/sync-test.sh
 echo "--- build"
 npm run build
+echo "--- notices, with the built command line and local receivers"
+npx vitest run --config vitest.integration.config.ts notify.it
 echo "--- security policy of the site"
 rm -rf dist-demo
 node packages/cli/dist/cli.js demo --out dist-demo
