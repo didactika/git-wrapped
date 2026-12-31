@@ -1,0 +1,293 @@
+/* Chronotype and calendar. */
+/* ───── chronotype: one line between two termini, the train standing at its place ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-termini {
+  display: grid;
+  grid-template-columns: 18cqw minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 4cqw;
+  flex: 1 1 0;
+  min-height: 52cqh;
+  width: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run {
+  position: relative;
+  grid-row: 1/4;
+  grid-column: 1;
+  margin: 5cqh 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run .tr-steel {
+  position: absolute;
+  left: calc(50% - 1.6cqw);
+  top: 0;
+  bottom: 0;
+  width: 3.2cqw;
+  border-radius: 2cqw;
+  background: linear-gradient(var(--lemon) 50%, var(--mint) 50%);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run::before,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 6cqw);
+  width: 12cqw;
+  height: 2.6cqw;
+  border-radius: 1cqw;
+  background: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run::before {
+  top: -1.3cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run::after {
+  bottom: -1.3cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run .st {
+  position: absolute;
+  left: calc(50% - 2.6cqw);
+  width: 5.2cqw;
+  height: 5.2cqw;
+  margin-top: -2.6cqw;
+  box-sizing: border-box;
+  border: 1cqw solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run .mover {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--p) * 1%));
+  pointer-events: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run .car {
+  position: absolute;
+  left: calc(50% - 6cqw);
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  width: 12cqw;
+  height: 16cqw;
+  margin-top: -8cqw;
+  box-sizing: border-box;
+  padding: 2cqw;
+  border: 1cqw solid var(--white);
+  border-radius: 3.4cqw;
+  background: var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-run .car i {
+  height: 3.6cqw;
+  border-radius: 1cqw;
+  background: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on .tr-run .mover {
+  animation: tr-ride 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both;
+}
+@keyframes tr-ride {
+  from {
+    transform: translateY(0);
+  }
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-end {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6cqw;
+  min-width: 0;
+  margin: 0;
+  padding: 2.4cqw 3.4cqw;
+  border: 0;
+  border-radius: 2cqw;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-end {
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-end:hover {
+  box-shadow: 0 0 0 max(2px, 0.6cqw) var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-end.night {
+  align-self: end;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-end strong {
+  font-size: max(13px, min(5.4cqw, 3.8cqh));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-end b {
+  font: 800 min(11cqw, 7cqh)/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-end span {
+  font-size: max(11px, min(3.4cqw, 2.6cqh));
+  font-weight: 600;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-here {
+  grid-column: 2;
+  align-self: center;
+  font-size: min(9cqw, 6cqh);
+  font-weight: 800;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-chrono .tr-termini {
+  grid-template-columns: 8cqw minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+/* ───── calendar: a line for each month, a stop for each active day ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months {
+  flex: 1 1 0;
+  min-height: 52cqh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .m {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: max(34px, 11cqw) minmax(0, 1fr) max(20px, 7cqw);
+  align-items: center;
+  gap: 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .mn {
+  justify-self: stretch;
+  margin: 0;
+  padding: 0.4cqw 0;
+  border: 0;
+  border-radius: 2cqw;
+  background: var(--lc);
+  color: var(--lt);
+  font: 800 max(11px, min(3cqw, 2.4cqh))/1.4 var(--text);
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months button.mn {
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months em {
+  font: 700 max(11px, min(3.4cqw, 2.4cqh))/1 var(--mono);
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .way {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .run {
+  position: relative;
+  display: flex;
+  height: 100%;
+  transform-origin: 0 50%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .run::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(3px, 0.9cqw);
+  margin-top: calc(max(3px, 0.9cqw) / -2);
+  border-radius: 2cqw;
+  background: var(--lc);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(5px, 1.5cqw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: max(1px, 0.3cqw) solid var(--lc);
+  border-radius: 50%;
+  background: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h.l2::before {
+  width: max(6px, 1.9cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h.l3::before {
+  width: max(11px, 2.4cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h.l4::before {
+  width: max(11px, 3cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h.best::before {
+  width: max(12px, 3.4cqw);
+  background: var(--orange);
+  border-color: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-months .h:hover::before {
+  box-shadow: 0 0 0 2px var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-calendar .tr-months {
+  min-height: 0;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-calendar .tr-months .m {
+  grid-template-columns: 5cqw minmax(0, 1fr) 3cqw;
+  gap: 1cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-calendar .tr-months .mn {
+  font-size: max(11px, min(1.2cqw, 2.2cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-calendar .tr-months em {
+  font-size: max(11px, min(1.3cqw, 2.2cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-calendar .tr-months .h::before {
+  width: min(0.7cqw, 1.4cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  .sl-calendar
+  .tr-months
+  .h.l2::before {
+  width: min(0.9cqw, 1.8cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  .sl-calendar
+  .tr-months
+  .h.l3::before {
+  width: min(1.1cqw, 2.2cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  .sl-calendar
+  .tr-months
+  .h.l4::before {
+  width: min(1.4cqw, 2.8cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  .sl-calendar
+  .tr-months
+  .h.best::before {
+  width: min(1.5cqw, 3cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  .sl-calendar
+  .tr-months
+  .run::before {
+  height: max(3px, 0.6cqh);
+  margin-top: calc(max(3px, 0.6cqh) / -2);
+}

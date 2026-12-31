@@ -1,0 +1,223 @@
+/* Library, contents and press. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ── 10 · the library ── */
+  .slide .mz-shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 1cqw;
+    height: min(54cqw, 27cqh);
+    margin-top: 4cqw;
+    padding: 0 2cqw;
+    border-bottom: 1.6cqw solid var(--fgc);
+  }
+  .mz-spine {
+    position: relative;
+    flex: var(--w) 1 0;
+    min-width: 7cqw;
+    height: 100%;
+    border: 1px solid var(--fgc);
+    border-bottom: 0;
+    background: var(--c);
+    display: grid;
+    place-items: center;
+  }
+  .mz-spine::before,
+  .mz-spine::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.8cqw;
+    border-block: 1px solid var(--fgc);
+  }
+  .mz-spine::before {
+    top: 7%;
+  }
+  .mz-spine::after {
+    bottom: 7%;
+  }
+  .mz-spine b {
+    font: italic 400 6cqw/1 var(--serif);
+  }
+  .mz-spine[data-d] {
+    cursor: pointer;
+  }
+  .mz-shelf,
+  .mz-leg {
+    --c0: var(--orange);
+    --c1: var(--mint);
+    --c2: var(--pink);
+    --c3: var(--bgc);
+    --c4: var(--orange);
+    --c5: var(--bgc);
+  }
+  .mz-s0 {
+    --c: var(--c0);
+  }
+  .mz-s1 {
+    --c: var(--c1);
+    height: 86%;
+  }
+  .mz-s2 {
+    --c: var(--c2);
+    height: 93%;
+  }
+  .mz-s3 {
+    --c: var(--c3);
+    height: 78%;
+  }
+  .mz-s4 {
+    --c: var(--c4);
+    height: 89%;
+  }
+  .mz-s5 {
+    --c: var(--c5);
+    height: 70%;
+  }
+  .mz-spine.mz-s5 {
+    background: repeating-linear-gradient(
+      45deg,
+      transparent 0 3px,
+      color-mix(in srgb, var(--fgc) 30%, transparent) 3px 4px
+    );
+  }
+  .slide .mz-leg {
+    margin-top: 3cqw;
+  }
+  .mz-leg li {
+    height: auto;
+    border-bottom: 1px solid var(--rule);
+  }
+  .slide .mz-leg :is(button, .row) {
+    display: flex;
+    align-items: baseline;
+    gap: 1.6cqw;
+    width: 100%;
+    padding: min(1.3cqw, 0.7cqh) 0;
+    font-size: 4.3cqw;
+    line-height: 1.3;
+  }
+  .mz-leg sup {
+    flex: none;
+    width: 3cqw;
+    font-size: max(11px, 3cqw);
+  }
+  .mz-leg .ln {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mz-leg i {
+    flex: 1;
+    min-width: 2cqw;
+    border-bottom: 2px dotted var(--rule);
+    translate: 0 -0.6cqw;
+  }
+  .mz-leg em {
+    flex: none;
+  }
+  .slide .mz-est {
+    margin-top: 2cqw;
+    font-style: italic;
+    font-size: max(11px, 3cqw);
+    line-height: 1.35;
+  }
+
+  /* ── 11 · contents ── */
+  .slide .mz-toc {
+    margin-top: 3.6cqw;
+    border-top: 1cqw solid var(--fgc);
+  }
+  .mz-toc li {
+    border-bottom: 1px solid var(--fgc);
+  }
+  .slide .mz-toc button {
+    display: grid;
+    grid-template-columns: 20cqw minmax(0, 1fr);
+    align-items: center;
+    column-gap: 3cqw;
+    width: 100%;
+    padding: min(2.4cqw, 1.2cqh) 0;
+    text-align: left;
+  }
+  .mz-toc b {
+    grid-row: span 2;
+    font-weight: 400;
+    font-size: 9cqw;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--hi);
+  }
+  .mz-toc .nm {
+    font-size: 4.9cqw;
+    line-height: 1.2;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+  .mz-toc .sh {
+    font-style: italic;
+    font-size: max(11px, 3.2cqw);
+    line-height: 1.35;
+  }
+  .slide .mz-toc.long button {
+    grid-template-columns: 23cqw minmax(0, 1fr);
+  }
+  .mz-toc.long b {
+    font-size: 7.4cqw;
+  }
+
+  /* ── 12 · passed for press ── */
+  .mz-seal {
+    container-type: inline-size;
+    position: relative;
+    width: min(62cqw, 31cqh);
+    margin: 0 auto;
+    rotate: -7deg;
+  }
+  .mz-seal svg {
+    width: 100%;
+    height: auto;
+  }
+  .mz-seal text {
+    font: 700 11.5px var(--text);
+    letter-spacing: 0.16em;
+    fill: var(--hi);
+  }
+  .slide .mz-pct {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 19cqw;
+    color: var(--hi);
+    white-space: nowrap;
+  }
+  .sl-pipes .mz-k {
+    margin-top: 4cqw;
+  }
+  .slide .mz-ruler {
+    width: 100%;
+    height: auto;
+    margin-top: 4cqw;
+  }
+  .mz-ruler text {
+    font: italic 400 10px var(--serif);
+  }
+  .slide .mz-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1cqw 5cqw;
+    margin-top: 1cqw;
+    font-style: italic;
+    font-size: max(11px, 4cqw);
+  }
+  .slide .mz-counts .dtl {
+    margin: 0;
+  }
+}

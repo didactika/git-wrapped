@@ -1,0 +1,133 @@
+/* Type and facts. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* ───── type ───── */
+  & .po-k {
+    margin: 0;
+    padding-top: 1.6cqw;
+    border-top: 1.6cqw solid currentColor;
+    font-weight: 800;
+    font-size: max(11px, 3.6cqw);
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+  & .po-h {
+    margin: 2.4cqw 0 0;
+    font-family: var(--po-font);
+    font-weight: 900;
+    font-size: min(10.6cqw, 6.4cqh);
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: normal;
+  }
+  & .po-h .rv {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  & .po-h .rv > span {
+    animation: none;
+  }
+  & .po-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 1.2em;
+    margin: 0;
+    font-weight: 600;
+    font-size: max(11px, 3.3cqw);
+    line-height: 1.3;
+  }
+  & .po-foot b {
+    font-weight: 900;
+  }
+  & .po-fig {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+    fill: currentColor;
+    font-family: var(--po-font);
+    font-weight: 900;
+    font-size: 100px;
+    letter-spacing: 0;
+    font-variant-numeric: proportional-nums;
+  }
+  & .po-total {
+    margin-top: 3cqw;
+  }
+  & .po-total .po-fig {
+    height: min(34cqw, 17cqh);
+  }
+  & .po-total + .po-h {
+    font-size: min(7.6cqw, 4.6cqh);
+    letter-spacing: -0.03em;
+  }
+  & .dtl {
+    margin: 3cqw 0 0;
+    padding: 2.4cqw 3.6cqw;
+    border: 0;
+    border-radius: 0;
+    background: var(--fgc);
+    font: 800 max(11px, 3.4cqw)/1.1 var(--po-font);
+    animation: none;
+  }
+  & .dtl span {
+    color: var(--bgc);
+  }
+  & .dtl::after {
+    color: var(--bgc);
+  }
+  & .dtl:hover {
+    background: color-mix(in srgb, var(--fgc) 82%, var(--bgc));
+  }
+
+  /* facts: a rule, a figure and its caption, in equal columns */
+  & .po-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3cqw 4cqw;
+  }
+  & .po-fact {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 1.6cqw 0 0;
+    border: 0;
+    border-top: 0.7cqw solid currentColor;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+  }
+  & .po-fact b {
+    display: block;
+    font-weight: 900;
+    font-size: min(7.4cqw, 4.2cqh);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+  & .po-fact span {
+    display: block;
+    margin-top: 0.6cqw;
+    font-weight: 600;
+    font-size: max(11px, 2.9cqw);
+    line-height: 1.2;
+  }
+  & .po-net {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 3cqw;
+    margin: 0;
+    padding-top: 1.6cqw;
+    border-top: 0.7cqw solid currentColor;
+    font-weight: 700;
+    font-size: max(11px, 3.6cqw);
+  }
+  & .po-net b {
+    font-weight: 900;
+    font-size: min(8cqw, 4.6cqh);
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+}

@@ -1,0 +1,346 @@
+/* Open, clock and chronotype. */
+/* ───────── open: the boot ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-open {
+  justify-content: space-between;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-boot ol {
+  margin-top: 0.8em;
+  font-size: max(11px, 0.92em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-boot li {
+  display: flex;
+  gap: 0.8em;
+  justify-content: space-between;
+  align-items: baseline;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-boot li::before {
+  content: ">";
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-boot li span {
+  flex: 1;
+  min-width: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-boot li b {
+  color: var(--hi);
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-year {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-year .tm-big {
+  flex: 1;
+  min-height: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-year1 {
+  display: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hello {
+  flex: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hi {
+  font-size: 1.1em;
+  color: var(--hi);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-go {
+  margin-top: 0.8em;
+  font-size: max(11px, 0.9em);
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-go .tm-cur {
+  margin-left: 0.5em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "boot hello" "year year";
+  column-gap: 6cqw;
+  row-gap: 6cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-boot {
+  grid-area: boot;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-hello {
+  grid-area: hello;
+  align-self: end;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-hello .tm-h {
+  font-size: 2.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-year {
+  grid-area: year;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-year > .tm-big {
+  display: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-year > .tm-big:only-of-type {
+  display: block;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-year1 {
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ───────── clock: the peak hour in blocks over a spectrum of the day ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-time {
+  flex: none;
+  height: 22cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-pyr {
+  flex: 1;
+  min-height: 42cqh;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-pkey {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-prows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-prow {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.6em minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-hh {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-hh.am {
+  flex-direction: row;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-hh.pm {
+  flex-direction: row-reverse;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-pv {
+  flex: none;
+  width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hh.pm .tm-pv {
+  text-align: right;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-pt {
+  position: relative;
+  flex: 1;
+  height: 62%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-pt i {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc((100 - var(--w)) * 1%));
+  background: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--fgc) 76%, transparent) 0 5px,
+    transparent 5px 7px
+  );
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hh.pm .tm-pt i {
+  transform: translateX(calc((var(--w) - 100) * 1%));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hh.pk .tm-pt i {
+  background: repeating-linear-gradient(to right, var(--hi) 0 5px, transparent 5px 7px);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-hh.pk .tm-pv {
+  color: var(--hi);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] button.tm-hh:hover .tm-pt {
+  outline: 1px solid var(--line);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  line-height: 1;
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ph b {
+  font-weight: 400;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ph b.pk {
+  color: var(--hi);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-pt i {
+  animation: tm-across 0.8s steps(12) both;
+  animation-delay: calc(0.45s + var(--i) * 0.05s);
+}
+@keyframes tm-across {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tm-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-clock {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "head pyr" "time pyr" "foot pyr";
+  column-gap: 4cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-clock .tm-head {
+  grid-area: head;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-clock .tm-h {
+  font-size: 2.5em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-time {
+  grid-area: time;
+  height: 30cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-clock .tm-foot {
+  grid-area: foot;
+}
+
+/* ───────── chrono: a picture in blocks and a slider between two birds, in reverse video ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-art {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sprite {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sprite .b {
+  fill: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sprite .o {
+  fill: color-mix(in srgb, var(--fgc) 30%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-sprite g {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.35s + var(--c) * 55ms);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-scale {
+  flex: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: max(11px, 0.85em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rail {
+  margin: 0.5em 0;
+  height: 1.5em;
+  padding: 0 0.55em;
+  border-inline: 3px solid var(--fgc);
+  background: linear-gradient(var(--fgc), var(--fgc)) 0 50%/100% 3px no-repeat;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rail > span {
+  display: block;
+  height: 100%;
+  transform: translateX(calc(var(--p) * 1%));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rail i {
+  display: block;
+  width: 1.1em;
+  height: 100%;
+  margin-left: -0.55em;
+  background: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-rail > span {
+  animation: tm-slide 1.4s steps(18) 0.5s both;
+}
+@keyframes tm-slide {
+  from {
+    transform: translateX(0);
+  }
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-scale p {
+  font-weight: 700;
+  text-align: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stamps {
+  flex: none;
+  display: flex;
+  gap: 3cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-box {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--fgc);
+  padding: 0.5em 0.7em;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-box span {
+  font-size: max(11px, 0.8em);
+  line-height: 1.3;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-box b {
+  font-size: 1.9em;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-chrono {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  grid-template-areas: "art head" "art scale" "art stamps" "art .";
+  column-gap: 6cqw;
+  row-gap: 5cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-art {
+  grid-area: art;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-chrono .tm-head {
+  grid-area: head;
+  align-self: end;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-chrono .tm-h {
+  font-size: 2.8em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-scale {
+  grid-area: scale;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-stamps {
+  grid-area: stamps;
+}

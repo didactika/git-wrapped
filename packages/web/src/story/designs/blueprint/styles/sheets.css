@@ -1,0 +1,31 @@
+/* The image to share and the detail sheet. */
+/* the image to share: the sheet goes on around the card, and the drawing stops above the signature */
+.snap[data-design="blueprint"] .snap-bg {
+  background-color: var(--bgc, var(--blue));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fgc, var(--white)) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fgc, var(--white)) 11%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.snap[data-design="blueprint"][data-fmt="story"] .stage .bgfx {
+  bottom: 18px;
+}
+.snap[data-design="blueprint"][data-fmt="story"] .stage .slide {
+  padding-bottom: 40px;
+}
+
+/* the detail sheet: a note pinned to the drawing, square-cornered and lettered like a title block */
+.dt-layer[data-design="blueprint"] {
+  --dt-r1: 0;
+  --dt-r2: 0;
+  --dt-r3: 0;
+}
+.dt-layer[data-design="blueprint"] .dt-title {
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.dt-layer[data-design="blueprint"] .dt-kicker {
+  font-family: var(--mono);
+  letter-spacing: 0.16em;
+}

@@ -1,0 +1,276 @@
+/* Almanac, serial and proofreading. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ── 4 · almanac ── */
+  .slide .mz-almanac {
+    margin-top: 4cqw;
+    border-top: 1px solid var(--fgc);
+    border-bottom: 1px solid var(--fgc);
+    padding: 1cqw 0;
+  }
+  .mz-row {
+    display: grid;
+    grid-template-columns: 8.6cqw repeat(31, minmax(0, 1fr));
+    align-items: stretch;
+    height: min(6cqw, 3.4cqh);
+  }
+  .mz-row + .mz-row:not(.mz-scale + .mz-row) {
+    border-top: 1px solid color-mix(in srgb, var(--fgc) 10%, transparent);
+  }
+  .mz-row .mn {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    font: italic 400 max(11px, 2.9cqw)/1 var(--serif);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .mz-row button.mn {
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 0.2em;
+  }
+  .mz-row i,
+  .mz-row .c {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: 100%;
+  }
+  .mz-row i::before {
+    content: "";
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--rule);
+  }
+  .mz-row .c::before {
+    content: "";
+    width: 84%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--fgc);
+  }
+  .mz-row .c.l1::before {
+    width: 42%;
+  }
+  .mz-row .c.l2::before {
+    width: 60%;
+  }
+  .mz-row .c.l3::before {
+    width: 78%;
+  }
+  .mz-row .c.l4::before {
+    width: 104%;
+  }
+  .mz-row .c.best::before {
+    background: var(--hi);
+    box-shadow:
+      0 0 0 0.5cqw var(--bgc),
+      0 0 0 0.85cqw var(--hi);
+  }
+  .mz-scale {
+    height: auto;
+  }
+  .mz-scale small {
+    font: 400 max(11px, 2cqw)/1.6 var(--text);
+    white-space: nowrap;
+  }
+  .mz-scale small:empty {
+    visibility: hidden;
+  }
+  .slide .mz-facts {
+    display: flex;
+    gap: 5cqw;
+    margin-top: 3cqw;
+  }
+  .mz-facts p {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .mz-facts p + p {
+    padding-left: 5cqw;
+    border-left: 1px solid var(--rule);
+  }
+  .mz-facts b {
+    display: block;
+    font-weight: 400;
+    font-size: 9cqw;
+    line-height: 1.05;
+  }
+  .mz-facts span {
+    display: block;
+    font-style: italic;
+    font-size: max(11px, 3.4cqw);
+    line-height: 1.3;
+  }
+  .mz-facts .mz-best b {
+    color: var(--hi);
+  }
+
+  /* ── 5 · the serial: tally marks ── */
+  .mz-serial {
+    margin-top: 1cqw;
+  }
+  .slide .mz-serial .huge {
+    margin: 0;
+    font-style: italic;
+    font-size: min(48cqw, 24cqh);
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    color: var(--hi);
+  }
+  .slide .mz-serial .mz-unit {
+    color: var(--fgc);
+  }
+  .slide .mz-before {
+    margin-bottom: 2cqw;
+    font-style: italic;
+    font-size: max(11px, 3.4cqw);
+  }
+  .slide .mz-tally {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: min(5cqw, 2.6cqh) 5cqw;
+    margin-top: 4cqw;
+    padding: min(5cqw, 2.6cqh) 0;
+    border-top: 1px solid var(--fgc);
+    border-bottom: 1px solid var(--fgc);
+  }
+  .mz-five {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: min(17cqw, 9cqh);
+  }
+  .mz-five > :is(button, i) {
+    position: relative;
+    display: block;
+    min-width: 0;
+    height: 100%;
+  }
+  .mz-five > :is(button, i)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: max(2px, 1cqw);
+    translate: -50% 0;
+    border-radius: 2px;
+    background: var(--fgc);
+    rotate: 2deg;
+  }
+  .mz-five > i::before {
+    opacity: 0.35;
+  }
+  .mz-five > :nth-child(2)::before {
+    rotate: -1.6deg;
+  }
+  .mz-five > :nth-child(3)::before {
+    rotate: 0.8deg;
+  }
+  .mz-five > .t4 {
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: 50%;
+    height: max(11px, 2.6cqw);
+    translate: 0 -50%;
+    rotate: -27deg;
+    width: auto;
+  }
+  .mz-five > .t4::before {
+    left: 0;
+    right: 0;
+    top: 50%;
+    bottom: auto;
+    width: auto;
+    height: max(2px, 1cqw);
+    translate: 0 -50%;
+    rotate: none;
+  }
+  .mz-five > .last::before {
+    background: var(--hi);
+  }
+
+  /* ── 6 · proofreading ── */
+  .slide .mz-proof {
+    margin-top: 4cqw;
+    padding: 3.4cqw 9cqw 3.4cqw 4cqw;
+    border: 1px solid var(--fgc);
+    box-shadow: 1.4cqw 1.4cqw 0 color-mix(in srgb, var(--fgc) 10%, transparent);
+  }
+  .mz-line {
+    position: relative;
+    display: block;
+    height: min(3.5cqw, 1.85cqh);
+  }
+  .mz-line i {
+    position: absolute;
+    left: 0;
+    top: 30%;
+    width: var(--w);
+    height: 36%;
+    background: color-mix(in srgb, var(--fgc) 30%, transparent);
+  }
+  .mz-line.indent i {
+    left: 5cqw;
+    width: calc(var(--w) - 5cqw);
+  }
+  .mz-line.out i::after {
+    content: "";
+    position: absolute;
+    left: -1cqw;
+    right: -1cqw;
+    top: 50%;
+    height: max(2px, 0.6cqw);
+    translate: 0 -50%;
+    rotate: -0.6deg;
+    background: var(--hi);
+  }
+  .mz-line.out::after {
+    content: "";
+    position: absolute;
+    right: -6cqw;
+    top: 50%;
+    width: 2.4cqw;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    border: max(1px, 0.4cqw) solid var(--hi);
+    border-radius: 50% 50% 50% 0;
+    rotate: -45deg;
+  }
+  .slide .mz-marks {
+    display: flex;
+    gap: 5cqw;
+    margin-top: 4cqw;
+  }
+  .mz-marks p {
+    flex: 1 1 0;
+    min-width: 0;
+    border-top: 0.8cqw solid var(--fgc);
+    padding-top: 1cqw;
+  }
+  .mz-marks b {
+    display: block;
+    font-weight: 400;
+    font-size: 9cqw;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .mz-marks.long b {
+    font-size: 6.4cqw;
+  }
+  .mz-marks span {
+    display: block;
+    font-style: italic;
+    font-size: max(11px, 3.5cqw);
+  }
+  .mz-marks .del {
+    border-top-color: var(--hi);
+  }
+  .mz-marks .del b {
+    color: var(--hi);
+  }
+}

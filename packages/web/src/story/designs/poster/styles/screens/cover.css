@@ -1,0 +1,238 @@
+/* Open, biggest, lines and commits. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* ───── open: the year, two digits a line, and a red disc cut by the edge ───── */
+  & .stage .sl-open .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .po-disc {
+    position: absolute;
+    width: min(86cqw, 48cqh);
+    aspect-ratio: 1;
+    right: -30cqw;
+    top: 2%;
+    border-radius: 50%;
+    background: var(--hi);
+  }
+  & .po-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 46%;
+    height: 5%;
+    background: var(--lo);
+  }
+  & .po-year {
+    position: absolute;
+    inset: 0 0 7% var(--m);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2%;
+  }
+  & .po-yl {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 48%;
+  }
+  & .po-yl .po-fig {
+    height: 100%;
+  }
+  & .sl-open .po-h {
+    margin-top: 0;
+    font-size: min(14cqw, 8cqh);
+  }
+  & .sl-open .po-foot {
+    margin-top: 3cqw;
+  }
+  & .stage .on-side {
+    display: none;
+  }
+  & .stage[data-size="desk"] .on-side {
+    display: inline;
+  }
+  & .stage[data-size="desk"] .on-tap {
+    display: none;
+  }
+
+  /* ───── biggest: the figure stands on its side, from the foot to the head of the sheet ───── */
+  & .stage .sl-biggest {
+    display: grid;
+    grid-template-columns: 30cqw minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pv pa" "pv pb";
+    column-gap: 5cqw;
+    align-content: start;
+  }
+  & .stage .sl-biggest .pv {
+    grid-area: pv;
+    margin-left: calc(-1 * var(--m) + 1.5cqw);
+  }
+  & .stage .sl-biggest .pa {
+    grid-area: pa;
+  }
+  & .stage .sl-biggest .pb {
+    grid-area: pb;
+    justify-content: flex-end;
+    gap: 4cqw;
+  }
+  & .po-tower {
+    position: absolute;
+    inset: 0;
+    color: var(--hi);
+  }
+  & .po-up {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    fill: currentColor;
+    font-family: var(--po-font);
+    font-weight: 900;
+    font-size: 100px;
+  }
+  & .po-msg {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 4cqw;
+    border: 0;
+    background: var(--lo);
+    color: var(--bgc);
+    text-align: left;
+    cursor: pointer;
+  }
+  & .po-msg-t {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+    font-weight: 900;
+    font-size: min(6cqw, 3.6cqh);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+  & .po-msg-r {
+    display: block;
+    margin-top: 2cqw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: max(11px, 3cqw);
+  }
+  & .sl-biggest .po-facts {
+    gap: 3cqw;
+  }
+  & .sl-biggest .po-fact b {
+    font-size: min(5.4cqw, 3.2cqh);
+  }
+
+  /* ───── lines: two fields of colour, each as tall as its share ───── */
+  & .stage .sl-lines .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .po-fields {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  & .po-field {
+    flex: var(--g) 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2cqw;
+    padding: 3cqw var(--m);
+    overflow: hidden;
+  }
+  & .po-field .po-fig {
+    flex: 0 1 auto;
+    min-height: 0;
+    height: min(22cqw, 12cqh);
+  }
+  & .po-field span {
+    font-weight: 800;
+    font-size: max(11px, 4cqw);
+    line-height: 1;
+  }
+  & .po-add {
+    background: var(--fgc);
+    color: var(--bgc);
+  }
+  & .po-del {
+    background: var(--hi);
+    color: var(--bgc);
+    justify-content: flex-end;
+  }
+  & .po-del .po-fig {
+    order: 2;
+  }
+
+  /* ───── commits: the total, and a printed block per month ───── */
+  & .stage .sl-commits .pa .po-h {
+    margin-top: 1cqw;
+    font-size: min(5.6cqw, 3.4cqh);
+  }
+  & .stage .sl-commits .po-total .po-fig {
+    height: min(27cqw, 13cqh);
+  }
+  & .stage .sl-commits .pv {
+    margin-right: calc(-1 * var(--m));
+  }
+  & .po-rows {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5cqw;
+    justify-content: flex-end;
+  }
+  & .po-row {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 11cqw;
+    display: grid;
+    grid-template-columns: 9cqw minmax(0, 1fr) 13cqw;
+    align-items: stretch;
+    column-gap: 2cqw;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-weight: 800;
+    font-size: max(11px, 3cqw);
+    line-height: 1;
+  }
+  & button.po-row {
+    cursor: pointer;
+  }
+  & .po-mn,
+  & .po-mv {
+    align-self: center;
+    white-space: nowrap;
+  }
+  & .po-mv {
+    text-align: right;
+    padding-right: var(--m);
+    font-weight: 900;
+  }
+  & .po-track {
+    display: block;
+    min-width: 0;
+  }
+  & .po-track i {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    background: var(--fgc);
+  }
+  & .po-top .po-track i {
+    background: var(--hi);
+  }
+}

@@ -1,0 +1,107 @@
+/* What every screen is written with. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  /* what every screen is written with */
+  .ar-sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--fgc);
+    opacity: 0.28;
+  }
+  .bgfx {
+    inset: 0;
+    transform: none;
+  }
+  .ar-tag {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    align-self: flex-start;
+    max-width: calc(100% - 13cqw);
+    font: 800 max(11px, 3.2cqw)/1.3 var(--text);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hi);
+  }
+  .ar-tag .ar-sp {
+    --s: 0.55cqw;
+  }
+  .ar-say {
+    margin-top: 2.6cqw;
+    font: 700 6cqw/1.18 var(--text);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .ar-huge {
+    margin-top: 3cqw;
+  }
+  .ar-huge[data-replay] {
+    cursor: pointer;
+  }
+  .ar-unit {
+    margin-top: 2cqw;
+    font: 800 4.6cqw/1.2 var(--text);
+    letter-spacing: 0.02em;
+  }
+  .ar-name {
+    margin-top: 3cqw;
+  }
+  .ar-note {
+    margin-top: 2.4cqw;
+    font: 500 max(11px, 3.5cqw)/1.45 var(--text);
+  }
+  .ar-hl {
+    color: var(--hi);
+    font-weight: 800;
+  }
+  .ar-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3cqw;
+    margin-top: 3cqw;
+  }
+  .ar-chip {
+    display: inline-block;
+    padding: 0.35em 0.7em;
+    font: 700 max(11px, 3.2cqw)/1.3 var(--text);
+    background: var(--panel);
+    box-shadow: 0 0 0 var(--b) var(--edge);
+  }
+  .ar-note .ar-chip {
+    font-size: inherit;
+  }
+  .dtl {
+    margin-top: 3.4cqw;
+    border: 0;
+    border-radius: 0;
+    padding: 2.2cqw 4cqw;
+    background: var(--hi);
+    color: var(--bgc);
+    font: 800 max(11px, 3.3cqw)/1.2 var(--text);
+    box-shadow:
+      0 0 0 var(--b) var(--ink),
+      0 calc(var(--b) * 2) 0 var(--b) var(--shade);
+  }
+  .dtl:hover {
+    background: color-mix(in srgb, var(--hi) 80%, var(--white));
+    scale: 1;
+  }
+  .dtl:active {
+    transform: translateY(var(--b));
+  }
+  .ar-meter {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: max(1px, 0.6cqw);
+    height: 2.8cqw;
+  }
+  .ar-meter i {
+    background: color-mix(in srgb, var(--fgc) 16%, transparent);
+  }
+  .ar-meter i.on {
+    background: var(--hi);
+    box-shadow: inset 0 -0.7cqw 0 var(--shade);
+  }
+}

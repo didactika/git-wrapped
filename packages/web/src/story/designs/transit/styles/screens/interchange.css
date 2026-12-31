@@ -1,0 +1,277 @@
+/* Station plates, platform and stops. */
+/* ───── 12 · words: enamel station plates ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wall {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: min(3cqw, 1.8cqh) 3cqw;
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  max-width: 100%;
+  padding: 0.45em 0.7em;
+  border: 0;
+  border-radius: 1.4cqw;
+  border-top: 0.36em solid var(--lc);
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--text);
+  font-size: calc(var(--s, 1) * min(6.4cqw, 4.4cqh));
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel b {
+  min-width: 0;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel em {
+  font-style: normal;
+  font-size: max(11px, 0.6em);
+  font-weight: 600;
+  color: var(--lemon);
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel.top {
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4cqh;
+  padding: min(4cqw, 2.2cqh) 4cqw;
+  border-top-width: min(3cqw, 1.8cqh);
+  font-size: min(13cqw, 7.6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel.top.long {
+  font-size: min(9cqw, 6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel.top.huge-word {
+  font-size: min(7cqw, 5.6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel.top small {
+  font-size: max(11px, 0.24em);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel.top em {
+  font-size: max(11px, 0.3em);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-enamel:hover {
+  outline: max(2px, 0.6cqw) solid var(--lc);
+  outline-offset: 0.4cqw;
+}
+
+/* ───── 13 · reviews: the platform from above ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-platform {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: min(3cqw, 2.4cqh);
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-platform .way {
+  display: flex;
+  align-items: center;
+  height: min(14cqw, 12cqh);
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 82%/100% max(2px, 0.6cqw) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 18%/100% max(2px, 0.6cqw) no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 1cqw, transparent 1cqw 3.6cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-platform .way.out {
+  justify-content: flex-end;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train {
+  display: flex;
+  gap: 0.8cqw;
+  height: 74%;
+  max-width: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train i {
+  width: 11cqw;
+  height: 100%;
+  border-radius: 1cqw;
+  background:
+    linear-gradient(var(--white), var(--white)) 50% 30%/76% 26% no-repeat,
+    var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train i.loco {
+  width: 9cqw;
+  border-radius: 1cqw 7cqw 2cqw 1cqw;
+  background:
+    linear-gradient(var(--white), var(--white)) 30% 30%/46% 26% no-repeat,
+    var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train.back {
+  flex-direction: row-reverse;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train.back i {
+  background-color: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-train.back i.loco {
+  border-radius: 7cqw 1cqw 1cqw 2cqw;
+  background-position:
+    70% 30%,
+    0 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on .tr-train.go {
+  animation: tr-go 1.3s cubic-bezier(0.16, 0.84, 0.24, 1) 0.45s both;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on .tr-train.back {
+  animation: tr-back 1.3s cubic-bezier(0.16, 0.84, 0.24, 1) 0.65s both;
+}
+@keyframes tr-go {
+  from {
+    transform: translateX(-110cqw);
+  }
+}
+@keyframes tr-back {
+  from {
+    transform: translateX(110cqw);
+  }
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir {
+  display: flex;
+  align-items: baseline;
+  gap: 3cqw;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir.out {
+  justify-content: flex-end;
+  text-align: right;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir.out b {
+  order: 2;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir b {
+  font-size: min(17cqw, 11cqh);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir span {
+  font-size: max(11px, min(3.8cqw, 3cqh));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir.out span::after {
+  content: "\00a0\2192";
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-dir.in span::before {
+  content: "\2190\00a0";
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-platform .island {
+  height: min(8cqw, 6cqh);
+  border-block: max(3px, 1cqw) dashed var(--ink);
+  background: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: 2.4cqw 3.6cqw;
+  border-radius: 1.4cqw;
+  background: var(--ink);
+  color: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-next span {
+  font-size: max(11px, min(3.4cqw, 2.6cqh));
+  font-weight: 600;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-next b {
+  flex: none;
+  font: 800 min(7cqw, 5cqh)/1 var(--mono);
+  color: var(--lemon);
+}
+
+/* ───── 14 · net: stops from your station ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-netmap .zone {
+  fill: var(--fgc);
+  fill-opacity: 0.045;
+  stroke: var(--fgc);
+  stroke-opacity: 0.3;
+  stroke-width: 0.35;
+  stroke-dasharray: 1.4 1.2;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-netmap .mid {
+  fill: var(--bgc);
+  stroke: var(--fgc);
+  stroke-width: 0.7;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-netmap .end {
+  fill: var(--bgc);
+  stroke: var(--fgc);
+  stroke-width: 1.6;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-netmap .hub {
+  fill: var(--ink);
+  stroke: var(--bgc);
+  stroke-width: 1.6;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-netmap text {
+  font: 800 5px var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--white);
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-at {
+  position: absolute;
+  width: 0;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-at.below {
+  align-items: flex-start;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-person {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: 28cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--text);
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-person b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0.2em 0.5em;
+  border-radius: 0.9cqw;
+  background: var(--lc);
+  color: var(--lt);
+  font-size: max(11px, 3.7cqw);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-person span {
+  font-size: max(11px, 3cqw);
+  font-weight: 700;
+  background: var(--bgc);
+  padding: 0 0.3em;
+  border-radius: 0.6cqw;
+  position: relative;
+  z-index: 1;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-person:hover b {
+  outline: max(2px, 0.6cqw) solid var(--fgc);
+}

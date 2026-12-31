@@ -1,0 +1,232 @@
+/* A double page: opening pages. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ───────── a double page: tablet and desktop ───────── */
+  .stage[data-mode="wide"] {
+    --mz-under: calc(2.6cqh + max(2.4rem, 3.2cqw) + 6px);
+    .actl {
+      top: 3.6cqh;
+      left: 4.5cqw;
+      font-size: max(12px, 1.25cqw);
+    }
+    .shr-btn {
+      right: 3.6cqw;
+    }
+    /* on a low stage the share button reaches further down than the head is high: the double rule goes under it */
+    .bgfx .mz-top {
+      top: max(9.6cqh, var(--mz-under));
+      left: 4.5cqw;
+      right: 4.5cqw;
+      border-top-width: max(2px, 0.22cqw);
+    }
+    .bgfx .mz-bottom {
+      display: block;
+      top: auto;
+      bottom: 4cqh;
+      left: 4.5cqw;
+      right: 4.5cqw;
+      height: 0;
+      border-top: 1px solid var(--fgc);
+    }
+    .slide {
+      padding: max(13cqh, calc(var(--mz-under) + 1.2cqw)) 4.5cqw 7cqh;
+      column-gap: 5cqw;
+    }
+    .pa {
+      align-self: start;
+    }
+    .pb {
+      align-self: end;
+    }
+    .mz-k {
+      font-size: max(11px, 2.6cqw);
+    }
+    h3.say {
+      font-size: min(13cqw, 9.4cqh);
+    }
+    .mz-dek {
+      font-size: min(4.6cqw, 3.6cqh);
+    }
+    .mz-note {
+      font-size: max(12px, 3.4cqw);
+    }
+    .mz-caption {
+      font-size: max(11px, 2.4cqw);
+    }
+    .dtl {
+      font-size: max(12px, 3.6cqw);
+      align-self: flex-start;
+    }
+    .dtl::after {
+      font-size: 1.2em;
+    }
+
+    .sl-open {
+      grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: "mast mast" "pa pv" "pb pv";
+    }
+    .sl-open .mz-mast {
+      grid-area: mast;
+    }
+    .sl-open .mz-over {
+      font-size: max(11px, 1.05cqw);
+    }
+    .sl-open .mz-mast .mega {
+      margin: 0;
+      font-size: min(15cqw, 21cqh);
+      line-height: 1;
+    }
+    .sl-open .pa {
+      align-self: start;
+    }
+    .sl-open h3.say {
+      margin: 0;
+      padding-top: 2cqh;
+      font-size: min(13cqw, 11cqh);
+    }
+    .sl-open .pv {
+      margin: 0;
+    }
+    .sl-open .mz-for {
+      font-size: max(13px, 4cqw);
+    }
+    .sl-open .mz-teasers li {
+      font-size: max(12px, 3.6cqw);
+    }
+    .sl-open .mz-teasers small {
+      font-size: max(11px, 2.2cqw);
+    }
+    .sl-open .mz-turn {
+      text-align: left;
+      font-size: max(12px, 3.3cqw);
+    }
+
+    .sl-words {
+      grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: "pa pv";
+    }
+    .sl-words .pv {
+      align-self: end;
+      justify-content: flex-end;
+    }
+    .sl-words .mz-pull {
+      margin-top: 4cqh;
+    }
+    .sl-words .mz-pull .h2 {
+      font-size: min(26cqw, 24cqh);
+    }
+    .sl-words .mz-pull::before {
+      height: min(9cqw, 9cqh);
+      font-size: min(22cqw, 22cqh);
+    }
+    .mz-times {
+      font-size: max(11px, 2.4cqw);
+    }
+    .mz-sub {
+      font-size: max(11px, 2.2cqw);
+    }
+    .mz-index button {
+      font-size: min(4.6cqw, 3.6cqh);
+      padding: 1.6cqh 0;
+    }
+
+    .sl-commits {
+      grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    }
+    .sl-commits .huge {
+      font-size: min(38cqw, 26cqh);
+    }
+    .sl-commits .mz-lead {
+      font-size: max(13px, 6cqw);
+    }
+    .sl-commits .mz-unit {
+      font-size: min(10cqw, 7cqh);
+    }
+    .sl-commits .mz-note {
+      font-size: max(12px, 4.4cqw);
+    }
+    .sl-commits .dtl {
+      font-size: max(12px, 4.6cqw);
+    }
+    .mz-smalls {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 2.4cqw;
+      row-gap: 4cqh;
+      margin-top: 0;
+    }
+    .mz-sm span {
+      font-size: max(11px, 2.3cqw);
+    }
+    .mz-sm b {
+      font-size: max(11px, 2.5cqw);
+    }
+    .mz-sm svg {
+      height: 13cqh;
+    }
+
+    .sl-calendar {
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "pa pb" "pv pv";
+      row-gap: 2cqh;
+    }
+    .sl-calendar .pb {
+      align-self: end;
+    }
+    .sl-calendar h3.say {
+      font-size: min(10cqw, 8cqh);
+    }
+    .sl-calendar h3 .rv {
+      display: inline-block;
+      margin-right: 0.24em;
+    }
+    .sl-calendar .mz-facts {
+      margin: 0;
+    }
+    .sl-calendar .mz-facts b {
+      font-size: min(10cqw, 7cqh);
+    }
+    .sl-calendar .mz-facts span {
+      font-size: max(11px, 3cqw);
+    }
+    .mz-almanac {
+      margin: 0;
+    }
+    .mz-row {
+      grid-template-columns: 5cqw repeat(31, minmax(0, 1fr));
+      height: 4.5cqh;
+    }
+    .mz-row .mn {
+      font-size: max(11px, 1.3cqw);
+    }
+    .mz-row .c::before {
+      width: auto;
+      height: 66%;
+    }
+    .mz-row .c.l1::before {
+      height: 34%;
+    }
+    .mz-row .c.l2::before {
+      height: 50%;
+    }
+    .mz-row .c.l3::before {
+      height: 66%;
+    }
+    .mz-row .c.l4::before {
+      height: 88%;
+    }
+    .mz-row .c.best::before {
+      height: 74%;
+      box-shadow:
+        0 0 0 2px var(--bgc),
+        0 0 0 3.5px var(--hi);
+    }
+    .mz-scale {
+      height: auto;
+    }
+    .mz-scale small {
+      font-size: max(11px, 1cqw);
+    }
+  }
+}

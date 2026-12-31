@@ -1,0 +1,197 @@
+/* Wide: the groove. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  .stage[data-mode="wide"] {
+    :is(.sl-calendar, .sl-clock, .sl-net) {
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "pa pb" "pv pv";
+      row-gap: 3cqh;
+      .pa {
+        align-self: end;
+      }
+      .pb {
+        align-self: end;
+      }
+      .vn-say {
+        font-size: min(6.4cqw, 8cqh);
+      }
+      .vn-note {
+        font-size: max(13px, 2.4cqh);
+      }
+      .vn-tag {
+        font-size: max(11px, 1.8cqh);
+      }
+      .vn-tag i {
+        width: 4cqh;
+        height: 1.8cqh;
+        border-width: 0.5cqh;
+        background-size: 100% 0.5cqh;
+      }
+    }
+    .sl-calendar .vn-say,
+    .sl-net .vn-say {
+      font-size: min(8cqw, 8cqh);
+    }
+    .sl-calendar .vn-waves {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3cqh 0;
+      align-content: center;
+    }
+    :is(.sl-calendar, .sl-clock, .sl-net) .pv {
+      justify-content: center;
+    }
+    .vn-wave {
+      height: 19cqh;
+    }
+    .vn-month {
+      gap: 1cqh;
+    }
+    .vn-mn {
+      font-size: max(12px, 2cqh);
+    }
+
+    .sl-clock .vn-score {
+      margin-top: 1cqh;
+    }
+    .sl-clock .vn-fig {
+      font-size: 11cqh;
+    }
+    .vn-receiver {
+      width: 100%;
+      padding: 2cqh;
+      border-radius: 2cqh;
+    }
+    .vn-window {
+      grid-template-columns: 1fr 1fr;
+      gap: 3cqh;
+      padding: 3cqh 2cqh 1.4cqh;
+    }
+    .vn-bank {
+      column-gap: 0.6cqh;
+    }
+    .vn-lamps {
+      height: 28cqh;
+      gap: 3px;
+    }
+    .vn-col {
+      gap: 1cqh;
+    }
+    .vn-hh {
+      font-size: max(11px, 1.8cqh);
+      padding: 0 0.2em;
+    }
+    .vn-knobs {
+      gap: 3cqh;
+      padding-top: 1.6cqh;
+    }
+    .vn-knobs i {
+      width: 4cqh;
+      height: 4cqh;
+      border-width: 0.7cqh;
+    }
+    .vn-knobs b {
+      width: 30cqh;
+      height: 1.4cqh;
+      background-size: auto;
+      background: repeating-linear-gradient(90deg, var(--ink) 0 0.4cqh, transparent 0.4cqh 1.4cqh);
+    }
+
+    .sl-net {
+      .vn-desk {
+        width: min(100%, 160cqh);
+        justify-content: center;
+        margin-inline: auto;
+        padding: 2.4cqh 4cqh;
+        border-width: 1.6cqh;
+      }
+      .vn-ch {
+        flex-basis: 14cqh;
+        gap: 1cqh;
+      }
+      .vn-gap {
+        max-width: calc(var(--f) * 20cqh);
+      }
+      .vn-slot {
+        height: 27cqh;
+      }
+      .vn-travel {
+        inset: 2cqh 0;
+      }
+      .vn-cap {
+        height: 3.6cqh;
+        margin-bottom: -1.8cqh;
+        left: 20%;
+        right: 20%;
+        border-radius: 0.6cqh;
+      }
+      .vn-count {
+        font-size: max(12px, 2.2cqh);
+      }
+      .vn-strip-name {
+        height: 18cqh;
+        width: 7cqh;
+      }
+      .vn-strip-name > span {
+        width: 17cqh;
+        margin-left: -8.5cqh;
+        font-size: max(12px, 2cqh);
+      }
+      .vn-ch.me .vn-knob {
+        width: 6cqh;
+        height: 6cqh;
+        border-top-width: 1.2cqh;
+      }
+      .vn-ch.me .vn-lampme {
+        width: 2.4cqh;
+        height: 2.4cqh;
+        box-shadow: 0 0 0 0.8cqh color-mix(in srgb, var(--mint) 30%, transparent);
+      }
+    }
+
+    .vn-reels {
+      padding-bottom: 4cqh;
+    }
+    .vn-reel {
+      width: min(100%, 27cqh);
+    }
+    .vn-deck {
+      width: min(100%, 100cqh);
+    }
+    .vn-strip {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      row-gap: 1.2cqh;
+      margin-top: 3cqh;
+    }
+    .vn-frame {
+      height: 5.4cqh;
+      font-size: max(12px, 2cqh);
+    }
+
+    .vn-vu {
+      width: min(96%, 96cqh);
+      padding: 3cqh;
+      border-radius: 3cqh;
+    }
+    .vn-glass {
+      padding: 4cqh 4cqh 2cqh;
+    }
+    .vn-ro {
+      margin-top: 2cqh;
+      font-size: max(16px, 4cqh);
+    }
+    .vn-labels {
+      gap: 2cqw;
+      margin-top: 2cqh;
+    }
+    .vn-labels p {
+      padding: 1.2cqh 2cqw;
+      border-left-width: 1.4cqh;
+    }
+    .vn-labels b {
+      font-size: min(9cqw, 4.4cqh);
+    }
+    .vn-labels span {
+      font-size: max(11px, 1.8cqh);
+    }
+  }
+}

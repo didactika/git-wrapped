@@ -1,0 +1,29 @@
+/* The image to share and the detail sheet. */
+/* the image to share: the sheet goes on around the card */
+.snap[data-design="botanical"] .snap-bg {
+  background-color: var(--bgc, var(--violet));
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--fgc, var(--white)) 14%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 19px 23px;
+}
+.snap[data-design="botanical"][data-fmt="story"] .stage .slide {
+  padding-bottom: 40px;
+}
+
+/* the detail sheet: a specimen label */
+.dt-layer[data-design="botanical"] {
+  --dt-r1: 0 0.9rem;
+  --dt-r2: 0 1rem;
+  --dt-r3: 1.75rem;
+}
+.dt-layer[data-design="botanical"] .dt-title {
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+.dt-layer[data-design="botanical"] .dt-kicker {
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+}

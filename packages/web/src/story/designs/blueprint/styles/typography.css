@@ -1,0 +1,191 @@
+/* Lettering, dimension lines, panes and strokes. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── lettering ───── */
+  .stage .bp-k {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    margin: 0;
+    font: 500 max(11px, 2.9cqw)/1.35 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fgc);
+  }
+  .stage .bp-k i {
+    flex: none;
+    width: 4.4cqw;
+    height: 4.4cqw;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: linear-gradient(currentColor, currentColor) center/100% 1px no-repeat;
+  }
+  .stage .slide .bp-h {
+    margin: 2.6cqw 0 0;
+    font: 300 8.4cqw/1.06 var(--text);
+    letter-spacing: 0.004em;
+    text-transform: uppercase;
+  }
+  .stage .bp-h b {
+    font-weight: 780;
+    letter-spacing: -0.01em;
+    color: var(--hi);
+  }
+  .stage .bp-h .rv {
+    padding-bottom: 0.06em;
+    margin-bottom: -0.06em;
+  }
+  .stage .bp-foot {
+    margin: 3cqw 0 0;
+    font: 400 max(11px, 3.2cqw)/1.45 var(--text);
+    text-align: left;
+  }
+  .stage .bp-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6cqw 3cqw;
+    align-items: center;
+    margin: 3cqw 0 0;
+    font: 500 max(11px, 3cqw)/1.35 var(--mono);
+  }
+  .stage .bp-notes > span {
+    padding: 0 0 0 2.4cqw;
+    border-left: 2px solid var(--hi);
+  }
+  .stage .bp-notes .dtl {
+    margin: 0;
+    padding: 1.6cqw 3cqw;
+    font: 600 max(11px, 3cqw) var(--mono);
+  }
+  .stage .dtl {
+    border-radius: 0;
+    border-style: solid;
+    font-family: var(--mono);
+    margin-top: 3cqw;
+  }
+  .stage .cap-t {
+    margin: 0 0 1.2cqw;
+    font: 600 max(11px, 2.7cqw)/1.3 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* a dimension line: ticks at both ends, the figure in the middle */
+  .stage .bp-dim {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 4.4cqw;
+    font: 600 max(11px, 3cqw)/1 var(--mono);
+  }
+  .stage .bp-dim::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--line);
+  }
+  .stage .bp-dim::after {
+    content: "";
+    position: absolute;
+    inset: 0.6cqw 0;
+    border: solid var(--line);
+    border-width: 0 1px;
+  }
+  .stage .bp-dim span {
+    position: relative;
+    z-index: 1;
+    padding: 0 2cqw;
+    background: var(--bgc);
+  }
+  .stage .bp-dim span:empty {
+    display: none;
+  }
+
+  /* ───── panes: a phone stacks them and gives the drawing what is left ───── */
+  .stage[data-mode="narrow"] .pv {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-top: 3cqw;
+  }
+  .stage[data-mode="wide"] .pv {
+    justify-content: center;
+    min-height: 0;
+  }
+  .stage[data-mode="wide"] .pa {
+    align-self: start;
+  }
+  .stage[data-mode="wide"] .pb {
+    align-self: end;
+  }
+  .stage[data-mode="wide"] .slide {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 4cqw;
+  }
+  .stage[data-mode="wide"] .pane > * {
+    flex-shrink: 0;
+  }
+  .stage[data-mode="wide"] .pane.pv > * {
+    flex-shrink: 1;
+  }
+  .stage[data-mode="wide"] .bp-k {
+    font-size: max(11px, 2.7cqw);
+  }
+  .stage[data-mode="wide"] .pa .bp-h.say {
+    font-size: 10.4cqw;
+  }
+  .stage[data-mode="wide"] .pa .bp-k i {
+    width: 3.6cqw;
+    height: 3.6cqw;
+  }
+  .stage[data-mode="wide"] .pb :is(.bp-foot, .bp-notes, .dtl, .cap-t) {
+    font-size: max(11px, 2.9cqw);
+  }
+
+  /* shared strokes of the SVG drawings */
+  .stage .slide svg :is(path, rect, circle, line) {
+    vector-effect: non-scaling-stroke;
+  }
+  .stage .bp-hl {
+    stroke: var(--soft);
+    stroke-width: 1.2px;
+  }
+  .stage .slide svg pattern line {
+    vector-effect: none;
+  }
+  .stage svg .thin {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1px;
+  }
+  .stage svg .axis {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 1px;
+    stroke-dasharray: 10 3 2 3;
+  }
+  .stage svg .ground {
+    fill: none;
+    stroke: var(--fgc);
+    stroke-width: 2.5px;
+  }
+  .stage svg .bp-cloud {
+    fill: none;
+    stroke: var(--lo);
+    stroke-width: 1.5px;
+  }
+  .stage svg text {
+    font-family: var(--mono);
+    fill: var(--fgc);
+  }
+  .stage svg [role="button"] {
+    cursor: pointer;
+    outline: none;
+  }
+}

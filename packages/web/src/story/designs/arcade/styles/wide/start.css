@@ -1,0 +1,249 @@
+/* Landscape: the head-up display, the opening screens. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  /* ───── landscape ───── */
+  .stage[data-mode="wide"] {
+    .slide {
+      --u: 0.75cqh;
+    }
+    .ar-tag {
+      font-size: max(11px, 1.9cqh);
+      gap: 1.2cqh;
+      max-width: 100%;
+    }
+    .ar-tag .ar-sp {
+      --s: 0.34cqh;
+    }
+    .ar-say {
+      font-size: max(15px, 4.3cqh);
+      margin-top: 1.8cqh;
+    }
+    .ar-huge {
+      margin-top: 2.6cqh;
+    }
+    .ar-unit {
+      font-size: max(14px, 3.2cqh);
+      margin-top: 1.6cqh;
+    }
+    .ar-note {
+      font-size: max(12px, 2.3cqh);
+      margin-top: 1.8cqh;
+    }
+    .ar-chip {
+      font-size: max(11px, 2.1cqh);
+    }
+    .ar-note .ar-chip {
+      font-size: inherit;
+    }
+    .ar-chips {
+      gap: 1.8cqh;
+      margin-top: 2cqh;
+    }
+    .dtl {
+      font-size: max(12px, 2.1cqh);
+      padding: 1.3cqh 2.4cqh;
+      margin-top: 2.6cqh;
+    }
+    .ar-titlepx {
+      --s: 1.7cqh;
+    }
+    .ar-yearpx {
+      --s: 1cqh;
+    }
+    .ar-hugepx {
+      --s: 2.2cqh;
+    }
+    .ar-midpx {
+      --s: 0.8cqh;
+    }
+    .ar-namepx {
+      --s: 1.15cqh;
+    }
+    .ar-wordpx {
+      --s: 2cqh;
+    }
+    .ar-archpx {
+      --s: 1cqh;
+    }
+    .ar-endpx {
+      --s: 1.3cqh;
+    }
+    .ar-meter {
+      height: 1.7cqh;
+      gap: max(1px, 0.35cqh);
+    }
+    .ar-meter i.on {
+      box-shadow: inset 0 -0.4cqh 0 var(--shade);
+    }
+
+    .sl-open {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "pa" "pb";
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .sl-open .pa {
+      align-self: start;
+      align-items: center;
+      text-align: center;
+    }
+    .sl-open .ar-tag {
+      align-self: center;
+    }
+    .sl-open .ar-title {
+      margin-top: 3cqh;
+      width: 100%;
+    }
+    .sl-open .ar-title .ar-px,
+    .sl-open .ar-year .ar-px {
+      margin-inline: auto;
+    }
+    .sl-open .ar-year {
+      width: 100%;
+      margin-top: 2.6cqh;
+    }
+    .sl-open .pv {
+      height: 62%;
+    }
+    &.paneled .sl-open .pv {
+      right: calc(var(--panel-w) + 2.5rem);
+    }
+    .ar-land .ar-long {
+      display: block;
+    }
+    .ar-land .ar-tall {
+      display: none;
+    }
+    .sl-open .pb {
+      grid-area: pb;
+      align-items: center;
+      margin: 0;
+    }
+    .ar-start {
+      font-size: max(12px, 2.2cqh);
+      padding: 1.4cqh 2.6cqh;
+    }
+
+    /* head-up display: what the screen says across the top, the level under it */
+    :is(.sl-streak, .sl-commits, .sl-calendar, .sl-badges) {
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "pa pb" "pv pv";
+      row-gap: 3cqh;
+    }
+    :is(.sl-streak, .sl-commits, .sl-calendar, .sl-badges) .pa {
+      align-self: end;
+    }
+    :is(.sl-streak, .sl-commits, .sl-calendar, .sl-badges) .pb {
+      align-self: end;
+      align-items: flex-end;
+      text-align: right;
+    }
+    :is(.sl-streak, .sl-commits, .sl-calendar, .sl-badges) .pb > * {
+      align-self: flex-end;
+    }
+    :is(.sl-streak, .sl-commits) .ar-score {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      column-gap: 2.4cqh;
+    }
+    :is(.sl-streak, .sl-commits) .ar-score .ar-say {
+      width: 100%;
+      margin-bottom: 0.4cqh;
+    }
+    :is(.sl-streak, .sl-commits) .ar-huge {
+      margin-top: 1.4cqh;
+      max-width: 70%;
+    }
+    :is(.sl-streak, .sl-commits) .ar-unit {
+      padding-bottom: 0.6cqh;
+    }
+
+    .ar-road {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    .sl-streak .pv {
+      padding-top: 9cqh;
+    }
+    .ar-step {
+      left: calc(var(--k) / var(--m) * 100%);
+      width: calc(100% / var(--m));
+      font-size: max(11px, 2cqh);
+    }
+    .ar-step .ar-num {
+      position: absolute;
+      bottom: 100%;
+      margin-bottom: 0.6cqh;
+      color: var(--fgc);
+    }
+    .ar-step.hot .ar-num {
+      visibility: hidden;
+    }
+    .ar-step::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      height: calc(var(--k) * 100%);
+      background: color-mix(in srgb, var(--orange) 52%, var(--ink));
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .ar-runner {
+      --s: 0.55cqh;
+    }
+
+    .sl-commits .pv {
+      justify-content: stretch;
+    }
+    .ar-boxes {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+      gap: 2.4cqh 2.4cqh;
+      flex: 1 1 0;
+      min-height: 0;
+      margin: 0;
+      padding-bottom: 1cqh;
+    }
+    .ar-box {
+      gap: 1cqh;
+      min-height: 0;
+    }
+    .ar-coins {
+      flex: none;
+      height: 6cqh;
+      gap: 0.5cqh;
+      align-content: flex-end;
+    }
+    .ar-coins .ar-sp {
+      --s: 0.48cqh;
+    }
+    .ar-box .ar-q {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      max-height: 24cqh;
+      padding-top: 2.4cqh;
+    }
+    .ar-q {
+      box-shadow:
+        inset 0 0.8cqh 0 color-mix(in srgb, var(--white) 45%, transparent),
+        inset 0 -1cqh 0 color-mix(in srgb, var(--ink) 25%, transparent),
+        0 0 0 var(--b) var(--ink);
+    }
+    .ar-q b {
+      font-size: max(14px, 3.8cqh);
+    }
+    .ar-box small {
+      font-size: max(11px, 2cqh);
+    }
+    .ar-peak {
+      --s: 0.6cqh;
+      right: -1.6cqh;
+      top: -1.8cqh;
+    }
+  }
+}

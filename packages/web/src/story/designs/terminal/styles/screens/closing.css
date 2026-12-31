@@ -1,0 +1,163 @@
+/* Archetype and share. */
+/* ───────── archetype: who am I ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-you {
+  margin-top: 0.6em;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-head {
+  container-type: inline-size;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-whoname {
+  margin-top: 0.12em;
+  font: 800 min(19cqw, calc(158cqw / var(--len)))/1 var(--mono);
+  letter-spacing: -0.07em;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-mod {
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 0.2em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-portrait {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  border: 3px double var(--line);
+  background: radial-gradient(circle, var(--line) 1px, transparent 1.5px) 0 0/1em 1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage .tm-arch .fig {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-arch .emblem {
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-traits {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-trait {
+  display: grid;
+  grid-template-columns: 11.5em minmax(0, 1fr) 2.2em;
+  gap: 0.7em;
+  align-items: center;
+  text-align: left;
+  font-size: max(11px, 0.82em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-trait b {
+  text-align: right;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm button.tm-trait:hover {
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-arch {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "art head" "art traits";
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-arch .tm-head {
+  grid-area: head;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-portrait {
+  grid-area: art;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-traits {
+  grid-area: traits;
+  gap: 0.8em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-trait {
+  font-size: 1em;
+}
+
+/* ───────── share: the session closes with its summary ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqh;
+  padding: 1em;
+  border: 3px solid var(--fgc);
+  box-shadow: 0.55em 0.55em 0 color-mix(in srgb, var(--fgc) 35%, transparent);
+  margin-right: 0.55em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-who {
+  font-weight: 800;
+  font-size: 1.2em;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-yr {
+  flex: 1;
+  min-height: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-share .tm-face {
+  fill: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-share .tm-shade {
+  fill: color-mix(in srgb, var(--fgc) 28%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+  border-top: 2px dashed var(--fgc);
+  padding: 0.45em 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-card dt {
+  font-size: max(11px, 0.85em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-card dd {
+  font-weight: 800;
+  font-size: 1.35em;
+  line-height: 1.2;
+  text-align: right;
+  min-width: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-share .tm-foot {
+  margin-top: 0;
+  color: var(--fgc);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-share .tm-cur {
+  margin-left: 0.4em;
+  background: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-share .tm-cmd b,
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-chrono .tm-cmd b {
+  color: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-share {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "head card" "foot card";
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-share .tm-head {
+  grid-area: head;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-share .tm-h {
+  font-size: 3.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-card {
+  grid-area: card;
+  padding: 1.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-share .tm-foot {
+  grid-area: foot;
+}

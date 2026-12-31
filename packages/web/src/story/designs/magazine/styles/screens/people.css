@@ -1,0 +1,238 @@
+/* Portrait, correspondence, then and now. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ── 13 · group portrait ── */
+  .slide .mz-group {
+    width: 100%;
+    height: auto;
+    max-height: 42cqh;
+    margin-top: 3cqw;
+  }
+  .mz-group .line,
+  .mz-group .thin {
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+  .mz-group .thin {
+    stroke-width: 1px;
+  }
+  .mz-group .bold {
+    vector-effect: non-scaling-stroke;
+  }
+  .mz-group .num {
+    fill: var(--bgc);
+    stroke: var(--fgc);
+    stroke-width: 0.8;
+  }
+  .mz-group text {
+    font-family: var(--serif);
+    font-style: italic;
+    fill: var(--fgc);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .mz-group .ini {
+    font-style: normal;
+    font-weight: 700;
+  }
+  .mz-group [data-d] {
+    cursor: pointer;
+    outline: none;
+  }
+  .slide .mz-who {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 5cqw;
+    margin-top: 1.6cqw;
+  }
+  .mz-who li {
+    min-width: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .slide .mz-who button {
+    display: flex;
+    align-items: baseline;
+    gap: 1.2cqw;
+    width: 100%;
+    padding: min(1.4cqw, 0.7cqh) 0;
+    font-size: max(11px, 3.9cqw);
+    line-height: 1.3;
+  }
+  .mz-who sup {
+    flex: none;
+    font-size: max(11px, 2.8cqw);
+  }
+  .mz-who .ln {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .mz-who em {
+    flex: none;
+    color: var(--hi);
+  }
+
+  /* ── 14 · correspondence ── */
+  .slide .mz-trays {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6cqw;
+    margin-top: 4cqw;
+  }
+  .mz-tray {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: center;
+  }
+  .mz-tray[data-d] {
+    cursor: pointer;
+  }
+  .slide .mz-tray p {
+    padding-bottom: 2.4cqw;
+    border-bottom: 1px solid var(--fgc);
+  }
+  .mz-tray b {
+    display: block;
+    font-weight: 400;
+    font-size: 14cqw;
+    line-height: 1.05;
+  }
+  .mz-tray.given b {
+    color: var(--hi);
+  }
+  .mz-tray p span {
+    display: block;
+    font-style: italic;
+    font-size: max(11px, 3.5cqw);
+    line-height: 1.3;
+  }
+  .mz-pile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 4cqw;
+  }
+  .mz-pile span {
+    display: block;
+    width: min(30cqw, 15cqh);
+    rotate: -4deg;
+  }
+  .mz-pile span + span {
+    margin-top: calc(min(30cqw, 15cqh) * -0.5);
+  }
+  .mz-pile span:nth-child(even) {
+    rotate: 3deg;
+    translate: 2cqw 0;
+  }
+  .mz-pile span:nth-child(3n) {
+    rotate: -1deg;
+    translate: -1.6cqw 0;
+  }
+  .mz-env {
+    width: 100%;
+    height: auto;
+  }
+  .slide .mz-mark {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    margin-top: 3cqw;
+    font-style: italic;
+    font-size: max(11px, 4cqw);
+    line-height: 1.35;
+  }
+  .mz-postmark {
+    flex: none;
+    width: 20cqw;
+    height: auto;
+    rotate: -8deg;
+  }
+  .mz-mark b {
+    display: block;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 7cqw;
+    line-height: 1.1;
+    color: var(--hi);
+  }
+
+  /* ── 15 · then and now ── */
+  .slide .mz-before-after {
+    margin-top: 5cqw;
+  }
+  .slide .mz-halves {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 1.4cqw;
+    border-bottom: 1cqw solid var(--fgc);
+    font: italic 400 max(11px, 3.4cqw)/1.3 var(--serif);
+  }
+  .slide .mz-slopes {
+    display: grid;
+  }
+  .mz-slopes li {
+    border-bottom: 1px solid var(--fgc);
+  }
+  .slide .mz-slopes button {
+    display: grid;
+    grid-template-columns: 18cqw minmax(0, 1fr) 18cqw;
+    grid-template-areas: "nm nm nm" "em em em" "va sv vb";
+    align-items: center;
+    gap: 1cqw 2cqw;
+    width: 100%;
+    padding: min(3.4cqw, 1.7cqh) 0;
+    text-align: center;
+  }
+  .mz-slopes .nm {
+    grid-area: nm;
+    font-size: max(11px, 4.2cqw);
+    line-height: 1.25;
+  }
+  .mz-slopes em {
+    grid-area: em;
+    font-size: 8cqw;
+    line-height: 1.1;
+    color: var(--hi);
+    white-space: nowrap;
+  }
+  .mz-slopes b {
+    min-width: 0;
+    font-weight: 400;
+    font-size: 5.6cqw;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .mz-slopes .mz-a {
+    grid-area: va;
+    text-align: left;
+  }
+  .mz-slopes .mz-b {
+    grid-area: vb;
+    text-align: right;
+  }
+  .mz-slopes svg {
+    grid-area: sv;
+    width: 100%;
+    height: min(9cqw, 4.6cqh);
+  }
+  .mz-slopes svg :is(path, rect) {
+    vector-effect: non-scaling-stroke;
+  }
+  .mz-slopes .old {
+    fill: var(--orange);
+    stroke: var(--fgc);
+    stroke-width: 1;
+  }
+  .mz-slopes .new {
+    fill: var(--hi);
+    stroke: var(--fgc);
+    stroke-width: 1;
+  }
+  .mz-slopes .fold {
+    stroke: var(--fgc);
+    stroke-width: 2;
+  }
+}

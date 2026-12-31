@@ -5,7 +5,7 @@ import { MORE_ICONS } from '../../../src/features/badges/icons';
 import { medal } from '../../../src/features/badges/medal';
 import { SHAPE_POINTS, TINTS, clipOf } from '../../../src/features/badges/shapes';
 import { FIGURE_NAMES, figureName, figureSvg } from '../../../src/story/figures';
-import { CONSTELLATIONS } from '../../../src/story/designs/cosmos/constellations';
+import { CONSTELLATIONS } from '../../../src/story/designs/cosmos/art/constellations';
 import { ITEMS } from '../../../src/story/designs/arcade/art';
 import { IC, icon } from '../../../src/story/util';
 import {

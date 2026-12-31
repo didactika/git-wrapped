@@ -1,0 +1,111 @@
+/* Signage type, lines and stations. */
+/* ───── signage type ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-kick {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-size: max(11px, min(3.2cqw, 2.6cqh));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(18px, min(6cqw, 4.6cqh));
+  aspect-ratio: 1;
+  border-radius: 0.9cqw;
+  background: var(--fgc);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-arrow::before {
+  content: "";
+  width: 42%;
+  height: 42%;
+  border: solid var(--bgc);
+  border-width: max(2px, 0.6cqw) max(2px, 0.6cqw) 0 0;
+  transform: translateX(-18%) rotate(45deg);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-h {
+  margin-top: 2.4cqw;
+  font-size: min(8.6cqw, 6.4cqh);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-hi {
+  color: var(--hi);
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-note {
+  margin-top: 2cqw;
+  font-size: max(11px, min(3.5cqw, 2.7cqh));
+  line-height: 1.4;
+  font-weight: 500;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-note.tr-sub {
+  font-weight: 600;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-note.tr-small {
+  font-size: max(11px, min(3.1cqw, 2.4cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-unit {
+  font-size: min(6cqw, 4.4cqh);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2cqw;
+  margin-top: 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-pills > span,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .dtl {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6cqw;
+  margin: 0;
+  padding: 1.2cqw 2.6cqw;
+  border: max(1.5px, 0.4cqw) solid currentColor;
+  border-radius: 1.2cqw;
+  background: none;
+  color: inherit;
+  font: 700 max(11px, min(3cqw, 2.4cqh))/1.3 var(--text);
+  letter-spacing: 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .dtl {
+  margin-top: 2cqw;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .dtl span {
+  padding: 0;
+  border: 0;
+  font: inherit;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .dtl::after {
+  content: "\2192";
+  font: inherit;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .dtl:hover {
+  background: color-mix(in srgb, var(--fgc) 14%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-pills .dtl {
+  margin: 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .pb > .dtl {
+  align-self: flex-start;
+}
+
+/* lines and stations of every map */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] svg .ln {
+  fill: none;
+  stroke: var(--lc);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

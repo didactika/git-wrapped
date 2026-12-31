@@ -1,0 +1,151 @@
+/* Tablet and desktop. */
+/* ───── tablet and desktop ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .pb {
+  gap: 1.4cqh;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .pa .tr-h {
+  font-size: min(10cqw, 7.4cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-streak, .sl-pipes)
+  .pa
+  .tr-h {
+  font-size: min(7.4cqw, 5cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .pa .tr-kick {
+  font-size: max(11px, min(3.2cqw, 2.4cqh));
+}
+/* the text on the right */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-languages, .sl-streak, .sl-biggest, .sl-net, .sl-print) {
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  grid-template-areas: "pv pa" "pv pb";
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-repos {
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] :is(.sl-commits, .sl-clock) {
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-map {
+  width: min(100cqw, calc(100cqh * var(--rw)));
+  aspect-ratio: var(--rw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-map .tall {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-map .flat {
+  display: block;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line {
+  left: 22.7%;
+  top: var(--tw);
+  height: var(--hw);
+  gap: 1.4cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line .num {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  font-size: max(11px, 2.8cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line b {
+  font-size: max(11px, 3cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line em {
+  font-size: max(12px, 3.8cqw);
+}
+/* a header over the whole width */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-calendar, .sl-badges, .sl-reviews) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "pa" "pv" "pb";
+  row-gap: 2cqh;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-calendar, .sl-badges, .sl-reviews)
+  .pa
+  .tr-kick {
+  font-size: max(11px, min(1.4cqw, 2.4cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-calendar, .sl-badges, .sl-reviews)
+  .pa
+  .tr-h {
+  margin-top: 1cqh;
+  font-size: max(11px, min(3.8cqw, 6.4cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage[data-mode="wide"]
+  :is(.sl-calendar, .sl-badges, .sl-reviews)
+  :is(.pb .tr-note, .tr-next) {
+  font-size: max(11px, min(1.6cqw, 2.6cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-open {
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-open .tr-mega {
+  font-size: min(17cqw, 13cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-open .tr-atlas {
+  container-type: size;
+}
+/* the season pass lies down: months as rows, days across */
+/* the stations take the width */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-stations {
+  --cols: 6;
+  --o: min(7.6cqw, 15cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-stations[data-size="l"] {
+  --cols: 6;
+  --o: min(7cqw, 13cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-stations[data-size="xl"] {
+  --cols: 10;
+  --o: min(4.8cqw, 9cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-stations .nm {
+  font-size: max(11px, min(1.5cqw, 2.5cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-stations[data-size="xl"] .nm {
+  font-size: max(11px, min(1.1cqw, 1.9cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-bg::before {
+  height: max(4px, 0.6cqw);
+  margin-top: calc(max(4px, 0.6cqw) / -2);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-bg .o {
+  border-width: max(3px, 0.4cqw);
+}
+/* the platform spans the stage */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-platform .way {
+  height: min(8cqw, 14cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-train i {
+  width: 8cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-train i.loco {
+  width: 7cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-dir b {
+  font-size: min(8cqw, 14cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-dir span {
+  font-size: max(11px, min(1.6cqw, 2.8cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-platform .island {
+  height: min(3cqw, 5cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-reviews .pb .tr-next {
+  align-self: center;
+  gap: 2cqw;
+  padding: 1.4cqh 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .sl-reviews .tr-next b {
+  font-size: max(11px, min(2.6cqw, 5cqh));
+}

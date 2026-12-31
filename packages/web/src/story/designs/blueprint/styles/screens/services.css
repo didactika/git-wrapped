@@ -1,0 +1,210 @@
+/* Assembly: pipelines and growth. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── pipelines: the services schematic ───── */
+  .stage .bp-reading {
+    margin: 4cqw 0 0;
+  }
+  .stage .slide .bp-reading b {
+    margin: 0;
+    font: 200 19cqw/1 var(--mono);
+    letter-spacing: -0.07em;
+    color: var(--hi);
+  }
+  .stage .slide .bp-h.sm {
+    margin: 0;
+    font-size: 5cqw;
+    letter-spacing: 0.06em;
+  }
+  .stage .bp-vessel {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .stage .bp-vessel .shell {
+    fill: color-mix(in srgb, var(--fgc) 9%, var(--bgc));
+    stroke: none;
+  }
+  .stage .bp-vessel ellipse.shell {
+    fill: color-mix(in srgb, var(--fgc) 4%, var(--bgc));
+  }
+  .stage .bp-vessel .rim {
+    fill: none;
+    stroke: var(--fgc);
+    stroke-width: 2.5px;
+  }
+  .stage .bp-vessel .pipe,
+  .stage .bp-vessel .legs {
+    fill: none;
+    stroke: var(--fgc);
+    stroke-width: 2px;
+  }
+  .stage .bp-vessel .valve {
+    fill: var(--bgc);
+    stroke: var(--fgc);
+    stroke-width: 1.5px;
+  }
+  .stage .bp-vessel .water {
+    fill: color-mix(in srgb, var(--hi) 34%, var(--bgc));
+    stroke: var(--hi);
+    stroke-width: 1.5px;
+  }
+  .stage .bp-vessel .surface {
+    fill: color-mix(in srgb, var(--hi) 62%, var(--bgc));
+    stroke: var(--hi);
+    stroke-width: 2px;
+  }
+  .stage .bp-vessel pattern line {
+    stroke: var(--hi);
+  }
+  .stage .on .bp-vessel .fill {
+    animation: bp-fill 1.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both;
+  }
+  .stage[data-mode="wide"] .sl-pipes {
+    grid-template-columns: minmax(0, 32fr) minmax(0, 46fr) minmax(0, 22fr);
+    grid-template-areas: "pa pv pb";
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .stage[data-mode="wide"] .sl-pipes .pa {
+    align-self: center;
+  }
+  .stage[data-mode="wide"] .sl-pipes .pb .bp-notes {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2cqh;
+    font-size: max(13px, 7cqw);
+  }
+  .stage[data-mode="wide"] .sl-pipes .pb .bp-notes .dtl {
+    font-size: max(13px, 7cqw);
+  }
+  .stage[data-mode="wide"] .sl-pipes .bp-reading b {
+    font-size: 24cqw;
+  }
+  .stage[data-mode="wide"] .sl-pipes .bp-h.sm.say {
+    font-size: 9.4cqw;
+  }
+
+  /* ───── growth: the revision table ───── */
+  .stage .bp-revs {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3.6cqw;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    container-type: inline-size;
+  }
+  .stage .rev-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2.6cqw 3cqw;
+    width: 100%;
+    margin: 0;
+    padding: 3.6cqw 3cqw;
+    border: 1.2px solid var(--fgc);
+    background: var(--bgc);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stage .rev-row:hover {
+    background: var(--wash);
+  }
+  .stage .rev-row .name {
+    font: 600 max(11px, 3.4cqw)/1.35 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    align-self: center;
+  }
+  .stage .rev-row .delta {
+    display: flex;
+    align-items: center;
+    gap: 1.2cqw;
+    font: 800 max(11px, 4.6cqw)/1 var(--mono);
+    color: var(--hi);
+  }
+  .stage .rev-row .delta i {
+    width: 0;
+    height: 0;
+    border: solid transparent;
+    border-width: 0 2cqw 3.4cqw;
+    border-bottom-color: currentColor;
+  }
+  .stage .rev-row .delta i.fall {
+    transform: scaleY(-1);
+  }
+  .stage .rev-row .bar {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 24cqw minmax(0, 1fr) 16cqw;
+    align-items: center;
+    gap: 2cqw;
+    font: 500 max(11px, 2.7cqw)/1.2 var(--mono);
+  }
+  .stage .rev-row .bar em {
+    font-style: normal;
+  }
+  .stage .rev-row .bar b {
+    text-align: right;
+    font-size: max(11px, 3.4cqw);
+  }
+  .stage .rev-row .t {
+    display: block;
+    height: 5cqw;
+    overflow: hidden;
+  }
+  .stage .rev-row .t i {
+    display: block;
+    width: var(--w);
+    min-width: 2px;
+    height: 100%;
+    border: 1.2px dashed var(--fgc);
+  }
+  .stage .rev-row .now .t i {
+    border: 1.5px solid var(--hi);
+    background: repeating-linear-gradient(45deg, var(--hi) 0 1px, transparent 1px 5px);
+  }
+  .stage .on .bp-revs li {
+    animation: bp-slide 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.35s + var(--i) * 0.15s);
+  }
+  .stage .on .rev-row .t i {
+    animation: bp-growx 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.7s + var(--i, 0) * 0.15s);
+    transform-origin: 0 50%;
+  }
+  .stage[data-mode="wide"] .sl-growth {
+    grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);
+  }
+  .stage[data-mode="wide"] .sl-growth .bp-revs {
+    gap: 3cqh;
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row {
+    padding: 2.6cqh 2.4cqw;
+    gap: 1.4cqh 3cqw;
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row .name {
+    font-size: max(13px, 3cqw);
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row .delta {
+    font-size: max(11px, 4.2cqw);
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row .bar {
+    font-size: max(12px, 2.5cqw);
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row .bar b {
+    font-size: max(13px, 3cqw);
+  }
+  .stage[data-mode="wide"] .sl-growth .rev-row .t {
+    height: 3.2cqw;
+  }
+  .stage[data-mode="wide"] .sl-growth .pa .bp-h.say {
+    font-size: 11cqw;
+  }
+}

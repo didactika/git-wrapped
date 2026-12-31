@@ -1,0 +1,132 @@
+/* Landscape: day and night, boss and lives. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  .stage[data-mode="wide"] {
+    .sl-clock {
+      grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    }
+    .ar-block {
+      width: min(100%, 88cqh);
+      margin: 0 auto;
+    }
+    .ar-roof {
+      padding: 0 3cqh;
+    }
+    .ar-roof .ar-sp {
+      --s: 1cqh;
+    }
+    .ar-windows {
+      gap: 1.8cqh;
+      padding: 2.8cqh;
+    }
+    .ar-win {
+      font-size: max(11px, 1.9cqh);
+      gap: 0.7cqh;
+    }
+    .ar-win::before {
+      aspect-ratio: 3/2;
+      box-shadow: inset 0 0 0 max(1px, 0.4cqh) var(--ink);
+    }
+    .ar-door {
+      width: 12cqh;
+      height: 5cqh;
+      border-top-width: 1cqh;
+    }
+
+    .ar-select {
+      gap: 4cqh;
+      width: min(100%, 80cqh);
+      margin: 0 auto;
+    }
+    .ar-pick {
+      gap: 1.4cqh;
+      padding: 3cqh 1cqh 2cqh;
+    }
+    .ar-pick .ar-sp {
+      --s: 1.6cqh;
+    }
+    .ar-pick b {
+      font-size: max(13px, 2.8cqh);
+    }
+    .ar-p1 {
+      width: 4cqh;
+      height: 2.7cqh;
+    }
+    .ar-power {
+      height: 1.6cqh;
+    }
+    .ar-read {
+      font-size: max(13px, 3cqh);
+      margin-top: 1.6cqh;
+    }
+    .ar-plates {
+      gap: 2.4cqh;
+      margin: 0;
+    }
+    .ar-plates p {
+      padding: 1.6cqh 2cqh;
+    }
+    .ar-plates b {
+      font-size: max(15px, 3.6cqh);
+    }
+    .ar-plates span {
+      font-size: max(11px, 1.8cqh);
+    }
+
+    .sl-biggest {
+      grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    }
+    .ar-fight {
+      width: min(100%, 104cqh);
+      margin: 0 auto;
+    }
+    .ar-arena {
+      aspect-ratio: 2.4/1;
+    }
+    .ar-hits {
+      gap: 2cqh;
+      margin-top: 2.4cqh;
+    }
+    .ar-hits p > span:last-child {
+      font-size: max(11px, 2cqh);
+    }
+    .ar-dialog {
+      gap: 1.2cqh;
+      margin-top: 3cqh;
+      padding: 2.2cqh 2.8cqh;
+    }
+    .ar-hp {
+      gap: 2cqh;
+      font-size: max(11px, 2cqh);
+    }
+    .ar-msg {
+      font-size: max(13px, 2.8cqh);
+    }
+    .ar-meta {
+      font-size: max(11px, 1.8cqh);
+    }
+
+    .sl-pipes {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "pa" "pv" "pb";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .sl-pipes .ar-tag {
+      align-self: center;
+    }
+    .ar-lives {
+      gap: 4cqh 3cqh;
+      width: min(100%, 90cqh);
+      margin: 0 auto;
+    }
+    .ar-heart {
+      --s: 1.9cqh;
+      max-width: 100%;
+    }
+    .sl-pipes .pb {
+      align-items: center;
+    }
+    .sl-pipes .ar-chips {
+      margin-top: 0;
+    }
+  }
+}

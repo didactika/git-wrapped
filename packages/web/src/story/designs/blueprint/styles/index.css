@@ -1,0 +1,19 @@
+/*
+ * Blueprint: every screen is a drawing sheet. Line weights: walls and cuts 2px, outlines 1.2px, dimensions 1px.
+ * Sizes are cqw of the pane (of the stage on a phone) and cqh of the stage. Only transform and opacity move.
+ */
+@import "./base.css";
+@import "./typography.css";
+@import "./screens/survey.css";
+@import "./screens/survey-details.css";
+@import "./screens/site.css";
+@import "./screens/words.css";
+@import "./screens/schedule-days.css";
+@import "./screens/schedule-hours.css";
+@import "./screens/assembly.css";
+@import "./screens/services.css";
+@import "./screens/handover.css";
+@import "./screens/archetype.css";
+@import "./screens/share.css";
+@import "./motion.css";
+@import "./sheets.css";

@@ -1,0 +1,185 @@
+/* Biggest commit and repositories. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── biggest: the split pod ───── */
+  .stage .bo-fruit {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+  .stage .podb {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .stage .bo-pod {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: visible;
+  }
+  .stage .bo-pod .husk {
+    fill: var(--lf);
+  }
+  .stage .bo-pod .pith {
+    fill: color-mix(in srgb, var(--ink) 44%, var(--violet));
+    stroke: var(--mint);
+    stroke-width: 3px;
+  }
+  .stage .bo-pod .valve.l {
+    transform: translate(-14px, 0) rotate(-3deg);
+    transform-origin: 300px 590px;
+  }
+  .stage .bo-pod .valve.r {
+    transform: translate(14px, 0) rotate(3deg);
+    transform-origin: 300px 590px;
+  }
+  .stage .bo-halves {
+    display: flex;
+    justify-content: space-between;
+    gap: 3cqw;
+    margin: 1cqw 0 0;
+    font: 600 max(11px, 2.8cqw)/1.3 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .stage .bo-halves > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .stage .bo-halves > span + span {
+    text-align: right;
+  }
+  .stage .slide .bo-halves .huge {
+    font-size: 7.6cqw;
+    text-transform: none;
+  }
+  .stage[data-mode="wide"] .sl-biggest {
+    grid-template-columns: minmax(0, 50fr) minmax(0, 50fr);
+    grid-template-areas: "pv pa" "pv pb";
+    column-gap: 6cqw;
+  }
+  .stage[data-mode="wide"] .sl-biggest .bo-h {
+    font-size: 9cqh;
+  }
+  .stage[data-mode="wide"] .bo-halves {
+    font-size: max(12px, 1.9cqh);
+  }
+  .stage[data-mode="wide"] .slide .bo-halves .huge {
+    font-size: 7cqh;
+  }
+
+  /* ───── repos: pots on shelves ───── */
+  .stage .bo-shelf {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 3cqw 0;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 136cqw;
+    width: 100%;
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stage .bo-shelf li {
+    grid-column: span 2;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+  }
+  .stage .bo-shelf li:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .stage .bo-shelf[data-n="1"] li {
+    grid-column: 1/-1;
+  }
+  .stage .potb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .stage .bo-pot {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+    border-bottom: 5px solid color-mix(in srgb, var(--violet) 72%, var(--ink));
+  }
+  .stage .bo-pot .pot {
+    fill: color-mix(in srgb, var(--orange) 46%, var(--violet));
+  }
+  .stage .bo-pot .rim {
+    fill: color-mix(in srgb, var(--orange) 30%, var(--violet));
+  }
+  .stage .bo-pot .shine {
+    stroke: color-mix(in srgb, var(--orange) 80%, transparent);
+    stroke-width: 5px;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .stage .potb b {
+    max-width: 94%;
+    margin-top: 1cqw;
+    padding-inline: 0.2em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: italic 600 max(11px, 3.2cqw)/1.3 var(--text);
+  }
+  .stage .potb em {
+    font: 700 max(11px, 3cqw)/1.2 var(--mono);
+    font-style: normal;
+  }
+  .stage[data-mode="wide"] .sl-repos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "pa pa" "pv pv" "pb pb";
+    padding-bottom: 4cqh;
+  }
+  .stage[data-mode="wide"] .sl-repos .pa {
+    align-items: center;
+    text-align: center;
+  }
+  .stage[data-mode="wide"] .sl-repos .pb {
+    align-items: center;
+    text-align: center;
+  }
+  .stage[data-mode="wide"] .bo-shelf {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    max-height: none;
+    gap: 0;
+  }
+  .stage[data-mode="wide"] .bo-shelf li:is(li) {
+    grid-column: auto;
+  }
+  .stage[data-mode="wide"] .potb b {
+    margin-top: 1.2cqh;
+    font-size: max(14px, 2.5cqh);
+  }
+  .stage[data-mode="wide"] .potb em {
+    font-size: max(13px, 2.2cqh);
+  }
+}

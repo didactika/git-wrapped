@@ -1,0 +1,74 @@
+/* Drawings. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ── drawings ── */
+  .mz-art {
+    display: block;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mz-art .line {
+    stroke: var(--fgc);
+    stroke-width: 1.3;
+  }
+  .mz-art .bold {
+    stroke: var(--fgc);
+    stroke-width: 2.4;
+    fill: none;
+  }
+  .mz-art .thin,
+  .mz-art .hatch {
+    stroke: var(--fgc);
+    stroke-width: 0.7;
+    fill: none;
+  }
+  .mz-art .hatch {
+    opacity: 0.5;
+    stroke-width: 0.6;
+  }
+  .mz-art .dot {
+    fill: var(--fgc);
+    stroke: none;
+  }
+  .mz-art .paper {
+    fill: var(--bgc);
+  }
+  .mz-art .w-paper {
+    fill: var(--bgc);
+  }
+  .mz-art .w-mint {
+    fill: var(--mint);
+  }
+  .mz-art .w-orange {
+    fill: var(--orange);
+  }
+  .mz-art .w-pink {
+    fill: var(--pink);
+  }
+  .mz-art .w-blue {
+    fill: var(--blue);
+  }
+  .mz-art .spot-line {
+    stroke: var(--hi);
+    stroke-width: 1.6;
+    fill: none;
+  }
+  .mz-art .hand {
+    fill: var(--blue);
+    stroke: var(--blue);
+  }
+  .mz-art .glow {
+    stroke: none;
+    fill: var(--orange);
+    opacity: 0.45;
+  }
+  .mz-art .line.glow {
+    opacity: 0.45;
+  }
+  .mz-art text {
+    fill: var(--fgc);
+    stroke: none;
+    font-family: var(--serif);
+  }
+}

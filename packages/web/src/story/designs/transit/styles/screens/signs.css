@@ -1,0 +1,218 @@
+/* Wayfinding sign and travel card. */
+/* ───── 18 · archetype: the wayfinding sign ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-you {
+  margin-top: 2cqw;
+  font-size: max(13px, min(5cqw, 3.4cqh));
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-arch {
+  font-size: min(15cqw, 9cqh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--hi);
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-arch.l {
+  font-size: min(12cqw, 8cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-arch.xl {
+  font-size: min(9cqw, 7cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-via {
+  align-self: flex-start;
+  margin-top: 1cqh;
+  padding: 0.2em 0.7em;
+  border-radius: 0.8cqw;
+  background: var(--white);
+  color: var(--ink);
+  font-size: max(12px, min(4.4cqw, 3cqh));
+  font-weight: 800;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wayfind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(4cqw, 3cqh);
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-wayfind .tr-picto {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: auto;
+  height: min(52cqw, 40cqh);
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4cqw;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 0 0 max(3px, 1cqw) var(--ink);
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-picto .emblem {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-picto .emblem .knock {
+  fill: var(--white);
+  stroke: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-picto .emblem :is(.accent, .hand) {
+  stroke: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .tr-picto .emblem .accent {
+  fill: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-traits {
+  width: 100%;
+  display: grid;
+  gap: min(2.4cqw, 1.6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6cqh 3cqw;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait > span:first-child {
+  font-size: max(11px, min(3.6cqw, 2.6cqh));
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait b {
+  font-size: max(12px, min(4cqw, 3cqh));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl {
+  grid-column: 1/-1;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: max(11px, min(2.8cqw, 2.2cqh));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl::before,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl i {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 28%;
+  height: 44%;
+  border-radius: 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl::before {
+  width: 100%;
+  background: color-mix(in srgb, var(--white) 26%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl i {
+  background: var(--lc);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl s {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--white) 45%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait .rl s.f {
+  background: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-trait:hover > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ───── 19 · share: the travel card ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel {
+  display: flex;
+  flex-direction: column;
+  gap: min(3cqw, 2.4cqh);
+  width: min(100cqw, 82cqh);
+  max-height: 100%;
+  padding: 0 5cqw min(5cqw, 3cqh);
+  border-radius: 4cqw;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 0 0 max(3px, 1cqw) var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .t1 {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  margin: 0 -5cqw;
+  padding: min(3cqw, 2.4cqh) 5cqw;
+  background: var(--blue);
+  color: var(--white);
+  font-size: max(11px, min(3.8cqw, 3cqh));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .holder {
+  font-size: min(7cqw, 5cqh);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .nums b {
+  display: block;
+  font-size: min(13cqw, 9cqh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .nums b:is(.l, .xl) {
+  font-size: min(9cqw, 7cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel span {
+  font-size: max(11px, min(3.2cqw, 2.6cqh));
+  font-weight: 600;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .kind {
+  padding-top: min(2cqw, 1.6cqh);
+  border-top: max(1px, 0.4cqw) dashed color-mix(in srgb, var(--ink) 45%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .kind small {
+  display: block;
+  font-size: max(11px, min(2.8cqw, 2.2cqh));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .kind b {
+  font-size: min(6cqw, 4.4cqh);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .bars {
+  display: flex;
+  height: min(11cqw, 7cqh);
+  min-height: 18px;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .bars i {
+  background: var(--ink);
+}

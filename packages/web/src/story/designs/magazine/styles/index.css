@@ -1,0 +1,15 @@
+/* The year as an issue of a magazine. Sizes in cqw and cqh: the pane or the stage. */
+@import "./base.css";
+@import "./typography.css";
+@import "./drawings.css";
+@import "./screens/front.css";
+@import "./screens/almanac.css";
+@import "./screens/features.css";
+@import "./screens/library.css";
+@import "./screens/people.css";
+@import "./screens/back.css";
+@import "./phone.css";
+@import "./wide/front.css";
+@import "./wide/features.css";
+@import "./wide/people.css";
+@import "./motion.css";

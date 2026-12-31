@@ -1,0 +1,170 @@
+/* A short phone: the same pages, set tighter. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ───────── a short phone: the same pages, set tighter so the player keeps the foot ───────── */
+  @container stage (max-height:700px) and (max-width:500px) {
+    .stage:not(.snap-stage) {
+      .mz-note {
+        margin-top: 1cqh;
+      }
+      .dtl {
+        margin-top: 0.6cqh;
+        padding: 0.6cqh 0;
+      }
+
+      .sl-words .mz-pull {
+        margin-top: 1.4cqh;
+        padding-bottom: 1.4cqh;
+      }
+      .sl-words .mz-pull .h2 {
+        font-size: 24cqw;
+      }
+      .sl-words .mz-sub {
+        margin-top: 1.6cqh;
+      }
+      .sl-words .mz-index button {
+        padding: 0.7cqh 0;
+      }
+
+      .sl-commits .mz-figure {
+        margin-top: 0;
+      }
+      .sl-commits .huge {
+        font-size: min(26cqw, 11cqh);
+      }
+      .sl-commits .mz-unit {
+        font-size: 3cqh;
+      }
+      .sl-commits .mz-smalls {
+        margin-top: 1cqh;
+        row-gap: 0.6cqh;
+      }
+      .sl-commits .mz-sm svg {
+        height: 3cqh;
+      }
+      .sl-commits .mz-caption {
+        margin-top: 0.8cqh;
+      }
+
+      .sl-streak .huge {
+        font-size: 19cqh;
+      }
+      .sl-streak .mz-tally {
+        margin-top: 1.4cqh;
+        padding: 1.6cqh 0;
+        gap: 1.6cqh 5cqw;
+      }
+      .sl-streak .mz-five {
+        height: 7cqh;
+      }
+
+      .sl-biggest .mz-msg {
+        font-size: 6.4cqw;
+      }
+      .sl-biggest .mz-msg span {
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+      }
+      .sl-biggest .mz-story {
+        margin-top: 1.4cqh;
+      }
+      .sl-biggest .mz-story figure {
+        margin-top: 1.4cqh;
+      }
+      .sl-biggest .mz-pages {
+        grid-template-columns: repeat(18, minmax(0, 1fr));
+      }
+      .sl-biggest .mz-delta {
+        margin-top: 1.2cqh;
+        padding-top: 0.8cqh;
+      }
+
+      .sl-languages .mz-shelf {
+        height: 19cqh;
+        margin-top: 1.6cqh;
+      }
+      .sl-languages .mz-leg {
+        margin-top: 1cqh;
+      }
+      .sl-languages .mz-leg :is(button, .row) {
+        padding: 0.35cqh 0;
+      }
+
+      .sl-repos h3.h2 {
+        font-size: 11cqw;
+      }
+      .sl-repos .mz-toc {
+        margin-top: 1.4cqh;
+      }
+      .sl-repos .mz-toc button {
+        padding: 0.6cqh 0;
+      }
+      .sl-repos .mz-toc .nm {
+        font-size: max(11px, 4.2cqw);
+      }
+
+      .sl-net .mz-group {
+        max-height: 31cqh;
+        margin-top: 1cqh;
+      }
+      .sl-net .mz-caption {
+        margin-top: 1cqh;
+      }
+      .sl-net .mz-who button {
+        padding: 0.4cqh 0;
+      }
+
+      .sl-reviews .mz-trays {
+        margin-top: 1.4cqh;
+      }
+      .sl-reviews .mz-pile {
+        padding-top: 1.6cqh;
+      }
+      .sl-reviews .mz-pile span {
+        width: 12cqh;
+      }
+      .sl-reviews .mz-pile span + span {
+        margin-top: -6cqh;
+      }
+      .sl-reviews .mz-mark {
+        margin-top: 1cqh;
+      }
+
+      .sl-growth .mz-before-after {
+        margin-top: 1.4cqh;
+      }
+      .sl-growth .mz-slopes button {
+        padding: 0.8cqh 0;
+        gap: 0.2cqh 2cqw;
+      }
+      .sl-growth .mz-slopes em {
+        font-size: 6cqw;
+      }
+      .sl-growth .mz-slopes svg {
+        height: 3.4cqh;
+      }
+
+      .sl-badges .mz-note {
+        margin-top: 0;
+      }
+
+      .sl-print .mz-plate {
+        margin-top: 1.4cqh;
+        padding: 1cqh 2.6cqw;
+      }
+      .sl-print .mz-ridges {
+        max-height: 23cqh;
+      }
+      .sl-print .mz-note {
+        margin-top: 1.4cqh;
+      }
+
+      .sl-archetype .mz-portrait {
+        width: 24cqh;
+        margin-block: 1cqh;
+      }
+      .sl-archetype .mz-traits button {
+        padding: 0.5cqh 0;
+      }
+    }
+  }
+}

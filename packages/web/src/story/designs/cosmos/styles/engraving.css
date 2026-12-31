@@ -1,0 +1,195 @@
+/* Engraving strokes. */
+:is(.story-wrap, .snap)[data-design="cosmos"] {
+  /* ───── engraving strokes ───── */
+  svg {
+    --w: 0.36;
+  }
+  .cos-wheel,
+  .cos-armil,
+  .cos-flat,
+  .cos-tall,
+  .cos-const,
+  .cos-field,
+  .cos-sealsvg {
+    --w: 0.55;
+  }
+  .cos-ln {
+    fill: none;
+    stroke: var(--ln);
+    stroke-width: var(--w);
+    stroke-linecap: round;
+  }
+  .cos-ln.faint {
+    stroke: var(--hair);
+  }
+  .cos-ln.hi {
+    stroke: var(--hi);
+  }
+  .cos-ln.bold {
+    stroke-width: calc(var(--w) * 1.9);
+  }
+  .cos-ln.bold:not(.hi) {
+    stroke: var(--fgc);
+  }
+  .cos-ln.heavy {
+    stroke: var(--fgc);
+    stroke-width: calc(var(--w) * 4.5);
+  }
+  .cos-ln.dash {
+    stroke-dasharray: 1.6 1.8;
+  }
+  .cos-tick {
+    fill: none;
+    stroke: var(--ln);
+    stroke-width: var(--w);
+  }
+  .cos-tick.hi {
+    stroke: var(--hi);
+  }
+  .cos-tick.night {
+    stroke: var(--hair);
+  }
+  .cos-dot {
+    fill: var(--fgc);
+  }
+  .cos-dot.hi {
+    fill: var(--hi);
+  }
+  .cos-dot.knocked {
+    stroke: var(--bgc);
+    stroke-width: 0.6;
+  }
+  .cos-none {
+    fill: var(--ln);
+  }
+  .cos-knock {
+    fill: var(--bgc);
+    stroke: var(--fgc);
+    stroke-width: var(--w);
+  }
+  .cos-sun {
+    fill: color-mix(in srgb, var(--hi) 20%, var(--bgc));
+  }
+  .cos-planet {
+    fill: var(--bgc);
+    stroke: var(--fgc);
+    stroke-width: 0.6;
+  }
+  .cos-planet.top {
+    fill: var(--hi);
+    stroke: var(--hi);
+  }
+  .cos-shade {
+    fill: var(--fgc);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .cos-hit {
+    fill: transparent;
+    stroke: none;
+  }
+  .cos-moon {
+    fill: var(--fgc);
+    stroke: var(--fgc);
+    stroke-width: 0.4;
+  }
+  .cos-crater {
+    fill: none;
+    stroke: var(--bgc);
+    stroke-width: 0.35;
+  }
+  .cos-crater.shade {
+    stroke-width: 1.1;
+  }
+  .cos-region {
+    fill: transparent;
+    stroke: var(--ln);
+    stroke-width: 0.45;
+    stroke-dasharray: 2 1.6;
+  }
+  .cos-region:is(.r0) {
+    fill: color-mix(in srgb, var(--hi) 12%, transparent);
+  }
+  .cos-region:is(.r2, .r4) {
+    fill: color-mix(in srgb, var(--fgc) 6%, transparent);
+  }
+  .cos-spot {
+    cursor: pointer;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.2s;
+  }
+  .cos-spot:hover {
+    transform: scale(1.18);
+  }
+  .cos-spot:hover .cos-region {
+    fill: color-mix(in srgb, var(--hi) 24%, transparent);
+  }
+  .cos-spot:has(.cos-region):hover {
+    transform: none;
+  }
+
+  text {
+    fill: var(--fgc);
+    text-anchor: middle;
+    font-family: var(--cos-serif);
+    font-variant-numeric: lining-nums;
+  }
+  .cos-wd {
+    font-size: 7.4px;
+    text-transform: uppercase;
+    paint-order: stroke;
+    stroke: var(--bgc);
+    stroke-width: 1.6px;
+  }
+  .cos-mo {
+    font-size: 7.4px;
+    font-style: italic;
+  }
+  .cos-mo.off {
+    opacity: 0.65;
+  }
+  .cos-flat .cos-mo {
+    font-size: 6px;
+  }
+  .cos-mid {
+    font-size: 22px;
+  }
+  .cos-midl {
+    font-size: 7.4px;
+    font-style: italic;
+  }
+  .cos-num {
+    font-size: 5.4px;
+    paint-order: stroke;
+    stroke: var(--bgc);
+    stroke-width: 1.2px;
+  }
+  .cos-peak {
+    font-size: 6.4px;
+    fill: var(--hi);
+    paint-order: stroke;
+    stroke: var(--bgc);
+    stroke-width: 2px;
+  }
+  .cos-rom {
+    font-size: 5px;
+  }
+  .cos-me {
+    font-size: 4.6px;
+    font-style: italic;
+  }
+  .cos-gk {
+    font-size: 9px;
+    font-style: italic;
+    fill: var(--hi);
+    paint-order: stroke;
+    stroke: var(--bgc);
+    stroke-width: 2px;
+  }
+  .cos-ring {
+    font: 600 9.5px var(--text);
+    letter-spacing: 0;
+    text-anchor: start;
+  }
+}

@@ -1,0 +1,98 @@
+/* Short phone, side panel and phone on its side. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── a short phone: the drawings keep what the words leave ───── */
+  @media (max-height: 700px) {
+    .stage[data-mode="narrow"] .slide .bo-h {
+      font-size: 7.4cqw;
+      margin-top: 1.2cqw;
+    }
+    .stage[data-mode="narrow"] .slide.sl-open .bo-h {
+      font-size: 9.6cqw;
+    }
+    .stage[data-mode="narrow"] .slide .bo-count .huge {
+      font-size: 15cqw;
+    }
+    .stage[data-mode="narrow"] .slide .bo-count .bo-h {
+      font-size: 5.6cqw;
+    }
+    .stage[data-mode="narrow"] .bo-card {
+      margin-top: 1.6cqw;
+      padding-block: 1.4cqw 0.8cqw;
+    }
+    .stage[data-mode="narrow"] .bo-card > div {
+      padding-block: 0.4cqw;
+    }
+    .stage[data-mode="narrow"] .sl-open .bo-card dd {
+      font-size: max(12px, 3.4cqw);
+    }
+  }
+
+  /* ───── beside the side panel: nothing lies under it, and on a small screen the words take the room they need ───── */
+  .stage[data-mode="wide"].paneled .bo-corner.tr {
+    display: none;
+  }
+  .stage[data-mode="wide"].paneled .spec {
+    min-width: min-content;
+  }
+  .stage[data-mode="wide"].paneled .spec .lab b {
+    max-width: 6em;
+  }
+  .stage[data-mode="wide"].paneled .sl-share {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  }
+  .stage[data-mode="wide"].paneled .sl-share .bo-h {
+    font-size: 7cqh;
+  }
+  .stage[data-mode="wide"].paneled .sl-share .bo-card > div {
+    grid-column: 1/-1;
+  }
+  .stage[data-mode="wide"].paneled .sl-net .pv {
+    padding-right: 2cqw;
+  }
+  @media (max-width: 1200px) {
+    .stage[data-mode="wide"].paneled .sl-open {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .stage[data-mode="wide"].paneled .slide.sl-open .bo-h {
+      font-size: 7cqh;
+    }
+    .stage[data-mode="wide"].paneled .sl-growth {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "pa" "pv" "pb";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding-left: 4.5cqw;
+    }
+    .stage[data-mode="wide"].paneled .sl-growth .bo-trunk {
+      transform: none;
+    }
+    .stage[data-mode="wide"].paneled .sl-growth .bo-h {
+      font-size: 6cqh;
+    }
+    .stage[data-mode="wide"].paneled .sl-growth .bo-slips button {
+      padding: 1.2cqh 0;
+    }
+    .stage[data-mode="wide"].paneled .sl-streak {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .stage[data-mode="wide"].paneled .slide.sl-streak .bo-count .bo-h {
+      min-width: 0;
+      font-size: 5cqh;
+    }
+    .stage[data-mode="wide"].paneled .bo-press {
+      flex-wrap: wrap;
+    }
+    .stage[data-mode="wide"].paneled .bo-press .spec {
+      flex: var(--g) 1 28%;
+      margin: 0;
+    }
+  }
+  /* a phone on its side: each specimen is at least as wide as its name */
+  @media (max-height: 500px) {
+    .stage[data-mode="wide"] .spec {
+      min-width: min-content;
+    }
+    .stage[data-mode="wide"] .spec .lab b {
+      max-width: 6em;
+    }
+  }
+}

@@ -1,0 +1,89 @@
+/* Reduced motion. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  @media (prefers-reduced-motion: reduce) {
+    .stage .slide,
+    .stage .slide * {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes bp-lay {
+  from {
+    opacity: 0;
+    transform: translate(9%, -3%);
+  }
+}
+@keyframes bp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bp-growx {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bp-growy {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes bp-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
+}
+@keyframes bp-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes bp-needle {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes bp-settle {
+  0% {
+    transform: rotate(7deg);
+  }
+  30% {
+    transform: rotate(-4deg);
+  }
+  58% {
+    transform: rotate(2deg);
+  }
+  80% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes bp-fill {
+  from {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+}
+@keyframes bp-screw {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.6);
+  }
+}
+@keyframes bp-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(2);
+  }
+}

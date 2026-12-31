@@ -1,0 +1,125 @@
+/* The lettering sheet. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── words: the lettering sheet ───── */
+  .stage .bp-letter {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .stage .bp-letter .hero {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 2cqw 0;
+    border: solid var(--line);
+    border-width: 1px 0;
+    background: linear-gradient(var(--soft), var(--soft)) 0 50%/100% 1px no-repeat;
+    color: var(--hi);
+    cursor: pointer;
+    text-align: center;
+  }
+  .stage .slide .bp-letter .word {
+    display: block;
+    margin: 0;
+    font: 800 min(40cqw, calc(132cqw/var(--len)))/1.05 var(--text);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .stage .bp-letter .bp-dim {
+    margin: 2cqw 0 3cqw;
+    flex: none;
+  }
+  .stage .bp-letter ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .stage .bp-letter li {
+    border-bottom: 1px solid var(--line);
+  }
+  .stage .bp-letter li button {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 3cqw;
+    width: 100%;
+    margin: 0;
+    padding: 2cqw 0 1cqw;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stage .bp-letter li b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 300 calc(3.6cqw + var(--k) * 5cqw)/1.15 var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stage .bp-letter li em {
+    flex: none;
+    font: 600 max(11px, 3cqw)/1.6 var(--mono);
+    font-style: normal;
+  }
+  .stage .bp-letter li button:hover {
+    background: var(--faint);
+  }
+  @media (max-height: 700px) {
+    .stage[data-mode="narrow"] .bp-letter .hero {
+      padding: 0;
+    }
+    .stage[data-mode="narrow"] .bp-letter .bp-dim {
+      margin: 1cqw 0;
+    }
+    .stage[data-mode="narrow"] .bp-letter li button {
+      padding: 0.8cqw 0 0;
+    }
+    .stage[data-mode="narrow"] .bp-letter ol {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5cqw;
+    }
+    .stage[data-mode="narrow"] .bp-letter li b {
+      font-size: max(11px, calc(3.2cqw + var(--k) * 2cqw));
+    }
+  }
+  .stage .on .bp-letter li {
+    animation: bp-slide 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.4s + var(--i) * 0.08s);
+  }
+  .stage[data-mode="wide"] .sl-words {
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    grid-template-areas: "pa pv" "pb pv";
+  }
+  .stage[data-mode="wide"] .sl-words .bp-letter {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    column-gap: 4cqw;
+  }
+  .stage[data-mode="wide"] .sl-words .bp-letter > * {
+    grid-column: 1/-1;
+  }
+  .stage[data-mode="wide"] .sl-words .bp-letter ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 5cqw;
+  }
+  .stage[data-mode="wide"] .sl-words .bp-letter li b {
+    font-size: calc(2.6cqw + var(--k) * 2.4cqw);
+  }
+  .stage[data-mode="wide"] .sl-words .bp-letter :is(li em, .bp-dim) {
+    font-size: max(11px, 2.2cqw);
+  }
+}

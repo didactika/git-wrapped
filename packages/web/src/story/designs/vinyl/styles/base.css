@@ -1,0 +1,166 @@
+/* The sleeve, its bend and what every screen is written with. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  .slide {
+    --rust: color-mix(in srgb, var(--orange) 68%, var(--violet));
+    --brick: color-mix(in srgb, var(--rust) 70%, var(--ink));
+    --wax: color-mix(in srgb, var(--ink) 80%, black);
+    --panel: color-mix(in srgb, var(--fgc) 10%, var(--bgc));
+    --rule: color-mix(in srgb, var(--fgc) 34%, var(--bgc));
+    --s1: var(--orange);
+    --s2: var(--rust);
+    font-family: var(--text);
+  }
+  .slide.lit {
+    --s1: var(--orange);
+    --s2: var(--mint);
+  }
+  .stage::after,
+  .stage::before {
+    display: none;
+  }
+  .stage[data-mode="narrow"] .slide {
+    padding: 15cqw 6cqw 17cqw;
+  }
+  :where(.slide) :is(i, em, small, b) {
+    font-style: normal;
+  }
+  :where(.slide) :is(h4, p, ol, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where(.slide) :is(button) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slide button:focus-visible {
+    outline: 2px solid var(--fgc);
+    outline-offset: 2px;
+  }
+  .slide svg {
+    display: block;
+  }
+
+  /* the striped bend of the sleeve, in the bottom corner */
+  .bgfx {
+    inset: 0;
+    transform: none;
+  }
+  .vn-bend {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 12cqw;
+    height: 12cqw;
+    overflow: hidden;
+  }
+  .vn-bend .b0 {
+    fill: var(--rust);
+  }
+  .vn-bend .b1 {
+    fill: var(--orange);
+  }
+  .vn-bend .b2 {
+    fill: var(--lemon);
+  }
+  .vn-bend .b3 {
+    fill: var(--bgc);
+  }
+  .sl-languages .vn-bend .b2,
+  .sl-reviews .vn-bend .b2 {
+    fill: var(--mint);
+  }
+  .slide.sl-chrono .vn-bend .b1 {
+    fill: var(--lemon);
+  }
+  .slide.sl-print .vn-bend .b1 {
+    fill: var(--lemon);
+  }
+
+  /* what every screen is written with */
+  .vn-tag {
+    display: flex;
+    align-items: center;
+    gap: 2.6cqw;
+    max-width: calc(100% - 26cqw);
+    font: 800 max(11px, 3.1cqw)/1.3 var(--text);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .vn-tag i {
+    flex: none;
+    width: 7cqw;
+    height: 3cqw;
+    border-top: 0.8cqw solid var(--s2);
+    border-bottom: 0.8cqw solid var(--s2);
+    background: linear-gradient(var(--s1) 0 0) center/100% 0.8cqw no-repeat;
+  }
+  .vn-say {
+    margin-top: 2.6cqw;
+    font: 800 7cqw/1.06 var(--display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .vn-hi {
+    color: var(--hi);
+  }
+  .vn-note {
+    margin-top: 2.4cqw;
+    font: 500 max(12px, 3.5cqw)/1.45 var(--text);
+  }
+  .vn-note b {
+    font-weight: 800;
+  }
+  .vn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2cqw;
+    margin-top: 3cqw;
+  }
+  .vn-chip {
+    display: inline-block;
+    padding: 0.35em 0.8em;
+    border: 2px solid currentColor;
+    border-radius: 99px;
+    font: 700 max(11px, 3.1cqw)/1.3 var(--text);
+  }
+  .dtl {
+    margin-top: 3cqw;
+    border: 0;
+    border-radius: 99px;
+    padding: 2cqw 4.4cqw;
+    background: var(--fgc);
+    color: var(--bgc);
+    font: 800 max(12px, 3.3cqw)/1.2 var(--text);
+  }
+  .dtl:hover {
+    background: color-mix(in srgb, var(--fgc) 86%, var(--hi));
+  }
+  .vn-fig {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0 0.1em 0.1em 0;
+    font: 800 min(26cqw, calc(155cqw / var(--len)))/0.95 var(--display);
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-shadow:
+      0.04em 0.04em 0 var(--s1),
+      0.08em 0.08em 0 var(--s2);
+  }
+  .vn-score {
+    margin-top: 3cqw;
+  }
+  .vn-unit {
+    margin-top: 1cqw;
+    font: 800 5.4cqw/1.15 var(--display);
+  }
+}

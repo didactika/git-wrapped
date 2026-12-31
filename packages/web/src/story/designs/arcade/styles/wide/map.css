@@ -1,0 +1,219 @@
+/* Landscape: from the level map to the dialogue. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  .stage[data-mode="wide"] {
+    .ar-path {
+      grid-template-columns: repeat(34, minmax(0, 1fr));
+      row-gap: 1.1cqh;
+      width: min(100%, 150cqh);
+      margin: auto;
+    }
+    .ar-path > * {
+      grid-column: var(--wc) / span var(--s);
+      grid-row: var(--wr);
+    }
+    .ar-path > .mn {
+      font-size: max(11px, 1.8cqh);
+    }
+    .ar-path > .turn::after {
+      content: none;
+    }
+    .ar-path > .wturn::after {
+      content: "";
+      position: absolute;
+      left: 30%;
+      right: 30%;
+      top: 100%;
+      height: 1.1cqh;
+      background: var(--blue);
+    }
+    .sl-calendar .ar-say {
+      font-size: max(15px, 4.3cqh);
+    }
+
+    .sl-repos {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "pa" "pv";
+      grid-template-rows: auto minmax(0, 1fr);
+      text-align: center;
+    }
+    .sl-repos .ar-tag {
+      align-self: center;
+    }
+    .ar-world {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2.4cqh;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding-bottom: 1.2cqh;
+    }
+    .ar-world li {
+      flex: 0 1 34cqh;
+    }
+    .ar-world li + li::before {
+      content: none;
+    }
+    .ar-place,
+    .ar-world li:nth-child(even) .ar-place {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .ar-house {
+      align-self: center;
+      width: 18cqh;
+      height: 16cqh;
+      border: 0;
+      box-shadow: none;
+    }
+    .ar-house .ar-sp {
+      --s: 0.95cqh;
+      max-width: 17cqh;
+      max-height: 15cqh;
+    }
+    .ar-pillar {
+      display: block;
+      height: calc(3cqh + var(--k) * 25cqh);
+      border-top: 1.4cqh solid var(--mint);
+      background:
+        repeating-linear-gradient(180deg, transparent 0 2.6cqh, var(--ink) 2.6cqh 3cqh),
+        color-mix(in srgb, var(--orange) 52%, var(--ink));
+      box-shadow: 0 0 0 var(--b) var(--ink);
+    }
+    .ar-sign {
+      flex: none;
+      gap: 0.6cqh;
+      margin-top: 2cqh;
+      padding: 1.6cqh 1.6cqh;
+      text-align: center;
+    }
+    .ar-sign b {
+      font-size: max(12px, 2.7cqh);
+    }
+    .ar-sign .ar-row {
+      justify-content: center;
+      font-size: max(11px, 2cqh);
+    }
+    .ar-sign .ar-meter {
+      display: none;
+    }
+
+    .sl-languages {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "pa" "pv" "pb";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      text-align: center;
+    }
+    .sl-languages .ar-tag {
+      align-self: center;
+    }
+    .sl-languages .ar-name .ar-px {
+      margin-inline: auto;
+    }
+    .ar-bag {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3cqh;
+      margin: 0 auto;
+      width: min(100%, 130cqh);
+    }
+    .ar-bag[data-n="1"] {
+      grid-template-columns: minmax(0, 22cqh);
+    }
+    .ar-bag[data-n="2"] {
+      grid-template-columns: repeat(2, minmax(0, 22cqh));
+      justify-content: center;
+    }
+    .ar-bag[data-n="3"] {
+      grid-template-columns: repeat(3, minmax(0, 22cqh));
+      justify-content: center;
+    }
+    .ar-bag[data-n="4"] {
+      grid-template-columns: repeat(4, minmax(0, 22cqh));
+      justify-content: center;
+    }
+    .ar-bag[data-n="5"] {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .ar-slot {
+      gap: 1.2cqh;
+      padding: 2.4cqh 0.8cqh;
+    }
+    .ar-slot .ar-bottle {
+      --s: 0.82cqh;
+      max-width: 100%;
+    }
+    .ar-slot b {
+      font-size: max(14px, 3.6cqh);
+    }
+    .ar-slot span {
+      font-size: max(11px, 2cqh);
+    }
+
+    .ar-walls {
+      gap: 3.4cqh;
+      margin: 0;
+    }
+    .ar-walln {
+      font-size: max(11px, 2cqh);
+    }
+    .ar-wallv {
+      margin-top: 1.2cqh;
+    }
+    .ar-bricks {
+      height: 4cqh;
+      margin-top: 1.4cqh;
+    }
+    .ar-site {
+      max-height: 22cqh;
+    }
+
+    .sl-words {
+      grid-template-areas: "pa pa" "pv pb";
+      grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .sl-words .pa {
+      align-self: start;
+    }
+    .sl-words .pb {
+      align-self: center;
+    }
+    .ar-talk {
+      margin: 0;
+    }
+    .ar-bubble {
+      padding: 3cqh 3.6cqh;
+    }
+    .ar-bubble::after {
+      left: 6cqh;
+      width: 6cqh;
+      height: 3cqh;
+    }
+    .ar-bubble .ar-say {
+      font-size: max(14px, 3cqh);
+    }
+    .ar-quote {
+      margin-top: 2.4cqh;
+    }
+    .ar-times {
+      font-size: max(12px, 2.3cqh);
+      margin-top: 2cqh;
+    }
+    .ar-npc {
+      margin: 5cqh 0 0 2cqh;
+    }
+    .ar-npc .ar-sp {
+      --s: 1.5cqh;
+    }
+    .ar-choices {
+      gap: 2.4cqh;
+      margin: 0;
+    }
+    .ar-word {
+      font-size: max(12px, calc(2.6cqh + var(--k) * 1.6cqh));
+      padding: 1.4cqh 2.4cqh;
+    }
+  }
+}

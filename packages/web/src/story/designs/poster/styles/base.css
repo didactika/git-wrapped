@@ -1,0 +1,74 @@
+/* The sheet and its grid. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  --po-font: "Inter", "Noto Sans", system-ui, sans-serif;
+
+  & .stage::before {
+    display: none;
+  }
+  & .stage::after {
+    opacity: 0.1;
+  }
+  & .actl {
+    font-family: var(--po-font);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    opacity: 1;
+  }
+  & .shr-btn {
+    border-radius: 0;
+    backdrop-filter: none;
+    opacity: 1;
+    border: 0;
+    background: color-mix(in srgb, var(--fg, #fff) 12%, transparent);
+  }
+  & .shr-btn:hover {
+    background: color-mix(in srgb, var(--fg, #fff) 24%, transparent);
+  }
+
+  & .slide {
+    --px: 0;
+    --py: 0;
+    font-family: var(--po-font);
+    font-feature-settings: "ss01", "cv11";
+  }
+  & .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  & .ybg {
+    display: none;
+  }
+  & .stage :focus-visible {
+    outline: 3px solid var(--fgc);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--bgc);
+  }
+  & :where(.slide button) {
+    font-family: inherit;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ───── the grid ───── */
+  & .stage .slide {
+    --m: 6cqw;
+    padding-top: 17cqw;
+    padding-inline: var(--m);
+    gap: 4cqw;
+  }
+  & .stage .pv {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    position: relative;
+  }
+  & .stage .pa,
+  & .stage .pb {
+    flex: none;
+  }
+  & .stage .pb:empty {
+    display: none;
+  }
+}

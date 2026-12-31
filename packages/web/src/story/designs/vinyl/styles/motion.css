@@ -1,0 +1,159 @@
+/* The side panel, and motion. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  /* with a panel open the stage is narrower: what counts in columns closes up */
+  .stage[data-mode="wide"].paneled .slide {
+    column-gap: 2.5cqw;
+  }
+  .stage[data-mode="wide"].paneled :is(.sl-calendar .vn-waves) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage[data-mode="wide"].paneled .sl-calendar .vn-wave {
+    height: 9cqh;
+  }
+  .stage[data-mode="wide"].paneled .sl-clock .vn-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage[data-mode="wide"].paneled .sl-clock .vn-lamps {
+    height: 14cqh;
+  }
+  .stage[data-mode="wide"].paneled .sl-net .vn-ch {
+    flex-basis: 8cqh;
+  }
+  .stage[data-mode="wide"].paneled .dtl {
+    visibility: hidden;
+  }
+  @media (max-width: 1199px) {
+    .stage[data-mode="wide"].paneled .vn-paper {
+      width: 100%;
+      padding-inline: 2cqw;
+    }
+    .stage[data-mode="wide"].paneled .vn-songs {
+      column-gap: 2cqw;
+    }
+    .stage[data-mode="wide"].paneled .vn-song:not(.first)::before,
+    .stage[data-mode="wide"].paneled .vn-song:not(.first) small {
+      display: none;
+    }
+  }
+  .stage[data-mode="wide"].paneled .vn-tapes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage[data-mode="wide"].paneled .vn-picks:is([data-size="s"], [data-size="m"], [data-size="l"]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  /* motion: things are set down, spin up and settle; everything rests complete without it */
+  @media (prefers-reduced-motion: no-preference) {
+    .slide.on {
+      animation: vn-sleeve 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .slide.on.first {
+      animation: none;
+    }
+    .on .fi {
+      animation: vn-rise 0.6s ease both;
+      animation-delay: calc(0.3s + var(--i, 0) * 0.08s);
+    }
+    .on .vn-disc.out {
+      animation: vn-slide 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both;
+    }
+    .on .vn-reel .spin {
+      animation: vn-spin 3.4s linear 0.4s 3;
+    }
+    .on :is(.vn-spine, .vn-song, .vn-track, .vn-bd, .vn-frame) {
+      animation: vn-in 0.45s ease both;
+      animation-delay: calc(0.35s + var(--i, 0) * 0.05s);
+    }
+    .on :is(.vn-month, .vn-cass, .vn-col) {
+      animation: vn-in 0.45s ease both;
+      animation-delay: calc(0.3s + var(--i, 0) * 0.035s);
+    }
+    .on .vn-lamps {
+      animation: vn-grow 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both;
+      transform-origin: 50% 100%;
+    }
+    .on .vn-rise {
+      animation: vn-bloom 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both;
+    }
+    .on .vn-level {
+      animation: vn-grow 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.5s both;
+      transform-origin: 50% 100%;
+    }
+    .on .vn-cap {
+      animation: vn-fade 0.4s ease 1.1s both;
+    }
+    .on .vn-amp .led.on {
+      animation: vn-fade 0.2s ease both;
+      animation-delay: calc(0.4s + var(--i) * 0.035s);
+    }
+    .on .vn-pointer {
+      animation: vn-turn 1s cubic-bezier(0.3, 1.3, 0.4, 1) 0.5s both;
+    }
+    .on .vn-record {
+      animation: vn-fade 1s ease 0.4s both;
+    }
+    .on .vn-arm {
+      animation: vn-arm 1.1s cubic-bezier(0.3, 1.1, 0.4, 1) 0.7s both;
+    }
+  }
+}
+@keyframes vn-sleeve {
+  from {
+    opacity: 0;
+    transform: translateX(9%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vn-slide {
+  from {
+    transform: translateX(-21%);
+  }
+}
+@keyframes vn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes vn-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vn-bloom {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes vn-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vn-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes vn-turn {
+  from {
+    transform: rotate(-40deg);
+  }
+}
+@keyframes vn-arm {
+  from {
+    transform: rotate(-24deg);
+  }
+}

@@ -1,0 +1,35 @@
+/* Phones. */
+/* On a phone the ring round the year shrinks with its box. */
+:is(.story-wrap, .snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-open .ring text {
+  font-size: 14px;
+}
+/* A short phone: the hexagons give up some height so the foot stays above the hint, and the names keep their width. */
+:is(.story-wrap, .snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"] {
+  width: 100%;
+  column-gap: 0.4cqw;
+}
+:is(.story-wrap, .snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="l"] .bd .hx {
+  width: min(17cqw, 7.8cqh);
+}
+/* More than 24 badges on a phone do not fit with their names at 11px: the hexagons stand alone and each name is in its detail. */
+:is(.story-wrap, .snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] {
+  width: 100%;
+  gap: 2cqh 0.4cqw;
+}
+:is(.story-wrap, .snap)[data-design="classic"] .stage[data-mode="narrow"] .sl-badges .badges[data-size="xl"] .bd .hx {
+  width: min(13cqw, 6.4cqh);
+}
+:is(.story-wrap, .snap)[data-design="classic"]
+  .stage[data-mode="narrow"]
+  .sl-badges
+  .badges[data-size="xl"]
+  .bd
+  > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}

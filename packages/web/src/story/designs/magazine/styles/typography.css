@@ -1,0 +1,95 @@
+/* Type. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  /* ── type ── */
+  .slide .mz-k {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    font: 700 max(11px, 2.7cqw)/1.3 var(--text);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--hi);
+  }
+  .slide .mz-k::before {
+    content: "";
+    flex: none;
+    width: 6cqw;
+    height: 1px;
+    background: currentColor;
+  }
+  .slide h3.mz-hl {
+    margin-top: 2.6cqw;
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .slide h3.say {
+    font-size: 9.6cqw;
+  }
+  .slide h3.h2 {
+    font-size: 19cqw;
+    font-style: italic;
+    letter-spacing: -0.035em;
+  }
+  .slide h3 em {
+    color: var(--hi);
+  }
+  .slide h3 .rv {
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
+    padding-right: 0.08em;
+  }
+  .slide .huge,
+  .slide .arch,
+  .slide .h2,
+  .slide .mega {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+  .slide .mz-lead {
+    font-style: italic;
+    font-size: 5cqw;
+    line-height: 1.2;
+  }
+  .slide .mz-dek {
+    margin-top: 2.6cqw;
+    font-style: italic;
+    font-size: 4.3cqw;
+    line-height: 1.36;
+  }
+  .slide .mz-note {
+    margin-top: 3cqw;
+    padding-top: 2.2cqw;
+    border-top: 1px solid var(--rule);
+    font-size: max(11px, 3.7cqw);
+    line-height: 1.4;
+  }
+  .slide .mz-note b {
+    font-weight: 700;
+    color: var(--hi);
+  }
+  .slide .mz-caption {
+    margin-top: 2.4cqw;
+    font-style: italic;
+    font-size: max(11px, 3.3cqw);
+    line-height: 1.35;
+  }
+  .slide .dtl {
+    margin-top: 2.4cqw;
+    gap: 1.6cqw;
+    padding: 1.6cqw 0;
+    border: 0;
+    border-bottom: 1px solid var(--hi);
+    border-radius: 0;
+    font: italic 400 max(11px, 4.2cqw)/1.2 var(--serif);
+    color: var(--hi);
+  }
+  .slide .dtl:hover {
+    background: color-mix(in srgb, var(--hi) 8%, transparent);
+  }
+  .slide .dtl::after {
+    font: 400 5cqw/0.6 var(--serif);
+  }
+}

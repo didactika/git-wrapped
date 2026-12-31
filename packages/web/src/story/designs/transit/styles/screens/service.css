@@ -1,0 +1,122 @@
+/* Timetable, cab and serpentine. */
+/* ───── 6 · hours: the printed timetable ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-time {
+  font-size: min(20cqw, 11cqh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4cqw;
+  width: 100%;
+  height: 100%;
+  max-height: 120cqw;
+  padding: 2cqw 2.6cqw;
+  border-radius: 1.6cqw;
+  background: var(--white);
+  color: var(--ink);
+  border-top: max(5px, 1.8cqw) solid var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-times > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: none;
+  color: var(--ink);
+  font-family: var(--text);
+  text-align: left;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-slot {
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-slot:hover {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot .hr {
+  flex: none;
+  width: 2.1em;
+  font-size: max(11px, min(4cqw, 4cqh));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot .tm {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.5cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot .tm i {
+  height: min(2.6cqw, 2.4cqh);
+  border-radius: 1cqw;
+  background: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot.pk {
+  background: var(--ink);
+  color: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-slot.pk:hover {
+  background: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-slot.pk .tm i {
+  background: var(--lemon);
+}
+
+/* ───── 7 · chronotype: the cab ───── */
+
+/* ───── 8 · streak: the serpentine ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-count {
+  margin-top: 4cqw;
+  font-size: min(34cqw, 17cqh);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  color: var(--hi);
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .sl-streak .tr-h {
+  margin-top: 1cqw;
+  font-size: min(6.4cqw, 4.6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route span {
+  display: grid;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route span:last-child {
+  text-align: right;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route small {
+  font-size: max(11px, min(2.8cqw, 2.2cqh));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route b {
+  font-size: max(13px, min(5cqw, 3.6cqh));
+  font-weight: 800;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-route i {
+  flex: 1;
+  height: max(3px, 1cqw);
+  border-radius: 2cqw;
+  background: var(--hi);
+}

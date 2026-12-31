@@ -1,0 +1,196 @@
+/* Languages and repositories. */
+/* ───────── languages: a console split into panes, each as large as its share ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tmux {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rest {
+  flex: var(--g) 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rest.a {
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-split {
+  container-type: inline-size;
+  position: relative;
+  flex: var(--g) 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 2px solid var(--line);
+  line-height: 1.2;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-nm {
+  position: absolute;
+  left: 0.55em;
+  top: 0.35em;
+  max-width: calc(100% - 1.1em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: max(11px, 0.9em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split b {
+  position: absolute;
+  right: 0.45em;
+  bottom: 0.3em;
+  font-weight: 800;
+  font-size: 1.05em;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split small {
+  font-size: max(11px, 0.6em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-split.t0 {
+  background: var(--hi);
+  border-color: var(--hi);
+  color: var(--bgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-split.t1 {
+  background: color-mix(in srgb, var(--hi) 24%, var(--bgc));
+  border-color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-split.t2 {
+  background: var(--soft);
+  border-color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split.t0 b {
+  font-size: min(3.4em, 28cqw);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split.t0 .tm-nm {
+  font-size: 1.3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split.t1 b {
+  font-size: min(2em, 24cqw);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-split.t2 b {
+  font-size: min(1.5em, 24cqw);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm button.tm-split:hover {
+  outline: 2px solid var(--fgc);
+  outline-offset: -4px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-split {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.45s + var(--i) * 0.18s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-tmux {
+  flex-direction: row;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-rest.a {
+  flex-direction: row;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-rest.b {
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-nm {
+  left: 0.8em;
+  top: 0.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-split.t0 b {
+  font-size: min(6em, 30cqw);
+}
+
+/* ───────── repositories: a tree of folders, on paper ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-root {
+  font-weight: 800;
+  font-size: 1.1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree ul {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree li {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  max-height: 7.5em;
+  padding-left: 2.2em;
+  display: flex;
+  align-items: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree li::before {
+  content: "";
+  position: absolute;
+  left: 0.6em;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree li:last-child::before {
+  bottom: 50%;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree li::after {
+  content: "";
+  position: absolute;
+  left: 0.6em;
+  top: 50%;
+  width: 1.2em;
+  border-top: 2px solid var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3em 1em;
+  align-items: end;
+  text-align: left;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dir {
+  font-weight: 800;
+  font-size: 1.12em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree .tm-val {
+  font-size: max(11px, 0.85em);
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree .tm-track {
+  grid-column: 1/-1;
+  height: 1.1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tree button:hover .tm-dir {
+  text-decoration: underline;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-tree li {
+  animation: tm-in 0.3s steps(3) both;
+  animation-delay: calc(0.4s + var(--i) * 0.16s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-repos {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-repos .tm-head {
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-repos .tm-h {
+  font-size: 3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-tree {
+  justify-content: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-dir {
+  font-size: 1.35em;
+}

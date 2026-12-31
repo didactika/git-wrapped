@@ -1,0 +1,73 @@
+/* The tube. */
+/* ───────── the tube ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .stage::before {
+  background: radial-gradient(120% 90% at 50% 45%, transparent 62%, rgba(0, 0, 0, 0.38));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage::after {
+  opacity: 1;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.11) 0 1px, transparent 1px 3px);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .slide {
+  display: flex;
+  flex-direction: column;
+  padding-top: 17cqw;
+  padding-left: 5.5cqw;
+  padding-right: 5.5cqw;
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .slide {
+  display: flex;
+  padding: 11cqh 4.5cqw 7cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .actl {
+  font-family: var(--mono);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .bgfx {
+  inset: 0;
+  transform: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .bgfx i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: auto;
+  height: 30%;
+  border-radius: 0;
+  filter: none;
+  opacity: 0.07;
+  background: linear-gradient(to bottom, transparent, var(--hi));
+  transform: translateY(-100%);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .bgfx i {
+  animation: tm-beam 7s linear infinite;
+}
+@keyframes tm-beam {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(340%);
+  }
+}
+/* a new screen comes on as a tube does: a line that opens */
+:is(.story-wrap, .snap)[data-design="terminal"] .slide.on {
+  animation: tm-crt 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .slide.on.first {
+  animation: none;
+}
+@keyframes tm-crt {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.004);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleY(0.004);
+  }
+  100% {
+    transform: none;
+  }
+}

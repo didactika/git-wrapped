@@ -1,0 +1,270 @@
+/* The schedule: calendar and streak. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── calendar: the work programme ───── */
+  .stage .bp-gantt {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .stage .bp-gantt .mr {
+    display: grid;
+    grid-template-columns: 9cqw minmax(0, 1fr);
+    align-items: stretch;
+    flex: 0 1 9cqw;
+    min-height: 0;
+    border-bottom: 1px solid var(--soft);
+  }
+  .stage .bp-gantt .mr:nth-child(2) {
+    border-top: 2px solid var(--fgc);
+  }
+  .stage .bp-gantt .mr:last-child {
+    border-bottom: 2px solid var(--fgc);
+  }
+  .stage .bp-gantt .mn {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 max(11px, 2.7cqw)/1 var(--mono);
+    text-transform: uppercase;
+  }
+  .stage .bp-gantt button.mn {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-color: var(--soft);
+  }
+  .stage .bp-gantt .days {
+    display: grid;
+    grid-template-columns: repeat(31, minmax(0, 1fr));
+    border-left: 1px solid var(--line);
+  }
+  .stage .bp-gantt .days > :is(i, button) {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--faint);
+    border-radius: 0;
+    background: none;
+  }
+  .stage .bp-gantt .days > button {
+    cursor: pointer;
+    background: linear-gradient(var(--hi), var(--hi)) center/100% 30% no-repeat;
+  }
+  .stage .bp-gantt .days > button.l2 {
+    background-size: 100% 52%;
+  }
+  .stage .bp-gantt .days > button.l3 {
+    background-size: 100% 74%;
+  }
+  .stage .bp-gantt .days > button.l4 {
+    background-size: 100% 94%;
+  }
+  .stage .bp-gantt .days > button.top {
+    position: relative;
+    background-image: linear-gradient(var(--fgc), var(--fgc));
+  }
+  .stage .bp-gantt .days > button.top::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 3.6cqw;
+    height: 3.6cqw;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--fgc);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .stage .bp-gantt .days > button:hover {
+    outline: 2px solid var(--fgc);
+  }
+  .stage .bp-gantt .days > .q {
+    background: repeating-linear-gradient(45deg, var(--soft) 0 1px, transparent 1px 4px);
+  }
+  .stage .bp-gantt .scale {
+    flex: none;
+    border: 0;
+  }
+  .stage .bp-gantt .scale .days {
+    border: 0;
+  }
+  .stage .bp-gantt .scale .days span {
+    font: 500 max(11px, 2.4cqw)/2 var(--mono);
+  }
+  .stage .on .bp-gantt .mr:not(.scale) .days {
+    animation: bp-growx 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+    animation-delay: calc(0.3s + var(--i) * 0.07s);
+    transform-origin: 0 50%;
+  }
+  .stage .bp-notes .rev {
+    border: 1.5px dashed var(--hi);
+    padding: 1cqw 2cqw;
+  }
+  .stage[data-mode="wide"] .sl-calendar {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa pb" "pv pv";
+    row-gap: 2cqh;
+  }
+  .stage[data-mode="wide"] .sl-calendar .pa .bp-h.say {
+    font-size: 6.6cqw;
+  }
+  .stage[data-mode="wide"] .sl-calendar .pa .bp-h .rv {
+    display: inline-block;
+    margin-right: 0.28em;
+    vertical-align: top;
+  }
+  .stage[data-mode="wide"] .sl-calendar .pb {
+    align-self: end;
+  }
+  .stage[data-mode="wide"] .sl-calendar .bp-gantt .mr {
+    grid-template-columns: 5cqw minmax(0, 1fr);
+    flex: 1 1 0;
+    max-height: 3.4cqw;
+  }
+  .stage[data-mode="wide"] .sl-calendar .bp-gantt .scale {
+    flex: none;
+  }
+  .stage[data-mode="wide"] .sl-calendar .bp-gantt .mn {
+    font-size: max(11px, 1.2cqw);
+  }
+  .stage[data-mode="wide"] .sl-calendar .bp-gantt .scale .days span {
+    font-size: max(11px, 1.1cqw);
+  }
+  .stage[data-mode="wide"] .sl-calendar .bp-gantt .days > button.top::after {
+    width: 2cqw;
+    height: 2cqw;
+  }
+  .stage[data-mode="wide"].paneled .sl-calendar .bp-gantt .mr {
+    grid-template-columns: max(5cqw, 36px) minmax(0, 1fr);
+    max-height: 5cqw;
+  }
+
+  /* ───── streak: the wall ───── */
+  .stage .bp-count {
+    display: flex;
+    align-items: flex-end;
+    gap: 3cqw;
+    margin: 2cqw 0 0;
+    min-width: 0;
+  }
+  .stage .slide .bp-count b {
+    margin: 0;
+    font: 200 24cqw/1 var(--mono);
+    letter-spacing: -0.08em;
+    color: var(--hi);
+  }
+  .stage .slide .bp-count .bp-h {
+    margin: 0;
+    font-size: 6.4cqw;
+    max-width: 40cqw;
+  }
+  .stage .bp-wall {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .stage .bp-wall .before {
+    margin: 0 0 2cqw;
+    font: 500 max(11px, 3cqw)/1.3 var(--mono);
+  }
+  .stage .courses {
+    display: flex;
+    flex-direction: column-reverse;
+    flex: 0 1 auto;
+    min-height: 0;
+    gap: 1cqw;
+    padding-right: 1cqw;
+  }
+  .stage .course {
+    display: flex;
+    flex: 0 1 12cqw;
+    min-height: 0;
+    gap: 1cqw;
+  }
+  .stage .course.odd {
+    padding-left: 8.3cqw;
+  }
+  .stage .brick {
+    display: grid;
+    place-items: center;
+    flex: 0 0 calc((100% - 5cqw) / 6);
+    height: 12cqw;
+    max-height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1.2px solid var(--fgc);
+    border-radius: 0;
+    background:
+      repeating-linear-gradient(45deg, var(--faint) 0 1px, transparent 1px 6px),
+      color-mix(in srgb, var(--fgc) 9%, var(--bgc));
+    box-shadow: 1cqw -0.8cqw 0 -0.1cqw color-mix(in srgb, var(--fgc) 34%, var(--bgc));
+    color: var(--fgc);
+    font: 600 max(11px, 3.2cqw)/1 var(--mono);
+    font-style: normal;
+  }
+  .stage button.brick {
+    cursor: pointer;
+  }
+  .stage button.brick:hover {
+    background: var(--faint);
+  }
+  .stage .brick.hot {
+    background: var(--hi);
+    border-color: var(--hi);
+    color: var(--bgc);
+  }
+  .stage .footing {
+    height: 5cqw;
+    margin-top: 0.8cqw;
+    border-top: 3px solid var(--fgc);
+    background: repeating-linear-gradient(-45deg, var(--soft) 0 1px, transparent 1px 8px);
+  }
+  .stage .on .brick {
+    animation: bp-drop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(0.35s + var(--i) * 0.04s);
+  }
+  .stage[data-mode="wide"] .sl-streak {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  }
+  .stage[data-mode="wide"] .sl-streak .bp-count {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 8cqw;
+  }
+  .stage[data-mode="wide"] .sl-streak .bp-count b {
+    font-size: 42cqw;
+  }
+  .stage[data-mode="wide"] .sl-streak .bp-count .bp-h.say {
+    font-size: 9cqw;
+    max-width: none;
+  }
+  .stage[data-mode="wide"] .sl-streak .course {
+    flex-basis: 11cqw;
+  }
+  .stage[data-mode="wide"] .sl-streak .brick {
+    height: 11cqw;
+    font-size: max(12px, 2.6cqw);
+  }
+  .stage[data-mode="wide"] .sl-streak .footing {
+    height: 3cqw;
+  }
+  .stage[data-mode="wide"] .sl-streak .bp-wall .before {
+    font-size: max(11px, 2.2cqw);
+  }
+}

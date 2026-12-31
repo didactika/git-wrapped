@@ -1,0 +1,185 @@
+/* Opening and growth. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── opening ───── */
+  .stage .slide.sl-open .bo-h {
+    font-size: 11.4cqw;
+  }
+  .stage .bo-tagm {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0.1em 0.5em;
+    border: 0;
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    font: italic 600 max(11px, 3cqmin)/1.35 var(--text);
+    white-space: nowrap;
+  }
+  .stage .sl-open .bo-note {
+    margin-top: 2cqw;
+    text-align: center;
+  }
+  .stage .sl-open .bo-corner {
+    opacity: 0.3;
+  }
+  .stage[data-mode="wide"] .slide.sl-open .bo-h {
+    font-size: 10.4cqh;
+  }
+  .stage[data-mode="wide"] .sl-open .bo-note {
+    text-align: left;
+  }
+  .stage[data-mode="wide"] .sl-open .bo-corner {
+    opacity: 0.55;
+  }
+  .stage[data-mode="wide"] .sl-open .bo-corner.bl {
+    display: none;
+  }
+  .stage[data-mode="wide"] .sl-open {
+    padding-bottom: 3cqh;
+  }
+
+  /* ───── growth: the trunk bleeds off its side ───── */
+  .stage .bo-trunk {
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: visible;
+    cursor: pointer;
+  }
+  .stage .bo-trunk .bark {
+    fill: color-mix(in srgb, var(--ink) 62%, var(--violet));
+  }
+  .stage .bo-trunk .sap {
+    fill: color-mix(in srgb, var(--orange) 82%, var(--white));
+  }
+  .stage .bo-trunk .heart {
+    fill: color-mix(in srgb, var(--orange) 42%, var(--violet));
+  }
+  .stage .bo-trunk .yr {
+    fill: none;
+    stroke: color-mix(in srgb, var(--white) 46%, transparent);
+    stroke-width: 3px;
+  }
+  .stage .bo-trunk .yr.out {
+    stroke: color-mix(in srgb, var(--violet) 55%, transparent);
+  }
+  .stage .bo-trunk .ray {
+    fill: none;
+    stroke: color-mix(in srgb, var(--violet) 28%, transparent);
+    stroke-width: 2px;
+  }
+  .stage .bo-trunk .ray.bk {
+    stroke: color-mix(in srgb, var(--orange) 40%, transparent);
+    stroke-width: 4px;
+  }
+  .stage .bo-trunk .crack {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stage .bo-trunk .pith {
+    fill: var(--ink);
+  }
+  .stage .bo-trunk .mark {
+    fill: none;
+    stroke: var(--lemon);
+    stroke-width: 8px;
+  }
+  .stage .bo-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1cqw 4cqw;
+    margin: 1cqw 0 0;
+    font: 500 max(11px, 2.9cqw)/1.4 var(--mono);
+  }
+  .stage .bo-key span {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+  }
+  .stage .bo-key i {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--orange) 42%, var(--violet));
+    border: 2px solid var(--lemon);
+  }
+  .stage .bo-key .out i {
+    background: color-mix(in srgb, var(--orange) 82%, var(--white));
+    border-color: color-mix(in srgb, var(--ink) 62%, var(--violet));
+  }
+  .stage .bo-slips {
+    list-style: none;
+    margin: 2cqw 0 0;
+    padding: 0;
+  }
+  .stage .bo-slips li {
+    border-top: 1px solid var(--rule);
+  }
+  .stage .bo-slips button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto 14cqw;
+    gap: 0 1.8cqw;
+    align-items: baseline;
+    width: 100%;
+    margin: 0;
+    padding: 1.9cqw 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: 400 max(12px, 3.4cqw)/1.3 var(--text);
+  }
+  .stage .bo-slips .name {
+    font-style: italic;
+  }
+  .stage .bo-slips :is(.v1, .v2) {
+    font: 600 max(12px, 3.7cqw)/1.2 var(--mono);
+  }
+  .stage .bo-slips .v2 {
+    font-weight: 800;
+    color: var(--hi);
+  }
+  .stage .bo-slips i {
+    font-style: normal;
+  }
+  .stage .bo-slips .delta {
+    font: 500 max(11px, 2.9cqw)/1.2 var(--mono);
+    text-align: right;
+  }
+  .stage[data-mode="wide"] .sl-growth {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    grid-template-areas: "pv pa" "pv pb";
+    column-gap: 6cqw;
+    padding-left: 0;
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-trunk {
+    transform: translateX(-13%) scale(1.2);
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-h {
+    font-size: 9cqh;
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-key {
+    font-size: max(12px, 2cqh);
+    gap: 1cqh 3cqh;
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-slips button {
+    grid-template-columns: minmax(0, 1fr) auto auto auto 10cqh;
+    gap: 0 1.6cqh;
+    padding: 2.2cqh 0;
+    font-size: max(14px, 2.6cqh);
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-slips :is(.v1, .v2) {
+    font-size: max(15px, 3.2cqh);
+  }
+  .stage[data-mode="wide"] .sl-growth .bo-slips .delta {
+    font-size: max(12px, 2cqh);
+  }
+}

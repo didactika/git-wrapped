@@ -1,0 +1,334 @@
+/* Track works, freight docket and signals. */
+/* ───── 9 · lines: track works ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-works {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: min(6cqw, 5cqh);
+  width: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-works .hazard {
+  height: min(4cqw, 4cqh);
+  background: repeating-linear-gradient(135deg, var(--ink) 0 3cqw, var(--white) 3cqw 6cqw);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 3cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work small {
+  font-size: max(11px, min(3.6cqw, 3cqh));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work b {
+  font-size: min(12cqw, 9cqh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work b:is(.l, .xl) {
+  font-size: min(9cqw, 8cqh);
+}
+/* a track: two rails over its sleepers */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work .bed {
+  margin-top: 1.6cqw;
+  height: min(9cqw, 8cqh);
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 20%, transparent) 0 1cqw,
+    transparent 1cqw 3.4cqw
+  );
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work .bed i {
+  display: block;
+  height: 100%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 18%/100% 14% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 82%/100% 14% no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 1.4cqw, transparent 1.4cqw 3.4cqw);
+  border-right: max(4px, 1.4cqw) solid var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-work.lifted .bed i {
+  background:
+    linear-gradient(var(--white), var(--white)) 0 18%/100% 14% no-repeat,
+    linear-gradient(var(--white), var(--white)) 0 82%/100% 14% no-repeat,
+    repeating-linear-gradient(90deg, var(--white) 0 1.4cqw, transparent 1.4cqw 3.4cqw);
+  border-right-color: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw 3cqw;
+  padding: min(3cqw, 2.6cqh) 4cqw;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 1.4cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-balance span {
+  font-size: max(11px, min(3.6cqw, 3cqh));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-balance b {
+  font-size: min(9cqw, 7cqh);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--lemon);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───── 10 · biggest commit: the freight docket and its train ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-freight {
+  display: flex;
+  flex-direction: column;
+  gap: min(5cqw, 4cqh);
+  width: 100%;
+  max-height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket {
+  position: relative;
+  padding: 3.4cqw 5cqw;
+  border-radius: 2cqw;
+  background: var(--white);
+  color: var(--ink);
+  -webkit-mask:
+    radial-gradient(circle at 0 62%, transparent 2.6cqw, #000 calc(2.6cqw + 0.5px)) left/51% 100% no-repeat,
+    radial-gradient(circle at 100% 62%, transparent 2.6cqw, #000 calc(2.6cqw + 0.5px)) right/51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 62%, transparent 2.6cqw, #000 calc(2.6cqw + 0.5px)) left/51% 100% no-repeat,
+    radial-gradient(circle at 100% 62%, transparent 2.6cqw, #000 calc(2.6cqw + 0.5px)) right/51% 100% no-repeat;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket[data-d] {
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .t1 {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding-bottom: 1.6cqw;
+  border-bottom: max(3px, 0.9cqw) solid var(--ink);
+  font-size: max(11px, min(3cqw, 2.6cqh));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .msg {
+  margin-top: 2cqw;
+  font: 700 min(5.2cqw, 3.8cqh)/1.25 var(--mono);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .repo {
+  margin-top: 1cqw;
+  font-size: max(11px, min(3.4cqw, 2.6cqh));
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .stats {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1cqw 3cqw;
+  margin-top: 3cqw;
+  padding-top: 2.4cqw;
+  border-top: max(1px, 0.4cqw) dashed color-mix(in srgb, var(--ink) 45%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .stats small {
+  display: block;
+  font-size: max(11px, min(2.6cqw, 2.2cqh));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .stats b {
+  display: block;
+  font-size: min(7cqw, 5cqh);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .stats b:is(.l, .xl) {
+  font-size: min(5.4cqw, 4.4cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket :is(.add, .del) small::before {
+  content: "";
+  display: inline-block;
+  width: 1.5em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  border-radius: 0.2em;
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-ticket .del small::before {
+  background: var(--pink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wagons {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 2.4cqh 1.2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wagons i {
+  position: relative;
+  height: min(4.6cqw, 4.4cqh);
+  border-radius: 0.8cqw 0.8cqw 0.3cqw 0.3cqw;
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wagons i.del {
+  background: var(--pink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wagons i::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 22%;
+  height: 30%;
+  background: var(--ink);
+  opacity: 0.55;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-wagons i::after {
+  content: "";
+  position: absolute;
+  left: -0.9cqw;
+  right: -0.9cqw;
+  bottom: max(-5px, -1cqh);
+  height: max(2px, 0.45cqh);
+  background: var(--white);
+  opacity: 0.6;
+}
+
+/* ───── 11 · pipelines: signal and service log ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-signal {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  margin-top: 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-signal .head {
+  flex: none;
+  display: grid;
+  gap: 1cqw;
+  padding: 1.6cqw;
+  border-radius: 4cqw;
+  background: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-signal .head i {
+  width: min(5.4cqw, 3.6cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--white) 18%, var(--ink));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-signal .head i.lit {
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on .tr-signal .lit {
+  animation: tr-lamp 1.6s steps(1) 0.2s 2;
+}
+@keyframes tr-lamp {
+  50% {
+    opacity: 0.25;
+  }
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-pct {
+  font-size: min(22cqw, 13cqh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--hi);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .sl-pipes .tr-h {
+  font-size: min(6.4cqw, 4.6cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-height: 120cqw;
+  padding: 2.4cqw 3cqw;
+  border-radius: 2cqw;
+  background: var(--ink);
+  color: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-panel .key {
+  display: flex;
+  gap: 5cqw;
+  padding-bottom: 1.6cqw;
+  font-size: max(11px, min(2.8cqw, 2.4cqh));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-panel .key span::before {
+  content: "";
+  display: inline-block;
+  width: 1.4em;
+  height: 0.55em;
+  margin-right: 0.6em;
+  border-radius: 1em;
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-panel .key .r::before {
+  background: var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: max(28px, 11cqw) minmax(0, 1fr) max(22px, 7cqw);
+  align-items: center;
+  gap: 2cqw;
+  font: 700 max(11px, min(3cqw, 3.4cqh))/1 var(--mono);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec .mth {
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec .trk {
+  display: flex;
+  gap: 0.6cqw;
+  height: min(2.6cqw, 36%);
+  min-height: 5px;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec .trk i {
+  display: block;
+  border-radius: 1cqw;
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec .trk i.r {
+  background: var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-sec .f {
+  text-align: right;
+  color: var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lamps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3cqw;
+  margin: auto 0;
+  padding: 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lamps i {
+  aspect-ratio: 1;
+  max-height: 9cqh;
+  border-radius: 50%;
+  background: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lamps i.r {
+  background: var(--orange);
+}

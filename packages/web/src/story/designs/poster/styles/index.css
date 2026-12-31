@@ -1,0 +1,13 @@
+/* "Poster": Swiss and screen-printed posters. Flat inks on a strict grid; nothing is rounded but the circles.
+   Phone: kicker and headline, the visual taking every bit of height left, the small print. Wide: each screen has its own grid. */
+@import "./base.css";
+@import "./typography.css";
+@import "./screens/cover.css";
+@import "./screens/time.css";
+@import "./screens/matter.css";
+@import "./screens/others.css";
+@import "./screens/signed.css";
+@import "./wide/start.css";
+@import "./wide/end.css";
+@import "./motion.css";
+@import "./sheets.css";

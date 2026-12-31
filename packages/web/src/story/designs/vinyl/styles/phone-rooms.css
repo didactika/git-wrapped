@@ -1,0 +1,98 @@
+/* A phone: month rows and larger drawings. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  /* a phone: a month a row, so that a day is wide enough for a finger, over the whole height of its row */
+  .stage[data-mode="narrow"] {
+    .vn-waves {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: 3cqw;
+    }
+    .vn-month {
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 2cqw;
+    }
+    .vn-month .vn-wave {
+      flex: 1;
+      min-width: 0;
+      height: min(12cqw, 4.6cqh);
+    }
+    .vn-month .vn-mn {
+      flex: none;
+      width: 12cqw;
+    }
+    .vn-wave .vn-bar {
+      align-self: stretch;
+      height: auto;
+      position: relative;
+      background: none !important;
+      box-shadow: none !important;
+    }
+    .vn-wave .vn-bar::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(50% - var(--h, 0.04) * 50%);
+      height: calc(var(--h, 0.04) * 100%);
+      min-height: 1px;
+      background: var(--blue);
+      box-shadow: 0 0 0 0.2px var(--blue);
+      border-radius: 2px;
+    }
+    .vn-wave .vn-bar.top::before {
+      background: var(--orange);
+      box-shadow: 0 0 0 1px var(--rust);
+    }
+  }
+
+  /* a tall phone has room for larger drawings */
+  @media (orientation: portrait) and (min-height: 720px) {
+    .stage[data-mode="narrow"] {
+      .vn-msg {
+        font-size: 8.6cqw;
+        -webkit-line-clamp: 4;
+      }
+      .vn-main {
+        padding: 9cqw 6cqw 11cqw;
+      }
+      .vn-stub {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4cqw;
+        padding-block: 8cqw;
+      }
+      .vn-stub > span {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 3cqw;
+      }
+      .vn-stub .vn-mid {
+        font-size: min(13cqw, calc(80cqw / var(--len)));
+      }
+      .vn-stub small {
+        font-size: max(11px, 4cqw);
+      }
+      .vn-cab {
+        max-height: none;
+        height: auto;
+      }
+      .vn-cab.std {
+        display: none;
+      }
+      .vn-cab.tower {
+        display: block;
+      }
+      .vn-slot {
+        height: min(84cqw, 36cqh);
+      }
+      .vn-strip-name {
+        height: 36cqw;
+      }
+      .vn-strip-name > span {
+        width: 34cqw;
+        margin-left: -17cqw;
+      }
+    }
+  }
+}
