@@ -1006,7 +1006,6 @@
   "adm.years.lost": "No longer published: {years}",
   "adm.years.same": "The same years are published.",
   "adm.years.earlier": "List five earlier years",
-  "adm.years.note": "A change applies with the next build of the site.",
   "adm.years.notCalendar": "Years can only be chosen when the period is the calendar year.",
   "view.preview": "Preview, not published"
 }

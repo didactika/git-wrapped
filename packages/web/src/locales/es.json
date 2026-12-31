@@ -1006,7 +1006,6 @@
   "adm.years.lost": "Dejan de publicarse: {years}",
   "adm.years.same": "Se publican los mismos años.",
   "adm.years.earlier": "Listar cinco años anteriores",
-  "adm.years.note": "Un cambio se aplica con la próxima compilación del sitio.",
   "adm.years.notCalendar": "Los años solo se pueden elegir cuando el periodo es el año natural.",
   "view.preview": "Previsualización, sin publicar"
 }

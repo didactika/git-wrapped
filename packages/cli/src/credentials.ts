@@ -1,11 +1,12 @@
 /**
  * The credentials of a build: all are read in one place and the state of each source's one is recorded, with no part
- * of its value.
+ * of its value. Those saved from the administration arrive sealed and are opened here, with the private key.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  CredentialFileError, EXPIRY_WARNING_DAYS, credentialValue, sourceCredentials, type CredentialReport, type SourceStatus, type WrappedConfig,
+  CodedError, CredentialFileError, EXPIRY_WARNING_DAYS, credentialBindings, credentialValue, generateSealingKeys, isStorableName, open, readPrivateKey, sourceCredentials,
+  type CredentialReport, type PrivateKey, type SealedCredential, type SourceStatus, type WrappedConfig,
 } from '@git-wrapped/core';
 import { HttpError, request } from '@git-wrapped/collect';
 
@@ -42,6 +43,89 @@ export function resolveEnv(cfg: Pick<WrappedConfig, 'sources' | 'encrypt'>, env:
   return got.env;
 }
 
+/** The private key of the saved credentials and, during a rotation, the earlier one. */
+const PRIVATE_KEYS = ['CREDENTIALS_PRIVATE_KEY', 'CREDENTIALS_PRIVATE_KEY_PREVIOUS'] as const;
+
+/** What has been opened in this process: it cannot appear in any message either. */
+const opened = new Set<string>();
+export const openedValues = (): string[] => [...opened];
+
+export interface Opened {
+  env: Env;
+  /** Variables that now hold a saved value. */
+  stored: Set<string>;
+  /** What stops the build: no private key, another one, or an altered envelope. */
+  failed: CodedError[];
+  /** Saved credentials that are not used, and why: their variables stay missing. */
+  unused: CodedError[];
+}
+
+/**
+ * Puts in the environment the saved credentials that the sources declare and the environment does not give: an explicit value always
+ * wins. Each one is opened for the type and server of its source, so one saved for another server is not used.
+ */
+export async function openStored(cfg: Pick<WrappedConfig, 'sources' | 'analytics' | 'notifications'>, env: Env, sealed: readonly SealedCredential[]): Promise<Opened> {
+  const out: Opened = { env: { ...env }, stored: new Set(), failed: [], unused: [] };
+  if (!sealed.length) return out;
+  const bindings = credentialBindings(cfg.sources);
+  // Variables the configuration uses for something else than a source: never filled from here.
+  const others = new Set([
+    ...(cfg.analytics ? [cfg.analytics.url_env, cfg.analytics.user_env, cfg.analytics.password_env] : []),
+    ...(cfg.notifications?.channels ?? []).flatMap((c) => (c.type === 'webhook' ? [c.url_env] : [])),
+  ]);
+  const wanted = sealed.filter((c) => bindings.has(c.name) && isStorableName(c.name) && !others.has(c.name) && !env[c.name]);
+  if (!wanted.length) return out;
+
+  const keys: PrivateKey[] = [];
+  let unreadable: CodedError | undefined;
+  for (const variable of PRIVATE_KEYS) {
+    try {
+      const text = credentialValue(env, variable, readSecretFile);
+      if (text) keys.push(await readPrivateKey(text));
+    } catch (e) {
+      unreadable = e instanceof CredentialFileError ? e : new CodedError('credential.badKey', { variable });
+    }
+  }
+  if (unreadable) { out.failed.push(unreadable); return out; }
+
+  for (const c of wanted) {
+    const { shared, multiline: _, ...binding } = bindings.get(c.name)!;
+    if (shared) out.unused.push(new CodedError('credential.shared', { variable: c.name }));
+    else if (c.type !== binding.type || c.host !== binding.host) out.unused.push(new CodedError('credential.otherServer', { variable: c.name }));
+    else if (!keys.length) out.failed.push(new CodedError('credential.noKey', { variable: c.name }));
+    else {
+      try {
+        const value = await open(c, keys, binding);
+        opened.add(value).add(value.trim());
+        out.env[c.name] = value;
+        out.stored.add(c.name);
+      } catch (e) {
+        if (!(e instanceof CodedError)) throw e;
+        out.failed.push(e);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Writes a new pair of keys into `dir`: the public one for the sign-in service and the private one for the build. It never writes
+ * over existing ones, and only the public key is said.
+ */
+export async function writeKeyPair(dir: string, log: (m: string) => void): Promise<void> {
+  const pair = await generateSealingKeys();
+  const files = [['credentials_public_key', pair.publicKey, 0o644], ['credentials_private_key', pair.privateKey, 0o600]] as const;
+  for (const [file] of files) if (existsSync(join(dir, file))) throw new Error(`${join(dir, file)} already exists; it is not overwritten.`);
+  mkdirSync(dir, { recursive: true });
+  for (const [file, value, mode] of files) {
+    writeFileSync(join(dir, file), `${value}\n`, { mode, flag: 'wx' });
+    chmodSync(join(dir, file), mode);
+  }
+  log(`key ${pair.kid} written to ${dir}`);
+  log(`credentials_public_key is CREDENTIALS_PUBLIC_KEY of the sign-in service:\n${pair.publicKey}`);
+  log('credentials_private_key is CREDENTIALS_PRIVATE_KEY (or the file of CREDENTIALS_PRIVATE_KEY_FILE) of the build alone: keep it secret.');
+}
+
 const sourceLabel = (s: WrappedConfig['sources'][number]): string => {
   const at = s as { org?: string; workspace?: string; organization?: string; host?: string; name?: string };
   return at.name ?? at.org ?? at.workspace ?? at.organization ?? at.host ?? s.type;
@@ -56,10 +140,10 @@ const URL_PASSWORD = /:\/\/[^/?#@:]*:([^/?#@]+)@/;
  */
 export function secretValues(cfg: Pick<WrappedConfig, 'sources' | 'encrypt' | 'analytics'>, env: Env): string[] {
   const names = new Set([
-    ...credentialNames(cfg, env), 'GITHUB_APP_PRIVATE_KEY', 'WRAPPED_MASTER_KEY', 'WRAPPED_MASTER_KEY_PREVIOUS', 'ANALYTICS_URL', 'ANALYTICS_USER', 'ANALYTICS_PASSWORD',
+    ...credentialNames(cfg, env), 'GITHUB_APP_PRIVATE_KEY', 'WRAPPED_MASTER_KEY', 'WRAPPED_MASTER_KEY_PREVIOUS', ...PRIVATE_KEYS, 'ANALYTICS_URL', 'ANALYTICS_USER', 'ANALYTICS_PASSWORD',
     ...(cfg.analytics ? [cfg.analytics.url_env, cfg.analytics.user_env, cfg.analytics.password_env] : []),
   ]);
-  const values = new Set<string>();
+  const values = new Set<string>(opened);
   for (const name of names) {
     let fromFile: string | undefined;
     try { fromFile = credentialValue(env, name, readSecretFile); } catch { fromFile = undefined; }
@@ -76,11 +160,11 @@ export function secretValues(cfg: Pick<WrappedConfig, 'sources' | 'encrypt' | 'a
 }
 
 /** The initial state of each source: there is a value, there is none or the GitHub App will be used. */
-export function sourceStatuses(cfg: Pick<WrappedConfig, 'sources' | 'encrypt'>, env: Env): SourceStatus[] {
+export function sourceStatuses(cfg: Pick<WrappedConfig, 'sources' | 'encrypt'>, env: Env, stored: ReadonlySet<string> = new Set()): SourceStatus[] {
   return cfg.sources.map((s, source) => {
     // The Action hands the App token as GITHUB_TOKEN and says so in GW_APP_TOKEN: that is the App too.
     const app = s.type === 'github' && !s.host && (env[s.token_env] ? env[s.token_env] === env.GW_APP_TOKEN : !!env.GITHUB_APP_ID?.trim());
-    const credentials = sourceCredentials(s).map(({ field, name }) => ({ field, name, state: app && field === 'token_env' ? 'app' as const : env[name] ? 'present' as const : 'missing' as const }));
+    const credentials = sourceCredentials(s).map(({ field, name }) => ({ field, name, state: app && field === 'token_env' ? 'app' as const : env[name] ? 'present' as const : 'missing' as const, ...(stored.has(name) ? { stored: true } : {}) }));
     // An encrypted site names nobody, organisations included.
     return { source, type: s.type, ...(cfg.encrypt ? {} : { label: sourceLabel(s) }), credentials };
   }).filter((s) => s.credentials.length);

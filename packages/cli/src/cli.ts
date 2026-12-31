@@ -7,7 +7,7 @@ import { restoreArchive } from './archive-branch';
 import { exampleConfig, formatCatalog } from './sources';
 import { exportFromConfig } from './export';
 import { notifyFromConfig } from './notify';
-import { secretValues } from './credentials';
+import { openedValues, secretValues, writeKeyPair } from './credentials';
 import { exportStore, importStore, pullStore, readEffective } from './settings-store';
 
 const HELP = `git-wrapped: your year in git, as a Wrapped.
@@ -32,6 +32,7 @@ Usage:
   git-wrapped settings import --config <yml> --from <dir>   writes the saved settings back into the configuration
   git-wrapped settings pull --dir <dir> [--config <yml>]    brings the settings of the database of SETTINGS_DATABASE_URL into the
         folder a build reads; with --config, writes the first ones there if it holds none
+  git-wrapped credentials keys --dir <dir>   creates the pair of keys that lets the administration save credentials, sealed
 
 --lang es|en chooses the language of the warnings and errors about the configuration (by default, that of LANG and otherwise English).
 
@@ -59,7 +60,7 @@ const str = (v: string | true | undefined, d?: string): string | undefined => (t
 /** Names of the credential variables the configuration declares: their values never appear in a message. */
 let credentialNames: string[] = [];
 let hidden: string[] = [];
-const secrets = (): string[] => [...secretsFromEnv(process.env, credentialNames), ...hidden];
+const secrets = (): string[] => [...secretsFromEnv(process.env, credentialNames), ...hidden, ...openedValues()];
 /** Reads the configuration only to know which variables hold credentials; if it cannot be read, whoever uses it reports the error. */
 function learnCredentials(path: string): void {
   try {
@@ -152,6 +153,11 @@ async function main(): Promise<void> {
       await exportFromConfig(str(flags.config, 'config/wrapped.yml') as string, {
         to: str(flags.to), cache: str(flags.cache, '.wrapped/dataset.json') as string, fromCache: flags['from-cache'] === true, dryRun: flags['dry-run'] === true, log,
       });
+      return;
+    }
+    case 'credentials': {
+      if (pos[0] !== 'keys' || typeof flags.dir !== 'string') { log('Usage: git-wrapped credentials keys --dir <dir>'); process.exitCode = 1; return; }
+      await writeKeyPair(resolve(flags.dir), log);
       return;
     }
     case 'settings': {

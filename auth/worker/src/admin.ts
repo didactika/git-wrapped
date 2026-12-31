@@ -3,22 +3,29 @@
  * address of the site. Who may: an account that is an administrator of the service (ACCOUNTS, with the numeric identifier
  * the provider gives) and, if the settings name administrators, is one of them. What: only the editable keys, checked as a whole.
  * Changing who administers or whose accounts are whose also asks for a confirmation and a sign-in of the last ten minutes.
+ *
+ * With `CREDENTIALS_PUBLIC_KEY`, the same administrators save credentials of the sources. They are sealed here and can only be
+ * opened by a build: no answer carries a value, not even part of one. The service does not know the sources (they are in the
+ * repository), so it refuses the names of its own and of the instance's keys, and the build opens only what its sources declare.
  */
 import { parse } from 'yaml';
 import { LOOK_KEYS, applySettingsOps, checkFiles, identityOf, type Settings } from '../../../packages/core/src/settings';
 import { isOp, type Op } from '../../../packages/core/src/ops';
 import { adminName } from '../../../packages/core/src/platforms';
+import { MAX_CREDENTIAL_BYTES, isBinding, readPublicKey, seal, type PublicKey, type SealedCredential } from '../../../packages/core/src/sealed';
 import type { SettingsFiles, SettingsStore, Snapshot } from './store';
 
 export const RECENT_SECONDS = 10 * 60;
 export const ADMIN_BODY = 64 * 1024;
-export const ADMIN_ROUTES: readonly string[] = ['/admin/read', '/admin/settings', '/admin/history', '/admin/restore', '/settings/live'];
+export const ADMIN_ROUTES: readonly string[] = ['/admin/read', '/admin/settings', '/admin/history', '/admin/restore', '/admin/credentials', '/admin/credentials/save', '/admin/credentials/remove', '/settings/live'];
 
 /** Who the provider says is asking: the account of ACCOUNTS it is, and when it signed in (seconds) if that can be proved. */
 export interface Caller { account: string; admin: boolean; signedInAt?: number }
 
 export interface AdminContext {
   store: SettingsStore;
+  /** `CREDENTIALS_PUBLIC_KEY`. Without it, no credential is saved from the site. */
+  publicKey?: string;
   /** The accounts of the service. */
   accounts: Record<string, { admin?: boolean; id?: string }>;
   identify: () => Promise<Caller | { status: number; error: string }>;
@@ -75,6 +82,49 @@ async function save(ctx: AdminContext, caller: Caller, current: Snapshot, next: 
   return latest ? conflict(ctx, latest) : ctx.reply({ error: 'settings_not_initialized' }, 501);
 }
 
+/** What is said of a saved credential: never anything of its value. */
+const summary = ({ name, saved, kid }: SealedCredential) => ({ name, saved, keyId: kid });
+
+/** The value as a build will use it: one line without its final break, or the lines of a key, each one ended. */
+function normalise(value: string): string {
+  const unix = value.replace(/\r\n?/g, '\n');
+  let end = unix.length;
+  while (end > 0 && unix[end - 1] === '\n') end--;
+  const body = unix.slice(0, end);
+  return body.includes('\n') ? `${body}\n` : body;
+}
+
+async function credentialRoute(path: string, ctx: AdminContext, caller: Caller): Promise<Response> {
+  // Listing without a key is no failure: the page asks it to know whether to offer anything.
+  const list = path === '/admin/credentials';
+  const off = () => (list ? ctx.reply({ enabled: false, entries: [] }) : ctx.reply({ error: 'credentials_not_configured' }, 501));
+  let to: PublicKey;
+  try {
+    if (!ctx.publicKey) return off();
+    to = await readPublicKey(ctx.publicKey);
+  } catch {
+    console.error('CREDENTIALS_PUBLIC_KEY is not a public key: create the pair with “git-wrapped credentials keys”.');
+    return off();
+  }
+  if (list) return ctx.reply({ enabled: true, keyId: to.kid, entries: (await ctx.store.credentials()).map(summary) });
+
+  const body = await ctx.body();
+  if (!body) return ctx.reply({ error: 'invalid_request' }, 400);
+  if (path === '/admin/credentials/remove') {
+    const found = (await ctx.store.credentials()).find((c) => c.name === body.name);
+    if (!found) return ctx.reply({ error: 'unknown_credential' }, 404);
+    await ctx.store.removeCredential(found.name, `${found.name} removed (by ${caller.account})`);
+    return ctx.reply({ name: found.name });
+  }
+  const binding = { name: body.name, type: body.type, host: body.host };
+  if (!isBinding(binding)) return ctx.reply({ error: 'not_storable' }, 400);
+  const value = typeof body.value === 'string' ? normalise(body.value) : '';
+  if (!value || value.includes('\0') || new TextEncoder().encode(value).length > MAX_CREDENTIAL_BYTES) return ctx.reply({ error: 'invalid_value' }, 400);
+  const sealed = await seal(value, to, binding, new Date(ctx.now));
+  await ctx.store.putCredential(sealed, `${sealed.name} saved (by ${caller.account})`);
+  return ctx.reply(summary(sealed));
+}
+
 export async function adminRoute(path: string, ctx: AdminContext): Promise<Response> {
   const caller = await ctx.identify();
   if ('error' in caller) return ctx.reply({ error: caller.error }, caller.status);
@@ -88,6 +138,7 @@ export async function adminRoute(path: string, ctx: AdminContext): Promise<Respo
     return ctx.reply({ version: current.version, ...Object.fromEntries(LOOK_KEYS.filter((k) => k in s).map((k) => [k, s[k]])) });
   }
   if (!allowed(caller, current)) return ctx.reply({ error: 'not_admin' }, 403);
+  if (path.startsWith('/admin/credentials')) return credentialRoute(path, ctx, caller);
   if (path === '/admin/history') return ctx.reply({ version: current.version, entries: await ctx.store.history() });
   if (path === '/admin/read') return ctx.reply({ version: current.version, settings: current.settings, rules: current.rules });
 

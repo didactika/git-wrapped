@@ -1,13 +1,24 @@
 /**
  * Where the administration saves. A store reads the settings with a version, writes them only over that same version and keeps their
  * history. The one here is a private repository of its own on GitHub, written with a GitHub App installed only there.
+ *
+ * It also keeps the sealed credentials, apart from the settings and their history: restoring a revision never brings one back.
  */
+import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../packages/core/src/sealed';
 
 export interface SettingsFiles { settings: string; rules: string | null }
 export interface Snapshot extends SettingsFiles { version: string }
 export interface Revision { id: string; date: string; message: string }
 
-export interface SettingsStore {
+export interface CredentialShelf {
+  /** The sealed credentials, by name; none where none was saved. */
+  credentials(): Promise<SealedCredential[]>;
+  /** Saves one over whatever was under its name. Each name is written on its own: two saves never lose one another. */
+  putCredential(sealed: SealedCredential, message: string): Promise<void>;
+  removeCredential(name: string, message: string): Promise<void>;
+}
+
+export interface SettingsStore extends CredentialShelf {
   /** The current settings, or those of a revision of the history. null: nothing has been saved there yet. */
   read(id?: string): Promise<Snapshot | null>;
   /** 'conflict' if the settings are no longer those of `expected`: nothing is written. */
@@ -32,6 +43,13 @@ export interface GithubStoreOptions { repository: string; appId: string; private
 const API = 'https://api.github.com';
 const FILES = { settings: 'config/settings.yml', rules: 'config/rules.yml' } as const;
 const SHA = /^[0-9a-f]{40}$/;
+/** Inside “config”, the folder a build reads. */
+const CREDENTIALS = `config/${CREDENTIALS_FOLDER}`;
+/** Commits of credentials are not revisions of the settings. */
+const CREDENTIAL_COMMIT = 'Credential: ';
+const HISTORY = 50;
+/** Times a commit is made again over a branch that has moved, enough for several saves at once. */
+const ATTEMPTS = 6;
 
 const base64url = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromBase64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
@@ -126,7 +144,43 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
     return settings && { version: `${settings.sha}.${rules?.sha ?? '-'}`, settings: settings.text, rules: rules?.text ?? null };
   }
 
+  /**
+   * One commit that writes or removes one file, made again over the new head when the branch has moved. Git keeps in its history
+   * what is replaced or removed: the ciphertext stays there, readable by nobody without the private key of the build.
+   */
+  async function change(path: string, content: string | null, message: string): Promise<void> {
+    const auth = await token();
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const { name, head } = await branch(auth);
+      if (content === null && !(await file(auth, path, head))) return;
+      const commit = await read<{ tree?: { sha?: string } }>(await send(`${repo}/git/commits/${head}`, auth), 'the commit', 'read');
+      const entry = { path, mode: '100644', type: 'blob', ...(content === null ? { sha: null } : { content }) };
+      const tree = await read<{ sha?: string }>(await send(`${repo}/git/trees`, auth, 'POST', { base_tree: commit.tree?.sha, tree: [entry] }), 'the new tree', 'write');
+      const made = await read<{ sha?: string }>(await send(`${repo}/git/commits`, auth, 'POST', { message, tree: tree.sha, parents: [head] }), 'the new commit', 'write');
+      const moved = await send(`${repo}/git/refs/heads/${name}`, auth, 'PATCH', { sha: made.sha, force: false });
+      if (moved.status !== 422) { await read(moved, 'moving the branch', 'write'); return; }
+    }
+    throw new StoreError('the branch keeps moving', 'write');
+  }
+
   return {
+    async credentials() {
+      const auth = await token();
+      const { head } = await branch(auth);
+      const res = await send(`${repo}/contents/${CREDENTIALS}?ref=${head}`, auth);
+      if (res.status === 404) return [];
+      const entries = await read<{ name?: string }[]>(res, CREDENTIALS, 'read');
+      const out = await Promise.all(entries.map(async ({ name = '' }) => {
+        const of = /^([A-Za-z_][A-Za-z0-9_]*)\.json$/.exec(name)?.[1];
+        const found = of && (await file(auth, `${CREDENTIALS}/${name}`, head));
+        return of && found ? parseSealed(found.text, of) : undefined;
+      }));
+      return out.filter((c) => c !== undefined).sort((a, b) => (a.name < b.name ? -1 : 1));
+    },
+
+    putCredential: (sealed, message) => change(`${CREDENTIALS}/${sealed.name}.json`, `${JSON.stringify(sealed)}\n`, `${CREDENTIAL_COMMIT}${message}`),
+    removeCredential: (name, message) => change(`${CREDENTIALS}/${name}.json`, null, `${CREDENTIAL_COMMIT}${message}`),
+
     async read(id) {
       if (id !== undefined && !SHA.test(id)) return null;
       const auth = await token();
@@ -136,7 +190,7 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
     async write(expected, next, message) {
       const auth = await token();
       // The branch may move between reading and writing (a change in another file): read again, a few times.
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const { name, head } = await branch(auth);
         const current = await snapshot(auth, head);
         if (!current || current.version !== expected) return 'conflict';
@@ -163,8 +217,8 @@ export function githubStore(o: GithubStoreOptions): SettingsStore {
     async history() {
       const auth = await token();
       const { head } = await branch(auth);
-      const commits = await read<{ sha: string; commit?: { message?: string; committer?: { date?: string } } }[]>(await send(`${repo}/commits?sha=${head}&path=config&per_page=50`, auth), 'the history', 'read');
-      return commits.map((c) => ({ id: c.sha, date: c.commit?.committer?.date ?? '', message: (c.commit?.message ?? '').split('\n')[0] ?? '' }));
+      const commits = await read<{ sha: string; commit?: { message?: string; committer?: { date?: string } } }[]>(await send(`${repo}/commits?sha=${head}&path=config&per_page=100`, auth), 'the history', 'read');
+      return commits.filter((c) => !c.commit?.message?.startsWith(CREDENTIAL_COMMIT)).slice(0, HISTORY).map((c) => ({ id: c.sha, date: c.commit?.committer?.date ?? '', message: (c.commit?.message ?? '').split('\n')[0] ?? '' }));
     },
   };
 }

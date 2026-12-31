@@ -67,6 +67,8 @@ spec:
                 - { name: {{ printf "%s_FILE" $env }}, value: {{ printf "/secrets/%s" $key | quote }} }
                 {{- end }}
                 - { name: WRAPPED_MASTER_KEY_FILE, value: /secrets/master-key }
+                - { name: CREDENTIALS_PRIVATE_KEY_FILE, value: /secrets/credentials-private-key }
+                - { name: CREDENTIALS_PRIVATE_KEY_PREVIOUS_FILE, value: /secrets/credentials-private-key-previous }
                 {{- end }}
                 {{- if .Values.sync.analyticsExport }}
                 {{- $_ := required "sync.existingSecret is required with sync.analyticsExport" .Values.sync.existingSecret }}

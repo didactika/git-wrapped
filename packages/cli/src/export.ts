@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { ANALYTICS_ENGINES, type AnalyticsEngine } from '@git-wrapped/core';
 import { assemblePeople } from '@git-wrapped/collect/node';
 import { readEffective } from './settings-store';
+import { openStored } from './credentials';
 import { collectDataset, loadDataset, reportBots, reportDataset } from './pipeline';
 
 export interface ExportCommand {
@@ -19,7 +20,7 @@ export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promi
   const log = o.log ?? console.log;
   const env = o.env ?? process.env;
   const now = o.now ?? new Date();
-  const cfg = readEffective(cfgPath).config;
+  const { config: cfg, sealed } = readEffective(cfgPath);
   const section = cfg.analytics;
   if (!section) throw new Error('To export, add the “analytics” section with the name of the instance to the configuration, for example “analytics: { instance: my-team }”.');
   const engine = (o.to ?? section.engine) as AnalyticsEngine | undefined;
@@ -28,10 +29,13 @@ export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promi
     throw new Error('This instance is encrypted (“encrypt: true”) and the database would keep its data readable. If that is what you want, add “export_readable_data_of_encrypted_instance: true” in “analytics”.');
   }
   const { runExport } = await (o.load ?? bundled)();
+  const saved = await openStored(cfg, env, sealed);
+  if (saved.failed[0]) throw saved.failed[0];
+  saved.unused.forEach((e) => log(`warning: ${e.message}`));
   await runExport({
     engine, section, cfg, env, now, dryRun: o.dryRun, log,
     load: async () => {
-      const dataset = o.fromCache && existsSync(resolve(o.cache)) ? loadDataset(o.cache) : await collectDataset(cfg, env, log, now);
+      const dataset = o.fromCache && existsSync(resolve(o.cache)) ? loadDataset(o.cache) : await collectDataset(cfg, saved.env, log, now);
       reportDataset(dataset, log);
       const bots: string[] = [];
       const assembled = assemblePeople(dataset.events, cfg.people, { mode: cfg.people_mode, exclude: cfg.exclude, names: dataset.names, onBot: (a) => bots.push(a) });

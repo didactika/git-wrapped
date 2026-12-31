@@ -32,6 +32,8 @@ spec:
             - { name: AZURE_TENANTS, value: "" }
             - { name: RATE_LIMIT_PER_MINUTE, value: "30" }
             - { name: TRUSTED_PROXIES, value: "1" }
+            # Public key of “git-wrapped credentials keys”, to save credentials from the administration. Never the private one here.
+            - { name: CREDENTIALS_PUBLIC_KEY, value: "" }
             - name: GITHUB_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: wrapped-auth, key: github-client-secret } }
             - name: BITBUCKET_CLIENT_SECRET
