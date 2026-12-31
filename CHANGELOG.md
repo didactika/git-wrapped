@@ -15,9 +15,12 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 ### Changed
 
 - Administration: the note about the next build at the end of the Years page is gone.
+- A badge not earned says what it takes in plain words (“at least 30 days”), with no signs, in the same wording as the editor of badges. A Wrapped published before keeps its text.
+- Administration, under 900 px: the preview of the editor of badges and archetypes is a compact strip that opens in full when pressed, so the fields are in sight at once.
 
 ### Fixed
 
+- Administration: the sample of how a badge or an archetype fits shows its real drawing instead of an empty hexagon.
 - Self-hosting with Docker Compose, Kubernetes or Helm: the addresses that save and remove a credential reach the sign-in service.
 - An own image of an archetype takes the shape of the frame of the design in magazine, botanical and vinyl.
 - Classic, magazine and terminal: on a phone, a badge name of one long word is hyphenated instead of broken anywhere.

@@ -1,6 +1,6 @@
 import { moduleBadges, moduleView } from '../modules';
 import { imageOf } from '../art/medal';
-import { DEFAULT_PACK, condProgress, dayOf, describeCond, partRatio, type BadgeRule, type CondPart, type EarnedBadge, type LockedBadge, type MetricId, type Stats } from '@git-wrapped/core';
+import { CONDITION_TEXTS, DEFAULT_PACK, condProgress, dayOf, describeCond, partRatio, type BadgeRule, type CondPart, type EarnedBadge, type LockedBadge, type MetricId, type Stats } from '@git-wrapped/core';
 
 // The progress towards a condition lives in the core (the profile evaluation uses it too); re-exported for the web.
 export { condProgress };
@@ -391,8 +391,9 @@ export function traitView(x: Ctx, id: string): DetailView | null {
 
 const METRIC_KEY = (id: MetricId) => `d.metric.${id}`;
 function partRows(x: Ctx, parts: CondPart[]): Part[] {
-  const sign: Record<string, string> = { gte: '≥', gt: '>', lte: '≤', lt: '<', eq: '=' };
-  const target = (p: CondPart) => (p.op === 'between' ? `${x.n(p.target)}–${x.n(p.targetMax ?? p.target)}` : `${sign[p.op]} ${x.n(p.target)}`);
+  // The words of the condition, so that a row reads as its sentence does.
+  const words = CONDITION_TEXTS[x.locale.startsWith('es') ? 'es' : 'en'];
+  const target = (p: CondPart) => `${words[`adm.op.${p.op}`]} ${x.n(p.target)}${p.op === 'between' ? ` ${words['adm.ed.andJoin']} ${x.n(p.targetMax ?? p.target)}` : ''}`;
   // Not every metric has a shorter name for the story; the administration names them all.
   const name = (id: MetricId) => [METRIC_KEY(id), `adm.metric.${id}`].map((k) => ({ k, v: x.t(k) })).find((e) => e.v !== e.k)?.v ?? id;
   return parts.map((p) => ({ label: name(p.id), value: x.d(p.value), target: target(p), met: p.met }));

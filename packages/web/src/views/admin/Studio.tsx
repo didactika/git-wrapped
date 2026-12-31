@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DEFAULT_PACK, MAX_RULES_BYTES, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
+import { DEFAULT_PACK, MAX_RULES_BYTES, mergeRulePack, type ArchetypeRule, type RulePack, byHandText, metricWords } from '@git-wrapped/core';
 import { builtinArchetypes, builtinBadges, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, imageOps, ruleOps, sameRule, withBuiltinNames, type ImportItem, type RuleDraft } from '../../admin/rules';
-import { condLang, freeId, metricWords, slug, tellBadge } from '../../admin/rule-help';
+import { condLang, freeId, slug } from '../../admin/rule-help';
 import type { Op } from '../../admin/ops';
 import { useApp } from '../../ctx';
 import { dicts } from '../../i18n';
@@ -63,7 +63,7 @@ export function Studio({ sub }: { sub: string | null }) {
   };
   const lineOf = (d: RuleDraft): string => (d.kind === 'archetype'
     ? d.score.map((s) => metricWords(s.metric, condLang(locale)).name).join(' · ')
-    : tellBadge(draftToCond(d.when), Array.isArray(d.extra?.people), condLang(locale)));
+    : byHandText(draftToCond(d.when) ?? undefined, Array.isArray(d.extra?.people))[condLang(locale)]);
   const shown = entries.filter((e) => (origin === 'all' || e.origin === origin) && `${nameOf(e.draft)} ${e.draft.id}`.toLowerCase().includes(q.trim().toLowerCase()));
   const others = useMemo(() => (mergeRulePack(DEFAULT_PACK, { archetypes: a.rulesFile.archetypes as never }) as RulePack).archetypes as ArchetypeRule[], [a.rulesFile]);
   // Counted once per change of the rules or of the people: typing in the search does not count again.
