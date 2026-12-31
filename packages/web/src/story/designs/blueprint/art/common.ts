@@ -1,5 +1,5 @@
 /** Drawing helpers that several acts share. */
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { periodMonths } from '../../../screens/parts';
 
 export const commits = (x: Ctx, n: number) => x.t('u.commits', { n });

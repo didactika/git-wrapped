@@ -1,5 +1,5 @@
 /**
- * Service worker of the site. Built on its own (build-sw.mjs) as a plain script, and completed by the CLI, which replaces the
+ * Service worker of the site. Built on its own (build/build-sw.ts) as a plain script, and completed by the CLI, which replaces the
  * placeholder below with the files of the build and a version derived from their content.
  *
  *  - It stores the static shell only (page, scripts, styles, fonts, icons, offline page) and the public configuration.

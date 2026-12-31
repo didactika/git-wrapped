@@ -1,4 +1,4 @@
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 /**
  * The illustrations of the issue: line drawings with flat washes, made of the fixed shapes below (no data goes into them).
  * Strokes take the colour of the page's ink, washes the light inks of the palette; `styles/` paints the classes.

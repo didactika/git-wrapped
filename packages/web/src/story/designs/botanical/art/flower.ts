@@ -1,6 +1,6 @@
 /** Drawings for this act. In flower: meadow, climber, frond and leaning flower. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { addDays, dayLabel, monthName, streakDots } from '../../../screens/parts';
 import { art, at, bloom, f, grow, leaf, place, rand, roots, seed, stem, tangent } from './flora';
 import type { Curve } from './flora.types';

@@ -1,5 +1,5 @@
 /** What the screens of several acts share. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { viewFor } from '../../../screens/parts';
 import { type Ctx } from '../../../screens';
 

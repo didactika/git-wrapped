@@ -1,6 +1,6 @@
 /** Drawings for this act. The hours: the arc of the sun and the moon. */
-import { esc } from '../../../util';
-import type { Ctx } from '../../../ctx';
+import { esc } from '../../../shared/util';
+import type { Ctx } from '../../../shared/ctx';
 import { circle, f, line, polar, star, svg, text } from './kit';
 import { spot } from './common';
 

@@ -1,8 +1,8 @@
 /** The boss and the lives left. */
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dayLabel, viewFor } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { sprite } from '../art/pixel';
 import { at, ground, scene, CROWN, EMPTY, GOLEM, HALF, HEART, HERO, TREE } from '../art';
 import { meter, breakable, tag, say, big, note, chip } from './common';

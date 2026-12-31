@@ -1,6 +1,6 @@
 /** The day. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, chronoKind } from '../../../screens/parts';
 import { lark, moon, owl, sun } from '../art/drawings';
 import { kicker, headline, em, note } from './common';

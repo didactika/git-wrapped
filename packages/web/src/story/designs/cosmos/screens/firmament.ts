@@ -1,6 +1,6 @@
 /** Firmament: sphere, wheel, orbit and constellation. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dayLabel, more } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
 import { circle, fig, head, legend, note, star, svg } from '../art/kit';

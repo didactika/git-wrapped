@@ -1,6 +1,6 @@
 /** Drawing helpers that several acts share. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 
 /** A key of this design with a form of its own for exactly one. */
 export const pl = (x: Ctx, key: string, n: number, vars: Record<string, string | number> = {}): string =>

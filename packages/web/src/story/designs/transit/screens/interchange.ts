@@ -1,6 +1,6 @@
 /** Interchange: platform and stops. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, B, V, collaborators, dd } from '../../../screens/parts';
 import { t, note } from '../art/common';
 import { kick, head } from './common';

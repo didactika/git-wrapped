@@ -1,6 +1,6 @@
 /** Drawings for this act. Terminus: tickets, the year as a line, stations, sign and card. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { addDays, dayLabel, monthName, periodMonths } from '../../../screens/parts';
 import { fit, t } from './common';
 

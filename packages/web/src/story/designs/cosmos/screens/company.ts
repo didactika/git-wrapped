@@ -1,6 +1,6 @@
 /** The company. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, collaborators, more, viewFor } from '../../../screens/parts';
 import { circle, f, fig, head, legend, line, note, polar, roman, svg, text } from '../art/kit';
 import { spot } from '../art/common';

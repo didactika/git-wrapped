@@ -1,7 +1,7 @@
 /** Drawing helpers that several acts share. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { dd } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 
 export const total = (list: number[]): number => list.reduce((t, v) => t + v, 0);
 

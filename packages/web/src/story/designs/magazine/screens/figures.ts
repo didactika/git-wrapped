@@ -1,7 +1,7 @@
 /** The figures. */
 import type { DesignModule } from '../../designs.types';
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { A, V, B, more, addDays, dayLabel, monthName, streakDots } from '../../../screens/parts';
 import { months, kicker, note, headline, em, many } from './common';
 

@@ -1,7 +1,7 @@
 /** Drawings for this act. The sprout: climbing plant, trunk, stems and roots. */
 import type { Stats } from '@git-wrapped/core';
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { dd, monthName } from '../../../screens/parts';
 import { at, bloom, f, grow, leaf, place, rand, ring, roots, seed, sprig, stem } from './flora';
 import type { Curve } from './flora.types';

@@ -1,7 +1,7 @@
 /** Geometry and engraving strokes shared by the plates of the atlas. All of it is plain SVG markup. */
 import type { CoreScreenId } from '../../../screens';
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 
 export const f = (v: number): string => (Math.round(v * 100) / 100).toString();
 

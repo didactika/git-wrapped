@@ -1,5 +1,5 @@
 /** What the screens of several acts share. */
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { t } from '../art/common';
 
 /** The wayfinding strip that opens each screen: a line bullet with an arrow, and the name of the service. */

@@ -1,7 +1,7 @@
 /** Drawings for this act. Firmament: sphere, wheel, orbit and constellation. */
-import { esc, hashStr, rng } from '../../../util';
+import { esc, hashStr, rng } from '../../../shared/util';
 import { addDays, dayLabel, monthName, periodMonths, streakDots } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { circle, f, line, polar, star, svg, text, ticks } from './kit';
 import { total, spot } from './common';
 

@@ -1,6 +1,6 @@
 /** The hours. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, chronoKind } from '../../../screens/parts';
 import { f2, kicker, figure, clamp, upright, headline, fact } from './common';
 

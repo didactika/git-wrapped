@@ -1,6 +1,6 @@
 /** The others. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, collaborators, viewFor } from '../../../screens/parts';
 import { clamp, kicker, headline, f2, figure } from './common';
 

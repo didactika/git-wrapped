@@ -1,6 +1,6 @@
 /** Departure: cover, network map, departures and branches. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, B, V, monthName, more, periodMonths, viewFor } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
 import { kick, head, len } from './common';

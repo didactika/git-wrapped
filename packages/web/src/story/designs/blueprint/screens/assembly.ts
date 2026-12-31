@@ -1,7 +1,7 @@
 /** The assembly. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, dd, dayLabel, viewFor } from '../../../screens/parts';
 import { fx, sheet, title } from '../art/draw';
 import { assembly, beam, vessel } from '../art/assembly';

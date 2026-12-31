@@ -1,8 +1,8 @@
 /** The studio: cassettes, gatefold, ticket and knob. */
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, more, dayLabel, monthName, periodMonths, viewFor } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { polar, rainbow } from '../art/drawings';
 import { tag, say, chip, figure, note, breakable } from './common';
 

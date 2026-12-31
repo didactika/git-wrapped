@@ -45,6 +45,6 @@ export interface DesignScore {
   screens: Record<string, ScreenScore>;
   /** Screens that modules add, by meter. */
   other: Partial<Record<MeterName, Lines>>;
-  /** Level trim of each screen in dB, measured by scripts/audio-report.mjs. */
+  /** Level trim of each screen in dB, measured by scripts/audio/audio-report.ts. */
   trim: Record<string, number>;
 }

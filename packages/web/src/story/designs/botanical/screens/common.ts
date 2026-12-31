@@ -1,6 +1,6 @@
 /** What the screens of several acts share. */
-import type { Ctx } from '../../../ctx';
-import { esc, rv } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc, rv } from '../../../shared/util';
 import { art, fern, rand, sprig } from '../art/flora';
 import type { Curve, Kind } from '../art/flora.types';
 

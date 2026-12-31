@@ -1,6 +1,6 @@
 /** What the screens of several acts share. */
-import type { Ctx } from '../../../ctx';
-import { breakParts, esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { breakParts, esc } from '../../../shared/util';
 import { periodMonths } from '../../../screens/parts';
 
 /** `key.one` for one, `key.other` for none or many, with the number written as the reader writes it. */

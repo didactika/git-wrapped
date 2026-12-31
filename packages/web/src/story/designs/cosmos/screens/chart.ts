@@ -1,8 +1,8 @@
 /** The chart of the year. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { figureName } from '../../../figures';
-import { esc } from '../../../util';
+import { figureName } from '../../../shared/figures';
+import { esc } from '../../../shared/util';
 import {
   A,
   V,

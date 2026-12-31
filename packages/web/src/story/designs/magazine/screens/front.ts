@@ -1,6 +1,6 @@
 /** Cover and editorial. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
 import { coverArt } from '../art/drawings';

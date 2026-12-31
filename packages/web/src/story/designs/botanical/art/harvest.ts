@@ -1,6 +1,6 @@
 /** Drawings for this act. The harvest: tree, seed bank, emblem and sheet. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { dayLabel, monthName } from '../../../screens/parts';
 import { art, at, bloom, f, fern, grow, leaf, place, rand, roots, seed, sprig, stem } from './flora';
 import type { Curve } from './flora.types';

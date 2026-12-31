@@ -1,7 +1,7 @@
 /** The source. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { breakParts, esc } from '../../../util';
+import { breakParts, esc } from '../../../shared/util';
 import { dayLabel, dd } from '../../../screens/parts';
 import { type Ctx } from '../../../screens';
 import { mountain } from '../art/glyphs';

@@ -1,6 +1,6 @@
 /** The run. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, more, addDays, dayLabel, monthName, periodMonths, streakDots } from '../../../screens/parts';
 import { clamp, f2, figure, kicker, headline, fact } from './common';
 

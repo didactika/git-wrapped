@@ -1,7 +1,7 @@
 /** Works: track, freight, signals and plates. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, B, V, dayLabel, dd, monthName, more, periodMonths, viewFor } from '../../../screens/parts';
 import { t, pct, note, pl } from '../art/common';
 import { len, kick, head } from './common';

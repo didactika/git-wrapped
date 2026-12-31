@@ -8,7 +8,7 @@ import { FINALE } from './finale';
 /** The 23 screens of the story, each with its own piece. */
 export const CUES: Record<string, Cue> = { ...OPENING, ...RHYTHM, ...CODE, ...PEOPLE, ...FINALE };
 
-/** Level trim of each piece in dB, measured so that all of them sound equally loud (scripts/audio-report.mjs prints the table to use). */
+/** Level trim of each piece in dB, measured so that all of them sound equally loud (scripts/audio/audio-report.ts prints the table to use). */
 export const TRIM_DB: Record<string, number> = {
   open: 4.5,
   commits: 5,

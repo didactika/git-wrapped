@@ -1,7 +1,7 @@
 /** The world: map, inventory, construction and dialogue. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, more, viewFor } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { sprite, cells } from '../art/pixel';
 import { at, ground, scene, BOMB, CASTLE, HERO, LOCK, OWL, PLACES, STAR } from '../art';
 import { meter, share1, tag, say, big, note } from './common';

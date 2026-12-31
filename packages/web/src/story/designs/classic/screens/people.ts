@@ -1,6 +1,6 @@
 /** The people. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, hl, dd, netHtml } from '../../../screens/parts';
 
 export const peopleScreens: Pick<DesignModule['screens'], 'net' | 'reviews'> = {

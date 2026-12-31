@@ -1,5 +1,5 @@
 /** The back: picks, turntable, poster and mixtape. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   A,
   V,
@@ -13,7 +13,7 @@ import {
   badgeArt,
 } from '../../../screens/parts';
 import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { arc, pick, polar, reel } from '../art/drawings';
 import { tag, say, note, dayName, hi } from './common';
 

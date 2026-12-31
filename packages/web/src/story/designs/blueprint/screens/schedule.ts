@@ -1,6 +1,6 @@
 /** The work programme. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import {
   A,
   V,
