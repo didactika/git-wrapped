@@ -19,7 +19,7 @@ const bad = (where, what) => { problems.push(`${where}: ${what}`); console.log(`
 /** Holds every request that matches until it is let go. */
 async function gate(page, pattern) {
   let open; const wait = new Promise((r) => { open = r; });
-  await page.route(pattern, async (route) => { await wait; await route.continue(); });
+  await page.route(pattern, async (route) => { await wait; await route.fallback(); });
   // The route stays: once open it lets everything through. Removing it here would take away a request still being held.
   return async () => open();
 }
@@ -50,6 +50,10 @@ async function walk(browser, width, scheme) {
   const errors = [];
   // Service workers are blocked here so that held requests stay held; the page then finds no registration, which is not its fault.
   const note = (m) => { if (!m.includes("reading 'waiting'")) errors.push(m); };
+  // The dashboard says how long ago the site was generated. On a demo built a minute ago that text changes, and with it its
+  // number of lines, between the visit whose rows are remembered and the one measured: the date is set days back.
+  const generatedAt = new Date(Date.now() - 3 * 864e5).toISOString();
+  await page.route('**/data/config.json', async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), generatedAt } }); });
   page.on('console', (m) => { if (m.type() === 'error') note(m.text()); });
   page.on('pageerror', (e) => note(e.message));
   try {
