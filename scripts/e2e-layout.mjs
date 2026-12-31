@@ -62,6 +62,18 @@ function measure() {
   const figures = [...slide.querySelectorAll('.emblem, canvas.print, .waffle, .net, .gauge, .dial, .mbars, .months, .venn, .term, .pipes, .streak')].filter((el) => !hidden(el));
   const crosses = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
   const out = new Set();
+  // A badge keeps its whole name, also in a box that scrolls: what is excused above for long texts is not excused here.
+  const badges = slide.querySelectorAll('[data-d^="badge:"]');
+  for (const b of badges) {
+    const n = b.lastElementChild; if (n.offsetWidth <= 1) continue;
+    const r = n.getBoundingClientRect();
+    for (let e = n.parentElement; e && e !== slide; e = e.parentElement) {
+      const s = getComputedStyle(e); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      // Accepted: vinyl on a phone on its side scrolls its grid of picks once there are more than 18.
+      if (e.matches('.vn-picks') && innerWidth === 800 && innerHeight === 360 && badges.length > 18) continue;
+      const q = e.getBoundingClientRect(); if (r.top < q.top - 1.5 || r.bottom > q.bottom + 1.5) out.add(`${name(n)} cut by ${name(e)}`);
+    }
+  }
   for (const t of texts) {
     const what = `${name(t.el)} "${t.el.textContent.trim().slice(0, 24)}"`;
     if (t.left < box.left - 1 || t.right > box.right + 1 || t.top < box.top - 1 || t.bottom > box.bottom + 1) out.add(`${what} leaves the stage`);
