@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
 import { accountsWithoutRole, adminIdentities, publicAuth, workerAccounts, workerKey } from '../../src/access/auth';
-import type { Identify } from '../../src/access/identity';
-import { buildFromConfig } from '../../src/pipeline/pipeline';
+import type { Identify } from '../../src/access/identity.types';
+import { buildFromConfig } from '../../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
 /** All accounts have identifier “1”. */

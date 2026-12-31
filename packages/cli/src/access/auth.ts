@@ -1,5 +1,6 @@
 import { AUTH_TYPES, accountKey, azureIdentity, defaultHostOf, normalizeHost, publicLogin, resolveProviders, trimSlashes, usesNumericId, type Account, type ResolvedProvider, type WrappedConfig, adminName, } from '@git-wrapped/core';
-import { pinnedOnly, type Identify } from './identity';
+import { pinnedOnly } from './identity';
+import type { Identify } from './identity.types';
 
 export interface PublicAuth {
   /** Visible providers, in the order they are offered. */

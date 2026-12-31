@@ -1,6 +1,8 @@
 import { repoAllowed, originOf, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, mapLimit, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from '../shared/common';
-import { type Fetch, waiting, type RequestOptions } from '../shared/http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, UNAVAILABLE, assertReadable, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, mapLimit, upstreamFirst, unique } from '../shared/common';
+import type { CollectContext, CollectResult, Step } from '../shared/common.types';
+import { type Fetch, waiting } from '../shared/http';
+import type { RequestOptions } from '../shared/http.types';
 
 // ------------------------------------------------------------------ Bitbucket Cloud (API 2.0)
 

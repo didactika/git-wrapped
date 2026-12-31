@@ -1,4 +1,5 @@
 import { redact } from '@git-wrapped/core';
+import type { RequestOptions, Failure } from './http.types';
 
 export type Fetch = typeof fetch;
 
@@ -18,20 +19,6 @@ export const MAX_WAIT_SECONDS = 120;
 /** Longest each attempt may take, in milliseconds. */
 const TIMEOUT_MS = 120_000;
 const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
-
-export interface RequestOptions {
-  /** Pause between retries (tests replace it). */
-  sleep?: (ms: number) => Promise<void>;
-  /**
-   * Longest wait on a rate limit, in seconds. Above MAX_WAIT_SECONDS, the waits the server asks for to
-   * reset the limit do not use up the retries of passing failures (they have their own cap).
-   */
-  maxWaitSeconds?: number;
-  /** Called before one of those long waits, with the time of the retry. */
-  onWait?: (until: Date) => void;
-  /** Clock in milliseconds (tests replace it). */
-  now?: () => number;
-}
 
 /** Only the wait options of an object that has others too, to pass them to another client. */
 export const waiting = ({ sleep, maxWaitSeconds, onWait, now }: RequestOptions): RequestOptions => ({ sleep, maxWaitSeconds, onWait, now });
@@ -63,9 +50,6 @@ export function waitSeconds(h: Headers, attempt: number, now = Date.now(), exhau
 
 /** GitHub asks for at least a minute on a secondary limit that does not say how long to wait. */
 const SECONDARY = /secondary rate limit/i;
-
-/** What is known of a passing failure when deciding how long to wait. */
-export interface Failure { headers?: Headers; limited?: boolean; secondary?: boolean; exhausted?: boolean }
 
 /**
  * The retry count of a request: waits what is due and returns `false` when it must not be retried any more.

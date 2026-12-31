@@ -1,161 +1,15 @@
-import { dayOf, inPeriod } from '../activity/period';
+import { inPeriod } from '../activity/period';
 import { publicLogin } from '../shared/security';
-import type { PersonEvents, PipelineEvent, ResolvedPeriod } from '../activity/events.types';
-
-export interface LocalTime {
-  date: string; // YYYY-MM-DD in the chosen time zone
-  hour: number;
-  minute: number;
-  second: number;
-  weekday: number; // 0 = lunes
-}
-
-const fmtCache = new Map<string, Intl.DateTimeFormat>();
-function formatter(tz: string): Intl.DateTimeFormat {
-  let f = fmtCache.get(tz);
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-GB', {
-      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short',
-    });
-    fmtCache.set(tz, f);
-  }
-  return f;
-}
-const WD: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-
-export function localTime(iso: string, tz: string): LocalTime {
-  const parts = formatter(tz).formatToParts(new Date(iso));
-  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? '0';
-  return {
-    date: `${g('year')}-${g('month')}-${g('day')}`,
-    hour: Number(g('hour')), minute: Number(g('minute')), second: Number(g('second')),
-    weekday: WD[g('weekday')] ?? 0,
-  };
-}
-
-export interface RankedItem { name: string; value: number }
-export interface Stats {
-  periodLabel: string;
-  'volume.commits': number;
-  'volume.additions': number;
-  'volume.deletions': number;
-  'volume.net': number;
-  'volume.files': number;
-  'volume.repos': number;
-  'volume.activeDays': number;
-  'volume.perDay': number;
-  'volume.monthly': { month: string; commits: number }[];
-  'rhythm.hours': number[];
-  'rhythm.weekdays': number[];
-  'rhythm.peakHour': number;
-  'rhythm.nightPct': number;
-  'rhythm.dawnPct': number;
-  'rhythm.weekendPct': number;
-  'rhythm.earliest': string | null;
-  'rhythm.latest': string | null;
-  'streak.longest': number;
-  'streak.start': string | null;
-  'streak.end': string | null;
-  'calendar.days': Record<string, number>;
-  'calendar.busiest': { date: string; commits: number } | null;
-  'code.languages': { name: string; lines: number; pct: number }[];
-  'code.languagesEstimated': boolean;
-  /** Per language: repositories where it was written (with lines) and lines per month. Absent in earlier bundles. */
-  'code.langDetail'?: Record<string, LangDetail>;
-  'code.langCount': number;
-  'code.repos': { name: string; commits: number; additions: number }[];
-  'code.biggest': { sha: string; repo: string; additions: number; deletions: number; files: number; date: string; message: string } | null;
-  'code.deleteRatio': number;
-  'code.avgLines': number;
-  'text.words': { word: string; count: number }[];
-  'text.types': { fix: number; feat: number; docs: number; refactor: number; other: number };
-  'text.fixPct': number;
-  'text.conventionalPct': number;
-  'text.avgLen': number;
-  'text.maxLen': number;
-  'text.wip': number;
-  'collab.prsOpened': number | null;
-  'collab.prsMerged': number | null;
-  /** Of the PRs opened in the period, how many are merged. Absent in bundles generated with earlier versions. */
-  'collab.prsOpenedMerged'?: number | null;
-  'collab.reviewsGiven': number | null;
-  'collab.reviewsReceived': number | null;
-  'collab.avgFirstReviewHours': number | null;
-  'collab.network': { login: string; count: number }[] | null;
-  'collab.issuesOpened': number | null;
-  'collab.issuesClosed': number | null;
-  'delivery.pipelines': number | null;
-  'delivery.successPct': number | null;
-  'delivery.fixed': number | null;
-  /** Pipelines per month (green and failed). Absent in bundles generated with earlier versions. */
-  'delivery.monthly'?: DeliveryMonth[] | null;
-  /** Repositories with the most failed pipelines (up to 6). */
-  'delivery.repos'?: DeliveryRepo[] | null;
-  /** Time a pipeline took to go back to green after a broken one, in hours. */
-  'delivery.recovery'?: DeliveryRecovery | null;
-  /** Average duration of a pipeline, in seconds. */
-  'delivery.avgDurationSec'?: number | null;
-  /** First half against the second of the period; with the period in progress, of the days elapsed until `until`. */
-  'growth': { first: HalfStats; second: HalfStats; until?: string } | null;
-  'burst.top20Share': number;
-  'trivia': { palindrome: boolean; sunday: boolean; newYear: boolean; christmas: boolean; newYearsEve: boolean; perseids: boolean; sameSecond: boolean; oneLineFix: boolean; maxRepoCommits: number; monthsWith20: number };
-  /** Data of the modules by module identifier (plain JSON). */
-  'ext': Record<string, unknown>;
-}
-export interface DeliveryMonth { month: string; ok: number; failed: number }
-export interface DeliveryRepo { name: string; runs: number; failed: number }
-export interface DeliveryRecovery { count: number; avgHours: number; medianHours: number; fastestHours: number; slowestHours: number }
-
-/** Detail of continuous delivery from the pipelines of the period (each with repository, date and state). */
-export function deliveryDetail(pipes: readonly PipelineEvent[], tz = 'UTC'): Pick<Stats, 'delivery.monthly' | 'delivery.repos' | 'delivery.recovery' | 'delivery.avgDurationSec'> {
-  if (!pipes.length) return { 'delivery.monthly': null, 'delivery.repos': null, 'delivery.recovery': null, 'delivery.avgDurationSec': null };
-  const months = new Map<string, DeliveryMonth>();
-  const repos = new Map<string, DeliveryRepo>();
-  for (const p of pipes) {
-    const k = monthKey(dayOf(p.date, tz));
-    const m = months.get(k) ?? { month: k, ok: 0, failed: 0 }; months.set(k, m);
-    const r = repos.get(p.repo) ?? { name: p.repo, runs: 0, failed: 0 }; repos.set(p.repo, r);
-    r.runs++;
-    if (p.status === 'success') m.ok++; else if (p.status === 'failed') { m.failed++; r.failed++; }
-  }
-  // Time back to green: from the first failure of a run to the next green, repository by repository.
-  const hours: number[] = [];
-  const byRepo = new Map<string, PipelineEvent[]>();
-  for (const p of pipes) { const l = byRepo.get(p.repo) ?? []; l.push(p); byRepo.set(p.repo, l); }
-  for (const list of byRepo.values()) {
-    let since: number | null = null;
-    for (const p of [...list].sort((a, b) => a.date.localeCompare(b.date))) {
-      if (p.status === 'failed') { since ??= Date.parse(p.date); }
-      else if (p.status === 'success' && since !== null) { hours.push((Date.parse(p.date) - since) / 3600000); since = null; }
-    }
-  }
-  hours.sort((a, b) => a - b);
-  const r1 = (v: number) => Math.round(v * 10) / 10;
-  const mid = hours.length ? (hours.length % 2 ? (hours[(hours.length - 1) / 2] as number) : ((hours[hours.length / 2 - 1] as number) + (hours[hours.length / 2] as number)) / 2) : 0;
-  const timed = pipes.filter((p) => typeof p.durationSec === 'number' && p.durationSec > 0);
-  return {
-    'delivery.monthly': [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
-    'delivery.repos': [...repos.values()].filter((r) => r.failed > 0).sort((a, b) => b.failed - a.failed || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 6),
-    'delivery.recovery': hours.length ? { count: hours.length, avgHours: r1(hours.reduce((t, v) => t + v, 0) / hours.length), medianHours: r1(mid), fastestHours: r1(hours[0] as number), slowestHours: r1(hours[hours.length - 1] as number) } : null,
-    'delivery.avgDurationSec': timed.length ? Math.round(timed.reduce((t, p) => t + (p.durationSec as number), 0) / timed.length) : null,
-  };
-}
-
-export interface HalfStats { commits: number; avgFirstReviewHours: number | null; langCount: number }
+import type { PersonEvents } from '../activity/events.types';
+import type { ResolvedPeriod } from '../activity/period.types';
+import type { HalfStats, Stats } from './stats.types';
+import { localTime } from '../activity/local-time';
+import { monthKey, deliveryDetail } from './delivery';
+import { languageDetail } from './languages';
 
 const STOP = new Set(('the and for with from this that into add use via por para con los las del una uno que como más mas not but are was were has have had will can fix feat chore docs refactor test update merge branch pull request commit de la el en y a un se lo al es su').split(' '));
-const EXT: Record<string, string> = {};
-export const LANGUAGE_BY_EXT: Record<string, string> = {
-  php: 'PHP', js: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript', jsx: 'JavaScript', ts: 'TypeScript', tsx: 'TypeScript',
-  mustache: 'Mustache', scss: 'SCSS', css: 'CSS', sass: 'SCSS', html: 'HTML', xml: 'XML', sql: 'SQL', py: 'Python', rb: 'Ruby',
-  go: 'Go', rs: 'Rust', java: 'Java', kt: 'Kotlin', c: 'C', h: 'C', cpp: 'C++', cs: 'C#', sh: 'Shell', yml: 'YAML', yaml: 'YAML',
-  json: 'JSON', md: 'Markdown', vue: 'Vue', svelte: 'Svelte', swift: 'Swift', lua: 'Lua', ex: 'Elixir', elm: 'Elm', dart: 'Dart',
-};
-void EXT;
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : 0);
-const monthKey = (d: string) => d.slice(0, 7);
 
 function longestStreak(days: string[]): { len: number; start: string | null; end: string | null } {
   const sorted = [...new Set(days)].sort();
@@ -379,17 +233,4 @@ export function computeStats(events: PersonEvents, period: ResolvedPeriod, opts:
 
 function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
-}
-
-export interface LangDetail { repos: { name: string; lines: number }[]; monthly: { month: string; lines: number }[] }
-
-function languageDetail(names: string[], byRepo: Map<string, Map<string, number>>, byMonth: Map<string, Map<string, number>>): Record<string, LangDetail> {
-  const out: Record<string, LangDetail> = {};
-  for (const n of names) {
-    out[n] = {
-      repos: [...(byRepo.get(n) ?? [])].map(([name, lines]) => ({ name, lines })).sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name)).slice(0, 8),
-      monthly: [...(byMonth.get(n) ?? [])].map(([month, lines]) => ({ month, lines })).sort((a, b) => a.month.localeCompare(b.month)),
-    };
-  }
-  return out;
 }

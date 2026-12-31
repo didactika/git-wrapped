@@ -1,4 +1,4 @@
-import type { PeriodConfig, ResolvedPeriod } from './events.types';
+import type { PeriodConfig, ResolvedPeriod } from './period.types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SHOWCASE_HOST, type WrappedBundle } from '@git-wrapped/core';
 import { readPerson } from '../site-fixture';
-import { buildFromConfig } from '../../src/pipeline/pipeline';
+import { buildFromConfig } from '../../src/pipeline';
 import { injectSocial } from '../../src/site/social';
 
 const now = new Date('2026-12-28T10:00:00Z');

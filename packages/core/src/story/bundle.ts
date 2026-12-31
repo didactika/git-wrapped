@@ -1,15 +1,13 @@
-import { meets, placeSlides, type ExtraSlide } from '../shared/ext';
-import { evaluateProfile, DEFAULT_PACK, type ProfileResult, type RulePack } from '../rules/rules';
-import { computeStats, localTime, type Stats } from '../stats/stats';
-import type { PersonEvents, ResolvedPeriod } from '../activity/events.types';
-
-export interface SlideMeta {
-  id: string;
-  act: number;
-  /** Statistics it must have (not null) to be shown. */
-  requires?: string[];
-  check?: (s: Stats) => boolean;
-}
+import { meets, placeSlides } from '../shared/ext';
+import type { ExtraSlide } from '../shared/ext.types';
+import { evaluateProfile } from '../rules/profile';
+import { DEFAULT_PACK } from '../rules/default-pack';
+import type { ProfileResult } from '../rules/rules.types';
+import { computeStats } from '../stats/compute';
+import { localTime } from '../activity/local-time';
+import type { Stats } from '../stats/stats.types';
+import type { ResolvedPeriod } from '../activity/period.types';
+import type { SlideMeta, WrappedBundle, BuildInput } from './bundle.types';
 
 /** Seconds a normal screen of the story stays (`story.slide_seconds`). */
 export const SLIDE_SECONDS = { min: 4, max: 30, default: 10 } as const;
@@ -49,35 +47,6 @@ export function availableSlides(s: Stats, extra: ExtraSlide[] = []): string[] {
   });
   const mine = extra.filter((e) => meets(s.ext?.[e.module], e.when));
   return placeSlides(core, mine, SLIDES.map((m) => m.id));
-}
-export interface WrappedBundle {
-  v: 1;
-  person: { id: string; name: string; login?: string };
-  generatedAt: string;
-  period: ResolvedPeriod;
-  tz: string;
-  stats: Stats;
-  profile: ProfileResult;
-  slides: string[];
-  years: { year: number; commits: number; additions: number; deletions: number }[];
-  sources: string[];
-  demo?: boolean;
-}
-
-export interface BuildInput {
-  person: { id: string; name: string; login?: string };
-  events: PersonEvents;
-  period: ResolvedPeriod;
-  tz?: string;
-  me?: string[];
-  /** See `ComputeOptions.labels`. */
-  labels?: ReadonlyMap<string, string>;
-  pack?: RulePack;
-  /** Screens that modules bring. */
-  extraSlides?: ExtraSlide[];
-  sources?: string[];
-  demo?: boolean;
-  now?: Date;
 }
 
 /** Whether a Wrapped has something to tell: activity in the period or some screen besides the cover and the sharing one. */

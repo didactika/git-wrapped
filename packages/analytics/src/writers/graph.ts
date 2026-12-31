@@ -1,4 +1,6 @@
-import { TABLES, type Model, type Row, type TableName, type Value } from '../model/schema';
+import { TABLES, type TableName } from '../model/schema';
+import type { Row, Value } from '../model/schema.types';
+import type { Model } from '../model/schema';
 import { hash } from '../model/text';
 
 /** Tables that are nodes, and their label. `commit_language` is a relationship. */

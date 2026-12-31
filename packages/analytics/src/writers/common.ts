@@ -1,11 +1,3 @@
-import type { Counts, Model } from '../model/schema';
-
-/** Writer of an engine. `write` leaves in the database exactly the model for its instance. */
-export interface Writer {
-  write(model: Model): Promise<Counts>;
-  close(): Promise<void>;
-}
-
 export const BATCH = 1000;
 
 export function batches<T>(list: T[], size = BATCH): T[][] {

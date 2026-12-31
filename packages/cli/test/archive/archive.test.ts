@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { emptyEvents, parseConfig, randomKey, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import type { Assembled, Notice } from '@git-wrapped/collect/node';
-import { openArchive, parseRebuild, type Rebuild } from '../../src/archive/archive';
+import { openArchive, parseRebuild, type Rebuild } from '../../src/archive';
 import { restoreArchive } from '../../src/archive/branch';
-import { buildFromConfig, saveDataset, writeSite } from '../../src/pipeline/pipeline';
+import { buildFromConfig, saveDataset, writeSite } from '../../src/pipeline';
 import { fakeWeb } from '../site-fixture';
 
 const now = new Date('2026-12-29T12:00:00Z');

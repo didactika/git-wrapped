@@ -1,19 +1,15 @@
-/**
- * The neutral model: one table per entity, with its columns, key and references. The SQL tables, the MongoDB collections and
- * validator and the properties of the Neo4j nodes come from here. All names are constants of the code, never data.
- */
-export type ColumnType = 'id' | 'name' | 'short' | 'hash' | 'int' | 'num' | 'bool' | 'time' | 'text';
+import type { ColumnType, Column, Row } from './schema.types';
 
-export interface Column { name: string; type: ColumnType; optional?: boolean }
+export const TABLE_NAMES = ['instance', 'person', 'account', 'repository', 'language', 'commit', 'commit_language', 'pull_request', 'review', 'issue', 'pipeline', 'period_stats'] as const;
+export type TableName = (typeof TABLE_NAMES)[number];
 export interface TableSpec {
   columns: Column[];
   key: string[];
   refs?: { columns: string[]; table: TableName; to: string[] }[];
   indexes?: string[][];
 }
-
-export const TABLE_NAMES = ['instance', 'person', 'account', 'repository', 'language', 'commit', 'commit_language', 'pull_request', 'review', 'issue', 'pipeline', 'period_stats'] as const;
-export type TableName = (typeof TABLE_NAMES)[number];
+export interface Model { instance: string; rows: Record<TableName, Row[]> }
+export type Counts = Record<TableName, number>;
 
 /** Longest length, in characters, of each kind of text. */
 export const MAX_LENGTH: Record<'id' | 'name' | 'short' | 'hash' | 'text', number> = { id: 64, name: 255, short: 100, hash: 32, text: 10000 };
@@ -70,10 +66,5 @@ export const TABLES: Record<TableName, TableSpec> = {
     key: ['person_id', 'period_label'], refs: [person()],
   },
 };
-
-export type Value = string | number | boolean | Date | null;
-export type Row = Record<string, Value>;
-export interface Model { instance: string; rows: Record<TableName, Row[]> }
-export type Counts = Record<TableName, number>;
 
 export const counts = (m: Model): Counts => Object.fromEntries(TABLE_NAMES.map((t) => [t, m.rows[t].length])) as Counts;

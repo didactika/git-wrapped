@@ -1,30 +1,14 @@
 import { LANGUAGE_BY_EXT, accountKey, emptyEvents, isLoopbackHost, trimSlashes, type PersonEvents } from '@git-wrapped/core';
-import { HttpError, request, waiting, type Fetch, type RequestOptions } from './http';
+import { HttpError, request, waiting, type Fetch } from './http';
+import type { RequestOptions } from './http.types';
 import { mergeEvents } from './merge';
-
-export type Progress = (msg: string) => void;
-
-/** Something that could not be read without preventing publication: summed up at the end of the collection. */
-export interface Notice {
-  /** The source, for example “GitHub acme”. */
-  source: string;
-  /** The repository or project, when the notice is about one. */
-  repo?: string;
-  /** What was being read: “commits”, “issues”… */
-  step: string;
-  reason: string;
-  /** Leaves no figure out: an empty repository, a disabled feature, a name or an alias. */
-  harmless?: boolean;
-}
-export type Warn = (n: Notice) => void;
+import type { Step, CollectResult, ClientOptions } from './common.types';
 
 /** A failure that stops the collection: it names the repository and what was being read. */
 export class CollectError extends Error {}
 
 /** Answers that mean “this repository has none or does not allow it” (feature disabled or no permission). */
 export const UNAVAILABLE = [403, 404, 410, 451, 501];
-
-export interface Step { source: string; repo?: string; step: string; warn?: Warn }
 
 /**
  * Reads a resource. Without `fallback` it is essential: any failure stops the collection. With it, the answers in
@@ -86,28 +70,6 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   if (failed) throw failed.error;
   return out;
-}
-
-/** What every collector receives from the general configuration. */
-export interface CollectContext extends RequestOptions {
-  visibility: 'public' | 'all';
-  /** Only events from this ISO date (when `history: period`). */
-  since?: string;
-  /** E-mail or name in lower case → user, from `people` (platforms whose commits carry no user). */
-  aliases?: Map<string, string>;
-  env: Record<string, string | undefined>;
-  onProgress?: Progress;
-  maxRepos?: number;
-  /** Receives what could not be read. */
-  warn?: Warn;
-  fetch?: Fetch;
-}
-
-/** Normalised result of a source: events by account key, visible names and authors without an account. */
-export interface CollectResult {
-  events: Map<string, PersonEvents>;
-  names: Map<string, string>;
-  unmatched: Map<string, number>;
 }
 
 export const emptyResult = (): CollectResult => ({ events: new Map(), names: new Map(), unmatched: new Map() });
@@ -195,13 +157,6 @@ export function parseUnifiedDiff(diff: string): { path: string; additions: numbe
     }
   }
   return out;
-}
-
-export interface ClientOptions extends RequestOptions {
-  /** Base address of the API, for example `https://git.example.com/api/v1`. */
-  base: string;
-  headers: Record<string, string>;
-  fetch?: Fetch;
 }
 
 /** Checks that an absolute address coming from an answer (pagination) has the same origin as the API. */

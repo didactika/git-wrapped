@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ConfigSchema, parseConfig, type SourceOf } from '@git-wrapped/core';
 import { assemblePeople, collectGitea, collectGitRemote } from '../../src/node';
-import { collectDataset } from '../../../cli/src/pipeline/pipeline';
+import { collectDataset } from '../../../cli/src/pipeline';
 
 /**
  * Against a real Gitea (see scripts/integration.sh): users, an organisation, repositories, commits, a branch with its reviewed

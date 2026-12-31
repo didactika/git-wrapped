@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
-import { demoAssembled, writeSite } from '../../src/pipeline/pipeline';
+import { demoAssembled, writeSite } from '../../src/pipeline';
 
 const dirs: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'wrapped-')); dirs.push(d); return d; };

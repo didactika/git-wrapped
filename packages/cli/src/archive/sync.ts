@@ -6,24 +6,12 @@
  * What is read back is untrusted input: it is authenticated, size-limited and validated, and a broken file stops the build.
  * It is never taken for “there is no archive”.
  */
-import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { z } from 'zod';
-import {
-  DesignChoiceSchema, type DesignChoice,
-  DEFAULT_ROLLOVER, STATS_VERSION, assertKey, dayOf, decryptJSON, deriveKey, emptyEvents, encryptJSON, hasActivity, isSafeId, publicLogin, resolvePeriod,
-  type ArchivedYear, type Person, type ResolvedPeriod, type RulePack, type WrappedBundle, type WrappedConfig } from '@git-wrapped/core';
+import { DEFAULT_ROLLOVER, STATS_VERSION, dayOf, emptyEvents, hasActivity, publicLogin, resolvePeriod, type Person, type RulePack, type WrappedConfig } from '@git-wrapped/core';
 import { accountKey, type Assembled } from '@git-wrapped/collect/node';
-import type { SummaryRow } from '../pipeline/pipeline';
-
-export const ARCHIVE_SCHEMA = 1;
-const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
-const MAX_INDEX_BYTES = 8 * 1024 * 1024;
-const INDEX_NAME = 'archive-index';
-
-export interface Kept { bundle: WrappedBundle; row: SummaryRow }
-export type Rebuild = 'all' | number[];
+import type { SummaryRow } from './summary.types';
+import { type Kept, type Entry, ARCHIVE_SCHEMA } from './archive.schema';
+import type { Rebuild, Archive, SyncOptions, Synced } from './archive.types';
+import { hash, keyOf, saveArchive } from './store';
 
 /** `all` or years separated by commas, as `--rebuild-years` takes them. */
 export function parseRebuild(value: string): Rebuild {
@@ -31,141 +19,6 @@ export function parseRebuild(value: string): Rebuild {
   const years = value.split(',').map((x) => x.trim()).filter(Boolean);
   if (!years.length || years.some((y) => !/^(19|20)\d\d$/.test(y))) throw new Error('“--rebuild-years” takes “all” or years separated by commas, for example 2024,2025.');
   return years.map(Number);
-}
-
-const account = z.object({ platform: z.string(), login: z.string(), host: z.string().optional() });
-const count = z.number().int().min(0);
-const EntrySchema = z.object({
-  schema: z.literal(ARCHIVE_SCHEMA),
-  stats: count,
-  digest: z.string().regex(/^[0-9a-f]{16}$/),
-  archivedAt: z.string(),
-  id: z.string().refine(isSafeId),
-  /** A person found in the sources, not one written in `people`. */
-  auto: z.boolean(),
-  /** Not everything could be read when it was computed: a later build that reads no less replaces it. */
-  incomplete: z.boolean().optional(),
-  year: z.number().int(),
-  accounts: z.array(account),
-  bundle: z.looseObject({
-    v: z.literal(1),
-    person: z.object({ id: z.string(), name: z.string(), login: z.string().optional() }),
-    generatedAt: z.string(),
-    period: z.looseObject({ start: z.string(), end: z.string(), label: z.string() }),
-    tz: z.string(),
-    stats: z.looseObject({ 'volume.commits': count }),
-    profile: z.looseObject({ badges: z.array(z.unknown()) }),
-    slides: z.array(z.string()),
-    years: z.array(z.object({ year: z.number(), commits: count, additions: z.number(), deletions: z.number() })),
-    sources: z.array(z.string()),
-  }),
-  row: z.looseObject({
-    id: z.string(), name: z.string(), first: z.string().nullable(), last: z.string().nullable(), prs: count, reviews: count,
-    repos: z.record(z.string(), z.object({ commits: count, additions: z.number(), deletions: z.number(), months: z.record(z.string(), count) })),
-  }),
-});
-type Entry = Omit<z.infer<typeof EntrySchema>, 'bundle' | 'row'> & Kept;
-
-const IndexSchema = z.object({
-  schema: z.literal(ARCHIVE_SCHEMA),
-  /** The design each year was dealt when it was first built. */
-  designs: z.record(z.string().regex(/^\d{4}$/), DesignChoiceSchema).optional(),
-  /** Written where everyone can read it, so it holds only what was published. */
-  public: z.boolean().optional(),
-  entries: z.array(z.object({ id: z.string().refine(isSafeId), year: z.number().int(), file: z.string().regex(/^entries\/(?:[0-9a-f]{16}\.enc|[A-Za-z0-9][A-Za-z0-9._-]*\/\d{4}\.json)$/) })),
-});
-
-export interface Archive {
-  dir: string;
-  entries: Map<string, Entry>;
-  /** It was written where everyone can read it, or there was nothing yet. */
-  public: boolean;
-  master: string;
-  /** Files of the folder as they were read, by entry. */
-  files: Map<string, string>;
-  /** Entries to write again: all of them after a change of key or when encryption is turned on. */
-  dirty: Set<string>;
-  rewrite: boolean;
-  /** The design recorded for each year. */
-  designs: Record<string, DesignChoice>;
-}
-
-const keyOf = (id: string, year: number): string => `${id}/${year}`;
-const hash = (s: string): string => createHash('sha256').update(s).digest('hex').slice(0, 16);
-
-function readFile(path: string, max: number, name: string): string {
-  if (!existsSync(path)) throw new Error(`The archive is broken: ${name} is missing. Restore it from a copy; nothing is overwritten.`);
-  const st = lstatSync(path);
-  if (!st.isFile()) throw new Error(`The archive is broken: ${name} is not a file.`);
-  if (st.size > max) throw new Error(`The archive is broken: ${name} takes ${st.size} bytes; the maximum is ${max}.`);
-  return readFileSync(path, 'utf8');
-}
-
-function validate<T>(schema: z.ZodType<T>, text: () => unknown, name: string): T {
-  let value: unknown;
-  try { value = text(); } catch { throw new Error(`The archive is broken: ${name} cannot be read.`); }
-  const got = schema.safeParse(value);
-  if (!got.success) throw new Error(`The archive is broken: ${name} does not have the expected content.`);
-  return got.data;
-}
-
-/** Reads the whole archive. A folder that is missing or empty is an archive that has not been written yet. */
-export async function openArchive(dir: string, o: { encrypt: boolean; master: string; previous?: string; log: (m: string) => void }): Promise<Archive> {
-  const { log } = o;
-  const archive: Archive = { dir, entries: new Map(), public: true, master: o.master, files: new Map(), dirty: new Set(), rewrite: false, designs: {} };
-  if (o.previous) assertKey(o.previous, 'WRAPPED_MASTER_KEY_PREVIOUS');
-  const sealed = join(dir, 'index.enc');
-  const plain = join(dir, 'index.json');
-  if (!existsSync(sealed) && !existsSync(plain)) {
-    if (existsSync(join(dir, 'entries'))) throw new Error('The archive is broken: it has entries and no index. Restore it from a copy; nothing is overwritten.');
-    return archive;
-  }
-  const encrypted = existsSync(sealed);
-  if (encrypted && !o.encrypt) throw new Error('The archive is encrypted and “encrypt” is off: nothing is written in plain text. Turn “encrypt: true” on again, or remove the archive (the archived years are lost).');
-  let key = o.master;
-  let index: z.infer<typeof IndexSchema>;
-  if (encrypted) {
-    const blob = readFile(sealed, MAX_INDEX_BYTES, 'index.enc');
-    const open = async (master: string) => decryptJSON<unknown>(blob, await deriveKey(master, 'archive:index'), INDEX_NAME);
-    let raw: unknown;
-    try {
-      raw = await open(o.master);
-      if (o.previous) log('WRAPPED_MASTER_KEY_PREVIOUS is not needed: the archive opens with WRAPPED_MASTER_KEY. You can remove it.');
-    } catch {
-      try {
-        if (!o.previous) throw new Error('no previous key');
-        raw = await open(o.previous);
-      } catch {
-        throw new Error('The archive was written with another master key, or index.enc has been altered: nothing is overwritten. To change the key, give the earlier one in WRAPPED_MASTER_KEY_PREVIOUS for one build.');
-      }
-      key = o.previous;
-      archive.rewrite = true;
-      log('the archive is encrypted again with the new master key');
-    }
-    index = validate(IndexSchema, () => raw, 'index.enc');
-  } else {
-    index = validate(IndexSchema, () => JSON.parse(readFile(plain, MAX_INDEX_BYTES, 'index.json')), 'index.json');
-    if (o.encrypt) { archive.rewrite = true; log('the archive is encrypted from now on'); }
-  }
-  archive.public = !!index.public;
-  archive.designs = index.designs ?? {};
-  for (const ref of index.entries) {
-    const file = join(dir, ref.file);
-    const text = readFile(file, MAX_ENTRY_BYTES, ref.file);
-    if (encrypted !== ref.file.endsWith('.enc')) throw new Error(`The archive is broken: ${ref.file} does not have the expected content.`);
-    let raw: unknown;
-    if (encrypted) {
-      const name = ref.file.slice('entries/'.length, -'.enc'.length);
-      try { raw = await decryptJSON(text, await deriveKey(key, `archive:${ref.id}:${ref.year}`), name); }
-      catch { throw new Error(`The archive is broken: ${ref.file} cannot be decrypted: it has been altered or is not the file it says.`); }
-    }
-    const entry = validate(EntrySchema, () => (encrypted ? raw : JSON.parse(text)), ref.file) as unknown as Entry;
-    if (entry.id !== ref.id || entry.year !== ref.year) throw new Error(`The archive is broken: ${ref.file} is of another person or year.`);
-    archive.entries.set(keyOf(ref.id, ref.year), entry);
-    archive.files.set(keyOf(ref.id, ref.year), ref.file);
-    if (archive.rewrite) archive.dirty.add(keyOf(ref.id, ref.year));
-  }
-  return archive;
 }
 
 /** The year of the current Wrapped. Every year before it that has ended is closed. */
@@ -190,29 +43,6 @@ const loses = (now: Kept, before: Kept): boolean => {
   const commits = (k: Kept) => Object.values(k.row.repos).reduce((n, r) => n + r.commits, 0);
   return commits(now) < commits(before) || now.row.prs < before.row.prs || now.row.reviews < before.row.reviews;
 };
-
-export interface SyncOptions {
-  cfg: WrappedConfig; pack: RulePack; now: Date; log: (m: string) => void;
-  assembled: Assembled[];
-  rebuild?: Rebuild; force?: boolean; forget?: string;
-  /** Keep only the years `shown` says: the archive can be read by anyone. */
-  publicOnly: boolean;
-  shown: (year: number) => boolean;
-  /** Something that counts in the figures could not be read from the sources. */
-  incomplete?: boolean;
-  /** The years a person has something in, according to what was read. */
-  periods: (a: Assembled) => ResolvedPeriod[];
-  compute: (a: Assembled, period: ResolvedPeriod) => Kept;
-}
-
-export interface Synced {
-  /** The people of the sources and, with them, those only the archive still knows. */
-  people: Assembled[];
-  /** Archived years of each person, which replace whatever the sources give. */
-  kept: Map<string, Map<number, Kept>>;
-  state: ArchivedYear[];
-  save: () => Promise<void>;
-}
 
 export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Synced> {
   const { cfg, log } = o;
@@ -334,40 +164,6 @@ export async function syncArchive(archive: Archive, o: SyncOptions): Promise<Syn
     state: [...published].map(([year, n]) => ({ year, people: n, older: older.get(year) ?? 0, changed: changed.get(year) ?? 0, incomplete: incomplete.get(year) ?? 0 })).sort((a, b) => b.year - a.year),
     save: () => saveArchive(archive, { publicOnly: o.publicOnly, encrypt: cfg.encrypt }),
   };
-}
-
-/** Writes a file whole or not at all. */
-function write(path: string, text: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(`${path}.tmp`, text, { mode: 0o600 });
-  renameSync(`${path}.tmp`, path);
-}
-
-async function saveArchive(archive: Archive, o: { publicOnly: boolean; encrypt: boolean }): Promise<void> {
-  if (!archive.dirty.size && !archive.rewrite) return;
-  const { dir, master } = archive;
-  const refs: { id: string; year: number; file: string }[] = [];
-  for (const [k, entry] of [...archive.entries].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const name = o.encrypt ? hash(`archive:${entry.id}:${entry.year}${master}`) : '';
-    const file = o.encrypt ? `entries/${name}.enc` : `entries/${entry.id}/${entry.year}.json`;
-    refs.push({ id: entry.id, year: entry.year, file });
-    if (!archive.dirty.has(k) && archive.files.get(k) === file) continue;
-    write(join(dir, file), o.encrypt ? await encryptJSON(entry, await deriveKey(master, `archive:${entry.id}:${entry.year}`), name) : JSON.stringify(entry));
-  }
-  const index = { schema: ARCHIVE_SCHEMA, ...(o.publicOnly ? { public: true } : {}), ...(Object.keys(archive.designs).length ? { designs: archive.designs } : {}), entries: refs };
-  write(join(dir, o.encrypt ? 'index.enc' : 'index.json'), o.encrypt ? await encryptJSON(index, await deriveKey(master, 'archive:index'), INDEX_NAME) : JSON.stringify(index));
-  rmSync(join(dir, o.encrypt ? 'index.json' : 'index.enc'), { force: true });
-  // Only what the index names stays: a deleted or replaced year leaves no file behind.
-  const wanted = new Set(refs.map((r) => r.file));
-  const sweep = (rel: string) => {
-    if (!existsSync(join(dir, rel))) return;
-    for (const d of readdirSync(join(dir, rel), { withFileTypes: true })) {
-      const child = `${rel}/${d.name}`;
-      if (d.isDirectory()) { sweep(child); if (!readdirSync(join(dir, child)).length) rmSync(join(dir, child), { recursive: true }); }
-      else if (!wanted.has(child)) rmSync(join(dir, child), { force: true });
-    }
-  };
-  sweep('entries');
 }
 
 /** The rows of the administration of several years of one person as one. */

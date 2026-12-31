@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clearExtMetrics, CodedError, type WrappedBundle } from '@git-wrapped/core';
-import { buildDemo, buildFromConfig, type PersonFile } from '../../src/pipeline/pipeline';
-import { forbiddenApis, loadModules } from '../../src/modules/modules';
+import { buildDemo, buildFromConfig, type PersonFile } from '../../src/pipeline';
+import { forbiddenApis, loadModules } from '../../src/modules';
 import { personText, readPerson } from '../site-fixture';
 
 const fixture = fileURLToPath(new URL('../../../module-api/test/fixtures/coffee', import.meta.url));

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { folderName } from '@git-wrapped/collect/node';
 import { assemblePeople } from '@git-wrapped/collect/node';
-import { accountLabels, aliasesFor, collectDataset, writeSite } from '../../src/pipeline/pipeline';
+import { accountLabels, aliasesFor, collectDataset, writeSite } from '../../src/pipeline';
 import { exampleConfig, formatCatalog, sourceExample } from '../../src/commands/sources';
 import { json, mockServer } from '../../../collect/test/helpers';
 import { personText } from '../site-fixture';

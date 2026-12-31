@@ -2,18 +2,10 @@
  * Which years of an instance are published, and the light file of a person: what the site holds about all their years without
  * loading any of them. The build and the browser apply the same rule.
  */
-import type { WrappedBundle } from './bundle';
-import type { DesignChoice } from './designs';
+import type { WrappedBundle } from './bundle.types';
 import { dayOf, DEFAULT_ROLLOVER, resolvePeriod } from '../activity/period';
 import type { PersonEvents } from '../activity/events.types';
-
-/** `open`: the years an administrator has enabled. `automaticFrom`: from this year on, each one opens by itself on its day. */
-export interface YearsRule { open: 'all' | number[] | { last: number } | { from: number }; automaticFrom?: number; closed: number[] }
-
-/** What the archive holds of a year. `older`: entries of an earlier statistics version; `changed`: computed with other inputs; `incomplete`: computed when not everything could be read. */
-export interface ArchivedYear { year: number; people: number; older: number; changed: number; incomplete: number }
-
-export interface YearsContext { now: Date; timezone: string; publishOn?: string | null; rollover?: string }
+import type { YearsContext, YearsRule, YearSummary, StoredSummary, YearRef, Totals, StoredPerson, LightPerson } from './years.types';
 
 /**
  * The day (YYYY-MM-DD) the Wrapped of a year is generated: `publish_on` of that year, or of the following one when the day comes
@@ -65,24 +57,6 @@ export function eventsOfYears(events: PersonEvents, shown: (date: string) => boo
   };
 }
 
-export interface YearSummary {
-  key: string; year: string; start: string; end: string;
-  /** A year after the current Wrapped: it is still under way, so it is never compared on its own with a whole year. */
-  running?: boolean;
-  /** The day the data was read, when the period had not ended by then. */
-  until?: string;
-  commits: number; additions: number; deletions: number; activeDays: number; streak: number; repos: number; langCount: number;
-  langs: { name: string; pct: number; lines: number }[];
-  /** Commits of each day of the period, by date (YYYY-MM-DD). */
-  days: Record<string, number>; busiest: { date: string; commits: number } | null;
-  archetype: string | null; modifier: string | null; badges: number; slides: number;
-  reviewsGiven: number | null; reviewsReceived: number | null; prsMerged: number | null;
-  nightPct: number; weekendPct: number; peakHour: number;
-  hours: number[]; weekdays: number[]; monthly: { month: string; commits: number }[];
-  repoList: { name: string; commits: number; additions: number }[];
-  network: { login: string; count: number }[] | null;
-}
-
 const arr = (n: number, v: number[] | undefined) => Array.from({ length: n }, (_, i) => v?.[i] ?? 0);
 
 export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
@@ -98,12 +72,6 @@ export function summarizeBundle(key: string, b: WrappedBundle): YearSummary {
     repoList: (s['code.repos'] ?? []).map((r) => ({ name: r.name, commits: r.commits, additions: r.additions })), network: s['collab.network'] ?? null,
   };
 }
-
-/**
- * The summary as the light file holds it: the days of the calendar are the commits of each day counted from `start`, without
- * dates and without the zeros at the end. The commits of each month are not written: they are the sum of those days.
- */
-export type StoredSummary = Omit<YearSummary, 'days' | 'monthly'> & { days: number[] };
 
 const DAY_MS = 86_400_000;
 const dayIndex = (start: string, date: string): number => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS);
@@ -128,12 +96,6 @@ export function unpackSummary(s: StoredSummary): YearSummary {
   return { ...s, days, monthly: [...months].map(([month, commits]) => ({ month, commits })) };
 }
 
-/** A year in the light file. `file` is relative to data/people: «<id>/<year>.json», or an opaque «<name>.enc» on an encrypted site. */
-export interface YearRef<S = YearSummary> { key: string; year: number; start: string; end: string; file: string; summary: S }
-
-/** Totals of the published years only, which `over` names: they are not those of a whole career. */
-export interface Totals { over: number[]; commits: number; additions: number; deletions: number; activeDays: number; reviewsGiven: number; prsMerged: number; repos: number }
-
 export function totalsOf(years: readonly YearRef<Omit<YearSummary, 'days' | 'monthly'>>[]): Totals {
   const sum = (of: (s: Omit<YearSummary, 'days' | 'monthly'>) => number | null) => years.reduce((n, y) => n + (of(y.summary) ?? 0), 0);
   return {
@@ -141,26 +103,6 @@ export function totalsOf(years: readonly YearRef<Omit<YearSummary, 'days' | 'mon
     reviewsGiven: sum((s) => s.reviewsGiven), prsMerged: sum((s) => s.prsMerged), repos: new Set(years.flatMap((y) => y.summary.repoList.map((r) => r.name))).size,
   };
 }
-
-/** The file of a person in the site: everything about their years but the Wrapped of each one. */
-export interface LightPerson<S = YearSummary> {
-  v: 2; id: string; name: string; login?: string;
-  /** Key of the current Wrapped among `years`; null when there is none. */
-  current: string | null;
-  years: YearRef<S>[];
-  /** The next year that will be published by itself. */
-  next: { year: number; date: string } | null;
-  totals: Totals;
-  /** Only for an administrator of an encrypted instance: their own years that are not published yet. */
-  preview?: (YearRef<S> & { design?: DesignChoice })[];
-  /** Only in an encrypted file (`admin_by_link`): its personal link also administers. */
-  admin?: true;
-  /** Only in an encrypted file: an administrator who has no Wrapped. */
-  noWrapped?: true;
-}
-
-/** A light file as it is in the site. */
-export type StoredPerson = LightPerson<StoredSummary>;
 
 export function unpackPerson(p: StoredPerson): LightPerson {
   const unpack = (y: YearRef<StoredSummary>): YearRef => ({ ...y, summary: unpackSummary(y.summary) });

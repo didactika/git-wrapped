@@ -6,9 +6,10 @@ import { Bitbucket, BitbucketServer, collectBitbucketServerWith, collectBitbucke
 import { ApiClient } from '../../src/shared/common';
 import { Gerrit, collectGerritWith } from '../../src/providers/gerrit';
 import { Gitea, collectGiteaWith } from '../../src/providers/gitea';
-import { GitHub, collectGitHubOrg } from '../../src/providers/github/github';
+import { GitHub, collectGitHubOrg } from '../../src/providers/github';
 import { GitLab, collectGitLabGroups } from '../../src/providers/gitlab';
-import { MAX_LONG_WAITS, request, type RequestOptions } from '../../src/shared/http';
+import { MAX_LONG_WAITS, request } from '../../src/shared/http';
+import type { RequestOptions } from '../../src/shared/http.types';
 import { SourceHut } from '../../src/providers/sourcehut';
 import { json } from '../helpers';
 

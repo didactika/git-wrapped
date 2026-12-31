@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
-import type { Connection } from '../connection/connection';
-import { SqlWriter, textType, type Dialect, type SqlClient } from './sql';
+import type { Connection } from '../connection/connection.types';
+import { SqlWriter, textType } from './sql';
+import type { Dialect, SqlClient } from './sql.types';
 
 export const mysqlDialect: Dialect = {
   type: (t) => textType(t, (n) => `VARCHAR(${n})`) ?? { int: 'INT', num: 'DOUBLE', bool: 'BOOLEAN', time: 'DATETIME(3)', text: 'MEDIUMTEXT' }[t as 'int'],

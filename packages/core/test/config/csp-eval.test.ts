@@ -24,7 +24,7 @@ describe('without eval or new Function in the browser', () => {
   });
 
   it('zod stays without inline compilation', async () => {
-    await import('../../src/config/config');
+    await import('../../src/config/schema');
     expect(z.core.globalConfig.jitless).toBe(true);
   });
 });

@@ -1,6 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, assertReadable, attempt, before, capRepos, langsFromPaths, limitNotice, mapLimit, nextLink, upstreamFirst, type CollectContext, type CollectResult, type Step, unique } from '../shared/common';
-import { type Fetch, waiting, type RequestOptions } from '../shared/http';
+import { ApiClient, CONCURRENCY, MAX_REPOS, Sink, assertReadable, attempt, before, capRepos, langsFromPaths, limitNotice, mapLimit, nextLink, upstreamFirst, unique } from '../shared/common';
+import type { CollectContext, CollectResult, Step } from '../shared/common.types';
+import { type Fetch, waiting } from '../shared/http';
+import type { RequestOptions } from '../shared/http.types';
 
 export interface GiteaOptions extends RequestOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch }
 

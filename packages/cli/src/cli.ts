@@ -1,8 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CodedError, ConfigError, DEFAULT_REMINDERS, LANG_CODE, PLATFORM_LIST, credentialEnvNames, daysUntil, dueReminder, messageLang, parseConfig, redact, secretsFromEnv } from '@git-wrapped/core';
-import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline/pipeline';
-import { parseRebuild } from './archive/archive';
+import { buildDemo, buildFromConfig, collectDataset, saveDataset } from './pipeline';
+import { parseRebuild } from './archive';
 import { restoreArchive } from './archive/branch';
 import { exampleConfig, formatCatalog } from './commands/sources';
 import { exportFromConfig } from './commands/export';

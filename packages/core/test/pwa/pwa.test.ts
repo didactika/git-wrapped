@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cacheName, hasSecretQuery, isPrivatePath, isStaleCache, isStorable, landedWhereAsked, relativePath, revalidation, sanitizeBuild, scopeId, strategyFor, type RequestFacts } from '../../src/pwa/pwa';
+import { cacheName, hasSecretQuery, isPrivatePath, isStaleCache, isStorable, landedWhereAsked, relativePath, revalidation, sanitizeBuild, scopeId, strategyFor } from '../../src/pwa/pwa';
+import type { RequestFacts } from '../../src/pwa/pwa.types';
 
 const SCOPE = 'https://wrapped.example.org/';
 const SHELL = new Set(['index.html', 'offline.html', 'manifest.webmanifest', 'icon-192.png', 'assets/index-AbC123.js', 'assets/index-AbC123.css', 'assets/inter-latin-Xy.woff2']);

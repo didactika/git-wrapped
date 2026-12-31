@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { StoredPerson, WrappedBundle } from '@git-wrapped/core';
-import type { PersonFile } from '../src/pipeline/pipeline';
+import type { PersonFile } from '../src/pipeline';
 
 /** A site like the one the web build produces: page, hashed assets, icons, offline page and the worker with its placeholder. */
 export function fakeWeb(dir = mkdtempSync(join(tmpdir(), 'gw-web-'))): string {

@@ -7,11 +7,12 @@
  */
 import { parseSealed } from '@git-wrapped/core';
 import type { RevisionLog, Row } from '../../../../auth/worker/src/revisions';
-import { fromEnv, parseConnection, type Connection } from '../connection/connection';
+import { fromEnv, parseConnection } from '../connection/connection';
+import type { Connection } from '../connection/connection.types';
 import { mongoClient } from '../writers/mongodb';
 import { mysqlClient } from '../writers/mysql';
 import { postgresClient } from '../writers/postgresql';
-import type { SqlClient } from '../writers/sql';
+import type { SqlClient } from '../writers/sql.types';
 
 type Env = Record<string, string | undefined>;
 

@@ -1,6 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, MAX_REPOS, Sink, attempt, before, capRepos, langsFromFiles, limitNotice, parseUnifiedDiff, type CollectContext, type CollectResult, type Step } from '../shared/common';
-import { HttpError, type Fetch, waiting, type RequestOptions } from '../shared/http';
+import { ApiClient, MAX_REPOS, Sink, attempt, before, capRepos, langsFromFiles, limitNotice, parseUnifiedDiff } from '../shared/common';
+import type { CollectContext, CollectResult, Step } from '../shared/common.types';
+import { HttpError, type Fetch, waiting } from '../shared/http';
+import type { RequestOptions } from '../shared/http.types';
 
 export interface SourceHutOptions extends RequestOptions { host: string; token: string; insecure?: boolean; fetch?: Fetch }
 

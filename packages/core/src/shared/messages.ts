@@ -6,6 +6,7 @@
  * with `issueOf`. Nothing else should look inside that string.
  */
 import type { ZodError } from 'zod';
+import type { MessageParams } from './messages.types';
 
 export const MESSAGE_LANGS = ['es', 'en'] as const;
 export type MessageLang = (typeof MESSAGE_LANGS)[number];
@@ -162,12 +163,13 @@ export const MESSAGES = {
 } satisfies Record<string, Record<MessageLang, string>>;
 
 export type MessageCode = keyof typeof MESSAGES;
-export type MessageParams = Record<string, string | number>;
 
 /** The language of the messages for a language tag or a `LANG` value («es_ES.UTF-8»); English for any other. */
 export const messageLang = (tag: string | undefined): MessageLang => (/^es($|[-_.@])/i.test(tag ?? '') ? 'es' : 'en');
 
 /** The text of a code in a language. A parameter that starts with «@» is itself a code and is translated too. */
+export interface ConfigIssue { path: string; code: MessageCode; params: MessageParams }
+
 export function renderMessage(code: MessageCode, params: MessageParams = {}, lang: MessageLang = 'en'): string {
   return MESSAGES[code][lang].replace(/\{(\w+)\}/g, (_, name: string) => {
     const v = String(params[name] ?? `{${name}}`);
@@ -192,8 +194,6 @@ export class CodedError extends Error {
   constructor(readonly code: MessageCode, readonly params: MessageParams = {}) { super(renderMessage(code, params)); }
   text(lang: MessageLang): string { return renderMessage(this.code, this.params, lang); }
 }
-
-export interface ConfigIssue { path: string; code: MessageCode; params: MessageParams }
 
 export class ConfigError extends Error {
   constructor(readonly issues: ConfigIssue[]) { super(formatIssues(issues, 'en')); }

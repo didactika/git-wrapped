@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { GitHub } from '../../src/providers/github/github';
+import { GitHub } from '../../src/providers/github';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 

@@ -110,7 +110,7 @@ export function importStore(cfgPath: string, from: string, log: (m: string) => v
 }
 
 type Analytics = typeof import('@git-wrapped/analytics');
-const bundled = () => import(new URL('../analytics.js', import.meta.url).href) as Promise<Analytics>;
+const bundled = () => import(new URL('./analytics.js', import.meta.url).href) as Promise<Analytics>;
 
 export interface DatabaseCommand {
   env?: Record<string, string | undefined>; log?: (m: string) => void;

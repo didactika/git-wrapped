@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadPack } from '../../src/pipeline/pipeline';
+import { loadPack } from '../../src/pipeline';
 import { exportStore, importStore, readEffective } from '../../src/settings-store';
 
 const CONFIG = `title: Team

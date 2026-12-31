@@ -1,17 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-
-/* ---------------------------------------------------------------------------------------------
- * Content security policy (CSP) of the generated site, headers and output checks.
- * ------------------------------------------------------------------------------------------- */
-
-export interface CspOptions {
-  /** Additional origins the page may connect to (https://host). Added to those derived from the configuration. */
-  connect?: string[];
-  /** Allows inline <style> elements (`style-src 'unsafe-inline'`). By default only style attributes are allowed. */
-  styleInline?: boolean;
-}
+import type { CspOptions, HardenResult, HardenSiteResult } from './harden.types';
 
 /** Origins the browser may always connect to: live mode calls the GitHub API. */
 export const DEFAULT_CONNECT = ['https://api.github.com'];
@@ -87,12 +77,6 @@ export function buildCsp(o: CspOptions & { scriptHashes?: string[]; styleHashes?
 
 export const PERMISSIONS_POLICY = 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()';
 
-/* ---------------------------------------------------------------------------------------------
- * HTML
- * ------------------------------------------------------------------------------------------- */
-
-export interface HardenResult { html: string; csp: string; removed: string[]; scriptHashes: string[]; styleHashes: string[] }
-
 const isRemote = (u: string) => /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(u.trim()) || /^(?:https?|ftp|ws|wss):/i.test(u.trim());
 const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((x) => x !== undefined);
 
@@ -164,8 +148,6 @@ export function headersFile(opts: CspOptions = {}, scriptHashes: string[] = [], 
     '',
   ].join('\n');
 }
-
-export interface HardenSiteResult { applied: boolean; csp?: string; warnings: string[] }
 
 /** Applies the policy to the site already copied into `out`: index.html, `_headers` and a warning about remote resources in stylesheets. */
 export function hardenSite(out: string, opts: CspOptions = {}): HardenSiteResult {

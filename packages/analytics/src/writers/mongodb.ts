@@ -1,8 +1,12 @@
 import { MongoClient, type Db } from 'mongodb';
-import type { Connection } from '../connection/connection';
-import { counts, TABLES, type ColumnType, type Counts, type Model, type Row, type TableName } from '../model/schema';
+import type { Connection } from '../connection/connection.types';
+import { counts, TABLES, type TableName } from '../model/schema';
+import type { ColumnType, Row } from '../model/schema.types';
+import type { Model } from '../model/schema';
+import type { Counts } from '../model/schema';
 import { hash } from '../model/text';
-import { batches, migrate, notOurs, type Writer } from './common';
+import { batches, migrate, notOurs } from './common';
+import type { Writer } from './common.types';
 
 /** `commit_language` is not a collection: the languages go inside their commit and, added up, inside their repository. */
 export const COLLECTIONS = ['instance', 'person', 'account', 'repository', 'language', 'commit', 'pull_request', 'review', 'issue', 'pipeline', 'period_stats'] as const satisfies readonly TableName[];

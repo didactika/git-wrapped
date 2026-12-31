@@ -1,8 +1,12 @@
 import neo4j from 'neo4j-driver';
-import type { Connection } from '../connection/connection';
-import { counts, TABLES, type Column, type Counts, type Model, type Value } from '../model/schema';
+import type { Connection } from '../connection/connection.types';
+import { counts, TABLES } from '../model/schema';
+import type { Column, Value } from '../model/schema.types';
+import type { Model } from '../model/schema';
+import type { Counts } from '../model/schema';
 import { graph, NODE_LABELS, REL_TYPES, type GraphRel, type NodeTable, type RelType } from './graph';
-import { batches, migrate, notOurs, type Writer } from './common';
+import { batches, migrate, notOurs } from './common';
+import type { Writer } from './common.types';
 
 /** The minimum used of the driver: each statement is a transaction and data always go as parameters. */
 export interface CypherSession {

@@ -1,6 +1,8 @@
 import { HOSTNAME, emptyEvents, isBotAccount, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
-import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, upstreamFirst, type Step, type Warn, unique } from '../shared/common';
-import { request, waiting, type Fetch, type RequestOptions } from '../shared/http';
+import { CONCURRENCY, MAX_REPOS, assertReadable, attempt, capRepos, limitNotice, mapLimit, upstreamFirst, unique } from '../shared/common';
+import type { Step, Warn } from '../shared/common.types';
+import { request, waiting, type Fetch } from '../shared/http';
+import type { RequestOptions } from '../shared/http.types';
 import { mergeEvents } from '../shared/merge';
 
 export interface GitLabOptions extends RequestOptions { host: string; token: string; fetch?: Fetch }

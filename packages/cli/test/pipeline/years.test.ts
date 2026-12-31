@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decryptJSON, emptyEvents, parseConfig, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect/node';
-import { writeSite } from '../../src/pipeline/pipeline';
+import { writeSite } from '../../src/pipeline';
 import { fakeWeb } from '../site-fixture';
 
 const now = new Date('2026-12-29T12:00:00Z');

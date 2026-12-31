@@ -2,6 +2,7 @@ import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { credentialValue } from '@git-wrapped/core';
 import { HttpError, RENEW_BEFORE_MS, request, type AccessToken, type TokenProvider } from '@git-wrapped/collect';
+import type { AppCredentials, InstallationAccess, AppTokens } from './app-token.types';
 
 type Fetch = typeof fetch;
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
@@ -14,8 +15,6 @@ export function appJwt(appId: string, privateKeyPem: string, now = Date.now()): 
   const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKeyPem);
   return `${head}.${body}.${b64url(sig)}`;
 }
-
-export interface AppCredentials { appId: string; privateKey: string; installationId?: string }
 
 /** Reads the App credentials from the environment. The key may come in `GITHUB_APP_PRIVATE_KEY` or in the file `GITHUB_APP_PRIVATE_KEY_FILE`. */
 export function appCredentials(env: Record<string, string | undefined>): AppCredentials | null {
@@ -31,11 +30,6 @@ interface AppRequest { apiUrl?: string; fetch?: Fetch; now?: number; sleep?: (ms
 /** The only thing the collection uses, always read-only. Without `contents` there is nothing to read; without the others, it goes on. */
 const PERMISSIONS = ['contents', 'pull_requests', 'issues', 'metadata'] as const;
 const OPTIONAL = ['pull_requests', 'issues'] as const;
-
-export interface InstallationAccess extends AccessToken {
-  /** Read permissions the App lacks that do not prevent collecting. */
-  missing: string[];
-}
 
 /** An installation token of a GitHub App to read the organisation `owner`, with the moment it expires (one hour). */
 export async function installationAccess(c: AppCredentials, owner: string, o: AppRequest = {}): Promise<InstallationAccess> {
@@ -70,16 +64,6 @@ export async function installationAccess(c: AppCredentials, owner: string, o: Ap
 /** Only the token, for whoever uses it once. */
 export async function installationToken(c: AppCredentials, owner: string, o: AppRequest = {}): Promise<string> {
   return (await installationAccess(c, owner, o)).token;
-}
-
-/** The GitHub App access during a build: the collection renews the token and the rest uses whichever is current. */
-export interface AppTokens {
-  /** All the tokens requested: none may appear in the site. */
-  minted: Set<string>;
-  /** For a client that renews: each call asks for a new token. `null` without App credentials. */
-  provider(owner: string): TokenProvider | null;
-  /** The current token of the organisation; another is only requested if there is none or it is about to expire. */
-  current(owner: string): Promise<string | undefined>;
 }
 
 export function appTokens(env: Record<string, string | undefined>, o: { fetch?: Fetch; sleep?: (ms: number) => Promise<void>; now?: () => number; minted?: Set<string>; log: (m: string) => void }): AppTokens {

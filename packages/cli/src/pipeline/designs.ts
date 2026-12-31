@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { BUILT_IN_DESIGNS, DesignRefSchema, type DesignChoice, type DesignRef, type WrappedConfig } from '@git-wrapped/core';
-import type { Archive } from '../archive/archive';
+import type { Archive } from '../archive';
 
 const FILE = 'designs.json';
 

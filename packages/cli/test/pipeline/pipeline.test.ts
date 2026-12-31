@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decryptJSON, type StoredPerson, type WrappedBundle } from '@git-wrapped/core';
 import { readPerson } from '../site-fixture';
-import { buildDemo, buildFromConfig, type PersonFile } from '../../src/pipeline/pipeline';
+import { buildDemo, buildFromConfig, type PersonFile } from '../../src/pipeline';
 import { shareableText } from '../../src/site/admin-area';
 
 const now = new Date('2026-12-28T10:00:00Z');

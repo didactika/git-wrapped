@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyEvents, parseConfig } from '@git-wrapped/core';
-import { aliasesFor, buildFromConfig, collectDataset, noticeSummary, summarize, waitNotice } from '../../src/pipeline/pipeline';
+import { aliasesFor, buildFromConfig, collectDataset, noticeSummary, summarize, waitNotice } from '../../src/pipeline';
 
 const now = new Date('2026-12-28T10:00:00Z');
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-coll-'));

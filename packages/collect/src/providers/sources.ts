@@ -1,7 +1,8 @@
 import { PLATFORMS, type Source } from '@git-wrapped/core';
 import { collectAzure } from './azure';
 import { collectBitbucket, collectBitbucketServer } from './bitbucket';
-import { emptyResult, type CollectContext, type CollectResult } from '../shared/common';
+import { emptyResult } from '../shared/common';
+import type { CollectContext, CollectResult } from '../shared/common.types';
 import { collectGerrit } from './gerrit';
 import { collectLocalGit } from '../git/git';
 import { collectGitRemoteSource, collectGogs } from '../git/gitremote';

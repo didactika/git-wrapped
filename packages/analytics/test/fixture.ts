@@ -1,6 +1,6 @@
 import { DEMO_PERSONA, parseConfig, syntheticEvents, syntheticOrg, emptyEvents, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
 import { accountKey, assemblePeople, type Assembled } from '@git-wrapped/collect';
-import type { Dataset } from '../../cli/src/pipeline/pipeline';
+import type { Dataset } from '../../cli/src/pipeline';
 
 export const NOW = new Date('2026-12-15T12:00:00Z');
 

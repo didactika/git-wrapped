@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { emptyEvents, localTime, parseConfig } from '@git-wrapped/core';
-import { buildDemo, demoAssembled, writeSite } from '../../src/pipeline/pipeline';
+import { buildDemo, demoAssembled, writeSite } from '../../src/pipeline';
 import { readPerson } from '../site-fixture';
 
 const dirs: string[] = [];

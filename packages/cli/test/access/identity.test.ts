@@ -8,7 +8,7 @@ import { parseConfig, type Account } from '@git-wrapped/core';
 import { appTokens } from '../../src/access/app-token';
 import { identifiable, publicAuth, publicIdentity, workerAccounts } from '../../src/access/auth';
 import { identify } from '../../src/access/identity';
-import { buildFromConfig } from '../../src/pipeline/pipeline';
+import { buildFromConfig } from '../../src/pipeline';
 
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const spy = (fn: (url: string) => Response) => vi.fn(async (url: string, _init?: RequestInit) => fn(url));

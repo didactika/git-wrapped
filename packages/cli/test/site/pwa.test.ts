@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ManifestSchema, buildManifest, fillWorker, finishPwa, injectHead, preparePwa, shellFiles, shortName, validateManifest, versionOf } from '../../src/site/pwa';
 import { buildCsp } from '../../src/site/harden';
-import { buildDemo, buildFromConfig } from '../../src/pipeline/pipeline';
+import { buildDemo, buildFromConfig } from '../../src/pipeline';
 import { fakeWeb } from '../site-fixture';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'gw-pwa-'));

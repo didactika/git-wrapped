@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join, relative, sep } from 'node:path';
 import { z } from 'zod';
 import { OFFLINE_PAGE, SHELL_PAGE, isPrivatePath, sanitizeBuild, type Build } from '@git-wrapped/core/pwa';
-import { hardenHtml, type CspOptions } from './harden';
+import { hardenHtml } from './harden';
+import type { CspOptions } from './harden.types';
 
 /* ---------------------------------------------------------------------------------------------
  * Web app manifest and service worker of each generated site. Every address is relative, so the

@@ -1,9 +1,9 @@
 /** The installation token of a GitHub App expires: it is renewed in time, after a 401 and only once. */
 import { describe, expect, it } from 'vitest';
 import { redact } from '@git-wrapped/core';
-import { GitHub } from '../../src/providers/github/github';
-import type { RequestOptions } from '../../src/shared/http';
-import type { TokenProvider } from '../../src/shared/token';
+import { GitHub } from '../../src/providers/github';
+import type { RequestOptions } from '../../src/shared/http.types';
+import type { TokenProvider } from '../../src/shared/token.types';
 import { json } from '../helpers';
 
 const HOUR = 3_600_000;

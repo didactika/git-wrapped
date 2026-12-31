@@ -1,23 +1,10 @@
-import { counts, MAX_LENGTH, TABLE_NAMES, TABLES, type ColumnType, type Counts, type Model, type TableName, type Value } from '../model/schema';
-import { batches, migrate, notOurs, type Writer } from './common';
-
-/** The minimum used of an SQL driver: one connection, with parameters always apart from the statement. */
-export interface SqlClient {
-  query(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
-  end(): Promise<void>;
-}
-
-export interface Dialect {
-  type(t: ColumnType): string;
-  placeholder(n: number): string;
-  tableOptions: string;
-  /** Indexes go inside CREATE TABLE (MySQL) or apart (PostgreSQL). */
-  inlineIndexes: boolean;
-  lock(client: SqlClient, instance: string): Promise<void>;
-  unlock(client: SqlClient, instance: string): Promise<void>;
-  /** Tables with the prefix that exist in the connected database. */
-  existing: string;
-}
+import { counts, MAX_LENGTH, TABLE_NAMES, TABLES, type TableName } from '../model/schema';
+import type { ColumnType, Value } from '../model/schema.types';
+import type { Model } from '../model/schema';
+import type { Counts } from '../model/schema';
+import { batches, migrate, notOurs } from './common';
+import type { Writer } from './common.types';
+import type { Dialect, SqlClient } from './sql.types';
 
 const table = (t: TableName | 'schema') => `gw_${t}`;
 const columnsOf = (t: TableName) => ['instance_id', ...TABLES[t].columns.map((c) => c.name)];

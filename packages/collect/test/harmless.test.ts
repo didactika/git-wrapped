@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { attempt, type Notice } from '../src/shared/common';
+import { attempt } from '../src/shared/common';
+import type { Notice } from '../src/shared/common.types';
 import { HttpError } from '../src/shared/http';
 
 describe('notices that leave no figure out', () => {

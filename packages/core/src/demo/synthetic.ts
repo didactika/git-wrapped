@@ -1,4 +1,5 @@
 import type { CommitEvent, IssueEvent, PersonEvents, PipelineEvent, PullEvent, ReviewEvent } from '../activity/events.types';
+import type { Persona } from './synthetic.types';
 
 /** Deterministic pseudo-random generator (the same result with the same seed). */
 export function rng(seed: number): () => number {
@@ -7,18 +8,6 @@ export function rng(seed: number): () => number {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}
-
-export interface Persona {
-  id: string;
-  name: string;
-  login: string;
-  /** Approximate commits per year. */
-  perYear: number;
-  /** From 0 to 1: tendency to work at night. */
-  night: number;
-  repos: string[];
-  peers: string[];
 }
 
 const REPO_LANGS: Record<string, Record<string, number>> = {

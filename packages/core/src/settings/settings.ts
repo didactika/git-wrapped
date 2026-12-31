@@ -7,10 +7,13 @@ import '../shared/zodcfg';
 import { MAX_IMAGES_BYTES, imagesIssues } from '../rules/images';
 import { parse, parseDocument } from 'yaml';
 import { z } from 'zod';
-import { ConfigSchema } from '../config/config';
-import { issueOf, type ConfigIssue } from '../shared/messages';
-import { applyOps, keepWriting, writeYaml, type Op } from './ops';
+import { ConfigSchema } from '../config/schema';
+import { issueOf } from '../shared/messages';
+import type { ConfigIssue } from '../shared/messages';
+import { applyOps, keepWriting, writeYaml } from './ops';
+import type { Op } from './ops.types';
 import { redact } from '../shared/security';
+import type { Settings, SettingsFiles, Applied } from './settings.types';
 
 export const EDITABLE_KEYS = [
   'title', 'languages', 'timezone', 'period', 'publish_on', 'years', 'story', 'history', 'people_mode', 'people', 'exclude', 'admins', 'source_filters', 'notify',
@@ -46,8 +49,6 @@ export const SettingsSchema = z.object({
   /** Which repositories of a source of the configuration are read, by the identifier of the source. */
   source_filters: z.record(z.string().min(1).max(600), filter).optional(),
 }).strict();
-
-export type Settings = Record<string, unknown>;
 
 const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -165,9 +166,6 @@ export function identityOf(settings: Settings): string {
     .flatMap((p) => (Array.isArray(p.aliases) ? p.aliases : []).map((a) => JSON.stringify([p.id, String(a).toLowerCase()]))).sort();
   return JSON.stringify([admins, people, aliases]);
 }
-
-export interface SettingsFiles { settings: string; rules: string | null }
-export type Applied = { ok: true; files: SettingsFiles } | { ok: false; error: 'invalid_request' | 'not_editable' | 'invalid_settings'; issues?: ConfigIssue[] };
 
 const editable = (o: Op): boolean => o.file === 'rules'
   || ((EDITABLE_KEYS as readonly string[]).includes(o.key) && (o.key !== 'source_filters' || o.k === 'set' || o.k === 'unset'));

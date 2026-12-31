@@ -4,14 +4,8 @@
  */
 import { accountKey, defaultHostOf, maskEmails, normalizeHost, renderMessage, usesNumericId, CodedError, PLATFORMS, isPlatformId, type Account, type MessageLang, type WrappedConfig } from '@git-wrapped/core';
 import { CONCURRENCY, HttpError, mapLimit, request, type RequestOptions } from '@git-wrapped/collect';
-import type { AppTokens } from './app-token';
-
-export interface Identity {
-  id?: string;
-  /** `changed`: the username now has an identifier other than the fixed one. `unresolved`: it could not be known. */
-  problem?: 'changed' | 'unresolved';
-}
-export type Identify = (a: Account) => Identity;
+import type { AppTokens } from './app-token.types';
+import type { Identify, Identity } from './identity.types';
 
 /** Without asking anyone: only the identifier fixed in the configuration counts. */
 export const pinnedOnly: Identify = (a) => (a.id ? { id: a.id } : { problem: 'unresolved' });

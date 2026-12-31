@@ -10,17 +10,13 @@ import { sourceCredentials } from './credentials';
 import { CodedError } from '../shared/messages';
 import { defaultHostOf, normalizeHost } from '../platforms';
 import { ENV_NAME, HOSTNAME } from '../shared/security';
+import type { PublicKey, PrivateKey, Binding, SealedCredential } from './sealed.types';
 
 export const SEALED_VERSION = 1;
 /** The most a credential may weigh, in bytes of UTF-8. */
 export const MAX_CREDENTIAL_BYTES = 16 * 1024;
 /** Folder of the envelopes, beside the settings. */
 export const CREDENTIALS_FOLDER = 'credentials';
-
-/** What an envelope is bound to. */
-export interface Binding { name: string; type: string; host: string }
-/** What is stored. `type` and `host` say what it was sealed for; `saved` is informative. */
-export interface SealedCredential extends Binding { v: number; kid: string; epk: string; iv: string; ct: string; saved: string }
 
 const enc = new TextEncoder();
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
@@ -34,9 +30,6 @@ const fromB64url = (s: string): Uint8Array<ArrayBuffer> => {
 /** The identifier of a key pair: the start of the SHA-256 of its public key. */
 const keyId = async (publicRaw: Uint8Array<ArrayBuffer>): Promise<string> =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', publicRaw)).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
-
-export interface PublicKey { key: CryptoKey; raw: Uint8Array<ArrayBuffer>; kid: string }
-export interface PrivateKey { key: CryptoKey; raw: Uint8Array<ArrayBuffer>; kid: string }
 
 /** A new pair, each one line of base64url: the public one as the raw point, the private one as PKCS#8. */
 export async function generateSealingKeys(): Promise<{ publicKey: string; privateKey: string; kid: string }> {

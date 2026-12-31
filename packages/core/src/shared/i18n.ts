@@ -1,4 +1,4 @@
-export type Dict = Record<string, string>;
+import type { Dict, TFn } from './i18n.types';
 
 /** Picks the language from the list of the browser. Falls to the first supported one or to the fallback. */
 export function detectLocale(preferred: readonly string[], supported: readonly string[], fallback = 'en'): string {
@@ -9,9 +9,6 @@ export function detectLocale(preferred: readonly string[], supported: readonly s
   }
   return supported.includes(fallback) ? fallback : (supported[0] ?? fallback);
 }
-
-/** `num` writes the variables that are numbers; the plural is still chosen by the number itself. */
-export type TFn = (key: string, vars?: Record<string, string | number>, num?: (v: number) => string) => string;
 
 /** `key`, or its plural form for `vars.n` (`key_one`, `key_other`) if one exists. */
 export function pluralKey(key: string, vars: Record<string, string | number> | undefined, rules: Intl.PluralRules, has: (key: string) => boolean): string {

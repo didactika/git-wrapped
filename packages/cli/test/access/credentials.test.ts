@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CredentialFileError, credentialValue, decryptJSON, deploymentOf, parseConfig, redact, secretsFromEnv, type CredentialReport } from '@git-wrapped/core';
 import { noteExpiry, readSecretFile, secretValues, sourceStatuses } from '../../src/access/credentials';
-import { buildFromConfig } from '../../src/pipeline/pipeline';
+import { buildFromConfig } from '../../src/pipeline';
 import { rewriteAdminReports } from '../../src/site/admin-area';
 
 const now = new Date('2026-12-28T10:00:00Z');

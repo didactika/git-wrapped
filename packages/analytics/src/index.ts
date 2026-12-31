@@ -1,16 +1,20 @@
 import { redact, secretsFromEnv, type AnalyticsConfig, type AnalyticsEngine, type WrappedConfig } from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect';
-import { parseConnection, type Connection } from './connection/connection';
+import { parseConnection } from './connection/connection';
+import type { Connection } from './connection/connection.types';
 import { buildModel } from './model/model';
-import { counts, TABLE_NAMES, type Counts } from './model/schema';
-import type { Writer } from './writers/common';
+import { counts, TABLE_NAMES } from './model/schema';
+import type { Counts } from './model/schema';
+import type { Writer } from './writers/common.types';
 import { mongoWriter } from './writers/mongodb';
 import { mysqlWriter } from './writers/mysql';
 import { neo4jWriter } from './writers/neo4j';
 import { postgresWriter } from './writers/postgresql';
 
+export * from './connection/connection.types';
 export * from './connection/connection';
 export * from './model/model';
+export * from './model/schema.types';
 export * from './model/schema';
 export * from './settings-db';
 

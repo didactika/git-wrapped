@@ -2,12 +2,11 @@
  * A rule condition in words, for who has not earned a badge yet. The texts are those of the badge editor of the
  * administration (`adm.metric.*`, `adm.trivia.*` and `adm.cond.or` of its locales), which a test keeps equal.
  */
-import { getMetric, type Cond } from './rules';
-import type { Dict } from '../shared/i18n';
+import { getMetric } from './metrics';
+import type { Cond } from './rules.types';
+import type { Dict } from '../shared/i18n.types';
+import type { ConditionLang, ConditionText } from './condition-langs';
 
-export const CONDITION_LANGS = ['es', 'en'] as const;
-export type ConditionLang = (typeof CONDITION_LANGS)[number];
-export type ConditionText = Record<ConditionLang, string>;
 
 export const CONDITION_TEXTS: Record<ConditionLang, Dict> = {
   es: {

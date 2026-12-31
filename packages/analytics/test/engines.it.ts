@@ -10,14 +10,15 @@ import { promisify } from 'node:util';
 import { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AnalyticsSchema, type AnalyticsEngine } from '@git-wrapped/core';
-import { saveDataset, type Dataset } from '../../cli/src/pipeline/pipeline';
+import { saveDataset, type Dataset } from '../../cli/src/pipeline';
 import { buildModel, parseConnection, runExport, TABLE_NAMES, type Model } from '../src/index';
-import type { Writer } from '../src/writers/common';
+import type { Writer } from '../src/writers/common.types';
 import { MongoWriter } from '../src/writers/mongodb';
 import { mysqlClient, mysqlDialect } from '../src/writers/mysql';
 import { neo4jSession, Neo4jWriter } from '../src/writers/neo4j';
 import { postgresClient, postgresDialect } from '../src/writers/postgresql';
-import { SqlWriter, type SqlClient } from '../src/writers/sql';
+import { SqlWriter } from '../src/writers/sql';
+import type { SqlClient } from '../src/writers/sql.types';
 import { assemble, config, HOSTILE, hostilePeople, NOW, syntheticDataset } from './fixture';
 
 const engine = process.env.GW_AN_ENGINE as AnalyticsEngine | undefined;

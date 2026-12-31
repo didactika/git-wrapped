@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '@git-wrapped/core';
 import { assertNoSecrets, buildCsp, connectOrigins, hardenHtml, hardenSite, headersFile, isInside, normalizeOrigin, readLimited, resolveInside } from '../../src/site/harden';
-import { buildDemo, buildFromConfig, writeSite } from '../../src/pipeline/pipeline';
+import { buildDemo, buildFromConfig, writeSite } from '../../src/pipeline';
 import { finishPwa, hardenOffline, preparePwa } from '../../src/site/pwa';
 import { fakeWeb } from '../site-fixture';
 

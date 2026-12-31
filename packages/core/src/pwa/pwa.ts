@@ -1,3 +1,5 @@
+import type { RequestFacts, Strategy, ResponseFacts, Build, Revalidation } from './pwa.types';
+
 /**
  * What the service worker may keep. Pure functions, no browser objects, so the rules are tested one by one and the
  * worker (sw.ts) and the sign-out cleanup (purge.ts) read the same ones.
@@ -10,18 +12,6 @@ export const CACHE_PREFIX = 'gw-';
 export const CONFIG_PATH = 'data/config.json';
 export const SHELL_PAGE = 'index.html';
 export const OFFLINE_PAGE = 'offline.html';
-
-/** How the worker answers a request. `bypass` means it does not touch it: the browser goes to the network as if there were no worker. */
-export type Strategy = 'bypass' | 'navigate' | 'shell' | 'config';
-
-export interface RequestFacts {
-  method: string;
-  /** Request mode: `navigate` for page loads. */
-  mode?: string;
-  url: string;
-  /** The request carries an Authorization header. */
-  authorization?: boolean;
-}
 
 /** The path of `url` relative to the worker's scope, or null when it is another origin or outside the scope. Query and hash are dropped. */
 export function relativePath(url: string, scope: string): string | null {
@@ -68,9 +58,6 @@ export function strategyFor(req: RequestFacts, scope: string, precache: Readonly
   if (precache.has(rel)) return 'shell';
   return 'bypass';
 }
-
-/** What a response must look like to be stored: a complete, successful, same-origin answer that did not ask not to be kept. */
-export interface ResponseFacts { status: number; type: string; cacheControl?: string | null; vary?: string | null; setCookie?: boolean }
 export function isStorable(res: ResponseFacts): boolean {
   if (res.status !== 200) return false; // no partial (206) or redirected-away answers, no errors
   if (res.type !== 'basic' && res.type !== 'default') return false; // no opaque or cross-origin responses
@@ -92,9 +79,6 @@ export function scopeId(scope: string): string {
 export const cacheName = (version: string, scope: string): string => `${CACHE_PREFIX}${scopeId(scope)}-${version}`;
 /** A cache of this site, at this scope, that belongs to another build: to be deleted when a new worker takes over. Other scopes are never touched. */
 export const isStaleCache = (name: string, version: string, scope: string): boolean => name.startsWith(`${CACHE_PREFIX}${scopeId(scope)}-`) && name !== cacheName(version, scope);
-
-/** The build description that the CLI writes into sw.js. */
-export interface Build { version: string; files: string[] }
 /** A defensive reading of the build: anything private in the list is dropped, so a bad build can never precache personal data. */
 export function sanitizeBuild(b: unknown): Build {
   const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
@@ -105,12 +89,7 @@ export function sanitizeBuild(b: unknown): Build {
 
 /** Builds the key under which a navigation is answered: always the shell page, never the URL that was asked for. */
 export const shellKey = (): string => SHELL_PAGE;
-
-/** How a stored shell file is kept fresh once it has been served. */
-export type Revalidation =
-  | 'none' // hashed files never change under the same name
-  | 'worker' // the page itself: a new version arrives as a new worker (so page and files always belong to one build)
-  | 'refetch'; // icons, manifest, offline page: fetched again in the background and replaced
+ // icons, manifest, offline page: fetched again in the background and replaced
 export function revalidation(rel: string): Revalidation {
   if (rel.startsWith('assets/')) return 'none';
   if (rel === SHELL_PAGE || rel === './') return 'worker';

@@ -54,7 +54,7 @@ describe('GitHub App installation token', () => {
 
 describe('integration with the build', () => {
   it('without token or App, the error explains it; with App, reading uses the installation token', async () => {
-    const { collectDataset } = await import('../../src/pipeline/pipeline');
+    const { collectDataset } = await import('../../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const cfg = parseConfig('sources:\n  - type: github\n    org: acme\n');
     await expect(collectDataset(cfg, {}, () => {})).rejects.toThrow(/GITHUB_APP_ID/);
@@ -82,7 +82,7 @@ describe('integration with the build', () => {
 
 describe('long build', () => {
   it('renews the token without writing it to the log and notes it to search for it in the site', async () => {
-    const { collectDataset } = await import('../../src/pipeline/pipeline');
+    const { collectDataset } = await import('../../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const lines: string[] = []; const minted = new Set<string>();
     let issued = 0; let rejected = false;
@@ -118,7 +118,7 @@ describe('permissions of the App token', () => {
     expect(asked).toEqual([{ permissions: { contents: 'read', pull_requests: 'read', issues: 'read', metadata: 'read' } }]);
   });
   it('without “issues” it warns in the log and goes on', async () => {
-    const { collectDataset } = await import('../../src/pipeline/pipeline');
+    const { collectDataset } = await import('../../src/pipeline');
     const { parseConfig } = await import('@git-wrapped/core');
     const { asked, f } = app({ contents: 'read', pull_requests: 'read', metadata: 'read' });
     const lines: string[] = [];

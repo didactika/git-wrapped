@@ -4,7 +4,7 @@ import { ANALYTICS_ENGINES, type AnalyticsEngine } from '@git-wrapped/core';
 import { assemblePeople } from '@git-wrapped/collect/node';
 import { readEffective } from '../settings-store';
 import { openStored } from '../access/credentials';
-import { collectDataset, loadDataset, reportBots, reportDataset } from '../pipeline/pipeline';
+import { collectDataset, loadDataset, reportBots, reportDataset } from '../pipeline';
 
 export interface ExportCommand {
   to?: string; cache: string; fromCache?: boolean; dryRun?: boolean;
@@ -13,7 +13,7 @@ export interface ExportCommand {
   load?: () => Promise<typeof import('@git-wrapped/analytics')>;
 }
 
-const bundled = () => import(new URL('../analytics.js', import.meta.url).href) as Promise<typeof import('@git-wrapped/analytics')>;
+const bundled = () => import(new URL('./analytics.js', import.meta.url).href) as Promise<typeof import('@git-wrapped/analytics')>;
 
 /** `git-wrapped export`: the same data as `build`, written to a database. */
 export async function exportFromConfig(cfgPath: string, o: ExportCommand): Promise<void> {

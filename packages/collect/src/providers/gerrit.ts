@@ -1,6 +1,8 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import { ApiClient, MAX_REPOS, Sink, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, type CollectContext, type CollectResult, type Step, unique } from '../shared/common';
-import { HttpError, type Fetch, waiting, type RequestOptions } from '../shared/http';
+import { ApiClient, MAX_REPOS, Sink, attempt, basicAuth, before, capRepos, langsFromFiles, limitNotice, unique } from '../shared/common';
+import type { CollectContext, CollectResult, Step } from '../shared/common.types';
+import { HttpError, type Fetch, waiting } from '../shared/http';
+import type { RequestOptions } from '../shared/http.types';
 
 export interface GerritOptions extends RequestOptions { host: string; contextPath?: string; user: string; token: string; insecure?: boolean; fetch?: Fetch }
 

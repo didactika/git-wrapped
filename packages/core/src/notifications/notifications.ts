@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { MESSAGE_LANGS, msg, renderMessage, type MessageLang } from '../shared/messages';
 import { serverHost } from '../platforms';
 import { dayOf } from '../activity/period';
-import { opensOn, yearAvailable, type YearsRule } from '../story/years';
+import { opensOn, yearAvailable } from '../story/years';
+import type { YearsRule } from '../story/years.types';
 
 const envName = z.string().regex(/^[A-Z_][A-Z0-9_]{0,99}$/);
 /** The address that is announced: nothing in it can carry a key or a password. */

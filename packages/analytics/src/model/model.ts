@@ -1,6 +1,8 @@
 import { computeStats, isSafeId, publicLogin, resolvePeriod, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
 import type { Assembled } from '@git-wrapped/collect';
-import { MAX_LENGTH, TABLE_NAMES, type Model, type Row, type TableName } from './schema';
+import { MAX_LENGTH, TABLE_NAMES, type TableName } from './schema';
+import type { Row } from './schema.types';
+import type { Model } from './schema';
 import { hash, text } from './text';
 
 export interface ModelInput {

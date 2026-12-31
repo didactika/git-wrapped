@@ -5,7 +5,8 @@ import { COLLECTIONS, documents, MongoWriter, validator } from '../../src/writer
 import { mysqlDialect } from '../../src/writers/mysql';
 import { Neo4jWriter, nodeQuery, relQuery } from '../../src/writers/neo4j';
 import { postgresDialect } from '../../src/writers/postgresql';
-import { ddl, SqlWriter, type Dialect } from '../../src/writers/sql';
+import { ddl, SqlWriter } from '../../src/writers/sql';
+import type { Dialect } from '../../src/writers/sql.types';
 import { config, hostilePeople, NOW, assemble, syntheticDataset } from '../fixture';
 
 const hostile = buildModel({ cfg: config(), assembled: hostilePeople(), instance: 'i', commitMessages: true, now: NOW });

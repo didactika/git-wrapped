@@ -1,6 +1,7 @@
 import pg from 'pg';
-import type { Connection } from '../connection/connection';
-import { SqlWriter, textType, type Dialect, type SqlClient } from './sql';
+import type { Connection } from '../connection/connection.types';
+import { SqlWriter, textType } from './sql';
+import type { Dialect, SqlClient } from './sql.types';
 
 export const postgresDialect: Dialect = {
   type: (t) => textType(t, (n) => `VARCHAR(${n})`) ?? { int: 'INTEGER', num: 'DOUBLE PRECISION', bool: 'BOOLEAN', time: 'TIMESTAMPTZ', text: 'TEXT' }[t as 'int'],

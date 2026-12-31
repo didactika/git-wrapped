@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { generateSealingKeys, parseConfig, readPublicKey, redact, seal, type SealedCredential } from '@git-wrapped/core';
 import { openStored, secretValues, sourceStatuses, writeKeyPair } from '../../src/access/credentials';
-import { buildFromConfig } from '../../src/pipeline/pipeline';
+import { buildFromConfig } from '../../src/pipeline';
 import { readEffective } from '../../src/settings-store';
 
 const VALUE = 'marker-saved-credential-4b81d0e6';
