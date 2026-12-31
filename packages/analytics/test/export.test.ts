@@ -2,17 +2,29 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { exportFromConfig } from '../../cli/src/export';
+import { exportFromConfig } from '../../cli/src/commands/export';
 import { saveDataset } from '../../cli/src/pipeline';
 import { NOW, syntheticDataset } from './fixture';
 
 const dir = mkdtempSync(join(tmpdir(), 'gw-export-'));
 const cache = join(dir, 'dataset.json');
 saveDataset(cache, syntheticDataset());
-const write = (name: string, yaml: string) => { const f = join(dir, name); writeFileSync(f, yaml); return f; };
+const write = (name: string, yaml: string) => {
+  const f = join(dir, name);
+  writeFileSync(f, yaml);
+  return f;
+};
 const run = async (yaml: string, extra: { to?: string; dryRun?: boolean } = {}) => {
   const logs: string[] = [];
-  await exportFromConfig(write('wrapped.yml', `period: { mode: calendar-year, year: 2026 }\n${yaml}`), { cache, fromCache: true, env: {}, now: NOW, log: (l) => logs.push(l), load: () => import('../src/index'), ...extra });
+  await exportFromConfig(write('wrapped.yml', `period: { mode: calendar-year, year: 2026 }\n${yaml}`), {
+    cache,
+    fromCache: true,
+    env: {},
+    now: NOW,
+    log: (l) => logs.push(l),
+    load: () => import('../src/index'),
+    ...extra,
+  });
   return logs.join('\n');
 };
 
@@ -26,8 +38,15 @@ describe('git-wrapped export', () => {
   });
 
   it('an encrypted instance demands that it be asked for expressly', async () => {
-    await expect(run('encrypt: true\nanalytics: { instance: t }', { to: 'neo4j', dryRun: true })).rejects.toThrow(/export_readable_data_of_encrypted_instance/);
-    await expect(run('encrypt: true\nanalytics: { instance: t, export_readable_data_of_encrypted_instance: true }', { to: 'neo4j', dryRun: true })).resolves.toContain('dry run, nothing written');
+    await expect(run('encrypt: true\nanalytics: { instance: t }', { to: 'neo4j', dryRun: true })).rejects.toThrow(
+      /export_readable_data_of_encrypted_instance/,
+    );
+    await expect(
+      run('encrypt: true\nanalytics: { instance: t, export_readable_data_of_encrypted_instance: true }', {
+        to: 'neo4j',
+        dryRun: true,
+      }),
+    ).resolves.toContain('dry run, nothing written');
   });
 
   it('with --dry-run it counts what it would write, without address or connection', async () => {

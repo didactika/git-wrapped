@@ -5,13 +5,15 @@
   "type": "module",
   "main": "src/index.ts",
   "exports": {
-    "./pwa": "./src/pwa.ts",
+    "./pwa": "./src/pwa/index.ts",
     ".": "./src/index.ts"
   },
   "dependencies": {
     "yaml": "^2.7.0",
     "zod": "^4.6.7"
   },
-  "engines": { "node": ">=22.24.0" },
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "license": "Apache-2.0"
 }

@@ -1,8 +1,12 @@
 import neo4j from 'neo4j-driver';
-import type { Connection } from '../connection';
-import { counts, TABLES, type Column, type Counts, type Model, type Value } from '../schema';
+import type { Connection } from '../connection/connection.types';
+import { counts, TABLES } from '../model/schema';
+import type { Column, Value } from '../model/schema.types';
+import type { Model } from '../model/schema';
+import type { Counts } from '../model/schema';
 import { graph, NODE_LABELS, REL_TYPES, type GraphRel, type NodeTable, type RelType } from './graph';
-import { batches, migrate, notOurs, type Writer } from './common';
+import { batches, migrate, notOurs } from './common';
+import type { Writer } from './common.types';
 
 /** The minimum used of the driver: each statement is a transaction and data always go as parameters. */
 export interface CypherSession {
@@ -29,7 +33,8 @@ const REL_SET: Partial<Record<RelType, string>> = {
   WRITTEN_IN: 'r.lines = toInteger(row.props.lines)',
   USES: 'r.lines = toInteger(row.props.lines)',
   REVIEWED: 'r.reviews = toInteger(row.props.reviews)',
-  CONTRIBUTED_TO: 'r.commits = toInteger(row.props.commits), r.additions = toInteger(row.props.additions), r.deletions = toInteger(row.props.deletions), r.first = datetime(row.props.first), r.last = datetime(row.props.last)',
+  CONTRIBUTED_TO:
+    'r.commits = toInteger(row.props.commits), r.additions = toInteger(row.props.additions), r.deletions = toInteger(row.props.deletions), r.first = datetime(row.props.first), r.last = datetime(row.props.last)',
 };
 
 export function relQuery(type: RelType): string {
@@ -37,24 +42,41 @@ export function relQuery(type: RelType): string {
   return `UNWIND $rows AS row MATCH (a:${BASE} {uid: row.from}) MATCH (b:${BASE} {uid: row.to}) MERGE (a)-[r:${type} {instance: $instance}]->(b)${set ? ` SET ${set}` : ''}`;
 }
 
-const plain = (props: Record<string, Value>): Record<string, unknown> => Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]));
+const plain = (props: Record<string, Value>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]));
 
 export class Neo4jWriter implements Writer {
-  constructor(private session: CypherSession, private end: () => Promise<void> = async () => {}) {}
+  constructor(
+    private session: CypherSession,
+    private end: () => Promise<void> = async () => {},
+  ) {}
 
   private async migrate(): Promise<void> {
     const q = this.session.run.bind(this.session);
-    const [schema] = await q('MATCH (s:GitWrappedSchema {name: $name}) RETURN s.version AS version', { name: 'schema' });
+    const [schema] = await q('MATCH (s:GitWrappedSchema {name: $name}) RETURN s.version AS version', {
+      name: 'schema',
+    });
     if (!schema) {
       const [other] = await q(`MATCH (n:${BASE}) RETURN count(n) AS n`);
       if (Number(other?.n ?? 0)) throw notOurs('nodes “GitWrapped”');
       await q('MERGE (s:GitWrappedSchema {name: $name}) ON CREATE SET s.version = 0', { name: 'schema' });
     }
-    await migrate(Number(schema?.version ?? 0), [async () => {
-      await q(`CREATE CONSTRAINT gw_uid IF NOT EXISTS FOR (n:${BASE}) REQUIRE n.uid IS UNIQUE`);
-      await q(`CREATE INDEX gw_instance IF NOT EXISTS FOR (n:${BASE}) ON (n.instance)`);
-      await q('CALL db.awaitIndexes(120)');
-    }], async (version) => { await q('MATCH (s:GitWrappedSchema {name: $name}) SET s.version = toInteger($version)', { name: 'schema', version }); });
+    await migrate(
+      Number(schema?.version ?? 0),
+      [
+        async () => {
+          await q(`CREATE CONSTRAINT gw_uid IF NOT EXISTS FOR (n:${BASE}) REQUIRE n.uid IS UNIQUE`);
+          await q(`CREATE INDEX gw_instance IF NOT EXISTS FOR (n:${BASE}) ON (n.instance)`);
+          await q('CALL db.awaitIndexes(120)');
+        },
+      ],
+      async (version) => {
+        await q('MATCH (s:GitWrappedSchema {name: $name}) SET s.version = toInteger($version)', {
+          name: 'schema',
+          version,
+        });
+      },
+    );
   }
 
   /**
@@ -73,17 +95,26 @@ export class Neo4jWriter implements Writer {
     }
     for (const type of REL_TYPES) {
       for (const batch of batches(rels.filter((r) => r.type === type))) {
-        await run(relQuery(type), { instance, rows: batch.map((r: GraphRel) => ({ from: r.from, to: r.to, props: plain(r.props) })) });
+        await run(relQuery(type), {
+          instance,
+          rows: batch.map((r: GraphRel) => ({ from: r.from, to: r.to, props: plain(r.props) })),
+        });
       }
     }
     // Own relationships that no longer apply (for example, a commit that moves to another person).
     const wanted = new Set(rels.map((r) => `${r.type} ${r.from} ${r.to}`));
-    const found = await run(`MATCH (a:${BASE} {instance: $instance})-[r {instance: $instance}]->(b:${BASE}) RETURN elementId(r) AS id, type(r) AS type, a.uid AS from, b.uid AS to`, { instance });
+    const found = await run(
+      `MATCH (a:${BASE} {instance: $instance})-[r {instance: $instance}]->(b:${BASE}) RETURN elementId(r) AS id, type(r) AS type, a.uid AS from, b.uid AS to`,
+      { instance },
+    );
     const staleRels = found.filter((r) => !wanted.has(`${r.type} ${r.from} ${r.to}`)).map((r) => r.id);
     for (const ids of batches(staleRels)) await run('MATCH ()-[r]->() WHERE elementId(r) IN $ids DELETE r', { ids });
     const keep = new Set(nodes.map((n) => n.uid));
-    const staleNodes = (await run(`MATCH (n:${BASE} {instance: $instance}) RETURN n.uid AS uid`, { instance })).map((r) => String(r.uid)).filter((u) => !keep.has(u));
-    for (const uids of batches(staleNodes)) await run(`MATCH (n:${BASE} {instance: $instance}) WHERE n.uid IN $uids DETACH DELETE n`, { instance, uids });
+    const staleNodes = (await run(`MATCH (n:${BASE} {instance: $instance}) RETURN n.uid AS uid`, { instance }))
+      .map((r) => String(r.uid))
+      .filter((u) => !keep.has(u));
+    for (const uids of batches(staleNodes))
+      await run(`MATCH (n:${BASE} {instance: $instance}) WHERE n.uid IN $uids DETACH DELETE n`, { instance, uids });
     return counts(model);
   }
 
@@ -96,16 +127,30 @@ export class Neo4jWriter implements Writer {
 export async function neo4jSession(c: Connection): Promise<{ session: CypherSession; end: () => Promise<void> }> {
   const encrypted = /^[a-z0-9]+\+s/i.test(c.url);
   const driver = neo4j.driver(c.url, neo4j.auth.basic(c.user ?? 'neo4j', c.password ?? ''), {
-    ...(encrypted ? {} : c.tls ? { encrypted: 'ENCRYPTION_ON', trust: 'TRUST_SYSTEM_CA_SIGNED_CERTIFICATES' } : { encrypted: 'ENCRYPTION_OFF' }),
-    connectionTimeout: 15000, maxTransactionRetryTime: 15000, userAgent: 'git-wrapped', disableLosslessIntegers: true,
+    ...(encrypted
+      ? {}
+      : c.tls
+        ? { encrypted: 'ENCRYPTION_ON', trust: 'TRUST_SYSTEM_CA_SIGNED_CERTIFICATES' }
+        : { encrypted: 'ENCRYPTION_OFF' }),
+    connectionTimeout: 15000,
+    maxTransactionRetryTime: 15000,
+    userAgent: 'git-wrapped',
+    disableLosslessIntegers: true,
   });
-  try { await driver.verifyConnectivity({ database: c.database }); } catch (e) { await driver.close(); throw e; }
+  try {
+    await driver.verifyConnectivity({ database: c.database });
+  } catch (e) {
+    await driver.close();
+    throw e;
+  }
   const session = driver.session(c.database ? { database: c.database } : {});
   const wrapped: CypherSession = {
     // Managed transactions: the driver repeats those that fail because of a passing conflict. Schema ones go apart.
     run: async (query, params) => {
       const schema = /^(CREATE (CONSTRAINT|INDEX)|CALL db\.)/.test(query);
-      const result = schema ? await session.run(query, params) : await session.executeWrite((tx) => tx.run(query, params));
+      const result = schema
+        ? await session.run(query, params)
+        : await session.executeWrite((tx) => tx.run(query, params));
       return result.records.map((r) => r.toObject());
     },
     close: () => session.close(),

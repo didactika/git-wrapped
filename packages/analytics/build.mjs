@@ -13,6 +13,18 @@ await build({
   format: 'esm',
   target: 'node22',
   // Optional add-ons of the drivers (native code, cloud sign-in, proxies): not installed and loaded only if present.
-  external: ['pg-native', 'cloudflare:sockets', 'kerberos', '@mongodb-js/zstd', 'snappy', 'socks', 'aws4', 'gcp-metadata', 'mongodb-client-encryption', '@aws-sdk/credential-providers', '@mongodb-js/saslprep-native'],
+  external: [
+    'pg-native',
+    'cloudflare:sockets',
+    'kerberos',
+    '@mongodb-js/zstd',
+    'snappy',
+    'socks',
+    'aws4',
+    'gcp-metadata',
+    'mongodb-client-encryption',
+    '@aws-sdk/credential-providers',
+    '@mongodb-js/saslprep-native',
+  ],
   banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
 });
