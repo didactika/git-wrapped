@@ -2,8 +2,10 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import { figureName } from '../../figures';
+import { imageOf } from '../../../art/medal';
 import { breakParts, esc, hashStr, icon } from '../../util';
-import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, badgeName, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, badgeName, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, badgeArt } from '../../screens/parts';
+import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
 import { tapVars } from '../../screens';
 import type { Ctx } from '../../ctx';
 import { px, sprite, cells } from './pixel';
@@ -272,10 +274,13 @@ function growth(x: Ctx): string {
 function badges(x: Ctx): string {
   const earned = x.b.profile.badges; const locked = lockedBadges(x); const all = earned.length + locked.length;
   const size = all <= 8 ? 's' : all <= 15 ? 'm' : all <= 24 ? 'l' : 'xl';
-  const cell = (id: string, ic: string, name: string, lock: boolean, i: number) => `<button type="button" class="ar-bd${lock ? ' lock' : ''} k${i % 4}" style="--i:${i}" data-d="badge:${esc(id)}" title="${esc(name)}"><span class="ar-medal">${icon(ic)}${lock ? sprite(LOCK, 'ar-lock') : ''}</span><span class="ar-bdn">${esc(name)}</span></button>`;
+  const cell = (e: EarnedBadge | LockedBadge, name: string, lock: boolean, i: number) => {
+    const m = badgeArt(x, e, name, lock);
+    return `<button type="button" class="ar-bd${lock ? ' lock' : ''} k${i % 4}" style="--i:${i}" data-d="badge:${esc(e.id)}" title="${esc(name)}"><span class="ar-medal${m.cls}"${m.attr}>${m.inner}${lock ? sprite(LOCK, 'ar-lock') : ''}</span><span class="ar-bdn">${esc(name)}</span></button>`;
+  };
   const slots = [
-    ...earned.map((e, i) => cell(e.id, e.icon, label(x, 'badge.' + e.id, e.id), false, i)),
-    ...locked.map((e, i) => cell(e.id, e.secret ? 'key' : e.icon, badgeName(x, e), true, earned.length + i)),
+    ...earned.map((e, i) => cell(e, label(x, 'badge.' + e.id, e.id), false, i)),
+    ...locked.map((e, i) => cell(e, badgeName(x, e), true, earned.length + i)),
   ].join('');
   return A(`${tag(x.t('s.badges.k'), TROPHY.slice(0, 9))}${say(esc(earned.length ? `${x.t('s.badges.l1')} ${x.t('s.badges.l2', { n: earned.length })}` : x.t('ar.badges.none')), 0)}`)
     + V(`<div class="ar-shelf" data-size="${size}" data-rove>${slots}</div>`)
@@ -324,9 +329,11 @@ function print(x: Ctx): string {
 function archetype(x: Ctx): string {
   const a = x.b.profile.archetype as NonNullable<typeof x.b.profile.archetype>;
   const name = label(x, 'archetype.' + a.id, a.id); const mod = x.b.profile.modifier;
-  const item = ITEMS[figureName(a.id, a.emblem)]!;
+  const picture = imageOf(x.b.profile.images, a.image);
+  // The hero carries the image of the rule, if it has one, or the item of its figure.
+  const carried = picture ? `<img class="ar-item ar-picture" src="${esc(picture)}" alt="${esc(name)}">` : sprite(ITEMS[figureName(a.id, a.emblem)]!, 'ar-item');
   return A(`${tag(x.t('s.archetype.k'), CROWN)}${say(esc(x.t('s.archetype.you')), 0)}<p class="ar-name">${big(name, 'ar-archpx')}</p>${mod ? `<p class="ar-mod fi" style="--i:3">${esc(label(x, 'modifier.' + mod, mod))}</p>` : ''}`)
-    + V(`<button type="button" class="fig ar-card" aria-label="${esc(name)}">${sprite(HERO, 'ar-char bob')}${sprite(item, 'ar-item')}<span class="ar-pedestal" aria-hidden="true"></span></button><div class="ar-traits" data-rove>${traits(x.s).map(([id, v]) => `<button type="button" class="ar-trait" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b>${meter(Math.round(v / 10), 'is')}</button>`).join('')}</div>`);
+    + V(`<button type="button" class="fig ar-card" aria-label="${esc(name)}">${sprite(HERO, 'ar-char bob')}${carried}<span class="ar-pedestal" aria-hidden="true"></span></button><div class="ar-traits" data-rove>${traits(x.s).map(([id, v]) => `<button type="button" class="ar-trait" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b>${meter(Math.round(v / 10), 'is')}</button>`).join('')}</div>`);
 }
 
 /** The end of the game: the trophy and the table of the best. */

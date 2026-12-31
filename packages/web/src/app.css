@@ -211,7 +211,6 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .provider-foot{display:flex;flex-wrap:wrap;gap:var(--gap-actions);align-items:center}
 .callback{display:grid;gap:.25rem;padding:.75rem;background:var(--bs-tertiary-bg);border-radius:var(--r-control);border:1px dashed var(--bs-border-color)}.callback code{overflow-wrap:anywhere}
 .preview-buttons{display:flex;flex-wrap:wrap;gap:var(--gap-actions)}.preview-buttons .btn{pointer-events:none}
-.badge-preview{display:flex;gap:.9rem;align-items:center}.badge-name{font-size:1.25rem}
 .hex{width:4rem;height:4.6rem;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;color:var(--ink);background:var(--accent-5)}
 .rarity-0{background:var(--series-8)}.rarity-1{background:var(--accent-7);color:#fff}.rarity-2{background:var(--accent-1);color:#fff}.rarity-3{background:var(--accent-6)}
 .progress-log ul{display:grid;gap:.15rem;margin-top:.4rem;font-family:var(--bs-font-mono);font-size:.75rem;color:var(--bs-secondary-color)}

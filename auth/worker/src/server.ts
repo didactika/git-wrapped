@@ -5,14 +5,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { ADMIN_BODY, ADMIN_ROUTES } from './admin';
+import { ADMIN_ROUTES, bodyLimit } from './admin';
 import { handle, type Env } from './index';
 import { RateLimiter } from './ratelimit';
 import type { SettingsStore } from './store';
 import { configuredStore } from './stores';
 
 const MAX_BODY = 8 * 1024;
-const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'ACCOUNTS_PARTS', 'SETTINGS_REPOSITORY', 'SETTINGS_APP_ID', 'SETTINGS_APP_KEY', 'RATE_LIMIT_PER_MINUTE'] as const;
+const NAMES = ['ALLOWED_ORIGINS', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_HOSTS', 'GITEA_HOSTS', 'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET', 'AZURE_CLIENT_ID', 'AZURE_TENANTS', 'ACCOUNTS', 'ACCOUNTS_PARTS', 'SETTINGS_REPOSITORY', 'SETTINGS_APP_ID', 'SETTINGS_APP_KEY', 'CREDENTIALS_PUBLIC_KEY', 'RATE_LIMIT_PER_MINUTE'] as const;
 /** The numbered parts of the accounts, as `ACCOUNTS_1` or `ACCOUNTS_1_FILE`. */
 const PART = /^(ACCOUNTS_\d+)(_FILE)?$/;
 
@@ -47,7 +47,8 @@ export function clientIp(req: IncomingMessage, trustedProxies: number): string {
 }
 
 async function readBody(req: IncomingMessage): Promise<Buffer | null> {
-  const max = ADMIN_ROUTES.includes((req.url ?? '').split('?')[0] as string) ? ADMIN_BODY : MAX_BODY;
+  const path = (req.url ?? '').split('?')[0] as string;
+  const max = ADMIN_ROUTES.includes(path) ? bodyLimit(path) : MAX_BODY;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {

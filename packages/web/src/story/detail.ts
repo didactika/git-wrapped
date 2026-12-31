@@ -1,4 +1,6 @@
 import type { TFn } from '@git-wrapped/core';
+import { medalParts } from '../art/medal';
+import type { Look } from '@git-wrapped/core';
 import { IC, breakParts } from './util';
 import { numberFmt } from '../views/admin/format';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
@@ -201,7 +203,20 @@ export function openDetail(root: HTMLElement, view: DetailView, o: DetailOptions
   function render(v: DetailView): HTMLElement {
     const root2 = h('div', 'dt-view'); root2.style.setProperty('--accent', v.accent ?? 'var(--dt-primary)');
     const head = h('header', 'dt-head');
-    const med = h('span', 'dt-medal'); med.setAttribute('aria-hidden', 'true'); const ic = s('svg', { viewBox: '0 0 24 24' }); ic.innerHTML = (Object.hasOwn(IC, v.icon ?? 'star') ? IC[v.icon ?? 'star'] : IC.star) ?? ''; med.append(ic);
+    const med = h('span', 'dt-medal'); med.setAttribute('aria-hidden', 'true');
+    // The drawing of an icon: a constant of the library, never data.
+    const glyph = (cls = ''): SVGSVGElement => { const ic = s('svg', { viewBox: '0 0 24 24', ...(cls ? { class: cls } : {}) }); ic.innerHTML = (Object.hasOwn(IC, v.icon ?? 'star') ? IC[v.icon ?? 'star'] : IC.star) ?? ''; return ic; };
+    const { image, locked, ...look } = v.look ?? {};
+    const m = medalParts(image ? { own: image } : undefined, { ...(look as Look), image: image ? 'own' : undefined }, { locked });
+    med.className += m.cls;
+    if (m.tint) { med.style.setProperty('--tint', m.tint.fill); med.style.setProperty('--on-tint', m.tint.ink); }
+    if (!m.shape) med.append(glyph());
+    else {
+      const shape = s('svg', { class: 'mdl-shape', viewBox: '-2 -2 104 104' }); shape.append(...m.paths.map(([c, d]) => s('path', { class: c, d })));
+      med.append(shape);
+      if (m.src) { const img = h('img', 'mdl-img'); img.src = m.src; img.alt = ''; img.style.clipPath = m.clip; med.append(img); }
+      else med.append(glyph('mdl-icon'));
+    }
     const txt = h('div', 'dt-ht');
     if (v.kicker) txt.append(h('p', 'dt-kicker', v.kicker));
     const title = h('h2', 'dt-title'); title.id = `${id}-t`; title.tabIndex = -1;

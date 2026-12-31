@@ -1,9 +1,9 @@
 /** Vinyl: the year as a record and its world. Every screen is an object of that world, drawn its own way. */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
-import { figureSvg } from '../../figures';
 import { breakParts, esc, icon } from '../../util';
-import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, badgeName, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, badgeName, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, archetypeArt, badgeArt } from '../../screens/parts';
+import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
 import { tapVars } from '../../screens';
 import type { Ctx } from '../../ctx';
 import { arc, disc, pick, polar, rainbow, reel, sleeveArt } from './art';
@@ -230,10 +230,14 @@ function growth(x: Ctx): string {
 function badges(x: Ctx): string {
   const earned = x.b.profile.badges; const locked = lockedBadges(x); const all = earned.length + locked.length;
   const size = all <= 8 ? 's' : all <= 18 ? 'm' : all <= 28 ? 'l' : 'xl';
-  const cell = (id: string, ic: string, name: string, lock: boolean, i: number) => `<button type="button" class="vn-bd${lock ? ' lock' : ''} c${i % 5}" style="--i:${i}" data-d="badge:${esc(id)}" title="${esc(name)}"><span class="vn-plectrum">${pick}${icon(ic)}</span><span class="vn-bdn">${esc(name)}</span></button>`;
+  const cell = (e: EarnedBadge | LockedBadge, name: string, lock: boolean, i: number) => {
+    const m = badgeArt(x, e, name, lock);
+    // A shape of its own takes the place of the pick.
+    return `<button type="button" class="vn-bd${lock ? ' lock' : ''} c${i % 5}" style="--i:${i}" data-d="badge:${esc(e.id)}" title="${esc(name)}"><span class="vn-plectrum${m.cls}"${m.attr}>${m.cls.includes(' mdl') ? '' : pick}${m.inner}</span><span class="vn-bdn">${esc(name)}</span></button>`;
+  };
   const cells = [
-    ...earned.map((e, i) => cell(e.id, e.icon, label(x, 'badge.' + e.id, e.id), false, i)),
-    ...locked.map((e, i) => cell(e.id, e.secret ? 'key' : e.icon, badgeName(x, e), true, earned.length + i)),
+    ...earned.map((e, i) => cell(e, label(x, 'badge.' + e.id, e.id), false, i)),
+    ...locked.map((e, i) => cell(e, badgeName(x, e), true, earned.length + i)),
   ].join('');
   return A(`${tag(x.t('vn.badges.k'))}${say(esc(x.t(earned.length > 1 ? 'vn.badges.say' : earned.length ? 'vn.badges.one' : 'vn.badges.none', { n: earned.length })), 0)}`)
     + V(`<div class="vn-picks" data-size="${size}" data-rove>${cells}</div>`)
@@ -268,7 +272,7 @@ function archetype(x: Ctx): string {
   const name = label(x, 'archetype.' + a.id, a.id); const mod = x.b.profile.modifier;
   const long = Math.max(...name.split(/\s+/).map((w) => [...w].length));
   return A(`${tag(x.t('vn.arch.k'))}<p class="vn-pre fi" style="--i:1">${esc(x.t('s.archetype.you'))}</p><h4 class="vn-arch fi" style="--len:${Math.max(7, long)};--i:2">${esc(name)}</h4>${mod ? `<p class="vn-mod fi" style="--i:3">${esc(label(x, 'modifier.' + mod, mod))}</p>` : ''}`)
-    + V(`<div class="vn-poster"><button type="button" class="fig vn-arc" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button><div class="vn-tones" data-rove>${traits(x.s).map(([id, v]) => `<button type="button" class="vn-tone" style="--k:${(Math.max(0, Math.min(100, v)) / 100).toFixed(2)}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b><i aria-hidden="true"><i></i></i></button>`).join('')}</div></div>`);
+    + V(`<div class="vn-poster"><button type="button" class="fig vn-arc" aria-label="${esc(name)}">${archetypeArt(x, name)}</button><div class="vn-tones" data-rove>${traits(x.s).map(([id, v]) => `<button type="button" class="vn-tone" style="--k:${(Math.max(0, Math.min(100, v)) / 100).toFixed(2)}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b><i aria-hidden="true"><i></i></i></button>`).join('')}</div></div>`);
 }
 
 /** The cassette to take away, with the year written on its label. */

@@ -6,6 +6,9 @@ import { parse } from 'yaml';
 import { applyOps, withoutAddresses, type Op } from '@git-wrapped/core';
 import type { Session } from '../auth/session';
 
+/** What the service says of a saved credential: never anything of its value. */
+export interface SavedCredential { name: string; saved: string; keyId: string }
+
 export interface Saved { version: string; settings: string; rules: string | null }
 export interface Revision { id: string; date: string; message: string }
 
@@ -26,7 +29,7 @@ export function refusalOf(status: number, body: Record<string, unknown>): Refusa
   if (error === 'confirm_required') return { kind: 'confirm' };
   if (error === 'recent_sign_in_required') return { kind: 'signin' };
   if (error === 'last_admin') return { kind: 'lastAdmin' };
-  if (error === 'invalid_settings' || error === 'not_editable' || error === 'invalid_request') return { kind: 'invalid' };
+  if (error === 'invalid_settings' || error === 'not_editable' || error === 'invalid_request' || error === 'not_storable' || error === 'invalid_value') return { kind: 'invalid' };
   if (status === 401 || status === 403) return { kind: 'denied' };
   return { kind: 'failed', ...(error === 'store_unavailable' && typeof body.step === 'string' ? { step: body.step } : {}) };
 }
@@ -83,9 +86,15 @@ export const settingsApi = (proxy: string, s: Session, f: typeof fetch = (...a) 
   history: () => call<{ version: string; entries: Revision[] }>(proxy, '/admin/history', s, {}, f),
   restore: (id: string, version: string, confirm: boolean) => call<{ version: string }>(proxy, '/admin/restore', s, { id, version, ...(confirm ? { confirm } : {}) }, f),
   look: () => call<{ title?: string; languages?: string[]; story?: { slide_seconds?: number } }>(proxy, '/settings/live', s, {}, f),
+  /** Where the service has no public key it is not enabled, and nothing about saved credentials is shown. */
+  credentials: () => call<{ enabled: boolean; entries: SavedCredential[] }>(proxy, '/admin/credentials', s, {}, f),
+  saveCredential: (binding: { name: string; type: string; host: string }, value: string) => call<SavedCredential>(proxy, '/admin/credentials/save', s, { ...binding, value }, f),
+  removeCredential: (name: string) => call<{ name: string }>(proxy, '/admin/credentials/remove', s, { name }, f),
 });
 
-export type SettingsApi = ReturnType<typeof settingsApi>;
+export type CredentialsApi = Pick<ReturnType<typeof settingsApi>, 'credentials' | 'saveCredential' | 'removeCredential'>;
+
+export type SettingsApi = Omit<ReturnType<typeof settingsApi>, keyof CredentialsApi>;
 
 const DEMO_KEY = 'gw:demo-settings';
 interface DemoRevision extends Revision { settings: string; rules: string | null }

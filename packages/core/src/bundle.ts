@@ -96,7 +96,7 @@ export function buildBundle(inp: BuildInput): WrappedBundle {
   const tz = inp.tz ?? 'UTC';
   const now = inp.now ?? new Date();
   const stats = computeStats(inp.events, inp.period, { tz, me: inp.me ?? (inp.person.login ? [inp.person.login] : []), labels: inp.labels, asOf: localTime(now.toISOString(), tz).date });
-  const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK);
+  const profile = evaluateProfile(stats, inp.pack ?? DEFAULT_PACK, { year: Number(inp.period.start.slice(0, 4)), personId: inp.person.id });
   const years = new Map<number, { commits: number; additions: number; deletions: number }>();
   for (const c of inp.events.commits) {
     if (c.merge) continue;

@@ -2,9 +2,9 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import type { Ctx } from '../../ctx';
-import { figureSvg } from '../../figures';
 import { esc, hashStr, icon, rng } from '../../util';
-import { A, B, V, addDays, badgeName, badgeSize, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, more, periodMonths, streakDots, traits, viewFor } from '../../screens/parts';
+import { A, B, V, addDays, badgeName, badgeSize, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, more, periodMonths, streakDots, traits, viewFor, archetypeArt, badgeArt } from '../../screens/parts';
+import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
 import { tapVars } from '../../screens';
 
 /** A key of this design with a form of its own for exactly one. */
@@ -363,9 +363,10 @@ const screens: DesignModule['screens'] = {
 
   badges: (x) => {
     const earned = x.b.profile.badges; const locked = lockedBadges(x); const n = earned.length + locked.length;
+    const mark = (e: EarnedBadge | LockedBadge, name: string, lock: boolean) => { const m = badgeArt(x, e, name, lock); return `<span class="o${m.cls}"${m.attr}>${m.inner}</span>`; };
     const cells = [
-      ...earned.map((e, i) => `<button type="button" class="tr-bg c${(i % 5) + 1} tr-pop" style="--i:${i}" data-d="badge:${esc(e.id)}"><span class="o">${icon(e.icon)}</span><span class="nm">${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
-      ...locked.map((e, i) => `<button type="button" class="tr-bg lock tr-pop" style="--i:${earned.length + i}" data-d="badge:${esc(e.id)}"><span class="o">${icon(e.secret ? 'key' : e.icon)}</span><span class="nm">${esc(badgeName(x, e))}</span></button>`),
+      ...earned.map((e, i) => `<button type="button" class="tr-bg c${(i % 5) + 1} tr-pop" style="--i:${i}" data-d="badge:${esc(e.id)}">${mark(e, label(x, 'badge.' + e.id, e.id), false)}<span class="nm">${esc(label(x, 'badge.' + e.id, e.id))}</span></button>`),
+      ...locked.map((e, i) => `<button type="button" class="tr-bg lock tr-pop" style="--i:${earned.length + i}" data-d="badge:${esc(e.id)}">${mark(e, badgeName(x, e), true)}<span class="nm">${esc(badgeName(x, e))}</span></button>`),
     ];
     return A(`${kick(x, 'tr.badges.k')}${head(esc(pl(x, 'tr.badges.say', earned.length)))}`)
       + V(`<div class="tr-fit"><div class="tr-stations" data-size="${badgeSize(n)}"${n < 3 ? ` style="--cols:${n}"` : ''} data-rove>${cells.join('')}</div></div>`)
@@ -379,7 +380,7 @@ const screens: DesignModule['screens'] = {
     const lines = traits(x.s).map(([id, v], i) => `<button type="button" class="tr-trait c${i + 1} tr-in" style="--i:${i + 3}" data-d="trait:${esc(id)}"><span>${t(x, 'trait.' + id)}</span><b>${v}</b><span class="rl" aria-hidden="true"><i class="tr-wipe" style="--i:${i};width:${pct(v)}"></i>${Array.from({ length: 11 }, (_, k) => `<s${k * 10 <= v ? ' class="f"' : ''}></s>`).join('')}</span></button>`).join('');
     const longest = Math.max(...name.split(' ').map((w) => w.length));
     return A(`${kick(x, 'tr.archetype.k')}<p class="tr-you tr-in" style="--i:1">${t(x, 'tr.archetype.you')}</p><p class="tr-arch ${longest > 13 ? 'xl' : longest > 9 ? 'l' : ''} tr-in" style="--i:2">${esc(name)}</p>${mod ? `<p class="tr-via tr-in" style="--i:3">${esc(mod)}</p>` : ''}`)
-      + V(`<div class="tr-fit"><div class="tr-wayfind"><button type="button" class="fig tr-picto" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button><div class="tr-traits" data-rove>${lines}</div></div></div>`);
+      + V(`<div class="tr-fit"><div class="tr-wayfind"><button type="button" class="fig tr-picto" aria-label="${esc(name)}">${archetypeArt(x, name)}</button><div class="tr-traits" data-rove>${lines}</div></div></div>`);
   },
 
   share: (x) => {

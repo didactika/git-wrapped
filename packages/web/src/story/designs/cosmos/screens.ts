@@ -4,9 +4,10 @@
  */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
-import { figureName, figureSvg } from '../../figures';
+import { figureName } from '../../figures';
 import { esc, hashStr, icon, rng } from '../../util';
-import { A, V, B, addDays, badgeName, badgeSize, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, more, periodMonths, streakDots, traits, viewFor } from '../../screens/parts';
+import { A, V, B, addDays, badgeName, badgeSize, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, more, periodMonths, streakDots, traits, viewFor, archetypeArt, badgeArt } from '../../screens/parts';
+import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
 import { tapVars } from '../../screens';
 import type { Ctx } from '../../ctx';
 import { CONSTELLATIONS } from './constellations';
@@ -469,11 +470,16 @@ const screens: DesignModule['screens'] = {
 
   badges: (x) => {
     const earned = x.b.profile.badges; const locked = lockedBadges(x); const count = earned.length + locked.length;
-    const medal = (e: { id: string; icon: string; secret?: boolean }, name: string, i: number, lock: boolean) =>
-      `<button type="button" class="cos-medal${lock ? ' lock' : ''}" style="--i:${i}" data-d="badge:${esc(e.id)}" title="${esc(name)}"><span class="d">${svg('-20 -20 40 40', lock ? circle(0, 0, 18, 'cos-ln dash') : circle(0, 0, 19, 'cos-ln bold') + circle(0, 0, 15.4, 'cos-ln') + ticks(0, 0, 15.4, 36, 1.8, 0))}${icon(e.icon)}</span><span class="n">${esc(name)}</span></button>`;
+    const coin = (e: EarnedBadge | LockedBadge, name: string, i: number, lock: boolean) => {
+      const m = badgeArt(x, e, name, lock);
+      const ring = svg('-20 -20 40 40', lock ? circle(0, 0, 18, 'cos-ln dash') : circle(0, 0, 19, 'cos-ln bold') + circle(0, 0, 15.4, 'cos-ln') + ticks(0, 0, 15.4, 36, 1.8, 0));
+      // A shape of its own sits inside the graduated ring.
+      const mark = m.cls.includes(' mdl') ? `<span class="cos-mark${m.cls}"${m.attr}>${m.inner}</span>` : m.inner;
+      return `<button type="button" class="cos-medal${lock ? ' lock' : ''}" style="--i:${i}" data-d="badge:${esc(e.id)}" title="${esc(name)}"><span class="d${m.cls.includes(' mdl') ? '' : m.cls}"${m.cls.includes(' mdl') ? '' : m.attr}>${ring}${mark}</span><span class="n">${esc(name)}</span></button>`;
+    };
     const cells = [
-      ...earned.map((e, i) => medal(e, label(x, 'badge.' + e.id, e.id), i, false)),
-      ...locked.map((e, i) => medal({ ...e, icon: e.secret ? 'key' : e.icon }, badgeName(x, e), earned.length + i, true)),
+      ...earned.map((e, i) => coin(e, label(x, 'badge.' + e.id, e.id), i, false)),
+      ...locked.map((e, i) => coin(e, badgeName(x, e), earned.length + i, true)),
     ];
     const say = earned.length === 0 ? x.t('cos.badges.none') : earned.length === 1 ? x.t('cos.badges.one') : x.t('cos.badges.many', { n: earned.length });
     return A(head(x, 'badges', esc(say)))
@@ -500,7 +506,7 @@ const screens: DesignModule['screens'] = {
     }).join('');
     let grid = circle(100, 100, 97, 'cos-ln bold') + circle(100, 100, 92, 'cos-ln') + ticks(100, 100, 92, 72, 2.5, 6) + circle(100, 100, 62, 'cos-ln faint') + circle(100, 100, 32, 'cos-ln faint');
     for (let i = 0; i < 8; i++) { const [ax, ay] = polar(100, 100, 32, i * 45 + 22.5); const [bx, by] = polar(100, 100, 92, i * 45 + 22.5); grid += line(ax, ay, bx, by, 'cos-ln faint'); }
-    const chart = `<button type="button" class="fig" aria-label="${esc(name)}">${svg('0 0 200 200', `<g class="cos-turn" style="--d:140s">${grid}</g>`, 'cos-field')}<span class="cos-art">${figureSvg(a.id, a.emblem)}</span>${svg('0 0 200 200', `${lines}${stars}`, 'cos-const')}</button>`;
+    const chart = `<button type="button" class="fig" aria-label="${esc(name)}">${svg('0 0 200 200', `<g class="cos-turn" style="--d:140s">${grid}</g>`, 'cos-field')}<span class="cos-art${a.image ? ' picture' : ''}">${archetypeArt(x, name)}</span>${a.image ? '' : svg('0 0 200 200', `${lines}${stars}`, 'cos-const')}</button>`;
     const rows = traits(x.s).map(([id, v], i) => `<li class="cos-in" style="--i:${i + 4}"><button type="button" data-d="trait:${id}"><span class="n">${esc(x.t('trait.' + id))}</span><span class="m">${Array.from({ length: 5 }, (_, k) => svg('-6 -6 12 12', k < Math.round(v / 20) ? star(0, 0, 5.6, 'cos-dot hi', 4, 0.36) : circle(0, 0, 1.2, 'cos-dot'))).join('')}</span><span class="v">${v}</span></button></li>`).join('');
     return A(head(x, 'archetype', `${esc(name)}`, mod ? `<p class="cos-mod">${esc(mod)}</p>` : ''))
       + V(fig(chart))

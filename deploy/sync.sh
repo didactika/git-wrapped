@@ -7,6 +7,7 @@
 #   KEYS_OUT              on an encrypted instance, file the personal keys are written to (next to it, worker-accounts.json).
 #   SETTINGS_DIR          optional: folder with the settings saved from the administration (“settings.dir” of the configuration).
 #                         The site is published again when they change: the folder is checked every SETTINGS_POLL_SECONDS (60).
+#   CREDENTIALS_PRIVATE_KEY_FILE optional: opens the credentials saved from the administration (“git-wrapped credentials keys”).
 #   SETTINGS_DATABASE_URL (or …_FILE) optional: the settings are in a database and are brought into SETTINGS_DIR (/settings).
 #   SYNC_IF_DUE=1         with SYNC_ONCE and SETTINGS_DIR: publishes only if the settings changed, the interval passed or the
 #                         last try failed (Kubernetes CronJob that runs often).
@@ -100,9 +101,9 @@ if [ "${SYNC_TASK:-}" = "export" ]; then
   SETTINGS=
 fi
 
-# What the settings are now. A change of either file, or the rules appearing or going, gives another value.
+# What the settings are now. A change of either file or of a saved credential, or one appearing or going, gives another value.
 fingerprint() {
-  { cat "$SETTINGS/settings.yml" 2>/dev/null; echo "--- ${SETTINGS}"; cat "$SETTINGS/rules.yml" 2>/dev/null; } | sha256sum | cut -d ' ' -f 1
+  { cat "$SETTINGS/settings.yml" 2>/dev/null; echo "--- ${SETTINGS}"; cat "$SETTINGS/rules.yml" 2>/dev/null; cat "$SETTINGS"/credentials/*.json 2>/dev/null; } | sha256sum | cut -d ' ' -f 1
 }
 # Kept beside “current”, not inside: the web server does not serve it.
 STATE="$SITE_DIR/.settings-published"

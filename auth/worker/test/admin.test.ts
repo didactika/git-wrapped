@@ -4,6 +4,7 @@ import { RateLimiter } from '../src/ratelimit';
 import { RECENT_SECONDS, describeOps, nameOfAccount } from '../src/admin';
 import { forgetTokens } from '../src/store';
 import { PKCS1, PKCS8, fakeRepository, strictFetch } from './github-fake';
+import { generateSealingKeys, open, readPrivateKey } from '../../../packages/core/src/sealed';
 
 const SITE = 'https://wrapped.example.org';
 const NOW = Date.parse('2026-12-29T12:00:00Z');
@@ -380,5 +381,92 @@ describe('GET /health/settings', () => {
     const limiter = new RateLimiter(1);
     expect((await ask(f, {}, { limiter })).status).toBe(200);
     expect((await ask(f, {}, { limiter })).body).toEqual({ error: 'rate_limited' });
+  });
+});
+
+describe('saving own images', () => {
+  const image = `data:image/png;base64,${'A'.repeat(200 * 1024)}`;
+  it('lets the body of a save grow for the rules file only', async () => {
+    const { call, version } = setup();
+    const v = await version();
+    const big = await call('/admin/settings', { body: { version: v, ops: title('x'.repeat(70 * 1024)) } });
+    expect(big).toEqual({ status: 413, body: { error: 'payload_too_large' } });
+    // Large operations of the rules are read and then checked: this one is not an image.
+    const rules = await call('/admin/settings', { body: { version: v, ops: [{ k: 'upsert', file: 'rules', key: 'images', id: 'a', value: { data: image } }, { k: 'upsert', file: 'rules', key: 'badges', id: 'a', value: { id: 'a', image: 'a' } }] } });
+    expect(rules.status).toBe(400);
+    expect(rules.body.issues).toMatchObject([{ path: 'images.a' }]);
+  });
+});
+
+describe('saving credentials', () => {
+  const VALUE = 'synthetic-credential-0123456789';
+  const binding = { name: 'GITEA_TOKEN', type: 'gitea', host: 'git.example.com' };
+  const keyed = async () => {
+    const pair = await generateSealingKeys();
+    const at = setup(undefined, { CREDENTIALS_PUBLIC_KEY: pair.publicKey });
+    return { ...at, pair };
+  };
+
+  it('is off without a public key, or with one that cannot be read, and then saves nothing', async () => {
+    const off = setup();
+    expect(await off.call('/admin/credentials')).toEqual({ status: 200, body: { enabled: false, entries: [] } });
+    expect((await off.call('/admin/credentials/save', { body: { ...binding, value: VALUE } })).status).toBe(501);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const wrong = setup(undefined, { CREDENTIALS_PUBLIC_KEY: (await generateSealingKeys()).privateKey });
+    expect((await wrong.call('/admin/credentials')).body).toEqual({ enabled: false, entries: [] });
+    expect(log.mock.calls.flat().join(' ')).toContain('CREDENTIALS_PUBLIC_KEY');
+    expect(off.repo.files()['config/credentials/GITEA_TOKEN.json']).toBeUndefined();
+  });
+
+  it('seals what an administrator saves and answers with the name, the date and the key alone', async () => {
+    const { call, repo, pair } = await keyed();
+    const summary = { name: 'GITEA_TOKEN', saved: '2026-12-29T12:00:00.000Z', keyId: pair.kid };
+    expect(await call('/admin/credentials/save', { body: { ...binding, value: `${VALUE}\r\n` } })).toEqual({ status: 200, body: summary });
+    const stored = repo.files()['config/credentials/GITEA_TOKEN.json']!;
+    expect(stored).not.toContain(VALUE);
+    expect(repo.message()).toBe('Credential: GITEA_TOKEN saved (by github:ana-dev)');
+    expect(await open(JSON.parse(stored), [await readPrivateKey(pair.privateKey)], binding)).toBe(VALUE);
+    const listed = await call('/admin/credentials');
+    expect(listed).toEqual({ status: 200, body: { enabled: true, keyId: pair.kid, entries: [summary] } });
+    expect(JSON.stringify(listed.body)).not.toContain(JSON.parse(stored).ct);
+    expect((await call('/admin/credentials/remove', { body: { name: 'GITEA_TOKEN' } })).body).toEqual({ name: 'GITEA_TOKEN' });
+    expect(repo.files()['config/credentials/GITEA_TOKEN.json']).toBeUndefined();
+    expect((await call('/admin/credentials/remove', { body: { name: 'GITEA_TOKEN' } })).status).toBe(404);
+  });
+
+  it('keeps the lines of a key, each one ended', async () => {
+    const { call, repo, pair } = await keyed();
+    await call('/admin/credentials/save', { body: { ...binding, value: 'line one\r\nline two' } });
+    expect(await open(JSON.parse(repo.files()['config/credentials/GITEA_TOKEN.json']!), [await readPrivateKey(pair.privateKey)], binding)).toBe('line one\nline two\n');
+  });
+
+  it('answers nobody else: without a session, not an administrator, or from another origin', async () => {
+    const { call, repo, pair, f } = await keyed();
+    const body = { ...binding, value: VALUE };
+    for (const path of ['/admin/credentials', '/admin/credentials/save', '/admin/credentials/remove']) {
+      expect((await call(path, { token: '', body })).status, path).toBe(401);
+      expect((await call(path, { token: 'token-bo', body })).body, path).toEqual({ error: 'not_admin' });
+      // An administrator of the service that the settings do not name.
+      expect((await call(path, { token: 'token-boss', body })).body, path).toEqual({ error: 'not_admin' });
+      expect((await call(path, { token: 'token-stranger', body })).status, path).toBe(403);
+      const foreign = await handle(new Request(`https://auth.example.org${path}`, { method: 'POST', headers: { Origin: 'https://evil.example', Authorization: 'Bearer token-ana', 'X-Provider': 'github' }, body: JSON.stringify(body) }),
+        { ...env, CREDENTIALS_PUBLIC_KEY: pair.publicKey }, { fetch: f as typeof fetch });
+      expect([foreign.status, await foreign.json()], path).toEqual([403, { error: 'origin_not_allowed' }]);
+      expect((await call(path, { method: 'GET' })).status, path).toBe(405);
+    }
+    expect(repo.files()['config/credentials/GITEA_TOKEN.json']).toBeUndefined();
+  });
+
+  it('refuses a name that is never saved, a server that is none and a value that is empty or too large', async () => {
+    const { call, repo } = await keyed();
+    for (const name of ['WRAPPED_MASTER_KEY', 'GITHUB_APP_PRIVATE_KEY', 'ANALYTICS_PASSWORD', 'SETTINGS_DATABASE_URL', 'CREDENTIALS_PRIVATE_KEY', '../../config/settings']) {
+      expect((await call('/admin/credentials/save', { body: { ...binding, name, value: VALUE } })).body, name).toEqual({ error: 'not_storable' });
+    }
+    expect((await call('/admin/credentials/save', { body: { ...binding, host: '', value: VALUE } })).body).toEqual({ error: 'not_storable' });
+    for (const value of ['', '\n\n', 'a\0b', 'é'.repeat(8193), 42]) expect((await call('/admin/credentials/save', { body: { ...binding, value } })).body, String(value).slice(0, 8)).toEqual({ error: 'invalid_value' });
+    // Past the size of the body of a save of settings.
+    const huge = await call('/admin/credentials/save', { body: { ...binding, value: 'x'.repeat(70_000) } });
+    expect([huge.status, huge.body]).toEqual([400, { error: 'invalid_request' }]);
+    expect(Object.keys(repo.files())).toEqual(['config/settings.yml']);
   });
 });

@@ -2,9 +2,8 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import type { Ctx } from '../../ctx';
-import { figureSvg } from '../../figures';
 import { esc, rv } from '../../util';
-import { A, V, B, dd, more, chronoKind, traits, collaborators, badgeCells, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor } from '../../screens/parts';
+import { A, V, B, dd, more, chronoKind, traits, collaborators, badgeCells, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, archetypeArt } from '../../screens/parts';
 import { art, at, bloom, f, fern, grow, leaf, place, rand, ring, roots, seed, sprig, stem, tangent, type Curve, type Kind, type Rand } from './flora';
 
 const commits = (x: Ctx, n: number) => x.t('u.commits', { n });
@@ -568,7 +567,7 @@ const screens: DesignModule['screens'] = {
     const name = label(x, 'archetype.' + a.id, a.id); const mod = x.b.profile.modifier;
     const sample = (v: number) => { let out = ''; for (let i = 0; i < 10; i++) out += `<g transform="translate(${i * 24 + 3} 20) rotate(${i % 2 ? 22 : -22})"><path class="${i < Math.round(v / 10) ? 'full' : 'off'}" d="M0 0C5 -12 18 -11 27 0C18 11 5 12 0 0Z"/></g>`; return `<svg viewBox="0 0 248 40" aria-hidden="true"><path class="rib" d="M0 20H244"/>${out}</svg>`; };
     return A(`<p class="bo-k fi"><span>${esc(x.t('bo.archetype.k'))}</span></p><p class="bo-you fi" style="--i:1">${esc(x.t('bo.archetype.you'))}</p><h4 class="say bo-h name">${rv(esc(name), 1)}</h4>${mod ? `<p class="bo-var">${rv(`var. <em>${esc(label(x, 'modifier.' + mod, mod))}</em>`, 2)}</p>` : ''}`)
-      + V(`<div class="bo-species">${greatLeaf(a.id)}<button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`)
+      + V(`<div class="bo-species">${greatLeaf(a.id)}<button type="button" class="fig" aria-label="${esc(name)}">${archetypeArt(x, name)}</button></div>`)
       + B(`<div class="bo-traits" data-rove>${traits(x.s).map(([id, v], i) => `<button type="button" class="sample fi" style="--i:${i + 3}" data-d="trait:${id}"><span>${esc(x.t('trait.' + id))}</span><b>${v}</b>${sample(v)}</button>`).join('')}</div>`);
   },
 

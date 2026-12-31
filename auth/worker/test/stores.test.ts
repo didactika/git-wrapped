@@ -10,7 +10,7 @@ import { forgetTokens, githubStore, type SettingsFiles } from '../src/store';
 import { localLog } from '../src/store-local';
 import { configuredStore } from '../src/stores';
 import { PKCS8, fakeRepository, strictFetch } from './github-fake';
-import { FIRST, storeContract } from './store-contract';
+import { FIRST, envelope, storeContract } from './store-contract';
 
 const made: string[] = [];
 const folder = () => { const d = mkdtempSync(join(tmpdir(), 'gw-store-')); made.push(d); return d; };
@@ -60,6 +60,17 @@ describe('the folder of a local store', () => {
     expect(mode(join(dir, 'history'))).toBe('2770');
     expect(mode(join(dir, 'history/000000002'))).toBe('2750');
     for (const file of readdirSync(join(dir, 'history/000000002'))) expect(mode(join(dir, 'history/000000002', file)), file).toBe('640');
+  });
+  it('removes a replaced or removed credential for good and lets its group read the rest', async () => {
+    const dir = seeded(FIRST);
+    const store = revisionStore(localLog(dir));
+    await store.putCredential(envelope('A_TOKEN', 'old-ciphertext'), 'x');
+    await store.putCredential(envelope('A_TOKEN', 'new-ciphertext'), 'x');
+    expect(readdirSync(join(dir, 'credentials'))).toEqual(['A_TOKEN.json']);
+    expect(readFileSync(join(dir, 'credentials/A_TOKEN.json'), 'utf8')).not.toContain('old-ciphertext');
+    expect([mode(join(dir, 'credentials')), mode(join(dir, 'credentials/A_TOKEN.json'))]).toEqual(['2770', '640']);
+    await store.removeCredential('A_TOKEN', 'x');
+    expect(readdirSync(join(dir, 'credentials'))).toEqual([]);
   });
   it('stays on the earlier settings, whole, after a save cut half way, and finishes one that was only not linked', async () => {
     const dir = seeded(FIRST);
@@ -145,9 +156,11 @@ describe('settings pull', () => {
       secrets: ['s3cret-password'], create: async () => {},
       latest: async () => rows.at(-1) ?? null, at: async (n: number) => rows[n - 1] ?? null,
       append: async (r: Row) => (rows[r.revision - 1] ? false : (rows.push(r), true)), list: async () => [],
+      credentials: async () => [...saved.values()],
     };
+    const saved = new Map<string, ReturnType<typeof envelope>>();
     const load = async () => ({ settingsDatabase: () => db, safeMessage: (e: Error) => e.message.replaceAll('s3cret-password', '***') });
-    return { rows, db, o: { load: load as never, log: () => {} } };
+    return { rows, db, saved, o: { load: load as never, log: () => {} } };
   };
   it('writes the first settings from the configuration once and brings the newest into a folder', async () => {
     const { rows, o } = memory();
@@ -167,6 +180,18 @@ describe('settings pull', () => {
     rows.push({ revision: 2, date: '', message: '', settings: 'title: Two\n', rules: null });
     await pullStore(out, o);
     expect(readdirSync(out)).toEqual(['settings.yml']);
+  });
+  it('carries the credentials, still sealed, and drops the removed ones', async () => {
+    const { rows, saved, o } = memory();
+    rows.push({ revision: 1, date: '', message: '', settings: 'title: Team\n', rules: null });
+    const out = join(folder(), 'out');
+    saved.set('A_TOKEN', envelope('A_TOKEN')).set('B_TOKEN', envelope('B_TOKEN'));
+    await pullStore(out, o);
+    expect(readdirSync(join(out, 'credentials')).sort()).toEqual(['A_TOKEN.json', 'B_TOKEN.json']);
+    expect(JSON.parse(readFileSync(join(out, 'credentials/A_TOKEN.json'), 'utf8'))).toEqual(envelope('A_TOKEN'));
+    saved.clear();
+    await pullStore(out, o);
+    expect(readdirSync(join(out, 'credentials'))).toEqual([]);
   });
   it('a failure of the database carries no password', async () => {
     const { db, o } = memory();

@@ -1,9 +1,9 @@
 /** A year told by a phosphor console: a boot, a log, panes, a tree, a printout and the end of the session. */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
-import { figureSvg } from '../../figures';
 import { breakParts, esc, icon } from '../../util';
-import { addDays, badgeName, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, periodMonths, streakDots, traits, viewFor } from '../../screens/parts';
+import { addDays, badgeName, chronoKind, collaborators, dayLabel, dd, label, lockedBadges, monthName, periodMonths, streakDots, traits, viewFor, archetypeArt, badgeArt } from '../../screens/parts';
+import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
 import { tapVars, type Ctx } from '../../screens';
 import { blocks, mountain, sprite } from './glyphs';
 
@@ -235,12 +235,15 @@ const screens: DesignModule['screens'] = {
 
   badges: (x) => {
     const earned = x.b.profile.badges; const locked = lockedBadges(x);
-    const tile = (id: string, ic: string, name: string, i: number, lock: boolean) => `<button type="button" class="tm-bd${lock ? ' lock' : ''}" style="--i:${i}" data-d="badge:${esc(id)}">${icon(ic)}<span>${esc(name)}</span></button>`;
+    const tile = (e: EarnedBadge | LockedBadge, name: string, i: number, lock: boolean) => {
+      const m = badgeArt(x, e, name, lock);
+      return `<button type="button" class="tm-bd${lock ? ' lock' : ''}" style="--i:${i}" data-d="badge:${esc(e.id)}">${m.cls ? `<span class="tm-mark${m.cls}"${m.attr}>${m.inner}</span>` : m.inner}<span>${esc(name)}</span></button>`;
+    };
     const total = earned.length + locked.length;
     const size = total <= 9 ? 's' : total <= 18 ? 'm' : total <= 28 ? 'l' : 'xl';
     const title = earned.length ? `${esc(x.t('s.badges.l1'))} ${mark(esc(x.t('s.badges.l2', { n: earned.length })))}` : esc(x.t('tm.badges.none'));
     return screen('badges', head(x, 'ls -a ~/badges', title)
-      + `<div class="tm-shelf" data-size="${size}" data-rove>${earned.map((e, i) => tile(e.id, e.icon, label(x, 'badge.' + e.id, e.id), i, false)).join('')}${locked.map((e, i) => tile(e.id, e.secret ? 'key' : e.icon, badgeName(x, e), earned.length + i, true)).join('')}</div>`
+      + `<div class="tm-shelf" data-size="${size}" data-rove>${earned.map((e, i) => tile(e, label(x, 'badge.' + e.id, e.id), i, false)).join('')}${locked.map((e, i) => tile(e, badgeName(x, e), earned.length + i, true)).join('')}</div>`
       + `<p class="tm-foot tm-in" style="--i:9">${esc(locked.length ? x.t('s.badges.grey') : x.t('s.badges.all'))}</p>`);
   },
 
@@ -273,7 +276,7 @@ const screens: DesignModule['screens'] = {
     const mod = x.b.profile.modifier ? label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '';
     const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
     return screen('arch', `<header class="tm-head">${cmd(x, 'whoami')}<p class="tm-you tm-in" style="--i:2">${esc(x.t('s.archetype.you'))}</p><h4 class="tm-whoname tm-in" style="--i:4;--len:${longest}">${esc(name)}</h4>${mod ? `<p class="tm-mod tm-in" style="--i:6">${esc(mod)}</p>` : ''}</header>`
-      + `<div class="tm-portrait"><button type="button" class="fig" aria-label="${esc(name)}">${figureSvg(a.id, a.emblem)}</button></div>`
+      + `<div class="tm-portrait"><button type="button" class="fig" aria-label="${esc(name)}">${archetypeArt(x, name)}</button></div>`
       + `<div class="tm-traits" data-rove>${traits(x.s).map(([id, v], i) => `<button type="button" class="tm-trait" data-d="trait:${esc(id)}"><span>${esc(x.t('trait.' + id))}</span><span class="tm-track"><i style="--w:${v};--i:${i}"></i></span><b>${v}</b></button>`).join('')}</div>`);
   },
 

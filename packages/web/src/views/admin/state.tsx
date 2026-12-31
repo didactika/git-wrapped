@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'p
 import { stringify } from 'yaml';
 import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
 import { effectiveText, EDITABLE_KEYS, type DesignChoice } from '@git-wrapped/core';
-import { canSave, completeOps, demoApi, settingsApi, type Saved } from '../../admin/live';
+import { canSave, completeOps, demoApi, settingsApi, type CredentialsApi, type Saved } from '../../admin/live';
 import { keyProxyOf } from '../../admin/auth';
 import { useSaving, type Saving } from './saving';
 import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
@@ -29,7 +29,7 @@ export interface AdminCtx {
   baseConfig: Record<string, unknown>;
   config: Record<string, unknown>;
   configKnown: boolean;
-  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean };
+  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean; images?: Record<string, string> };
   baseRules: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[] };
   ops: Op[];
   outputs: Output[];
@@ -53,6 +53,8 @@ export interface AdminCtx {
   people: () => Promise<PersonStats[]>;
   /** Set where the instance saves from the administration; null where changes are copied to the repository. */
   saving: Saving | null;
+  /** Saving credentials of the sources, where this session saves. The demonstration keeps none. */
+  credentials: CredentialsApi | null;
   /** Some settings are only changed in the repository: the controls of the others are shown and cannot be used. */
   fixed: boolean;
   /** Why this session cannot save where the instance does: it came in with a link, the demo or another platform. */
@@ -124,6 +126,10 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     const proxy = stored && canSave(session) ? keyProxyOf({ key_proxy: cfg.auth?.keyProxy }) : null;
     return proxy ? settingsApi(proxy, session) : null;
   }, [demo, stored, siteFiles, session.token, session.signinProof, cfg.auth?.keyProxy]);
+  const credentials = useMemo(() => {
+    const proxy = !demo && stored && canSave(session) ? keyProxyOf({ key_proxy: cfg.auth?.keyProxy }) : null;
+    return proxy ? settingsApi(proxy, session) : null;
+  }, [demo, stored, session.token, session.signinProof, cfg.auth?.keyProxy]);
   const saving = useSaving({ api, pending: ops, valid: validRef, prepare, take, giveBack, drop });
   const sending = useRef(saving.inflight);
   sending.current = saving.inflight;
@@ -235,7 +241,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const value: AdminCtx = {
     data, files: view ? { config: view.config === null ? null : { state: 'ready', text: view.config, origin: 'site' }, rules: view.rules === null ? null : { state: 'ready', text: view.rules, origin: 'site' } } : files,
     paths, reloadFiles: () => setNonce((n) => n + 1), baseConfig, config: built.config, configKnown, rulesFile, baseRules, ops: unsaved, outputs: built.outputs, issues, ruleIssues, valid,
-    saving: stored ? saving : null, fixed, readOnly,
+    saving: stored ? saving : null, credentials, fixed, readOnly,
     put, putMany, setKey, setKeys, withdraw, removeAt, dropItem,
     undo: () => setHist(undo), redo: () => setHist(redo), canUndo: !stored && canUndo(hist), canRedo: !stored && canRedo(hist),
     discard: () => setHist(discard), clear: () => set([]),

@@ -1,7 +1,11 @@
 /**
  * The settings the administration saves, in a database: one table or collection that revisions are only added to. PostgreSQL,
  * MySQL or MariaDB, and MongoDB. The sign-in service saves there and `git-wrapped settings pull` brings them to a build.
+ *
+ * The sealed credentials have a table of their own, one row for each name, replaced and deleted in place. It is made when the first
+ * one is saved too, so that an installation that already holds settings needs no step.
  */
+import { parseSealed } from '@git-wrapped/core';
 import type { RevisionLog, Row } from '../../../auth/worker/src/revisions';
 import { fromEnv, parseConnection, type Connection } from './connection';
 import { mongoClient } from './writers/mongodb';
@@ -12,6 +16,7 @@ import type { SqlClient } from './writers/sql';
 type Env = Record<string, string | undefined>;
 
 export const SETTINGS_TABLE = 'wrapped_settings';
+export const CREDENTIALS_TABLE = 'wrapped_credentials';
 
 export interface SettingsDatabase extends RevisionLog {
   /** Creates the table or collection. Only the command that writes the first settings does it. */
@@ -56,9 +61,36 @@ function sqlLog(c: Connection): Backend {
     ? { revision: Number(r.revision), date: String(r.saved_at), message: String(r.message), settings: String(r.settings), rules: r.rules === null ? null : String(r.rules) }
     : null);
   const columns = 'revision, saved_at, message, settings, rules';
+  const tail = postgres ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin';
+  const createCredentials = async (db: SqlClient) => {
+    try {
+      await db.query(`CREATE TABLE IF NOT EXISTS ${CREDENTIALS_TABLE} (name VARCHAR(100) NOT NULL PRIMARY KEY, record TEXT NOT NULL)${tail}`);
+    } catch (e) {
+      // PostgreSQL, when another connection made it at the same moment.
+      const code = (e as { code?: string }).code;
+      if (code !== '23505' && code !== '42P07') throw e;
+    }
+  };
   return {
+    credentials: async () => (await run((db) => db.query(`SELECT name, record FROM ${CREDENTIALS_TABLE} ORDER BY name`)).catch((e) => { if (noTable(e)) return []; throw e; }))
+      .flatMap((r) => parseSealed(String(r.record), String(r.name)) ?? []),
+    putCredential: (sealed) => run(async (db) => {
+      const record = JSON.stringify(sealed);
+      const upsert = () => (postgres
+        ? db.query(`INSERT INTO ${CREDENTIALS_TABLE} (name, record) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET record = EXCLUDED.record`, [sealed.name, record])
+        : db.query(`INSERT INTO ${CREDENTIALS_TABLE} (name, record) VALUES (?, ?) ON DUPLICATE KEY UPDATE record = ?`, [sealed.name, record, record]));
+      try { await upsert(); } catch (e) {
+        if (!noTable(e)) throw e;
+        await createCredentials(db);
+        await upsert();
+      }
+    }),
+    removeCredential: (name) => run(async (db) => {
+      try { await db.query(`DELETE FROM ${CREDENTIALS_TABLE} WHERE name = ${p(1)}`, [name]); } catch (e) { if (!noTable(e)) throw e; }
+    }),
     create: () => run(async (db) => {
-      await db.query(`CREATE TABLE IF NOT EXISTS ${SETTINGS_TABLE} (revision INTEGER NOT NULL PRIMARY KEY, saved_at VARCHAR(30) NOT NULL, message VARCHAR(500) NOT NULL, settings ${text} NOT NULL, rules ${text})${postgres ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin'}`);
+      await db.query(`CREATE TABLE IF NOT EXISTS ${SETTINGS_TABLE} (revision INTEGER NOT NULL PRIMARY KEY, saved_at VARCHAR(30) NOT NULL, message VARCHAR(500) NOT NULL, settings ${text} NOT NULL, rules ${text})${tail}`);
+      await createCredentials(db);
     }),
     latest: async () => row((await select(`SELECT ${columns} FROM ${SETTINGS_TABLE} ORDER BY revision DESC LIMIT 1`))[0]),
     at: async (revision) => row((await select(`SELECT ${columns} FROM ${SETTINGS_TABLE} WHERE revision = ${p(1)}`, [revision]))[0]),
@@ -87,7 +119,12 @@ function mongoLog(c: Connection): Backend {
     try { return await work(db.collection<Document>(SETTINGS_TABLE), db); } finally { await client.close().catch(() => { /* as above */ }); }
   };
   const row = (d: Document | null): Row | null => d && { revision: d._id, date: d.date, message: d.message, settings: d.settings, rules: d.rules };
+  const shelf = <T>(work: (rows: import('mongodb').Collection<{ _id: string; record: string }>) => Promise<T>): Promise<T> =>
+    run((_, db) => work(db.collection<{ _id: string; record: string }>(CREDENTIALS_TABLE)));
   return {
+    credentials: () => shelf(async (rows) => (await rows.find({}, { sort: { _id: 1 } }).toArray()).flatMap((d) => parseSealed(d.record, d._id) ?? [])),
+    putCredential: (sealed) => shelf(async (rows) => { await rows.replaceOne({ _id: sealed.name }, { record: JSON.stringify(sealed) }, { upsert: true }); }),
+    removeCredential: (name) => shelf(async (rows) => { await rows.deleteOne({ _id: name }); }),
     create: () => run(async (_, db) => {
       if (!(await db.listCollections({ name: SETTINGS_TABLE }, { nameOnly: true }).toArray()).length) await db.createCollection(SETTINGS_TABLE);
     }),

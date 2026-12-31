@@ -2,7 +2,7 @@
  * What an administrator has to do to give the instance a credential, for the way it is deployed. Only names are handled here: the
  * value of a credential never reaches the site.
  */
-import { DEPLOYMENTS, sourceCredentials, type CredentialReport, type CredentialState, type CredentialStatus, type Deployment } from '@git-wrapped/core';
+import { DEPLOYMENTS, credentialBindings, isBinding, sourceCredentials, type CredentialReport, type CredentialState, type CredentialStatus, type Deployment } from '@git-wrapped/core';
 
 export interface CredentialNeed { deployment: Deployment; name: string; /** A key or a file of several lines. */ multiline?: boolean; repository?: string | null; workflow?: string }
 /** One thing to do: a sentence of the locale, what to copy and where to go. */
@@ -51,7 +51,7 @@ export const HOW: Record<CredentialState | 'unknown', string> = { present: 'adm.
 /** When the states were found, or nothing when there is no report to read. */
 export const checkedAt = (report: unknown): string | null => (isReport(report) && report.at ? report.at : null);
 
-export interface CredentialRow { key: string; type: string; label: string; credentials: { field: CredentialStatus['field']; name: string; state: CredentialState | 'unknown'; expires?: string }[] }
+export interface CredentialRow { key: string; type: string; label: string; credentials: { field: CredentialStatus['field']; name: string; state: CredentialState | 'unknown'; expires?: string; stored?: boolean }[] }
 
 const isReport = (r: unknown): r is CredentialReport => !!r && Array.isArray((r as CredentialReport).sources);
 
@@ -66,8 +66,27 @@ export function credentialRows(sources: readonly ({ type: string } & Record<stri
     const seen = found.find((x) => x.source === i && x.type === s.type);
     const credentials = sourceCredentials(s).map(({ field, name }) => {
       const got = seen?.credentials.find((c) => c.field === field && c.name === name);
-      return { field, name, state: got?.state ?? ('unknown' as const), ...(got?.expires ? { expires: got.expires } : {}) };
+      return { field, name, state: got?.state ?? ('unknown' as const), ...(got?.expires ? { expires: got.expires } : {}), ...(got?.stored ? { stored: true } : {}) };
     });
     return credentials.length ? [{ key: String(i), type: s.type, label: title(s), credentials }] : [];
   });
+}
+
+/**
+ * What the value typed for a name is saved for: the type and the server of its source. `shared` when sources of different servers
+ * read the same name, so no value can be saved; nothing for a name that is never saved or a source with no server yet.
+ */
+export function storableCredentials(sources: readonly object[]): Map<string, { name: string; type: string; host: string; multiline: boolean; shared: boolean }> {
+  return new Map([...credentialBindings(sources)].filter(([, b]) => isBinding(b)));
+}
+
+/**
+ * Where the value of a credential comes from, as far as this page knows: saved here (the store says so), from the environment (the
+ * last build found a value that was not a saved one) or neither.
+ */
+export function credentialOrigin(state: CredentialState | 'unknown', stored: boolean | undefined, saved: unknown): 'saved' | 'environment' | 'missing' | null {
+  const fromEnvironment = !stored && (state === 'present' || state === 'expiring' || state === 'rejected');
+  if (fromEnvironment) return 'environment';
+  if (saved) return 'saved';
+  return state === 'missing' ? 'missing' : null;
 }
