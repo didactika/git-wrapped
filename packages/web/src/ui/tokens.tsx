@@ -1,5 +1,5 @@
 import { useId, useState } from 'preact/hooks';
-import { addTokens, tokenBreak } from '../admin/tokens';
+import { addTokens, tokenBreak } from '../utils/tokens';
 import { Icon } from './icons';
 
 /**

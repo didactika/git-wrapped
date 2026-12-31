@@ -6,7 +6,7 @@
 import { canvasFor, cardFor, FORMATS, type ShareFormat } from './share';
 import { fitText, resetFit } from './fit';
 import { toPng } from './render';
-import { numberFmt } from '../views/admin/format';
+import { numberFmt } from '../features/admin/shared/format';
 
 export interface SnapInput {
   /** The screen (`article.slide`) as it is on the stage right now. */

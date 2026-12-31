@@ -4,15 +4,15 @@ import './chrome.css';
 import './login.css';
 import './story-page.css';
 import './story-wide.css';
-import './art/art.css';
+import './features/badges/art.css';
 import './share.css';
 import './look/looks.css';
 import { render } from 'preact';
-import { App } from './App';
-import { dicts } from './i18n';
-import { addModuleTexts, registerModules } from './modules';
-import { applyTheme, currentPref, watchSystem } from './theme';
-import { startPwa } from './pwa/state';
+import { App } from './app/App';
+import { dicts } from './app/i18n';
+import { addModuleTexts, registerModules } from './app/modules';
+import { applyTheme, currentPref, watchSystem } from './app/theme';
+import { startPwa } from './features/pwa/state';
 
 // The script in <head> has already set the theme before the first paint; this makes sure it is set (and follows the system) even if that script did not run.
 applyTheme(currentPref());

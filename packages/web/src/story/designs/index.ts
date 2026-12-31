@@ -4,8 +4,8 @@ import type { DesignMeta, DesignModule, Palette } from './types';
 
 export type { DesignMeta, DesignModule, Palette };
 
-const metas = import.meta.glob<DesignMeta>('./*/design.json', { eager: true, import: 'default' });
-const modules = import.meta.glob<DesignModule>('./*/index.ts', { import: 'default' });
+const metas = import.meta.glob<DesignMeta>('.//*/design.json', { eager: true, import: 'default' });
+const modules = import.meta.glob<DesignModule>('.//*/index.ts', { import: 'default' });
 
 export const DESIGNS: DesignMeta[] = Object.values(metas).sort((a, b) => a.id.localeCompare(b.id));
 

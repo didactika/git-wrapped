@@ -2,8 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
+import { cx } from '../utils/cx';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 interface FieldBase { label: string; hint?: string; error?: string | null; ok?: boolean }
 const note = (id: string, p: FieldBase) => (p.error ? <span id={`${id}-m`} class="form-error" role="alert"><Icon name="alert" size={14} />{p.error}</span> : p.hint ? <span id={`${id}-m`} class="form-hint">{p.hint}</span> : null);

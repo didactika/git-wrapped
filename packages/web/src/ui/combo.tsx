@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
+import { fold } from '../utils/text';
 
 export interface ComboOption { value: string; label: string; group?: string }
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * A choice out of many, with a search and groups: a button that opens a list under it (above it, or in the flow, where a dialog

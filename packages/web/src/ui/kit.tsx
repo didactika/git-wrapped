@@ -1,8 +1,8 @@
 import type { ComponentChildren, HTMLAttributes, JSX } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
+import { cx } from '../utils/cx';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 type Variant = 'primary' | 'outline' | 'link' | 'danger' | 'success' | 'light';
 interface BtnProps { variant?: Variant; size?: 'sm' | 'lg'; icon?: IconName; round?: boolean; label?: string; class?: string; busy?: boolean }

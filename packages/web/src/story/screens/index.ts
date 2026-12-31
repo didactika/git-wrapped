@@ -4,7 +4,7 @@
  */
 import { viewFor } from '../views';
 import type { Ctx } from '../ctx';
-import { moduleCtx, moduleSlide } from '../../modules';
+import { moduleCtx, moduleSlide } from '../../app/modules';
 import type { ModuleSlide } from '@git-wrapped/module-api';
 
 export type { Ctx };

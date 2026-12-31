@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { Button } from './kit';
 import { Icon, type IconName } from './icons';
 import { useInside } from './inside';
+import { cx } from '../utils/cx';
 
 /** Whether the last thing done on the page was with the keyboard: only then does what a dialog focuses show its ring. */
 let keyed = false;
@@ -11,7 +12,6 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => { keyed = false; }, true);
 }
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Keeps the keyboard inside `box`, moves focus in when it opens and gives it back to what opened it. */

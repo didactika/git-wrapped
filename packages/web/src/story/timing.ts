@@ -1,6 +1,6 @@
 import { SLIDE_SECONDS } from '@git-wrapped/core';
 
-declare module '../types' {
+declare module '../data/site.types' {
   interface PublicConfig {
     /** `story.slide_seconds` of the configuration: the time of a normal screen. */
     slideSeconds?: number;
