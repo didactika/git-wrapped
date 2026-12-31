@@ -22,7 +22,7 @@ export function Gallery({ kind, images, onPick }: { kind: RuleDraft['kind']; ima
           <li key={id}>
             <button type="button" class="tpl" data-template={id} onClick={() => onPick(d)}>
               <Mark d={{ ...d, id } as RuleDraft} images={images} />
-              <b>{t(`adm.tpl.${id}.name`)}</b><small class="muted">{line(d)}</small>
+              <b>{t(`adm.tpl.${id}.name`)}</b><small class="muted" title={line(d)}>{line(d)}</small>
             </button>
           </li>
         ))}
