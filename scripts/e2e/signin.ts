@@ -2,26 +2,47 @@
 // the instance with made-up data, serves it on port 8090 and makes no request outside the machine.
 //
 //   npm ci && npm run build && npm ci --prefix auth/worker
-//   NODE_PATH=scripts/e2e/node_modules node scripts/e2e/signin.cjs
+//   NODE_PATH=scripts/e2e/node_modules node scripts/e2e/signin.ts
 //
 // Options: WIDTHS=1440,360  SCHEMES=light,dark  OUT=dist-tmp/signin
-const { chromium } = require('playwright');
-const { execFileSync, spawn } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
-const { createRequire } = require('node:module');
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { envSplit } from '../utils/args.ts';
+import { ROOT } from '../utils/paths.ts';
+import type { Route } from '../utils/playwright.types.ts';
+import { startServer } from '../utils/server.ts';
+import { serverUp } from '../utils/wait.ts';
 
-const ROOT = path.resolve(__dirname, '../..');
+/** What the fake providers have seen and what they answer. */
+interface ProviderState {
+  ghId: number;
+  revoked: string[];
+  key: number[];
+  stray: string[];
+  verifier?: string;
+  challenge?: string | null;
+}
+
+/** What the browser keeps after signing in. */
+interface Stored {
+  session: string;
+  local: string;
+  keys: { extractable: boolean; type: string }[];
+}
+
 const OUT = path.resolve(process.env.OUT || path.join(ROOT, 'dist-tmp/signin'));
 const PORT = 8090;
 const BASE = `http://localhost:${PORT}`;
-const list = (name, fallback) => (process.env[name] || fallback).split(',');
-const WIDTHS = list('WIDTHS', '1440,1024,768,420,360').map(Number);
-const SCHEMES = list('SCHEMES', 'light,dark');
+const WIDTHS = envSplit('WIDTHS', '1440,1024,768,420,360').map(Number);
+const SCHEMES = envSplit('SCHEMES', 'light,dark');
 let failed = 0;
-const check = (where, what, cond) => {
+const check = (where: string, what: string, cond: unknown) => {
   if (!cond) failed++;
   console.log(`  ${cond ? '✓' : '✗'} ${where}: ${what}`);
 };
@@ -33,7 +54,7 @@ function fixture() {
   const site = path.join(dir, 'site');
   const keys = path.join(dir, 'keys');
   fs.mkdirSync(repo);
-  const git = (args, env) => execFileSync('git', ['-C', repo, ...args], { env: { ...process.env, ...env } });
+  const git = (args: string[], env?: Record<string, string>) => execFileSync('git', ['-C', repo, ...args], { env: { ...process.env, ...env } });
   git(['init', '-q', '-b', 'main']);
   for (let i = 1; i <= 6; i++) {
     fs.writeFileSync(path.join(repo, `f${i}.ts`), `export const a${i} = ${i};\n`);
@@ -71,7 +92,7 @@ sources:
     process.execPath,
     [
       '--import',
-      pathToFileURL(path.join(__dirname, 'signin-preload.mjs')).href,
+      pathToFileURL(path.join(import.meta.dirname, 'signin-preload.ts')).href,
       path.join(ROOT, 'packages/cli/dist/cli.js'),
       'build',
       '--config',
@@ -93,29 +114,19 @@ sources:
     outfile: worker,
     logLevel: 'warning',
   });
-  const read = (name) => fs.readFileSync(path.join(keys, name), 'utf8');
+  const read = (name: string) => fs.readFileSync(path.join(keys, name), 'utf8');
   return { dir, site, worker, accounts: read('worker-accounts.json'), link: JSON.parse(read('keys.json')).people.ana };
 }
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { dir, site, worker, accounts, link } = fixture();
-  const server = spawn(process.execPath, [path.join(ROOT, 'scripts/dev/serve.mjs'), site, String(PORT)], {
-    stdio: 'ignore',
-  });
+  const server = startServer(site, PORT);
   process.on('exit', () => {
     server.kill();
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  for (
-    const end = Date.now() + 30_000;
-    !(await fetch(BASE).then(
-      (r) => r.ok,
-      () => false,
-    ));
-    await new Promise((done) => setTimeout(done, 100))
-  )
-    if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
+  await serverUp(BASE);
   const { handle } = await import(pathToFileURL(worker).href);
   const env = {
     ALLOWED_ORIGINS: BASE,
@@ -129,12 +140,12 @@ sources:
 
   for (const w of WIDTHS)
     for (const scheme of SCHEMES) {
-      const state = { ghId: 41, revoked: [], key: [], stray: [] };
-      const reply = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
+      const state: ProviderState = { ghId: 41, revoked: [], key: [], stray: [] };
+      const reply = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s });
       /** What the key service gets from the providers. */
-      const upstream = async (url, init = {}) => {
+      const upstream = async (url: string, init: RequestInit = {}) => {
         if (url === 'https://github.com/login/oauth/access_token') {
-          state.verifier = JSON.parse(init.body).code_verifier;
+          state.verifier = JSON.parse(init.body as string).code_verifier;
           return reply({ access_token: 'gho_fake' });
         }
         if (url.includes('/applications/Iv1.test/token')) {
@@ -156,7 +167,7 @@ sources:
         serviceWorkers: 'block',
       });
       const page = await ctx.newPage();
-      const errors = [];
+      const errors: string[] = [];
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
       });
@@ -166,9 +177,9 @@ sources:
         'access-control-allow-headers': '*',
         'access-control-allow-methods': '*',
       };
-      const json = (route, body, status = 200) =>
+      const json = (route: Route, body: unknown, status = 200) =>
         route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-      const authorize = (route) => {
+      const authorize = (route: Route) => {
         const u = new URL(route.request().url());
         state.challenge = u.searchParams.get('code_challenge');
         return route.fulfill({
@@ -219,9 +230,9 @@ sources:
       });
 
       const at = `${w} ${scheme}`;
-      const stored = () =>
+      const stored = (): Promise<Stored> =>
         page.evaluate(async () => {
-          const keys = await new Promise((done) => {
+          const keys = await new Promise<Stored['keys']>((done) => {
             const r = indexedDB.open('gw-keys', 1);
             r.onupgradeneeded = () => r.result.createObjectStore('keys');
             r.onsuccess = () => {
@@ -240,14 +251,14 @@ sources:
         await page.waitForTimeout(600);
       };
       const isAdmin = async () => (await page.getByRole('button', { name: 'Administration', exact: true }).count()) > 0;
-      const shot = async (name) => {
+      const shot = async (name: string) => {
         await page.screenshot({ path: path.join(OUT, `${name}-${w}-${scheme}.png`) });
         const over = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         check(at, `${name}: no sideways scroll`, over <= 1);
       };
-      const noKey = (s) => !s.session.includes(link.key) && !s.local.includes(link.key);
+      const noKey = (s: Stored) => !s.session.includes(link.key) && !s.local.includes(link.key);
       const signOut = async () => {
         await page.getByRole('button', { name: 'Sign out' }).first().click();
         await page.getByRole('button', { name: /Continue with GitHub/ }).waitFor();
@@ -336,7 +347,7 @@ sources:
         check(at, `no console errors ${real.join(' | ')}`, real.length === 0);
         check(at, `no requests to other servers ${state.stray.join(' ')}`, state.stray.length === 0);
       } catch (e) {
-        check(at, String(e.message).replace(/\s+/g, ' ').slice(0, 300), false);
+        check(at, String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300), false);
         await page.screenshot({ path: path.join(OUT, `error-${w}-${scheme}.png`) }).catch(() => {});
       }
       await ctx.close();

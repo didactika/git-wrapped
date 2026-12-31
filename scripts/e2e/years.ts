@@ -3,9 +3,13 @@
 // console stays clean. Also saves a screenshot of each state. The years are made from the synthetic demo.
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.1-jammy \
-//     sh scripts/e2e/run.sh scripts/e2e/years.cjs
-const { chromium } = require('playwright');
-const fs = require('node:fs');
+//     sh scripts/e2e/run.sh scripts/e2e/years.ts
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import fs from 'node:fs';
+import type { Browser, Page } from '../utils/playwright.types.ts';
+import { problemList } from '../utils/report.ts';
+import { scaled } from '../utils/years.ts';
 
 const BASE = process.env.DEMO_BASE || 'http://localhost:8080';
 const OUT = process.env.OUT || 'dist-tmp/years';
@@ -14,29 +18,13 @@ const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
 const COUNTS = (process.env.COUNTS || '0,1,5,12,25').split(',').map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 
-const problems = [];
-const bad = (where, what) => {
-  problems.push(`${where}: ${what}`);
-  console.log(`  FAIL ${where}: ${what}`);
-};
+const { problems, bad } = problemList('FAIL');
 
-const scaled = (value, f) => {
-  if (typeof value === 'number') return Math.round(value * f);
-  if (Array.isArray(value)) return value.map((v) => scaled(v, f));
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [
-        k,
-        /login|name|date|month|pct|Pct|hour$/i.test(k) && typeof v !== 'object' ? v : scaled(v, f),
-      ]),
-    );
-  return value;
-};
 /** How big each year is against the one it is copied from. */
-const size = (year) => [1, 0.55, 2.1, 0.3, 1.4, 0.8][year % 6];
+const size = (year: number): number => [1, 0.55, 2.1, 0.3, 1.4, 0.8][year % 6]!;
 
 /** The light file with `n` years ending in the latest of the demo. */
-function lightWith(light, n) {
+function lightWith(light: any, n: number) {
   if (!n) return { ...light, current: null, years: [], next: { year: 2027, date: '2028-01-01' }, preview: undefined };
   const source = light.years[light.years.length - 1];
   const last = source.year;
@@ -53,14 +41,14 @@ function lightWith(light, n) {
       commits: Math.round(s.commits * f),
       additions: Math.round(s.additions * f),
       deletions: Math.round(s.deletions * f),
-      days: s.days.map((d) => Math.round(d * f)),
+      days: s.days.map((d: number) => Math.round(d * f)),
     };
     return { key: String(year), year, start: summary.start, end: summary.end, file: `demo/${year}.json`, summary };
   });
   return { ...light, current: years[years.length - 1].key, years };
 }
 
-function oneYear(source, sourceYear, year) {
+function oneYear(source: unknown, sourceYear: number, year: number) {
   const b = JSON.parse(JSON.stringify(source).replaceAll(`${sourceYear}-`, `${year}-`));
   const f = size(year);
   for (const key of Object.keys(b.stats)) if (/^(volume|calendar)/.test(key)) b.stats[key] = scaled(b.stats[key], f);
@@ -68,7 +56,22 @@ function oneYear(source, sourceYear, year) {
   return b;
 }
 
-async function setUp(browser, data, n, width, scheme, asked, errors) {
+interface Data {
+  config: any;
+  sourceYear: number;
+  bundle: unknown;
+  light: (n: number) => any;
+}
+
+async function setUp(
+  browser: Browser,
+  data: Data,
+  n: number,
+  width: number,
+  scheme: string,
+  asked: number[],
+  errors: string[],
+) {
   const height = width === 1024 ? 768 : width < 600 ? 780 : 900;
   const context = await browser.newContext({
     viewport: { width, height },
@@ -87,7 +90,7 @@ async function setUp(browser, data, n, width, scheme, asked, errors) {
   );
   await page.route('**/data/people/demo.json', (r) => r.fulfill({ json: data.light(n) }));
   await page.route('**/data/people/demo/*.json', (r) => {
-    const year = Number(/(\d{4})\.json/.exec(r.request().url())[1]);
+    const year = Number(/(\d{4})\.json/.exec(r.request().url())![1]);
     asked.push(year);
     return r.fulfill({ json: oneYear(data.bundle, data.sourceYear, year) });
   });
@@ -95,12 +98,12 @@ async function setUp(browser, data, n, width, scheme, asked, errors) {
 }
 
 /** Whether the page scrolls sideways, and anything that sticks out of the window without a box that scrolls it. */
-const overflow = (page) =>
+const overflow = (page: Page) =>
   page.evaluate(() => {
     const w = document.documentElement.clientWidth;
-    const out = [];
+    const out: string[] = [];
     if (document.documentElement.scrollWidth > w) out.push(`page is ${document.documentElement.scrollWidth} wide`);
-    const scrolls = (el) => {
+    const scrolls = (el: Element) => {
       for (let p = el.parentElement; p; p = p.parentElement)
         if (getComputedStyle(p).overflowX !== 'visible' && p !== document.body) return true;
       return false;
@@ -124,11 +127,11 @@ const overflow = (page) =>
     return out;
   });
 
-async function shot(page, name) {
+async function shot(page: Page, name: string) {
   // Past the entrance animations and the counters.
   await page.waitForTimeout(1500);
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
-  const view = page.viewportSize();
+  const view = page.viewportSize()!;
   // The whole page at once, so that what waits to be on screen is drawn.
   await page.setViewportSize({ width: view.width, height: Math.min(full, 9000) });
   await page.waitForTimeout(1400);
@@ -137,10 +140,10 @@ async function shot(page, name) {
   await page.setViewportSize(view);
 }
 
-async function walk(browser, data, n, width, scheme) {
+async function walk(browser: Browser, data: Data, n: number, width: number, scheme: string) {
   const where = `${n}y-${width}-${scheme}`;
-  const asked = [];
-  const errors = [];
+  const asked: number[] = [];
+  const errors: string[] = [];
   const { context, page } = await setUp(browser, data, n, width, scheme, asked, errors);
   try {
     await page.goto(`${BASE}/#/demo/person`);
@@ -150,8 +153,8 @@ async function walk(browser, data, n, width, scheme) {
     if (asked.length !== (n ? 1 : 0)) bad(where, `the home asked for ${asked.length} year files`);
     if (n) {
       const ran = await page.evaluate(() => {
-        const text = document.querySelector('.hero-copy').getBoundingClientRect();
-        const scene = document.querySelector('.hero-cover .scene').getBoundingClientRect();
+        const text = document.querySelector('.hero-copy')!.getBoundingClientRect();
+        const scene = document.querySelector('.hero-cover .scene')!.getBoundingClientRect();
         return (
           text.right > scene.left + 1 &&
           text.left < scene.right - 1 &&
@@ -170,7 +173,7 @@ async function walk(browser, data, n, width, scheme) {
     if (n > 1) {
       // The current year is whole and first; up to five years also fit whole on a wide screen.
       const cut = await page.evaluate(() => {
-        const box = document.querySelector('.timeline').getBoundingClientRect();
+        const box = document.querySelector('.timeline')!.getBoundingClientRect();
         return [...document.querySelectorAll('.year-card')].map((c) => {
           const r = c.getBoundingClientRect();
           return r.left < box.left - 1 || r.right > box.right + 1;
@@ -221,7 +224,7 @@ async function walk(browser, data, n, width, scheme) {
       await page.screenshot({ path: `${OUT}/filters-${where}.png` });
     }
   } catch (e) {
-    bad(where, e.message.split('\n')[0]);
+    bad(where, (e as Error).message.split('\n')[0]);
   }
   for (const e of errors) bad(where, `console: ${e}`);
   await context.close();
@@ -229,10 +232,10 @@ async function walk(browser, data, n, width, scheme) {
 }
 
 /** The welcome of an administrator, with the way to the years and to their own preview. */
-async function welcomeAdmin(browser, data, width, scheme) {
+async function welcomeAdmin(browser: Browser, data: Data, width: number, scheme: string) {
   const where = `admin-${width}-${scheme}`;
-  const asked = [];
-  const errors = [];
+  const asked: number[] = [];
+  const errors: string[] = [];
   const light = data.light(0);
   const source = data.light(1).years[0];
   const { context, page } = await setUp(
@@ -256,7 +259,7 @@ async function welcomeAdmin(browser, data, width, scheme) {
 }
 
 (async () => {
-  const get = async (p) => (await fetch(`${BASE}/data/${p}`)).json();
+  const get = async (p: string): Promise<any> => (await fetch(`${BASE}/data/${p}`)).json();
   const config = await get('config.json');
   const light = await get('people/demo.json');
   const sourceYear = light.years[light.years.length - 1].year;
@@ -264,10 +267,10 @@ async function welcomeAdmin(browser, data, width, scheme) {
     config,
     sourceYear,
     bundle: await get(`people/demo/${sourceYear}.json`),
-    light: (n) => lightWith(light, n),
+    light: (n: number) => lightWith(light, n),
   };
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const jobs = [];
+  const jobs: (() => Promise<void>)[] = [];
   for (const n of COUNTS)
     for (const width of WIDTHS) for (const scheme of SCHEMES) jobs.push(() => walk(browser, data, n, width, scheme));
   if (COUNTS.includes(0))
@@ -279,7 +282,7 @@ async function welcomeAdmin(browser, data, width, scheme) {
   const workers = Number(process.env.WORKERS || 4);
   await Promise.all(
     Array.from({ length: workers }, async () => {
-      while (jobs.length) await jobs.shift()();
+      while (jobs.length) await jobs.shift()!();
     }),
   );
   await browser.close();

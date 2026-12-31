@@ -21,7 +21,7 @@ docker build -t git-wrapped .
 sh scripts/ci/check-images.sh git-wrapped-sync git-wrapped
 ```
 
-The browser tests run on every pull request (`.github/workflows/browser.yml`; `scripts/e2e/suites.mjs` lists what each job runs). To run one by hand in the Playwright image, the [README](README.md#development) shows how.
+The browser tests run on every pull request (`.github/workflows/browser.yml`; `scripts/e2e/suites.ts` lists what each job runs). To run one by hand in the Playwright image, the [README](README.md#development) shows how.
 
 ## Code
 

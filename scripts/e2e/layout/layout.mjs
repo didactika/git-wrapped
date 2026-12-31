@@ -4,8 +4,8 @@
 // and leaves a screen that measures as well as the whole one. Runs on the demonstration site, in which the years it has no data
 // for are its last one under another number.
 //
-//   node scripts/dev/serve.mjs dist-demo 8080 &
-//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e/layout/layout.mjs http://localhost:8080 --design classic
+//   node scripts/dev/serve.ts dist-demo 8080 &
+//   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e/layout/layout.ts http://localhost:8080 --design classic
 //
 // Each design is walked with three sets of data: full (the demonstration), sparse (much of it missing) and stress (big
 // figures, long names, 40 badges, half of them not earned).
@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 
 const [base, flag, design = 'classic'] = process.argv.slice(2);
 if (!base || (flag && flag !== '--design') || !/^[a-z][a-z0-9-]*$/.test(design)) {
-  console.error('Usage: node scripts/e2e/layout/layout.mjs <url> [--design <name>]');
+  console.error('Usage: node scripts/e2e/layout/layout.ts <url> [--design <name>]');
   process.exit(2);
 }
 const pw = await import(

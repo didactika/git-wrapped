@@ -1,11 +1,11 @@
-// Minimal static server to try the generated site: node scripts/dev/serve.mjs <folder> [port]
+// Minimal static server to try the generated site: node scripts/dev/serve.ts <folder> [port]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
 const root = process.argv[2] ?? 'dist';
 const port = Number(process.argv[3] ?? 8080);
-const types = {
+const types: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'text/javascript',
   '.css': 'text/css',

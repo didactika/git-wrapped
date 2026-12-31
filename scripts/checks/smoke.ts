@@ -2,7 +2,7 @@
 // Smoke test of a served site: opens every screen in a headless browser (Edge or Chrome) and fails if the console
 // logs errors or the application never renders. No dependencies, and continuous integration does not run it.
 //
-//   node scripts/dev/serve.mjs dist-demo 8080 &
+//   node scripts/dev/serve.ts dist-demo 8080 &
 //   npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin/sync"
 //
 // Without addresses it tries sign-in, the home of the demo person, their story and the demo administration.
@@ -17,8 +17,8 @@ const DEFAULT_HASHES = ['#/', '#/demo/person', '#/demo/person/wrapped/2026', '#/
 const BAD = /Uncaught|TypeError|ReferenceError|SyntaxError|RangeError|Refused to|Failed to load resource|net::ERR_/;
 
 /** Console messages of the page that mean a failure (those of browser extensions are ignored). */
-export function consoleErrors(stderr) {
-  const out = [];
+export function consoleErrors(stderr: string): string[] {
+  const out: string[] = [];
   for (const line of stderr.split(/\r?\n/)) {
     if (!/:CONSOLE[:(]/.test(line) || line.includes('chrome-extension://')) continue;
     const msg = /"(.*)", source: /.exec(line)?.[1] ?? line;
@@ -28,7 +28,7 @@ export function consoleErrors(stderr) {
 }
 
 /** The application rendered (there is a <main>) and did not stay on the loading or error notice. */
-export function rendered(dom) {
+export function rendered(dom: string): boolean {
   return /<main id="main"/.test(dom) && !/class="loading"/.test(dom);
 }
 
@@ -58,7 +58,7 @@ export function findBrowser(env = process.env, platform = process.platform) {
   return candidates.find((p) => p && existsSync(p)) ?? null;
 }
 
-export function check(browser, base, hash) {
+export function check(browser: string, base: string, hash: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), 'gw-smoke-'));
   try {
     const url = `${base.replace(/\/$/, '')}/${hash.startsWith('#') ? hash : `#${hash}`}`;

@@ -1,7 +1,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const path = fileURLToPath(new URL('../../../scripts/checks/smoke.mjs', import.meta.url));
+const path = fileURLToPath(new URL('../../../scripts/checks/smoke.ts', import.meta.url));
 const load = async () =>
   (await import(/* @vite-ignore */ pathToFileURL(path).href)) as {
     consoleErrors: (s: string) => string[];

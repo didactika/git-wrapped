@@ -3,10 +3,10 @@
 //   valid and linked manifest, service worker that controls the page, offline shell, nothing personal in Cache Storage
 //   (also after signing out), notice and application of a new version, install invitation (Chromium, iOS, Firefox, already installed),
 //   a second site under /sub/, colour of the bar, back with hash routes and no console errors or policy violations.
-// Continuous integration runs it (scripts/e2e/suites.mjs). By hand, in Docker with the Playwright image, on a built site:
+// Continuous integration runs it (scripts/e2e/suites.ts). By hand, in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -v "<screenshots folder>:/shots" -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/pwa/pwa.mjs [site-folder=dist-demo] [--shots /shots] [--docs /docs/_assets]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node --experimental-strip-types scripts/e2e/pwa/pwa.ts [site-folder=dist-demo] [--shots /shots] [--docs /docs/_assets]
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

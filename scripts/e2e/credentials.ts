@@ -1,18 +1,17 @@
 // Credentials in the administration, on each deployment, at 1440, 768 and 360 px in light and dark:
-//   sh scripts/e2e/dk.sh scripts/e2e/credentials.cjs
+//   sh scripts/e2e/dk.sh scripts/e2e/credentials.ts
 // Checks the state of each source, the steps of each deployment, the copy button, horizontal scroll and the console, and takes screenshots.
-const { chromium } = require('playwright');
-const fs = require('node:fs');
-const path = require('node:path');
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import fs from 'node:fs';
+import type { Browser, Locator } from '../utils/playwright.types.ts';
+import { problemList } from '../utils/report.ts';
+import path from 'node:path';
 
 const REAL = process.env.REAL_BASE || 'http://localhost:8081';
 const OUT = process.env.OUT || 'dist-tmp/credentials';
 fs.mkdirSync(OUT, { recursive: true });
-const problems = [];
-const bad = (where, what) => {
-  problems.push(`${where}: ${what}`);
-  console.log(`  ✗ ${where}: ${what}`);
-};
+const { problems, bad } = problemList('✗');
 
 const CONFIG = [
   'title: Acme Wrapped',
@@ -24,8 +23,8 @@ const CONFIG = [
   'admins: [ana]',
   '',
 ].join('\n');
-const status = (source, type, label, ...credentials) => ({ source, type, label, credentials });
-const one = (name, state, extra = {}) => ({ field: 'token_env', name, state, ...extra });
+const status = (source: number, type: string, label: string, ...credentials: object[]) => ({ source, type, label, credentials });
+const one = (name: string, state: string, extra: object = {}) => ({ field: 'token_env', name, state, ...extra });
 const REPORT = {
   at: '2026-12-28T10:00:00Z',
   sources: [
@@ -42,7 +41,7 @@ const REPORT = {
   ],
 };
 /** What the first credential must offer to copy, per deployment. */
-const EXPECT = {
+const EXPECT: Record<string, string> = {
   'github-actions': 'GITHUB_TOKEN: ${{ secrets.WRAPPED_GITHUB_TOKEN }}',
   'gitlab-ci': 'GITHUB_TOKEN',
   compose: "GITHUB_TOKEN=''",
@@ -50,7 +49,7 @@ const EXPECT = {
   manual: 'export GITHUB_TOKEN=',
 };
 
-async function run(browser, deployment, w, scheme, locale) {
+async function run(browser: Browser, deployment: string, w: number, scheme: string, locale: string) {
   const tag = `${deployment}-${w}-${scheme}-${locale.slice(0, 2)}`;
   const es = locale.startsWith('es');
   const ctx = await browser.newContext({
@@ -68,8 +67,8 @@ async function run(browser, deployment, w, scheme, locale) {
   page.on('pageerror', (e) => bad(tag, `pageerror: ${e.message}`));
   // without the service worker the routes below see every request
   await page.addInitScript(
-    (s) => {
-      delete Navigator.prototype.serviceWorker;
+    (s: string) => {
+      delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
       sessionStorage.setItem('gw:session', s);
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', (e) =>
@@ -92,7 +91,7 @@ async function run(browser, deployment, w, scheme, locale) {
   await page.route('**/data/credentials.json', (route) => route.fulfill({ json: REPORT }));
   await page.route('https://api.github.com/**', (route) => {
     const p = new URL(route.request().url()).pathname;
-    const json = (body, code = 200) =>
+    const json = (body: unknown, code = 200) =>
       route.fulfill({
         status: code,
         contentType: 'application/json',
@@ -103,7 +102,7 @@ async function run(browser, deployment, w, scheme, locale) {
       ? json({ content: Buffer.from(CONFIG).toString('base64'), sha: 'c', encoding: 'base64' })
       : json(p.endsWith('/runs') ? { total_count: 0, workflow_runs: [] } : {});
   });
-  const check = async (name, target) => {
+  const check = async (name: string, target: Locator) => {
     await page.waitForTimeout(150);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (wide > 1) bad(`${tag} ${name}`, `horizontal scroll of ${wide} px`);
@@ -147,13 +146,13 @@ async function run(browser, deployment, w, scheme, locale) {
   const numbers = await open
     .locator('ol.snippets')
     .evaluateAll((list) => list.map((l) => getComputedStyle(l).listStyleType));
-  const wanted = {
+  const wanted = ({
     'github-actions': ['decimal'],
     'gitlab-ci': [],
     compose: ['decimal', 'lower-alpha'],
     kubernetes: [],
     manual: [],
-  }[deployment];
+  } as Record<string, string[]>)[deployment]!;
   if (numbers.join() !== wanted.join()) bad(tag, `numbering: ${numbers.join()}`);
   const options = await open.locator('[data-option]').count();
   if (options !== (deployment === 'compose' ? 2 : 0)) bad(tag, `${options} options`);

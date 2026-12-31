@@ -7,7 +7,7 @@
 //   - Screens: home, journey, story and administration in light and dark, without errors or horizontal scroll.
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
-//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/brand/brand.mjs [site-folder=dist-demo] [--shots folder]
+//   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node --experimental-strip-types scripts/e2e/brand/brand.ts [site-folder=dist-demo] [--shots folder]
 import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -41,7 +41,7 @@ writeFileSync(join(copy, 'data', 'credentials.json'), 'null');
 
 const port = 8098;
 const base = `http://localhost:${port}/`;
-const server = spawn(process.execPath, [join(root, 'scripts/dev/serve.mjs'), copy, String(port)], { stdio: 'ignore' });
+const server = spawn(process.execPath, [join(root, 'scripts/dev/serve.ts'), copy, String(port)], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
 const failures = [];

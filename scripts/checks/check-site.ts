@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Checks that a generated site meets its Content Security Policy: node scripts/checks/check-site.mjs <folder>
+// Checks that a generated site meets its Content Security Policy: node scripts/checks/check-site.ts <folder>
 // No dependencies. Continuous integration runs it on the demo site.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = process.argv[2] ?? 'dist-demo';
-const errors = [];
-const fail = (m) => errors.push(m);
+const errors: string[] = [];
+const fail = (m: string) => errors.push(m);
 
 const html = readFileSync(join(dir, 'index.html'), 'utf8');
 const metas = [...html.matchAll(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi)];
@@ -19,7 +19,7 @@ const dirs = new Map(
     .filter(Boolean)
     .map((d) => [d.split(/\s+/)[0], d.split(/\s+/).slice(1)]),
 );
-const want = (name, value) => {
+const want = (name: string, value: string) => {
   const v = dirs.get(name);
   if (!v || v.join(' ') !== value) fail(`${name} must be “${value}” and is “${v?.join(' ') ?? 'absent'}”`);
 };
@@ -47,7 +47,7 @@ for (const m of html.matchAll(/<(?:link|img|iframe|source|video|audio)\b[^>]*\s(
   if (/^(?:[a-z]+:)?\/\//i.test(m[1])) fail(`remote resource: ${m[1]}`);
 if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) fail('there are inline event handlers');
 
-const walk = (d) =>
+const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const p = join(d, n);
     return statSync(p).isDirectory() ? walk(p) : [p];
@@ -69,19 +69,37 @@ want('manifest-src', "'self'");
 // The web as an app: a valid manifest linked with a relative path, and a service worker that only keeps the static shell.
 if (!/<link\b[^>]*\srel\s*=\s*["']manifest["'][^>]*\shref\s*=\s*["']\.\/manifest\.webmanifest["']/i.test(html))
   fail('index.html must link ./manifest.webmanifest with a relative path');
+interface Icon {
+  src: string;
+  sizes?: string;
+  purpose?: string;
+}
+interface Manifest {
+  name?: string;
+  short_name?: string;
+  lang?: string;
+  theme_color?: string;
+  background_color?: string;
+  start_url?: string;
+  scope?: string;
+  display?: string;
+  icons?: Icon[];
+  shortcuts?: { url: string; icons?: Icon[] }[];
+}
+
 const manifestFile = join(dir, 'manifest.webmanifest');
 if (!existsSync(manifestFile)) fail('manifest.webmanifest is missing');
 else {
-  let m = {};
+  let m: Manifest = {};
   try {
     m = JSON.parse(readFileSync(manifestFile, 'utf8'));
   } catch {
     fail('manifest.webmanifest is not JSON');
   }
-  for (const k of ['name', 'short_name', 'lang', 'theme_color', 'background_color'])
+  for (const k of ['name', 'short_name', 'lang', 'theme_color', 'background_color'] as const)
     if (typeof m[k] !== 'string' || !m[k]) fail(`the manifest has no ${k}`);
   if (m.start_url !== './' || m.scope !== './') fail('the manifest must use a relative start_url and scope (./)');
-  if (!['standalone', 'minimal-ui', 'fullscreen'].includes(m.display))
+  if (!['standalone', 'minimal-ui', 'fullscreen'].includes(m.display ?? ''))
     fail('the manifest must display as an app (display)');
   const urls = [
     ...(m.icons ?? []).map((i) => i.src),

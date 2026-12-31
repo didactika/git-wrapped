@@ -3,10 +3,14 @@
 // keeps its own colour. Also saves screenshots.
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.1-jammy \
-//     sh scripts/e2e/run.sh scripts/e2e/compare.cjs
-const { chromium } = require('playwright');
-const fs = require('node:fs');
-const path = require('node:path');
+//     sh scripts/e2e/run.sh scripts/e2e/compare.ts
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import fs from 'node:fs';
+import type { Browser, Page } from '../utils/playwright.types.ts';
+import { problemList } from '../utils/report.ts';
+import { scaled } from '../utils/years.ts';
+import path from 'node:path';
 
 const BASE = process.env.DEMO_BASE || 'http://localhost:8080';
 const OUT = process.env.OUT || 'dist-tmp/compare';
@@ -16,27 +20,11 @@ const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
 const YEARS = { 2022: 0.02, 2023: 6, 2024: 0.3, 2025: 1, 2026: 0.1 };
 fs.mkdirSync(OUT, { recursive: true });
 
-const problems = [];
-const bad = (where, what) => {
-  problems.push(`${where}: ${what}`);
-  console.log(`  FAIL ${where}: ${what}`);
-};
+const { problems, bad } = problemList('FAIL');
 
-function scaled(value, f) {
-  if (typeof value === 'number') return Math.round(value * f);
-  if (Array.isArray(value)) return value.map((v) => scaled(v, f));
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [
-        k,
-        /login|name|date|month|pct|Pct|hour$/i.test(k) && typeof v !== 'object' ? v : scaled(v, f),
-      ]),
-    );
-  return value;
-}
 
 /** The light file of the person with the five years listed. */
-function fiveYears(light, only) {
+function fiveYears(light: any, only?: string[]) {
   const { summary } = light.years[light.years.length - 1];
   const years = Object.keys(YEARS)
     .filter((y) => !only || only.includes(y))
@@ -52,10 +40,10 @@ function fiveYears(light, only) {
 }
 
 /** The Wrapped of one of them, made from that of 2025. */
-function oneYear(source, year) {
+function oneYear(source: any, year: keyof typeof YEARS | string) {
   const b = JSON.parse(JSON.stringify(source).replaceAll('2025-', `${year}-`));
   for (const key of Object.keys(b.stats))
-    if (/^(volume|calendar|rhythm|streak)/.test(key)) b.stats[key] = scaled(b.stats[key], YEARS[year]);
+    if (/^(volume|calendar|rhythm|streak)/.test(key)) b.stats[key] = scaled(b.stats[key], YEARS[year as unknown as keyof typeof YEARS]);
   b.period = { ...b.period, label: year, start: `${year}-01-01`, end: `${year}-12-31` };
   return b;
 }
@@ -80,7 +68,7 @@ const WATCH = () => {
     }
     for (const i of document.querySelectorAll('.jx-compare .jx-meter > i')) {
       if (
-        i.getBoundingClientRect().width > i.parentElement.getBoundingClientRect().width + 1 &&
+        i.getBoundingClientRect().width > i.parentElement!.getBoundingClientRect().width + 1 &&
         window.__out.length < 8
       )
         window.__out.push('meter wider than its track');
@@ -90,7 +78,7 @@ const WATCH = () => {
   window.__raf = requestAnimationFrame(look);
 };
 
-const state = (page) =>
+const state = (page: Page) =>
   page.evaluate(() => {
     const sides = [...document.querySelectorAll('.jx-cmp-who')];
     return {
@@ -101,7 +89,7 @@ const state = (page) =>
     };
   });
 
-async function open(browser, width, scheme, only) {
+async function open(browser: Browser, width: number, scheme: string, only?: string[]) {
   const ctx = await browser.newContext({
     viewport: { width, height: width < 600 ? 780 : 900 },
     colorScheme: scheme,
@@ -110,14 +98,14 @@ async function open(browser, width, scheme, only) {
     hasTouch: width < 600,
   });
   const page = await ctx.newPage();
-  const errors = [];
+  const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
   // The five years are put in place of the data of the demo; a service worker would answer before the test could.
   await page.addInitScript(() => {
-    delete Navigator.prototype.serviceWorker;
+    delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
   });
   await page.route('**/data/people/demo.json', async (route) => {
     const res = await route.fetch();
@@ -127,7 +115,7 @@ async function open(browser, width, scheme, only) {
     const source = await page.request.get(`${BASE}/data/people/demo/2025.json`);
     await route.fulfill({
       response: source,
-      json: oneYear(await source.json(), /(\d{4})\.json/.exec(route.request().url())[1]),
+      json: oneYear(await source.json(), /(\d{4})\.json/.exec(route.request().url())![1]!),
     });
   });
   await page.goto(`${BASE}/#/demo/person/journey`);
@@ -145,7 +133,7 @@ async function open(browser, width, scheme, only) {
       await page.getByRole('tab', { name: /compare/i }).click();
       await page.waitForSelector('.jx-compare .jx-plot svg');
       await page.evaluate(WATCH);
-      const check = async (where) => {
+      const check = async (where: string) => {
         const out = await page.evaluate(() => window.__out.splice(0));
         for (const o of out) bad(`${tag} ${where}`, o);
         const s = await state(page);
@@ -161,7 +149,7 @@ async function open(browser, width, scheme, only) {
       if (first.picked.join() !== '2025,2026')
         bad(tag, `the first pair is ${first.picked.join(' and ')}, not the two latest years`);
       await page.screenshot({ path: path.join(OUT, `${tag}-first.png`), fullPage: true });
-      const pick = (side, year) =>
+      const pick = (side: number, year: string) =>
         page.locator('.jx-cmp-who').nth(side).getByRole('button', { name: year, exact: true }).click();
       const all = Object.keys(YEARS);
       // One change at a time, with the animation watched to its end.
@@ -181,7 +169,7 @@ async function open(browser, width, scheme, only) {
       await check('quick changes');
       // Taking the year of the other side swaps the two.
       const before = (await state(page)).picked;
-      await pick(0, before[1]);
+      await pick(0, before[1]!);
       await page.waitForTimeout(700);
       const after = await check('taking the year of the other side');
       if (after.picked.join() !== [before[1], before[0]].join())

@@ -94,7 +94,7 @@ docker run --rm -v "$PWD:/w" -w /w node:22-bookworm sh scripts/ci/ci.sh
 Smoke test of a served site (needs Edge or Chrome; CI does not run it):
 
 ```sh
-node scripts/dev/serve.mjs dist-demo 8080 &
+node scripts/dev/serve.ts dist-demo 8080 &
 npm run smoke -- http://localhost:8080 "#/" "#/demo/person" "#/demo/admin"
 ```
 
@@ -102,7 +102,7 @@ End-to-end test of the site as an app (manifest, service worker, offline shell, 
 
 ```sh
 # once: docker run --rm -v wrapped-pw:/pw -w /pw mcr.microsoft.com/playwright:v1.49.0-noble npm install playwright@1.49.0
-docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node scripts/e2e/pwa/pwa.mjs dist-demo
+docker run --rm -v "$PWD:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.0-noble node --experimental-strip-types scripts/e2e/pwa/pwa.ts dist-demo
 ```
 
 ## Licence

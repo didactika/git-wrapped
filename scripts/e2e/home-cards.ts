@@ -3,9 +3,12 @@
 // skeleton already was. Also saves screenshots.
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.1-jammy \
-//     sh scripts/e2e/run.sh scripts/e2e/home-cards.cjs
-const { chromium } = require('playwright');
-const fs = require('node:fs');
+//     sh scripts/e2e/run.sh scripts/e2e/home-cards.ts
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import fs from 'node:fs';
+import type { Browser, Page } from '../utils/playwright.types.ts';
+import { problemList } from '../utils/report.ts';
 
 const BASE = process.env.DEMO_BASE || 'http://localhost:8080';
 const OUT = process.env.OUT || 'dist-tmp/home-cards';
@@ -13,16 +16,12 @@ const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
 const WIDTHS = (process.env.WIDTHS || '360,390,420,600,768,850,1024,1440').split(',').map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 
-const problems = [];
-const bad = (where, what) => {
-  problems.push(`${where}: ${what}`);
-  console.log(`  FAIL ${where}: ${what}`);
-};
+const { problems, bad } = problemList('FAIL');
 
 /** Holds every request that matches until it is let go. */
-async function gate(page, pattern) {
-  let open;
-  const wait = new Promise((r) => {
+async function gate(page: Page, pattern: string) {
+  let open: () => void = () => {};
+  const wait = new Promise<void>((r) => {
     open = r;
   });
   await page.route(pattern, async (route) => {
@@ -33,9 +32,9 @@ async function gate(page, pattern) {
   return async () => open();
 }
 
-const boxes = (page, selectors) =>
+const boxes = (page: Page, selectors: string[]) =>
   page.evaluate(
-    (list) =>
+    (list: string[]) =>
       Object.fromEntries(
         list.map((s) => {
           const e = document.querySelector(s);
@@ -48,15 +47,15 @@ const boxes = (page, selectors) =>
   );
 
 /** How far each block of the page is from where its skeleton was: left, top, width, height. */
-function moved(where, before, after) {
-  const out = [];
+function moved(where: string, before: Record<string, number[] | null>, after: Record<string, number[] | null>) {
+  const out: string[] = [];
   for (const [key, a] of Object.entries(before)) {
     const b = after[key];
     if (!a || !b) {
       if (b && !a) bad(where, `the skeleton has no ${key}`);
       continue;
     }
-    const delta = a.map((v, i) => b[i] - v);
+    const delta = a.map((v, i) => b[i]! - v);
     out.push(`${key} ${delta.join(',')}`);
     if (delta.some((d) => Math.abs(d) > 8)) bad(where, `${key} moves by ${delta.join(',')}`);
   }
@@ -73,10 +72,10 @@ const HOME = [
   '.timeline',
 ];
 const ADMIN = ['.adm-head', '.adm-head h1', '.notes', '.mine', '.range-bar', '.kpis', '.kpi'];
-const sideways = (page) =>
+const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-async function walk(browser, width, scheme) {
+async function walk(browser: Browser, width: number, scheme: string) {
   const where = `${width}-${scheme}`;
   const context = await browser.newContext({
     viewport: { width, height: width === 1024 ? 768 : 844 },
@@ -86,9 +85,9 @@ async function walk(browser, width, scheme) {
     serviceWorkers: 'block',
   });
   const page = await context.newPage();
-  const errors = [];
+  const errors: string[] = [];
   // Service workers are blocked here so that held requests stay held; the page then finds no registration, which is not its fault.
-  const note = (m) => {
+  const note = (m: string) => {
     if (!m.includes("reading 'waiting'")) errors.push(m);
   };
   // The dashboard says how long ago the site was generated. On a demo built a minute ago that text changes, and with it its
@@ -128,8 +127,8 @@ async function walk(browser, width, scheme) {
     if ((await sideways(page)) > 0) bad(where, 'the home scrolls sideways');
 
     const rows = await page.evaluate(() => {
-      const t = {};
-      for (const e of document.querySelectorAll('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1;
+      const t: Record<number, number> = {};
+      for (const e of document.querySelectorAll<HTMLElement>('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1;
       return Object.values(t);
     });
     if (new Set(rows).size !== 1) bad(where, `the cards are in rows of ${rows.join('+')}`);
@@ -143,7 +142,7 @@ async function walk(browser, width, scheme) {
       await page.waitForTimeout(900);
       if (width === 360 || width === 1440) await page.screenshot({ path: `${OUT}/sheet${i}-${where}.png` });
       const wide = await page.evaluate(() => {
-        const s = document.querySelector('.dt-scroll');
+        const s = document.querySelector('.dt-scroll')!;
         return s.scrollWidth - s.clientWidth;
       });
       if (wide > 1) bad(where, `sheet ${i} scrolls sideways by ${wide}`);
@@ -181,7 +180,7 @@ async function walk(browser, width, scheme) {
     // Notices and the own Wrapped come with the data and push the figures down: only their size is compared.
     moved(`admin-${where}`, skel, real);
   } catch (e) {
-    bad(where, e.message.split('\n')[0]);
+    bad(where, (e as Error).message.split('\n')[0]);
   }
   for (const e of errors) bad(where, `console: ${e}`);
   await context.close();
@@ -190,11 +189,11 @@ async function walk(browser, width, scheme) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const jobs = [];
+  const jobs: (() => Promise<void>)[] = [];
   for (const width of WIDTHS) for (const scheme of SCHEMES) jobs.push(() => walk(browser, width, scheme));
   await Promise.all(
     Array.from({ length: 4 }, async () => {
-      while (jobs.length) await jobs.shift()();
+      while (jobs.length) await jobs.shift()!();
     }),
   );
   await browser.close();

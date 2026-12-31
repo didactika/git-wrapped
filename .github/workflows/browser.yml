@@ -28,8 +28,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: demo-site, path: dist-demo, retention-days: 1, include-hidden-files: true, if-no-files-found: error }
       - id: suites
-        run: echo "suites=$(node scripts/e2e/suites.mjs list)" >> "$GITHUB_OUTPUT"
-  # One job per suite (scripts/e2e/suites.mjs says what each one runs). The tests run with no network but the runner itself.
+        run: echo "suites=$(node scripts/e2e/suites.ts list)" >> "$GITHUB_OUTPUT"
+  # One job per suite (scripts/e2e/suites.ts says what each one runs). The tests run with no network but the runner itself.
   suite:
     needs: build
     name: ${{ matrix.suite }}
@@ -63,7 +63,7 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           export NODE_PATH="$PWD/scripts/e2e/node_modules" PW_MODULE="$PWD/scripts/e2e/node_modules/playwright"
-          sh scripts/e2e/offline.sh node scripts/e2e/suites.mjs run "$SUITE"
+          sh scripts/e2e/offline.sh node scripts/e2e/suites.ts run "$SUITE"
       - if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

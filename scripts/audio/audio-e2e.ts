@@ -6,45 +6,27 @@
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio/audio-e2e.mjs [site-folder=dist-demo] [--designs]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node --experimental-strip-types scripts/audio/audio-e2e.ts [site-folder=dist-demo] [--designs]
 //
 // With --designs it only checks that the design of the year reaches the music, which takes a few seconds.
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { chromiumFromVolume } from '../utils/playwright.ts';
+import { spyOnAudio } from './spy.ts';
+import { checkList } from '../utils/report.ts';
+import { startServer } from '../utils/server.ts';
+import { sleep } from '../utils/wait.ts';
 
 const site = resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'dist-demo');
-const root = resolve(new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-const require = createRequire(import.meta.url);
-const { chromium } = require(require.resolve('playwright', { paths: ['/pw', root] }));
+const chromium = chromiumFromVolume();
 const port = 8099;
 const base = `http://localhost:${port}/`;
-const server = spawn(process.execPath, [join(root, 'scripts/dev/serve.mjs'), site, String(port)], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 800));
-
-// Counts the audio contexts and taps the sound that reaches the speakers, so "it plays" is measured, not assumed.
-const SPY = `(() => {
-  const Orig = window.AudioContext; const st = { created: 0, closed: 0, states: [], peak: 0, window: [] }; window.__ac = st;
-  window.AudioContext = class extends Orig { constructor(...a) { super(...a); st.created++; st.ctx = this; }
-    close() { st.closed++; return super.close(); } };
-  const conn = AudioNode.prototype.connect; const tapped = new WeakSet();
-  AudioNode.prototype.connect = function (dest, ...rest) {
-    const r = conn.call(this, dest, ...rest);
-    if (dest instanceof AudioDestinationNode && !tapped.has(this)) { tapped.add(this); const an = this.context.createAnalyser(); an.fftSize = 2048; conn.call(this, an); st.an = an; st.buf = new Float32Array(2048);
-      setInterval(() => { try { an.getFloatTimeDomainData(st.buf); let p = 0, q = 0; for (const v of st.buf) { p = Math.max(p, Math.abs(v)); q += v * v; } st.peak = Math.max(st.peak, p); st.window.push(Math.sqrt(q / st.buf.length)); if (st.window.length > 400) st.window.shift(); } catch {} }, 25); }
-    return r;
-  };
-})()`;
+const server = startServer(site, port);
+await sleep(800);
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-await ctx.addInitScript(SPY);
-const failures = [];
-const ok = (cond, msg) => {
-  console.log(`${cond ? 'ok   ' : 'FAIL '} ${msg}`);
-  if (!cond) failures.push(msg);
-};
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await ctx.addInitScript(spyOnAudio);
+const { failures, ok } = checkList();
 const finish = async () => {
   await browser.close();
   server.kill();
@@ -64,7 +46,7 @@ if (process.argv.includes('--designs')) {
   });
   for (const design of ['terminal', 'classic']) {
     const p = await ctx.newPage();
-    const errs = [];
+    const errs: string[] = [];
     p.on('pageerror', (e) => errs.push(String(e)));
     p.on('console', (m) => {
       if (m.type() === 'error') errs.push(m.text());
@@ -98,7 +80,7 @@ if (process.argv.includes('--designs')) {
   }
   await finish();
 }
-const errors = [];
+const errors: string[] = [];
 const page = await ctx.newPage();
 page.on('console', (m) => {
   if (m.type() === 'error' || /Refused|CSP|violat/i.test(m.text())) errors.push(m.text());
@@ -115,7 +97,7 @@ const rms = () =>
     const w = window.__ac.window.slice(-40);
     return w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0;
   });
-const go = async (hash) => {
+const go = async (hash: string) => {
   await page.goto(`${base}${hash}`);
   await page.waitForSelector('#main', { timeout: 15000 });
   await sleep(600);

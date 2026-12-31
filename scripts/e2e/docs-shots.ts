@@ -1,7 +1,8 @@
 // Screenshots of the administration documentation (PNG; converted to WebP with sharp afterwards).
-//   node scripts/dev/serve.mjs dist-admin 8081 & NODE_PATH=/pw/node_modules node scripts/e2e/docs-shots.cjs
-const { chromium } = require('playwright');
-const fs = require('node:fs');
+//   node scripts/dev/serve.ts dist-admin 8081 & NODE_PATH=/pw/node_modules node scripts/e2e/docs-shots.ts
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import fs from 'node:fs';
 const REAL = process.env.REAL_BASE || 'http://localhost:8081';
 const OUT = process.env.OUT || 'dist-tmp/docshots';
 
@@ -56,8 +57,8 @@ const config = [
   '',
 ].join('\n');
 const workflow = 'name: wrapped\non:\n  schedule: [{ cron: "0 5 * * 1" }]\n  workflow_dispatch:\n';
-const b64 = (s) => Buffer.from(s).toString('base64');
-const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+const b64 = (s: string) => Buffer.from(s).toString('base64');
+const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
 
 (async () => {
   const browser = await chromium.launch();
@@ -77,7 +78,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
       const page = await ctx.newPage();
       // the state of the credentials of a GitHub Actions instance, without the service worker so that the routes see every request
       await page.addInitScript(() => {
-        delete Navigator.prototype.serviceWorker;
+        delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
       });
       await page.route('**/data/config.json', async (route) => {
         const res = await route.fetch();
@@ -117,7 +118,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
       );
       await page.route('https://api.github.com/**', (route) => {
         const p = new URL(route.request().url()).pathname;
-        const json = (b, s = 200) =>
+        const json = (b: unknown, s = 200) =>
           route.fulfill({
             status: s,
             contentType: 'application/json',
@@ -170,7 +171,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
         if (/^\/users\//.test(p)) return json({ login: 'zoe-test', name: 'Zoe Tester' });
         return json({}, 404);
       });
-      const go = async (hash) => {
+      const go = async (hash: string) => {
         await page.goto(`${REAL}/${hash}`);
         await page.waitForSelector('main#main');
         await page
@@ -180,7 +181,7 @@ const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
           .catch(() => {});
         await page.waitForTimeout(900);
       };
-      const shot = (name) => page.screenshot({ path: `${OUT}/${lang}/${name}.png` });
+      const shot = (name: string) => page.screenshot({ path: `${OUT}/${lang}/${name}.png` });
       if (!draft) {
         await go('#/admin');
         await shot('admin-dashboard');

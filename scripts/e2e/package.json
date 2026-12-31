@@ -2,6 +2,7 @@
   "name": "git-wrapped-e2e",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "The pinned version of Playwright for the browser tests of continuous integration.",
   "dependencies": {
     "playwright": "1.66.1"

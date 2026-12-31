@@ -3,13 +3,15 @@
 // encrypted site from the demonstration one.
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -w /w mcr.microsoft.com/playwright:v1.49.1-jammy \
-//     sh scripts/e2e/run.sh scripts/e2e/link.cjs
-const { chromium } = require('playwright');
-const { spawn } = require('node:child_process');
-const { createCipheriv, randomBytes } = require('node:crypto');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
+//     sh scripts/e2e/run.sh scripts/e2e/link.ts
+import { chromiumFromE2e } from '../utils/playwright.ts';
+const chromium = chromiumFromE2e();
+import { startServer } from '../utils/server.ts';
+import { serverUp } from '../utils/wait.ts';
+import { createCipheriv, randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const PORT = 8092;
 const BASE = `http://localhost:${PORT}/`;
@@ -35,22 +37,14 @@ fs.writeFileSync(
 );
 
 let failed = 0;
-const check = (name, ok, extra = '') => {
+const check = (name: string, ok: boolean, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`);
   if (!ok) failed++;
 };
 
 (async () => {
-  const server = spawn(process.execPath, ['scripts/dev/serve.mjs', site, String(PORT)], { stdio: 'ignore' });
-  for (
-    const end = Date.now() + 30_000;
-    !(await fetch(BASE).then(
-      (r) => r.ok,
-      () => false,
-    ));
-    await new Promise((r) => setTimeout(r, 100))
-  )
-    if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
+  const server = startServer(site, PORT);
+  await serverUp(BASE);
   const browser = await chromium.launch();
   try {
     for (const [name, slow] of [
@@ -58,13 +52,13 @@ const check = (name, ok, extra = '') => {
       ['the second read of the file takes long', true],
     ]) {
       const page = await browser.newPage({ locale: 'en-US' });
-      const errors = [];
+      const errors: string[] = [];
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
       });
       page.on('pageerror', (e) => errors.push(e.message));
       await page.addInitScript(() => {
-        delete Navigator.prototype.serviceWorker;
+        delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
       });
       // The link reads the file once to open it and the home reads it again.
       let reads = 0;

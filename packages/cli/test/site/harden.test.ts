@@ -440,7 +440,7 @@ describe('privacy of the public site', () => {
 });
 
 describe('check of the site in continuous integration', () => {
-  const script = fileURLToPath(new URL('../../../../scripts/checks/check-site.mjs', import.meta.url));
+  const script = fileURLToPath(new URL('../../../../scripts/checks/check-site.ts', import.meta.url));
   const run = (dir: string) => {
     try {
       execFileSync(process.execPath, [script, dir], { stdio: 'pipe' });

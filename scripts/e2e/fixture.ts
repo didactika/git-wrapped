@@ -1,5 +1,5 @@
 // Prepares the test site of the administration from the built demo:
-//   node scripts/e2e/fixture.mjs dist-demo dist-admin
+//   node scripts/e2e/fixture.ts dist-demo dist-admin
 // It is a “real” instance: with sign-in providers, administrators and the acme/wrapped repository. The data are still the synthetic ones of the demo.
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

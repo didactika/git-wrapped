@@ -2,27 +2,23 @@
 // One image per design with every screen of the story, one row per size (1440 and 390 pixels by default), to look at it as a
 // whole.
 //
-//   node scripts/dev/serve.mjs dist-demo 8080 &
-//   PW_MODULE=/path/to/node_modules/playwright node scripts/dev/design-sheet.mjs http://localhost:8080 <design> [file.png]
+//   node scripts/dev/serve.ts dist-demo 8080 &
+//   PW_MODULE=/path/to/node_modules/playwright node scripts/dev/design-sheet.ts http://localhost:8080 <design> [file.png]
 //
 // Options (environment): LOCALE=en-GB  VP=1440x900,390x844. A height of 500 or less is a phone on its side.
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { chromiumFromModule } from '../utils/playwright.ts';
 
 const [base, design = 'classic', out = `design-${design}.png`] = process.argv.slice(2);
 if (!base || !/^[a-z][a-z0-9-]*$/.test(design)) {
-  console.error('Usage: node scripts/dev/design-sheet.mjs <url> <design> [file.png]');
+  console.error('Usage: node scripts/dev/design-sheet.ts <url> <design> [file.png]');
   process.exit(2);
 }
-const pw = await import(
-  pathToFileURL(join(process.env.PW_MODULE ?? '/usr/local/lib/node_modules/playwright', 'index.mjs')).href
-);
-const { chromium } = pw.default ?? pw;
+const chromium = await chromiumFromModule();
 const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
 });
-const rows = [];
-for (const [width, height] of (process.env.VP ?? '1440x900,390x844').split(',').map((v) => v.split('x').map(Number))) {
+const rows: string[] = [];
+for (const [width, height] of (process.env.VP ?? '1440x900,390x844').split(',').map((v) => v.split('x').map(Number) as [number, number])) {
   const mobile = width < 700 || height <= 500;
   const cell = width > height ? 420 : 200;
   const context = await browser.newContext({
@@ -39,7 +35,7 @@ for (const [width, height] of (process.env.VP ?? '1440x900,390x844').split(',').
   await page.waitForTimeout(600);
   const count = await page.locator('.stage .slide').count();
   await page.locator('.player').focus();
-  const shots = [];
+  const shots: Buffer[] = [];
   for (let i = 0; i < count; i++) {
     if (i) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(900);
