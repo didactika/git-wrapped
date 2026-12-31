@@ -1,8 +1,8 @@
-import type { DesignModule } from '../types';
+import type { DesignModule } from '../designs.types';
 import screens from './screens';
 import { sky } from './art';
-import es from './texts.es.json';
-import en from './texts.en.json';
+import es from './texts/es.json';
+import en from './texts/en.json';
 import './styles/index.css';
 import music from './music';
 
@@ -14,11 +14,25 @@ export default {
   texts: { es, en },
   background: sky,
   grounds: {
-    open: ['ink', 'white', 'lemon', 'pink'], streak: ['blue', 'white', 'lemon', 'mint'], commits: ['ink', 'white', 'lemon', 'mint'], calendar: cream,
-    repos: ['blue', 'white', 'lemon', 'mint'], languages: cream, lines: ['violet', 'white', 'lemon', 'mint'], words: ['ink', 'white', 'lemon', 'mint'],
-    clock: ['ink', 'white', 'lemon', 'mint'], chrono: ['violet', 'white', 'lemon', 'pink'], biggest: ['ink', 'white', 'lemon', 'pink'], pipes: ['violet', 'white', 'lemon', 'mint'],
-    net: ['ink', 'white', 'lemon', 'pink'], reviews: cream, growth: ['blue', 'white', 'lemon', 'mint'], badges: cream,
-    print: ['blue', 'white', 'lemon', 'mint'], archetype: ['ink', 'white', 'lemon', 'pink'], share: ['violet', 'white', 'lemon', 'pink'],
+    open: ['ink', 'white', 'lemon', 'pink'],
+    streak: ['blue', 'white', 'lemon', 'mint'],
+    commits: ['ink', 'white', 'lemon', 'mint'],
+    calendar: cream,
+    repos: ['blue', 'white', 'lemon', 'mint'],
+    languages: cream,
+    lines: ['violet', 'white', 'lemon', 'mint'],
+    words: ['ink', 'white', 'lemon', 'mint'],
+    clock: ['ink', 'white', 'lemon', 'mint'],
+    chrono: ['violet', 'white', 'lemon', 'pink'],
+    biggest: ['ink', 'white', 'lemon', 'pink'],
+    pipes: ['violet', 'white', 'lemon', 'mint'],
+    net: ['ink', 'white', 'lemon', 'pink'],
+    reviews: cream,
+    growth: ['blue', 'white', 'lemon', 'mint'],
+    badges: cream,
+    print: ['blue', 'white', 'lemon', 'mint'],
+    archetype: ['ink', 'white', 'lemon', 'pink'],
+    share: ['violet', 'white', 'lemon', 'pink'],
   },
   acts: [
     { act: 'start', screens: ['open', 'streak', 'commits', 'calendar'] },

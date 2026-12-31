@@ -1,8 +1,8 @@
-import type { DesignModule } from '../types';
+import type { DesignModule } from '../designs.types';
 import screens from './screens';
-import { bands } from './art';
-import es from './texts.es.json';
-import en from './texts.en.json';
+import { bands } from './art/drawings';
+import es from './texts/es.json';
+import en from './texts/en.json';
 import './styles/index.css';
 import music from './music';
 
@@ -23,11 +23,25 @@ export default {
   texts: { es, en },
   background: bands,
   grounds: {
-    open: plum, languages: mustard, repos: teal, words: coffee,
-    calendar: cream, streak: plum, clock: coffee, chrono: rust,
-    commits: teal, lines: cream, biggest: plum, pipes: coffee,
-    net: teal, reviews: mustard, growth: plum,
-    badges: cream, print: rust, archetype: coffee, share: teal,
+    open: plum,
+    languages: mustard,
+    repos: teal,
+    words: coffee,
+    calendar: cream,
+    streak: plum,
+    clock: coffee,
+    chrono: rust,
+    commits: teal,
+    lines: cream,
+    biggest: plum,
+    pipes: coffee,
+    net: teal,
+    reviews: mustard,
+    growth: plum,
+    badges: cream,
+    print: rust,
+    archetype: coffee,
+    share: teal,
   },
   acts: [
     { act: 'vn-side', screens: ['open', 'languages', 'repos', 'words'] },

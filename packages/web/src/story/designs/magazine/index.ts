@@ -1,8 +1,8 @@
-import type { DesignModule } from '../types';
+import type { DesignModule } from '../designs.types';
 import type { CoreScreenId, SlideColors } from '../../screens';
 import screens from './screens';
-import es from './texts.es.json';
-import en from './texts.en.json';
+import es from './texts/es.json';
+import en from './texts/en.json';
 import './styles/index.css';
 import music from './music';
 
@@ -11,7 +11,19 @@ const PAPER: SlideColors = ['white', 'ink', 'blue', 'violet'];
 const CREAM: SlideColors = ['lemon', 'ink', 'blue', 'violet'];
 
 const cream: CoreScreenId[] = ['words', 'calendar', 'clock', 'languages', 'net', 'growth', 'print', 'share'];
-const white: CoreScreenId[] = ['open', 'commits', 'lines', 'streak', 'biggest', 'chrono', 'repos', 'pipes', 'reviews', 'archetype', 'badges'];
+const white: CoreScreenId[] = [
+  'open',
+  'commits',
+  'lines',
+  'streak',
+  'biggest',
+  'chrono',
+  'repos',
+  'pipes',
+  'reviews',
+  'archetype',
+  'badges',
+];
 
 export default {
   music,

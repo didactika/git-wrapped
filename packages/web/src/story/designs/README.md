@@ -5,16 +5,21 @@ an instance wears one, the same for everybody. A folder here is all it takes: no
 
 ```
 designs/<id>/
-  design.json     what the site needs without downloading the design
-  index.ts        export default { screens, texts, background?, grounds?, acts? } satisfies DesignModule
-  screens.ts      one function (x: Ctx) => html for each of the 19 screens (the type demands all of them)
-  design.css      imported by index.ts
-  music.ts        how the music of each screen sounds (audio/design.ts has the type), in the chunk of the design
-  texts.es.json   replaces dictionary keys (headlines such as "s.commits.say", act names "act.<act>")
-  texts.en.json   the same keys as the Spanish one
+  design.json       what the site needs without downloading the design
+  index.ts          export default { screens, texts, background?, grounds?, acts?, music? } satisfies DesignModule
+  screens/          one file per act, with a function (x: Ctx) => html for each of its screens; index.ts joins them into
+                    the 19 screens (the type demands all of them); common.ts holds what several acts share
+  art/              its drawings (optional)
+  styles/           index.css, imported by index.ts, and one file per subject: the ground, the lettering, the screens,
+                    phones, wide stages, motion. The order of the imports is the order of the cascade
+  texts/es.json     replaces dictionary keys (headlines such as "s.commits.say", act names "act.<act>")
+  texts/en.json     the same keys as the Spanish one
+  music.ts          how the music of each screen sounds (audio/design.ts has the type), in the chunk of the design
 ```
 
-`classic/` is the reference, and the look to stay away from. `types.ts` has the types.
+Types that several files share go in a `<name>.types.ts` beside them.
+
+`classic/` is the reference, and the look to stay away from. `designs.types.ts` has the types.
 
 A design without `music.ts` plays the pieces of `audio/cues.ts` as `classic` does.
 
@@ -23,7 +28,7 @@ A design without `music.ts` plays the pieces of `audio/cues.ts` as `classic` doe
 `id` (the folder name), `since` (first year that may be dealt it; `0` for a design that ships with the first release; a later one
 takes the following year, so no year already dealt moves), `name` `{es, en}`, two or three `palettes`, `lettering`, `background`,
 `transition`, `motion` and `mark` (an SVG path in a 100 x 100 box, shown on the banner). Use `"own"` for the four traits and bring
-them in `design.css`; the named values belong to `classic`.
+them in `styles/`; the named values belong to `classic`.
 
 **Palettes** have eight names that are roles, not hues: `ink`, `blue`, `violet` are the dark tones (grounds for light text);
 `white`, `lemon`, `mint`, `pink`, `orange` are the light ones (text on the dark ones, grounds for `ink`). A paper or phosphor design
