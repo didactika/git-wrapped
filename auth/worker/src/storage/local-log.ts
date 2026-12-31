@@ -10,8 +10,8 @@
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, readlink, rename, rm, symlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../packages/core/src/sealed';
-import type { RevisionLog, Row } from './revisions';
+import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../../packages/core/src/sealed';
+import type { RevisionLog, Row } from './store.types';
 
 const SETTINGS = 'settings.yml';
 const RULES = 'rules.yml';

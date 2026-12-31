@@ -1,7 +1,10 @@
 import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clientIp, createAuthServer, envFromProcess, healthcheck } from '../src/server';
+import { clientIp } from '../src/container/client-ip';
+import { createAuthServer } from '../src/container/create-server';
+import { envFromProcess } from '../src/container/env-from-process';
+import { healthcheck } from '../src/container/healthcheck';
 
 const SITE = 'https://wrapped.example.org';
 const servers: { close: () => void }[] = [];

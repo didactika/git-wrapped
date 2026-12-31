@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { pullStore, readEffective } from '../../../packages/cli/src/settings-store';
-import { revisionStore, type Row } from '../src/revisions';
-import { createAuthServer } from '../src/server';
-import { forgetTokens, githubStore, type SettingsFiles } from '../src/store';
-import { localLog } from '../src/store-local';
-import { configuredStore } from '../src/stores';
+import { revisionStore } from '../src/storage/revision-store';
+import type { Row } from '../src/storage/store.types';
+import { createAuthServer } from '../src/container/create-server';
+import { forgetTokens, githubStore } from '../src/storage/github-store';
+import type { SettingsFiles } from '../src/storage/store.types';
+import { localLog } from '../src/storage/local-log';
+import { configuredStore } from '../src/storage/configured-store';
 import { PKCS8, fakeRepository, strictFetch } from './github-fake';
 import { FIRST, envelope, storeContract } from './store-contract';
 

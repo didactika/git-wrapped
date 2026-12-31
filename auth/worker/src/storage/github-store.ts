@@ -4,41 +4,11 @@
  *
  * It also keeps the sealed credentials, apart from the settings and their history: restoring a revision never brings one back.
  */
-import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../packages/core/src/sealed';
-
-export interface SettingsFiles { settings: string; rules: string | null }
-export interface Snapshot extends SettingsFiles { version: string }
-export interface Revision { id: string; date: string; message: string }
-
-export interface CredentialShelf {
-  /** The sealed credentials, by name; none where none was saved. */
-  credentials(): Promise<SealedCredential[]>;
-  /** Saves one over whatever was under its name. Each name is written on its own: two saves never lose one another. */
-  putCredential(sealed: SealedCredential, message: string): Promise<void>;
-  removeCredential(name: string, message: string): Promise<void>;
-}
-
-export interface SettingsStore extends CredentialShelf {
-  /** The current settings, or those of a revision of the history. null: nothing has been saved there yet. */
-  read(id?: string): Promise<Snapshot | null>;
-  /** 'conflict' if the settings are no longer those of `expected`: nothing is written. */
-  write(expected: string, next: SettingsFiles, message: string): Promise<Snapshot | 'conflict'>;
-  /** The newest first. */
-  history(): Promise<Revision[]>;
-}
-
-/**
- * Where a store failed: reaching it, the private key of the App, the installation of the App, its token, the repository, reading
- * or writing. It is all that whoever asks is told of a failure.
- */
-export type StoreStep = 'connect' | 'key' | 'app' | 'token' | 'repository' | 'read' | 'write';
-
-/** A failure of the store. It never carries what the other side answered. */
-export class StoreError extends Error {
-  constructor(what: string, readonly step: StoreStep) { super(`settings store: ${what}`); this.name = 'StoreError'; }
-}
-
-export interface GithubStoreOptions { repository: string; appId: string; privateKey: string; fetch: typeof fetch; now?: () => number }
+import { CREDENTIALS_FOLDER, parseSealed } from '../../../../packages/core/src/sealed';
+import { base64url, fromBase64 } from './base64';
+import { appKey } from './github-app-key';
+import { StoreError } from './store-error';
+import type { GithubStoreOptions, SettingsStore, Snapshot, StoreStep } from './store.types';
 
 const API = 'https://api.github.com';
 const FILES = { settings: 'config/settings.yml', rules: 'config/rules.yml' } as const;
@@ -50,26 +20,6 @@ const CREDENTIAL_COMMIT = 'Credential: ';
 const HISTORY = 50;
 /** Times a commit is made again over a branch that has moved, enough for several saves at once. */
 const ATTEMPTS = 6;
-
-const base64url = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const fromBase64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-
-/** DER length and value: enough to wrap a PKCS#1 key. */
-const der = (tag: number, body: number[]): number[] => {
-  const n = body.length;
-  const length = n < 0x80 ? [n] : n < 0x100 ? [0x81, n] : [0x82, n >> 8, n & 0xff];
-  return [tag, ...length, ...body];
-};
-
-/** GitHub gives the key of an App as PKCS#1 (“RSA PRIVATE KEY”) and Web Crypto only reads PKCS#8: both are accepted. */
-async function appKey(pem: string): Promise<CryptoKey> {
-  const m = /-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]+?)-----END (?:RSA )?PRIVATE KEY-----/.exec(pem.replace(/\\n/g, '\n'));
-  if (!m) throw new StoreError('the private key of the App is not a PEM key', 'key');
-  let bytes = fromBase64(m[2] as string);
-  const rsa = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
-  if (m[1]) bytes = new Uint8Array(der(0x30, [0x02, 0x01, 0x00, ...rsa, ...der(0x04, [...bytes])]));
-  return crypto.subtle.importKey('pkcs8', bytes, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-}
 
 /** Installation tokens live an hour: one per App and repository is kept while the process lives. */
 const tokens = new Map<string, { token: string; until: number }>();

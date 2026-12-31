@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, { handle, type Env } from '../src/index';
-import { RateLimiter } from '../src/ratelimit';
+import { RateLimiter } from '../src/http/rate-limiter';
 
 const SITE = 'https://wrapped.example.org';
 const env: Env = {

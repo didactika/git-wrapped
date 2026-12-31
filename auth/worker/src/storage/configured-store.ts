@@ -1,9 +1,9 @@
 /** Which store of settings the container service saves in: one at most. */
 import { resolve } from 'node:path';
-import { settingsDatabase } from '../../../packages/analytics/src/settings-db';
-import { revisionStore } from './revisions';
-import { localLog } from './store-local';
-import type { SettingsStore } from './store';
+import { settingsDatabase } from '../../../../packages/analytics/src/settings-db';
+import { revisionStore } from './revision-store';
+import { localLog } from './local-log';
+import type { SettingsStore } from './store.types';
 
 /**
  * The store on this machine or in a database. undefined for none, or for the repository of GitHub, which the service builds itself

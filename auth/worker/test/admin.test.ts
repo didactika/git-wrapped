@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetHealth, handle, type Env } from '../src/index';
-import { RateLimiter } from '../src/ratelimit';
-import { RECENT_SECONDS, describeOps, nameOfAccount } from '../src/admin';
-import { forgetTokens } from '../src/store';
+import { RateLimiter } from '../src/http/rate-limiter';
+import { nameOfAccount } from '../src/routes/admin/access';
+import { RECENT_SECONDS } from '../src/routes/admin/admin.limits';
+import { describeOps } from '../src/routes/admin/describe-ops';
+import { forgetTokens } from '../src/storage/github-store';
 import { PKCS1, PKCS8, fakeRepository, strictFetch } from './github-fake';
 import { generateSealingKeys, open, readPrivateKey } from '../../../packages/core/src/sealed';
 

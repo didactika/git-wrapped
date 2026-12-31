@@ -1,7 +1,7 @@
 /** What every store of settings does, whatever keeps them. */
 import { describe, expect, it } from 'vitest';
 import type { SealedCredential } from '../../../packages/core/src/sealed';
-import type { SettingsFiles, SettingsStore } from '../src/store';
+import type { SettingsFiles, SettingsStore } from '../src/storage/store.types';
 
 /** An envelope as a store keeps it; its contents are of no concern to a store. */
 export const envelope = (name: string, ct = 'c1'): SealedCredential =>
