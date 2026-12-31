@@ -103,7 +103,9 @@ if (design) {
     const before = problems.length;
     for (const [id, v] of m) check(`${d} ${id}`, v);
     const all = m.map(([, v]) => v);
-    table += `| ${d} | ${span(all.map((v) => v.rmsDb))} | ${n(Math.max(...all.map((v) => v.peakDb)))} | ${n(Math.max(...all.map((v) => v.shrillDb)))} | ${Math.round(Math.min(...all.map((v) => v.centroid)))} to ${Math.round(Math.max(...all.map((v) => v.centroid)))} | ${Math.min(...all.map((v) => v.bpm))} to ${Math.max(...all.map((v) => v.bpm))} | ${problems.length - before} |\n`;
+    table +=
+      `| ${d} | ${span(all.map((v) => v.rmsDb))} | ${n(Math.max(...all.map((v) => v.peakDb)))} | ${n(Math.max(...all.map((v) => v.shrillDb)))} | ` +
+      `${Math.round(Math.min(...all.map((v) => v.centroid)))} to ${Math.round(Math.max(...all.map((v) => v.centroid)))} | ${Math.min(...all.map((v) => v.bpm))} to ${Math.max(...all.map((v) => v.bpm))} | ${problems.length - before} |\n`;
   }
   const trims = Object.fromEntries(Object.entries(results).map(([d, m]) => [d, suggest(m)]));
   mkdirSync(out, { recursive: true });
@@ -205,7 +207,10 @@ for (const id of ids) {
   const m = cues[id];
   md += `| ${id} | ${m.bands.map((b) => f(b, 0)).join(' | ')} | ${f(m.above5k, 0)} | ${f(m.shrillDb, 0)} dB |\n`;
 }
-md += `\n## Whole story (23 screens of 6.5 s)\n\nPeak ${f(story.peakDb)} dBFS, RMS ${f(story.rmsDb)} dBFS, crest ${f(story.crestDb)} dB, DC ${story.dc.toExponential(1)}, clipped ${story.clipped}; per second ${f(story.loudMin)} to ${f(story.loudMax)} dBFS.\n\nLevel step at each change of screen (dB, 1.5-3 s after minus 2-0.5 s before):  ${story.jumps.join(', ')}\n`;
+md +=
+  `\n## Whole story (23 screens of 6.5 s)\n\nPeak ${f(story.peakDb)} dBFS, RMS ${f(story.rmsDb)} dBFS, crest ${f(story.crestDb)} dB, DC ${story.dc.toExponential(1)}, clipped ${story.clipped}; ` +
+  `per second ${f(story.loudMin)} to ${f(story.loudMax)} dBFS.\n\nLevel step at each change of screen (dB, 1.5-3 s after minus 2-0.5 s before):  ` +
+  `${story.jumps.join(', ')}\n`;
 md += `\n## Archetype themes (same screen)\n\n| Archetype | BPM | Mode | Root (MIDI) | Instrument | RMS dBFS | Centroid Hz |\n|---|---|---|---|---|---|---|\n`;
 for (const [a, m] of Object.entries(archetypes))
   md += `| ${a} | ${m.bpm} | ${m.mode} | ${m.root} | ${m.lead} | ${f(m.rmsDb)} | ${f(m.centroid, 0)} |\n`;

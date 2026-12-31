@@ -63,7 +63,9 @@ async function walk([width, height]: Size, locale: string, year: number, set: st
   await page.waitForSelector('.stage .slide', { timeout: 90000 });
   await page.addStyleTag({
     content:
-      '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,.stage .pane,.stage .dial .mid{pointer-events:none!important}.stage .toast,.stage .cap{display:none}.stage .dt-side,.stage .dt-side *{pointer-events:none!important}',
+      '.stage *{pointer-events:auto!important;transition:none!important}.stage::before,.stage::after,.stage .bgfx,.stage .bgfx *,' +
+      '.stage .pane,.stage .dial .mid{pointer-events:none!important}' +
+      '.stage .toast,.stage .cap{display:none}.stage .dt-side,.stage .dt-side *{pointer-events:none!important}',
   });
   await page.waitForTimeout(400);
   const ids = await page.evaluate(() =>

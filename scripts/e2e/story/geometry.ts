@@ -73,7 +73,8 @@ export function geometryChecks({ page, cfg, dir }: View) {
         if (!v) continue;
         if (v.l < stage.left - 2 || v.r > stage.right + 2 || v.t < stage.top - 2 || v.b > stage.bottom + 2)
           bad.push(
-            `${el.tagName.toLowerCase()}.${String((el.className as unknown as Partial<SVGAnimatedString>)?.baseVal ?? el.className).split(' ')[0]} outside the stage (${Math.round(v.l - stage.left)},${Math.round(v.t - stage.top)} ${Math.round(v.r - v.l)}x${Math.round(v.b - v.t)})`,
+            `${el.tagName.toLowerCase()}.${String((el.className as unknown as Partial<SVGAnimatedString>)?.baseVal ?? el.className).split(' ')[0]} ` +
+              `outside the stage (${Math.round(v.l - stage.left)},${Math.round(v.t - stage.top)} ${Math.round(v.r - v.l)}x${Math.round(v.b - v.t)})`,
           );
       }
       // cut text: an element with text whose content is wider than its box and is not seen whole

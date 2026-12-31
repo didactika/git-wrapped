@@ -9,7 +9,8 @@
 //   node scripts/dev/serve.ts dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e/story/story.ts http://localhost:8080 out
 //
-// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  SHARD=1/3 (the share step: one screen in three)  HASH=#/demo/person/wrapped/2026
+// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5
+// TOUCH=360x640,800x360  SHARD=1/3 (the share step: one screen in three)  HASH=#/demo/person/wrapped/2026
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { out, schemes, steps, vps } from './config.ts';
