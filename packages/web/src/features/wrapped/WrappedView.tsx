@@ -11,6 +11,7 @@ import { mountStory, type StoryHandle } from '../../story/engine/engine';
 import { Badge, Button, ChipGroup, EmptyState, LinkButton, Skeleton } from '../../ui/kit';
 import { bundleYear } from '../../ui/labels';
 import { publishedYears, useYear } from '../../data/years';
+import { loadRetrying } from './load-retry';
 
 /** The story. On a phone it fills the screen; from 900 px it is a wide stage over an ambient background, with its screens below and a side panel that opens next to it. */
 export function WrappedView({ year, start }: { year: string | null; start: number }) {
@@ -52,11 +53,17 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     bundle && preview?.design ? { ...cfg.designs, [lookYear(bundle.period.end)]: preview.design } : cfg.designs;
   const look = bundle ? lookOf(lookYear(bundle.period.end), chosen, forced) : null;
   const [drawn, setDrawn] = useState<{ id: string; design: DesignModule } | null>(null);
+  // The design whose chunk could not be downloaded.
+  const [undrawn, setUndrawn] = useState<string | null>(null);
   useEffect(() => {
     if (!look) return;
     const { id } = look.meta;
     let live = true;
-    void loadDesign(id).then((design) => live && setDrawn({ id, design }));
+    setUndrawn(null);
+    void loadRetrying(() => loadDesign(id)).then(
+      (design) => live && setDrawn({ id, design }),
+      () => live && setUndrawn(id),
+    );
     return () => {
       live = false;
     };
@@ -178,8 +185,8 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
       </div>
     );
   if (none) return null;
-  // A file or a year that could not be read is not a Wrapped with too little data.
-  if (person.status === 'error' || own.failed)
+  // A file, a year or a design that could not be read is not a Wrapped with too little data.
+  if (person.status === 'error' || own.failed || (!!look && undrawn === look.meta.id))
     return (
       <div class="container page">
         <EmptyState
