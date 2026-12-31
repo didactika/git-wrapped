@@ -8,10 +8,10 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p scripts/tsconfig.json",
     "build": "npm run build -w @git-wrapped/web && npm run build -w git-wrapped && npm run build -w @git-wrapped/analytics",
     "demo": "npm run build -w git-wrapped && node packages/cli/dist/cli.js demo --out dist-demo",
-    "smoke": "node scripts/smoke.mjs",
+    "smoke": "node scripts/checks/smoke.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

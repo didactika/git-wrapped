@@ -14,7 +14,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '22.24' }
-      - run: sh scripts/ci.sh
+      - run: sh scripts/ci/ci.sh
       - name: Audit of the production dependencies
         run: |
           npm audit --omit=dev --audit-level=high
@@ -64,9 +64,9 @@ jobs:
       - name: Numeric users of the images
         run: |
           nginx=$(sed -nE 's#^ *image: (nginxinc/[^ ]+)$#\1#p' deploy/compose/docker-compose.yml)
-          sh scripts/check-image-users.sh git-wrapped-auth git-wrapped-sync git-wrapped "$nginx"
+          sh scripts/ci/check-image-users.sh git-wrapped-auth git-wrapped-sync git-wrapped "$nginx"
       - name: Modules in the images (unprivileged, read-only, no network)
-        run: sh scripts/check-images.sh git-wrapped-sync git-wrapped
+        run: sh scripts/ci/check-images.sh git-wrapped-sync git-wrapped
   # `git-wrapped export` and the database of the settings against a real server of each engine, one job per engine.
   analytics:
     runs-on: ubuntu-latest
@@ -82,6 +82,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '22.24' }
       - run: npm ci --no-audit --no-fund --loglevel=error && npm run build
-      - run: sh scripts/analytics-integration.sh "$ENGINE"
+      - run: sh scripts/ci/analytics-integration.sh "$ENGINE"
         env:
           ENGINE: ${{ matrix.engine }}

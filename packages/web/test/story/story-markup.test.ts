@@ -34,7 +34,7 @@ function unbalanced(html: string): string | null {
 const BADGES = ['palindrome', 'sunday', 'newyear', 'zero-to-hundred', 'novel', 'no-wip', 'tidy', 'one-line', 'green-guardian', 'clean-pen', 'lightning-review', 'fire-streak', 'thousand-nights', 'twelve-months', 'santa'];
 type Data = 'full' | 'scarce' | 'stress';
 
-/** The demonstration person, with much of it missing or with far more of it than usual (as `scripts/e2e-layout.mjs` does). */
+/** The demonstration person, with much of it missing or with far more of it than usual (as `scripts/e2e/layout/layout.ts` does). */
 function bundle(data: Data): WrappedBundle {
   const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-28T10:00:00Z'));
   const events = syntheticEvents(3, DEMO_PERSONA, '2024-01-01', '2026-12-31');

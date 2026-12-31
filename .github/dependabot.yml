@@ -1,6 +1,6 @@
 version: 2
 # Every container image of the repository arrives in one pull request, whatever file declares it: Compose, Kubernetes, Helm and
-# the Dockerfiles. scripts/check-images.sh requires the three deployments to name the same nginx, so they cannot move apart.
+# the Dockerfiles. scripts/ci/check-images.sh requires the three deployments to name the same nginx, so they cannot move apart.
 multi-ecosystem-groups:
   container-images:
     schedule: { interval: weekly }

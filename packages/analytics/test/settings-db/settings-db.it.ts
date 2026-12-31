@@ -1,5 +1,5 @@
 /**
- * The database of the settings against a real server, at `db` (see scripts/analytics-integration.sh), with the engine of
+ * The database of the settings against a real server, at `db` (see scripts/ci/analytics-integration.sh), with the engine of
  * GW_AN_ENGINE; “mariadb” speaks the protocol of MySQL. The table is disposable.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';

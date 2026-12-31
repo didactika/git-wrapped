@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes a GitHub release with the notes of CHANGELOG.md. Started by hand from main, which creates the tag, or by pushing a tag
-# vX.Y.Z. It stops unless every version says the same and CI is green for the commit (see scripts/release.sh).
+# vX.Y.Z. It stops unless every version says the same and CI is green for the commit (see scripts/release/release.sh).
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -43,5 +43,5 @@ jobs:
           else
             version=${GITHUB_REF_NAME#v}
           fi
-          sh scripts/release.sh "$version" "$GITHUB_SHA" "$RUNNER_TEMP/notes.md"
+          sh scripts/release/release.sh "$version" "$GITHUB_SHA" "$RUNNER_TEMP/notes.md"
           gh release create "v$version" --target "$GITHUB_SHA" --title "git-wrapped $version" --notes-file "$RUNNER_TEMP/notes.md"
