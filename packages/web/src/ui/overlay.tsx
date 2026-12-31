@@ -126,7 +126,7 @@ export function Menu({ label, items, icon = 'sliders', align = 'end', text, vari
     const away = (e: Event) => { if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('pointerdown', away); return () => document.removeEventListener('pointerdown', away);
   }, [open]);
-  useEffect(() => { if (open) (box.current?.querySelectorAll<HTMLElement>('[role=menuitem]')[cur])?.focus(); }, [open, cur]);
+  useLayoutEffect(() => { if (open) (box.current?.querySelectorAll<HTMLElement>('[role=menuitem]')[cur])?.focus(); }, [open, cur]);
   const close = (back = true) => { setOpen(false); if (back) (box.current?.querySelector('button[aria-haspopup]') as HTMLElement | null)?.focus(); };
   const enabled = items.map((x, i) => (x.disabled ? -1 : i)).filter((i) => i >= 0);
   const move = (d: number) => setCur(enabled[(Math.max(0, enabled.indexOf(cur)) + d + enabled.length) % enabled.length] ?? 0);

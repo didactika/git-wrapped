@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TFn } from '@git-wrapped/core';
 import { canNotifyUpdate, isCover, offersEntry, shouldShowCard, type Mode } from './install';
 import { applyUpdate, closeSheet, currentMode, dismiss, dismissForever, openSheet, promptInstall, pwa } from './state';
@@ -103,7 +103,8 @@ function Step({ n, title, hint, art }: { n: number; title: ComponentChildren; hi
 
 function InstallSheet({ t, name, mode }: { t: TFn; name: string; mode: Mode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before the sheet is painted: an effect run afterwards leaves it on screen with neither the focus nor the Tab trap.
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     document.documentElement.classList.add('pwa-lock');
     box.current?.querySelector<HTMLElement>('[data-action="close"]')?.focus();

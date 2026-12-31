@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 import { useInside } from './inside';
 
@@ -31,7 +31,7 @@ export function Menu({ label, value, items, onChange, icon, text, align = 'end' 
   const show = (i: number) => { at.current = i; setOpen(true); };
   const close = (back = true) => { setOpen(false); if (back) btn.current?.focus(); };
 
-  useEffect(() => { if (open) requestAnimationFrame(() => focusItem(at.current)); }, [open]);
+  useLayoutEffect(() => { if (open) focusItem(at.current); }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { if (e.target instanceof Node && !root.current?.contains(e.target)) setOpen(false); };

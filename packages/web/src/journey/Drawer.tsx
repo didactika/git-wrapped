@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { useApp } from '../ctx';
 import { JIcon } from './icons';
 import { cx } from './parts';
@@ -11,7 +11,7 @@ export function Drawer({ title, onClose, children, side, head }: { title: string
   const was = useRef<Element | null>(null);
   const drag = useRef<{ y0: number; t0: number; dy: number } | null>(null);
   const born = useRef(performance.now());
-  useEffect(() => {
+  useLayoutEffect(() => {
     was.current = document.activeElement;
     ref.current?.focus({ preventScroll: true });
     return () => { const el = was.current as HTMLElement | null; if (el && document.contains(el)) el.focus({ preventScroll: true }); };
