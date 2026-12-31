@@ -4,6 +4,10 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## Unreleased
 
+### Fixed
+
+- Administration: a reload right after a change no longer undoes it.
+
 ### Added
 
 - Administration: a new editor of badges and archetypes. A live preview draws the rule as the story of the chosen year will show it, earned or not, and says who would earn it and what somebody close still lacks. Twelve templates of each kind, the icon library with search, shapes, colours and figures drawn, an own image cropped in the browser, conditions written as sentences with groups and negation, people granted by hand, texts by language, and a button to duplicate a rule. Its code is loaded when it is first opened.

@@ -5,8 +5,9 @@ import type { ArchivedYear, LightPerson, YearRef } from '@git-wrapped/core';
 import { effectiveText, EDITABLE_KEYS, type DesignChoice } from '@git-wrapped/core';
 import { canSave, completeOps, demoApi, settingsApi, type CredentialsApi, type Saved } from '../../admin/live';
 import { keyProxyOf } from '../../admin/auth';
+import { useDraft } from './draft';
 import { useSaving, type Saving } from './saving';
-import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, saveDraft, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
+import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, target, undo, validateConfig, type DiffLine, type FileId, type History, type Issue, type Op } from '../../admin/ops';
 import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same, type FileState } from '../../admin/source';
 import { parseRulesFile, toRule, validateRule, badgeFromRule, archetypeFromRule } from '../../admin/rules';
 import { useApp } from '../../ctx';
@@ -133,7 +134,7 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const saving = useSaving({ api, pending: ops, valid: validRef, prepare, take, giveBack, drop });
   const sending = useRef(saving.inflight);
   sending.current = saving.inflight;
-  useEffect(() => { saveDraft(store(), DRAFT, [...saving.inflight, ...ops]); }, [ops, saving.inflight]);
+  useDraft(store(), DRAFT, saving.inflight, ops);
 
   // In a stored instance the files in view are what the site carries with the saved settings in their place.
   const view = useMemo(() => {

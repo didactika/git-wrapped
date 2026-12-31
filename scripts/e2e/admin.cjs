@@ -687,7 +687,8 @@ async function details(browser) {
 
     for (const [id, name, kind] of [['palindrome', 'Palindrome hour', 'badge'], ['cartographer', 'Cartographer', 'archetype']]) {
       await go(page, REAL, `#/admin/studio/${kind}:${id}`); await page.waitForSelector('.modal'); await page.waitForTimeout(350); await snap(`builtin-${kind}`);
-      const shown = kind === 'badge' ? await page.locator('.modal .badge-name').innerText() : name;
+      // the preview names the badge: beside the form, or in the strip above it where there is no room
+      const shown = kind === 'badge' ? await page.locator('.modal .badge-name:visible, .modal .ed-strip-name:visible').first().innerText() : name;
       const got = [await (await ruleName(page, 'EN')).inputValue(), await (await ruleName(page, 'ES')).inputValue(), shown];
       const errors = await page.locator('.modal .form-error').count();
       if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('product rule',  `${id} at ${at}: ${JSON.stringify(got)}, ${errors} errors`); else ok(`product rule: ${id} with its names at ${at}`);
