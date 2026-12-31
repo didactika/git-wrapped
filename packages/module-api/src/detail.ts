@@ -3,14 +3,48 @@
  * opens another view (the key is resolved by the module that owns that kind of key, or by the engine).
  */
 
-export interface Metric { label: string; value: number; decimals?: number; prefix?: string; suffix?: string; note?: string }
+export interface Metric {
+  label: string;
+  value: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  note?: string;
+}
 /** A point of a series. `label` is the mark on the axis and `text` what is read when it is focused. */
-export interface Point { label: string; value: number; text: string; to?: string; current?: boolean; /** Part of the value drawn apart (for example, the failures inside a total). */ fail?: number }
+export interface Point {
+  label: string;
+  value: number;
+  text: string;
+  to?: string;
+  current?: boolean;
+  /** Part of the value drawn apart (for example, the failures inside a total). */ fail?: number;
+}
 /** Legend of a stacked series: what the total without the part is, and what the part is. */
-export interface Stack { rest: string; part: string }
-export interface Row { label: string; value?: string; sub?: string; /** 0..1, length of the bar. */ share?: number; to?: string; current?: boolean; lead?: string }
-export interface Chip { label: string; to?: string; on?: boolean }
-export interface Part { label: string; value: string; target: string; met: boolean }
+export interface Stack {
+  rest: string;
+  part: string;
+}
+export interface Row {
+  label: string;
+  value?: string;
+  sub?: string;
+  /** 0..1, length of the bar. */ share?: number;
+  to?: string;
+  current?: boolean;
+  lead?: string;
+}
+export interface Chip {
+  label: string;
+  to?: string;
+  on?: boolean;
+}
+export interface Part {
+  label: string;
+  value: string;
+  target: string;
+  met: boolean;
+}
 
 export type Block =
   | { kind: 'metrics'; items: Metric[] }
@@ -52,12 +86,29 @@ export const LANG_COLORS = ['lemon', 'pink', 'mint', 'orange', 'white'] as const
 export const langTone = (rank: number): Tone => TONES.find((v) => v === LANG_COLORS[rank]) ?? 'slate';
 
 export const metrics = (...items: Metric[]): Block => ({ kind: 'metrics', items });
-export const ring = (ratio: number, value: string, label: string): Block => ({ kind: 'ring', ratio: Math.max(0, Math.min(1, ratio)), value, label });
-export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars', stack?: Stack): Block => ({ kind: 'series', title, style, points, ...(stack ? { stack } : {}) });
+export const ring = (ratio: number, value: string, label: string): Block => ({
+  kind: 'ring',
+  ratio: Math.max(0, Math.min(1, ratio)),
+  value,
+  label,
+});
+export const series = (points: Point[], title?: string, style: 'bars' | 'line' = 'bars', stack?: Stack): Block => ({
+  kind: 'series',
+  title,
+  style,
+  points,
+  ...(stack ? { stack } : {}),
+});
 export const ranking = (rows: Row[], title?: string): Block => ({ kind: 'ranking', title, rows });
 export const list = (rows: Row[], title?: string): Block => ({ kind: 'list', title, rows });
 export const chips = (items: Chip[], title?: string): Block => ({ kind: 'chips', title, chips: items });
-export const progress = (ratio: number, caption: string, parts: Part[], title?: string): Block => ({ kind: 'progress', title, ratio: Math.max(0, Math.min(1, ratio)), caption, parts });
+export const progress = (ratio: number, caption: string, parts: Part[], title?: string): Block => ({
+  kind: 'progress',
+  title,
+  ratio: Math.max(0, Math.min(1, ratio)),
+  caption,
+  parts,
+});
 export const text = (t: string): Block => ({ kind: 'text', text: t });
 
 /** Key of a view: `kind:argument`. */

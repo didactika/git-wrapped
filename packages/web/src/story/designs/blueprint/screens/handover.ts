@@ -1,7 +1,7 @@
 /** The handover. */
 import type { DesignModule } from '../../designs.types';
-import type { Ctx } from '../../../ctx';
-import { esc, rv } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, traits, badgeCells, label, archetypeArt } from '../../../screens/parts';
 import { sheet, title } from '../art/draw';
 import { survey } from '../art/handover';

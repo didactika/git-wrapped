@@ -42,7 +42,7 @@ export interface DesignModule {
   background?: () => string;
   /** Its order: the acts and the screens of each. `open` first, `share` last. An act of its own is named by `act.<act>` in its texts. */
   acts?: { act: number | string; screens: CoreScreenId[] }[];
-  /** How its music sounds (`music.ts`). Without it the pieces of `audio/cues.ts` play as they are. */
+  /** How its music sounds (`music.ts`). Without it the pieces of `audio/cues/` play as they are. */
   music?: DesignScore;
 }
 

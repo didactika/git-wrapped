@@ -5,7 +5,7 @@
 services:
   auth:
     environment:
-      SETTINGS_DIR: ""
+      SETTINGS_DIR: ''
       SETTINGS_DATABASE_URL_FILE: /run/secrets/settings_database_url
       # Hosts reached without TLS; empty: always encrypted, with a verified certificate.
       SETTINGS_DATABASE_PLAINTEXT_HOSTS: ${SETTINGS_DATABASE_PLAINTEXT_HOSTS:-}

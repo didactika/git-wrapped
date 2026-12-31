@@ -1,7 +1,7 @@
 /** Drawings for this act. The site. */
 import type { Stats } from '@git-wrapped/core';
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { dd } from '../../../screens/parts';
 import { fx, hatch, iso, prism } from './draw';
 import { commits } from './common';

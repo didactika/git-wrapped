@@ -1,6 +1,6 @@
 /** The site. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B } from '../../../screens/parts';
 import { dim, fx, sheet, title } from '../art/draw';
 import { materials, sitePlan } from '../art/site';

@@ -19,8 +19,8 @@ import {
   type Years,
 } from '@git-wrapped/core';
 import { moduleArchetypes, moduleBadges } from '../../../app/modules';
-import { FIGURE_NAMES } from '../../../story/figures';
-import { IC } from '../../../story/util';
+import { FIGURE_NAMES } from '../../../story/shared/figures';
+import { IC } from '../../../story/shared/util';
 import type { Op } from '../shared/ops';
 import type { RuleProblem, CmpOp } from './rules.types';
 

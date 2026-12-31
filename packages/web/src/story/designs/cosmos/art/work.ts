@@ -1,7 +1,7 @@
 /** Drawings for this act. The work. */
 import type { Stats } from '@git-wrapped/core';
-import { esc, hashStr, rng } from '../../../util';
-import type { Ctx } from '../../../ctx';
+import { esc, hashStr, rng } from '../../../shared/util';
+import type { Ctx } from '../../../shared/ctx';
 import { circle, f, line, polar, star, svg } from './kit';
 import { spot, total } from './common';
 

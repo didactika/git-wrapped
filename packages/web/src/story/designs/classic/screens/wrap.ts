@@ -1,7 +1,7 @@
 /** The wrap-up. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, hl, traits, badgeCells, badgeSize, dayLabel, label, archetypeArt } from '../../../screens/parts';
 
 export const wrapScreens: Pick<DesignModule['screens'], 'growth' | 'archetype' | 'badges' | 'print' | 'share'> = {

@@ -1,6 +1,6 @@
 /** The net. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { collaborators, viewFor } from '../../../screens/parts';
 import { blocks } from '../art/glyphs';
 import { mark, fitted, screen, head } from './common';

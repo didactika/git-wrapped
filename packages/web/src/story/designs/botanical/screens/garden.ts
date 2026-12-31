@@ -1,6 +1,6 @@
 /** The garden: neighbours, pollen and seed tray. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, dd, more } from '../../../screens/parts';
 import { head, both } from './common';
 import { gardenTall, gardenWide, reaching, tray } from '../art/garden';

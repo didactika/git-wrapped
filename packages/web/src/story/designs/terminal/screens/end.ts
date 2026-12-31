@@ -1,7 +1,7 @@
 /** The end of the session. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   badgeName,
   dayLabel,

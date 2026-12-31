@@ -1,6 +1,6 @@
 /** The hours: the arc of the sun and the moon. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, chronoKind } from '../../../screens/parts';
 import { fig, head, legend, note, star, svg } from '../art/kit';
 import { sunPath, phase } from '../art/hours';

@@ -1,5 +1,5 @@
 /** Lettering made of character cells: big figures and small pictures drawn as SVG blocks, so no font has to carry them. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 
 const rows = (s: string): string[] => s.split(' ');
 

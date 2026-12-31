@@ -1,5 +1,5 @@
 /** The drafting vocabulary of the design: pure markup, no data of its own. */
-import { rv, esc } from '../../../util';
+import { rv, esc } from '../../../shared/util';
 
 export const fx = (v: number): string => (Math.round(v * 100) / 100).toString();
 

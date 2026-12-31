@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict } from '@git-wrapped/core';
-import type { Ctx } from '../../../src/story/ctx';
-import { targets } from '../../../src/story/model';
+import type { Ctx } from '../../../src/story/shared/ctx';
+import { targets } from '../../../src/story/detail/model';
 import { SUMMARY_TONE, resolveSummary, summaryView } from '../../../src/features/home/summaryViews';
 import type { SummaryKind } from '../../../src/features/home/summaryViews.types';
 

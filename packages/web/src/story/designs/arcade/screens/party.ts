@@ -1,7 +1,7 @@
 /** The party and the trading post. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, collaborators, viewFor } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { sprite } from '../art/pixel';
 import { COIN, FIRE, HEART, HERO, MATE, PARCEL } from '../art';
 import { breakable, tag, say, note, share1, big } from './common';

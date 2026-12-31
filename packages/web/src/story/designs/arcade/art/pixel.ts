@@ -2,7 +2,7 @@
  * The pixel kit of the design: sprites written as character maps and a display lettering of 5 x 7 cells, both turned into crisp
  * SVG on one grid. Colours are classes (`c-<letter>`) that `styles/` binds to the palette.
  */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 
 /** Runs of equal cells become one rectangle, so a sprite is a few short paths. */
 function runs(rows: readonly string[], keep: (c: string) => boolean): Map<string, string> {

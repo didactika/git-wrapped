@@ -1,7 +1,7 @@
 /** The survey. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, more, dayLabel, monthName } from '../../../screens/parts';
 import { cloud, dim, fx, sheet, svg, title } from '../art/draw';
 import { tower, section, detail } from '../art/survey';

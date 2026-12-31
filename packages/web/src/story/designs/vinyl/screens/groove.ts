@@ -1,5 +1,5 @@
 /** The groove: waveform, reels, equaliser and meter. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   A,
   V,
@@ -12,7 +12,7 @@ import {
   periodMonths,
   streakDots,
 } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { arc, polar, reel } from '../art/drawings';
 import { dayName, tag, say, note, figure, chip, hi } from './common';
 

@@ -35,7 +35,7 @@ const { build } = await import(require.resolve('esbuild', { paths: [ROOT] }));
 const bundle = await build({
   stdin: {
     contents:
-      `export { renderSession } from './offline'; export { CUES, SLIDE_ORDER, cueFor, profileOf, MOTIFS } from './cues'; export { planFor } from './choreo';` +
+      `export { renderSession } from './engine/offline'; export { CUES, SLIDE_ORDER, cueFor, profileOf, MOTIFS } from './cues'; export { planFor } from './engine/choreo';` +
       scored.map((d, i) => ` import s${i} from '../story/designs/${d}/music';`).join('') +
       ` export const SCORES = { ${scored.map((d, i) => `'${d}': s${i}`).join(', ')} };`,
     resolveDir: join(ROOT, 'packages/web/src/audio'),
@@ -221,7 +221,7 @@ const sugg = Object.fromEntries(
     Math.max(-15, Math.min(15, Math.round((meta.cues[id].trim + TARGET - cues[id].rmsDb) * 2) / 2)),
   ]),
 );
-md += `\n## Suggested level adjustment (TRIM_DB in cues.ts, dB)\n\n${JSON.stringify(sugg)}\n`;
+md += `\n## Suggested level adjustment (TRIM_DB in audio/cues/table/index.ts, dB)\n\n${JSON.stringify(sugg)}\n`;
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'report.md'), md);
 writeFileSync(join(out, 'report.json'), JSON.stringify({ cues, story, archetypes, meta, problems }, null, 1));

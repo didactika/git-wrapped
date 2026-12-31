@@ -1,6 +1,6 @@
 /** The rhythm. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, hl, clockHtml, chronoKind } from '../../../screens/parts';
 
 export const rhythmScreens: Pick<DesignModule['screens'], 'clock' | 'chrono' | 'words'> = {

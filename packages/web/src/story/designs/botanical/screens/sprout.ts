@@ -1,7 +1,7 @@
 /** The sprout: climbing plant, trunk, stems and roots. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, more, dayLabel } from '../../../screens/parts';
 import { corner, head, card, plural } from './common';
 import { yearPlant, trunkCut, stems, shootAndRoot } from '../art/sprout';

@@ -1,7 +1,7 @@
 /** Night: day and night, character select. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, chronoKind } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { sprite } from '../art/pixel';
 import { LARK, MOON, OWL, SUN } from '../art';
 import { tag, say, big, note, meter } from './common';

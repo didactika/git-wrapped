@@ -14,14 +14,14 @@ designs/<id>/
                     phones, wide stages, motion. The order of the imports is the order of the cascade
   texts/es.json     replaces dictionary keys (headlines such as "s.commits.say", act names "act.<act>")
   texts/en.json     the same keys as the Spanish one
-  music.ts          how the music of each screen sounds (audio/design.ts has the type), in the chunk of the design
+  music.ts          how the music of each screen sounds (audio/design/design.types.ts has the type), in the chunk of the design
 ```
 
 Types that several files share go in a `<name>.types.ts` beside them.
 
 `classic/` is the reference, and the look to stay away from. `designs.types.ts` has the types.
 
-A design without `music.ts` plays the pieces of `audio/cues.ts` as `classic` does.
+A design without `music.ts` plays the pieces of `audio/cues/` as `classic` does.
 
 ## design.json
 
@@ -32,7 +32,7 @@ them in `styles/`; the named values belong to `classic`.
 
 **Palettes** have eight names that are roles, not hues: `ink`, `blue`, `violet` are the dark tones (grounds for light text);
 `white`, `lemon`, `mint`, `pink`, `orange` are the light ones (text on the dark ones, grounds for `ink`). A paper or phosphor design
-gives them its own tones. `test/designs.test.ts` checks the contrast of every pair.
+gives them its own tones. `test/story/designs/designs.test.ts` checks the contrast of every pair.
 
 ## Screens
 
@@ -60,7 +60,7 @@ gives them its own tones. `test/designs.test.ts` checks the contrast of every pa
   its `data-d="badge:<id>"`. Name them with `badgeName(x, b)`: a secret one is never named.
 - **Network:** `collaborators(x)` gives `closeness` from 1 (the first) down to 0.12 (the last), never equal for two people. Distance or strength must show it, in a
   form of your own. Each one keeps `data-d="person:<login>"`.
-- `calendarHtml`, `clockHtml`, `waffle`, `netHtml`, `traits` and `figureSvg` (`../../figures`) may be used or redrawn.
+- `calendarHtml`, `clockHtml`, `waffle`, `netHtml`, `traits` and `figureSvg` (`../../shared/figures`) may be used or redrawn.
 - Optional hooks of the player: `svg.gauge[data-drag]` with `g.needle[data-angle]` and `.ro` (draggable needle), `canvas.print` and
   `canvas.conf` (drawn by the player when present), `.fig` (the figure answers a press). Without them nothing happens.
 
@@ -72,9 +72,9 @@ gives them its own tones. `test/designs.test.ts` checks the contrast of every pa
 ## Check
 
 ```
-node packages/cli/dist/cli.js demo --out dist-demo && node scripts/serve.mjs dist-demo 8080 &
-node scripts/e2e-layout.mjs http://localhost:8080 --design <id>    # 6 widths, es and en, full, sparse and stress data
-node scripts/design-sheet.mjs http://localhost:8080 <id>           # contact sheet at 1440 and 390
+node packages/cli/dist/cli.js demo --out dist-demo && node scripts/dev/serve.ts dist-demo 8080 &
+node scripts/e2e/layout/layout.ts http://localhost:8080 --design <id>    # 6 widths, es and en, full, sparse and stress data
+node scripts/dev/design-sheet.ts http://localhost:8080 <id>           # contact sheet at 1440 and 390
 ```
 
-The demo and development builds accept `?design=<id>` in the address. `scripts/ci.sh` must pass.
+The demo and development builds accept `?design=<id>` in the address. `scripts/ci/ci.sh` must pass.

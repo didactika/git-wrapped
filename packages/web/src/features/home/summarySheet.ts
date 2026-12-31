@@ -1,9 +1,9 @@
 import type { TFn, WrappedBundle } from '@git-wrapped/core';
 import { h as vnode, render } from 'preact';
 import { Icon, type IconName } from '../../ui/icons';
-import { openDetail } from '../../story/detail';
-import { h } from '../../story/sheet';
-import { dayLong, figures, monthLong, type Ctx } from '../../story/ctx';
+import { openDetail } from '../../story/detail/detail';
+import { h } from '../../story/shared/sheet';
+import { dayLong, figures, monthLong, type Ctx } from '../../story/shared/ctx';
 import { activeDays, resolveSummary, summaryView } from './summaryViews';
 import type { SummaryKind } from './summaryViews.types';
 

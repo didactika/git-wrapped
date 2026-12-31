@@ -1,7 +1,7 @@
 /** What the screens of several acts share. */
-import { breakParts, esc } from '../../../util';
+import { breakParts, esc } from '../../../shared/util';
 import { dayLabel, viewFor } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 
 /** The label over a screen: which piece of the record it is. */
 export const tag = (text: string): string =>

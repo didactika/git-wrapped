@@ -1,7 +1,7 @@
 import { isRuleColor, type RuleColor } from '@git-wrapped/core';
 import { imageOf, medal } from '../../badges/medal';
 import { TINTS } from '../../badges/shapes';
-import { figureSvg } from '../../../story/figures';
+import { figureSvg } from '../../../story/shared/figures';
 import type { RuleDraft } from './rules';
 import { markup } from '../../../ui/markup';
 

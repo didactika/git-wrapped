@@ -44,9 +44,18 @@ export interface ModuleFxCtx {
 }
 
 /** A hit of the music that goes with an animation of the screen. Times are in seconds from when the screen appears. */
-export interface PlannedHit { name: string; after: number; o?: { dur?: number; n?: number; vel?: number; i?: number; even?: boolean } }
+export interface PlannedHit {
+  name: string;
+  after: number;
+  o?: { dur?: number; n?: number; vel?: number; i?: number; even?: boolean };
+}
 /** Items that appear one after another, so the music can tick for each. */
-export interface Stagger { sel: string; start: number; step: number; hit: 'chime' | 'tick' }
+export interface Stagger {
+  sel: string;
+  start: number;
+  step: number;
+  hit: 'chime' | 'tick';
+}
 
 export interface ModuleSlide {
   /** Identifier of the screen: lowercase letters, digits and hyphens. It cannot repeat one of the engine or of another module. */
@@ -106,7 +115,11 @@ export interface ModuleInput {
   maxBytes?: number;
 }
 
-export interface PersonRef { id: string; name: string; logins: string[] }
+export interface PersonRef {
+  id: string;
+  name: string;
+  logins: string[];
+}
 export interface ProvideInput {
   /** Content of each declared input, or null if it is optional and missing. */
   inputs: Record<string, string | null>;
@@ -139,7 +152,12 @@ export interface ModuleData {
 }
 
 /** A metric for the rules that reads a number of the data of the module. */
-export interface ModuleMetric { label: string; min: number; max: number; path: string }
+export interface ModuleMetric {
+  label: string;
+  min: number;
+  max: number;
+  path: string;
+}
 
 export interface ModuleRules {
   archetypes?: ArchetypeRule[];

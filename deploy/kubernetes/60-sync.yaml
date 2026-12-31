@@ -6,7 +6,7 @@ metadata:
   name: wrapped-sync
   namespace: git-wrapped
 spec:
-  schedule: "0 5 * * 1"
+  schedule: '0 5 * * 1'
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
@@ -39,10 +39,10 @@ spec:
               image: registry.example.org/git-wrapped-sync:1
               env:
                 - { name: GW_DEPLOYMENT, value: kubernetes }
-                - { name: SYNC_ONCE, value: "1" }
+                - { name: SYNC_ONCE, value: '1' }
                 - { name: CONFIG, value: /config/wrapped.yml }
-                - { name: GITHUB_APP_ID, value: "" }
-                - { name: GITHUB_APP_INSTALLATION_ID, value: "" }
+                - { name: GITHUB_APP_ID, value: '' }
+                - { name: GITHUB_APP_INSTALLATION_ID, value: '' }
                 - { name: GITHUB_APP_PRIVATE_KEY_FILE, value: /secrets/github-app-private-key }
                 - { name: GITLAB_TOKEN_FILE, value: /secrets/gitlab-token }
                 # Encrypted instances: master key from the “wrapped-sync” Secret and personal keys in the private volume.

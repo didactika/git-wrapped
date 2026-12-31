@@ -1,6 +1,6 @@
 /** Drawings for this act. The assembly. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { collaborators } from '../../../screens/parts';
 import { fx, hatch, svg } from './draw';
 

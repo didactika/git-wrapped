@@ -1,9 +1,9 @@
 import { clearExtMetrics, registerExtMetric, type BadgeRule, type ArchetypeRule } from '@git-wrapped/core';
 import { validateModule, type ModuleCtx, type ModuleDefinition, type ModuleSlide } from '@git-wrapped/module-api';
-import { clearModuleChoreo, registerChoreo } from '../audio/choreo';
+import { clearModuleChoreo, registerChoreo } from '../audio/engine/choreo';
 import { clearModuleCues, registerCue } from '../audio/cues';
-import type { Ctx } from '../story/ctx';
-import type { DetailView } from '../story/model';
+import type { Ctx } from '../story/shared/ctx';
+import type { DetailView } from '../story/detail/model';
 
 /*
  * The modules of the site. modules.js (compiled by the command line, served by the site itself) runs before the application and

@@ -1,7 +1,7 @@
 /** The work. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, hashStr, rng } from '../../../util';
+import { esc, hashStr, rng } from '../../../shared/util';
 import { A, V, B, dayLabel, dd, more, viewFor } from '../../../screens/parts';
 import { GREEK, circle, f, fig, head, legend, line, note, polar, roman, star, svg, text } from '../art/kit';
 import { num } from './common';

@@ -1,6 +1,6 @@
 /** The code. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, hl, waffle, viewFor } from '../../../screens/parts';
 
 export const codeScreens: Pick<DesignModule['screens'], 'languages' | 'repos' | 'pipes'> = {

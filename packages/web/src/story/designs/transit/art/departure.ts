@@ -1,6 +1,6 @@
 /** Drawings for this act. Departure: cover, network map, departures and branches. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { pct, note, pl } from './common';
 
 /** A star of lines behind the opening: decoration, the same for everybody. */

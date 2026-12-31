@@ -1,11 +1,11 @@
 /** The end: level up, trophies, island, character and table of the best. */
 import type { Stats } from '@git-wrapped/core';
-import { figureName } from '../../../figures';
+import { figureName } from '../../../shared/figures';
 import { imageOf } from '../../../../features/badges/medal';
-import { esc, hashStr } from '../../../util';
+import { esc, hashStr } from '../../../shared/util';
 import { A, V, B, traits, lockedBadges, badgeName, addDays, dayLabel, label, badgeArt } from '../../../screens/parts';
 import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { px, sprite, cells } from '../art/pixel';
 import { at, ground, scene, seeded, BUSH, COIN, CROWN, FLAG, HERO, ITEMS, LOCK, STAR, TREE, TROPHY } from '../art';
 import { tag, say, note, dayName, big, meter } from './common';

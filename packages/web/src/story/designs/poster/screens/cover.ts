@@ -1,7 +1,7 @@
 /** The cover. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, dayLabel } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
 import { figure, headline, upright, kicker, fact } from './common';

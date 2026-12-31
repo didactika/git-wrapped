@@ -1,7 +1,7 @@
 /** The features. */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, dayLabel, viewFor } from '../../../screens/parts';
 import { kicker, headline, em, soft, many } from './common';
 

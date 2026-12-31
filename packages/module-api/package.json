@@ -5,8 +5,17 @@
   "description": "API to extend git-wrapped with modules: extra data per person, screens, rules and detail views.",
   "type": "module",
   "main": "src/index.ts",
-  "exports": { ".": "./src/index.ts", "./detail": "./src/detail.ts", "./html": "./src/html.ts", "./audio": "./src/audio.ts" },
-  "dependencies": { "@git-wrapped/core": "*" },
-  "engines": { "node": ">=22.24.0" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./detail": "./src/detail.ts",
+    "./html": "./src/html.ts",
+    "./audio": "./src/audio.ts"
+  },
+  "dependencies": {
+    "@git-wrapped/core": "*"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "license": "Apache-2.0"
 }

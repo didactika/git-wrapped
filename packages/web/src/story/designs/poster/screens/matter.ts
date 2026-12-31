@@ -1,6 +1,6 @@
 /** The matter. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, viewFor } from '../../../screens/parts';
 import { f2, kicker, headline, clamp, block, figure, fact } from './common';
 

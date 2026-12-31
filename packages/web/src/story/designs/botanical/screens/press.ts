@@ -1,7 +1,7 @@
 /** The press: tags, specimens, pod and pots. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, dd, dayLabel } from '../../../screens/parts';
 import { art, f, fern, rand, sprig } from '../art/flora';
 import type { Curve, Kind } from '../art/flora.types';

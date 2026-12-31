@@ -2,16 +2,16 @@
 
 Create these files before `docker compose up`. They are not published: they are in `.gitignore`.
 
-| File | Contents |
-|---|---|
-| `github_client_secret` | Client secret of the GitHub App (sign-in). Empty if GitHub is not used. |
-| `bitbucket_client_secret` | Secret of the Bitbucket Cloud OAuth consumer (sign-in). Empty if not used. |
-| `worker_accounts.json` | `{}` on a public instance and on the first start of an encrypted one; afterwards, the `worker-accounts.json` the build writes. |
-| `master_key` | Encrypted instances (`encrypt: true`): the master key, created once. Empty on a public instance. |
-| `github_app_private_key.pem` | Private key of the GitHub App that reads the organization. Empty if not used. |
-| `gitlab_token` | GitLab group access token with an expiry date. Empty if not used. |
-| `settings_database_url` | Address of the database that keeps the settings of the administration. Only needed with `settings-database.yml`; give it the permissions of the files of the sign-in service (`chgrp 65532`), which the synchronisation reads through that group. |
-| `neo4j_password` | Password (eight characters or more) of the Neo4j of the optional `analytics` profile. Only needed with that profile. |
+| File                         | Contents                                                                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github_client_secret`       | Client secret of the GitHub App (sign-in). Empty if GitHub is not used.                                                                                                                                                                           |
+| `bitbucket_client_secret`    | Secret of the Bitbucket Cloud OAuth consumer (sign-in). Empty if not used.                                                                                                                                                                        |
+| `worker_accounts.json`       | `{}` on a public instance and on the first start of an encrypted one; afterwards, the `worker-accounts.json` the build writes.                                                                                                                    |
+| `master_key`                 | Encrypted instances (`encrypt: true`): the master key, created once. Empty on a public instance.                                                                                                                                                  |
+| `github_app_private_key.pem` | Private key of the GitHub App that reads the organization. Empty if not used.                                                                                                                                                                     |
+| `gitlab_token`               | GitLab group access token with an expiry date. Empty if not used.                                                                                                                                                                                 |
+| `settings_database_url`      | Address of the database that keeps the settings of the administration. Only needed with `settings-database.yml`; give it the permissions of the files of the sign-in service (`chgrp 65532`), which the synchronisation reads through that group. |
+| `neo4j_password`             | Password (eight characters or more) of the Neo4j of the optional `analytics` profile. Only needed with that profile.                                                                                                                              |
 
 ## Other credentials
 

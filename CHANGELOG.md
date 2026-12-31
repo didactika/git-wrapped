@@ -10,6 +10,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Fixed
 
+- A story whose design cannot be downloaded no longer stays blank: it is tried once more and then the page says that the Wrapped could not be loaded.
 - Administration: in the editor of badges, each sample of the shape picker is centred in its button; on narrow buttons it shrinks instead of overflowing to the right.
 - On a touch phone, a tap on the cross right after a quick swipe through the story is no longer lost.
 - In Safari, the image to share comes out at its full size and with its text.

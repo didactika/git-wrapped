@@ -16,9 +16,9 @@ import coffee from '../../module-api/test/fixtures/coffee';
 import { SCREENS, slideDef, type Ctx } from '../src/story/screens';
 import { DESIGNS, loadDesign } from '../src/story/designs';
 import { withTexts } from '../src/story/designs/use';
-import { figures } from '../src/story/ctx';
+import { figures } from '../src/story/shared/ctx';
 import { addModuleTexts, registerModules } from '../src/app/modules';
-import { esc, icon } from '../src/story/util';
+import { esc, icon } from '../src/story/shared/util';
 
 /** A design drawn with every hostile value takes seconds, and several times that beside the rest of the suite. */
 const MATRIX_TIMEOUT = 120_000;
@@ -258,7 +258,11 @@ describe('the web runs no dynamic code and loads no remote resources', () => {
     }
   });
   /** The sheets are built with nodes and textContent; their only innerHTML receives icon constants (fixed SVG), never data. */
-  const DOM_BUILT = ['story/detail.ts', 'story/sheet.ts', 'story/sharesheet.ts'];
+  const DOM_BUILT = code
+    .map(([f]) => f.split('\\').join('/'))
+    .filter((f) => /^story\/(detail\/(detail\.ts|blocks\/)|shared\/sheet\.ts|share\/sharesheet\.ts)/.test(f));
+  /** Those of them that draw an icon from its constant. */
+  const WITH_ICONS = ['story/detail/blocks/medal.ts', 'story/shared/sheet.ts', 'story/share/sharesheet.ts'];
   it('every innerHTML that interpolates data goes through esc() or through an own function that does', () => {
     // An interpolation `${...}` inside a template assigned to innerHTML must be esc(...), t(...) with esc, a number or a function of this code.
     for (const [f, text] of code) {
@@ -270,10 +274,11 @@ describe('the web runs no dynamic code and loads no remote resources', () => {
   it('the detail and share sheets insert only constant icon HTML and never interpolate data', () => {
     const allowed =
       /^(?:html|ICONS\[name\] \?\? ''|ICONS\.share as string|\(Object\.hasOwn\(IC, v\.icon \?\? 'star'\) \? IC\[v\.icon \?\? 'star'\] : IC\.star\) \?\? '')$/;
+    expect(DOM_BUILT).toEqual(expect.arrayContaining(['story/detail/detail.ts', ...WITH_ICONS]));
     for (const name of DOM_BUILT) {
       const text = (code.find(([f]) => f.split('\\').join('/') === name) as readonly [string, string])[1];
       const assigns = [...text.matchAll(/innerHTML\s*=\s*([^;]+);/g)].map((m) => (m[1] as string).trim());
-      expect(assigns.length, name).toBeGreaterThan(0);
+      if (WITH_ICONS.includes(name)) expect(assigns.length, name).toBeGreaterThan(0);
       for (const a of assigns) {
         expect(a, `${name}: ${a}`).not.toMatch(/`/);
         expect(a, `${name}: ${a}`).toMatch(allowed);

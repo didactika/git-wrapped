@@ -1,11 +1,11 @@
 # git-wrapped values. Secrets never go here: they are referenced by the name of an existing Secret.
 
-nameOverride: ""
-fullnameOverride: ""
+nameOverride: ''
+fullnameOverride: ''
 
 site:
   # Public address of the site, without a trailing slash. Required. It is the only origin the sign-in service accepts.
-  url: ""
+  url: ''
 
 # Contents of config/wrapped.yml (see the configuration documentation).
 config: |
@@ -34,20 +34,20 @@ auth:
   enabled: true
   image:
     # Build and publish the image: docker build -f auth/worker/Dockerfile -t <registry>/git-wrapped-auth:1 .
-    repository: ""
-    tag: "1"
+    repository: ''
+    tag: '1'
     pullPolicy: IfNotPresent
   replicas: 1
   # Client ID (public) of the GitHub App used to sign in.
-  githubClientId: ""
+  githubClientId: ''
   # GitLab instances allowed to be handed keys (encrypted instances), as host=client_id.
   gitlabHosts: []
   # Gitea, Forgejo and Codeberg servers allowed to sign in (host or host=client_id; encrypted instances demand host=client_id).
   giteaHosts: []
   # Bitbucket Cloud OAuth consumer (public Client ID; the secret goes in the “bitbucket-client-secret” key).
-  bitbucketClientId: ""
+  bitbucketClientId: ''
   # Microsoft Entra application for Azure DevOps and, if wanted, the allowed tenants (tid).
-  azureClientId: ""
+  azureClientId: ''
   azureTenants: []
   # Allowed origins. By default, only site.url.
   allowedOrigins: []
@@ -55,10 +55,10 @@ auth:
   # Number of trusted proxies in front of the service (the Ingress counts as one).
   trustedProxies: 1
   # Existing Secret with the keys “github-client-secret”, “bitbucket-client-secret” (optional) and “accounts” (JSON; {} on public instances).
-  existingSecret: ""
+  existingSecret: ''
   # Public key of “git-wrapped credentials keys”: with it the administration saves credentials of the sources, sealed (needs
   # settings.store). The private key is never given to this service: it goes in sync.existingSecret.
-  credentialsPublicKey: ""
+  credentialsPublicKey: ''
   resources:
     requests: { cpu: 10m, memory: 32Mi }
     limits: { memory: 128Mi }
@@ -67,42 +67,42 @@ sync:
   enabled: true
   image:
     # docker build --target sync -t <registry>/git-wrapped-sync:1 .
-    repository: ""
-    tag: "1"
+    repository: ''
+    tag: '1'
     pullPolicy: IfNotPresent
   # Cron expression (UTC). By default, every Monday at 05:00.
-  schedule: "0 5 * * 1"
+  schedule: '0 5 * * 1'
   # Longest time of each synchronisation, in seconds (6 hours): it includes the waits on rate limits, up to 65 minutes each.
   activeDeadlineSeconds: 21600
   # With a ReadWriteOnce volume, the task is scheduled on the same node as the site.
   colocateWithWeb: true
   githubApp:
-    id: ""
-    installationId: ""
+    id: ''
+    installationId: ''
   # Existing Secret with the optional keys “github-app-private-key”, “gitlab-token”, “master-key” and “credentials-private-key”
   # (with “credentials-private-key-previous” during a rotation), plus those of the tokens.
   # tokenFiles: environment variable of a source (without the _FILE suffix) and key of the Secret that holds it, for example GITEA_TOKEN: gitea-token.
-  existingSecret: ""
+  existingSecret: ''
   tokenFiles: {}
   # Credentials of the sources: a Secret whose keys are the names of the variables (for example GITEA_TOKEN). It is optional;
   # without this value “<release name>-credentials” is used if it exists.
-  credentialsSecret: ""
+  credentialsSecret: ''
   # With encrypt: true, writes the personal keys (keys.json) and worker-accounts.json to a private volume that
   # only the synchronisation mounts. It needs the “master-key” key in existingSecret.
   keys:
     enabled: false
     size: 100Mi
     # Use an existing PersistentVolumeClaim instead of creating one.
-    existingClaim: ""
+    existingClaim: ''
   # Optional export to a database that already exists (the chart installs none): neo4j, mongodb, mysql or postgresql.
   # Closed years, with “archive: { dir: /archive }” in config: a private volume that only the synchronisation mounts.
   archive:
     enabled: false
     size: 1Gi
     # Use an existing PersistentVolumeClaim instead of creating one.
-    existingClaim: ""
+    existingClaim: ''
   # It needs the “analytics” section in config and the keys “analytics-url” and “analytics-password” in existingSecret.
-  analyticsExport: ""
+  analyticsExport: ''
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
@@ -110,27 +110,27 @@ sync:
 # Saving from the administration (off by default). “config” says “settings: { dir: /settings }”.
 settings:
   # "" (nothing is saved from the site), "local" (a private volume) or "database" (one of yours: the chart installs none).
-  store: ""
+  store: ''
   # local: the volume that the sign-in service writes and the synchronisation reads.
   size: 100Mi
   # Use an existing PersistentVolumeClaim instead of creating one.
-  existingClaim: ""
+  existingClaim: ''
   # database: existing Secret with the keys “database-url” (postgresql://, mysql:// or mongodb://, with its user and password)
   # and, optionally, “database-password”.
-  existingSecret: ""
+  existingSecret: ''
   # database: hosts reached without TLS. By default the connection is encrypted and the certificate verified.
   plaintextHosts: []
   # The synchronisation then runs on this schedule, and publishes when the settings changed or “fullSyncSeconds” passed
   # (it replaces “sync.schedule”).
-  schedule: "*/5 * * * *"
+  schedule: '*/5 * * * *'
   fullSyncSeconds: 604800
 
 persistence:
   size: 1Gi
-  storageClass: ""
+  storageClass: ''
   accessMode: ReadWriteOnce
   # Use an existing PersistentVolumeClaim instead of creating one.
-  existingClaim: ""
+  existingClaim: ''
 
 # Off by default: it only has effect with a network plugin that enforces NetworkPolicy, and the allowed
 # egress depends on your providers (a self-hosted instance may use other ports).
@@ -144,14 +144,14 @@ networkPolicy:
 
 ingress:
   enabled: false
-  className: ""
+  className: ''
   # A save with own images weighs up to 800 KB. ingress-nginx lets 1 MB through by default; where the controller allows
   # less, raise it, for example nginx.ingress.kubernetes.io/proxy-body-size: 800k
   annotations: {}
-  host: ""
+  host: ''
   tls:
     enabled: false
-    secretName: ""
+    secretName: ''
 
 imagePullSecrets: []
 nodeSelector: {}

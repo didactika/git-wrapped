@@ -1,7 +1,7 @@
 /** The harvest: tree, seed bank, emblem and sheet. */
 import type { DesignModule } from '../../designs.types';
-import type { Ctx } from '../../../ctx';
-import { esc, rv } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, traits, badgeCells, label, archetypeArt } from '../../../screens/parts';
 import { TWIG_LEAVES } from '../art/common';
 import { head, plural, both, corner, card } from './common';

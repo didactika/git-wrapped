@@ -2,7 +2,7 @@
  * The plants of the herbarium, drawn in SVG from numbers alone: the same data gives the same plant. Colours are classes
  * the style sheet fills (`lf`, `lf2`, `vn`, `st`, `bl`, `rt`), so each screen's ground tints them.
  */
-import { rng, hashStr } from '../../../util';
+import { rng, hashStr } from '../../../shared/util';
 import type { Curve, Kind, Pt, Rand } from './flora.types';
 
 export const rand = (seed: string): Rand => rng(hashStr(seed));

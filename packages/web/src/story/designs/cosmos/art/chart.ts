@@ -1,7 +1,7 @@
 /** Drawings for this act. The chart of the year. */
-import { esc, hashStr, rng } from '../../../util';
+import { esc, hashStr, rng } from '../../../shared/util';
 import { dayLabel, label, monthName, periodMonths } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { circle, f, star, svg, text } from './kit';
 import { total, spot } from './common';
 

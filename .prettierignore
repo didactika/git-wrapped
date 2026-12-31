@@ -19,3 +19,10 @@ deploy/helm/**/templates/
 
 # Kept in its one-line form
 .prettierrc.json
+
+# Served as they are: their bytes are what the offline cache and the security policy know
+packages/web/public/
+packages/web/index.html
+
+# One route on each line: a test of the sign-in service reads them there
+deploy/kubernetes/70-ingress.yaml

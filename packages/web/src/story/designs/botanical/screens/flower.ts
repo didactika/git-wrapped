@@ -1,6 +1,6 @@
 /** In flower: meadow, climber, frond and leaning flower. */
 import type { DesignModule } from '../../designs.types';
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 import { A, V, B, more, chronoKind, dayLabel, periodMonths, streakDots } from '../../../screens/parts';
 import { head, both } from './common';
 import { flowerHead, shoot, frond, leaning, rootsUnder } from '../art/flower';

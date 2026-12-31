@@ -1,6 +1,6 @@
 /** The log. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { addDays, dayLabel, monthName, periodMonths, streakDots } from '../../../screens/parts';
 import { blocks } from '../art/glyphs';
 import { screen, head, mark, more } from './common';

@@ -1,7 +1,7 @@
 /** The profile and the back cover. */
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   A,
   V,

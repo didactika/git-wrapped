@@ -1,6 +1,6 @@
 /** Service: season pass, timetable, cab and long line. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   A,
   B,

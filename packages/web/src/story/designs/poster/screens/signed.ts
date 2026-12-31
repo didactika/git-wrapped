@@ -1,7 +1,7 @@
 /** Signed. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import {
   A,
   V,
@@ -14,7 +14,7 @@ import {
   periodMonths,
   archetypeArt,
 } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { f2, kicker, headline, block, figure } from './common';
 
 const archetypeName = (x: Ctx): string => {

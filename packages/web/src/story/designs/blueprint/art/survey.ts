@@ -1,6 +1,6 @@
 /** Drawings for this act. The survey. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { monthName } from '../../../screens/parts';
 import { fx, hatch, iso, prism, svg } from './draw';
 import { monthly } from './common';

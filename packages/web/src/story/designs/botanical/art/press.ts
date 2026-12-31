@@ -1,7 +1,7 @@
 /** Drawings for this act. The press: tags, specimens, pod and pots. */
 import type { Stats } from '@git-wrapped/core';
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { art, bloom, f, fern, grow, leaf, place, rand, seed, sprig, stem } from './flora';
 import type { Kind } from './flora.types';
 import { commits } from './common';

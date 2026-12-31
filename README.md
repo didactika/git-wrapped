@@ -70,14 +70,14 @@ Personal data can be encrypted with one key for each person, the key never reach
 
 The documentation is published at <https://docs.didactika.org/en/services/git-wrapped/> ([en español](https://docs.didactika.org/es/services/git-wrapped/)) and lives in [`docs`](docs):
 
-| | English | Español |
-|---|---|---|
-| Home | [docs/en/index.mdx](docs/en/index.mdx) | [docs/es/index.mdx](docs/es/index.mdx) |
-| Getting started | [docs/en/getting-started](docs/en/getting-started) | [docs/es/getting-started](docs/es/getting-started) |
-| Concepts | [docs/en/concepts](docs/en/concepts) | [docs/es/concepts](docs/es/concepts) |
-| Guides | [docs/en/guides](docs/en/guides) | [docs/es/guides](docs/es/guides) |
-| Reference | [docs/en/reference](docs/en/reference) | [docs/es/reference](docs/es/reference) |
-| Technical documentation | [docs/en/technical](docs/en/technical/README.md) | [docs/es/technical](docs/es/technical/README.md) |
+|                         | English                                            | Español                                            |
+| ----------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| Home                    | [docs/en/index.mdx](docs/en/index.mdx)             | [docs/es/index.mdx](docs/es/index.mdx)             |
+| Getting started         | [docs/en/getting-started](docs/en/getting-started) | [docs/es/getting-started](docs/es/getting-started) |
+| Concepts                | [docs/en/concepts](docs/en/concepts)               | [docs/es/concepts](docs/es/concepts)               |
+| Guides                  | [docs/en/guides](docs/en/guides)                   | [docs/es/guides](docs/es/guides)                   |
+| Reference               | [docs/en/reference](docs/en/reference)             | [docs/es/reference](docs/es/reference)             |
+| Technical documentation | [docs/en/technical](docs/en/technical/README.md)   | [docs/es/technical](docs/es/technical/README.md)   |
 
 ## Contributing
 

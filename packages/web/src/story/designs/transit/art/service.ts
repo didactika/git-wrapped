@@ -1,6 +1,6 @@
 /** Drawings for this act. Service: season pass, timetable, cab and long line. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { addDays, dayLabel, streakDots } from '../../../screens/parts';
 import { pct } from './common';
 

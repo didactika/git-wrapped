@@ -2,28 +2,13 @@
  * The screens of the story that every design draws: what each one is. When a screen applies and its data come from the bundle
  * (`b.slides`); how it looks comes from the design of the year.
  */
-import { viewFor } from '../views';
-import type { Ctx } from '../ctx';
+import { viewFor } from '../detail/views';
+import type { Ctx } from '../shared/ctx';
 import { moduleCtx, moduleSlide } from '../../app/modules';
-import type { ModuleSlide } from '@git-wrapped/module-api';
+import type { ScreenMeta, SlideDef } from './screens.types';
 
 export type { Ctx };
-/** Ground, text, accent and second accent, as names of the palette. */
-export type SlideColors = [string, string, string, string];
-
-export interface ScreenMeta {
-  id: string;
-  /** Act of the engine (number) or of a module (number or name). */
-  act: number | string;
-  c: SlideColors;
-  dur?: number;
-  fx?: 'print' | 'figure' | 'confetti';
-  /** Animation of a screen of a module. */
-  moduleFx?: ModuleSlide['fx'];
-  interactive?: boolean;
-}
-export interface SlideDef extends ScreenMeta { html: (x: Ctx) => string }
-
+export type { ScreenMeta, SlideColors, SlideDef } from './screens.types';
 export const SCREENS = [
   { id: 'open' as const, act: 0, c: ['blue', 'white', 'lemon', 'pink'] },
   { id: 'commits' as const, act: 0, c: ['orange', 'ink', 'white', 'lemon'], dur: 7000, interactive: true },
@@ -59,7 +44,19 @@ export function slideDef(id: string, screens: Record<CoreScreenId, (x: Ctx) => s
   const m = moduleSlide(id);
   if (!m) return undefined;
   return {
-    id: m.id, act: m.act, c: m.colors, ...(m.dur ? { dur: m.dur } : {}), ...(m.interactive ? { interactive: true } : {}), ...(m.fx ? { moduleFx: m.fx } : {}),
-    html: (x) => { try { return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k))); } catch (e) { console.error(`Module "${m.module}", screen "${m.id}":`, e); return ''; } },
+    id: m.id,
+    act: m.act,
+    c: m.colors,
+    ...(m.dur ? { dur: m.dur } : {}),
+    ...(m.interactive ? { interactive: true } : {}),
+    ...(m.fx ? { moduleFx: m.fx } : {}),
+    html: (x) => {
+      try {
+        return m.html(moduleCtx(x, m.module, (k) => viewFor(x, k)));
+      } catch (e) {
+        console.error(`Module "${m.module}", screen "${m.id}":`, e);
+        return '';
+      }
+    },
   };
 }

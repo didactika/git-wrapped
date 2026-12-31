@@ -1,6 +1,6 @@
 /** Drawings for this act. The work programme. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { fx, hatch } from './draw';
 
 /** A section of a building under the path of the sun: the sun (or the moon) stands where the hours lean, and can be dragged

@@ -12,9 +12,9 @@ import {
 } from '../../../src/features/admin/studio/rules';
 import { ARCHETYPE_TEMPLATES, BADGE_TEMPLATES, templateDraft } from '../../../src/features/admin/studio/templates';
 import { dicts } from '../../../src/app/i18n';
-import { FIGURE_NAMES, figureSvg } from '../../../src/story/figures';
+import { FIGURE_NAMES, figureSvg } from '../../../src/story/shared/figures';
 import { medal } from '../../../src/features/badges/medal';
-import { IC } from '../../../src/story/util';
+import { IC } from '../../../src/story/shared/util';
 import { BadgeIcon } from '../../../src/ui/icons';
 import { markup } from '../../../src/ui/markup';
 

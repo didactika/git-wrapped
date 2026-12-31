@@ -1,7 +1,7 @@
 /** Terminus: tickets, the year as a line, stations, sign and card. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, hashStr, rng } from '../../../util';
+import { esc, hashStr, rng } from '../../../shared/util';
 import {
   A,
   B,

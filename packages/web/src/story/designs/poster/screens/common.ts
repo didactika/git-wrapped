@@ -1,5 +1,5 @@
 /** What the screens of several acts share. */
-import { esc, rv } from '../../../util';
+import { esc, rv } from '../../../shared/util';
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 

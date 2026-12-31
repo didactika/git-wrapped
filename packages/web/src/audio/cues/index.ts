@@ -1,0 +1,10 @@
+export type * from '@git-wrapped/module-api/audio';
+export type * from './cues.types';
+export { cueFor } from './cue-for';
+export { MOTIFS } from './motifs';
+export { profileOf } from './profile';
+export { clearModuleCues, registerCue } from './registry';
+export { shiftRoot } from './shift-root';
+export { CUES, SLIDE_ORDER, TRIM_DB } from './table';
+export { themeOf } from './themes';
+export { languageVoice } from './voices';

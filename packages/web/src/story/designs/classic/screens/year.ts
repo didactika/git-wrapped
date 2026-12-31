@@ -1,7 +1,7 @@
 /** The year. */
 import type { DesignModule } from '../../designs.types';
 import type { Stats } from '@git-wrapped/core';
-import { esc, odo, rv } from '../../../util';
+import { esc, odo, rv } from '../../../shared/util';
 import {
   A,
   V,

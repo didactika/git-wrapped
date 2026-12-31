@@ -1,8 +1,8 @@
 /** The band: desk, speakers and two sides. */
 import type { Stats } from '@git-wrapped/core';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, collaborators, dayLabel } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { piece, breakable, tag, say, note, figure } from './common';
 
 /**

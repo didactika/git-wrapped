@@ -24,7 +24,7 @@ spec:
     - name: reader
       # The same image as the synchronisation.
       image: registry.example.org/git-wrapped-sync:1
-      command: ["sleep", "900"]
+      command: ['sleep', '900']
       resources:
         requests: { cpu: 10m, memory: 16Mi }
         limits: { memory: 64Mi }

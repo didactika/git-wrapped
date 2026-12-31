@@ -1,8 +1,8 @@
 /** The first side: sleeve, crate, tracklist and setlist. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { disc, sleeveArt } from '../art/drawings';
 import { tag, hi, piece, say, breakable, note } from './common';
 

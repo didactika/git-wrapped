@@ -1,6 +1,6 @@
 /** Drawings for this act. The handover. */
-import type { Ctx } from '../../../ctx';
-import { esc, hashStr, rng } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc, hashStr, rng } from '../../../shared/util';
 import { dd, dayLabel, monthName, periodMonths } from '../../../screens/parts';
 import { fx } from './draw';
 import { commits } from './common';

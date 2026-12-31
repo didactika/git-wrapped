@@ -1,8 +1,8 @@
 /** The first levels: title, combo, score and the level map. */
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { A, V, B, more, addDays, dayLabel, monthName, periodMonths, streakDots } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { sprite } from '../art/pixel';
 import { landscape, COIN, CROWN, FLAG, HERO, STAR } from '../art';
 import { tag, big, dayName, note, chip, share1, say } from './common';

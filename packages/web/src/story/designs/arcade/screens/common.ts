@@ -1,7 +1,7 @@
 /** What the screens of several acts share. */
-import { breakParts, esc } from '../../../util';
+import { breakParts, esc } from '../../../shared/util';
 import { dayLabel } from '../../../screens/parts';
-import type { Ctx } from '../../../ctx';
+import type { Ctx } from '../../../shared/ctx';
 import { px, sprite } from '../art/pixel';
 
 /** The tag over a screen: where in the game it happens. */

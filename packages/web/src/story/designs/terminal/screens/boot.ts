@@ -1,6 +1,6 @@
 /** The boot. */
 import type { DesignModule } from '../../designs.types';
-import { esc } from '../../../util';
+import { esc } from '../../../shared/util';
 import { chronoKind } from '../../../screens/parts';
 import { tapVars } from '../../../screens';
 import { blocks, sprite } from '../art/glyphs';

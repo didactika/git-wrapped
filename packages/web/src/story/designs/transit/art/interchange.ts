@@ -1,6 +1,6 @@
 /** Drawings for this act. Interchange: platform and stops. */
-import type { Ctx } from '../../../ctx';
-import { esc } from '../../../util';
+import type { Ctx } from '../../../shared/ctx';
+import { esc } from '../../../shared/util';
 import { collaborators } from '../../../screens/parts';
 import { pct, pl, t, fit } from './common';
 
