@@ -59,7 +59,7 @@ export async function languageMenu(): Promise<void> {
   await sleep(500);
   ok(
     (await page.evaluate(() => document.documentElement.lang)) === 'en' &&
-      /year in code/i.test(await page.locator('.login-intro h1').getAttribute('aria-label'))!,
+      /year in code/i.test((await page.locator('.login-intro h1').getAttribute('aria-label'))!),
     'language: choosing English changes the page at once',
   );
   ok(
