@@ -14,6 +14,7 @@ import { CondEditor } from './Condition';
 import { Gallery } from './Gallery';
 import { Block, useT } from './kit';
 import { Look } from './Look';
+import { Mark } from '../Mark';
 import { Options } from './Options';
 import { ByHand } from './People';
 import { Stage, type Shown } from './Stage';
@@ -43,6 +44,8 @@ export function Editor(p: EditorProps) {
   const [visited, setVisited] = useState<ReadonlySet<Section>>(() => new Set(p.isNew || p.builtin ? [] : SECTIONS));
   const [earned, setEarned] = useState(true);
   const [view, setView] = useState<'badge' | 'screen'>('badge');
+  /** On a phone the preview is a strip: whether it is open in full. */
+  const [full, setFull] = useState(false);
   const [year, setYear] = useState(p.years[p.years.length - 1]!);
   const [ask, setAsk] = useState(false);
   const form = useRef<HTMLDivElement>(null);
@@ -58,7 +61,7 @@ export function Editor(p: EditorProps) {
   const dirty = !sameRule(draft, { ...start, id: idTouched ? start.id : id } as RuleDraft);
 
   const go = (s: Section) => { setVisited((v) => new Set([...v, section])); setSection(s); form.current?.scrollTo({ top: 0 }); };
-  const fix = () => { setVisited(new Set(SECTIONS)); const k = list[0]; if (!k) return; setSection(SECTION_OF[k]); requestAnimationFrame(() => { const el = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], .form-error') ?? form.current; el?.scrollIntoView({ block: 'center' }); (el?.matches('input,textarea,select') ? el : el?.closest('.field, .cond-row')?.querySelector<HTMLElement>('input,textarea,select'))?.focus({ preventScroll: true }); }); };
+  const fix = () => { setFull(false); setVisited(new Set(SECTIONS)); const k = list[0]; if (!k) return; setSection(SECTION_OF[k]); requestAnimationFrame(() => { const el = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], .form-error') ?? form.current; el?.scrollIntoView({ block: 'center' }); (el?.matches('input,textarea,select') ? el : el?.closest('.field, .cond-row')?.querySelector<HTMLElement>('input,textarea,select'))?.focus({ preventScroll: true }); }); };
   const save = () => {
     if (list.length) return fix();
     p.onSave(draft, saveOps(draft, added));
@@ -91,12 +94,14 @@ export function Editor(p: EditorProps) {
     return { screen: 'badges', person: someone, focus: pid, profile: { ...base, archetype: null, badges: earned ? [me] : [], locked: earned ? around : [me, ...around] } as unknown as WrappedBundle['profile'] };
   }, [JSON.stringify(draft), first, earned, rarity, images, someone?.id, locale]);
 
+  const count = <><b>{nf.format(won.length)}</b> {t('adm.rule.previewOf', { total: nf.format(total) })}</>;
+  const drawn = { ...draft, id: id || 'preview', rarity } as RuleDraft;
   const title = p.isNew ? t(kind === 'badge' ? 'adm.studio.newBadge' : 'adm.studio.newArch') : t('adm.studio.editTitle');
   const who = (
     <div class="ed-who" aria-live="polite">
       {p.people === null ? <Skeleton lines={2} /> : !p.people.length ? <p class="muted">{t('admin.studio.noData')}</p> : (
         <>
-          <p class="preview-count"><b>{nf.format(won.length)}</b> {t('adm.rule.previewOf', { total: nf.format(total) })}</p>
+          <p class="preview-count">{count}</p>
           {won.length > 0
             ? <ul class="faces">{won.slice(0, 8).map((w) => <li key={w.id} title={w.name}><span class="person-ini" aria-hidden="true">{initials(w.name)}</span><span class="sr">{w.name}</span></li>)}{won.length > 8 && <li class="more muted">+{won.length - 8}</li>}</ul>
             : <p class="muted small">{t('admin.studio.none')}</p>}
@@ -125,18 +130,29 @@ export function Editor(p: EditorProps) {
         {picking ? (
           <Gallery kind={kind} images={p.images} onPick={(next) => { setD(next); setStart(next); setPicking(false); }} />
         ) : (
-          <div class="ed ed-scroll">
+          <div class={`ed ed-scroll${full ? ' is-full' : ''}`}>
             <aside class="ed-preview ed-scroll" aria-label={t('admin.studio.preview')}>
-              <div class="ed-bar">
-                <select class="form-select ed-year" aria-label={t('adm.ed.yearDesign')} value={year} onChange={(e) => setYear(Number((e.target as HTMLSelectElement).value))}>
-                  {p.years.map((y) => { const l = lookOf(y, p.designs); return <option key={y} value={y}>{y} · {l.meta.name[condLang(locale)]}</option>; })}
-                </select>
-                {kind === 'badge' && <Segmented label={t('adm.ed.view')} value={view} onChange={setView} options={[{ value: 'badge', label: t('adm.ed.viewBadge') }, { value: 'screen', label: t('adm.ed.viewScreen') }]} />}
-                {kind === 'badge' && <Segmented label={t('adm.ed.state')} value={earned ? 'yes' : 'no'} onChange={(v) => setEarned(v === 'yes')} options={[{ value: 'yes', label: t('adm.ed.earned') }, { value: 'no', label: t('adm.ed.notEarned') }]} />}
+              <button type="button" class="ed-strip" aria-expanded={full} aria-controls="ed-full" onClick={() => setFull(!full)}>
+                <span class="sr">{t('admin.studio.preview')}</span>
+                <span class="ed-strip-mark"><Mark d={drawn} images={images} locked={kind === 'badge' && !earned} /></span>
+                <span class="ed-strip-text">
+                  <span class="ed-strip-head"><b class="ed-strip-name">{first || t(kind === 'badge' ? 'admin.studio.sample' : 'admin.studio.sampleArchetype')}</b><span class="badge">{t(`rarity.${rarity}`)}</span></span>
+                  {!!p.people?.length && <span class="ed-strip-count">{count}</span>}
+                </span>
+                <Icon name="chevron" size={20} />
+              </button>
+              <div class="ed-full ed-scroll" id="ed-full">
+                <div class="ed-bar">
+                  <select class="form-select ed-year" aria-label={t('adm.ed.yearDesign')} value={year} onChange={(e) => setYear(Number((e.target as HTMLSelectElement).value))}>
+                    {p.years.map((y) => { const l = lookOf(y, p.designs); return <option key={y} value={y}>{y} · {l.meta.name[condLang(locale)]}</option>; })}
+                  </select>
+                  {kind === 'badge' && <Segmented label={t('adm.ed.view')} value={view} onChange={setView} options={[{ value: 'badge', label: t('adm.ed.viewBadge') }, { value: 'screen', label: t('adm.ed.viewScreen') }]} />}
+                  {kind === 'badge' && <Segmented label={t('adm.ed.state')} value={earned ? 'yes' : 'no'} onChange={(v) => setEarned(v === 'yes')} options={[{ value: 'yes', label: t('adm.ed.earned') }, { value: 'no', label: t('adm.ed.notEarned') }]} />}
+                </div>
+                <Stage look={look} shown={shown} zoom={kind === 'badge' && view === 'badge'} />
+                {kind === 'badge' && <p class="ed-caption"><b class="badge-name">{first || t('admin.studio.sample')}</b><span class="badge">{t('adm.ed.rarityOf', { rarity: t(`rarity.${rarity}`) })}</span></p>}
+                {who}
               </div>
-              <Stage look={look} shown={shown} zoom={kind === 'badge' && view === 'badge'} />
-              {kind === 'badge' && <p class="ed-caption"><b class="badge-name">{first || t('admin.studio.sample')}</b><span class="badge">{t('adm.ed.rarityOf', { rarity: t(`rarity.${rarity}`) })}</span></p>}
-              {who}
             </aside>
             <div class="ed-form ed-scroll" ref={form}>
               <div class="ed-tabs">
@@ -161,7 +177,7 @@ export function Editor(p: EditorProps) {
                     </Block>
                   </>
                 ))}
-                {section === 'texts' && <Texts d={draft} langs={cfg.languages} error={visited.has('texts') && !!problems.name} set={(n) => setD({ ...n, id: d.id } as RuleDraft)} />}
+                {section === 'texts' && <Texts d={draft} drawn={drawn} images={images} langs={cfg.languages} error={visited.has('texts') && !!problems.name} set={(n) => setD({ ...n, id: d.id } as RuleDraft)} />}
                 {section === 'options' && <Options d={draft} isNew={p.isNew} id={id} auto={auto} years={p.years} set={(n) => setD({ ...n, id: d.id } as RuleDraft)} onId={(v) => { setIdTouched(true); setD({ ...d, id: v }); }} idError={problems.id && (visited.has('options') || idTouched || first) ? t('adm.rule.err.id') : problems.idTaken ? t('adm.rule.err.idTaken') : null} />}
               </div>
             </div>

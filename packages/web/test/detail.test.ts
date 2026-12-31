@@ -169,6 +169,16 @@ describe('detail views from the data bundle', () => {
     }
     expect(viewFor(x, 'badge:no-existe')).toBeNull();
   });
+  it('badge: a condition published with signs is still shown, and the numbers of a row are words', () => {
+    const b = structuredClone(full);
+    const condition = { es: 'Racha más larga (días) ≥ 999', en: 'Longest streak (days) ≥ 999' };
+    b.profile.locked = [{ id: 'old-one', icon: 'star', rarity: 1, condition, progress: [{ id: 'streak', value: 3, target: 999, op: 'gte', met: false }] }];
+    b.profile.custom = { 'old-one': { name: { en: 'Old one' } } };
+    const v = viewFor(ctxFor(b), 'badge:old-one') as DetailView;
+    expect(strings(v)).toContain('at least 999');
+    delete b.profile.locked[0]!.progress;
+    expect(strings(viewFor(ctxFor(b), 'badge:old-one') as DetailView)).toContain(condition.en);
+  });
   it('badge: the near ones come from the profile, without computing them again', () => {
     const b = structuredClone(full);
     const ids = DEFAULT_PACK.badges.filter((r) => !r.secret && !b.profile.badges.some((e) => e.id === r.id)).map((r) => r.id).slice(0, 3);

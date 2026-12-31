@@ -1,6 +1,6 @@
-import { TRIVIA_IDS, WEEKDAYS } from '@git-wrapped/core';
+import { TRIVIA_IDS, WEEKDAYS, describeCond } from '@git-wrapped/core';
 import { draftToCond, leafProblem, metricIds, type CondDraft, type Group, type Item, type Leaf, type LeafType } from '../../../admin/rules';
-import { METRIC_GROUPS, condLang, tellCond, metricGroup, spread, type Person } from '../../../admin/rule-help';
+import { METRIC_GROUPS, condLang, metricGroup, spread, type Person } from '../../../admin/rule-help';
 import { useApp } from '../../../ctx';
 import { numberFmt } from '../format';
 import { Combo } from '../../../ui/combo';
@@ -131,7 +131,7 @@ const Mode = ({ value, onChange }: { value: 'all' | 'any'; onChange: (m: 'all' |
 /** A condition built as sentences: a list joined by «all of» or «any of», with one level of groups and «not». */
 export function CondEditor({ value: c, onChange, people, error }: { value: CondDraft; onChange: (c: CondDraft) => void; people: readonly Person[] | null; error: boolean }) {
   const t = useT(); const { locale } = useApp();
-  if (c.raw) return (<><Alert tone="info">{t('adm.cond.rawText')}</Alert><p class="cond-sentence">{tellCond(c.raw, condLang(locale))}</p><pre class="code" tabIndex={0}>{stringify(c.raw)}</pre></>);
+  if (c.raw) return (<><Alert tone="info">{t('adm.cond.rawText')}</Alert><p class="cond-sentence">{describeCond(c.raw, condLang(locale))}</p><pre class="code" tabIndex={0}>{stringify(c.raw)}</pre></>);
   const at = (i: number, item: Item | null) => onChange({ ...c, items: item ? c.items.map((x, k) => (k === i ? item : x)) : c.items.filter((_, k) => k !== i) });
   const group = (g: Group, i: number) => (
     <div class={`cond-group${g.not ? ' is-not' : ''}`} role="group" aria-label={t('adm.ed.groupN', { n: i + 1 })}>
@@ -146,7 +146,7 @@ export function CondEditor({ value: c, onChange, people, error }: { value: CondD
   );
   let sentence = '';
   const cond = draftToCond(c);
-  if (cond && !(c.items.some((x) => (x.type === 'group' ? x.items.some(leafProblem) : leafProblem(x))))) sentence = tellCond(cond, condLang(locale));
+  if (cond && !(c.items.some((x) => (x.type === 'group' ? x.items.some(leafProblem) : leafProblem(x))))) sentence = describeCond(cond, condLang(locale));
   return (
     <div class="conds">
       {c.items.length > 1 && <Mode value={c.mode} onChange={(mode) => onChange({ ...c, mode })} />}

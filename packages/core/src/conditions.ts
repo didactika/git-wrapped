@@ -12,7 +12,14 @@ export type ConditionText = Record<ConditionLang, string>;
 export const CONDITION_TEXTS: Record<ConditionLang, Dict> = {
   es: {
     'adm.cond.or': 'o',
-    'adm.cond.not': 'No',
+    'adm.cond.notMet': 'no se cumple: «{what}»',
+    'adm.ed.andJoin': 'y',
+    'adm.op.gte': 'al menos',
+    'adm.op.gt': 'más de',
+    'adm.op.lte': 'como mucho',
+    'adm.op.lt': 'menos de',
+    'adm.op.eq': 'exactamente',
+    'adm.op.between': 'entre',
     'adm.cond.date': 'Un commit el {date}',
     'adm.cond.weekday': 'Un commit en {day}',
     'adm.cond.hours': 'Un commit entre las {from} y las {to}',
@@ -79,7 +86,14 @@ export const CONDITION_TEXTS: Record<ConditionLang, Dict> = {
   },
   en: {
     'adm.cond.or': 'or',
-    'adm.cond.not': 'Not',
+    'adm.cond.notMet': 'not met: “{what}”',
+    'adm.ed.andJoin': 'and',
+    'adm.op.gte': 'at least',
+    'adm.op.gt': 'more than',
+    'adm.op.lte': 'at most',
+    'adm.op.lt': 'less than',
+    'adm.op.eq': 'exactly',
+    'adm.op.between': 'between',
     'adm.cond.date': 'A commit on {date}',
     'adm.cond.weekday': 'A commit on a {day}',
     'adm.cond.hours': 'A commit between {from} and {to}',
@@ -146,7 +160,6 @@ export const CONDITION_TEXTS: Record<ConditionLang, Dict> = {
   },
 };
 
-const SIGNS = [['gte', '≥'], ['gt', '>'], ['lte', '≤'], ['lt', '<'], ['eq', '=']] as const;
 const LOCALE: Record<ConditionLang, string> = { es: 'es-ES', en: 'en-GB' };
 const fill = (text: string, vars: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 const clock = (h: number) => `${String(h).padStart(2, '0')}:00`;
@@ -156,7 +169,20 @@ const dayOfYear = (md: string, lang: ConditionLang): string => {
   return Number.isNaN(d.getTime()) ? String(md) : new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d);
 };
 
-/** The words of a condition: its measures joined with “+” (all of them) or “or” (any of them), grouped where both mix. */
+const OPS = ['gte', 'gt', 'lte', 'lt', 'eq'] as const;
+const SINGULAR: Readonly<Record<string, string>> = { días: 'día', days: 'day', caracteres: 'carácter', characters: 'character', minutos: 'minuto', minutes: 'minute' };
+
+/** The name of a metric without the unit its text carries in brackets, and that unit. A metric of a module has the name the module gives it. */
+export function metricWords(id: string, lang: ConditionLang): { name: string; unit: string } {
+  const text = CONDITION_TEXTS[lang][`adm.metric.${id}`] ?? getMetric(id)?.label ?? id;
+  const open = text.endsWith(')') ? text.lastIndexOf('(') : -1;
+  return open < 0 ? { name: text, unit: '' } : { name: text.slice(0, open).trimEnd(), unit: text.slice(open + 1, -1) };
+}
+
+/**
+ * A condition in plain words, with no signs (“Longest streak: at least 14 days and …”): what the Wrapped says of a badge not
+ * earned and what the editor of badges shows.
+ */
 export function describeCond(cond: Cond, lang: ConditionLang, nested = false): string {
   const texts = CONDITION_TEXTS[lang];
   const t = (k: string, vars: Record<string, string> = {}) => fill(texts[k] ?? k, vars);
@@ -164,20 +190,21 @@ export function describeCond(cond: Cond, lang: ConditionLang, nested = false): s
   if ('all' in cond || 'any' in cond) {
     const list = 'all' in cond ? cond.all : cond.any;
     if (!Array.isArray(list)) return '';
-    const text = list.map((c) => describeCond(c, lang, list.length > 1)).join('all' in cond ? ' + ' : ` ${texts['adm.cond.or']} `);
+    const text = list.map((c) => describeCond(c, lang, list.length > 1)).join(` ${texts['all' in cond ? 'adm.ed.andJoin' : 'adm.cond.or']} `);
     return nested && list.length > 1 ? `(${text})` : text;
   }
-  if ('not' in cond) return `${texts['adm.cond.not']}: (${describeCond(cond.not, lang)})`;
+  if ('not' in cond) return t('adm.cond.notMet', { what: describeCond(cond.not, lang) });
   if ('trivia' in cond) return texts[`adm.trivia.${cond.trivia}`] ?? cond.trivia;
   if ('date' in cond) return t('adm.cond.date', { date: dayOfYear(cond.date, lang) });
   if ('weekday' in cond) return t('adm.cond.weekday', { day: texts[`adm.weekday.${cond.weekday}`] ?? String(cond.weekday) });
   if ('hours' in cond) return t('adm.cond.hours', { from: clock(cond.hours[0]), to: clock(cond.hours[1]) });
   if (!('metric' in cond)) return '';
-  // A metric of a module has one name, the one the module gives it.
-  const name = texts[`adm.metric.${cond.metric}`] ?? getMetric(cond.metric)?.label ?? cond.metric;
-  const parts = SIGNS.filter(([op]) => cond[op] !== undefined).map(([op, sign]) => `${name} ${sign} ${cond[op]}`);
-  if (cond.between) parts.push(`${name} ${cond.between[0]}–${cond.between[1]}`);
-  const text = parts.join(' + ') || name;
+  const { name, unit } = metricWords(cond.metric, lang);
+  const num = new Intl.NumberFormat(LOCALE[lang]);
+  const n = (v: number) => `${num.format(v)}${unit ? ` ${v === 1 ? SINGULAR[unit] ?? unit : unit}` : ''}`;
+  const parts = OPS.filter((op) => cond[op] !== undefined).map((op) => `${texts[`adm.op.${op}`]} ${n(cond[op]!)}`);
+  if (cond.between) parts.push(`${texts['adm.op.between']} ${num.format(cond.between[0])} ${texts['adm.ed.andJoin']} ${n(cond.between[1])}`);
+  const text = parts.length ? `${name}: ${parts.join(` ${texts['adm.ed.andJoin']} `)}` : name;
   return nested && parts.length > 1 ? `(${text})` : text;
 }
 

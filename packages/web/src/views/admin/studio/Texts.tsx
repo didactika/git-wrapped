@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { RuleDraft } from '../../../admin/rules';
+import { Mark } from '../Mark';
 import { Tabs } from '../../../ui/kit';
 import { Icon } from '../../../ui/icons';
 import { useT } from './kit';
@@ -9,7 +10,7 @@ import { useApp } from '../../../ctx';
 export const NAME_FITS = 24;
 export const DESC_FITS = 90;
 
-export function Texts({ d, langs, set, error }: { d: RuleDraft; langs: readonly string[]; set: (next: RuleDraft) => void; error: boolean }) {
+export function Texts({ d, drawn, images, langs, set, error }: { d: RuleDraft; /** The rule as it is drawn, with the rarity it would have. */ drawn: RuleDraft; images: Record<string, string>; langs: readonly string[]; set: (next: RuleDraft) => void; error: boolean }) {
   const t = useT();
   const { locale } = useApp();
   const [lang, setLang] = useState(() => langs.find((l) => l === locale) ?? langs.find((l) => l === locale.split('-')[0]) ?? langs[0]!);
@@ -32,7 +33,7 @@ export function Texts({ d, langs, set, error }: { d: RuleDraft; langs: readonly 
         <div class="ed-cut">
           <span class="form-label">{t('adm.ed.cut')}</span>
           <div class="cut-samples">
-            <div class="cut-cell" lang={lang}><span class="cut-mark" aria-hidden="true" /><span class="cut-name">{name.trim() || t('admin.studio.sample')}</span></div>
+            <div class="cut-cell" lang={lang}><Mark d={drawn} images={images} /><span class="cut-name">{name.trim() || t('admin.studio.sample')}</span></div>
             <div class="cut-card" lang={lang}><b>{name.trim() || t('admin.studio.sample')}</b><p>{desc.trim() || t('adm.ed.noDesc')}</p></div>
           </div>
         </div>

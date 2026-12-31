@@ -23,7 +23,7 @@ export function SavePill() {
     : s.state === 'saving' || unsaved ? ['saving', 'refresh']
     : s.state === 'saved' ? ['saved', 'check'] : ['history', 'clock'];
   return (
-    <a class={cx('pending-pill', (key === 'unsaved' || key === 'saving') && 'has-changes')} href={hrefs.admin('changes')}>
+    <a class={cx('pending-pill', (key === 'unsaved' || key === 'saving') && 'has-changes')} href={hrefs.admin('changes')} aria-label={t(`adm.live.${key}`)}>
       <Icon name={icon} size={16} /><span role="status">{t(`adm.live.${key}`)}</span>
     </a>
   );

@@ -26,12 +26,12 @@ describe('the badges not earned', () => {
     const all = lockedIn(stats({ 'volume.commits': 40, 'streak.longest': 10, 'delivery.successPct': 94.996, 'delivery.pipelines': 60 }));
     expect(all['fire-streak']).toEqual({
       id: 'fire-streak', icon: 'flame', rarity: 2,
-      condition: { es: 'Racha más larga (días) ≥ 30', en: 'Longest streak (days) ≥ 30' },
+      condition: { es: 'Racha más larga: al menos 30 días', en: 'Longest streak: at least 30 days' },
       progress: [{ id: 'streak', value: 10, target: 30, op: 'gte', met: false }],
     });
     // Nearly 95 is not 95.
     expect(all['green-guardian']?.progress?.map((x) => [x.value, x.target, x.met])).toEqual([[94.99, 95, false], [60, 50, true]]);
-    expect(all['green-guardian']?.condition?.en).toBe('Green pipelines (%) ≥ 95 + Pipelines run ≥ 50');
+    expect(all['green-guardian']?.condition?.en).toBe('Green pipelines: at least 95 % and Pipelines run: at least 50');
     expect(all.palindrome?.condition?.en).toBe('A commit at a palindrome time');
     expect(all.palindrome?.progress).toBeUndefined();
   });
@@ -51,7 +51,7 @@ describe('the badges not earned', () => {
     expect(lockedIn(stats(), pack).barista).toBeUndefined();
     expect(lockedIn(stats({ 'delivery.successPct': null, 'delivery.pipelines': null }))['green-guardian']).toBeUndefined();
     const s = stats({ ext: { coffee: { cups: 2 } } });
-    expect(lockedIn(s, pack).barista).toMatchObject({ condition: { es: 'Coffees ≥ 5', en: 'Coffees ≥ 5' }, progress: [{ value: 2, target: 5 }] });
+    expect(lockedIn(s, pack).barista).toMatchObject({ condition: { es: 'Coffees: al menos 5', en: 'Coffees: at least 5' }, progress: [{ value: 2, target: 5 }] });
     // Its name travels with it, as that of an earned one does.
     expect(evaluateProfile(s, pack).custom.barista?.name).toEqual({ en: 'Barista' });
   });
@@ -66,13 +66,13 @@ describe('the badges not earned', () => {
 describe('a condition in words', () => {
   it('groups what mixes all and any', () => {
     expect(describeCond({ all: [{ any: [{ metric: 'prs', gte: 5 }, { trivia: 'sunday' }] }, { metric: 'firstReviewHours', lt: 4 }] }, 'en'))
-      .toBe('(Merged PRs and MRs ≥ 5 or A commit on a Sunday) + Hours to the first review < 4');
+      .toBe('(Merged PRs and MRs: at least 5 or A commit on a Sunday) and Hours to the first review: less than 4');
   });
 
   it('uses the texts of the badge editor of the administration', () => {
     for (const lang of CONDITION_LANGS) {
       const editor = JSON.parse(readFileSync(new URL(`../../web/src/locales/admin/${lang}.json`, import.meta.url), 'utf8')) as Record<string, string>;
-      const shared = Object.fromEntries(Object.entries(editor).filter(([k]) => /^adm\.(metric|trivia|weekday)\.|^adm\.cond\.(or|not|date|weekday|hours|byHand|orByHand)$/.test(k)));
+      const shared = Object.fromEntries(Object.entries(editor).filter(([k]) => /^adm\.(metric|trivia|weekday|op)\.|^adm\.ed\.andJoin$|^adm\.cond\.(or|notMet|date|weekday|hours|byHand|orByHand)$/.test(k)));
       expect(CONDITION_TEXTS[lang]).toEqual(shared);
     }
   });
