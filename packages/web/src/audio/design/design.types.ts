@@ -1,10 +1,9 @@
 import type { Cue, Lead, MeterName, ModeName, ChordKind } from '@git-wrapped/module-api/audio';
-import type { LINES } from './lines';
+import type { LineName } from './line-names';
 
 /** A cue as the player takes it: `sub` names the instrument that stands for another in the named hits, and the hit kit of a design. */
 export type PlayCue = Cue & { sub?: Record<string, string> };
 
-export type LineName = (typeof LINES)[number];
 export type Pattern = string | string[];
 /** The patterns a screen plays: a line that is not named is silent. */
 export type Lines = Partial<Record<LineName, Pattern>>;

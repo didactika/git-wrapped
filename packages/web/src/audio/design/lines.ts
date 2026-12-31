@@ -1,8 +1,7 @@
 import type { Layer } from '@git-wrapped/module-api/audio';
 import { parsePattern } from '../theory';
-import type { DesignScore, LineName, Lines } from './design.types';
-
-export const LINES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'shaker', 'perc', 'bass', 'arp'] as const;
+import type { DesignScore, Lines } from './design.types';
+import { LINES, type LineName } from './line-names';
 
 const PITCHED = new Set<LineName>(['bass', 'arp']);
 

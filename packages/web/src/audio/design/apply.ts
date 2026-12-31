@@ -1,7 +1,8 @@
 import type { Cue, Layer, Section } from '@git-wrapped/module-api/audio';
 import { METERS } from '../theory';
-import type { DesignScore, LineName, Lines, PlayCue } from './design.types';
-import { LINES, lines } from './lines';
+import type { DesignScore, Lines, PlayCue } from './design.types';
+import { LINES, type LineName } from './line-names';
+import { lines } from './lines';
 
 function put(cue: Cue, set: Partial<Record<LineName, Layer | null>>): void {
   for (const [k, v] of Object.entries(set)) { if (v) (cue as unknown as Record<string, unknown>)[k] = v; else delete (cue as unknown as Record<string, unknown>)[k]; }

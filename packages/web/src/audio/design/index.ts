@@ -5,5 +5,6 @@
  * The data of each score travels in the chunk of its design (`story/designs/<id>/music.ts`).
  */
 export type * from './design.types';
+export type { LineName } from './line-names';
 export { applyScore } from './apply';
-export { LINES } from './lines';
+export { LINES } from './line-names';

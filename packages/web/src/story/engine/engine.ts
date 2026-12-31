@@ -147,7 +147,6 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   const act = (dir: -1 | 1) => { const to = jumpAct(groups, idx, dir); if (to !== idx) { wipe(dir < 0 ? '8%' : '92%', '50%'); go(to, false, true); } };
   on(deck, 'mouseenter', () => { hov = true; setPaused(); }); on(deck, 'mouseleave', () => { hov = false; setPaused(); });
   // Keyboard: arrows, home and end from any control of the player; space pauses with the focus on the screen. On phones, with the sheet open the keyboard belongs to the sheet; with the side panel the stage stays live.
-  // On phones, with the sheet open the keyboard belongs to the sheet; with the side panel the stage stays live.
   on(root, 'keydown', playerKeys({
     root, player, tiles, last: defs.length - 1, reduce, side: () => side, shareOpened: () => share?.isOpen, cancelShare: () => { shareReq++; },
     nav: (dir) => nav(dir), act, go: (i) => go(i, false, true), wipe, share: shareOpen, pause: () => pp.click(),
