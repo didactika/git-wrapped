@@ -11,7 +11,7 @@ import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';
 import { roveKey } from './rove';
 import { LANDSCAPE_PHONE_H, LANDSCAPE_PHONE_QUERY, LANDSCAPE_PHONE_TEXT, TABLET_QUERY, WIDE_QUERY, actGroups, autoNext, jumpAct, stageBox, stageRatio, swipeDir, tapDir, type Mode } from './layout';
-import { bubbleCovers, fitText, raiseText, resetFit } from './fit';
+import { bubbleCovers, fitGrid, fitText, raiseText, resetFit } from './fit';
 import { entryMs, slideMs } from './timing';
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -230,7 +230,8 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   // Sizes: the stage takes the height left in the window, and large texts refit their box.
   const fit = () => {
     resetFit(stage); fitText(stage);
-    if (land.matches) raiseText(stage, stage.getBoundingClientRect().width / stage.offsetWidth, LANDSCAPE_PHONE_TEXT);
+    // Text written larger asks for room: the badges are fitted again after it.
+    if (land.matches) { raiseText(stage, stage.getBoundingClientRect().width / stage.offsetWidth, LANDSCAPE_PHONE_TEXT); fitGrid(stage); }
     fitHint();
   };
   const layoutStage = () => {
