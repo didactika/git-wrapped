@@ -1,7 +1,7 @@
 /** The editor of a badge or an archetype: what it will look like on one side, the form in four short sections on the other. */
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { DEFAULT_PACK, autoRarity, type ArchetypeRule, type DesignChoice, type Rarity, type WrappedBundle } from '@git-wrapped/core';
-import { imageOps, previewArchetype, previewBadge, ruleOps, sameRule, setExtra, validateRule, type RuleDraft, type RuleProblem } from '../../../admin/rules';
+import { previewArchetype, previewBadge, sameRule, saveOps, setExtra, validateRule, type RuleDraft, type RuleProblem } from '../../../admin/rules';
 import { closest, condLang, freeId, initials, slug, type Person } from '../../../admin/rule-help';
 import type { Op } from '../../../admin/ops';
 import { useApp } from '../../../ctx';
@@ -42,6 +42,7 @@ export function Editor(p: EditorProps) {
   const [section, setSection] = useState<Section>('look');
   const [visited, setVisited] = useState<ReadonlySet<Section>>(() => new Set(p.isNew || p.builtin ? [] : SECTIONS));
   const [earned, setEarned] = useState(true);
+  const [view, setView] = useState<'badge' | 'screen'>('badge');
   const [year, setYear] = useState(p.years[p.years.length - 1]!);
   const [ask, setAsk] = useState(false);
   const form = useRef<HTMLDivElement>(null);
@@ -60,9 +61,7 @@ export function Editor(p: EditorProps) {
   const fix = () => { setVisited(new Set(SECTIONS)); const k = list[0]; if (!k) return; setSection(SECTION_OF[k]); requestAnimationFrame(() => { const el = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], .form-error') ?? form.current; el?.scrollIntoView({ block: 'center' }); (el?.matches('input,textarea,select') ? el : el?.closest('.field, .cond-row')?.querySelector<HTMLElement>('input,textarea,select'))?.focus({ preventScroll: true }); }); };
   const save = () => {
     if (list.length) return fix();
-    const image = String(draft.extra?.image ?? '');
-    // The picture and the rule that names it go in one batch: a picture no rule names is dropped.
-    p.onSave(draft, [...(added[image] ? [imageOps(image, added[image]!)] : []), ruleOps(draft)]);
+    p.onSave(draft, saveOps(draft, added));
   };
   const close = () => (!picking && dirty ? setAsk(true) : p.onClose());
 
@@ -99,7 +98,7 @@ export function Editor(p: EditorProps) {
         <>
           <p class="preview-count"><b>{nf.format(won.length)}</b> {t('adm.rule.previewOf', { total: nf.format(total) })}</p>
           {won.length > 0
-            ? <ul class="faces">{won.slice(0, 8).map((w) => <li key={w.id} title={w.name}><span class="ini" aria-hidden="true">{initials(w.name)}</span><span class="sr">{w.name}</span></li>)}{won.length > 8 && <li class="more muted">+{won.length - 8}</li>}</ul>
+            ? <ul class="faces">{won.slice(0, 8).map((w) => <li key={w.id} title={w.name}><span class="person-ini" aria-hidden="true">{initials(w.name)}</span><span class="sr">{w.name}</span></li>)}{won.length > 8 && <li class="more muted">+{won.length - 8}</li>}</ul>
             : <p class="muted small">{t('admin.studio.none')}</p>}
           {prev && prev.unknown > 0 && <p class="muted small">{t('adm.rule.unknown', { n: prev.unknown })}</p>}
           {nearly.length > 0 && (
@@ -120,7 +119,7 @@ export function Editor(p: EditorProps) {
           <>
             {list.length > 0 && <button type="button" class="btn btn-link ed-missing" onClick={fix}><Icon name="alert" size={16} /><span>{t(`adm.rule.err.${list[0]}`)}</span></button>}
             <Button variant="outline" onClick={close}>{t('adm.cancel')}</Button>
-            <Button variant="primary" icon="check" onClick={save}>{t('adm.studio.toDraft')}</Button>
+            <Button variant="primary" icon="check" onClick={save}>{p.isNew ? t(kind === 'badge' ? 'adm.ed.createBadge' : 'adm.ed.createArch') : t('adm.ed.save')}</Button>
           </>
         )}>
         {picking ? (
@@ -132,9 +131,11 @@ export function Editor(p: EditorProps) {
                 <select class="form-select ed-year" aria-label={t('adm.ed.yearDesign')} value={year} onChange={(e) => setYear(Number((e.target as HTMLSelectElement).value))}>
                   {p.years.map((y) => { const l = lookOf(y, p.designs); return <option key={y} value={y}>{y} · {l.meta.name[condLang(locale)]}</option>; })}
                 </select>
+                {kind === 'badge' && <Segmented label={t('adm.ed.view')} value={view} onChange={setView} options={[{ value: 'badge', label: t('adm.ed.viewBadge') }, { value: 'screen', label: t('adm.ed.viewScreen') }]} />}
                 {kind === 'badge' && <Segmented label={t('adm.ed.state')} value={earned ? 'yes' : 'no'} onChange={(v) => setEarned(v === 'yes')} options={[{ value: 'yes', label: t('adm.ed.earned') }, { value: 'no', label: t('adm.ed.notEarned') }]} />}
               </div>
-              <Stage look={look} shown={shown} />
+              <Stage look={look} shown={shown} zoom={kind === 'badge' && view === 'badge'} />
+              {kind === 'badge' && <p class="ed-caption"><b class="badge-name">{first || t('admin.studio.sample')}</b><span class="badge">{t('adm.ed.rarityOf', { rarity: t(`rarity.${rarity}`) })}</span></p>}
               {who}
             </aside>
             <div class="ed-form ed-scroll" ref={form}>

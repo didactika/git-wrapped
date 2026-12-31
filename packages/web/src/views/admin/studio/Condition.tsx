@@ -1,6 +1,6 @@
-import { TRIVIA_IDS, WEEKDAYS, describeCond } from '@git-wrapped/core';
+import { TRIVIA_IDS, WEEKDAYS } from '@git-wrapped/core';
 import { draftToCond, leafProblem, metricIds, type CondDraft, type Group, type Item, type Leaf, type LeafType } from '../../../admin/rules';
-import { METRIC_GROUPS, condLang, metricGroup, spread, type Person } from '../../../admin/rule-help';
+import { METRIC_GROUPS, condLang, tellCond, metricGroup, spread, type Person } from '../../../admin/rule-help';
 import { useApp } from '../../../ctx';
 import { numberFmt } from '../format';
 import { Combo } from '../../../ui/combo';
@@ -42,7 +42,7 @@ function Row({ leaf, people, onChange, onRemove, error }: { leaf: Leaf; people: 
   return (
     <div class={`cond-row${problem ? ' is-invalid' : ''}${leaf.not ? ' is-not' : ''}`}>
       <div class="cond-top">
-        <button type="button" class="chip cond-not" aria-pressed={!!leaf.not} onClick={() => onChange({ ...leaf, not: !leaf.not || undefined })}>{t('adm.cond.not')}</button>
+        <Met not={!!leaf.not} onChange={(not) => onChange({ ...leaf, not: not || undefined })} />
         {select(t('adm.ed.kind'), leaf.type, (v) => onChange({ ...newLeaf(v as LeafType), ...(leaf.not ? { not: true } : {}) }), kinds.map((k) => ({ value: k, label: t(`adm.ed.kind.${k}`) })))}
         <Button round size="sm" variant="link" icon="trash" label={t('adm.cond.remove')} disabled={!onRemove} onClick={onRemove} class="cond-del" />
       </div>
@@ -76,7 +76,39 @@ function Row({ leaf, people, onChange, onRemove, error }: { leaf: Leaf; people: 
         </div>
       )}
       {problem && <p class="form-error" role="alert">{t(`adm.rule.err.${problem}`)}</p>}
-      {range && <p class="form-hint cond-spread">{t('adm.ed.spread', { low: nf.format(range.low), mid: nf.format(range.mid), high: nf.format(range.high) })}</p>}
+      {range && leaf.type === 'metric' && <Scale {...range} from={leaf.value} to={leaf.op === 'between' ? leaf.value2 : undefined} op={leaf.op} />}
+    </div>
+  );
+}
+
+/** Whether the sentence asks for the condition or for its opposite. */
+function Met({ not, onChange }: { not: boolean; onChange: (not: boolean) => void }) {
+  const t = useT();
+  return (
+    <select class={`form-select cond-met${not ? ' is-not' : ''}`} aria-label={t('adm.cond.mode')} value={not ? 'no' : 'yes'} onChange={(e) => onChange((e.target as HTMLSelectElement).value === 'no')}>
+      <option value="yes">{t('adm.ed.met')}</option>
+      <option value="no">{t('adm.ed.unmet')}</option>
+    </select>
+  );
+}
+
+/** Where the chosen value falls among what the team has: a line from the lowest to the highest, with the middle marked. */
+function Scale({ low, mid, high, from, to, op }: { low: number; mid: number; high: number; from: string; to?: string; op: string }) {
+  const t = useT(); const { locale } = useApp(); const nf = numberFmt(locale);
+  const at = (v: number) => (high > low ? Math.min(100, Math.max(0, ((v - low) / (high - low)) * 100)) : 50);
+  const a = from.trim() === '' ? null : Number(from); const b = to === undefined || to.trim() === '' ? null : Number(to);
+  const value = a !== null && Number.isFinite(a) ? a : null;
+  // The part of the line that meets the condition.
+  const span = value === null ? null : b !== null ? [at(value), at(b)] : op === 'gte' || op === 'gt' ? [at(value), 100] : op === 'lte' || op === 'lt' ? [0, at(value)] : null;
+  return (
+    <div class="team-scale" role="img" aria-label={t('adm.ed.scale', { low: nf.format(low), mid: nf.format(mid), high: nf.format(high) })}>
+      <div class="team-scale-line">
+        {span && <span class="team-scale-span" style={{ left: `${span[0]}%`, width: `${Math.max(0, span[1]! - span[0]!)}%` }} />}
+        <span class="team-scale-mid" style={{ left: `${at(mid)}%` }} />
+        {value !== null && <span class="team-scale-dot" style={{ left: `${at(value)}%` }} />}
+        {b !== null && <span class="team-scale-dot" style={{ left: `${at(b)}%` }} />}
+      </div>
+      <div class="team-scale-ends"><span>{t('adm.ed.min', { n: nf.format(low) })}</span><span>{t('adm.ed.mid', { n: nf.format(mid) })}</span><span>{t('adm.ed.max', { n: nf.format(high) })}</span></div>
     </div>
   );
 }
@@ -99,12 +131,12 @@ const Mode = ({ value, onChange }: { value: 'all' | 'any'; onChange: (m: 'all' |
 /** A condition built as sentences: a list joined by «all of» or «any of», with one level of groups and «not». */
 export function CondEditor({ value: c, onChange, people, error }: { value: CondDraft; onChange: (c: CondDraft) => void; people: readonly Person[] | null; error: boolean }) {
   const t = useT(); const { locale } = useApp();
-  if (c.raw) return (<><Alert tone="info">{t('adm.cond.rawText')}</Alert><p class="cond-sentence">{describeCond(c.raw, condLang(locale))}</p><pre class="code" tabIndex={0}>{stringify(c.raw)}</pre></>);
+  if (c.raw) return (<><Alert tone="info">{t('adm.cond.rawText')}</Alert><p class="cond-sentence">{tellCond(c.raw, condLang(locale))}</p><pre class="code" tabIndex={0}>{stringify(c.raw)}</pre></>);
   const at = (i: number, item: Item | null) => onChange({ ...c, items: item ? c.items.map((x, k) => (k === i ? item : x)) : c.items.filter((_, k) => k !== i) });
   const group = (g: Group, i: number) => (
     <div class={`cond-group${g.not ? ' is-not' : ''}`} role="group" aria-label={t('adm.ed.groupN', { n: i + 1 })}>
       <div class="cond-top">
-        <button type="button" class="chip cond-not" aria-pressed={!!g.not} onClick={() => at(i, { ...g, not: !g.not || undefined })}>{t('adm.cond.not')}</button>
+        <Met not={!!g.not} onChange={(not) => at(i, { ...g, not: not || undefined })} />
         <Mode value={g.mode} onChange={(mode) => at(i, { ...g, mode })} />
         <Button round size="sm" variant="link" icon="trash" label={t('adm.ed.removeGroup')} onClick={() => at(i, null)} class="cond-del" />
       </div>
@@ -114,7 +146,7 @@ export function CondEditor({ value: c, onChange, people, error }: { value: CondD
   );
   let sentence = '';
   const cond = draftToCond(c);
-  if (cond && !(c.items.some((x) => (x.type === 'group' ? x.items.some(leafProblem) : leafProblem(x))))) sentence = describeCond(cond, condLang(locale));
+  if (cond && !(c.items.some((x) => (x.type === 'group' ? x.items.some(leafProblem) : leafProblem(x))))) sentence = tellCond(cond, condLang(locale));
   return (
     <div class="conds">
       {c.items.length > 1 && <Mode value={c.mode} onChange={(mode) => onChange({ ...c, mode })} />}

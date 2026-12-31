@@ -1,5 +1,5 @@
 /** What the editor works out from a draft and the people: nothing here draws anything. */
-import { condProgress, describeCond, evalCond, getMetric, type Cond, type ConditionLang, type Stats } from '@git-wrapped/core';
+import { CONDITION_TEXTS, describeCond, getMetric, condProgress, evalCond, type Cond, type ConditionLang, type Stats } from '@git-wrapped/core';
 import { draftToCond, itemToCond, type BadgeDraft } from './rules';
 
 export type Person = { id: string; name: string; stats: Stats };
@@ -43,7 +43,7 @@ export function whyNot(cond: Cond, stats: Stats, lang: ConditionLang): Missing[]
   if (evalCond(cond, stats) === true) return [];
   if (cond && typeof cond === 'object' && 'all' in cond) return cond.all.flatMap((c) => whyNot(c, stats, lang));
   const metric = 'metric' in cond ? getMetric(cond.metric)?.get(stats) ?? null : null;
-  return [{ needs: describeCond(cond, lang), has: metric === null ? null : Math.round(metric * 100) / 100 }];
+  return [{ needs: tellCond(cond, lang), has: metric === null ? null : Math.round(metric * 100) / 100 }];
 }
 /** The people who nearly earn a badge, the closest first. */
 export function closest(d: BadgeDraft, people: readonly Person[], won: ReadonlySet<string>, lang: ConditionLang, n = 2): { person: Person; missing: Missing[] }[] {
@@ -51,4 +51,40 @@ export function closest(d: BadgeDraft, people: readonly Person[], won: ReadonlyS
   if (!cond || (!d.when.raw && d.when.items.some((i) => !itemToCond(i)))) return [];
   return people.filter((p) => !won.has(p.id)).map((p) => ({ person: p, ratio: condProgress(cond, p.stats).ratio }))
     .sort((a, b) => b.ratio - a.ratio).slice(0, n).map((x) => ({ person: x.person, missing: whyNot(cond, x.person.stats, lang) })).filter((x) => x.missing.length);
+}
+
+const SINGULAR: Readonly<Record<string, string>> = { días: 'día', days: 'day', caracteres: 'carácter', characters: 'character', minutos: 'minuto', minutes: 'minute' };
+const OPS = { gte: { es: 'al menos', en: 'at least' }, gt: { es: 'más de', en: 'more than' }, lte: { es: 'como mucho', en: 'at most' }, lt: { es: 'menos de', en: 'less than' }, eq: { es: 'exactamente', en: 'exactly' } } as const;
+
+/** The name of a metric without the unit its text carries in brackets, and that unit. */
+export function metricWords(id: string, lang: ConditionLang): { name: string; unit: string } {
+  const text = CONDITION_TEXTS[lang][`adm.metric.${id}`] ?? getMetric(id)?.label ?? id;
+  const m = /^(.*?)\s*\(([^()]*)\)$/.exec(text);
+  return m ? { name: m[1]!, unit: m[2]! } : { name: text, unit: '' };
+}
+
+/** A condition as the administrator reads it: in words, with no signs (“Longest streak: at least 14 days and …”). */
+export function tellCond(cond: Cond, lang: ConditionLang, nested = false): string {
+  if (!cond || typeof cond !== 'object') return '';
+  const es = lang === 'es';
+  if ('all' in cond || 'any' in cond) {
+    const list = 'all' in cond ? cond.all : cond.any;
+    if (!Array.isArray(list)) return '';
+    const text = list.map((c) => tellCond(c, lang, list.length > 1)).join('all' in cond ? (es ? ' y ' : ' and ') : es ? ' o ' : ' or ');
+    return nested && list.length > 1 ? `(${text})` : text;
+  }
+  if ('not' in cond) return `${es ? 'no se cumple' : 'not met'}: «${tellCond(cond.not, lang)}»`.replace(/«(.*)»/, es ? '«$1»' : '“$1”');
+  if (!('metric' in cond)) return describeCond(cond, lang);
+  const { name, unit } = metricWords(cond.metric, lang);
+  const n = (v: number) => `${new Intl.NumberFormat(es ? 'es-ES' : 'en-GB').format(v)}${unit ? ` ${v === 1 ? SINGULAR[unit] ?? unit : unit}` : ''}`;
+  const parts = (Object.keys(OPS) as (keyof typeof OPS)[]).filter((op) => cond[op] !== undefined).map((op) => `${OPS[op][lang]} ${n(cond[op]!)}`);
+  if (cond.between) parts.push(`${es ? 'entre' : 'between'} ${new Intl.NumberFormat(es ? 'es-ES' : 'en-GB').format(cond.between[0])} ${es ? 'y' : 'and'} ${n(cond.between[1])}`);
+  return parts.length ? `${name}: ${parts.join(es ? ' y ' : ' and ')}` : name;
+}
+
+/** What the list and the templates say of a badge: its condition, that the team grants it, or both. */
+export function tellBadge(when: Cond | null, byHand: boolean, lang: ConditionLang): string {
+  const words = when ? tellCond(when, lang) : '';
+  if (!byHand) return words;
+  return words ? `${words} ${CONDITION_TEXTS[lang]['adm.cond.orByHand']}` : CONDITION_TEXTS[lang]['adm.cond.byHand']!;
 }

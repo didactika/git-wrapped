@@ -9,6 +9,7 @@ import { IC } from '../../../story/util';
 import { figureSvg } from '../../../story/figures';
 import { useApp } from '../../../ctx';
 import { PickGrid } from '../../../ui/choices';
+import { markup } from '../../../ui/markup';
 import { BadgeIcon, Icon } from '../../../ui/icons';
 import { SearchBox } from '../../../ui/inputs';
 import { Alert, Button, ChipGroup } from '../../../ui/kit';
@@ -25,9 +26,9 @@ function Icons({ value, onChange }: { value: string; onChange: (v: string) => vo
   const shown = BADGE_ICONS.filter((id) => IC[id]).filter((id) => {
     const e = known.get(id);
     if (cat !== 'all' && e?.category !== cat) return false;
-    return !q.trim() || fold(`${id} ${e?.en ?? ''} ${e?.es ?? ''}`).includes(fold(q.trim()));
+    return !q.trim() || fold(`${id} ${e?.name.join(' ') ?? ''} ${e?.en ?? ''} ${e?.es ?? ''}`).includes(fold(q.trim()));
   });
-  const word = (id: string) => { const e = known.get(id); return (locale.startsWith('es') ? e?.es : e?.en) ?? id; };
+  const word = (id: string) => { const e = known.get(id); return e?.name[locale.startsWith('es') ? 1 : 0] ?? id; };
   return (
     <Block title={t('adm.rule.icon')} side={<span class="ed-chosen"><BadgeIcon shapes={IC[value] ?? ''} size={18} /><span>{word(value)}</span></span>}>
       <SearchBox label={t('adm.ed.iconSearch')} value={q} onInput={setQ} clearLabel={t('ui.clear')} />
@@ -116,7 +117,7 @@ function Picture({ d, images, onUse, onRemove }: { d: RuleDraft; images: Record<
   );
 }
 
-const Swatch = ({ color }: { color: string | null }) => (color ? <span class="swatch" style={{ '--tint': TINTS[color as keyof typeof TINTS].fill } as never} /> : <span class="swatch is-auto">A</span>);
+const Swatch = ({ color }: { color: string | null }) => (color ? <span class="color-swatch" style={{ '--tint': TINTS[color as keyof typeof TINTS].fill } as never} /> : <span class="color-swatch is-auto">A</span>);
 
 export function Look({ d, images, set, setImage }: { d: RuleDraft; images: Record<string, string>; set: (next: RuleDraft) => void; setImage: (id: string | undefined, data?: string) => void }) {
   const t = useT();
@@ -128,7 +129,7 @@ export function Look({ d, images, set, setImage }: { d: RuleDraft; images: Recor
         {!b.extra?.image && <Icons value={b.icon} onChange={(icon) => set({ ...b, icon })} />}
         <Block title={t('adm.ed.shape')} side={<span class="ed-chosen">{t(`adm.ed.shape.${shape}`)}</span>}>
           <PickGrid class="is-samples" label={t('adm.ed.shape')} value={shape} onChange={(v) => set(setExtra(b, 'shape', v === 'design' ? undefined : v))}
-            options={['design', ...BADGE_SHAPES].map((s) => ({ value: s, label: t(`adm.ed.shape.${s}`), content: s === 'design' ? <span class="swatch is-auto">A</span> : <Mark d={{ ...b, extra: { ...b.extra, shape: s } }} images={images} /> }))} />
+            options={['design', ...BADGE_SHAPES].map((s) => ({ value: s, label: t(`adm.ed.shape.${s}`), content: s === 'design' ? <span class="color-swatch is-auto">A</span> : <Mark d={{ ...b, extra: { ...b.extra, shape: s } }} images={images} /> }))} />
         </Block>
         <Block title={t('adm.rule.color')} side={<span class="ed-chosen">{t(`adm.ed.color.${color}`)}</span>}>
           <PickGrid class="is-colors" label={t('adm.rule.color')} value={color} onChange={(v) => set(setExtra(b, 'color', v === 'auto' ? undefined : v))}
@@ -144,7 +145,7 @@ export function Look({ d, images, set, setImage }: { d: RuleDraft; images: Recor
       {!a.extra?.image && (
         <Block title={t('adm.ed.figure')} side={<span class="ed-chosen">{t(`adm.emblem.${a.emblem}`)}</span>}>
           <PickGrid class="is-figures" label={t('adm.ed.figure')} value={a.emblem} onChange={(emblem) => set({ ...a, emblem })}
-            options={EMBLEMS.map((x) => ({ value: x, label: t(`adm.emblem.${x}`), content: <span class="on fig figure-sample" aria-hidden="true" dangerouslySetInnerHTML={{ __html: figureSvg(x, x) }} /> }))} />
+            options={EMBLEMS.map((x) => ({ value: x, label: t(`adm.emblem.${x}`), content: <span class="on fig figure-sample" aria-hidden="true">{markup(figureSvg(x, x))}</span> }))} />
         </Block>
       )}
       <Block title={t('adm.rule.color')} side={<span class="ed-chosen">{t(`adm.ed.color.${a.color}`)}</span>}>

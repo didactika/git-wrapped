@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DEFAULT_PACK, MAX_RULES_BYTES, byHandText, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
+import { DEFAULT_PACK, MAX_RULES_BYTES, mergeRulePack, type ArchetypeRule, type RulePack } from '@git-wrapped/core';
 import { builtinArchetypes, builtinBadges, archetypeFromRule, badgeFromRule, blankArchetype, blankBadge, draftToCond, importRules, previewArchetype, previewBadge, imageOps, ruleOps, sameRule, withBuiltinNames, type ImportItem, type RuleDraft } from '../../admin/rules';
-import { condLang, freeId, slug } from '../../admin/rule-help';
+import { condLang, freeId, metricWords, slug, tellBadge } from '../../admin/rule-help';
 import type { Op } from '../../admin/ops';
 import { useApp } from '../../ctx';
 import { dicts } from '../../i18n';
@@ -14,7 +14,6 @@ import { Mark } from './Mark';
 import { PageHead, cx } from './parts';
 import { useAdmin, type PersonStats } from './state';
 import { numberFmt } from './format';
-import { metricName } from './studio/kit';
 
 type Origin = 'builtin' | 'custom' | 'override';
 interface Entry { draft: RuleDraft; origin: Origin; pending: boolean }
@@ -63,8 +62,8 @@ export function Studio({ sub }: { sub: string | null }) {
     return tr !== key ? tr : d.id;
   };
   const lineOf = (d: RuleDraft): string => (d.kind === 'archetype'
-    ? d.score.map((s) => metricName(t, s.metric)).join(' · ')
-    : byHandText(draftToCond(d.when) ?? undefined, Array.isArray(d.extra?.people))[condLang(locale)]);
+    ? d.score.map((s) => metricWords(s.metric, condLang(locale)).name).join(' · ')
+    : tellBadge(draftToCond(d.when), Array.isArray(d.extra?.people), condLang(locale)));
   const shown = entries.filter((e) => (origin === 'all' || e.origin === origin) && `${nameOf(e.draft)} ${e.draft.id}`.toLowerCase().includes(q.trim().toLowerCase()));
   const others = useMemo(() => (mergeRulePack(DEFAULT_PACK, { archetypes: a.rulesFile.archetypes as never }) as RulePack).archetypes as ArchetypeRule[], [a.rulesFile]);
   // Counted once per change of the rules or of the people: typing in the search does not count again.
@@ -131,7 +130,7 @@ export function Studio({ sub }: { sub: string | null }) {
                 <li key={`${d.kind}:${d.id}`} class={cx('rule', e.pending && 'is-pending')}>
                   <a class="rule-main" href={href} aria-label={t('adm.studio.editRule', { name })}>
                     <Mark d={{ ...d, rarity: rar } as RuleDraft} images={images} />
-                    <span class="rule-text"><b>{name}</b><small class="muted">{lineOf(d)}</small></span>
+                    <span class="rule-text"><b title={name}>{name}</b><small class="muted" title={lineOf(d)}>{lineOf(d)}</small></span>
                   </a>
                   <div class="rule-foot">
                     <span class="cell-badges">

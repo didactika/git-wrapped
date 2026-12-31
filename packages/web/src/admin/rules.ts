@@ -245,6 +245,11 @@ export function importRules(text: string, existing: ReadonlySet<string>): { ok: 
 
 export const ruleOps = (d: RuleDraft): Op => ({ k: 'upsert', file: 'rules', key: d.kind === 'badge' ? 'badges' : 'archetypes', id: d.id, value: toRule(d), replace: true });
 /** Adds an own image (at most 256 × 256 and 40 KB; the service and the build check it). It stays only while a rule names it. */
+/** What a save writes: the rule and, in the same batch, the new picture it names (a picture no rule names is dropped). */
+export function saveOps(d: RuleDraft, added: Readonly<Record<string, string>>): Op[] {
+  const image = String(d.extra?.image ?? '');
+  return [...(added[image] ? [imageOps(image, added[image]!)] : []), ruleOps(d)];
+}
 export const imageOps = (id: string, data: string): Op => ({ k: 'upsert', file: 'rules', key: 'images', id, value: { data } });
 export const ruleDropOps = (kind: 'badge' | 'archetype', id: string): Op => ({ k: 'drop', file: 'rules', key: kind === 'badge' ? 'badges' : 'archetypes', id });
 

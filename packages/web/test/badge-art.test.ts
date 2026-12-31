@@ -18,7 +18,7 @@ describe('the library of icons', () => {
   it('has about a hundred, each with its category and search words', () => {
     expect(Object.keys(IC).length).toBeGreaterThanOrEqual(100);
     expect(ICON_CATALOG.map((e) => e.id).sort()).toEqual(Object.keys(IC).sort());
-    for (const e of ICON_CATALOG) { expect(ICON_CATEGORIES).toContain(e.category); expect(e.en && e.es).toBeTruthy(); }
+    for (const e of ICON_CATALOG) { expect(ICON_CATEGORIES).toContain(e.category); expect(e.en && e.es && e.name[0] && e.name[1], e.id).toBeTruthy(); }
   });
   it('holds only drawings', () => {
     for (const [id, svg] of Object.entries(MORE_ICONS)) expect(svg, id).toMatch(/^(<(path|circle|rect|line|polyline|polygon|ellipse) [^<>]*\/>)+$/);

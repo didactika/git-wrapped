@@ -57,7 +57,7 @@ export function Combo({ label, options, value, values, onPick, searchLabel, empt
       {open && (
         <div class={`combo-pop ${place}`}>
           <input ref={input} class="form-control combo-search" type="search" list={undefined} role="combobox" aria-expanded="true" aria-controls={`${id}-l`} aria-activedescendant={shown[cur] ? `${id}-o${cur}` : undefined} aria-label={searchLabel} placeholder={searchLabel} value={q} autocomplete="off" onInput={(e) => { setQ((e.target as HTMLInputElement).value); setCur(0); }} onKeyDown={key} />
-          <ul class="combo-list" id={`${id}-l`} role="listbox" aria-label={label} aria-multiselectable={many || undefined}>
+          <ul class="combo-list" id={`${id}-l`} onPointerDown={(e) => e.preventDefault()} role="listbox" aria-label={label} aria-multiselectable={many || undefined}>
             {shown.map((o, i) => (
               <li key={o.value} role="presentation">
                 {o.group && shown[i - 1]?.group !== o.group && <div class="combo-group" role="presentation">{o.group}</div>}

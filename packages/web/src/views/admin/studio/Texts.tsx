@@ -3,6 +3,7 @@ import type { RuleDraft } from '../../../admin/rules';
 import { Tabs } from '../../../ui/kit';
 import { Icon } from '../../../ui/icons';
 import { useT } from './kit';
+import { useApp } from '../../../ctx';
 
 /** Lengths that still read well under a badge and on its sheet; the text may be longer. */
 export const NAME_FITS = 24;
@@ -10,7 +11,8 @@ export const DESC_FITS = 90;
 
 export function Texts({ d, langs, set, error }: { d: RuleDraft; langs: readonly string[]; set: (next: RuleDraft) => void; error: boolean }) {
   const t = useT();
-  const [lang, setLang] = useState(langs[0]!);
+  const { locale } = useApp();
+  const [lang, setLang] = useState(() => langs.find((l) => l === locale) ?? langs.find((l) => l === locale.split('-')[0]) ?? langs[0]!);
   const name = d.name[lang] ?? ''; const desc = d.description[lang] ?? '';
   const count = (v: string, fits: number) => <span class={`count${v.length > fits ? ' is-long' : ''}`}>{v.length}/{fits}</span>;
   return (
@@ -27,7 +29,7 @@ export function Texts({ d, langs, set, error }: { d: RuleDraft; langs: readonly 
           <span class="field-head"><label class="form-label" for="ed-desc">{t('adm.ed.description')}</label>{count(desc, DESC_FITS)}</span>
           <textarea id="ed-desc" class="form-control" rows={3} value={desc} lang={lang} onInput={(e) => set({ ...d, description: { ...d.description, [lang]: (e.target as HTMLTextAreaElement).value } })} />
         </div>
-        <div class="cut">
+        <div class="ed-cut">
           <span class="form-label">{t('adm.ed.cut')}</span>
           <div class="cut-samples">
             <div class="cut-cell" lang={lang}><span class="cut-mark" aria-hidden="true" /><span class="cut-name">{name.trim() || t('admin.studio.sample')}</span></div>

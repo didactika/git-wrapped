@@ -114,7 +114,10 @@ describe('rules editor', () => {
   it('turns conditions into drafts and back, keeping what it cannot show', () => {
     const c = { all: [{ metric: 'streak', gte: 14 }, { trivia: 'sunday' }] } as never;
     expect(draftToCond(condToDraft(c))).toEqual(c);
-    const odd = { any: [{ all: [{ metric: 'streak', gte: 1 }] }, { metric: 'commits', gte: 2 }] } as never;
+    // One level of groups is shown; anything deeper is not, and is kept as it is.
+    const grouped = { any: [{ all: [{ metric: 'streak', gte: 1 }] }, { metric: 'commits', gte: 2 }] } as never;
+    expect(condToDraft(grouped).raw).toBeUndefined(); expect(draftToCond(condToDraft(grouped))).toEqual(grouped);
+    const odd = { any: [{ all: [{ any: [{ metric: 'streak', gte: 1 }] }] }, { metric: 'commits', gte: 2 }] } as never;
     const d = condToDraft(odd); expect(d.raw).toEqual(odd); expect(draftToCond(d)).toEqual(odd);
     expect(draftToCond({ mode: 'all', items: [] })).toBeNull();
   });

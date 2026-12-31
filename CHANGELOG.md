@@ -6,6 +6,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Added
 
+- Administration: a new editor of badges and archetypes. A live preview draws the rule as the story of the chosen year will show it, earned or not, and says who would earn it and what somebody close still lacks. Twelve templates of each kind, the icon library with search, shapes, colours and figures drawn, an own image cropped in the browser, conditions written as sentences with groups and negation, people granted by hand, texts by language, and a button to duplicate a rule. Its code is loaded when it is first opened.
 - Own badges and archetypes have many more options: 110 icons grouped by category, eight badge shapes, a colour of the palette, 30 archetype figures and images of your own (PNG, JPEG or WebP; up to 24 of 256 × 256 pixels and 40 KB each). An image reaches only the Wrapped of those whose screens show it.
 - New conditions: between two values, groups inside groups, negation, a date, a day of the week, a range of hours and fourteen more measures.
 - A badge can be limited to some years or granted by hand to chosen people, and an archetype can require a minimum.

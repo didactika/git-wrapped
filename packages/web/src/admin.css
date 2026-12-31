@@ -234,8 +234,9 @@ a.account:hover{border-color:var(--bs-primary);color:var(--bs-link-color);text-d
 /* a badge or an archetype drawn outside of the story: cards of the list and samples of the editor */
 .rule-mark{position:relative;flex:none;display:grid;place-items:center;width:3.4rem;height:3.4rem}
 .rule-mark>.hx{width:100%;height:100%}
-.art-host{--fgc:var(--bs-body-color);--bgc:var(--bs-card-bg)}
-.art-host .mdl{--mdl-fill:color-mix(in srgb,var(--bs-primary) 16%,var(--bs-card-bg));--mdl-line:var(--bs-primary);color:var(--bs-link-color)}
+/* outlined in the ink of the story, whatever button or link holds it */
+.art-host{--fgc:var(--ink);--bgc:#fff}
+.art-host .mdl{--mdl-fill:var(--white);--mdl-line:var(--ink);--mdl-ink:var(--ink);color:var(--ink)}
 .art-host[data-rarity="0"] .mdl{--mdl-fill:var(--series-8);color:var(--ink)}
 .art-host[data-rarity="1"] .mdl{--mdl-fill:var(--accent-7);color:#fff}
 .art-host[data-rarity="2"] .mdl{--mdl-fill:var(--accent-1);color:#fff}

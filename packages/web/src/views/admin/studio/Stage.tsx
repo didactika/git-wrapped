@@ -6,6 +6,7 @@ import { inDesignOrder, withTexts } from '../../../story/designs/use';
 import { slideDef } from '../../../story/screens';
 import { figures, type Ctx } from '../../../story/ctx';
 import { fitText } from '../../../story/fit';
+import { esc } from '../../../story/util';
 import '../../../share.css';
 import { useApp } from '../../../ctx';
 import type { Person } from '../../../admin/rule-help';
@@ -18,19 +19,42 @@ export function sampleStats(): Stats {
 
 export interface Shown { screen: 'badges' | 'archetype'; profile: WrappedBundle['profile']; person: Person | null; /** The badge the dialog is about. */ focus?: string }
 
-export function Stage({ look, shown }: { look: Look; shown: Shown }) {
+/** `zoom` shows the focused badge large, as that same screen draws it, over the ground of the design. */
+export function Stage({ look, shown, zoom }: { look: Look; shown: Shown; zoom?: boolean }) {
   const { t, locale, cfg } = useApp();
   const box = useRef<HTMLDivElement>(null); const frame = useRef<HTMLDivElement>(null);
   const [design, setDesign] = useState<DesignModule | null>(null);
   useEffect(() => { let live = true; setDesign(null); void loadDesign(look.meta.id).then((m) => live && setDesign(() => m)); return () => { live = false; }; }, [look.meta.id]);
-  useLayoutEffect(() => {
+  const zoomed = useRef(zoom); zoomed.current = zoom;
+  /** Fits the screen in its box, or brings the focused badge up to it. */
+  const place = () => {
     const el = frame.current; const outer = box.current;
-    if (!el || !outer) return;
-    const fit = () => { const k = Math.min(outer.clientWidth / 360, outer.clientHeight / 640); if (k > 0) el.style.setProperty('--k', String(k)); };
-    fit();
-    const ro = new ResizeObserver(fit); ro.observe(outer);
+    if (!el || !outer || !outer.clientWidth) return;
+    const k = Math.min(outer.clientWidth / 360, outer.clientHeight / 640);
+    el.style.setProperty('--k', String(k));
+    const target = zoomed.current ? el.querySelector<HTMLElement>('.is-this') : null;
+    outer.classList.toggle('is-zoom', !!target);
+    if (!target) { el.style.transform = ''; outer.style.background = ''; return; }
+    // What the cell draws (its mark and its name), not the cell: some designs leave much room around them.
+    const parts = [...target.children].map((c) => c.getBoundingClientRect()).filter((c) => c.width && c.height);
+    const own = target.getBoundingClientRect();
+    const left = parts.length ? Math.min(...parts.map((c) => c.left)) : own.left; const top = parts.length ? Math.min(...parts.map((c) => c.top)) : own.top;
+    const r = { left, top, width: (parts.length ? Math.max(...parts.map((c) => c.right)) : own.right) - left, height: (parts.length ? Math.max(...parts.map((c) => c.bottom)) : own.bottom) - top };
+    const whole = el.getBoundingClientRect(); const now = whole.width / 360;
+    if (!now || !r.width || !r.height) return;
+    const w = r.width / now; const h = r.height / now; const cx = (r.left - whole.left) / now + w / 2; const cy = (r.top - whole.top) / now + h / 2;
+    const up = Math.min((outer.clientWidth * 0.72) / w, (outer.clientHeight * 0.76) / h);
+    el.style.transform = `translate(${outer.clientWidth / 2 - cx * up}px, ${outer.clientHeight / 2 - cy * up}px) scale(${up})`;
+    const slide = el.querySelector<HTMLElement>('.slide');
+    outer.style.background = slide ? getComputedStyle(slide).backgroundColor : '';
+  };
+  useLayoutEffect(() => {
+    const outer = box.current;
+    if (!outer) return;
+    const ro = new ResizeObserver(() => place()); ro.observe(outer);
     return () => ro.disconnect();
   }, []);
+  useLayoutEffect(place, [zoom]);
   const key = JSON.stringify([shown.screen, shown.profile, shown.person?.id, shown.focus, look.year, look.palette]);
   useLayoutEffect(() => {
     const el = frame.current;
@@ -43,12 +67,13 @@ export function Stage({ look, shown }: { look: Look; shown: Shown }) {
     const def = inDesignOrder([slideDef(shown.screen, design.screens)!], design)[0]!;
     const c = design.grounds?.[shown.screen] ?? def.c;
     const stage = el.firstElementChild as HTMLElement;
-    stage.innerHTML = `<article class="slide sl-${shown.screen} on" data-v="0" style="--bgc:var(--${c[0]});--fgc:var(--${c[1]});--hi:var(--${c[2]});--lo:var(--${c[3]})"><div class="bgfx ybg" aria-hidden="true">${design.background?.() ?? '<i></i><i></i><i></i>'}</div>${def.html(ctx)}</article>`;
+    stage.innerHTML = `<article class="slide sl-${esc(shown.screen)} on" data-v="0" style="--bgc:var(--${esc(c[0])});--fgc:var(--${esc(c[1])});--hi:var(--${esc(c[2])});--lo:var(--${esc(c[3])})"><div class="bgfx ybg" aria-hidden="true">${design.background?.() ?? '<i></i><i></i><i></i>'}</div>${def.html(ctx)}</article>`;
     // It is a picture of the screen: nothing in it takes the keyboard.
     stage.querySelectorAll('[data-more]').forEach((n) => n.remove());
     if (shown.focus) stage.querySelector(`[data-d="badge:${CSS.escape(shown.focus)}"]`)?.classList.add('is-this');
     fitText(stage);
-    void document.fonts?.ready.then(() => fitText(stage));
+    place();
+    void document.fonts?.ready.then(() => { fitText(stage); place(); });
   }, [design, key, locale]);
   return (
     <div class="ed-stage" ref={box}>

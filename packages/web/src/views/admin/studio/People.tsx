@@ -21,7 +21,7 @@ export function ByHand({ value, people, onChange, error }: { value: unknown; peo
           </Combo>
           {chosen.length > 0 && (
             <ul class="who-chips">
-              {chosen.map((id) => <li key={id}><button type="button" class="chip who" onClick={() => toggle(id)} aria-label={t('adm.ed.removePerson', { name: name(id) })}><span class="ini" aria-hidden="true">{initials(name(id))}</span><span class="who-name">{name(id)}</span><Icon name="close" size={14} /></button></li>)}
+              {chosen.map((id) => <li key={id}><button type="button" class="chip person-chip" onClick={() => toggle(id)} aria-label={t('adm.ed.removePerson', { name: name(id) })}><span class="person-ini" aria-hidden="true">{initials(name(id))}</span><span class="who-name">{name(id)}</span><Icon name="close" size={14} /></button></li>)}
             </ul>
           )}
           {error && <p class="form-error" role="alert">{t('adm.rule.err.people')}</p>}
