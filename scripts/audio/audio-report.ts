@@ -86,7 +86,10 @@ if (design) {
   const worker = async () => {
     const page = await lab();
     for (let d = todo.shift(); d; d = todo.shift())
-      results[d] = await page.evaluate(([s, id]: [number, string]) => window.analyseAll(s, id, 2), [seconds, d] as [number, string]);
+      results[d] = await page.evaluate(([s, id]: [number, string]) => window.analyseAll(s, id, 2), [seconds, d] as [
+        number,
+        string,
+      ]);
     await page.close();
   };
   await Promise.all(Array.from({ length: Math.min(Number(arg('pages', 4)), todo.length) }, worker));
@@ -172,7 +175,8 @@ const vec = (m: PieceMeasure) => [
   m.bpm / 25,
 ];
 let nearest = { d: Infinity, a: '', b: '' };
-const dist = (a: string, b: string) => Math.sqrt(vec(cues[a]!).reduce((s, v, i) => s + (v - vec(cues[b]!)[i]!) ** 2, 0));
+const dist = (a: string, b: string) =>
+  Math.sqrt(vec(cues[a]!).reduce((s, v, i) => s + (v - vec(cues[b]!)[i]!) ** 2, 0));
 const near: Record<string, { d: number; b: string }> = {};
 for (const a of ids) {
   let best = { d: Infinity, b: '' };

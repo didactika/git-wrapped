@@ -53,7 +53,9 @@ export async function touchScreens(): Promise<void> {
     await sleep(1500);
     await page.locator('.stage').scrollIntoViewIfNeeded();
     const current = () =>
-      page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.stage .slide')].findIndex((x) => x.classList.contains('on')));
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.stage .slide')].findIndex((x) => x.classList.contains('on')),
+      );
     const count = await page.locator('.stage .slide').count();
     const shown = await page.evaluate(
       () =>
@@ -135,7 +137,9 @@ export async function touchScreens(): Promise<void> {
       const b = share.getBoundingClientRect();
       const st = document.querySelector<HTMLElement>('.stage')!.getBoundingClientRect();
       const line = Math.max(
-        ...[...document.querySelectorAll<HTMLElement>('.stage .prog .seg')].map((e) => e.getBoundingClientRect().bottom),
+        ...[...document.querySelectorAll<HTMLElement>('.stage .prog .seg')].map(
+          (e) => e.getBoundingClientRect().bottom,
+        ),
       );
       const range = document.createRange();
       range.selectNodeContents(document.querySelector<HTMLElement>('.stage .actl')!);

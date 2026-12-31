@@ -31,7 +31,12 @@ export async function flows(browser: Browser, w = 1440): Promise<void> {
     for (const e of errs) bad('flows', e);
     await s.ctx.close();
   } catch (e) {
-    bad('flows', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300));
+    bad(
+      'flows',
+      String((e as Error).message)
+        .replace(/\s+/g, ' ')
+        .slice(0, 300),
+    );
   }
   // ---- invalid change and unreadable file
   try {
@@ -55,6 +60,11 @@ export async function flows(browser: Browser, w = 1440): Promise<void> {
     else ok('validation with the core schema');
     await s.ctx.close();
   } catch (e) {
-    bad('validation', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300));
+    bad(
+      'validation',
+      String((e as Error).message)
+        .replace(/\s+/g, ' ')
+        .slice(0, 300),
+    );
   }
 }

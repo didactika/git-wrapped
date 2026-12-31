@@ -62,4 +62,3 @@ export const PLATFORM_CONFIG = [
   '    - { type: gitea, host: git.two.test, client_id: abc }',
   '',
 ].join('\n');
-

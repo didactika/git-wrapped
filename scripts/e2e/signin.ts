@@ -54,7 +54,8 @@ function fixture() {
   const site = path.join(dir, 'site');
   const keys = path.join(dir, 'keys');
   fs.mkdirSync(repo);
-  const git = (args: string[], env?: Record<string, string>) => execFileSync('git', ['-C', repo, ...args], { env: { ...process.env, ...env } });
+  const git = (args: string[], env?: Record<string, string>) =>
+    execFileSync('git', ['-C', repo, ...args], { env: { ...process.env, ...env } });
   git(['init', '-q', '-b', 'main']);
   for (let i = 1; i <= 6; i++) {
     fs.writeFileSync(path.join(repo, `f${i}.ts`), `export const a${i} = ${i};\n`);
@@ -347,7 +348,13 @@ sources:
         check(at, `no console errors ${real.join(' | ')}`, real.length === 0);
         check(at, `no requests to other servers ${state.stray.join(' ')}`, state.stray.length === 0);
       } catch (e) {
-        check(at, String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300), false);
+        check(
+          at,
+          String((e as Error).message)
+            .replace(/\s+/g, ' ')
+            .slice(0, 300),
+          false,
+        );
         await page.screenshot({ path: path.join(OUT, `error-${w}-${scheme}.png`) }).catch(() => {});
       }
       await ctx.close();

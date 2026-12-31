@@ -73,7 +73,10 @@ export async function audit(page: Page, where: string, w: number): Promise<void>
       const s = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
     };
-    const scope = document.querySelector<HTMLElement>('.modal, .drawer') || document.querySelector<HTMLElement>('.adm') || document.body;
+    const scope =
+      document.querySelector<HTMLElement>('.modal, .drawer') ||
+      document.querySelector<HTMLElement>('.adm') ||
+      document.body;
     // a dialog or a panel never leaves the screen
     for (const el of document.querySelectorAll<HTMLElement>('.modal, .drawer')) {
       const b = el.getBoundingClientRect();
@@ -116,7 +119,10 @@ export async function audit(page: Page, where: string, w: number): Promise<void>
     }
     // buttons, chips and switches of one group never touch: at least 6 px between neighbours, sideways and when they wrap
     const tight = new Set();
-    for (const parent of [...scope.querySelectorAll<HTMLElement>('*'), ...document.querySelectorAll<HTMLElement>('.topbar, .topbar *')]) {
+    for (const parent of [
+      ...scope.querySelectorAll<HTMLElement>('*'),
+      ...document.querySelectorAll<HTMLElement>('.topbar, .topbar *'),
+    ]) {
       if (
         parent.matches(
           '.btn-group, .nav-tabs, .bnav, .dtable-sort, thead, .th-sort, .snav, .snav-group, .more-list, .crumbs, .stepper, [data-region=tokens], .pager, .menu-list, .menu-pop, .dropdown-menu',

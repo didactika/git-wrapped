@@ -26,7 +26,9 @@ export async function stageSizes(): Promise<void> {
         share: st.height / innerHeight,
         sx: document.documentElement.scrollWidth - innerWidth,
         sy: document.documentElement.scrollHeight - innerHeight,
-        over: document.querySelector<HTMLElement>('.rail-in')!.scrollWidth - document.querySelector<HTMLElement>('.rail-in')!.clientWidth,
+        over:
+          document.querySelector<HTMLElement>('.rail-in')!.scrollWidth -
+          document.querySelector<HTMLElement>('.rail-in')!.clientWidth,
       };
     });
     console.log(`  ${cfg}: stage ${g.w}x${g.h}, ${(g.share * 100).toFixed(1)} % of the height`);

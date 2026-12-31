@@ -39,9 +39,9 @@ function suites(): Record<string, Suite> {
     ['420', 'dark'],
     ['360', 'light'],
   ]) {
-    const env = (part: string, more?: Env): Suite => (out) => [
-      story(out, { VP: vp, SCHEME: scheme, STEPS: part, NO_SIZES: '1', NO_WEBSHARE: '1', ...more }),
-    ];
+    const env =
+      (part: string, more?: Env): Suite =>
+      (out) => [story(out, { VP: vp, SCHEME: scheme, STEPS: part, NO_SIZES: '1', NO_WEBSHARE: '1', ...more })];
     for (const part of ['slides', 'detail']) all[`story-${part}-${vp}-${scheme}`] = env(part);
     // At 1440 every screen is shared in every format, by far the slowest step: its screens are dealt among three jobs.
     if (vp === '1440')

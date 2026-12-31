@@ -18,7 +18,12 @@ export async function serverUp(url: string): Promise<void> {
  * Waits for a function of the page to return something truthy, without evaluating text in the page (the security policy does
  * not allow it).
  */
-export async function waitFn<A>(page: Page, fn: PageFunction<A, unknown>, arg: A, { timeout = 15000 } = {}): Promise<void> {
+export async function waitFn<A>(
+  page: Page,
+  fn: PageFunction<A, unknown>,
+  arg: A,
+  { timeout = 15000 } = {},
+): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     if (await page.evaluate(fn, arg)) return;

@@ -153,7 +153,9 @@ export async function finishing(browser: Browser): Promise<void> {
     await page.getByRole('menuitem', { name: 'Import rules' }).click();
     await page.waitForSelector('.modal');
     await page.waitForTimeout(350);
-    const file = await page.evaluate(() => getComputedStyle(document.querySelector<HTMLElement>('.modal .file-btn')!).outlineStyle);
+    const file = await page.evaluate(
+      () => getComputedStyle(document.querySelector<HTMLElement>('.modal .file-btn')!).outlineStyle,
+    );
     if (file !== 'none') bad('focus', `import opened with the pointer: ring ${file}`);
     else ok('focus: import opened with the pointer, no ring');
     await page.keyboard.press('Escape');

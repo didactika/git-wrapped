@@ -30,4 +30,8 @@ const [shardArg, shardsArg] = (process.env.SHARD || '1/1').split('/').map(Number
 export const shard = shardArg!;
 export const shards = shardsArg!;
 export const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
-export const FORMATS: Record<string, [number, number]> = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
+export const FORMATS: Record<string, [number, number]> = {
+  story: [1080, 1920],
+  post: [1080, 1350],
+  square: [1080, 1080],
+};

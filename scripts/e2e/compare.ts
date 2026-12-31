@@ -22,7 +22,6 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const { problems, bad } = problemList('FAIL');
 
-
 /** The light file of the person with the five years listed. */
 function fiveYears(light: any, only?: string[]) {
   const { summary } = light.years[light.years.length - 1];
@@ -43,7 +42,8 @@ function fiveYears(light: any, only?: string[]) {
 function oneYear(source: any, year: keyof typeof YEARS | string) {
   const b = JSON.parse(JSON.stringify(source).replaceAll('2025-', `${year}-`));
   for (const key of Object.keys(b.stats))
-    if (/^(volume|calendar|rhythm|streak)/.test(key)) b.stats[key] = scaled(b.stats[key], YEARS[year as unknown as keyof typeof YEARS]);
+    if (/^(volume|calendar|rhythm|streak)/.test(key))
+      b.stats[key] = scaled(b.stats[key], YEARS[year as unknown as keyof typeof YEARS]);
   b.period = { ...b.period, label: year, start: `${year}-01-01`, end: `${year}-12-31` };
   return b;
 }

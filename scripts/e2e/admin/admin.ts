@@ -25,19 +25,43 @@ const chromium = chromiumFromE2e();
     if (!ONLY || ONLY === 'flows') await flows(browser);
     if (!ONLY || ONLY === 'people')
       await peopleFlows(browser, 1440).catch((e) =>
-        bad('people', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300)),
+        bad(
+          'people',
+          String((e as Error).message)
+            .replace(/\s+/g, ' ')
+            .slice(0, 300),
+        ),
       );
     if (!ONLY || ONLY === 'people')
-      await demoText(browser).catch((e) => bad('example text', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 400)));
+      await demoText(browser).catch((e) =>
+        bad(
+          'example text',
+          String((e as Error).message)
+            .replace(/\s+/g, ' ')
+            .slice(0, 400),
+        ),
+      );
     if (!ONLY || ONLY === 'details')
       await details(browser).catch((e) => bad('details', String((e as Error).message).slice(0, 300)));
     if (!ONLY || ONLY === 'people' || ONLY === 'finishing')
-      await finishing(browser).catch((e) => bad('finishing', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 400)));
+      await finishing(browser).catch((e) =>
+        bad(
+          'finishing',
+          String((e as Error).message)
+            .replace(/\s+/g, ' ')
+            .slice(0, 400),
+        ),
+      );
     if (!ONLY || ONLY === 'platforms') {
       for (const scheme of SCHEMES)
         for (const w of WIDTHS)
           await platforms(browser, w, scheme).catch((e) =>
-            bad(`platforms ${w}-${scheme}`, String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300)),
+            bad(
+              `platforms ${w}-${scheme}`,
+              String((e as Error).message)
+                .replace(/\s+/g, ' ')
+                .slice(0, 300),
+            ),
           );
       await platforms(browser, 1440, 'light', 'es-ES').catch((e) =>
         bad('platforms es', String((e as Error).message).slice(0, 300)),

@@ -48,7 +48,8 @@ export async function steadyColumns(browser: Browser): Promise<void> {
     const s = await session(browser, { w, seed: adminSession() });
     const { page } = s;
     await mockGithub(page, {});
-    const long = (i: number) => (i % 7 === 0 ? `Maximiliana-Alexandra Fernández de la Santísima Trinidad ${i}` : `Zed ${i}`);
+    const long = (i: number) =>
+      i % 7 === 0 ? `Maximiliana-Alexandra Fernández de la Santísima Trinidad ${i}` : `Zed ${i}`;
     for (const file of ['index', 'summary']) {
       await page.route(`**/data/${file}.json`, async (route) => {
         const res = await route.fetch();

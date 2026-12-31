@@ -110,6 +110,11 @@ export async function accessFlows(browser: Browser, w: number): Promise<void> {
     for (const e of s.errors.filter((e) => !/status of 404/.test(e))) bad('demo saving', e);
     await s.ctx.close();
   } catch (e) {
-    bad('demo saving', String((e as Error).message).replace(/\s+/g, ' ').slice(0, 300));
+    bad(
+      'demo saving',
+      String((e as Error).message)
+        .replace(/\s+/g, ' ')
+        .slice(0, 300),
+    );
   }
 }

@@ -80,4 +80,3 @@ export const fresh = async (
   watch(page, opts.tag ?? '');
   return { ctx, page };
 };
-

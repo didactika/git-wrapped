@@ -128,7 +128,8 @@ async function walk(browser: Browser, width: number, scheme: string) {
 
     const rows = await page.evaluate(() => {
       const t: Record<number, number> = {};
-      for (const e of document.querySelectorAll<HTMLElement>('.summary-tile')) t[e.offsetTop] = (t[e.offsetTop] || 0) + 1;
+      for (const e of document.querySelectorAll<HTMLElement>('.summary-tile'))
+        t[e.offsetTop] = (t[e.offsetTop] || 0) + 1;
       return Object.values(t);
     });
     if (new Set(rows).size !== 1) bad(where, `the cards are in rows of ${rows.join('+')}`);

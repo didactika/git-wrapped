@@ -18,7 +18,9 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
 });
 const rows: string[] = [];
-for (const [width, height] of (process.env.VP ?? '1440x900,390x844').split(',').map((v) => v.split('x').map(Number) as [number, number])) {
+for (const [width, height] of (process.env.VP ?? '1440x900,390x844')
+  .split(',')
+  .map((v) => v.split('x').map(Number) as [number, number])) {
   const mobile = width < 700 || height <= 500;
   const cell = width > height ? 420 : 200;
   const context = await browser.newContext({

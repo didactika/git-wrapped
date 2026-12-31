@@ -23,7 +23,12 @@ const CONFIG = [
   'admins: [ana]',
   '',
 ].join('\n');
-const status = (source: number, type: string, label: string, ...credentials: object[]) => ({ source, type, label, credentials });
+const status = (source: number, type: string, label: string, ...credentials: object[]) => ({
+  source,
+  type,
+  label,
+  credentials,
+});
 const one = (name: string, state: string, extra: object = {}) => ({ field: 'token_env', name, state, ...extra });
 const REPORT = {
   at: '2026-12-28T10:00:00Z',
@@ -146,13 +151,15 @@ async function run(browser: Browser, deployment: string, w: number, scheme: stri
   const numbers = await open
     .locator('ol.snippets')
     .evaluateAll((list) => list.map((l) => getComputedStyle(l).listStyleType));
-  const wanted = ({
-    'github-actions': ['decimal'],
-    'gitlab-ci': [],
-    compose: ['decimal', 'lower-alpha'],
-    kubernetes: [],
-    manual: [],
-  } as Record<string, string[]>)[deployment]!;
+  const wanted = (
+    {
+      'github-actions': ['decimal'],
+      'gitlab-ci': [],
+      compose: ['decimal', 'lower-alpha'],
+      kubernetes: [],
+      manual: [],
+    } as Record<string, string[]>
+  )[deployment]!;
   if (numbers.join() !== wanted.join()) bad(tag, `numbering: ${numbers.join()}`);
   const options = await open.locator('[data-option]').count();
   if (options !== (deployment === 'compose' ? 2 : 0)) bad(tag, `${options} options`);

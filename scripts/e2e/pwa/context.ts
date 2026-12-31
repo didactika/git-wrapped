@@ -80,4 +80,3 @@ export async function shot(page: Page, name: string, o: ScreenshotOptions = {}):
   if (shotsDir) writeFileSync(join(shotsDir, `${name}.png`), png);
   return png;
 }
-
