@@ -6,7 +6,9 @@
 // Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-nm-audio:/w/node_modules -v wrapped-pw:/pw -w /w \
-//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-e2e.mjs [site-folder=dist-demo]
+//     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/audio-e2e.mjs [site-folder=dist-demo] [--designs]
+//
+// With --designs it only checks that the design of the year reaches the music, which takes a few seconds.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -38,6 +40,23 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } })
 await ctx.addInitScript(SPY);
 const failures = []; const ok = (cond, msg) => { console.log(`${cond ? 'ok   ' : 'FAIL '} ${msg}`); if (!cond) failures.push(msg); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const finish = async () => { await browser.close(); server.kill(); console.log(failures.length ? `\n${failures.length} failures` : '\nAll correct'); process.exit(failures.length ? 1 : 0); };
+
+if (process.argv.includes('--designs')) {
+  // The hum of the terminal has a line at 151 Hz that nothing of the first design plays.
+  await ctx.addInitScript(() => { window.__hz = new Set(); const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.__hz.add(Math.round(this.frequency.value)); return start.apply(this, a); }; });
+  for (const design of ['terminal', 'classic']) {
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto(`${base}?design=${design}#/demo/person`); await p.waitForSelector('#main', { timeout: 15000 }); await p.mouse.click(640, 120);
+    await p.evaluate(() => { location.hash = '#/wrapped/2026'; }); await p.waitForSelector('.player', { timeout: 15000 }); await sleep(400); await p.mouse.click(640, 430); await sleep(4000);
+    const r = await p.evaluate(() => ({ design: document.querySelector('[data-design]')?.getAttribute('data-design'), state: window.__ac.ctx?.state, peak: window.__ac.peak, hum: window.__hz.has(151) }));
+    ok(r.design === design && r.state === 'running' && r.peak > 0.005, `${design}: the story wears it and sounds (${r.design}, ${r.state}, peak ${r.peak.toFixed(3)})`);
+    ok(r.hum === (design === 'terminal'), `${design}: ${r.hum ? 'the sound of the terminal' : 'not the sound of the terminal'}`);
+    ok(errs.length === 0, `${design}: console without errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
+    await p.close();
+  }
+  await finish();
+}
 const errors = [];
 const page = await ctx.newPage();
 page.on('console', (m) => { if (m.type() === 'error' || /Refused|CSP|violat/i.test(m.text())) errors.push(m.text()); });
@@ -79,6 +98,4 @@ s = await st(); ok(s.created === 2 && s.state === 'running', `coming back: it pl
 await page.evaluate(() => { location.hash = '#/admin'; }); await sleep(2500); s = await st(); ok(s.closed === 2, `administration after the story: closed (${s.closed})`);
 ok(errors.length === 0, `console without errors or CSP violations${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 
-await browser.close(); server.kill();
-console.log(failures.length ? `\n${failures.length} failures` : '\nAll correct');
-process.exit(failures.length ? 1 : 0);
+await finish();

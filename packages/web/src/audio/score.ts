@@ -1,4 +1,5 @@
 import type { Cue, Layer } from './cues';
+import type { PlayCue } from './design';
 import { METERS, Timeline, charVel, chordTones, parsePattern, quantizeSwitch, rng, scaleNote, hashStr } from './theory';
 
 /** What the conductor asks the synthesiser to play. Times are in seconds of the audio clock. Nothing here touches Web Audio, so it is tested in plain Node. */
@@ -8,7 +9,7 @@ export type Ev =
   | { t: number; k: 'note'; id: number; v: string; midi: number; dur: number; vel: number }
   | { t: number; k: 'pad'; id: number; v: string; midis: number[]; dur: number; vel: number }
   | { t: number; k: 'tex'; id: number; kind: string; dur: number; vel: number }
-  | { t: number; k: 'fx'; name: 'riser' | 'swell' | 'impact' | 'sparkle'; dur: number; vel: number; kind?: string; midi?: number }
+  | { t: number; k: 'fx'; name: 'riser' | 'swell' | 'impact' | 'sparkle'; dur: number; vel: number; kind?: string; midi?: number; voice?: string }
   | { t: number; k: 'bus'; id: number; op: 'sweep' | 'out'; dur: number };
 
 export interface HitOptions {
@@ -34,6 +35,10 @@ const SNAP = 0.09;
 
 const DRUMS = ['kick', 'snare', 'clap', 'hat', 'ohat', 'shaker', 'perc'] as const;
 const DEFAULT_VOICE: Record<(typeof DRUMS)[number], string> = { kick: 'tight', snare: 'snare', clap: 'clap', hat: 'hat', ohat: 'ohat', shaker: 'shaker', perc: 'tick' };
+/** The instrument the design of a cue has in place of another. */
+const subOf = (cue: PlayCue, v: string): string => cue.sub?.[v] ?? v;
+/** Small hits that are played as notes; the others are drums. */
+const NOTE_TICKS = new Set(['marimba', 'blip', 'bell', 'beep', 'pulse', 'kalimba', 'vibes', 'pizz', 'glass']);
 const pick = <T,>(a: T | T[] | undefined, bar: number): T | undefined => (Array.isArray(a) ? a[((bar % a.length) + a.length) % a.length] : a);
 
 /** The cue as it is at a bar: the cue itself with the sections that already started laid over it. */
@@ -92,7 +97,7 @@ export class Conductor {
     this.rand = rng(hashStr(cue.id) + id);
     this.out.push({ t, k: 'cue', id, cue, bpm: cue.bpm });
     const strong = cue.entry === 'riser';
-    if (first) this.out.push({ t, k: 'fx', name: 'swell', dur: 2, vel: 0.35 }); else this.out.push({ t, k: 'fx', name: 'impact', dur: 1.4, vel: strong ? 0.8 : 0.4, kind: cue.kit.impact, midi: cue.root + 12 });
+    if (first) this.out.push({ t, k: 'fx', name: 'swell', dur: 2, vel: 0.35 }); else this.out.push({ t, k: 'fx', name: 'impact', dur: 1.4, vel: strong ? 0.8 : 0.4, kind: (cue as PlayCue).sub?.impact ?? cue.kit.impact, midi: cue.root + 12 });
   }
 
   /** Everything that sounds before `until`, in order. */
@@ -196,46 +201,47 @@ export class Conductor {
     const cue = effective(c.cue, Math.max(0, Math.floor(c.step / METERS[c.cue.meter].steps)));
     const id = c.id; const vel = o.vel ?? 0.8; const i = o.i ?? 0;
     const degree = (d: number) => { let n = scaleNote(cue.mode, d, cue.root + 12); while (n > 88) n -= 12; return n; };
-    const tickVoice = cue.kit.tick; const noteTick = tickVoice === 'marimba' || tickVoice === 'blip' || tickVoice === 'bell';
+    const vo = (v: string) => subOf(cue, v);
+    const tickVoice = (cue as PlayCue).sub?.tick ?? cue.kit.tick; const noteTick = NOTE_TICKS.has(tickVoice);
     const tick = (at: number, v: number, k: number) => {
-      if (noteTick) this.out.push({ t: at, k: 'note', id, v: tickVoice === 'bell' ? 'bell' : tickVoice, midi: degree([0, 2, 4, 7, 9, 11, 14][k % 7] as number), dur: 0.08, vel: v * 0.9 });
-      else this.out.push({ t: at, k: 'drum', id, v: tickVoice === 'type' ? 'type' : tickVoice, vel: v, alt: k % 4 === 0 });
+      if (noteTick) this.out.push({ t: at, k: 'note', id, v: tickVoice, midi: degree([0, 2, 4, 7, 9, 11, 14][k % 7] as number), dur: 0.08, vel: v * 0.9 });
+      else this.out.push({ t: at, k: 'drum', id, v: tickVoice, vel: v, alt: k % 4 === 0 });
     };
     switch (name) {
-      case 'impact': this.out.push({ t, k: 'fx', name: 'impact', dur: 1.4, vel, kind: cue.kit.impact }); break;
+      case 'impact': this.out.push({ t, k: 'fx', name: 'impact', dur: 1.4, vel, kind: (cue as PlayCue).sub?.impact ?? cue.kit.impact }); break;
       case 'tick': tick(t, vel * 0.6, i); break;
       case 'ratchet': {
         const n = o.n ?? 12; const dur = o.dur ?? 1.2;
         for (let j = 0; j < n; j++) tick(t + dur * (o.even ? j / n : Math.pow(j / n, 1.9)), (0.28 + 0.32 * (j / n)) * vel, j);
         break;
       }
-      case 'reveal': [0, 2, 4].forEach((d, j) => this.out.push({ t: t + j * 0.075, k: 'note', id, v: 'bell', midi: degree(d + 7 * Math.floor(i / 3)), dur: 0.4, vel: vel * 0.6 })); break;
-      case 'chime': this.out.push({ t, k: 'note', id, v: 'glass', midi: degree([0, 2, 4, 5, 7, 9][i % 6] as number + 7 * Math.floor(i / 6)), dur: 0.5, vel: vel * 0.6 }); break;
+      case 'reveal': [0, 2, 4].forEach((d, j) => this.out.push({ t: t + j * 0.075, k: 'note', id, v: vo('bell'), midi: degree(d + 7 * Math.floor(i / 3)), dur: 0.4, vel: vel * 0.6 })); break;
+      case 'chime': this.out.push({ t, k: 'note', id, v: vo('glass'), midi: degree([0, 2, 4, 5, 7, 9][i % 6] as number + 7 * Math.floor(i / 6)), dur: 0.5, vel: vel * 0.6 }); break;
       case 'confetti': {
-        this.out.push({ t, k: 'drum', id, v: 'clap', vel: 0.9 * vel }); this.out.push({ t, k: 'drum', id, v: 'deep', vel: 0.8 * vel }); this.out.push({ t, k: 'fx', name: 'sparkle', dur: 1.6, vel: 0.7 * vel, midi: degree(0) });
-        for (let j = 0; j < 9; j++) this.out.push({ t: t + 0.05 + j * 0.045, k: 'note', id, v: j % 2 ? 'glass' : 'bell', midi: degree([0, 2, 4, 7, 9, 11, 14, 16, 18][j] as number), dur: 0.3, vel: (0.35 + 0.03 * j) * vel });
+        this.out.push({ t, k: 'drum', id, v: vo('clap'), vel: 0.9 * vel }); this.out.push({ t, k: 'drum', id, v: vo('deep'), vel: 0.8 * vel }); this.out.push({ t, k: 'fx', name: 'sparkle', voice: (cue as PlayCue).sub?.glass, dur: 1.6, vel: 0.7 * vel, midi: degree(0) });
+        for (let j = 0; j < 9; j++) this.out.push({ t: t + 0.05 + j * 0.045, k: 'note', id, v: vo(j % 2 ? 'glass' : 'bell'), midi: degree([0, 2, 4, 7, 9, 11, 14, 16, 18][j] as number), dur: 0.3, vel: (0.35 + 0.03 * j) * vel });
         break;
       }
       case 'resolve': {
         const ton = chordTones('major', 0, cue.root, 'triad');
-        this.out.push({ t, k: 'pad', id, v: 'strings', midis: ton.slice(0, 4), dur: 3, vel: 0.9 });
-        this.out.push({ t, k: 'note', id, v: 'bell', midi: ton[4] as number + 12, dur: 1.5, vel: 0.8 }); this.out.push({ t, k: 'note', id, v: 'bell', midi: ton[2] as number + 12, dur: 1.5, vel: 0.6 });
-        this.out.push({ t, k: 'fx', name: 'impact', dur: 1.2, vel: 0.5, kind: 'bell' }); this.out.push({ t, k: 'fx', name: 'sparkle', dur: 1.4, vel: 0.6, midi: ton[0] as number + 24 });
+        this.out.push({ t, k: 'pad', id, v: vo('strings'), midis: ton.slice(0, 4), dur: 3, vel: 0.9 });
+        this.out.push({ t, k: 'note', id, v: vo('bell'), midi: ton[4] as number + 12, dur: 1.5, vel: 0.8 }); this.out.push({ t, k: 'note', id, v: vo('bell'), midi: ton[2] as number + 12, dur: 1.5, vel: 0.6 });
+        this.out.push({ t, k: 'fx', name: 'impact', dur: 1.2, vel: 0.5, kind: (cue as PlayCue).sub?.impact ?? 'bell' }); this.out.push({ t, k: 'fx', name: 'sparkle', voice: (cue as PlayCue).sub?.glass, dur: 1.4, vel: 0.6, midi: ton[0] as number + 24 });
         break;
       }
       case 'finale': {
         const ton = chordTones('major', 0, cue.root, 'triad');
-        this.out.push({ t, k: 'pad', id, v: 'strings', midis: ton.slice(0, 4), dur: 5, vel: 1 });
-        for (const [j, m] of [ton[0], ton[1], ton[2], ton[4]].entries()) this.out.push({ t: t + j * 0.06, k: 'note', id, v: 'bell', midi: (m as number) + 12, dur: 2.5, vel: 0.65 });
-        this.out.push({ t, k: 'fx', name: 'impact', dur: 2, vel: 0.9, kind: 'boom' }); this.out.push({ t, k: 'fx', name: 'sparkle', dur: 2, vel: 0.7, midi: ton[0] as number + 24 });
+        this.out.push({ t, k: 'pad', id, v: vo('strings'), midis: ton.slice(0, 4), dur: 5, vel: 1 });
+        for (const [j, m] of [ton[0], ton[1], ton[2], ton[4]].entries()) this.out.push({ t: t + j * 0.06, k: 'note', id, v: vo('bell'), midi: (m as number) + 12, dur: 2.5, vel: 0.65 });
+        this.out.push({ t, k: 'fx', name: 'impact', dur: 2, vel: 0.9, kind: (cue as PlayCue).sub?.impact ?? 'boom' }); this.out.push({ t, k: 'fx', name: 'sparkle', voice: (cue as PlayCue).sub?.glass, dur: 2, vel: 0.7, midi: ton[0] as number + 24 });
         break;
       }
-      case 'tap': this.out.push({ t, k: 'note', id, v: 'glass', midi: degree(7), dur: 0.2, vel: 0.35 }); break;
-      case 'open': [0, 2, 4].forEach((d, j) => this.out.push({ t: t + j * 0.055, k: 'note', id, v: 'glass', midi: degree(d), dur: 0.3, vel: 0.4 })); break;
-      case 'select': this.out.push({ t, k: 'note', id, v: 'glass', midi: degree(4), dur: 0.35, vel: 0.5 }); this.out.push({ t: t + 0.07, k: 'note', id, v: 'glass', midi: degree(7), dur: 0.35, vel: 0.45 }); break;
-      case 'next': this.out.push({ t, k: 'note', id, v: 'marimba', midi: degree(4), dur: 0.2, vel: 0.5 }); this.out.push({ t: t + 0.06, k: 'note', id, v: 'marimba', midi: degree(7), dur: 0.2, vel: 0.5 }); break;
-      case 'prev': this.out.push({ t, k: 'note', id, v: 'marimba', midi: degree(7), dur: 0.2, vel: 0.5 }); this.out.push({ t: t + 0.06, k: 'note', id, v: 'marimba', midi: degree(4), dur: 0.2, vel: 0.5 }); break;
-      case 'close': [7, 4, 0].forEach((d, j) => this.out.push({ t: t + j * 0.055, k: 'note', id, v: 'glass', midi: degree(d), dur: 0.3, vel: 0.4 })); break;
+      case 'tap': this.out.push({ t, k: 'note', id, v: vo('glass'), midi: degree(7), dur: 0.2, vel: 0.35 }); break;
+      case 'open': [0, 2, 4].forEach((d, j) => this.out.push({ t: t + j * 0.055, k: 'note', id, v: vo('glass'), midi: degree(d), dur: 0.3, vel: 0.4 })); break;
+      case 'select': this.out.push({ t, k: 'note', id, v: vo('glass'), midi: degree(4), dur: 0.35, vel: 0.5 }); this.out.push({ t: t + 0.07, k: 'note', id, v: vo('glass'), midi: degree(7), dur: 0.35, vel: 0.45 }); break;
+      case 'next': this.out.push({ t, k: 'note', id, v: vo('marimba'), midi: degree(4), dur: 0.2, vel: 0.5 }); this.out.push({ t: t + 0.06, k: 'note', id, v: vo('marimba'), midi: degree(7), dur: 0.2, vel: 0.5 }); break;
+      case 'prev': this.out.push({ t, k: 'note', id, v: vo('marimba'), midi: degree(7), dur: 0.2, vel: 0.5 }); this.out.push({ t: t + 0.06, k: 'note', id, v: vo('marimba'), midi: degree(4), dur: 0.2, vel: 0.5 }); break;
+      case 'close': [7, 4, 0].forEach((d, j) => this.out.push({ t: t + j * 0.055, k: 'note', id, v: vo('glass'), midi: degree(d), dur: 0.3, vel: 0.4 })); break;
       default: break;
     }
   }

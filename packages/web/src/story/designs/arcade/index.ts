@@ -4,10 +4,12 @@ import { sky } from './art';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 const cream: [string, string, string, string] = ['white', 'ink', 'blue', 'violet'];
 
 export default {
+  music,
   screens,
   texts: { es, en },
   background: sky,

@@ -74,7 +74,7 @@ export function WrappedView({ year, start }: { year: string | null; start: numbe
     slot.current.addEventListener('click', click);
     // The music exists only while the story is open; it sits low under a pause by the person or a detail sheet.
     const playBtn = () => slot.current?.querySelector<HTMLElement>('[data-a="pp"]');
-    soundtrack.enter(profileOf(bundle), { duck: () => !!openSheet() || (!!playBtn() && !playBtn()?.hidden && playBtn()?.getAttribute('aria-label') === t('ui.play')) });
+    soundtrack.enter({ ...profileOf(bundle), score: drawn.design.music }, { duck: () => !!openSheet() || (!!playBtn() && !playBtn()?.hidden && playBtn()?.getAttribute('aria-label') === t('ui.play')) });
     const mo = stage ? new MutationObserver(paint) : null;
     if (stage && mo) { mo.observe(stage, { subtree: true, attributes: true, attributeFilter: ['class'] }); paint(); }
     const fs = () => setFull(!!document.fullscreenElement);

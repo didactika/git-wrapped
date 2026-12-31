@@ -3,12 +3,14 @@ import screens from './screens';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 /*
  * The year as a set of drawings. Four papers: cyanotype (blue, violet, ink), drafting film (white), engineering pad (mint)
  * and detail paper (lemon). The order goes from the survey to the handover.
  */
 export default {
+  music,
   screens,
   texts: { es, en },
   background: () => '<i class="bp-grid"></i><i class="bp-frame"></i>',

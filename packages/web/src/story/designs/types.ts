@@ -1,6 +1,7 @@
 /** What a design is. See README.md in this folder. */
 import type { Dict } from '@git-wrapped/core';
 import type { Ctx, CoreScreenId, SlideColors } from '../screens';
+import type { DesignScore } from '../../audio/design';
 
 export interface Palette { blue: string; violet: string; ink: string; orange: string; lemon: string; mint: string; pink: string; white: string }
 
@@ -32,4 +33,6 @@ export interface DesignModule {
   background?: () => string;
   /** Its order: the acts and the screens of each. `open` first, `share` last. An act of its own is named by `act.<act>` in its texts. */
   acts?: { act: number | string; screens: CoreScreenId[] }[];
+  /** How its music sounds (`music.ts`). Without it the pieces of `audio/cues.ts` play as they are. */
+  music?: DesignScore;
 }
