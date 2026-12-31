@@ -4,10 +4,6 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## 1.1.0
 
-### Fixed
-
-- Administration: a reload right after a change no longer undoes it.
-
 ### Added
 
 - Administration: a new editor of badges and archetypes. A live preview draws the rule as the story of the chosen year will show it, earned or not, and says who would earn it and what somebody close still lacks. It offers twelve templates of each kind, texts by language, people granted by hand and a button to duplicate a rule. Conditions are written as sentences, with groups and negation. On narrow screens the preview is a compact strip that opens in full when pressed. The editor is loaded when it is first opened.
@@ -23,6 +19,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Fixed
 
+- Administration: a reload right after a change no longer undoes it.
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing. Replace the copy of `publish.yml` in the settings repository with the one of this version.
 - A rules file with `replace_defaults` and no archetypes no longer breaks the story: the screen of the archetype is left out, and the summary and the share picture do without it.
 - Classic: an archetype name of one very long word fits its screen instead of being cut at the edge.
