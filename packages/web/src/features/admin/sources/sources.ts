@@ -10,19 +10,23 @@ import type { SourceEntry, Repos } from './sources.types';
 
 export const fieldsOf = (type: string): PlatformField[] => (isPlatformId(type) ? PLATFORMS[type].fields : []);
 export const hasFilter = (type: string): boolean => fieldsOf(type).some((f) => f.kind === 'filter');
-export const reposOf = (s: SourceEntry): Required<Repos> => ({
+export const reposOf = (s: SourceEntry): Required<Omit<Repos, 'branches'>> & Pick<Repos, 'branches'> => ({
   include: s.repos?.include?.length ? s.repos.include : ['*'],
   exclude: s.repos?.exclude ?? [],
-  archived: s.repos?.archived ?? false,
+  archived: s.repos?.archived ?? true,
   forks: s.repos?.forks ?? false,
+  ...(hasBranches(s.type) ? { branches: s.repos?.branches ?? 'all' } : {}),
 });
+
+/** The platforms that can read every branch or the default one only. */
+export const hasBranches = (type: string): boolean => ['github', 'gitlab', 'git', 'git-remote'].includes(type);
 
 export function newSource(type: string): SourceEntry {
   const token = fieldsOf(type).find((f) => f.name === 'token_env')?.default;
   return {
     type,
     ...(token ? { token_env: token } : {}),
-    ...(hasFilter(type) ? { repos: { include: ['*'], exclude: [], archived: false, forks: false } } : {}),
+    ...(hasFilter(type) ? { repos: { include: ['*'], exclude: [], archived: true, forks: false } } : {}),
   };
 }
 

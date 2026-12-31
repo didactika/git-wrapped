@@ -10,6 +10,8 @@ import {
   upstreamFirst,
   unique,
 } from '../../shared/common';
+import { branchCounter, ofBranch, pickBranches } from '../../shared/branches';
+import type { MergedHead } from '../../shared/branches.types';
 import type { Step, Warn } from '../../shared/common.types';
 import { mergeEvents } from '../../shared/merge';
 import {
@@ -21,6 +23,7 @@ import {
   type Issue,
   type Pipe,
   type GitLabMember,
+  type GlBranch,
 } from './client';
 import { gitlabResolver } from './authors';
 
@@ -66,12 +69,74 @@ interface ProjectRead {
   ambiguous: Map<string, string[]>;
 }
 
+/** The commits of the other branches that are not in the default one and are not work already counted. */
+async function readBranches(
+  gl: GitLab,
+  pr: Project,
+  at: Step,
+  base: GlCommit[],
+  mrs: Mr[],
+  since: string | undefined,
+): Promise<{ commits: GlCommit[]; branches: number }> {
+  const out = { commits: [] as GlCommit[], branches: 0 };
+  const main = pr.default_branch;
+  if (pr.empty_repo || !main) return out;
+  const listed = await ofBranch(at, () =>
+    gl.pages<GlBranch>(`/projects/${pr.id}/repository/branches`, 100, limitNotice(at, '10,000 branches')),
+  );
+  if (!listed) return out;
+  const tips = pickBranches(
+    listed
+      .filter((b) => !b.merged && !b.default)
+      .map((b) => ({ name: b.name, sha: b.commit.id, date: b.commit.committed_date })),
+    main,
+    since,
+    at,
+  );
+  if (!tips.length) return out;
+  const merged: MergedHead[] = mrs
+    .filter((m) => m.merged_at && m.sha)
+    .map((m) => ({
+      branch: m.source_project_id === pr.id ? (m.source_branch ?? null) : null,
+      sha: m.sha as string,
+      intoDefault: m.target_branch === main,
+    }));
+  const counter = branchCounter(
+    base,
+    (c) => ({
+      sha: c.id,
+      parents: c.parent_ids,
+      author: c.author_email,
+      authored: c.authored_date,
+      message: c.message,
+    }),
+    merged,
+  );
+  const from = since ? `&since=${encodeURIComponent(since)}` : '';
+  for (const tip of tips) {
+    if (counter.known(tip)) continue;
+    // A revision range, not `all=true`: that one also walks hidden refs and brings back rewritten commits.
+    const range = encodeURIComponent(`${main}..${tip.name}`);
+    const read = await ofBranch(at, () =>
+      gl.pages<GlCommit>(
+        `/projects/${pr.id}/repository/commits?ref_name=${range}&with_stats=true${from}`,
+        100,
+        limitNotice(at, '10,000 commits in a branch'),
+      ),
+    );
+    const fresh = counter.add(tip.name, read ?? []);
+    if (fresh.length) out.branches++;
+    out.commits.push(...fresh);
+  }
+  return out;
+}
+
 async function readProject(
   gl: GitLab,
   source: string,
   pr: Project,
   resolve: ReturnType<typeof gitlabResolver>,
-  opts: { since?: string; warn?: Warn; onProgress?: Progress },
+  opts: { since?: string; warn?: Warn; onProgress?: Progress; branches?: 'all' | 'default' },
 ): Promise<ProjectRead> {
   const say = opts.onProgress ?? (() => {});
   const at = (step: string): Step => ({ source, repo: pr.path_with_namespace, step, warn: opts.warn });
@@ -105,8 +170,29 @@ async function readProject(
       );
   if (pr.empty_repo)
     opts.warn?.({ source, repo: pr.path_with_namespace, step: 'commits', reason: 'empty repository', harmless: true });
+  // By update date: an old MR reviewed or merged in the period counts too.
+  const updated = opts.since ? `&updated_after=${encodeURIComponent(opts.since)}` : '';
+  const byUpdate = '&order_by=updated_at&sort=desc';
+  const mrsRead = await attempt(
+    at('merge requests'),
+    () =>
+      gl.pages<Mr>(
+        `/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`,
+        500,
+        limitNotice(at('merge requests'), '50,000 merge requests'),
+      ),
+    [] as Mr[],
+  );
+  const mrs = unique(mrsRead, (m) => m.iid);
+
+  const other =
+    opts.branches === 'default' || out.denied
+      ? { commits: [], branches: 0 }
+      : await readBranches(gl, pr, at('commits of other branches'), commits, mrs, opts.since);
+  const all = [...commits, ...other.commits];
+
   const shaOwner = new Map<string, string>();
-  for (const c of commits) {
+  for (const c of all) {
     const who = resolve(c.author_name, c.author_email);
     if (who.login === null) {
       const key = `${c.author_name} <${c.author_email}>`;
@@ -127,20 +213,6 @@ async function readProject(
     });
   }
 
-  // By update date: an old MR reviewed or merged in the period counts too.
-  const updated = opts.since ? `&updated_after=${encodeURIComponent(opts.since)}` : '';
-  const byUpdate = '&order_by=updated_at&sort=desc';
-  const mrsRead = await attempt(
-    at('merge requests'),
-    () =>
-      gl.pages<Mr>(
-        `/projects/${pr.id}/merge_requests?state=all&scope=all${updated}${byUpdate}`,
-        500,
-        limitNotice(at('merge requests'), '50,000 merge requests'),
-      ),
-    [] as Mr[],
-  );
-  const mrs = unique(mrsRead, (m) => m.iid);
   for (const m of mrs) {
     const notes = await attempt(
       {
@@ -227,7 +299,8 @@ async function readProject(
       });
     if (status !== 'other') lastByRef.set(p.ref, status);
   }
-  say(`  ${pr.path_with_namespace}: ${commits.length} commits, ${mrs.length} MR`);
+  const branched = other.commits.length ? ` (${other.commits.length} in ${other.branches} other branches)` : '';
+  say(`  ${pr.path_with_namespace}: ${all.length} commits${branched}, ${mrs.length} MR`);
   return out;
 }
 
@@ -285,7 +358,9 @@ export async function collectGitLabGroups(
     })
   ).flat();
   const resolve = gitlabResolver(src.host, members, opts.aliases);
-  const read = await mapLimit(projects, CONCURRENCY, (p) => readProject(gl, source, p, resolve, opts));
+  const read = await mapLimit(projects, CONCURRENCY, (p) =>
+    readProject(gl, source, p, resolve, { ...opts, branches: src.repos.branches }),
+  );
   assertReadable(source, read.filter((r) => r.denied).length, projects.length);
   const people = new Map<string, PersonEvents>();
   const unmatched = new Map<string, number>();

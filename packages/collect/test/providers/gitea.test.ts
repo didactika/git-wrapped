@@ -4,8 +4,9 @@ import { collectGitea } from '../../src/providers/gitea';
 import { ctx, json, mockServer } from '../helpers';
 
 const src = (extra: object = {}) =>
-  ConfigSchema.parse({ sources: [{ type: 'forgejo', host: 'git.example.com', owners: ['acme'], ...extra }] })
-    .sources[0] as SourceOf<'forgejo'>;
+  ConfigSchema.parse({
+    sources: [{ type: 'forgejo', host: 'git.example.com', owners: ['acme'], repos: { archived: false }, ...extra }],
+  }).sources[0] as SourceOf<'forgejo'>;
 const repo = (name: string, over: object = {}) => ({
   name,
   full_name: `acme/${name}`,

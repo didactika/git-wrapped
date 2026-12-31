@@ -148,8 +148,9 @@ describe('SourceHut (git.sr.ht, GraphQL)', () => {
 });
 
 const ge = (extra: object = {}) =>
-  ConfigSchema.parse({ sources: [{ type: 'gerrit', host: 'gerrit.example.com', ...extra }] })
-    .sources[0] as SourceOf<'gerrit'>;
+  ConfigSchema.parse({
+    sources: [{ type: 'gerrit', host: 'gerrit.example.com', repos: { archived: false }, ...extra }],
+  }).sources[0] as SourceOf<'gerrit'>;
 const MAGIC = ")]}'\n";
 const g = (body: unknown, init: { status?: number } = {}) =>
   new Response(MAGIC + JSON.stringify(body), {

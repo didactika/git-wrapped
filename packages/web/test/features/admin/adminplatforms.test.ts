@@ -206,7 +206,7 @@ describe('sources of every platform', () => {
       org: 'acme',
       token_env: 'GITHUB_TOKEN',
       later: 1,
-      repos: { include: ['a*'], exclude: [], archived: false, forks: false },
+      repos: { include: ['a*'], exclude: [], archived: true, forks: false, branches: 'all' },
     });
   });
   it('offers the servers the configuration already names', () => {

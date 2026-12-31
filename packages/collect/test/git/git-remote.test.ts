@@ -100,6 +100,38 @@ describe('git-remote: clone, read and delete', () => {
     expect([...since.events.keys()]).toEqual(['email:luis@x.io']);
   });
 
+  it('brings every branch when asked, also shallow since a date and with a branch older than it', async () => {
+    const work = join(base, 'work');
+    const person = (name: string, iso: string) => ({ ...ident, ...when(iso), GIT_AUTHOR_NAME: name });
+    for (const [branch, from, date] of [
+      ['stale', 'main~1', '2024-06-01T10:00:00+00:00'],
+      ['feature', 'main', '2026-06-01T10:00:00+00:00'],
+    ] as const) {
+      git(work, ident, 'checkout', '-q', '-b', branch, from);
+      writeFileSync(join(work, `${branch}.js`), 'x\n');
+      git(work, person(branch, date), 'add', '-A');
+      git(work, person(branch, date), 'commit', '-q', '-m', `feat: ${branch}`);
+      git(work, ident, 'push', '-q', join(base, 'fixture.git'), branch);
+    }
+    git(work, ident, 'checkout', '-q', 'main');
+    const messages = async (o: { branches?: 'all'; since?: string }) => {
+      const got = await collectGitRemote({ url: url(), name: 'f', insecure: true, ...o });
+      return [...got.events.values()].flatMap((e) => e.commits.map((c) => c.message)).sort();
+    };
+    expect(await messages({})).toEqual(['feat: first', 'feat: second']);
+    expect(await messages({ branches: 'all' })).toEqual([
+      'feat: feature',
+      'feat: first',
+      'feat: second',
+      'feat: stale',
+    ]);
+    expect(await messages({ branches: 'all', since: '2026-01-01T00:00:00Z' })).toEqual([
+      'feat: feature',
+      'feat: second',
+    ]);
+    for (const branch of ['stale', 'feature']) git(join(base, 'fixture.git'), ident, 'branch', '-q', '-D', branch);
+  });
+
   it('the origin of the configuration reaches the engine with its name', async () => {
     const src = ConfigSchema.parse({ sources: [{ type: 'git-remote', url: url(), insecure: true }] })
       .sources[0] as Parameters<typeof collectGitRemoteSource>[0];

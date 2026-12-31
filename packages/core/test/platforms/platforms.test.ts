@@ -63,10 +63,13 @@ describe('configuration sources', () => {
   it('existing configurations stay valid and keep their default values', () => {
     expect(src('{ type: github, org: acme }')).toMatchObject({
       token_env: 'GITHUB_TOKEN',
-      repos: { include: ['*'], exclude: [], archived: false, forks: false },
+      repos: { include: ['*'], exclude: [], archived: true, forks: false, branches: 'all' },
     });
     expect(src('{ type: gitlab, groups: [a/b] }')).toMatchObject({ host: 'gitlab.com', token_env: 'GITLAB_TOKEN' });
     expect(src('{ type: git, path: ./r }')).toEqual({ type: 'git', path: './r' });
+    expect(src('{ type: github, org: acme, repos: { archived: false, branches: default } }')).toMatchObject({
+      repos: { archived: false, branches: 'default' },
+    });
   });
   it('fills in the default values of each new platform', () => {
     expect(src('{ type: bitbucket, workspace: acme }')).toMatchObject({

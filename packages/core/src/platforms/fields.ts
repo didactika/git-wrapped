@@ -26,8 +26,8 @@ export const filterField: PlatformField = {
   required: false,
   kind: 'filter',
   help: L(
-    'Which repositories to read: include, exclude (patterns with *), archived and forks.',
-    'Qué repositorios se leen: include, exclude (patrones con *), archived y forks.',
+    'Which repositories to read: include, exclude (patterns with *), archived and forks. In GitHub and GitLab, also branches: all of them or the default one.',
+    'Qué repositorios se leen: include, exclude (patrones con *), archived y forks. En GitHub y GitLab, también branches: todas las ramas o la principal.',
   ),
 };
 export const tokenField = (def: string): PlatformField => ({

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { repoAllowed, resolvePeriod, DEFAULT_ROLLOVER, type PeriodConfig, sourceId } from '@git-wrapped/core';
 import { everyYear, historyClash, isPlain, periodClash, sayIssue } from '../shared/period';
 import { platformName } from '../shared/platforms';
-import { hasFilter, newSource, sourceTitle } from './sources';
+import { hasFilter, newSource, reposOf, sourceTitle } from './sources';
 import type { SourceEntry } from './sources.types';
 import { knownSource, mainData } from '../shared/unknown';
 import { useApp } from '../../../app/ctx';
@@ -133,8 +133,9 @@ export function DataPage() {
       .map((s) => ({
         include: s.repos?.include?.length ? s.repos.include : ['*'],
         exclude: s.repos?.exclude ?? [],
-        archived: s.repos?.archived ?? false,
+        archived: s.repos?.archived ?? true,
         forks: s.repos?.forks ?? false,
+        branches: s.repos?.branches ?? 'all',
       }));
     const passes = (name: string) => !filters.length || filters.some((f) => repoAllowed(f, name, {}));
     const list = repos.map((name) => ({ name, ok: passes(name) }));
@@ -355,7 +356,7 @@ export function DataPage() {
                               })}
                         </span>
                         <span class="cell-badges">
-                          {s.repos?.archived && <Badge>{t('admin.archived')}</Badge>}
+                          {hasFilter(s.type) && reposOf(s).archived && <Badge>{t('admin.archived')}</Badge>}
                           {s.repos?.forks && <Badge>{t('admin.forks')}</Badge>}
                         </span>
                       </div>

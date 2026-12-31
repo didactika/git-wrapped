@@ -47,6 +47,7 @@ const filter = z
     exclude: patterns.optional(),
     archived: z.boolean().optional(),
     forks: z.boolean().optional(),
+    branches: z.enum(['all', 'default']).optional(),
   })
   .strict();
 

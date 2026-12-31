@@ -23,11 +23,12 @@ export type Page = { hasNextPage: boolean; endCursor: string };
 export interface CommitNode {
   oid: string;
   committedDate: string;
+  authoredDate?: string;
   additions: number;
   deletions: number;
   changedFilesIfAvailable: number | null;
   message: string;
-  parents: { totalCount: number };
+  parents: { totalCount: number; nodes?: { oid: string }[] };
   author: { name: string | null; user: { login: string } | null } | null;
 }
 export type Review = { author: { login: string } | null; submittedAt: string | null; state: string };
@@ -41,6 +42,10 @@ export type Pull = {
   additions: number;
   deletions: number;
   author: { login: string } | null;
+  headRefName?: string;
+  headRefOid?: string;
+  baseRefName?: string;
+  headRepository?: { nameWithOwner: string } | null;
   reviews: { pageInfo?: Page; nodes: Review[] };
 };
 export type Issue = {

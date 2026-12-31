@@ -1,7 +1,7 @@
 /* Adds or changes a source of data of any platform: the fields, their names and their help come from the catalogue of the core. */
 import { PLATFORM_LIST, PLATFORMS, type PlatformField, type PlatformId } from '@git-wrapped/core';
 import { useState } from 'preact/hooks';
-import { cleanSource, newSource, reposOf, sourceErrors } from './sources';
+import { cleanSource, hasBranches, newSource, reposOf, sourceErrors } from './sources';
 import type { Repos, SourceEntry } from './sources.types';
 import { knownHosts, localized } from '../shared/platforms';
 import { addTokens } from '../../../utils/tokens';
@@ -245,8 +245,25 @@ export function SourceEditor({
                 onChange={(v) => setRepos({ archived: v })}
               />
               <Switch label={t('admin.forks')} checked={repos.forks} onChange={(v) => setRepos({ forks: v })} />
+              {hasBranches(s.type) && (
+                <Switch
+                  label={t('admin.branches')}
+                  checked={repos.branches === 'all'}
+                  onChange={(v) => setRepos({ branches: v ? 'all' : 'default' })}
+                />
+              )}
             </div>
           </>
+        )}
+        {/* Git sources have no list of repositories: their choice of branches is a key of its own. */}
+        {!filtersOnly && hasBranches(s.type) && !info.fields.some((f) => f.kind === 'filter') && (
+          <div class="source-switch">
+            <Switch
+              label={t('admin.branches')}
+              checked={s.branches ? s.branches === 'all' : !s.branch}
+              onChange={(v) => set('branches', v ? 'all' : 'default')}
+            />
+          </div>
         )}
         {other.length > 0 && (
           <Alert tone="warning" title={t('admin.invalid')}>
