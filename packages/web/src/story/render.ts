@@ -107,9 +107,18 @@ function toDataUrl(url: string): Promise<string> {
   return p;
 }
 
+/** A font that travels in the picture, with a character in use that it draws: what shows that it has arrived. */
+interface Face { fam: string; style: string; weight: string; ch: string }
+
+/** The first character in use that paints something and that this range covers. */
+export function probeChar(range: string, chars: ReadonlySet<number>): string {
+  for (const c of chars) { const ch = String.fromCodePoint(c); if (/\S/.test(ch) && rangeHas(range, new Set([c]))) return ch; }
+  return '';
+}
+
 /** @font-face of the families and characters in use, with the files embedded as `data:`. */
-export async function fontCss(families: ReadonlySet<string>, chars: ReadonlySet<number>): Promise<string> {
-  const jobs: Promise<string>[] = [];
+async function fontCss(families: ReadonlySet<string>, chars: ReadonlySet<number>): Promise<{ css: string; faces: Face[] }> {
+  const jobs: Promise<string>[] = []; const faces: Face[] = [];
   for (const sheet of [...document.styleSheets]) {
     let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; }
     for (const r of [...rules]) {
@@ -121,10 +130,43 @@ export async function fontCss(families: ReadonlySet<string>, chars: ReadonlySet<
       const m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(r.style.getPropertyValue('src'));
       if (!m) continue;
       const url = new URL(m[1] as string, sheet.href ?? document.baseURI).href;
-      jobs.push(toDataUrl(url).then((d) => `@font-face{font-family:"${fam}";font-style:${r.style.getPropertyValue('font-style') || 'normal'};font-weight:${r.style.getPropertyValue('font-weight') || '400'};src:url(${d}) format("woff2");${range ? `unicode-range:${range};` : ''}}`));
+      const style = r.style.getPropertyValue('font-style') || 'normal'; const weight = r.style.getPropertyValue('font-weight') || '400';
+      const ch = probeChar(range, chars); if (ch) faces.push({ fam, style, weight: weight.split(' ')[0] as string, ch });
+      jobs.push(toDataUrl(url).then((d) => `@font-face{font-family:"${fam}";font-style:${style};font-weight:${weight};src:url(${d}) format("woff2");${range ? `unicode-range:${range};` : ''}}`));
     }
   }
-  return (await Promise.all(jobs)).join('');
+  return { css: (await Promise.all(jobs)).join(''), faces };
+}
+
+const CELL = 16;
+/**
+ * A strip under the picture, never part of it, with one character in each font. Nothing in it is positioned: WebKit would
+ * paint it at the corner of the image instead.
+ */
+function probes(faces: readonly Face[], cols: number): HTMLElement {
+  const strip = document.createElementNS(NS_HTML, 'div') as HTMLElement;
+  strip.setAttribute('style', `width:${cols * CELL}px;height:${Math.ceil(faces.length / cols) * CELL}px;line-height:0`);
+  for (const f of faces) {
+    const cell = document.createElementNS(NS_HTML, 'div') as HTMLElement;
+    cell.setAttribute('style', `float:left;width:${CELL}px;height:${CELL}px;overflow:hidden;color:#000;font:${f.style} ${f.weight} 12px/${CELL}px "${f.fam}"`);
+    cell.textContent = f.ch; strip.append(cell);
+  }
+  return strip;
+}
+
+/**
+ * WebKit decodes the fonts of an SVG image after its first draw, and until then their text is not painted: the strip is drawn
+ * until every character of it shows. After the three seconds a font may block its text, the fallback has taken its place.
+ */
+async function fontsArrived(img: HTMLImageElement, faces: number, cols: number, top: number): Promise<void> {
+  const cv = document.createElement('canvas'); cv.width = cols * CELL; cv.height = Math.ceil(faces / cols) * CELL;
+  const g = cv.getContext('2d', { willReadFrequently: true }); if (!g) return;
+  for (const end = performance.now() + 4000; performance.now() < end; await new Promise((r) => setTimeout(r, 50))) {
+    g.clearRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, -top);
+    let shown = 0;
+    for (let i = 0; i < faces; i++) if (g.getImageData((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL, CELL).data.some((v, k) => k % 4 === 3 && v > 0)) shown++;
+    if (shown === faces) return;
+  }
 }
 
 export interface RenderOptions { width: number; height: number; pixelRatio: number }
@@ -134,11 +176,16 @@ export async function toPng(node: HTMLElement, o: RenderOptions): Promise<Blob> 
   const walk: Walk = { families: new Set(), chars: new Set(), counters: new Map() };
   const clone = copyTree(node, walk) as HTMLElement;
   clone.setAttribute('xmlns', NS_HTML);
-  const css = await fontCss(walk.families, walk.chars);
+  const { css, faces } = await fontCss(walk.families, walk.chars);
   const st = document.createElementNS(NS_HTML, 'style'); st.textContent = css; clone.prepend(st);
-  const xhtml = new XMLSerializer().serializeToString(clone);
+  const serial = new XMLSerializer(); const xhtml = serial.serializeToString(clone);
   const W = o.width; const H = o.height; const px = o.pixelRatio;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * px}" height="${H * px}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`;
+  const safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  const cols = Math.floor(W / CELL); const below = safari ? Math.ceil(faces.length / cols) * CELL : 0;
+  const strip = below ? serial.serializeToString(probes(faces, cols)) : '';
+  // The image keeps the size it was laid out at and is enlarged when drawn, which draws it anew, sharp. WebKit does not apply a
+  // `viewBox` to what is positioned or composited inside a <foreignObject>: it came out at a third of the picture.
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H + below}"><foreignObject x="0" y="0" width="${W}" height="${H + below}">${xhtml}${strip}</foreignObject></svg>`;
   const img = new Image(); img.decoding = 'sync';
   const loaded = new Promise<void>((ok, no) => { img.onload = () => ok(); img.onerror = () => no(new Error('svg image failed')); });
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -146,10 +193,10 @@ export async function toPng(node: HTMLElement, o: RenderOptions): Promise<Blob> 
   const draw = async (): Promise<Blob> => {
     const cv = document.createElement('canvas'); cv.width = Math.round(W * px); cv.height = Math.round(H * px);
     const g = cv.getContext('2d'); if (!g) throw new Error('no canvas');
-    g.drawImage(img, 0, 0, cv.width, cv.height);
+    g.drawImage(img, 0, 0, cv.width, Math.round((H + below) * px));
     return await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('empty image'))), 'image/png'));
   };
-  // Safari finishes loading the fonts and images of an SVG on the first draw: it is drawn once for nothing.
-  if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await draw();
+  // Safari starts loading the fonts and images of an SVG on the first draw: it is drawn once for nothing, and the fonts are waited for.
+  if (safari) { await draw(); if (faces.length) await fontsArrived(img, faces.length, cols, H); }
   return draw();
 }
