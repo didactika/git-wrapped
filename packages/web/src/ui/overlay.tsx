@@ -57,7 +57,7 @@ function useDialogFocus(box: { current: HTMLElement | null }, onClose: () => voi
   };
 }
 
-interface OverlayProps { title: string; onClose: () => void; closeLabel: string; children: ComponentChildren; footer?: ComponentChildren; size?: 'sm' | 'md' | 'lg'; lede?: ComponentChildren; icon?: IconName; /** A step indicator or similar, shown above the title. */ eyebrow?: ComponentChildren; dismissible?: boolean }
+interface OverlayProps { title: string; onClose: () => void; closeLabel: string; children: ComponentChildren; footer?: ComponentChildren; size?: 'sm' | 'md' | 'lg' | 'xl'; lede?: ComponentChildren; icon?: IconName; /** A step indicator or similar, shown above the title. */ eyebrow?: ComponentChildren; dismissible?: boolean }
 
 /** A dialog: it traps the focus, closes with Escape and with the shadow around it, and has a title for screen readers. */
 export function Modal({ title, onClose, closeLabel, children, footer, size = 'md', lede, icon, eyebrow, dismissible = true }: OverlayProps) {

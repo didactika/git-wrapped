@@ -29,7 +29,7 @@ export interface AdminCtx {
   baseConfig: Record<string, unknown>;
   config: Record<string, unknown>;
   configKnown: boolean;
-  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean };
+  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean; images?: Record<string, string> };
   baseRules: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[] };
   ops: Op[];
   outputs: Output[];

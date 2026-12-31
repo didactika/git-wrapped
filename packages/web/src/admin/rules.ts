@@ -1,18 +1,30 @@
 import { parse } from 'yaml';
-import { DEFAULT_PACK, RULE_COLORS, TRIVIA_IDS, allMetrics, autoRarity, evalCond, getMetric, isImageUri, type Cond, type MetricId, type Rarity, type Stats } from '@git-wrapped/core';
+import { DEFAULT_PACK, RULE_COLORS, TRIVIA_IDS, WEEKDAYS, allMetrics, archetypeScore, autoRarity, evalCond, getMetric, isImageUri, type ArchetypeRule, type Cond, type MetricId, type Rarity, type Stats, type Weekday, type Years } from '@git-wrapped/core';
 import { moduleArchetypes, moduleBadges } from '../modules';
 import { FIGURE_NAMES } from '../story/figures';
 import { IC } from '../story/util';
 import type { Op } from './ops';
 
-/** The visual editor works with a flat list of conditions joined by «all» or «any». Anything more elaborate is kept as it is. */
-export type CmpOp = 'gte' | 'gt' | 'lte' | 'lt' | 'eq';
-export const CMP_OPS: readonly CmpOp[] = ['gte', 'gt', 'lte', 'lt', 'eq'];
-export const CMP_SIGN: Record<CmpOp, string> = { gte: '≥', gt: '>', lte: '≤', lt: '<', eq: '=' };
+/**
+ * What the visual editor can show of a condition: a list joined by «all» or «any», whose items are single conditions or one group of
+ * them, each of which may be negated. Anything more elaborate is kept as it is.
+ */
+export type CmpOp = 'gte' | 'gt' | 'lte' | 'lt' | 'eq' | 'between';
+export const CMP_OPS: readonly CmpOp[] = ['gte', 'gt', 'lte', 'lt', 'eq', 'between'];
 export const TRIVIA = TRIVIA_IDS;
 export type Trivia = (typeof TRIVIA)[number];
-export type Leaf = { type: 'metric'; metric: MetricId; op: CmpOp; value: string } | { type: 'trivia'; trivia: Trivia };
-export interface CondDraft { mode: 'all' | 'any'; items: Leaf[]; /** The original condition, when it is more elaborate than the editor can show. */ raw?: Cond }
+export type Leaf = { not?: boolean } & (
+  | { type: 'metric'; metric: MetricId; op: CmpOp; value: string; /** The upper end of «between». */ value2?: string }
+  | { type: 'trivia'; trivia: Trivia }
+  | { type: 'weekday'; weekday: Weekday }
+  /** A day of the calendar, “MM-DD”. */
+  | { type: 'date'; date: string }
+  | { type: 'hours'; from: string; to: string }
+);
+export type LeafType = Leaf['type'];
+export interface Group { type: 'group'; mode: 'all' | 'any'; items: Leaf[]; not?: boolean }
+export type Item = Leaf | Group;
+export interface CondDraft { mode: 'all' | 'any'; items: Item[]; /** The original condition, when it is more elaborate than the editor can show. */ raw?: Cond; /** The condition as it was read: written back as it was while nothing changes it. */ from?: Cond }
 
 /** Every badge icon, the first ones first; `ICON_CATALOG` (art/catalog) says their category and search words. */
 export const BADGE_ICONS: readonly string[] = Object.keys(IC);
@@ -21,42 +33,107 @@ export const COLORS = RULE_COLORS;
 /** Metrics of the engine and of the modules of this site. */
 export const metricIds = (): MetricId[] => allMetrics().map((m) => m.id);
 
-const isLeaf = (c: Cond): boolean => 'metric' in c || 'trivia' in c;
-function leafOf(c: Cond): Leaf | null {
+const OPS = CMP_OPS.filter((o) => o !== 'between') as Exclude<CmpOp, 'between'>[];
+function plainLeaf(c: Cond): Leaf | null {
   if ('trivia' in c) return (TRIVIA as readonly string[]).includes(c.trivia) ? { type: 'trivia', trivia: c.trivia } : null;
+  if ('weekday' in c) return (WEEKDAYS as readonly string[]).includes(c.weekday) ? { type: 'weekday', weekday: c.weekday } : null;
+  if ('date' in c) return typeof c.date === 'string' ? { type: 'date', date: c.date } : null;
+  if ('hours' in c) return Array.isArray(c.hours) && c.hours.length === 2 ? { type: 'hours', from: String(c.hours[0]), to: String(c.hours[1]) } : null;
   if (!('metric' in c) || !getMetric(c.metric)) return null;
-  const ops = CMP_OPS.filter((o) => c[o] !== undefined);
+  const ops = OPS.filter((o) => c[o] !== undefined);
+  if (c.between !== undefined) return !ops.length && Array.isArray(c.between) ? { type: 'metric', metric: c.metric, op: 'between', value: String(c.between[0]), value2: String(c.between[1]) } : null;
   if (ops.length !== 1) return null;
-  return { type: 'metric', metric: c.metric, op: ops[0] as CmpOp, value: String(c[ops[0] as CmpOp]) };
+  return { type: 'metric', metric: c.metric, op: ops[0] as CmpOp, value: String(c[ops[0]!]) };
 }
+const leafOf = (c: Cond): Leaf | null => {
+  if (!c || typeof c !== 'object') return null;
+  if (!('not' in c)) return plainLeaf(c);
+  const l = c.not && typeof c.not === 'object' ? plainLeaf(c.not) : null;
+  return l ? { ...l, not: true } : null;
+};
+function groupOf(c: Cond): Group | null {
+  const not = 'not' in c;
+  const inner = not ? (c as { not: Cond }).not : c;
+  if (!inner || typeof inner !== 'object' || (!('all' in inner) && !('any' in inner))) return null;
+  const list = 'all' in inner ? inner.all : inner.any;
+  const items = Array.isArray(list) ? list.map(leafOf) : [null];
+  return items.length && items.every((x): x is Leaf => !!x) ? { type: 'group', mode: 'all' in inner ? 'all' : 'any', items, ...(not ? { not: true } : {}) } : null;
+}
+const itemOf = (c: Cond): Item | null => leafOf(c) ?? groupOf(c);
 
+function readCond(c: Cond): CondDraft {
+  const raw: CondDraft = { mode: 'all', items: [], raw: c };
+  if ('all' in c || 'any' in c) {
+    const mode = 'all' in c ? 'all' : 'any';
+    const list = 'all' in c ? c.all : c.any;
+    const items = Array.isArray(list) ? list.map(itemOf) : [null];
+    return items.every((x): x is Item => !!x) ? { mode, items } : raw;
+  }
+  const one = itemOf(c);
+  return one ? { mode: 'all', items: [one] } : raw;
+}
 export function condToDraft(c: Cond | undefined): CondDraft {
   if (!c || !Object.keys(c).length) return { mode: 'all', items: [] };
-  if (!('all' in c) && !('any' in c) && !isLeaf(c)) return { mode: 'all', items: [], raw: c };
-  if (isLeaf(c)) { const l = leafOf(c); return l ? { mode: 'all', items: [l] } : { mode: 'all', items: [], raw: c }; }
-  const mode = 'all' in c ? 'all' : 'any';
-  const list = 'all' in c ? c.all : (c as { any: Cond[] }).any;
-  const items = list.map((x) => (isLeaf(x) ? leafOf(x) : null));
-  return items.every((x): x is Leaf => !!x) ? { mode, items } : { mode, items: [], raw: c };
+  const d = readCond(c);
+  return d.raw ? d : { ...d, from: c };
 }
 
-export const leafToCond = (l: Leaf): Cond => (l.type === 'trivia' ? { trivia: l.trivia } : ({ metric: l.metric, [l.op]: Number(l.value) } as Cond));
+export function leafToCond(l: Leaf): Cond {
+  const c: Cond = l.type === 'trivia' ? { trivia: l.trivia }
+    : l.type === 'weekday' ? { weekday: l.weekday }
+    : l.type === 'date' ? { date: l.date }
+    : l.type === 'hours' ? { hours: [Number(l.from), Number(l.to)] }
+    : l.op === 'between' ? { metric: l.metric, between: [Number(l.value), Number(l.value2)] }
+    : ({ metric: l.metric, [l.op]: Number(l.value) } as Cond);
+  return l.not ? { not: c } : c;
+}
+const joined = (mode: 'all' | 'any', list: Cond[]): Cond => (mode === 'all' ? { all: list } : { any: list });
+export function itemToCond(i: Item): Cond | null {
+  if (i.type !== 'group') return leafToCond(i);
+  if (!i.items.length) return null;
+  const c = i.items.length === 1 ? leafToCond(i.items[0]!) : joined(i.mode, i.items.map(leafToCond));
+  return i.not ? { not: c } : c;
+}
 export function draftToCond(d: CondDraft): Cond | null {
   if (d.raw) return d.raw;
-  if (!d.items.length) return null;
-  if (d.items.length === 1) return leafToCond(d.items[0] as Leaf);
-  return d.mode === 'all' ? { all: d.items.map(leafToCond) } : { any: d.items.map(leafToCond) };
+  if (d.from) { const was = readCond(d.from); if (!was.raw && JSON.stringify([was.mode, was.items]) === JSON.stringify([d.mode, d.items])) return d.from; }
+  const list = d.items.map(itemToCond).filter((c): c is Cond => !!c);
+  if (!list.length) return null;
+  return list.length === 1 ? list[0]! : joined(d.mode, list);
+}
+/** The single conditions of a draft, those of its groups included. */
+export const leavesOf = (d: CondDraft): Leaf[] => d.items.flatMap((i) => (i.type === 'group' ? i.items : [i]));
+
+const whole = (v: string, max: number) => /^\d+$/.test(v.trim()) && Number(v) <= max;
+const num = (v: string | undefined) => v !== undefined && v.trim() !== '' && Number.isFinite(Number(v));
+/** A day of the calendar written “MM-DD”; 2024 is a leap year, so 29 February is one. */
+export const isMonthDay = (v: string): boolean => { const at = Date.parse(`2024-${v}T00:00:00Z`); return /^\d\d-\d\d$/.test(v) && !Number.isNaN(at) && new Date(at).toISOString().slice(5, 10) === v; };
+/** What is wrong with one condition: nothing, or which of its parts. */
+export function leafProblem(l: Leaf): 'number' | 'range' | 'date' | 'hours' | null {
+  if (l.type === 'metric') return !num(l.value) || (l.op === 'between' && !num(l.value2)) ? 'number' : l.op === 'between' && Number(l.value) > Number(l.value2) ? 'range' : null;
+  if (l.type === 'date') return isMonthDay(l.date) ? null : 'date';
+  if (l.type === 'hours') return whole(l.from, 23) && whole(l.to, 24) && Number(l.from) !== Number(l.to) ? null : 'hours';
+  return null;
 }
 
 export type Labels = Record<string, string>;
 /** Fields of a rule the draft has no own place for (shape, colour, image, years, people, an archetype's minimum, and any newer one): kept as they are. */
 export type Extra = Record<string, unknown>;
 export interface BadgeDraft { kind: 'badge'; id: string; icon: string; rarity: Rarity | 'auto'; secret: boolean; name: Labels; description: Labels; when: CondDraft; extra?: Extra }
-export interface ArchetypeDraft { kind: 'archetype'; id: string; emblem: string; color: string; rarity: Rarity; name: Labels; description: Labels; score: { metric: MetricId; weight: string; invert: boolean }[]; extra?: Extra }
+export interface ArchetypeDraft { kind: 'archetype'; id: string; emblem: string; color: string; rarity: Rarity; name: Labels; description: Labels; /** The minimum to be eligible for it; empty when it asks for none. */ when: CondDraft; score: { metric: MetricId; weight: string; invert: boolean }[]; extra?: Extra }
 export type RuleDraft = BadgeDraft | ArchetypeDraft;
 
 export const blankBadge = (): BadgeDraft => ({ kind: 'badge', id: '', icon: 'star', rarity: 'auto', secret: false, name: {}, description: {}, when: { mode: 'all', items: [{ type: 'metric', metric: 'commits', op: 'gte', value: '100' }] } });
-export const blankArchetype = (): ArchetypeDraft => ({ kind: 'archetype', id: '', emblem: 'compass', color: 'blue', rarity: 0, name: {}, description: {}, score: [{ metric: 'repos', weight: '1', invert: false }] });
+export const blankArchetype = (): ArchetypeDraft => ({ kind: 'archetype', id: '', emblem: 'compass', color: 'blue', rarity: 0, name: {}, description: {}, when: { mode: 'all', items: [] }, score: [{ metric: 'repos', weight: '1', invert: false }] });
+
+/** The draft with one of the fields the form does not hold in `when` or in its texts set, or removed when there is no value. */
+export function setExtra<D extends RuleDraft>(d: D, key: string, value: unknown): D {
+  const extra = { ...d.extra };
+  if (value === undefined || value === '') delete extra[key]; else extra[key] = value;
+  const next: RuleDraft = { ...d, extra };
+  if (!Object.keys(extra).length) delete next.extra;
+  return next as D;
+}
 
 const rest = (r: Record<string, unknown>, own: string[]): { extra?: Extra } => {
   const extra = Object.fromEntries(Object.entries(r).filter(([k]) => !own.includes(k)));
@@ -71,7 +148,7 @@ export function badgeFromRule(r: Record<string, unknown>): BadgeDraft {
 }
 export function archetypeFromRule(r: Record<string, unknown>): ArchetypeDraft {
   const score = Array.isArray(r.score) ? (r.score as Record<string, unknown>[]).filter((s) => getMetric(String(s.metric))).map((s) => ({ metric: s.metric as MetricId, weight: String(s.weight ?? 1), invert: s.invert === true })) : [];
-  return { kind: 'archetype', id: String(r.id ?? ''), emblem: String(r.emblem ?? 'compass'), color: String(r.color ?? 'blue'), rarity: ([0, 1, 2, 3].includes(Number(r.rarity)) ? Number(r.rarity) : 0) as Rarity, name: labels(r.name), description: labels(r.description), score, ...rest(r, ['id', 'emblem', 'color', 'rarity', 'name', 'description', 'score']) };
+  return { kind: 'archetype', id: String(r.id ?? ''), emblem: String(r.emblem ?? 'compass'), color: String(r.color ?? 'blue'), rarity: ([0, 1, 2, 3].includes(Number(r.rarity)) ? Number(r.rarity) : 0) as Rarity, name: labels(r.name), description: labels(r.description), when: condToDraft(r.when as Cond | undefined), score, ...rest(r, ['id', 'emblem', 'color', 'rarity', 'name', 'description', 'when', 'score']) };
 }
 
 /**
@@ -90,24 +167,36 @@ export const sameRule = (a: RuleDraft, b: RuleDraft): boolean => JSON.stringify(
 /** The rule as the rules file keeps it. */
 export function toRule(d: RuleDraft): Record<string, unknown> {
   const name = outLabels(d.name); const description = outLabels(d.description);
-  const when = d.kind === 'badge' ? draftToCond(d.when) : null;
+  const when = draftToCond(d.when);
   if (d.kind === 'badge') return { id: d.id, icon: d.icon, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...(d.secret ? { secret: true } : {}), ...d.extra, ...(when ? { when } : {}) };
-  return { id: d.id, emblem: d.emblem, color: d.color, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...d.extra, score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight), ...(s.invert ? { invert: true } : {}) })) };
+  return { id: d.id, emblem: d.emblem, color: d.color, rarity: d.rarity, ...(name ? { name } : {}), ...(description ? { description } : {}), ...d.extra, ...(when ? { when } : {}), score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight), ...(s.invert ? { invert: true } : {}) })) };
 }
 
-export type RuleProblem = 'id' | 'idTaken' | 'name' | 'condition' | 'number' | 'icon' | 'score' | 'weight' | 'emblem' | 'color';
+export type RuleProblem = 'id' | 'idTaken' | 'name' | 'condition' | 'number' | 'range' | 'date' | 'hours' | 'people' | 'years' | 'icon' | 'score' | 'weight' | 'emblem' | 'color';
 export const RULE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+const yearsProblem = (y: unknown): boolean => {
+  if (y === undefined) return false;
+  if (Array.isArray(y)) return !y.length || !y.every((v) => Number.isInteger(v));
+  const { from, to } = (y ?? {}) as { from?: number; to?: number };
+  return (from !== undefined && !Number.isInteger(from)) || (to !== undefined && !Number.isInteger(to)) || (from !== undefined && to !== undefined && from > to);
+};
 
 /** What is wrong with a rule, by field. `taken` lists the identifiers that cannot be used (other rules that are not this one). */
 export function validateRule(d: RuleDraft, taken: ReadonlySet<string> = new Set()): Partial<Record<RuleProblem, true>> {
   const e: Partial<Record<RuleProblem, true>> = {};
   if (!RULE_ID.test(d.id)) e.id = true; else if (taken.has(d.id)) e.idTaken = true;
   if (!Object.values(d.name).some((v) => v.trim())) e.name = true;
+  if (!d.when.raw) {
+    for (const l of leavesOf(d.when)) { const p = leafProblem(l); if (p) e[p] = true; }
+    if (d.when.items.some((i) => i.type === 'group' && !i.items.length)) e.condition = true;
+  }
+  if (yearsProblem(d.extra?.years)) e.years = true;
   if (d.kind === 'badge') {
     if (!BADGE_ICONS.includes(d.icon)) e.icon = true;
     // A badge granted by hand needs no condition.
-    if (!d.when.raw && !d.when.items.length && !Array.isArray(d.extra?.people)) e.condition = true;
-    if (d.when.items.some((l) => l.type === 'metric' && (l.value.trim() === '' || !Number.isFinite(Number(l.value))))) e.number = true;
+    const people = d.extra?.people;
+    if (!d.when.raw && !d.when.items.length) { if (!Array.isArray(people)) e.condition = true; else if (!people.length) e.people = true; }
   } else {
     if (!EMBLEMS.includes(d.emblem)) e.emblem = true;
     if (!(COLORS as readonly string[]).includes(d.color)) e.color = true;
@@ -121,7 +210,7 @@ export function validateRule(d: RuleDraft, taken: ReadonlySet<string> = new Set(
 export function previewBadge(d: BadgeDraft, people: readonly { id: string; name: string; stats: Stats }[]): { won: { id: string; name: string }[]; unknown: number; rarity: Rarity } {
   const cond = draftToCond(d.when);
   const byHand = Array.isArray(d.extra?.people) ? (d.extra.people as unknown[]) : null;
-  if ((!cond && !byHand) || validateRule(d, new Set())['number']) return { won: [], unknown: 0, rarity: 1 };
+  if ((!cond && !byHand) || (!d.when.raw && leavesOf(d.when).some(leafProblem))) return { won: [], unknown: 0, rarity: 1 };
   const won: { id: string; name: string }[] = []; let unknown = 0;
   for (const p of people) { const r = byHand?.includes(p.id) ? true : cond ? evalCond(cond, p.stats) : false; if (r === true) won.push({ id: p.id, name: p.name }); else if (r === null) unknown++; }
   return { won, unknown, rarity: d.rarity === 'auto' ? autoRarity(won.length, people.length || 1) : d.rarity };
@@ -159,10 +248,9 @@ export const ruleOps = (d: RuleDraft): Op => ({ k: 'upsert', file: 'rules', key:
 export const imageOps = (id: string, data: string): Op => ({ k: 'upsert', file: 'rules', key: 'images', id, value: { data } });
 export const ruleDropOps = (kind: 'badge' | 'archetype', id: string): Op => ({ k: 'drop', file: 'rules', key: kind === 'badge' ? 'badges' : 'archetypes', id });
 
-import { archetypeScore, type ArchetypeRule, type Years } from '@git-wrapped/core';
 /** Who would get this archetype: the people whose best match, among all the archetypes, is this one. */
 export function previewArchetype(d: ArchetypeDraft, others: readonly ArchetypeRule[], people: readonly { id: string; name: string; stats: Stats }[]): { won: { id: string; name: string }[]; scored: number } {
-  const me: ArchetypeRule = { id: d.id || '_', when: d.extra?.when as Cond | undefined, years: d.extra?.years as Years | undefined, emblem: d.emblem, color: d.color, rarity: d.rarity, score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight) || 0, ...(s.invert ? { invert: true } : {}) })) };
+  const me: ArchetypeRule = { id: d.id || '_', when: draftToCond(d.when) ?? undefined, years: d.extra?.years as Years | undefined, emblem: d.emblem, color: d.color, rarity: d.rarity, score: d.score.map((s) => ({ metric: s.metric, weight: Number(s.weight) || 0, ...(s.invert ? { invert: true } : {}) })) };
   const rules = [...others.filter((x) => x.id !== me.id), me];
   const won: { id: string; name: string }[] = []; let scored = 0;
   for (const p of people) {
