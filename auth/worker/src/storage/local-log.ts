@@ -10,8 +10,8 @@
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, readlink, rename, rm, symlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../packages/core/src/sealed';
-import type { RevisionLog, Row } from './revisions';
+import { CREDENTIALS_FOLDER, parseSealed, type SealedCredential } from '../../../../packages/core/src/sealed';
+import type { RevisionLog, Row } from './store.types';
 
 const SETTINGS = 'settings.yml';
 const RULES = 'rules.yml';
@@ -22,7 +22,12 @@ const REVISION_MODE = 0o2750;
 const FILE_MODE = 0o640;
 
 const code = (e: unknown): string | undefined => (e as { code?: string }).code;
-const missing = <T>(value: T) => (e: unknown): T => { if (code(e) === 'ENOENT') return value; throw e; };
+const missing =
+  <T>(value: T) =>
+  (e: unknown): T => {
+    if (code(e) === 'ENOENT') return value;
+    throw e;
+  };
 const name = (revision: number): string => String(revision).padStart(9, '0');
 
 async function writeSynced(path: string, text: string): Promise<void> {
@@ -38,22 +43,32 @@ async function writeSynced(path: string, text: string): Promise<void> {
 }
 async function syncFolder(path: string): Promise<void> {
   const folder = await open(path, 'r');
-  try { await folder.sync(); } finally { await folder.close(); }
+  try {
+    await folder.sync();
+  } finally {
+    await folder.close();
+  }
 }
 
 export function localLog(dir: string): RevisionLog {
   const root = resolve(dir);
   const history = join(root, 'history');
 
-  const numbers = async (): Promise<number[]> => (await readdir(history).catch(missing<string[]>([])))
-    .filter((n) => /^\d{9}$/.test(n)).map(Number).sort((a, b) => b - a);
+  const numbers = async (): Promise<number[]> =>
+    (await readdir(history).catch(missing<string[]>([])))
+      .filter((n) => /^\d{9}$/.test(n))
+      .map(Number)
+      .sort((a, b) => b - a);
 
   async function at(revision: number): Promise<Row | null> {
     const folder = join(history, name(revision));
     const meta = await readFile(join(folder, META), 'utf8').catch(missing(null));
     if (meta === null) return null;
     const { date, message } = JSON.parse(meta) as { date: string; message: string };
-    const [settings, rules] = await Promise.all([readFile(join(folder, SETTINGS), 'utf8'), readFile(join(folder, RULES), 'utf8').catch(missing(null))]);
+    const [settings, rules] = await Promise.all([
+      readFile(join(folder, SETTINGS), 'utf8'),
+      readFile(join(folder, RULES), 'utf8').catch(missing(null)),
+    ]);
     return { revision, date, message, settings, rules };
   }
 
@@ -62,7 +77,12 @@ export function localLog(dir: string): RevisionLog {
     if ((await readlink(path).catch(() => null)) === target) return;
     const aside = join(root, `.link-${randomBytes(8).toString('hex')}`);
     await symlink(target, aside);
-    try { await rename(aside, path); } catch (e) { await rm(aside, { force: true }); throw e; }
+    try {
+      await rename(aside, path);
+    } catch (e) {
+      await rm(aside, { force: true });
+      throw e;
+    }
   }
 
   /** Puts the newest revision in use; again if another save arrived meanwhile. */
@@ -78,7 +98,16 @@ export function localLog(dir: string): RevisionLog {
   }
 
   async function append(row: Row): Promise<boolean> {
-    if (await mkdir(history).then(() => true, (e) => { if (code(e) === 'EEXIST') return false; throw e; })) await chmod(history, DIR_MODE);
+    if (
+      await mkdir(history).then(
+        () => true,
+        (e) => {
+          if (code(e) === 'EEXIST') return false;
+          throw e;
+        },
+      )
+    )
+      await chmod(history, DIR_MODE);
     const aside = await mkdtemp(join(history, '.new-'));
     try {
       await writeSynced(join(aside, SETTINGS), row.settings);
@@ -102,8 +131,17 @@ export function localLog(dir: string): RevisionLog {
   async function adopt(): Promise<void> {
     const first = await lstat(join(root, SETTINGS)).catch(missing(null));
     if (!first?.isFile()) return;
-    const [settings, rules] = await Promise.all([readFile(join(root, SETTINGS), 'utf8'), readFile(join(root, RULES), 'utf8').catch(missing(null))]);
-    await append({ revision: 1, date: first.mtime.toISOString(), message: 'Settings: first settings', settings, rules });
+    const [settings, rules] = await Promise.all([
+      readFile(join(root, SETTINGS), 'utf8'),
+      readFile(join(root, RULES), 'utf8').catch(missing(null)),
+    ]);
+    await append({
+      revision: 1,
+      date: first.mtime.toISOString(),
+      message: 'Settings: first settings',
+      settings,
+      rules,
+    });
   }
 
   const credentials = join(root, CREDENTIALS_FOLDER);
@@ -121,7 +159,16 @@ export function localLog(dir: string): RevisionLog {
       return out;
     },
     async putCredential(sealed) {
-      if (await mkdir(credentials).then(() => true, (e) => { if (code(e) === 'EEXIST') return false; throw e; })) await chmod(credentials, DIR_MODE);
+      if (
+        await mkdir(credentials).then(
+          () => true,
+          (e) => {
+            if (code(e) === 'EEXIST') return false;
+            throw e;
+          },
+        )
+      )
+        await chmod(credentials, DIR_MODE);
       // Written aside and renamed over: a build never reads half of one.
       const aside = join(credentials, `.new-${randomBytes(8).toString('hex')}`);
       try {
