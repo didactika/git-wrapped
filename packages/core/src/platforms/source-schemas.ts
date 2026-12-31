@@ -29,8 +29,10 @@ export const repoFilter = z
   .object({
     include: z.array(z.string()).default(['*']),
     exclude: z.array(z.string()).default([]),
-    archived: z.boolean().default(false),
+    archived: z.boolean().default(true),
     forks: z.boolean().default(false),
+    /** Commits of every branch or of the default one only. Honoured by GitHub and GitLab. */
+    branches: z.enum(['all', 'default']).default('all'),
   })
   .prefault({});
 export type RepoFilter = z.infer<typeof repoFilter>;
@@ -144,7 +146,12 @@ export const SOURCE_SCHEMAS = {
       insecure,
     })
     .superRefine(withInsecure),
-  git: z.object({ type: z.literal('git'), path: z.string(), name: z.string().optional() }),
+  git: z.object({
+    type: z.literal('git'),
+    path: z.string(),
+    name: z.string().optional(),
+    branches: z.enum(['all', 'default']).optional(),
+  }),
   'git-remote': z
     .object({
       type: z.literal('git-remote'),
@@ -161,6 +168,8 @@ export const SOURCE_SCHEMAS = {
         .string()
         .regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/, msg('name.branch'))
         .optional(),
+      /** Without it, every branch; with `branch` set, only that one. */
+      branches: z.enum(['all', 'default']).optional(),
       depth: z.number().int().min(1).max(10_000_000).optional(),
       token_env: envName.optional(),
       token_user: z

@@ -268,6 +268,7 @@
   "admin.exclude": "Excluir (patrones)",
   "admin.archived": "Incluir archivados",
   "admin.forks": "Incluir forks",
+  "admin.branches": "Incluir todas las ramas",
   "admin.valid": "Configuración válida",
   "admin.invalid": "Error de configuración",
   "admin.studio.metric": "Métrica",

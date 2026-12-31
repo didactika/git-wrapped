@@ -81,6 +81,10 @@ function github(f: Fake) {
           return out(f.pulls?.(variables.name, call), (nodes) => ({
             repository: { pullRequests: { pageInfo: end, nodes } },
           }));
+        if (query.includes('refPrefix'))
+          return data({
+            repository: { defaultBranchRef: { name: 'main' }, refs: { pageInfo: end, nodes: [] } },
+          });
         if (query.includes('pullRequest('))
           return data({ repository: { pullRequest: { reviews: { pageInfo: end, nodes: f.reviews ?? [] } } } });
         return out(f.issues?.(variables.name), (nodes) => ({ repository: { issues: { pageInfo: end, nodes } } }));

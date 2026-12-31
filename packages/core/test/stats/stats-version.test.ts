@@ -17,5 +17,5 @@ it('the statistics of the same activity have not changed without a new STATS_VER
   expect({
     version: STATS_VERSION,
     digest: createHash('sha256').update(JSON.stringify(stats)).digest('hex').slice(0, 16),
-  }).toEqual({ version: 1, digest: 'c6845f70d3ca2c54' });
+  }).toEqual({ version: 2, digest: 'c6845f70d3ca2c54' });
 });

@@ -41,7 +41,9 @@ export async function collectApiSource(
     case 'git-remote':
       return collectGitRemoteSource(src, ctx);
     case 'git': {
-      const { events, names } = await collectLocalGit(src.path, src.name ?? folderName(src.path), ctx.since);
+      const { events, names } = await collectLocalGit(src.path, src.name ?? folderName(src.path), ctx.since, {
+        branches: src.branches ?? 'all',
+      });
       return { ...emptyResult(), events, names };
     }
     default:

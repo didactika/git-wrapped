@@ -2,6 +2,16 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## 1.3.0
+
+### Changed
+
+- The commits of every branch are now counted in GitHub, GitLab and remote or local git repositories, not only those of the default branch. Each piece of work counts once: commits already merged through a pull or merge request (also by squash or rebase) and cherry-picked copies are not counted again, and the branches of Dependabot, Renovate and generated pages are left out. At most 300 branches of a repository are read, the most recently changed first; a build makes more requests than before.
+- Archived repositories are now read by default.
+- These two defaults change the figures. To go back, set `branches: default` and `archived: false` under `repos` in a source (`branches: default` on the source itself for `git` and `git-remote`). The administration has a switch for each.
+- Years already archived keep their figures and the build reports them as computed with an earlier version of the statistics. Run a build with `--rebuild-years` to compute them again while the sources exist.
+- Azure DevOps: disabled repositories are always left out, because they cannot be read.
+
 ## 1.2.0
 
 ### Changed

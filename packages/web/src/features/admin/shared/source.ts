@@ -59,7 +59,7 @@ export function demoConfigText(
         host: 'git.example.com',
         owners: ['example-org'],
         token_env: 'GITEA_TOKEN',
-        repos: { include: ['*'], exclude: [], archived: false, forks: false },
+        repos: { include: ['*'], exclude: [], archived: true, forks: false },
       },
     ],
     people: [],

@@ -57,7 +57,7 @@ function halfStats(events: PersonEvents, from: string, to: string, tz: string): 
  * Version of what the statistics mean. Raise it when a change makes the same activity give other figures: the years archived with
  * an earlier one are reported, and rebuilt on request. `stats-version.test.ts` fails until it is raised.
  */
-export const STATS_VERSION = 1;
+export const STATS_VERSION = 2;
 
 export interface ComputeOptions {
   tz?: string;

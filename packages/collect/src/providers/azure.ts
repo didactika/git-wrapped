@@ -168,7 +168,9 @@ export async function collectAzureWith(
       await attempt(list, () =>
         az.tokenPages<AzRepo>(`${pj}/_apis/git/repositories`, 100, limitNotice(list, '10,000 repositories')),
       )
-    ).filter((r) => repoAllowed(filter, r.name, { archived: !!r.isDisabled, fork: !!r.isFork }));
+    )
+      // A disabled repository cannot be read at all, so it is left out whatever `archived` says.
+      .filter((r) => !r.isDisabled && repoAllowed(filter, r.name, { fork: !!r.isFork }));
     const repos = capRepos(
       upstreamFirst(
         allowed,

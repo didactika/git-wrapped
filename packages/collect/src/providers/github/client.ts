@@ -1,7 +1,8 @@
 import { unique } from '../../shared/common';
 import { HttpError, request, retrier, waiting, type Fetch } from '../../shared/http';
 import { renewableToken } from '../../shared/token';
-import { COMMITS_Q, PULLS_Q, REVIEWS_Q, ISSUES_Q } from './queries';
+import type { BranchTip } from '../../shared/branches.types';
+import { COMMITS_Q, BRANCHES_Q, COMPARE_Q, PULLS_Q, REVIEWS_Q, ISSUES_Q } from './queries';
 import type { RepoInfo, GitHubOptions, CommitNode, Page, Pull, Review, Issue } from './client.types';
 
 type RawRepo = { name: string; private: boolean; archived: boolean; fork: boolean; owner: { login: string } };
@@ -158,6 +159,64 @@ export class GitHub {
     }
     opts.onLimit?.();
     return out;
+  }
+  /** All the branches, with their newest commit, and the name of the default one. */
+  async branches(repo: RepoInfo, onLimit?: OnLimit): Promise<{ main: string | null; tips: BranchTip[] }> {
+    const tips: BranchTip[] = [];
+    let main: string | null = null;
+    let after: string | null = null;
+    for (let i = 0; i < 100; i++) {
+      const d: {
+        repository: {
+          defaultBranchRef: { name: string } | null;
+          refs: { pageInfo: Page; nodes: { name: string; target: { oid?: string; committedDate?: string } }[] } | null;
+        } | null;
+      } = await this.gql(BRANCHES_Q, { owner: repo.owner, name: repo.name, after });
+      main = d.repository?.defaultBranchRef?.name ?? null;
+      const refs = d.repository?.refs;
+      if (!refs) return { main, tips };
+      for (const n of refs.nodes)
+        if (n.target.oid) tips.push({ name: n.name, sha: n.target.oid, date: n.target.committedDate ?? '' });
+      if (!refs.pageInfo.hasNextPage) return { main, tips };
+      after = refs.pageInfo.endCursor;
+    }
+    onLimit?.();
+    return { main, tips };
+  }
+  /**
+   * The commits of `branch` that are not in `main`, since `since`. A branch without common history (an orphan one) is
+   * compared too: all of its commits are ahead.
+   */
+  async branchCommits(
+    repo: RepoInfo,
+    main: string,
+    branch: string,
+    since?: string,
+    onLimit?: OnLimit,
+  ): Promise<CommitNode[]> {
+    const out: CommitNode[] = [];
+    let after: string | null = null;
+    const done = () => (since ? out.filter((c) => Date.parse(c.committedDate) >= Date.parse(since)) : out);
+    for (let i = 0; i < 100; i++) {
+      const d: {
+        repository: {
+          ref: { compare: { aheadBy: number; commits: { pageInfo: Page; nodes: CommitNode[] } } | null } | null;
+        } | null;
+      } = await this.gql(COMPARE_Q, {
+        owner: repo.owner,
+        name: repo.name,
+        base: `refs/heads/${main}`,
+        head: `refs/heads/${branch}`,
+        after,
+      });
+      const c = d.repository?.ref?.compare;
+      if (!c?.aheadBy) return done();
+      out.push(...c.commits.nodes);
+      if (!c.commits.pageInfo.hasNextPage) return done();
+      after = c.commits.pageInfo.endCursor;
+    }
+    onLimit?.();
+    return done();
   }
   /** The PRs updated since `since`, with all their reviews. */
   async pulls(repo: RepoInfo, since?: string, onLimit?: OnLimit): Promise<Pull[]> {

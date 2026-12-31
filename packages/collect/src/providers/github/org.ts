@@ -10,6 +10,8 @@ import {
   shareOf,
   upstreamFirst,
 } from '../../shared/common';
+import { branchCounter, ofBranch, pickBranches } from '../../shared/branches';
+import type { MergedHead } from '../../shared/branches.types';
 import type { Step, Warn } from '../../shared/common.types';
 import { mergeEvents } from '../../shared/merge';
 import { GitHub } from './client';
@@ -39,8 +41,57 @@ function absorb(into: Map<string, PersonEvents>, part: Map<string, PersonEvents>
 
 interface RepoRead {
   commits: number;
+  /** Of them, those of other branches, and how many branches they come from. */
+  branched: { commits: number; branches: number };
   denied: boolean;
   people: Map<string, PersonEvents>;
+}
+
+/** The commits of the other branches that are not in the default one and are not work already counted. */
+async function readBranches(
+  gh: GitHub,
+  repo: RepoInfo,
+  at: Step,
+  base: CommitNode[],
+  pulls: Pull[],
+  since?: string,
+): Promise<{ commits: CommitNode[]; branches: number }> {
+  const out = { commits: [] as CommitNode[], branches: 0 };
+  const listed = await ofBranch(at, () => gh.branches(repo, limitNotice(at, '10,000 branches')));
+  const main = listed?.main;
+  if (!listed || !main) return out;
+  const tips = pickBranches(listed.tips, main, since, at);
+  if (!tips.length) return out;
+  const full = `${repo.owner}/${repo.name}`.toLowerCase();
+  const merged: MergedHead[] = pulls
+    .filter((p) => p.mergedAt && p.headRefOid)
+    .map((p) => ({
+      // The branch of a fork may have the same name as one of this repository.
+      branch: p.headRepository?.nameWithOwner.toLowerCase() === full ? (p.headRefName ?? null) : null,
+      sha: p.headRefOid as string,
+      intoDefault: p.baseRefName === main,
+    }));
+  const counter = branchCounter(
+    base,
+    (c) => ({
+      sha: c.oid,
+      parents: c.parents.nodes?.map((p) => p.oid) ?? [],
+      author: c.author?.user?.login ?? c.author?.name ?? '',
+      authored: c.authoredDate,
+      message: c.message,
+    }),
+    merged,
+  );
+  for (const tip of tips) {
+    if (counter.known(tip)) continue;
+    const read = await ofBranch(at, () =>
+      gh.branchCommits(repo, main, tip.name, since, limitNotice(at, '10,000 commits in a branch')),
+    );
+    const fresh = counter.add(tip.name, read ?? []);
+    if (fresh.length) out.branches++;
+    out.commits.push(...fresh);
+  }
+  return out;
 }
 
 /** Reads a repository. `authorId` limits the commits to one person (personal mode). */
@@ -49,7 +100,14 @@ async function readRepo(
   source: string,
   repo: RepoInfo,
   sink: ReturnType<typeof bag>,
-  opts: { since?: string; warn?: Warn; authorId?: string; loginOf?: (c: CommitNode) => string | undefined },
+  opts: {
+    since?: string;
+    warn?: Warn;
+    authorId?: string;
+    loginOf?: (c: CommitNode) => string | undefined;
+    /** Also the other branches; `pulls` tell which of them were already merged. */
+    branches?: { pulls: Pull[] };
+  },
 ): Promise<RepoRead> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn: opts.warn });
   const shares = shareOf(
@@ -71,7 +129,12 @@ async function readRepo(
     },
   );
   const loginOf = opts.loginOf ?? ((c: CommitNode) => c.author?.user?.login);
-  for (const c of commits) {
+  const other =
+    opts.branches && !denied
+      ? await readBranches(gh, repo, at('commits of other branches'), commits, opts.branches.pulls, opts.since)
+      : { commits: [], branches: 0 };
+  const all = [...commits, ...other.commits];
+  for (const c of all) {
     const login = loginOf(c);
     if (!login) continue;
     const share: Record<string, number> = {};
@@ -88,7 +151,12 @@ async function readRepo(
       merge: c.parents.totalCount > 1,
     });
   }
-  return { commits: commits.length, denied, people: sink.people };
+  return {
+    commits: all.length,
+    branched: { commits: other.commits.length, branches: other.branches },
+    denied,
+    people: sink.people,
+  };
 }
 
 async function readCollaboration(
@@ -98,7 +166,7 @@ async function readCollaboration(
   sink: Sink,
   since?: string,
   warn?: Warn,
-): Promise<void> {
+): Promise<Pull[]> {
   const at = (step: string): Step => ({ source, repo: `${repo.owner}/${repo.name}`, step, warn });
   const pulls = await attempt(
     at('pull requests and reviews'),
@@ -145,6 +213,7 @@ async function readCollaboration(
         createdAt: n.createdAt,
         closedAt: n.closedAt,
       });
+  return pulls;
 }
 
 /** Collects a whole organisation and splits the events by GitHub user. */
@@ -175,9 +244,15 @@ export async function collectGitHubOrg(
   say(`${source}: ${repos.length} repositories`);
   const read = await mapLimit(repos, CONCURRENCY, async (repo) => {
     const sink = bag();
-    const got = await readRepo(gh, source, repo, sink, { since: opts.since, warn: opts.warn });
-    await readCollaboration(gh, source, repo, sink.get, opts.since, opts.warn);
-    say(`  ${repo.owner}/${repo.name}: ${got.commits} commits`);
+    const pulls = await readCollaboration(gh, source, repo, sink.get, opts.since, opts.warn);
+    const got = await readRepo(gh, source, repo, sink, {
+      since: opts.since,
+      warn: opts.warn,
+      ...(src.repos.branches === 'all' ? { branches: { pulls } } : {}),
+    });
+    const { commits, branches } = got.branched;
+    const branched = commits ? ` (${commits} in ${branches} other branches)` : '';
+    say(`  ${repo.owner}/${repo.name}: ${got.commits} commits${branched}`);
     return got;
   });
   assertReadable(source, read.filter((r) => r.denied).length, repos.length);
@@ -218,6 +293,7 @@ export async function collectViewer(
   let n = 0;
   const read = await mapLimit(list, CONCURRENCY, async (repo) => {
     const sink = bag();
+    // Default branch only: this runs in the browser with the person's own quota, which comparing branches would use up.
     const got = await readRepo(gh, source, repo, sink, {
       since: opts.since,
       warn,

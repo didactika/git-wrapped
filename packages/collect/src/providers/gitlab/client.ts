@@ -18,11 +18,19 @@ export interface Project {
   archived: boolean;
   forked_from_project?: unknown;
   empty_repo?: boolean;
+  default_branch?: string | null;
+}
+export interface GlBranch {
+  name: string;
+  merged: boolean;
+  default: boolean;
+  commit: { id: string; committed_date: string };
 }
 export interface GlCommit {
   id: string;
   created_at: string;
   committed_date: string;
+  authored_date?: string;
   message: string;
   author_name: string;
   author_email: string;
@@ -42,6 +50,11 @@ export interface Mr {
   closed_at: string | null;
   state: string;
   author: { username: string };
+  /** Head of the source branch and where it went, to know what a squash or a rebase already delivered. */
+  sha?: string;
+  source_branch?: string;
+  target_branch?: string;
+  source_project_id?: number;
   reviewers?: { username: string }[];
 }
 export interface Note {

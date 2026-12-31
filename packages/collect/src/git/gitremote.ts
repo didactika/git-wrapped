@@ -36,6 +36,8 @@ export interface CloneOptions {
   branch?: string;
   depth?: number;
   since?: string;
+  /** `all` clones and reads every branch. Without it, only the default (or given) one. */
+  branches?: 'all' | 'default';
   auth?: CloneAuth;
   /** Allows http and git on local servers (tests). */
   insecure?: boolean;
@@ -136,7 +138,7 @@ export async function collectGitRemote(o: CloneOptions): Promise<{
       '--bare',
       '--quiet',
       '--no-tags',
-      '--single-branch',
+      o.branches === 'all' ? '--no-single-branch' : '--single-branch',
       '--template=',
       ...(o.branch ? ['--branch', o.branch] : []),
       ...shallow,
@@ -152,7 +154,7 @@ export async function collectGitRemote(o: CloneOptions): Promise<{
         redact(`Could not clone ${o.name}: ${(err.stderr || err.message).toString().slice(0, 400).trim()}`, secrets),
       );
     }
-    return await collectLocalGit(dest, o.name, o.since, { env: cleanGitEnv(home) });
+    return await collectLocalGit(dest, o.name, o.since, { env: cleanGitEnv(home), branches: o.branches });
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
@@ -184,6 +186,8 @@ export async function collectGitRemoteSource(src: SourceOf<'git-remote'>, ctx: C
     branch: src.branch,
     depth: src.depth,
     since: ctx.since,
+    // Whoever names a branch reads that one, unless they also ask for all.
+    branches: src.branches ?? (src.branch ? 'default' : 'all'),
     auth,
     insecure: src.insecure,
   });

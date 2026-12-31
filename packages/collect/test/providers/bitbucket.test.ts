@@ -283,7 +283,14 @@ describe('Bitbucket Server / Data Center (REST 1.0)', () => {
   const server = (extra: object = {}) =>
     ConfigSchema.parse({
       sources: [
-        { type: 'bitbucket-server', host: 'bitbucket.example.com', context_path: '/bb', projects: ['PRJ'], ...extra },
+        {
+          type: 'bitbucket-server',
+          host: 'bitbucket.example.com',
+          context_path: '/bb',
+          projects: ['PRJ'],
+          repos: { archived: false },
+          ...extra,
+        },
       ],
     }).sources[0] as SourceOf<'bitbucket-server'>;
   const su = (slug: string, displayName = slug) => ({ slug, name: slug, displayName });
