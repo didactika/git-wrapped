@@ -88,12 +88,12 @@ export function Icon({ name, size = 18, class: cls }: { name: IconName; size?: n
   );
 }
 
-/** Draws one of the badge icons of the story (a few path, circle and rect shapes) without writing markup: each shape becomes an element. */
+/** Draws one of the badge icons of the story (a few basic shapes) without writing markup: each shape becomes an element. */
 export function BadgeIcon({ shapes, size = 30 }: { shapes: string; size?: number }) {
-  const els = [...shapes.matchAll(/<(path|circle|rect)\s+([^>]*?)\/?>/g)].map((m, i) => {
+  const els = [...shapes.matchAll(/<(path|circle|rect|line|ellipse|polyline|polygon)\s+([^>]*?)\/?>/g)].map((m, i) => {
     const attrs: Record<string, string> = {};
     for (const a of (m[2] as string).matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1] as string] = a[2] as string;
-    const Tag = m[1] as 'path' | 'circle' | 'rect';
+    const Tag = m[1] as 'path' | 'circle' | 'rect' | 'line' | 'ellipse' | 'polyline' | 'polygon';
     return <Tag key={i} {...attrs} />;
   });
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{els}</svg>;
