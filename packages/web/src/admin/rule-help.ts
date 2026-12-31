@@ -59,8 +59,8 @@ const OPS = { gte: { es: 'al menos', en: 'at least' }, gt: { es: 'más de', en: 
 /** The name of a metric without the unit its text carries in brackets, and that unit. */
 export function metricWords(id: string, lang: ConditionLang): { name: string; unit: string } {
   const text = CONDITION_TEXTS[lang][`adm.metric.${id}`] ?? getMetric(id)?.label ?? id;
-  const m = /^(.*?)\s*\(([^()]*)\)$/.exec(text);
-  return m ? { name: m[1]!, unit: m[2]! } : { name: text, unit: '' };
+  const open = text.endsWith(')') ? text.lastIndexOf('(') : -1;
+  return open < 0 ? { name: text, unit: '' } : { name: text.slice(0, open).trimEnd(), unit: text.slice(open + 1, -1) };
 }
 
 /** A condition as the administrator reads it: in words, with no signs (“Longest streak: at least 14 days and …”). */
@@ -73,7 +73,7 @@ export function tellCond(cond: Cond, lang: ConditionLang, nested = false): strin
     const text = list.map((c) => tellCond(c, lang, list.length > 1)).join('all' in cond ? (es ? ' y ' : ' and ') : es ? ' o ' : ' or ');
     return nested && list.length > 1 ? `(${text})` : text;
   }
-  if ('not' in cond) return `${es ? 'no se cumple' : 'not met'}: «${tellCond(cond.not, lang)}»`.replace(/«(.*)»/, es ? '«$1»' : '“$1”');
+  if ('not' in cond) return es ? `no se cumple: «${tellCond(cond.not, lang)}»` : `not met: “${tellCond(cond.not, lang)}”`;
   if (!('metric' in cond)) return describeCond(cond, lang);
   const { name, unit } = metricWords(cond.metric, lang);
   const n = (v: number) => `${new Intl.NumberFormat(es ? 'es-ES' : 'en-GB').format(v)}${unit ? ` ${v === 1 ? SINGULAR[unit] ?? unit : unit}` : ''}`;
