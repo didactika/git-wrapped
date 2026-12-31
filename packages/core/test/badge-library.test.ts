@@ -100,13 +100,13 @@ describe('the new conditions', () => {
     expect([[40, 50], [30, 40], [41, 50], [1, 39]].map((b) => evalCond(commits({ between: b }), s))).toEqual([true, true, false, false]);
     expect(condProgress(commits({ between: [80, 90] }), s)).toMatchObject({ ratio: 0.5, parts: [{ target: 80, targetMax: 90, op: 'between' }] });
     expect(condProgress(commits({ between: [1, 20] }), s).ratio).toBe(0.5);
-    expect(describeCond(commits({ between: [1, 20] }), 'es')).toBe('Commits 1–20');
+    expect(describeCond(commits({ between: [1, 20] }), 'es')).toBe('Commits: entre 1 y 20');
   });
   it('not, and groups inside groups', () => {
     const c: Cond = { all: [{ any: [commits({ gte: 100 }), { weekday: 'fri' }] }, { not: commits({ gt: 100 }) }] };
     expect(evalCond(c, s)).toBe(true);
     expect(evalCond({ not: { metric: 'greenPct', gte: 1 } }, s)).toBeNull();
-    expect(describeCond(c, 'en')).toBe('(Commits ≥ 100 or A commit on a Friday) + Not: (Commits > 100)');
+    expect(describeCond(c, 'en')).toBe('(Commits: at least 100 or A commit on a Friday) and not met: “Commits: more than 100”');
     expect(condProgress({ not: commits({ gt: 1 }) }, s)).toEqual({ ratio: 0, parts: [], known: false });
   });
   it('a date, a day of the week and a range of hours, from what the figures already keep', () => {
@@ -144,7 +144,7 @@ describe('years, people and the minimum of an archetype', () => {
     const other = evaluateProfile(s, p, { personId: 'eve' });
     expect(other.badges).toEqual([]);
     expect(other.locked?.[0]).toEqual({ id: 'mvp', icon: 'star', rarity: 1, condition: { es: 'La concede el equipo', en: 'The team grants it' } });
-    expect(other.locked?.[1]?.condition?.en).toBe('Commits ≥ 900 or the team grants it');
+    expect(other.locked?.[1]?.condition?.en).toBe('Commits: at least 900 or the team grants it');
     expect(JSON.stringify(other)).not.toMatch(/ana|"bo"/);
   });
   it('an archetype is eligible from its minimum; if nobody is, the rest stands', () => {

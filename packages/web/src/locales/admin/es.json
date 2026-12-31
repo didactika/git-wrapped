@@ -508,7 +508,7 @@
   "adm.cond.addCalendar": "Añadir un hecho del calendario",
   "adm.cond.remove": "Quitar esta condición",
   "adm.cond.rawText": "Esta regla combina condiciones de una forma que el editor no puede mostrar. Edítala en el archivo de reglas; el resto sí puedes cambiarlo aquí.",
-  "adm.cond.not": "No",
+  "adm.cond.notMet": "no se cumple: «{what}»",
   "adm.cond.date": "Un commit el {date}",
   "adm.cond.weekday": "Un commit en {day}",
   "adm.cond.hours": "Un commit entre las {from} y las {to}",

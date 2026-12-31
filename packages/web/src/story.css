@@ -196,7 +196,7 @@ h4{margin:0}
 .net .nd circle{fill:var(--white)}
 .net .me{fill:var(--hi)}
 .net text{font-family:var(--display);font-weight:800;font-size:4.2px;text-anchor:middle;dominant-baseline:central;fill:var(--violet)}
-.net .pulse{fill:none;stroke:var(--hi);stroke-width:.6}
+.net .pulse{fill:none;stroke:var(--hi);stroke-width:.6;pointer-events:none}
 .on .net .e{stroke-dasharray:1;animation:draw 1.2s ease-out both;animation-delay:calc(.5s + var(--i)*.12s)}
 .on .net .nd{animation:pop .5s both;animation-delay:calc(1s + var(--i)*.12s);transform-box:fill-box;transform-origin:center}
 .on .net .pulse{animation:ping 2s ease-out infinite;transform-box:fill-box;transform-origin:center}

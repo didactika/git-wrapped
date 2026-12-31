@@ -508,7 +508,7 @@
   "adm.cond.addCalendar": "Add a calendar event",
   "adm.cond.remove": "Remove this condition",
   "adm.cond.rawText": "This rule combines conditions in a way the editor cannot show. Edit it in the rules file; you can still change the rest here.",
-  "adm.cond.not": "Not",
+  "adm.cond.notMet": "not met: “{what}”",
   "adm.cond.date": "A commit on {date}",
   "adm.cond.weekday": "A commit on a {day}",
   "adm.cond.hours": "A commit between {from} and {to}",
