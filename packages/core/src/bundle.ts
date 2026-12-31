@@ -37,6 +37,10 @@ export const SLIDES: SlideMeta[] = [
   { id: 'share', act: 5 },
 ];
 
+/** The screens a person can be shown: that of the archetype needs one, and a rules file may leave nobody with any. */
+export const storySlides = (slides: string[], profile: Pick<ProfileResult, 'archetype'>): string[] =>
+  (profile.archetype ? slides : slides.filter((id) => id !== 'archetype'));
+
 /** Identifiers of the screens that have data, in order. The screens of modules are placed according to their sheet. */
 export function availableSlides(s: Stats, extra: ExtraSlide[] = []): string[] {
   const core = SLIDES.filter((m) => {
@@ -112,7 +116,7 @@ export function buildBundle(inp: BuildInput): WrappedBundle {
     tz,
     stats,
     profile,
-    slides: availableSlides(stats, inp.extraSlides),
+    slides: storySlides(availableSlides(stats, inp.extraSlides), profile),
     years: [...years.entries()].sort((a, b) => a[0] - b[0]).map(([year, v]) => ({ year, ...v })),
     sources: inp.sources ?? [],
     demo: inp.demo,

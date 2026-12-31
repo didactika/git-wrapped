@@ -1,6 +1,6 @@
 /** Every screen of every design closes what it opens, in the order it opened it, whatever the data. */
 import { readFileSync } from 'node:fs';
-import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, resolvePeriod, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
+import { DEFAULT_PACK, DEMO_PERSONA, buildBundle, createT, mergeRulePack, resolvePeriod, storySlides, syntheticEvents, type Dict, type WrappedBundle } from '@git-wrapped/core';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS, loadDesign } from '../src/story/designs';
 import { withTexts } from '../src/story/designs/use';
@@ -109,4 +109,32 @@ it('every plural text of a design wins over the shared one, in every form', asyn
   expect(checked).toBeGreaterThan(0);
   const arcade = await loadDesign('arcade');
   expect(withTexts(createT(dicts, 'es', 'en'), arcade, 'es')('s.badges.l2', { n: 11 })).toBe('desbloqueados: 11');
+});
+
+describe('a rules file that leaves nobody with an archetype', () => {
+  const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-28T10:00:00Z'));
+  const events = syntheticEvents(3, DEMO_PERSONA, '2024-01-01', '2026-12-31');
+  const pack = mergeRulePack(DEFAULT_PACK, { replace_defaults: true, archetypes: [], badges: DEFAULT_PACK.badges });
+  const b = buildBundle({ person: { id: 'x', name: 'Ada', login: 'ada' }, events, period, tz: 'UTC', me: [], pack, now: new Date('2026-12-28T10:00:00Z') });
+
+  it('has no screen of the archetype, also in a Wrapped that was published listing it', () => {
+    expect(b.profile.archetype).toBeNull();
+    expect(b.slides).not.toContain('archetype');
+    expect(b.slides).toContain('badges');
+    expect(storySlides(['open', 'archetype', 'share'], b.profile)).toEqual(['open', 'share']);
+    expect(storySlides(['open', 'archetype', 'share'], bundle('full').profile)).toContain('archetype');
+  });
+
+  it.each(DESIGNS.map((m) => m.id))('%s draws every other screen and names no archetype', async (id) => {
+    const design = await loadDesign(id);
+    for (const locale of ['en', 'es'] as const) {
+      const t = withTexts(createT(dicts, locale, 'en'), design, locale);
+      const x: Ctx = { b, s: b.stats, ...figures(locale, t), locale, name: b.person.name, design: id };
+      for (const screen of b.slides) {
+        const html = slideDef(screen, design.screens)!.html(x);
+        expect(unbalanced(html), `${id} ${screen} ${locale}`).toBeNull();
+        if (screen === 'share') for (const key of ['s.share.arch', 'cos.share.arch']) expect(html).not.toContain(`>${t(key)}<`);
+      }
+    }
+  });
 });

@@ -31,7 +31,7 @@ describe('the badges not earned', () => {
     });
     // Nearly 95 is not 95.
     expect(all['green-guardian']?.progress?.map((x) => [x.value, x.target, x.met])).toEqual([[94.99, 95, false], [60, 50, true]]);
-    expect(all['green-guardian']?.condition?.en).toBe('Green pipelines: at least 95 % and Pipelines run: at least 50');
+    expect(all['green-guardian']?.condition?.en).toBe('Green pipelines: at least 95 % and pipelines run: at least 50');
     expect(all.palindrome?.condition?.en).toBe('A commit at a palindrome time');
     expect(all.palindrome?.progress).toBeUndefined();
   });
@@ -66,7 +66,7 @@ describe('the badges not earned', () => {
 describe('a condition in words', () => {
   it('groups what mixes all and any', () => {
     expect(describeCond({ all: [{ any: [{ metric: 'prs', gte: 5 }, { trivia: 'sunday' }] }, { metric: 'firstReviewHours', lt: 4 }] }, 'en'))
-      .toBe('(Merged PRs and MRs: at least 5 or A commit on a Sunday) and Hours to the first review: less than 4');
+      .toBe('(Merged PRs and MRs: at least 5 or a commit on a Sunday) and hours to the first review: less than 4');
   });
 
   it('uses the texts of the badge editor of the administration', () => {

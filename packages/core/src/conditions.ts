@@ -179,6 +179,15 @@ export function metricWords(id: string, lang: ConditionLang): { name: string; un
   return open < 0 ? { name: text, unit: '' } : { name: text.slice(0, open).trimEnd(), unit: text.slice(open + 1, -1) };
 }
 
+/** Whether the words of a condition open with a name a module gave its metric, which is written as the module wrote it. */
+const opensWithModuleName = (cond: Cond, lang: ConditionLang): boolean => {
+  if ('all' in cond || 'any' in cond) { const first = ('all' in cond ? cond.all : cond.any)[0]; return !!first && opensWithModuleName(first, lang); }
+  return 'metric' in cond && !CONDITION_TEXTS[lang][`adm.metric.${cond.metric}`];
+};
+
+/** A piece joined after another: without its capital, unless its first word is a name that has one of its own (“PR”, “PRs”, “CI”, “GitHub”). */
+const joined = (text: string): string => text.replace(/^([^\p{L}]*)(\p{Lu})(\p{L}*)/u, (m, before: string, first: string, rest: string) => (/\p{Lu}/u.test(rest) ? m : `${before}${first.toLowerCase()}${rest}`));
+
 /**
  * A condition in plain words, with no signs (“Longest streak: at least 14 days and …”): what the Wrapped says of a badge not
  * earned and what the editor of badges shows.
@@ -190,7 +199,11 @@ export function describeCond(cond: Cond, lang: ConditionLang, nested = false): s
   if ('all' in cond || 'any' in cond) {
     const list = 'all' in cond ? cond.all : cond.any;
     if (!Array.isArray(list)) return '';
-    const text = list.map((c) => describeCond(c, lang, list.length > 1)).join(` ${texts['all' in cond ? 'adm.ed.andJoin' : 'adm.cond.or']} `);
+    const words = list.map((c, i) => {
+      const piece = describeCond(c, lang, list.length > 1);
+      return i && c && typeof c === 'object' && !opensWithModuleName(c, lang) ? joined(piece) : piece;
+    });
+    const text = words.join(` ${texts['all' in cond ? 'adm.ed.andJoin' : 'adm.cond.or']} `);
     return nested && list.length > 1 ? `(${text})` : text;
   }
   if ('not' in cond) return t('adm.cond.notMet', { what: describeCond(cond.not, lang) });

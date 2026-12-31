@@ -51,6 +51,7 @@
   "adm.dash.mine": "Your own Wrapped",
   "adm.dash.mineTitle": "Your Wrapped {year} is ready",
   "adm.dash.mineText": "{commits} commits · {archetype}",
+  "adm.dash.mineCommits": "{commits} commits",
   "adm.dash.mineOpen": "Watch my Wrapped",
   "adm.dash.mineHome": "My home",
   "adm.dash.range": "Period shown",

@@ -1,4 +1,4 @@
-import type { TFn, WrappedBundle } from '@git-wrapped/core';
+import { storySlides, type TFn, type WrappedBundle } from '@git-wrapped/core';
 import { slideDef, tapVars, type CoreScreenId, type SlideDef } from './screens';
 import { applyLook, type DesignModule, type Look } from './designs';
 import { inDesignOrder, withTexts } from './designs/use';
@@ -20,7 +20,9 @@ const P = { prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M8 5v14M16 5v1
 export interface StoryOptions { t: TFn; locale: string; /** Screen to start with (0 by default). */ start?: number; /** Seconds of a normal screen. */ seconds?: number; /** The look of the year and the design that draws it. */ look: Look; design: DesignModule; /** Where leaving the story leads: the cross a phone shows over the stage. */ exit?: string }
 export interface StoryHandle { destroy(): void }
 
-export function mountStory(root: HTMLElement, b: WrappedBundle, o: StoryOptions): StoryHandle {
+export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOptions): StoryHandle {
+  // A Wrapped already published may list the screen of an archetype it has not.
+  const b = { ...raw, slides: storySlides(raw.slides, raw.profile) };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Colours, lettering, background, changes and motion are those of the design of the year; so are its texts and its order.
   const { look, design } = o;

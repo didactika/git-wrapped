@@ -106,7 +106,7 @@ describe('the new conditions', () => {
     const c: Cond = { all: [{ any: [commits({ gte: 100 }), { weekday: 'fri' }] }, { not: commits({ gt: 100 }) }] };
     expect(evalCond(c, s)).toBe(true);
     expect(evalCond({ not: { metric: 'greenPct', gte: 1 } }, s)).toBeNull();
-    expect(describeCond(c, 'en')).toBe('(Commits: at least 100 or A commit on a Friday) and not met: “Commits: more than 100”');
+    expect(describeCond(c, 'en')).toBe('(Commits: at least 100 or a commit on a Friday) and not met: “Commits: more than 100”');
     expect(condProgress({ not: commits({ gt: 1 }) }, s)).toEqual({ ratio: 0, parts: [], known: false });
   });
   it('a date, a day of the week and a range of hours, from what the figures already keep', () => {
@@ -116,6 +116,17 @@ describe('the new conditions', () => {
     expect(describeCond({ date: '02-29' }, 'en')).toBe('A commit on 29 February');
     expect(describeCond({ weekday: 'mon' }, 'es')).toBe('Un commit en lunes');
     expect(describeCond({ hours: [22, 2] }, 'en')).toBe('A commit between 22:00 and 02:00');
+  });
+  it('joined in one sentence, only the first piece keeps its capital, inside groups too', () => {
+    const c: Cond = { all: [{ date: '02-29' }, { any: [{ hours: [3, 4] }, commits({ gte: 5 })] }] };
+    expect(describeCond(c, 'es')).toBe('Un commit el 29 de febrero y (un commit entre las 03:00 y las 04:00 o commits: al menos 5)');
+    expect(describeCond(c, 'en')).toBe('A commit on 29 February and (a commit between 03:00 and 04:00 or commits: at least 5)');
+    expect(describeCond({ any: [{ trivia: 'sameSecond' }, { weekday: 'sun' }] }, 'es')).toBe('Dos commits en el mismo segundo o un commit en domingo');
+  });
+  it('a name that has a capital of its own keeps it wherever it is', () => {
+    const c: Cond = { all: [commits({ gte: 1 }), { metric: 'prs', gte: 2 }, { metric: 'prsOpened', gte: 3 }] };
+    expect(describeCond(c, 'es')).toBe('Commits: al menos 1 y PR y MR fusionados: al menos 2 y PR y MR abiertos: al menos 3');
+    expect(describeCond(c, 'en')).toBe('Commits: at least 1 and merged PRs and MRs: at least 2 and PRs and MRs opened: at least 3');
   });
   it('the new metrics come from what the statistics hold', () => {
     const m = stats({ 'volume.commits': 20, 'text.types': { fix: 0, feat: 5, docs: 1, refactor: 2, other: 12 }, 'collab.prsOpened': 4, 'collab.prsOpenedMerged': 3, 'delivery.avgDurationSec': 90, 'volume.files': 70 });
