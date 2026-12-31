@@ -102,6 +102,13 @@ export function mountStory(root: HTMLElement, raw: WrappedBundle, o: StoryOption
   let sx: number | null = null; let sy = 0; let dx0 = 0; let dy0 = 0; let t0 = 0; let onDrag = false;
   on(stage, 'pointerdown', (e: PointerEvent) => { onDrag = !!(e.target as HTMLElement).closest('[data-drag]'); sx = onDrag && e.pointerType === 'mouse' ? null : e.clientX; sy = e.clientY; dx0 = e.clientX; dy0 = e.clientY; t0 = e.timeStamp; });
   on(stage, 'pointerup', (e: PointerEvent) => { if (sx === null) return; const dir = swipeDir(e.clientX - sx, e.clientY - sy, e.timeStamp - t0, onDrag); sx = null; if (dir) nav(dir); });
+  // Where the browser may not scroll (a story that fills a phone, what is dragged) Chromium still keeps the inertia of a flick, and
+  // a tap soon after only stops it: it never becomes a click. A finger that moves there is taken whole; two still zoom.
+  let held = false;
+  const feel = (e: TouchEvent) => { held = /^(none|pinch-zoom)$/.test(getComputedStyle(e.target as Element).touchAction); };
+  const hold = (e: TouchEvent) => { if (held && e.touches.length === 1 && e.cancelable) e.preventDefault(); };
+  root.addEventListener('touchstart', feel, { passive: true }); root.addEventListener('touchmove', hold, { passive: false });
+  cleanups.push(() => { root.removeEventListener('touchstart', feel); root.removeEventListener('touchmove', hold); });
 
   const replay = (el: HTMLElement) => {
     const all = [...el.querySelectorAll<HTMLElement>('*'), el];

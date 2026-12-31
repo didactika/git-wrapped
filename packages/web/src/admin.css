@@ -36,7 +36,8 @@ html.has-overlay,html.has-overlay body{overflow:hidden}
 .pending-pill{display:inline-flex;align-items:center;gap:.4rem;min-height:2rem;padding:.2rem .85rem;border-radius:var(--r-pill);border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-secondary-color);font-size:.8125rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
 .pending-pill:hover{border-color:var(--bs-primary);color:var(--bs-link-color)}
 .pending-pill.has-changes{background:color-mix(in srgb,var(--bs-primary) 13%,var(--bs-card-bg));border-color:var(--bs-primary);color:var(--bs-link-color)}
-.adm-page{display:grid;gap:1.5rem;align-content:start;animation:adm-fade .22s ease both;min-width:0}
+/* `backwards`: a fill kept after the fade would leave the page a layer of its own, with its dialogs under the bars of the site */
+.adm-page{display:grid;gap:1.5rem;align-content:start;animation:adm-fade .22s ease backwards;min-width:0}
 @keyframes adm-fade{from{opacity:0}to{opacity:1}}
 .adm-stack{display:grid;gap:1.25rem;min-width:0;align-content:start}
 .adm-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem 1.5rem}

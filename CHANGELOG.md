@@ -2,6 +2,16 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- On a touch phone, a tap on the cross right after a quick swipe through the story is no longer lost.
+- In Safari, the image to share comes out at its full size and with its text.
+- In Safari, a first visit no longer announces a new version.
+- On a phone, the dialogs of the administration open above the bars of the site, so that their buttons can be pressed.
+- On a phone, a large collection of badges no longer pushes the note below it under the pause button.
+
 ## 1.1.0
 
 ### Added

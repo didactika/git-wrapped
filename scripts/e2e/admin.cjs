@@ -55,7 +55,7 @@ function mockGithub(page, state = {}) {
 }
 
 async function session(browser, o) {
-  const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h || Math.round(o.w * 0.62) < 700 ? 800 : Math.round(o.w * 0.62) }, colorScheme: o.scheme || 'light', locale: o.locale || 'en-US', reducedMotion: 'reduce', deviceScaleFactor: 1, hasTouch: o.w < 800 });
+  const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h || Math.round(o.w * 0.62) < 700 ? 800 : Math.round(o.w * 0.62) }, colorScheme: o.scheme || 'light', locale: o.locale || 'en-US', reducedMotion: o.motion ? 'no-preference' : 'reduce', deviceScaleFactor: 1, hasTouch: o.w < 800 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -537,6 +537,18 @@ async function oneLine(page, w) {
 
 /** The finishing details: alignment, steady columns, merging without losing anything, the organisations of a person, focus rings. */
 async function finishing(browser) {
+  // with motion, as most people have it, a dialog of a phone still lies over the bars of the site
+  {
+    const s = await session(browser, { w: 360, motion: true }); const { page } = s;
+    await page.goto(`${DEMO}/#/demo/admin`); await page.waitForSelector('.adm');
+    await page.goto(`${DEMO}/#/admin/studio/new`); await page.getByRole('button', { name: /^Night owl/ }).click(); await page.waitForTimeout(600);
+    for (const name of ['Close', 'Create badge']) {
+      const under = await page.locator('.modal').getByRole('button', { name, exact: true }).evaluate((el) => { const b = el.getBoundingClientRect(); const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(top) ? null : top?.closest('nav, header, div')?.className; });
+      if (under !== null) bad('dialog', `“${name}” is under ${under}`); else ok(`dialog: “${name}” can be pressed on a phone`);
+    }
+    await s.ctx.close();
+  }
+
   // one centre line, at every width
   for (const w of WIDTHS) {
     const s = await session(browser, { w, seed: adminSession() }); await mockGithub(s.page, {});
