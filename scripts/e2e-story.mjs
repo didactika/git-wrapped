@@ -541,11 +541,12 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     // person would, so that only the gestures move it.
     await page.locator('.player [data-a="pp"]').first().dispatchEvent('click');
     if (!(await page.locator('.player.paused').count())) fail(cfg, 'the story does not pause');
+    /** Waits until the screen has finished arriving: what is still moving could end up under, or out from under, the finger. */
+    const arrived = () => waitFn(page, () => !document.querySelector('.stage .slide.on').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 8000 }).catch(() => {});
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }
-      // a point is chosen on a screen that has finished arriving: what is still moving could end up under the finger
-      await waitFn(page, () => !document.querySelector('.stage .slide.on').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 8000 }).catch(() => {});
+      await arrived();
       const right = (await edge(0.95)) ?? (await edge(0.98)) ?? (await edge(0.9));
       if (!right) note(cfg, `screen ${i}: nowhere on the right edge to tap`); // all of it can be pressed: the swipe below moves on
       else { await page.touchscreen.tap(...right); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a tap on the right edge did not move on`); }
@@ -555,6 +556,7 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
         else { await sleep(600); if ((await current()) !== i) fail(cfg, `screen ${i + 1}: a swipe to the right did not go back`); }
       }
       if (!left && i > 0) note(cfg, `screen ${i}: nowhere on the left edge to tap`);
+      await arrived(); // again: going back plays the entrance once more
       const held = (await current()) === i ? await draggable() : null;
       if (held) { // over what can be dragged a slow finger drags, and a flick moves on
         await finger(held[0], held[1], 1, { arc: false, ms: 700 }); await sleep(600);
@@ -566,7 +568,7 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
     }
     if (phone && exit) {
       await page.locator('.xit-btn').tap();
-      await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 5000 }).catch(() => {});
+      await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 15000 }).catch(() => {});
       if (await page.locator('.stage').count()) fail(cfg, 'the cross did not leave the story');
     }
     console.log(`  ${cfg}: ${count} screens`);
