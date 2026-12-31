@@ -1,0 +1,296 @@
+/* ───────── what can be pressed: opens a detail ───────── */
+.stage [data-d] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage [data-d]:not(svg, svg *):active {
+  scale: 0.95;
+}
+/* a scale would move a shape placed by its `transform` attribute out from under the finger */
+.stage svg[data-d]:active,
+.stage svg [data-d]:active {
+  opacity: 0.7;
+}
+/* month and day of the calendar */
+.mo .c {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+}
+.mo .mn {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 1cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.78;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: max(9px, 2.4cqw);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mo .mn::after {
+  content: "\203A";
+  margin-left: 0.5em;
+  opacity: 0.7;
+  font-family: var(--text);
+}
+.mo .mn:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.mo .c:hover {
+  outline: 0.4cqw solid var(--fgc);
+}
+/* reloj y barras de meses */
+.dial .b {
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+button.b {
+  cursor: pointer;
+}
+.dial button.b:hover {
+  filter: brightness(1.5);
+  width: 4.4cqw;
+  margin-left: -2.2cqw;
+}
+.mbars button {
+  cursor: pointer;
+}
+/* racha */
+.streak button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: 700 max(9px, 2.6cqw) var(--mono);
+}
+.streak button:hover {
+  outline: 0.4cqw solid var(--fgc);
+  outline-offset: 0.2cqw;
+}
+/* leyenda de lenguajes */
+.leg .lg {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  min-width: 0;
+  padding: 1.2cqw 2.2cqw;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-family: var(--text);
+  font-size: 2.8cqw;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.leg .lg::after {
+  content: "\203A";
+  margin-left: auto;
+  opacity: 0.7;
+  font: 600 4cqw/1 var(--text);
+}
+.leg .ln {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leg .lg:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.leg > span {
+  padding: 1.2cqw 2.2cqw;
+  font-size: 2.8cqw;
+}
+/* rasgos */
+.trait {
+  width: 100%;
+  padding: 1.2cqw 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 3.1cqw;
+  text-align: left;
+  cursor: pointer;
+}
+.trait > span:first-child::after {
+  content: "\00a0\203A";
+  opacity: 0.65;
+}
+.trait:hover b,
+.trait:hover > span:first-child {
+  color: var(--hi);
+}
+/* insignias */
+button.bd {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.bd > span:last-child::after {
+  content: "\00a0\203A";
+  opacity: 0.65;
+}
+button.bd:hover .hx {
+  filter: brightness(1.12);
+  scale: 1.07;
+}
+.bd .hx {
+  transition: scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+/* palabras, plugin, red, burbujas, terminal */
+.net .nd circle {
+  stroke: var(--hi);
+  stroke-width: 0.5;
+}
+.net .nd:focus {
+  outline: none;
+}
+.net .nd:focus-visible circle {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.venn .c[data-d] {
+  cursor: pointer;
+}
+.term[data-d] {
+  position: relative;
+  cursor: pointer;
+  padding-right: 10cqw;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.term[data-d]::after {
+  content: "\203A";
+  position: absolute;
+  right: 3.4cqw;
+  top: 50%;
+  translate: 0 -54%;
+  font: 600 10cqw/1 var(--text);
+  opacity: 0.65;
+}
+.term[data-d]:hover {
+  border-color: color-mix(in srgb, var(--fgc) 50%, transparent);
+  background: color-mix(in srgb, var(--fgc) 10%, transparent);
+}
+.grb {
+  display: block;
+  width: 100%;
+  padding: 2cqw;
+  margin: -2cqw;
+  border: 0;
+  border-radius: 3cqw;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.gr li {
+  display: block;
+}
+.gr .grb {
+  width: calc(100% + 4cqw);
+}
+.grb:hover {
+  background: color-mix(in srgb, var(--fgc) 8%, transparent);
+}
+.gh .gp::after {
+  content: "\00a0\203A";
+  opacity: 0.6;
+}
+.gr .r {
+  display: grid;
+}
+/* "see more" button */
+.dtl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2cqw;
+  align-self: flex-start;
+  margin-top: 4cqw;
+  padding: 2cqw 3.8cqw;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  background: transparent;
+  color: inherit;
+  font: 600 3.3cqw/1.2 var(--text);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.dtl::after {
+  content: "\203A";
+  font: 600 5.4cqw/0.6 var(--text);
+}
+.dtl:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.pillrow .dtl {
+  margin: 0;
+  padding: 1.4cqw 3cqw;
+  font: 3cqw var(--mono);
+}
+.pillrow .dtl span {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+}
+.slide > .dtl {
+  margin-bottom: 0;
+}
+/* ring that invites to press the highest element */
+.cue {
+  position: relative;
+}
+.cue::after {
+  content: "";
+  position: absolute;
+  inset: -0.9cqw;
+  border: 0.5cqw solid var(--hi);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.on .cue::after {
+  animation: cue 1.8s ease-out 2.6s 3;
+}
+.player.still .cue::after {
+  opacity: 0.8;
+  animation: none;
+}
+@keyframes cue {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.mbars .pk.cue::after {
+  border-color: var(--white);
+}

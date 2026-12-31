@@ -1,0 +1,117 @@
+/* App chrome: the Didactika design system plus the support palette of tokens.css. The story player keeps its own bold palette: the legacy names below are only for it. */
+:root {
+  --blue: #2e3bff;
+  --orange: #ff5b1f;
+  --mint: #2fe0b0;
+  --pink: #ff9ad5;
+  --lemon: #f2e63d;
+  --ink: #10121c;
+  --violet: #6a3df0;
+  --cyan: #19b5d8;
+  --white: #ffffff;
+  --red: #e23b2e;
+  --muted: var(--bs-secondary-color);
+  --display: var(--font-display);
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font: 400 0.9375rem/1.5 var(--bs-font-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: var(--bs-link-color);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  font-weight: 650;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1.0625rem;
+}
+h3 {
+  font-size: 1.0625rem;
+}
+code,
+pre,
+kbd {
+  font-family: var(--bs-font-mono);
+  font-size: 0.8125rem;
+}
+.muted {
+  color: var(--bs-secondary-color);
+}
+.small {
+  font-size: 0.8125rem;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--bs-card-bg);
+  padding: 0.5rem 1rem;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-raised);
+}
+.skip:focus {
+  top: 0.5rem;
+}

@@ -1,0 +1,89 @@
+/* switch: a pill track that is always visible (border and fill 3:1 against the card), a thumb that changes colour, and a 44 px target that is the whole label */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  min-height: var(--tap);
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.switch-track {
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: var(--r-pill);
+  background: var(--ctl-off);
+  border: 2px solid var(--ctl-border);
+  position: relative;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 50%;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: -0.475rem;
+  border-radius: 50%;
+  background: var(--ctl-border);
+  transition:
+    transform 0.2s,
+    background-color 0.2s,
+    width 0.15s;
+}
+.switch:hover input:not(:disabled):not(:checked) + .switch-track {
+  border-color: var(--ctl-on);
+}
+.switch:hover input:not(:disabled):not(:checked) + .switch-track::after {
+  background: var(--ctl-on);
+}
+.switch input:checked + .switch-track {
+  background: var(--ctl-on);
+  border-color: var(--ctl-on);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(1.2rem);
+  background: #fff;
+}
+.switch:hover input:not(:disabled):checked + .switch-track {
+  background: color-mix(in srgb, var(--ctl-on) 86%, var(--bs-body-color));
+}
+.switch input:active:not(:disabled) + .switch-track::after {
+  width: 1.15rem;
+}
+.switch input:active:not(:disabled):checked + .switch-track::after {
+  transform: translateX(1rem);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 2px;
+}
+.switch input:disabled {
+  cursor: not-allowed;
+}
+.switch input:disabled + .switch-track,
+.switch input:disabled ~ span {
+  opacity: 0.5;
+}
+.switch:has(input:disabled) {
+  cursor: not-allowed;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}

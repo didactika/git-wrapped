@@ -1,5 +1,5 @@
 import { esc, rv, odo, rng, hashStr, IC, icon } from '@git-wrapped/module-api/html';
-import { MORE_ICONS } from '../art/icons';
+import { MORE_ICONS } from '../features/badges/icons';
 export { esc, rv, odo, rng, hashStr, IC, icon };
 
 // The library of badge icons joins the ones a module can name: `icon` draws any of them.

@@ -1,0 +1,98 @@
+/* checkboxes and radios: drawn by the app so that they are visible in both themes (border 3:1, brand colour when on) */
+input[type="checkbox"]:not([role="switch"]),
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 2px solid var(--ctl-border);
+  background: var(--bs-card-bg);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+input[type="checkbox"]:not([role="switch"]) {
+  border-radius: 0.3rem;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:not([role="switch"])::after {
+  content: "";
+  width: 0.34rem;
+  height: 0.62rem;
+  margin-top: -0.1rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s;
+}
+input[type="checkbox"]:not([role="switch"]):checked,
+input[type="checkbox"]:not([role="switch"]):indeterminate {
+  background: var(--ctl-on);
+  border-color: var(--ctl-on);
+}
+input[type="checkbox"]:not([role="switch"]):checked::after {
+  transform: rotate(45deg) scale(1);
+}
+input[type="checkbox"]:not([role="switch"]):indeterminate::after {
+  width: 0.6rem;
+  height: 0;
+  margin: 0;
+  border-width: 0 0 2px;
+  transform: scale(1);
+}
+input[type="radio"]:checked {
+  border-color: var(--ctl-on);
+  background: radial-gradient(circle, var(--ctl-on) 0 38%, var(--bs-card-bg) 44%);
+}
+input[type="checkbox"]:not([role="switch"]):hover:not(:disabled):not(:checked),
+input[type="radio"]:hover:not(:disabled):not(:checked) {
+  border-color: var(--ctl-on);
+}
+input[type="checkbox"]:not([role="switch"]):focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 2px;
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.5rem;
+}
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.toolbar > .search-box {
+  flex: 1;
+  min-width: 0;
+}
+.toolbar > .select-field {
+  flex: 0 1 11rem;
+  min-width: 7rem;
+}
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--bs-link-color);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}

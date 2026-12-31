@@ -1,0 +1,306 @@
+/* ---- people ---- */
+.dtable .table td,
+.dtable .table th {
+  vertical-align: middle;
+}
+.dtable .tablewrap {
+  --table-h: min(36rem, calc(100dvh - 22rem));
+  min-height: 12rem;
+}
+.sel-col {
+  width: 2.75rem;
+  text-align: center;
+  padding-inline: 0.5rem !important;
+}
+.check {
+  cursor: pointer;
+}
+.dtable tr.is-selected td {
+  background: color-mix(in srgb, var(--bs-primary) 7%, var(--bs-card-bg));
+}
+.dtable tr.is-leaving td {
+  opacity: 0.62;
+}
+.dtable-empty {
+  min-height: 18rem;
+}
+.years-table {
+  min-width: 0;
+}
+.year-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.year-actions .switch {
+  min-width: 9rem;
+}
+/* The label floats over the value, so the box does not grow with it: one width holds it and lines the column up. */
+.years-table .year-actions .select-field {
+  width: 10rem;
+  flex: none;
+}
+/* The list of years has no selection, so its cards take the whole width; the switch sits at one end and the preview at the other. */
+/* With the side menu taking its share there is no room for the label of the switch: the column names it, and it is still read aloud. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .years-table .year-actions .switch {
+    min-width: 0;
+  }
+  .years-table .year-actions .switch span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .years-table .dtable .table tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .years-table .dtable .table tbody tr td[data-label] {
+    grid-column: 1;
+  }
+  .years-table .year-actions {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+.person-cell:hover b {
+  color: var(--bs-link-color);
+  text-decoration: underline;
+}
+.person-name {
+  display: grid;
+  min-width: 7.5rem;
+  line-height: 1.25;
+}
+.person-name b,
+.person-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18rem;
+}
+.avatar.sm {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+  display: grid;
+}
+.avatar.lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.0625rem;
+  display: grid;
+}
+/* accounts: a profile that can be opened is a pill with its arrow; one without a known profile is plain text */
+.acct-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-chips);
+  min-width: 0;
+}
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 14rem;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.account .icon {
+  flex: none;
+}
+.account-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-plain {
+  padding: 0.15rem 0;
+}
+a.account {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--bs-border-color);
+  text-decoration: none;
+  color: var(--bs-body-color);
+}
+a.account:hover {
+  border-color: var(--bs-primary);
+  color: var(--bs-link-color);
+  text-decoration: underline;
+}
+a.account:active {
+  background: color-mix(in srgb, var(--bs-primary) 14%, var(--bs-secondary-bg));
+}
+.ext {
+  flex: none;
+  opacity: 0.75;
+  margin-left: 0.15rem;
+  vertical-align: -0.1em;
+}
+.account-name {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.account-name:hover {
+  color: var(--bs-link-color);
+  text-decoration-color: currentColor;
+}
+.account-name:focus-visible,
+a.account:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 2px;
+}
+/* the state of a person: the badge is a button that says why */
+.status-wrap {
+  display: inline-flex;
+}
+.adm .status-why,
+.drawer .status-why {
+  min-height: 2rem;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+}
+.status-why:hover {
+  background: none;
+}
+.status-why .badge {
+  border: 1px solid transparent;
+}
+.status-why:hover .badge,
+.status-why[aria-expanded="true"] .badge {
+  border-color: currentColor;
+}
+.status-why .badge .icon {
+  margin: 0;
+}
+.status-why .status-more {
+  opacity: 0.6;
+}
+.adm .popover {
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+  padding: 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--r-card);
+  background: var(--bs-card-bg);
+  color: var(--bs-body-color);
+  box-shadow: var(--shadow-dropdown);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+  line-height: 1.45;
+}
+.adm .popover-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+}
+/* the table has to fit: accounts stack inside their column and the little chart needs room */
+.dtable .acct-list {
+  max-width: 13rem;
+}
+.dtable .account {
+  max-width: 13rem;
+}
+.dtable .table th,
+.dtable .table td {
+  padding-inline: 0.6rem;
+}
+/* with the columns held, what is longer than its column is cut inside it (the name carries its whole text in a title) */
+.dtable .person-cell {
+  max-width: 100%;
+}
+.dtable .person-name {
+  min-width: 7.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dtable .person-cell .avatar {
+  flex: none;
+}
+/* what varies from row to row asks for the same room on every page, so the first widths serve them all */
+.dtable .cell-badges {
+  min-width: 8.75rem;
+}
+.dtable .cell-date {
+  display: inline-block;
+  min-width: 6.75rem;
+}
+.dtable td .acct-list {
+  width: 12rem;
+  max-width: 100%;
+}
+.dtable td .account {
+  max-width: 100%;
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+  .dtable td .acct-list {
+    width: 10rem;
+  }
+}
+/* From this width a full name of some 24 characters shows whole: the column of the names asks for the room before the rest. */
+@media (min-width: 1440px) {
+  .dtable .person-name {
+    min-width: 13.5rem;
+  }
+  .dtable td .acct-list {
+    width: 9rem;
+  }
+  .dtable .cell-badges {
+    min-width: 7.5rem;
+  }
+  .dtable .table th {
+    white-space: normal;
+  }
+  .dtable .table th,
+  .dtable .table td {
+    padding-inline: 0.45rem;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .dtable .cell-spark svg {
+    display: none;
+  }
+  .dtable .acct-list {
+    max-width: 10.5rem;
+  }
+  .dtable .account {
+    max-width: 10.5rem;
+  }
+  .dtable .person-name b,
+  .dtable .person-name small {
+    max-width: 10rem;
+  }
+  .dtable .table th {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,177 @@
+/* The charts of the dashboard. */
+.area {
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.area-read {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  min-height: 1.6rem;
+}
+.area-read b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.area-svg {
+  width: 100%;
+  display: block;
+  border-radius: var(--r-control);
+  touch-action: pan-y;
+}
+.area-svg:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 2px;
+}
+.area-grid {
+  stroke: var(--bs-border-color);
+  stroke-dasharray: 2 4;
+}
+.area-line {
+  fill: none;
+  stroke: var(--bs-primary);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.area-fill {
+  fill: var(--bs-primary);
+  opacity: 0.16;
+}
+.area-fade {
+  transition: opacity 0.6s ease;
+}
+.area-cursor {
+  stroke: var(--bs-primary);
+  stroke-opacity: 0.45;
+}
+.area-dot {
+  fill: var(--bs-card-bg);
+  stroke: var(--bs-primary);
+  stroke-width: 2.5;
+}
+.heat {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+.heat-row {
+  display: grid;
+  grid-template-columns: 2.75rem repeat(12, minmax(1.6rem, 1fr));
+  gap: 0.3rem;
+  align-items: center;
+  min-width: 24rem;
+}
+.heat-m {
+  font-size: 0.6875rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+  text-transform: capitalize;
+}
+.heat-year {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.heat-cell {
+  display: grid;
+  place-items: center;
+  min-height: 2.4rem;
+  border-radius: 0.3rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bs-body-color);
+  background: color-mix(in srgb, var(--bs-primary) calc(var(--v) * 85%), var(--bs-secondary-bg));
+}
+.heat-cell.is-zero {
+  background: var(--bs-secondary-bg);
+}
+.hbars {
+  display: grid;
+  gap: 0.7rem;
+}
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+}
+.hbar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.hbar-val {
+  font-variant-numeric: tabular-nums;
+}
+.hbar-track {
+  grid-column: 1/-1;
+  height: 0.5rem;
+  border-radius: var(--r-pill);
+  background: var(--bs-border-color);
+  overflow: hidden;
+}
+.hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bs-primary);
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hbar-hint {
+  grid-column: 1/-1;
+  font-size: 0.75rem;
+  margin-top: -0.15rem;
+}
+.split-bar {
+  display: flex;
+  height: 0.9rem;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  gap: 2px;
+  background: var(--bs-secondary-bg);
+}
+.split-bar span {
+  min-width: 0.5rem;
+}
+.split-success {
+  background: var(--bs-success);
+}
+.split-secondary {
+  background: var(--bs-secondary-color);
+}
+.split-info {
+  background: var(--bs-info);
+}
+.split-legend {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.split-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.team-people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.35rem;
+}
+.team-person .avatar {
+  display: grid;
+}
+.adm .badge-danger,
+.drawer .badge-danger,
+.modal .badge-danger {
+  color: var(--err-ink);
+}
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

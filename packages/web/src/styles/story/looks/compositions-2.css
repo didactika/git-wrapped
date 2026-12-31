@@ -1,0 +1,243 @@
+/* Compositions: languages, repositories, closing and the marks of a design. */
+/* languages: one band split among them, or a ring */
+.stage .slide.sl-languages[data-v="1"] .waffle {
+  display: flex;
+  gap: 0;
+  height: 56cqw;
+  width: 100%;
+  border-radius: 4cqw;
+  overflow: hidden;
+}
+.stage .slide.sl-languages[data-v="1"] .waffle i {
+  flex: 1;
+  aspect-ratio: auto;
+  height: 100%;
+  border-radius: 0;
+}
+.on.slide.sl-languages[data-v="1"] .waffle i {
+  transform-origin: 50% 100%;
+  animation-name: bar-y;
+  animation-duration: 0.8s;
+}
+.stage .slide.sl-languages[data-v="1"] .waffle i[data-d]:hover {
+  transform: scaleY(1.04);
+}
+.stage .slide.sl-languages[data-v="2"] .waffle {
+  --dia: 78cqw;
+  display: block;
+  position: relative;
+  width: var(--dia);
+  height: var(--dia);
+  margin-inline: auto;
+}
+.stage[data-mode="wide"] .slide.sl-languages[data-v="2"] .waffle {
+  --dia: min(86cqw, 56cqh);
+  width: var(--dia);
+}
+.stage .slide.sl-languages[data-v="2"] .waffle i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--dia) * 0.012);
+  width: calc(var(--dia) * 0.024);
+  height: calc(var(--dia) * 0.2);
+  aspect-ratio: auto;
+  border-radius: 99px;
+  transform-origin: 50% calc(var(--dia) / 2);
+  rotate: calc(var(--i) * 3.6deg);
+}
+
+/* repositories: standing columns, or blocks as long as their share */
+.stage .slide.sl-repos[data-v="1"] .rank {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2.4cqw;
+  height: 86cqw;
+  align-items: stretch;
+}
+.stage[data-mode="wide"] .slide.sl-repos[data-v="1"] .rank {
+  height: min(90cqw, 60cqh);
+}
+.stage .slide.sl-repos[data-v="1"] .rank li {
+  display: flex;
+  min-width: 0;
+}
+.stage .slide.sl-repos[data-v="1"] .rk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 1.4cqw;
+  text-align: center;
+}
+.stage .slide.sl-repos[data-v="1"] .rk::after {
+  display: none;
+}
+.stage .slide.sl-repos[data-v="1"] .rk .n {
+  font-size: 7cqw;
+}
+.stage .slide.sl-repos[data-v="1"] .rk em {
+  font-size: 4.6cqw;
+}
+.stage .slide.sl-repos[data-v="1"] .rk .t {
+  order: 1;
+  flex: 1;
+  height: auto;
+  width: 100%;
+  margin: 0;
+  position: relative;
+  border-radius: 2cqw;
+}
+.stage .slide.sl-repos[data-v="1"] .rk .t i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--w);
+  border-radius: 2cqw;
+}
+.on.slide.sl-repos[data-v="1"] .rk .t i {
+  transform-origin: 50% 100%;
+  animation-name: bar-y;
+}
+.stage .slide.sl-repos[data-v="1"] .rk b {
+  order: 2;
+  font-size: max(9px, 2.4cqw);
+  min-height: 3.6em;
+}
+.stage .slide.sl-repos[data-v="2"] .rank {
+  gap: 2cqw;
+}
+.stage .slide.sl-repos[data-v="2"] .rank li {
+  width: calc(56% + var(--w) * 0.44);
+}
+.stage .slide.sl-repos[data-v="2"] .rk {
+  width: 100%;
+  margin: 0;
+  padding: 3cqw;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--fgc);
+  color: var(--bgc);
+  border-radius: 0 3cqw 3cqw 0;
+}
+.stage .slide.sl-repos[data-v="2"] .rk :is(.n, .t),
+.stage .slide.sl-repos[data-v="2"] .rk::after {
+  display: none;
+}
+.stage .slide.sl-repos[data-v="2"] .rk b {
+  font-size: 3.4cqw;
+}
+
+/* closing: three tickets one under another, or one large card over two */
+.stage .slide.sl-share[data-v="1"] .cards,
+.stage .slide.sl-share[data-v="2"] .cards {
+  height: auto;
+  gap: 3cqw;
+}
+.stage .slide.sl-share:is([data-v="1"], [data-v="2"]) .sc {
+  position: static;
+  width: auto;
+  transform: none;
+}
+.stage .slide.sl-share[data-v="1"] .cards {
+  display: flex;
+  flex-direction: column;
+}
+.stage .slide.sl-share[data-v="1"] .sc {
+  flex-direction: row;
+  align-items: center;
+  gap: 3cqw;
+  aspect-ratio: auto;
+  padding: 5cqw;
+  text-align: left;
+}
+.stage .slide.sl-share[data-v="1"] .sc b {
+  text-align: right;
+}
+.stage .slide.sl-share[data-v="2"] .cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.stage .slide.sl-share[data-v="2"] .sc {
+  aspect-ratio: 1;
+  align-items: flex-start;
+  text-align: left;
+}
+.stage .slide.sl-share[data-v="2"] .sc3 {
+  grid-column: 1/-1;
+  order: -1;
+  aspect-ratio: 2/1;
+}
+.stage .slide.sl-share[data-v="2"] .sc3 b {
+  font-size: 9cqw;
+}
+
+/* Tight letter spacing eats the gap between words in large type: the gap gets it back. */
+.slide :is(.mega, .say, .h2, .unit, .arch, .quote) {
+  word-spacing: 0.1em;
+}
+
+/* long names take one line of the ranking, two under a column */
+.slide.sl-repos .rank .rk > b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage .slide.sl-repos[data-v="1"] .rk b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  width: 100%;
+}
+.stage[data-mode="wide"] .slide.sl-open[data-v="2"] .ringc {
+  font-size: min(36cqw, 30cqh);
+}
+/* with the most badges, their grid takes the room of the line under them */
+.sl-badges:has([data-size="xl"]) .foot {
+  display: none;
+}
+
+/* the mark of a design on the banner of its years */
+.wrapped-banner .wb-mark {
+  position: absolute;
+  right: -2rem;
+  bottom: -2rem;
+  width: 14rem;
+  height: 14rem;
+  fill: currentColor;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* each year card of the journey wears the colours and the mark of its design */
+.year-card .year-strip {
+  display: flex;
+  height: 0.375rem;
+  border-radius: var(--bs-border-radius-pill, 50rem);
+  overflow: hidden;
+}
+.year-card .year-strip i {
+  flex: 1;
+  background: var(--blue);
+}
+.year-card .year-strip i:nth-child(2) {
+  background: var(--lemon);
+}
+.year-card .year-strip i:nth-child(3) {
+  background: var(--pink);
+}
+.year-card .year-mark-shape {
+  align-self: flex-end;
+  width: 2rem;
+  height: 2rem;
+  fill: currentColor;
+  opacity: 0.3;
+}
+
+/* the detail sheets of a design of its own take its colours; it may restyle them in its design.css */
+.dt-layer[data-design]:not([data-design="classic"]) {
+  --tone-l: var(--blue);
+  --tone-d: var(--mint);
+}

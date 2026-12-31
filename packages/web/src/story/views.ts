@@ -1,5 +1,5 @@
-import { moduleBadges, moduleView } from '../modules';
-import { imageOf } from '../art/medal';
+import { moduleBadges, moduleView } from '../app/modules';
+import { imageOf } from '../features/badges/medal';
 import { CONDITION_TEXTS, DEFAULT_PACK, condProgress, dayOf, describeCond, partRatio, type BadgeRule, type CondPart, type EarnedBadge, type LockedBadge, type MetricId, type Stats } from '@git-wrapped/core';
 
 // The progress towards a condition lives in the core (the profile evaluation uses it too); re-exported for the web.

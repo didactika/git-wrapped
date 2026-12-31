@@ -1,0 +1,69 @@
+/* ---- illustrations -------------------------------------------------------------------------------------------------------- */
+.pwa-art {
+  width: 100%;
+  max-width: 13rem;
+  height: auto;
+  color: var(--bs-secondary-color);
+}
+.pwa-art .a-page,
+.pwa-art .a-bar,
+.pwa-art .a-row {
+  stroke: var(--bs-border-color);
+  stroke-width: 1;
+}
+.pwa-art .a-page {
+  fill: var(--bs-card-bg);
+}
+.pwa-art .a-bar {
+  fill: var(--bs-card-bg);
+}
+.pwa-art .a-row {
+  fill: var(--bs-tertiary-bg);
+}
+.pwa-art .a-line {
+  fill: var(--bs-secondary-bg);
+}
+.pwa-art .a-pick {
+  fill: color-mix(in srgb, var(--bs-primary) 14%, var(--bs-card-bg));
+  stroke: var(--bs-primary);
+  stroke-width: 1.5;
+}
+.pwa-art .a-ico {
+  color: var(--bs-secondary-color);
+}
+.pwa-art .a-hi {
+  color: var(--bs-primary);
+}
+.pwa-art .a-hi-fill,
+.pwa-art .a-icon,
+.pwa-art .a-pill {
+  fill: var(--bs-primary);
+}
+.pwa-art .a-spark,
+.pwa-art .a-pill-ink {
+  fill: var(--bs-on-solid);
+}
+.pwa-art .a-ring {
+  fill: none;
+  stroke: var(--bs-primary);
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pwa-pulse 1.8s ease-in-out infinite;
+}
+@keyframes pwa-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-art .a-ring {
+    animation: none;
+  }
+}

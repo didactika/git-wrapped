@@ -1,0 +1,120 @@
+/* tables */
+.table-box {
+  background: var(--bs-card-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.tablewrap {
+  --table-h: 26rem;
+  max-height: var(--table-h);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.tablewrap.is-empty {
+  min-height: 12rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--r-card);
+  background: var(--bs-card-bg);
+}
+/* Separate borders: with collapsed ones, the sticky first column paints over the row lines once the page scrolls. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+}
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bs-tertiary-bg);
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.6rem 0.75rem;
+  white-space: nowrap;
+  color: var(--bs-secondary-color);
+}
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  vertical-align: middle;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover td {
+  background: var(--bs-tertiary-bg);
+}
+.table .text-end,
+.text-end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.th-sort:hover {
+  color: var(--bs-link-color);
+}
+.table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bs-card-bg);
+}
+.table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--bs-border-color);
+  background: var(--bs-card-bg);
+  font-size: 0.8125rem;
+}
+.pager-size {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+}
+.pager-size select {
+  width: auto;
+  min-height: 2rem;
+  padding-block: 0.1rem;
+}
+.pager-range {
+  color: var(--bs-secondary-color);
+}
+@media (max-width: 767px) {
+  .hide-narrow {
+    display: none;
+  }
+  .pager-size span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,8 +1,8 @@
 import type { TFn } from '@git-wrapped/core';
-import { medalParts } from '../art/medal';
+import { medalParts } from '../features/badges/medal';
 import type { Look } from '@git-wrapped/core';
 import { IC, breakParts } from './util';
-import { numberFmt } from '../views/admin/format';
+import { numberFmt } from '../features/admin/shared/format';
 import { NavStack, type Block, type DetailView, type Metric, type Point, type Row } from './model';
 import { roveKey, setupRove } from './rove';
 import { ICON, h, hostFor, openShell, s, svgIcon, type Shell } from './sheet';

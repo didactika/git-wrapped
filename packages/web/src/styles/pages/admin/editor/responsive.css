@@ -1,0 +1,201 @@
+@media (max-width: 999px) {
+  .tpl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .modal.modal-xl {
+    height: 94dvh;
+    max-height: 94dvh;
+  }
+  .ed-tabs,
+  .ed-panel,
+  .tpl-pane {
+    padding-inline: 1rem;
+  }
+  .ed-missing {
+    flex-basis: 100%;
+  }
+  .tpl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pick-grid.is-icons {
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  }
+}
+@media (pointer: coarse) {
+  .combo-list .dropdown-item {
+    min-height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tpl,
+  .pick,
+  .drop,
+  .ed-frame .bd,
+  .ed-strip > .icon {
+    transition: none;
+  }
+  .tpl:hover {
+    transform: none;
+  }
+  .figure-sample .emblem,
+  .figure-sample .emblem *,
+  .tpl .emblem,
+  .tpl .emblem * {
+    animation: none !important;
+  }
+}
+.ed-stage.is-zoom .bgfx {
+  display: none;
+}
+.ed-chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* ---- one column: the preview is a strip over the sections, and opens in full when pressed ---- */
+@media (max-width: 899px) {
+  .ed {
+    display: flex;
+    flex-direction: column;
+  }
+  .ed-preview {
+    flex: none;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .ed-who {
+    min-height: 0;
+  }
+  .ed-strip {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 4.25rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: transparent;
+    color: var(--bs-body-color);
+    text-align: left;
+    cursor: pointer;
+  }
+  .ed-strip:focus-visible {
+    outline-offset: -3px;
+  }
+  .ed-strip-mark {
+    flex: none;
+    display: flex;
+  }
+  .ed-strip-mark .rule-mark {
+    width: 3rem;
+    height: 3rem;
+  }
+  .ed-strip-text {
+    flex: 1;
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+  .ed-strip-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .ed-strip-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ed-strip-head .badge {
+    flex: none;
+  }
+  .ed-strip-count {
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
+    overflow-wrap: anywhere;
+  }
+  .ed-strip-count b {
+    color: var(--bs-body-color);
+    font-variant-numeric: tabular-nums;
+  }
+  .ed-strip > .icon {
+    flex: none;
+    transition: rotate 0.15s;
+  }
+  .ed-strip[aria-expanded="true"] > .icon {
+    rotate: 180deg;
+  }
+  /* Closed, it keeps its width: the screen inside is fitted and ready when it opens. */
+  .ed-full {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .ed-form {
+    flex: 1;
+  }
+  .ed.is-full .ed-preview {
+    flex: 1;
+    min-height: 0;
+    border-bottom: 0;
+  }
+  .ed.is-full .ed-full {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    overflow: auto;
+    visibility: visible;
+    padding: 0.25rem 1rem 1rem;
+  }
+  .ed.is-full .ed-form {
+    display: none;
+  }
+  .ed-stage {
+    flex: none;
+    height: min(24rem, 55dvh);
+    min-height: 0;
+  }
+}
+@media (max-width: 700px) {
+  .ed-tabs .nav-tabs {
+    gap: 0;
+  }
+  .ed-tabs .nav-link {
+    padding-inline: 0.6rem;
+  }
+}
+/* no edge between the screen brought up close and the ground around it */
+.ed-stage.is-zoom .snap.ed-frame,
+.ed-stage.is-zoom .snap.ed-frame .stage {
+  background: transparent;
+}
+/* A drawn sample keeps its size while its button has room for it and shrinks with it when it has not. */
+.pick > .rule-mark {
+  width: min(3.4rem, 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+.pick-grid.is-colors {
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+}
+@media (max-width: 700px) {
+  .pick-grid.is-samples {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .pick-grid.is-colors {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,125 @@
+/* ---------- skeleton ---------- */
+.jx-skel {
+  display: grid;
+  gap: 1.1rem;
+}
+.jx-skel-kpis {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+.jx-skel-two {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.jx-skel .placeholder[data-h] {
+  height: 8rem;
+}
+.jx-skel .placeholder[data-h="18rem"] {
+  height: 18rem;
+}
+.jx-skel .placeholder[data-h="14rem"] {
+  height: 14rem;
+}
+.jx-skel .placeholder[data-h="6rem"] {
+  height: 6rem;
+}
+
+/* ---------- touch and small screens ---------- */
+@media (pointer: coarse) {
+  .jx-legend-item {
+    min-height: 2.75rem;
+    padding-inline: 0.85rem;
+  }
+  .jx-tool,
+  .jx-detail-x {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .jx-seg .btn {
+    min-height: 2.75rem;
+  }
+  .jx-check-body {
+    min-height: 2.75rem;
+  }
+  .jx-person.is-link {
+    min-height: 2.75rem;
+  }
+  .jx-metric .form-select {
+    min-height: 2.75rem;
+  }
+}
+@media (max-width: 640px) {
+  .jx-card-head {
+    padding: 0.8rem 0.85rem 0.1rem;
+  }
+  .jx-card-body {
+    padding: 0.5rem 0.85rem 0.85rem;
+  }
+  .jx-people li,
+  .jx-minibars li {
+    grid-template-columns: minmax(0, 7rem) minmax(2rem, 1fr) auto;
+  }
+  .jx-readout {
+    padding: 0.4rem 0.6rem;
+  }
+  .jx-selbar {
+    padding: 0.6rem 0.85rem;
+  }
+  .jx-big b {
+    font-size: 1.9rem;
+  }
+}
+@media (max-width: 420px) {
+  .jx-rd-rows {
+    gap: 0.1rem 0.8rem;
+  }
+  .jx-rd-rows li {
+    font-size: 0.8125rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jx-page *,
+  .jx-page *::before,
+  .jx-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- fixes found in the browser ---------- */
+.jx-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.jx-drawer {
+  max-width: 100vw;
+}
+.jx-drawer-body {
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .jx-page .btn.jx-tool,
+  .jx-page .btn.jx-detail-x {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+  .jx-page .btn-sm {
+    min-height: 2.75rem;
+  }
+  .jx-page .btn.btn-icon.btn-sm {
+    width: 2.75rem;
+  }
+}
+.jx-hint {
+  white-space: normal;
+  max-width: calc(100% - 1rem);
+  text-align: center;
+  justify-content: center;
+}
+.jx-dbody .jx-spark {
+  width: 100%;
+  height: auto;
+  max-height: 4.5rem;
+}

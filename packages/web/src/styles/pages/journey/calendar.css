@@ -1,0 +1,160 @@
+/* ---------- calendar ---------- */
+.jx-cal {
+  outline: none;
+  border-radius: var(--r-control);
+}
+.jx-cal-scroll {
+  display: grid;
+  gap: 0.85rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+.jx-cal-year {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.jx-cal-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-left: 30px;
+}
+.jx-cal-label b {
+  font-size: 0.9375rem;
+}
+.jx-cal-label span {
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+.jx-cal-svg {
+  touch-action: pan-x pan-y;
+  cursor: pointer;
+  max-width: none;
+}
+.jx-cell {
+  --lv: color-mix(in srgb, var(--bs-body-color) 8%, var(--bs-card-bg));
+  fill: var(--lv);
+  background: var(--lv);
+  transition: opacity 0.2s;
+}
+.jx-cell.lv-1 {
+  --lv: color-mix(in srgb, var(--jx-c1) 30%, var(--bs-card-bg));
+}
+.jx-cell.lv-2 {
+  --lv: color-mix(in srgb, var(--jx-c1) 55%, var(--bs-card-bg));
+}
+.jx-cell.lv-3 {
+  --lv: color-mix(in srgb, var(--jx-c1) 78%, var(--bs-card-bg));
+}
+.jx-cell.lv-4 {
+  --lv: var(--jx-c1);
+}
+.jx-cell.is-out {
+  opacity: 0.28;
+}
+.jx-cell-ring {
+  fill: none;
+  stroke: var(--bs-body-color);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.jx-cell-ring.is-pin {
+  stroke: var(--bs-primary);
+  stroke-width: 2.5;
+}
+.jx-cal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+.jx-cal-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.jx-cal-scale i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+}
+
+/* ---------- small lists ---------- */
+.jx-people h3 {
+  margin-bottom: 0.4rem;
+}
+.jx-people ol,
+.jx-minibars {
+  display: grid;
+  gap: 0.35rem;
+}
+.jx-people li,
+.jx-minibars li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(2rem, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8125rem;
+  min-height: 1.75rem;
+}
+.jx-minibars li {
+  grid-template-columns: minmax(0, 6rem) minmax(2rem, 1fr) auto;
+}
+.jx-minibars li.is-on span:first-child,
+.jx-minibars li.is-on b {
+  font-weight: 700;
+}
+.jx-person {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.jx-person.is-link {
+  background: none;
+  border: 0;
+  padding: 0.2rem 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--r-control);
+}
+.jx-person.is-link:hover {
+  color: var(--bs-link-color);
+  text-decoration: underline;
+}
+.jx-person .jx-swatch {
+  flex: none;
+}
+.jx-meter {
+  display: block;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--bs-body-color) 8%, transparent);
+  overflow: hidden;
+}
+.jx-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+  transition: width 0.4s var(--jx-ease);
+  min-width: 2px;
+}
+.jx-people b,
+.jx-minibars b {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  text-align: right;
+}

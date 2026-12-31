@@ -2,7 +2,7 @@
 import type { Stats } from '@git-wrapped/core';
 import type { DesignModule } from '../types';
 import { figureName } from '../../figures';
-import { imageOf } from '../../../art/medal';
+import { imageOf } from '../../../features/badges/medal';
 import { breakParts, esc, hashStr, icon } from '../../util';
 import { A, V, B, dd, more, chronoKind, collaborators, traits, lockedBadges, badgeName, addDays, dayLabel, label, monthName, periodMonths, streakDots, viewFor, badgeArt } from '../../screens/parts';
 import type { EarnedBadge, LockedBadge } from '@git-wrapped/core';

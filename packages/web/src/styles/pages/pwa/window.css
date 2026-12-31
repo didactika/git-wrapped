@@ -1,0 +1,56 @@
+/* The site as an app: the install invitation, the notices of a new version and of no connection, and the touches of an installed window.
+   Colours, radii and shadows come from the tokens of the theme, so light and dark follow the rest of the page. */
+
+/* ---- installed window --------------------------------------------------------------------------------------------------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+select,
+summary,
+[role="tab"],
+.btn {
+  touch-action: manipulation;
+}
+.topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@media (display-mode: standalone),
+  (display-mode: fullscreen),
+  (display-mode: minimal-ui),
+  (display-mode: window-controls-overlay) {
+  /* No elastic bounce and no pull-to-refresh in the middle of a screen; no accidental selection of the chrome. */
+  html {
+    overscroll-behavior-y: none;
+  }
+  .topbar,
+  .btn,
+  .brand,
+  .avatar,
+  .user-meta,
+  .ctrl,
+  .skip,
+  .pwa-dock,
+  .seg,
+  select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  img,
+  svg {
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+  }
+}
+/* In the story a swipe is a gesture of the story, never a page bounce. */
+html[data-view="wrapped"] {
+  overscroll-behavior: none;
+}
+/* A wide window of an installed app uses its width instead of a centred phone-sized column. */
+@media (display-mode: standalone) and (min-width: 1200px),
+  (display-mode: window-controls-overlay) and (min-width: 1200px) {
+  .container {
+    max-width: min(96rem, 100%);
+  }
+}

@@ -1,0 +1,268 @@
+/* ───────── tablet and desktop: the stage is a landscape canvas ───────── */
+@media (min-width: 641px) {
+  .stage-page {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.5rem;
+  }
+  .stage-bar {
+    padding-block: 0.2rem;
+  }
+  .stage-layout {
+    flex: 1;
+    align-content: start;
+    padding-inline: 0.75rem;
+  }
+  /* The column never takes its width from what is inside: the stage is sized in px from the room left here, and an
+     automatic minimum would keep the old width when the window gets narrower. */
+  .player {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    justify-items: stretch;
+  }
+  .sdeck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .phone {
+    display: grid;
+    justify-items: center;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .stage {
+    width: var(--stage-w, 100%);
+    height: var(--stage-ph, auto);
+    aspect-ratio: 4/3;
+    border-radius: 1rem;
+    box-shadow:
+      0 1.75rem 3.5rem -1.25rem rgba(0, 0, 0, 0.5),
+      0 0 0 1px color-mix(in srgb, var(--bs-body-color) 12%, transparent);
+  }
+  /* under the stage, one thin line: the controls and the screen strip, as wide as the stage; the hint sits over the stage */
+  .sfoot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: var(--stage-w, 100%);
+    margin-inline: auto;
+  }
+  .sbar {
+    display: contents;
+  }
+  .ctrl {
+    flex: none;
+    gap: 0.25rem;
+  }
+  .ctrl button {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .ctrl svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .cap {
+    position: absolute;
+    z-index: 8;
+    left: 50%;
+    bottom: calc(100% + 0.5rem + 4px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    min-height: 0;
+    padding: 0.05rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--cap-fg, #fff) 25%, transparent);
+    border-radius: var(--r-pill);
+    background: var(--cap-bg, #10121c);
+    color: var(--cap-fg, #fff);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .cap:empty {
+    display: none;
+  }
+  .player:has(.stage.paneled) .cap {
+    visibility: hidden;
+  }
+  .rail {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (min-width: 900px) {
+  .sdeck {
+    grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+  }
+  .stage {
+    aspect-ratio: 16/9;
+  }
+  .nv {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--bs-border-color);
+    background: var(--bs-card-bg);
+    color: var(--bs-body-color);
+    box-shadow: var(--shadow-card);
+    transition:
+      transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+      box-shadow 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+  }
+  .nv svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .nv:hover {
+    border-color: var(--bs-primary);
+    color: var(--bs-link-color);
+    box-shadow: var(--shadow-raised);
+  }
+  .nv-prev:hover svg {
+    transform: translateX(-3px);
+  }
+  .nv-next:hover svg {
+    transform: translateX(3px);
+  }
+  .nv:active {
+    transform: scale(0.9);
+  }
+  .ctrl [data-a="prev"],
+  .ctrl [data-a="next"] {
+    display: none;
+  }
+}
+/* screen strip: one segment per screen in its colour, grouped by act; all of them fit, nothing scrolls. The name shows in a
+   label that floats above the strip (it takes no room) and leans inwards at both ends. */
+.rail-in {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+.rg {
+  flex: var(--n) 1 0;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+.th {
+  flex: 1;
+  min-width: 0;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.th .tb {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 2px;
+  background: var(--bgc);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bs-body-color) 30%, transparent);
+  transition: height 0.15s;
+}
+.th .tb i {
+  background: var(--fgc);
+  opacity: 0.55;
+}
+.th .tb.done i {
+  width: 0;
+}
+.th:hover .tb {
+  height: 0.625rem;
+}
+.th.on .tb {
+  height: 0.625rem;
+  box-shadow: 0 0 0 2px var(--bs-body-color);
+}
+.th:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 1px;
+}
+.th .tt {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 0.25rem);
+  left: calc(var(--p) * 100%);
+  translate: calc(var(--p) * -100%) 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--r-control);
+  background: var(--bs-body-color);
+  color: var(--bs-body-bg);
+  font: 600 0.75rem/1.3 var(--bs-font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+.th:hover .tt,
+.th:focus-visible .tt {
+  visibility: visible;
+}
+.rail-in:has(.th:hover) .th:not(:hover) .tt {
+  visibility: hidden;
+}
+.story-main.dt-behind {
+  transform: scale(0.97);
+  opacity: 0.55;
+}
+.story-main {
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1),
+    opacity 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-main {
+    transition: none;
+  }
+  .th .tb,
+  .nv,
+  .shr-btn {
+    transition: none;
+  }
+}
+@media (min-width: 641px) {
+  .stage-page {
+    min-height: 0;
+  }
+  .story-main {
+    justify-items: stretch;
+  }
+}
+@media (min-width: 641px) {
+  /* the page fills the window: the ambient background leaves no strip below */
+  html[data-view="wrapped"] #app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  html[data-view="wrapped"] #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  html[data-view="wrapped"] .stage-page {
+    flex: 1;
+  }
+}

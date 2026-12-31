@@ -1,0 +1,9 @@
+/* The styles of the editor of badges and archetypes, loaded with it. */
+
+/* The editor of badges and archetypes */
+@import "./dialog.css";
+@import "./pickers.css";
+@import "./conditions.css";
+@import "./combo.css";
+@import "./templates.css";
+@import "./responsive.css";

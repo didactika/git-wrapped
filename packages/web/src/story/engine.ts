@@ -5,7 +5,7 @@ import { inDesignOrder, withTexts } from './designs/use';
 import { figures, type Ctx } from './ctx';
 import { toneOf } from './model';
 import { confettiFx, figureFx, printFx, type FxCtx, type Stop } from './fx';
-import { moduleSlide } from '../modules';
+import { moduleSlide } from '../app/modules';
 import { $, $$, esc } from './util';
 import { isInteractive, openKey, prepareDetail } from './interact';
 import { openSheet } from './detail';

@@ -1,0 +1,151 @@
+/* menu: a pill button that opens a floating list of choices */
+.menu {
+  position: relative;
+  flex: none;
+}
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--bs-border-color);
+  background: color-mix(in srgb, var(--bs-card-bg) 82%, transparent);
+  color: var(--bs-body-color);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.menu-btn:hover {
+  border-color: color-mix(in srgb, var(--bs-primary) 50%, var(--bs-border-color));
+  background: var(--bs-card-bg);
+}
+.menu-btn:active {
+  transform: scale(0.97);
+}
+.menu.is-open .menu-btn {
+  border-color: var(--bs-primary);
+  background: var(--bs-card-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-primary) 18%, transparent);
+}
+.menu-btn .icon {
+  flex: none;
+}
+.menu-btn > .icon:first-child {
+  color: var(--bs-link-color);
+}
+.menu-caret {
+  opacity: 0.65;
+  transition: transform 0.2s;
+}
+.menu.is-open .menu-caret {
+  transform: rotate(180deg);
+}
+.menu-pop {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 0.45rem);
+  min-width: 11.5rem;
+  padding: 0.35rem;
+  background: var(--bs-card-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-dropdown);
+  animation: menu-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  display: grid;
+  gap: 0.1rem;
+}
+.menu-end {
+  right: 0;
+  transform-origin: top right;
+}
+.menu-start {
+  left: 0;
+  transform-origin: top left;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--bs-body-color);
+  font-size: 0.9375rem;
+  text-align: left;
+  transition: background-color 0.12s;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+}
+.menu-item:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+.menu-item[aria-checked="true"] {
+  font-weight: 650;
+  background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+}
+.menu-item-label {
+  flex: 1;
+  min-width: 0;
+}
+.menu-hint {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--bs-secondary-color);
+}
+.menu-check {
+  flex: none;
+  color: var(--bs-link-color);
+}
+.theme-btn {
+  flex: none;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+.theme-btn.is-turning .icon {
+  animation: theme-turn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes theme-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-btn.is-turning .icon {
+    animation: none;
+  }
+}
+@media (pointer: coarse) {
+  .menu-btn {
+    min-height: 2.75rem;
+  }
+  .theme-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .menu-item {
+    min-height: 2.75rem;
+  }
+}
