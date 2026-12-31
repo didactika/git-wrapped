@@ -40,7 +40,7 @@ export function Legend({
   const press = useRef<{ k: string; id: number } | null>(null);
   const long = useRef(false);
   return (
-    <ul class="jx-legend" role="group" aria-label={label}>
+    <ul class="jx-legend" aria-label={label}>
       {items.map((it) => {
         const off = hidden.has(it.key);
         return (

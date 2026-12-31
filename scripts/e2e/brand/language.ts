@@ -7,7 +7,7 @@ export async function languageMenu(): Promise<void> {
   await page.goto(base + '#/login');
   await sleep(1200);
   const btn = page.locator('.login-tools .menu-btn[aria-label^="Idioma"]');
-  ok((await btn.count()) === 1, 'language: button with the accessible name “Idioma: Español”');
+  ok((await btn.count()) === 1, 'language: button with the accessible name “Idioma: Español (ES)”');
   ok(/ES/.test(await btn.innerText()), 'language: the button shows the code ES');
   await btn.click();
   await sleep(250);

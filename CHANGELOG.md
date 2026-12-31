@@ -2,6 +2,16 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- With the keyboard, the people of the collaboration map open their detail, and a screen reader now finds them.
+- A detail sheet with nothing to press can be scrolled with the keyboard.
+- In the list of repositories of a source, one press of Escape closes the dialog.
+- The language menu says the code it shows as part of its name; the legend of the charts is read as a list.
+- Contrast: the current page of the administration menu, the pending changes, providers that are off, the activity grid of the dashboard and the formats of the share sheet.
+
 ## 1.3.0
 
 ### Changed

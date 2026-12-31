@@ -82,7 +82,8 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--bs-body-color);
-  background: color-mix(in srgb, var(--bs-primary) calc(var(--v) * 85%), var(--bs-secondary-bg));
+  /* 70% at most: the number written on the fullest cell still reads. */
+  background: color-mix(in srgb, var(--bs-primary) calc(var(--v) * 70%), var(--bs-secondary-bg));
 }
 .heat-cell.is-zero {
   background: var(--bs-secondary-bg);

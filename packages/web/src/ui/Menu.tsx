@@ -117,7 +117,8 @@ export function Menu({ label, value, items, onChange, icon, text, align = 'end' 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? `${id}-m` : undefined}
-        aria-label={cur ? `${label}: ${cur.label}` : label}
+        // The text shown is part of the name: who speaks to the page says what is read on the button.
+        aria-label={[cur ? `${label}: ${cur.label}` : label, text && `(${text})`].filter(Boolean).join(' ')}
         onClick={() => (open ? setOpen(false) : show(current))}
         onKeyDown={onButtonKey}
       >
