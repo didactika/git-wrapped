@@ -146,6 +146,15 @@ describe('a grid of badges', () => {
     expect(grid.style.gridTemplateColumns).toBeUndefined();
     expect(grid.children[0]!.firstElementChild!.style.width).toBeUndefined();
   });
+  it('says which box scrolls, and only that one', () => {
+    const { grid, size, fit } = badges(30);
+    Object.assign(grid, { overflow: 'auto', scrollHeight: 200 });
+    fit();
+    expect('scrolls' in grid.dataset).toBe(true);
+    size.height = 300;
+    fit();
+    expect('scrolls' in grid.dataset).toBe(false);
+  });
   it('goes back to the layout of its design when there is room again', () => {
     const { grid, size, fit } = badges(100);
     fit();
