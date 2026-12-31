@@ -21,6 +21,8 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 ### Fixed
 
 - Administration: the sample of how a badge or an archetype fits shows its real drawing instead of an empty hexagon.
+- Administration: the saving mark of the demo has a name for screen readers, and the buttons of the badge and archetype cards are no longer packed together.
+- The pulse ring of the collaboration screen no longer takes the tap meant for the closest collaborator.
 - Self-hosting with Docker Compose, Kubernetes or Helm: the addresses that save and remove a credential reach the sign-in service.
 - An own image of an archetype takes the shape of the frame of the design in magazine, botanical and vinyl.
 - Classic, magazine and terminal: on a phone, a badge name of one long word is hyphenated instead of broken anywhere.
