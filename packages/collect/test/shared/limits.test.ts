@@ -8,7 +8,7 @@ import {
   collectBitbucketServerWith,
   collectBitbucketWith,
 } from '../../src/providers/bitbucket';
-import { ApiClient } from '../../src/shared/common';
+import { ApiClient } from '../../src/shared/api-client';
 import { Gerrit, collectGerritWith } from '../../src/providers/gerrit';
 import { Gitea, collectGiteaWith } from '../../src/providers/gitea';
 import { GitHub, collectGitHubOrg } from '../../src/providers/github';

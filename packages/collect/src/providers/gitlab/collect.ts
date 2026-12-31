@@ -1,11 +1,4 @@
-import {
-  HOSTNAME,
-  emptyEvents,
-  isBotAccount,
-  repoAllowed,
-  type PersonEvents,
-  type WrappedConfig,
-} from '@git-wrapped/core';
+import { emptyEvents, isBotAccount, repoAllowed, type PersonEvents, type WrappedConfig } from '@git-wrapped/core';
 import {
   CONCURRENCY,
   MAX_REPOS,
@@ -16,162 +9,23 @@ import {
   mapLimit,
   upstreamFirst,
   unique,
-} from '../shared/common';
-import type { Step, Warn } from '../shared/common.types';
-import { request, waiting, type Fetch } from '../shared/http';
-import type { RequestOptions } from '../shared/http.types';
-import { mergeEvents } from '../shared/merge';
+} from '../../shared/common';
+import type { Step, Warn } from '../../shared/common.types';
+import { mergeEvents } from '../../shared/merge';
+import {
+  type Note,
+  type Mr,
+  GitLab,
+  type Project,
+  type GlCommit,
+  type Issue,
+  type Pipe,
+  type GitLabMember,
+} from './client';
+import { gitlabResolver } from './authors';
 
-export interface GitLabOptions extends RequestOptions {
-  host: string;
-  token: string;
-  fetch?: Fetch;
-}
 type Progress = (msg: string) => void;
 /** Called when a page limit leaves data unread. */
-type OnLimit = () => void;
-
-interface Project {
-  id: number;
-  path_with_namespace: string;
-  path: string;
-  visibility: string;
-  archived: boolean;
-  forked_from_project?: unknown;
-  empty_repo?: boolean;
-}
-interface GlCommit {
-  id: string;
-  created_at: string;
-  committed_date: string;
-  message: string;
-  author_name: string;
-  author_email: string;
-  parent_ids: string[];
-  stats?: { additions: number; deletions: number; total: number };
-}
-export interface GitLabMember {
-  username: string;
-  name: string;
-  email?: string;
-  public_email?: string;
-}
-interface Mr {
-  iid: number;
-  created_at: string;
-  merged_at: string | null;
-  closed_at: string | null;
-  state: string;
-  author: { username: string };
-  reviewers?: { username: string }[];
-}
-interface Note {
-  body: string;
-  system: boolean;
-  created_at: string;
-  author?: { username: string; bot?: boolean };
-}
-interface Issue {
-  iid: number;
-  created_at: string;
-  closed_at: string | null;
-  author: { username: string };
-}
-interface Pipe {
-  id: number;
-  status: string;
-  sha: string;
-  ref: string;
-  created_at: string;
-  duration?: number;
-}
-
-export class GitLab {
-  private f: Fetch;
-  constructor(private o: GitLabOptions) {
-    if (!HOSTNAME.test(o.host))
-      throw new Error(`The GitLab server “${o.host}” is not a valid server name (without scheme or path).`);
-    this.f = o.fetch ?? ((input, init) => fetch(input, init));
-  }
-  get host(): string {
-    return this.o.host;
-  }
-  private url(path: string) {
-    return `https://${this.o.host}/api/v4${path}`;
-  }
-  private headers() {
-    return { 'PRIVATE-TOKEN': this.o.token, 'User-Agent': 'git-wrapped' };
-  }
-  private send(path: string) {
-    return request(this.f, this.url(path), { headers: this.headers() }, 3, waiting(this.o));
-  }
-  async get<T>(path: string): Promise<T> {
-    return (await (await this.send(path)).json()) as T;
-  }
-  async pages<T>(path: string, max = 500, onLimit?: OnLimit): Promise<T[]> {
-    const out: T[] = [];
-    let page: string | null = '1';
-    for (let i = 0; i < max && page; i++) {
-      const sep = path.includes('?') ? '&' : '?';
-      const res: Response = await this.send(`${path}${sep}per_page=100&page=${page}`);
-      out.push(...((await res.json()) as T[]));
-      page = res.headers.get('x-next-page') || null;
-    }
-    if (page) onLimit?.();
-    return out;
-  }
-  // Without `simple=true`: the reduced form says neither whether a project is a fork nor its visibility.
-  groupProjects(group: string, archived = false, onLimit?: OnLimit): Promise<Project[]> {
-    return this.pages<Project>(
-      `/groups/${encodeURIComponent(group)}/projects?include_subgroups=true${archived ? '' : '&archived=false'}`,
-      500,
-      onLimit,
-    );
-  }
-  async currentUser(): Promise<{ username: string; name: string }> {
-    return this.get('/user');
-  }
-}
-
-export type Attribution = { login: string } | { login: null; ambiguous?: string[] };
-
-/**
- * Assigns the author of a commit (name and e-mail) to a user, only with unambiguous data and in this order: configured e-mail
- * alias, `noreply` address of the instance itself, e-mail of a member, configured name alias and, last,
- * the name or user of a single member. Never by the local part of another e-mail.
- */
-export function gitlabResolver(
-  host: string,
-  members: GitLabMember[],
-  aliases?: Map<string, string>,
-): (name: string, email: string) => Attribution {
-  const domain = host.split(':')[0]!.toLowerCase();
-  const byEmail = new Map<string, Set<string>>();
-  const byName = new Map<string, Set<string>>();
-  const put = (map: Map<string, Set<string>>, key: string | undefined, login: string) => {
-    const k = key?.trim().toLowerCase();
-    if (k) map.set(k, (map.get(k) ?? new Set()).add(login));
-  };
-  for (const m of members) {
-    put(byEmail, m.email, m.username);
-    put(byEmail, m.public_email, m.username);
-    put(byName, m.name, m.username);
-    put(byName, m.username, m.username);
-  }
-  const only = (s: Set<string> | undefined): string | null => (s?.size === 1 ? [...s][0]! : null);
-  return (name, email) => {
-    const mail = email.trim().toLowerCase();
-    const at = mail.lastIndexOf('@');
-    const noreply = mail.slice(at + 1) === `users.noreply.${domain}` ? mail.slice(0, at).replace(/^\d+-/, '') : '';
-    const login =
-      aliases?.get(mail) ?? (noreply || null) ?? only(byEmail.get(mail)) ?? aliases?.get(name.trim().toLowerCase());
-    if (login) return { login };
-    const named = byName.get(name.trim().toLowerCase());
-    const one = only(named);
-    if (one) return { login: one };
-    return named ? { login: null, ambiguous: [...named].sort() } : { login: null };
-  };
-}
 
 /** A review: who, when and with what result. */
 interface Review {

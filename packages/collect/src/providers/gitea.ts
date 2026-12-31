@@ -1,6 +1,6 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
+import { ApiClient, nextLink } from '../shared/api-client';
 import {
-  ApiClient,
   CONCURRENCY,
   MAX_REPOS,
   Sink,
@@ -11,7 +11,6 @@ import {
   langsFromPaths,
   limitNotice,
   mapLimit,
-  nextLink,
   upstreamFirst,
   unique,
 } from '../shared/common';

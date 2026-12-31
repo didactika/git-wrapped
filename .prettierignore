@@ -16,3 +16,6 @@ package-lock.json
 
 # Helm templates are not YAML until rendered
 deploy/helm/**/templates/
+
+# Kept in its one-line form
+.prettierrc.json

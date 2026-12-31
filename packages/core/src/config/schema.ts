@@ -36,11 +36,9 @@ const moduleSpec = z.union([
 const account = z
   .object({
     /** Any platform of the catalogue (see `platformCatalog()`). */
-    platform: z
-      .string()
-      .refine((p) => ACCOUNT_PLATFORMS.includes(p), {
-        message: msg('account.platform', { platforms: ACCOUNT_PLATFORMS.join(', ') }),
-      }),
+    platform: z.string().refine((p) => ACCOUNT_PLATFORMS.includes(p), {
+      message: msg('account.platform', { platforms: ACCOUNT_PLATFORMS.join(', ') }),
+    }),
     /** Server of the account. Required on the platforms that have none of their own (Gitea, Forgejo, Gerrit, Bitbucket Server, Gogs). */
     host: serverHost.optional(),
     login: z.string().min(1).max(200),

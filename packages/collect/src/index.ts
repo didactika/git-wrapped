@@ -3,6 +3,7 @@ export * from './shared/http';
 export * from './shared/token.types';
 export * from './shared/token';
 export * from './shared/common.types';
+export * from './shared/api-client';
 export * from './shared/common';
 export * from './providers/github';
 export * from './providers/gitlab';

@@ -1,4 +1,4 @@
-import type { MessageCode } from '../shared/messages';
+import type { MessageCode } from '../shared/dictionary';
 import type { MessageParams } from '../shared/messages.types';
 import { trimSlashes } from '../shared/security';
 import { isPlatformId, PLATFORMS } from './catalog';

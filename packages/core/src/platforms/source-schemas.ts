@@ -1,4 +1,5 @@
-import { msg, type MessageCode } from '../shared/messages';
+import { msg } from '../shared/messages';
+import type { MessageCode } from '../shared/dictionary';
 import '../shared/zodcfg';
 import { z } from 'zod';
 import { ACCOUNT_NAME, ENV_NAME, HOSTNAME } from '../shared/security';

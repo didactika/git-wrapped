@@ -12,7 +12,8 @@ import {
   type RepoFilter,
   type SourceOf,
 } from '@git-wrapped/core';
-import { ApiClient, MAX_REPOS, attempt, basicAuth, capRepos, emptyResult, upstreamFirst } from '../shared/common';
+import { ApiClient, basicAuth } from '../shared/api-client';
+import { MAX_REPOS, attempt, capRepos, emptyResult, upstreamFirst } from '../shared/common';
 import type { CollectContext, CollectResult, Step } from '../shared/common.types';
 import { collectLocalGit } from './git';
 import { waiting } from '../shared/http';
@@ -88,9 +89,7 @@ export function repoNameOf(url: string): string {
  * The clone is bare (no working files), without templates, hooks, submodules or redirects, with the allowed protocols only
  * and reading no system or user configuration. The token travels in an environment header, not on the command line.
  */
-export async function collectGitRemote(
-  o: CloneOptions,
-): Promise<{
+export async function collectGitRemote(o: CloneOptions): Promise<{
   events: Awaited<ReturnType<typeof collectLocalGit>>['events'];
   names: Awaited<ReturnType<typeof collectLocalGit>>['names'];
 }> {

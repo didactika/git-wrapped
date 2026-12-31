@@ -1,16 +1,6 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
-import {
-  ApiClient,
-  MAX_REPOS,
-  Sink,
-  attempt,
-  basicAuth,
-  before,
-  capRepos,
-  langsFromFiles,
-  limitNotice,
-  unique,
-} from '../shared/common';
+import { ApiClient, basicAuth } from '../shared/api-client';
+import { MAX_REPOS, Sink, attempt, before, capRepos, langsFromFiles, limitNotice, unique } from '../shared/common';
 import type { CollectContext, CollectResult, Step } from '../shared/common.types';
 import { HttpError, type Fetch, waiting } from '../shared/http';
 import type { RequestOptions } from '../shared/http.types';
@@ -228,15 +218,13 @@ export async function collectGerritWith(
       for (const v of votes) {
         const who = gerritLogin(v) as string;
         sink.name(who, v.name);
-        sink
-          .get(who)
-          .reviews.push({
-            repo: repo.name,
-            pr: ch._number,
-            date: when(v.date ?? ch.updated) as string,
-            state: (v.value ?? 0) > 0 ? 'APPROVED' : 'CHANGES_REQUESTED',
-            author: owner,
-          });
+        sink.get(who).reviews.push({
+          repo: repo.name,
+          pr: ch._number,
+          date: when(v.date ?? ch.updated) as string,
+          state: (v.value ?? 0) > 0 ? 'APPROVED' : 'CHANGES_REQUESTED',
+          author: owner,
+        });
       }
       n++;
       const rev = ch.current_revision ? ch.revisions?.[ch.current_revision] : undefined;

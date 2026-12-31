@@ -5,7 +5,8 @@
  */
 import '../shared/zodcfg';
 import { z } from 'zod';
-import { MESSAGE_LANGS, msg, renderMessage, type MessageLang } from '../shared/messages';
+import { MESSAGE_LANGS, type MessageLang } from '../shared/dictionary';
+import { msg, renderMessage } from '../shared/messages';
 import { serverHost } from '../platforms';
 import { dayOf } from '../activity/period';
 import { opensOn, yearAvailable } from '../story/years';

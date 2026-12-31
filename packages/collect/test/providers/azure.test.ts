@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { collectAzure } from '../../src/providers/azure';
-import { basicAuth } from '../../src/shared/common';
+import { basicAuth } from '../../src/shared/api-client';
 import { ctx, json, mockServer } from '../helpers';
 
 const az = (extra: object = {}) =>

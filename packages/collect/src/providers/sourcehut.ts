@@ -1,6 +1,6 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
+import { ApiClient } from '../shared/api-client';
 import {
-  ApiClient,
   MAX_REPOS,
   Sink,
   attempt,

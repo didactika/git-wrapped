@@ -76,19 +76,17 @@ async function readRepo(
     if (!login) continue;
     const share: Record<string, number> = {};
     for (const [k, v] of Object.entries(shares)) share[k] = Math.round(c.additions * v);
-    sink
-      .get(login)
-      .commits.push({
-        repo: repo.name,
-        sha: c.oid,
-        date: c.committedDate,
-        additions: c.additions,
-        deletions: c.deletions,
-        files: c.changedFilesIfAvailable ?? 0,
-        message: c.message,
-        langs: share,
-        merge: c.parents.totalCount > 1,
-      });
+    sink.get(login).commits.push({
+      repo: repo.name,
+      sha: c.oid,
+      date: c.committedDate,
+      additions: c.additions,
+      deletions: c.deletions,
+      files: c.changedFilesIfAvailable ?? 0,
+      message: c.message,
+      langs: share,
+      merge: c.parents.totalCount > 1,
+    });
   }
   return { commits: commits.length, denied, people: sink.people };
 }

@@ -1,13 +1,12 @@
 import { originOf, repoAllowed, type RepoFilter, type SourceOf } from '@git-wrapped/core';
+import { ApiClient, basicAuth } from '../shared/api-client';
 import {
-  ApiClient,
   CONCURRENCY,
   MAX_REPOS,
   Sink,
   UNAVAILABLE,
   assertReadable,
   attempt,
-  basicAuth,
   before,
   capRepos,
   limitNotice,
@@ -218,18 +217,16 @@ export async function collectAzureWith(
         part.name(login, c.author.name);
         owner.set(c.commitId, login);
         const cc = c.changeCounts ?? {};
-        part
-          .get(login)
-          .commits.push({
-            repo: repo.name,
-            sha: c.commitId,
-            date,
-            additions: 0,
-            deletions: 0,
-            files: (cc.Add ?? 0) + (cc.Edit ?? 0) + (cc.Delete ?? 0),
-            message: c.comment,
-            merge: isMergeComment(c.comment),
-          });
+        part.get(login).commits.push({
+          repo: repo.name,
+          sha: c.commitId,
+          date,
+          additions: 0,
+          deletions: 0,
+          files: (cc.Add ?? 0) + (cc.Edit ?? 0) + (cc.Delete ?? 0),
+          message: c.comment,
+          merge: isMergeComment(c.comment),
+        });
         n++;
       }
       // The API only sorts by creation: all are read and those closed before `since` are discarded.
@@ -268,15 +265,13 @@ export async function collectAzureWith(
         });
         for (const r of revs) {
           part.name(azLogin(r) as string, r.displayName);
-          part
-            .get(azLogin(r) as string)
-            .reviews.push({
-              repo: repo.name,
-              pr: p.pullRequestId,
-              date: p.closedDate ?? p.creationDate,
-              state: r.vote >= 5 ? 'APPROVED' : r.vote <= -5 ? 'CHANGES_REQUESTED' : 'COMMENTED',
-              author,
-            });
+          part.get(azLogin(r) as string).reviews.push({
+            repo: repo.name,
+            pr: p.pullRequestId,
+            date: p.closedDate ?? p.creationDate,
+            state: r.vote >= 5 ? 'APPROVED' : r.vote <= -5 ? 'CHANGES_REQUESTED' : 'COMMENTED',
+            author,
+          });
         }
       }
       const min = ctx.since ? `&minTime=${encodeURIComponent(ctx.since)}` : '';
@@ -306,15 +301,13 @@ export async function collectAzureWith(
             ? Math.max(0, (Date.parse(b.finishTime) - Date.parse(b.startTime)) / 1000)
             : undefined;
         if (who)
-          part
-            .get(who)
-            .pipelines.push({
-              repo: repo.name,
-              date: b.queueTime,
-              status,
-              durationSec: dur,
-              fixed: status === 'success' && lastByRef.get(ref) === 'failed',
-            });
+          part.get(who).pipelines.push({
+            repo: repo.name,
+            date: b.queueTime,
+            status,
+            durationSec: dur,
+            fixed: status === 'success' && lastByRef.get(ref) === 'failed',
+          });
         if (status !== 'other') lastByRef.set(ref, status);
       }
       say(`  ${project.name}/${repo.name}: ${n} commits, ${pulls.length} PR`);

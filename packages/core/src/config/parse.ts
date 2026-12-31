@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
-import { ConfigError, issueOf, type MessageCode } from '../shared/messages';
+import { ConfigError, issueOf } from '../shared/messages';
+import type { MessageCode } from '../shared/dictionary';
 import type { ConfigIssue } from '../shared/messages';
 import { type WrappedConfig, ConfigSchema } from './schema';
 

@@ -2,7 +2,8 @@ import '../shared/zodcfg';
 import { z } from 'zod';
 import { trimSlashes } from '../shared/security';
 import { PLATFORMS } from '../platforms';
-import { msg, type MessageCode } from '../shared/messages';
+import { msg } from '../shared/messages';
+import type { MessageCode } from '../shared/dictionary';
 import type { MessageParams } from '../shared/messages.types';
 
 export const httpsUrl = z

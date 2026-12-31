@@ -37,6 +37,7 @@ export * from './shared/ext';
 export * from './notifications/reminders';
 export * from './config/analytics';
 export * from './shared/messages.types';
+export * from './shared/dictionary';
 export * from './shared/messages';
 export * from './activity/until';
 export * from './config/identity';

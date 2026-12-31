@@ -16,6 +16,7 @@ export async function writeAdminFiles(
   const { o, data, files, master, domain, synced, providers, known, who, designs, tokens } = ctx;
   const { cfg, now, log } = o;
   const { index, summary, workerPeople, linkAdmins, adminStats, sizes } = people;
+  // What the key service will give each account: its file, its key and whether that account administers.
   const worker = cfg.encrypt
     ? workerAccounts(workerPeople, cfg.admins, { known, providers, identify: who })
     : undefined;

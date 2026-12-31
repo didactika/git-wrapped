@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigSchema, type SourceOf } from '@git-wrapped/core';
 import { collectGerrit, gerritLogin, when } from '../../src/providers/gerrit';
 import { collectSourceHut } from '../../src/providers/sourcehut';
-import { basicAuth } from '../../src/shared/common';
+import { basicAuth } from '../../src/shared/api-client';
 import { ctx, json, mockServer } from '../helpers';
 
 const sh = (extra: object = {}) =>
