@@ -113,7 +113,7 @@ const screens: DesignModule['screens'] = {
   share: (x) => {
     const a = x.b.profile.archetype; const name = a ? label(x, 'archetype.' + a.id, a.id) + (x.b.profile.modifier ? ' ' + label(x, 'modifier.' + x.b.profile.modifier, x.b.profile.modifier) : '') : '';
     return `<canvas class="conf" aria-hidden="true"></canvas>` + A(`<p class="k fi">${esc(x.t('s.share.k'))}</p><p class="h2">${rv(esc(x.t('s.share.l1')), 0)}${rv(hl(esc(x.t('s.share.l2'))), 1)}</p>`)
-      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div><div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div></div>`);
+      + V(`<div class="cards"><div class="sc sc1"><small>${esc(x.t('s.share.commits'))}</small><b>${x.n(x.s['volume.commits'])}</b></div><div class="sc sc2"><small>${esc(x.t('s.share.days'))}</small><b>${x.n(x.s['volume.activeDays'])}</b></div>${name ? `<div class="sc sc3"><small>${esc(x.t('s.share.arch'))}</small><b>${esc(name)}</b></div>` : ''}</div>`);
   },
 };
 export default screens;

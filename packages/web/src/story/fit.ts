@@ -9,11 +9,15 @@ export function fitText(stage: HTMLElement, root: ParentNode = stage): void {
   root.querySelectorAll<HTMLElement>(FIT).forEach((el) => {
     const cq = cqOf(el); if (!cq) return;
     el.dataset.fs0 ??= el.style.fontSize; el.style.fontSize = el.dataset.fs0;
-    let ratio = 1;
     // A marked word loses letters to a single pixel too many; large texts are allowed that pixel.
     const slack = el.classList.contains('fit1') ? 0 : 1;
-    for (const n of [el, ...el.querySelectorAll<HTMLElement>('.rv')]) if (n.clientWidth > 0 && n.scrollWidth > n.clientWidth + slack) ratio = Math.min(ratio, n.clientWidth / n.scrollWidth);
-    if (ratio < 1) el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * ratio * 0.97) / cq).toFixed(2)}cqw`;
+    // Measured again after reducing: a face with optical sizes draws its letters wider as they get smaller.
+    for (let pass = 0; pass < 3; pass++) {
+      let ratio = 1;
+      for (const n of [el, ...el.querySelectorAll<HTMLElement>('.rv')]) if (n.clientWidth > 0 && n.scrollWidth > n.clientWidth + slack) ratio = Math.min(ratio, n.clientWidth / n.scrollWidth);
+      if (ratio === 1) return;
+      el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * ratio * 0.97) / cq).toFixed(2)}cqw`;
+    }
   });
 }
 

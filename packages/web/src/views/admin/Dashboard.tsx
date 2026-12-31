@@ -79,6 +79,11 @@ export function Dashboard() {
   // An encrypted site names nobody: there the list is that of the configuration the administration carries.
   const admins = (a.config.admins as string[] | undefined) ?? cfg.admins ?? [];
   const bundle = person.status === 'ready' ? (person.file.bundles[person.file.current] as WrappedBundle | undefined) : undefined;
+  // Somebody may have no archetype: a rules file can leave none to give.
+  const mineText = (b: WrappedBundle): string => {
+    const commits = nf.format(b.stats['volume.commits']); const archetype = archetypeName(t, locale, b);
+    return archetype ? t('adm.dash.mineText', { commits, archetype }) : t('adm.dash.mineCommits', { commits });
+  };
   const synced = new Date(cfg.generatedAt);
   const cad = schedule.state === 'ready' && schedule.crons[0] ? cadenceOf(schedule.crons[0]) : null;
 
@@ -104,7 +109,7 @@ export function Dashboard() {
       {roles.includes('person') && bundle && (
         <section class="mine" aria-label={t('adm.dash.mine')}>
           <span class="mine-badge" aria-hidden="true"><Icon name="sparkle" size={22} /></span>
-          <div class="mine-text"><b>{t('adm.dash.mineTitle', { year: bundleYear(bundle) })}</b><span class="muted">{t('adm.dash.mineText', { commits: nf.format(bundle.stats['volume.commits']), archetype: archetypeName(t, locale, bundle) ?? '–' })}</span></div>
+          <div class="mine-text"><b>{t('adm.dash.mineTitle', { year: bundleYear(bundle) })}</b><span class="muted">{mineText(bundle)}</span></div>
           <LinkButton variant="primary" icon="play" href={hrefs.wrapped(person.status === 'ready' ? person.file.current : bundleYear(bundle))}>{t('adm.dash.mineOpen')}</LinkButton>
           <LinkButton variant="outline" href={hrefs.home}>{t('adm.dash.mineHome')}</LinkButton>
         </section>

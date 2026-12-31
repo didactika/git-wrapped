@@ -47,7 +47,7 @@ describe('saving', () => {
 describe('conditions as the administrator reads them', () => {
   const when = { all: [{ metric: 'streak', gte: 14 }, { any: [{ metric: 'nightPct', between: [10, 20] as [number, number] }, { not: { metric: 'commits', lt: 1 } }] }] };
   it('are words, with no signs', () => {
-    expect(describeCond(when, 'es')).toBe('Racha más larga: al menos 14 días y (Commits entre 21:00 y 05:00: entre 10 y 20 % o no se cumple: «Commits: menos de 1»)');
+    expect(describeCond(when, 'es')).toBe('Racha más larga: al menos 14 días y (commits entre 21:00 y 05:00: entre 10 y 20 % o no se cumple: «Commits: menos de 1»)');
     expect(describeCond({ metric: 'streak', eq: 1 }, 'en')).toBe('Longest streak: exactly 1 day');
     expect(byHandText(undefined, true).en).toBe('The team grants it');
     for (const lang of ['es', 'en'] as const) expect(describeCond(when, lang)).not.toMatch(/[≥≤+<>=]/);
