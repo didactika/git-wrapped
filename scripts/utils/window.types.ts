@@ -24,6 +24,7 @@ declare global {
     __themeAtLoad?: string;
     __ac: AudioSpy;
     __hz: Set<number>;
+    __late?: boolean | null;
     __marker?: number;
     __prompted?: number;
     __out: string[];

@@ -87,7 +87,9 @@ export interface Locator {
   press(key: string): Promise<void>;
   check(options?: ActionOptions): Promise<void>;
   uncheck(options?: ActionOptions): Promise<void>;
-  selectOption(value: string): Promise<unknown>;
+  selectOption(value: string | { label: string }): Promise<unknown>;
+  setInputFiles(files: { name: string; mimeType: string; buffer: Buffer }): Promise<void>;
+  filter(options: LocatorOptions): Locator;
   dispatchEvent(type: string): Promise<void>;
   waitFor(options?: WaitOptions): Promise<void>;
   scrollIntoViewIfNeeded(): Promise<void>;
