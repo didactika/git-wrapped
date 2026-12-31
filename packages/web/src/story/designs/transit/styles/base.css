@@ -1,0 +1,124 @@
+/* Stage, ground and arrival. */
+/* ───── stage, ground and arrival ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage::before,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage::after {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .bgfx {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage .slide {
+  font-family: var(--text);
+  --l1: var(--blue);
+  --l2: var(--orange);
+  --l3: var(--mint);
+  --l4: var(--violet);
+  --l5: var(--pink);
+  --l6: var(--lemon);
+  --t1: var(--white);
+  --t2: var(--ink);
+  --t3: var(--ink);
+  --t4: var(--white);
+  --t5: var(--ink);
+  --t6: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"]
+  .stage
+  :is(.sl-open, .sl-commits, .sl-calendar, .sl-chrono, .sl-biggest, .sl-pipes, .sl-growth, .sl-print, .sl-archetype) {
+  --l1: var(--lemon);
+  --l2: var(--mint);
+  --l3: var(--pink);
+  --l4: var(--orange);
+  --l5: var(--white);
+  --l6: color-mix(in srgb, var(--white) 55%, var(--bgc));
+  --t1: var(--ink);
+  --t2: var(--ink);
+  --t3: var(--ink);
+  --t4: var(--ink);
+  --t5: var(--ink);
+  --t6: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c1 {
+  --lc: var(--l1);
+  --lt: var(--t1);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c2 {
+  --lc: var(--l2);
+  --lt: var(--t2);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c3 {
+  --lc: var(--l3);
+  --lt: var(--t3);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c4 {
+  --lc: var(--l4);
+  --lt: var(--t4);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c5 {
+  --lc: var(--l5);
+  --lt: var(--t5);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .c6 {
+  --lc: var(--l6);
+  --lt: var(--t6);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on {
+  animation: tr-arrive 0.6s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on.first {
+  animation: none;
+}
+@keyframes tr-arrive {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="narrow"] .slide {
+  padding-top: 17cqw;
+  padding-left: 7cqw;
+  padding-right: 7cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="narrow"] .pv {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-block: 3cqw 2cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="narrow"] .sl-open .pv {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: stretch;
+  margin-block: 4cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .slide .pv {
+  align-items: stretch;
+  justify-content: center;
+}
+
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-fit {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-box {
+  flex: none;
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--r)));
+  aspect-ratio: var(--r);
+  container-type: inline-size;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-box > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}

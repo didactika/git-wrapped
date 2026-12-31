@@ -1,0 +1,181 @@
+/* The stage, the ground, the colours of the cells and the sprites. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  .slide {
+    --u: 0.6cqh;
+    --b: max(2px, 0.42cqh);
+    --edge: var(--ink);
+    --panel: color-mix(in srgb, var(--fgc) 11%, var(--bgc));
+    --shade: color-mix(in srgb, var(--ink) 55%, transparent);
+    font-family: var(--text);
+  }
+  .slide.lit {
+    --shade: color-mix(in srgb, var(--violet) 22%, transparent);
+    --panel: color-mix(in srgb, var(--blue) 9%, var(--bgc));
+    --edge: var(--blue);
+  }
+  .stage::after,
+  .stage::before {
+    display: none;
+  }
+  .stage[data-mode="narrow"] .slide {
+    padding-left: 6cqw;
+    padding-right: 6cqw;
+    padding-top: 15cqw;
+  }
+  :where(.slide) :is(i, em) {
+    font-style: normal;
+  }
+  :where(.slide) :is(h4, p, ol, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where(.slide) :is(button) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slide button:focus-visible {
+    outline: 2px solid var(--fgc);
+    outline-offset: calc(var(--b) + 2px);
+  }
+  /* on a phone what is pressed in a grid stays clear of the edges that turn the screen */
+  .stage[data-mode="narrow"] :is(.sl-streak, .sl-commits, .sl-calendar, .sl-growth) .pv {
+    padding-inline: 3cqw;
+  }
+  .stage[data-mode="narrow"] .sl-badges .pv {
+    padding-inline: 4cqw;
+  }
+  .ar-huge[data-replay] {
+    width: fit-content;
+  }
+
+  /* colours of the cells */
+  .c-k {
+    fill: var(--ink);
+  }
+  .c-w {
+    fill: var(--white);
+  }
+  .c-y {
+    fill: var(--lemon);
+  }
+  .c-m {
+    fill: var(--mint);
+  }
+  .c-p {
+    fill: var(--pink);
+  }
+  .c-o {
+    fill: var(--orange);
+  }
+  .c-b {
+    fill: var(--blue);
+  }
+  .c-v {
+    fill: var(--violet);
+  }
+  .c-g {
+    fill: color-mix(in srgb, var(--mint) 55%, var(--ink));
+  }
+  .c-d {
+    fill: color-mix(in srgb, var(--orange) 52%, var(--ink));
+  }
+  .c-u {
+    fill: color-mix(in srgb, var(--violet) 58%, var(--white));
+  }
+  .c-e {
+    fill: color-mix(in srgb, var(--white) 62%, var(--blue));
+  }
+  .c-t {
+    fill: var(--shirt, var(--mint));
+  }
+  .c-l {
+    fill: var(--legs, var(--blue));
+  }
+  .faint {
+    opacity: 0.4;
+  }
+  .suit1 {
+    --shirt: var(--pink);
+  }
+  .suit2 {
+    --shirt: var(--lemon);
+  }
+  .suit3 {
+    --shirt: var(--orange);
+  }
+  .suit4 {
+    --shirt: var(--mint);
+  }
+  .suit5 {
+    --shirt: color-mix(in srgb, var(--violet) 40%, var(--white));
+  }
+  .suit6 {
+    --shirt: color-mix(in srgb, var(--blue) 35%, var(--white));
+  }
+
+  /* sprites and lettering */
+  .ar-sp {
+    display: block;
+    flex: none;
+    width: calc(var(--w) * var(--s, var(--u)));
+    height: auto;
+    overflow: visible;
+  }
+  .ar-px {
+    display: block;
+    width: calc(var(--w) * var(--s, var(--u)));
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: var(--w) / var(--h);
+    overflow: visible;
+    color: var(--hi);
+  }
+  .ar-px .fc {
+    fill: currentColor;
+  }
+  .ar-px .sh {
+    fill: var(--shade);
+  }
+  .ar-pxt {
+    display: block;
+    font: 900 calc(var(--s, 1cqw) * 6)/1.05 var(--text);
+    color: var(--hi);
+    overflow-wrap: anywhere;
+  }
+  .ar-titlepx {
+    --s: 2.1cqw;
+    color: var(--white);
+  }
+  .ar-titlepx g + g {
+    color: var(--lemon);
+  }
+  .ar-yearpx {
+    --s: 1.15cqw;
+  }
+  .ar-hugepx {
+    --s: 3.1cqw;
+  }
+  .ar-midpx {
+    --s: 1.15cqw;
+  }
+  .ar-namepx {
+    --s: 1.7cqw;
+  }
+  .ar-wordpx {
+    --s: 2.1cqw;
+    color: var(--blue);
+  }
+  .ar-archpx {
+    --s: 1.5cqw;
+  }
+  .ar-endpx {
+    --s: 1.8cqw;
+  }
+}

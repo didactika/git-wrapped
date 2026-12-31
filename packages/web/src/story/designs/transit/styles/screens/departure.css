@@ -1,0 +1,324 @@
+/* Cover, network map, departures, branches and season pass. */
+/* ───── 1 · cover ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-mega {
+  margin: 2.4cqw 0 0;
+  font-size: min(13cqw, 8.6cqh);
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-atlas {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 2.4cqw;
+  background: color-mix(in srgb, var(--ink) 34%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-cover .ln {
+  stroke-width: 3.4;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-cover .st {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1cqh;
+  min-width: 56cqw;
+  max-width: 86cqw;
+  padding: 5cqh 6cqw;
+  border-radius: 2cqw;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1.2cqw var(--ink),
+    0 3cqw 8cqw rgba(0, 0, 0, 0.35);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate small {
+  max-width: 100%;
+  font-size: max(11px, min(4.6cqw, 6cqh));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate b {
+  font-size: min(24cqw, 26cqh);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate span {
+  display: flex;
+  gap: 1.2cqw;
+  margin-top: 1cqh;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate i {
+  width: 8cqw;
+  height: 1.8cqw;
+  border-radius: 2cqw;
+  background: var(--lc);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate i.c2 {
+  --lc: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate i.c3 {
+  --lc: var(--mint);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate i.c4 {
+  --lc: var(--orange);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-plate i.c6 {
+  --lc: var(--pink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-go {
+  margin-top: 1cqw;
+  padding: 2.4cqw 3.6cqw;
+  border-top: max(3px, 0.9cqw) solid var(--hi);
+  font-size: max(12px, min(3.6cqw, 2.8cqh));
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--white);
+  align-self: flex-start;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-go::after {
+  content: "\2192";
+  margin-left: 0.6em;
+  color: var(--lemon);
+}
+
+/* ───── 2 · repositories: the network map ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .flat {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .zone {
+  stroke: var(--fgc);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.6 1.6;
+  opacity: 0.45;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .ln {
+  stroke-width: 3.4;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .tick {
+  stroke: var(--bgc);
+  stroke-width: 1;
+  fill: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .end {
+  fill: var(--bgc);
+  stroke: var(--fgc);
+  stroke-width: 1.4;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-map .hub {
+  fill: var(--bgc);
+  stroke: var(--fgc);
+  stroke-width: 1.6;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line {
+  position: absolute;
+  right: 0;
+  left: 34%;
+  top: var(--t);
+  height: var(--h);
+  display: flex;
+  align-items: flex-end;
+  gap: 2cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transform-origin: 0 50%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line .num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 6.6cqw;
+  height: 6.6cqw;
+  border-radius: 1.2cqw;
+  background: var(--lc);
+  color: var(--lt);
+  font-size: max(11px, 4cqw);
+  font-weight: 800;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(11px, 4.2cqw);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line em {
+  flex: none;
+  margin-left: auto;
+  font-style: normal;
+  font-size: max(12px, 5.4cqw);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line b .whole,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line b .cut {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line b .whole {
+  display: inline;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line b:has(.cut) {
+  font-size: max(11px, 3.6cqw);
+  word-break: break-all;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line b:has(.cut) {
+  font-size: max(11px, 3cqw);
+  word-break: normal;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-legend {
+  flex: none;
+  text-align: right;
+  opacity: 0.85;
+}
+
+/* ───── 3 · months: the departure board ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-total {
+  margin-top: 2cqw;
+  cursor: pointer;
+  --fs: min(17cqw, 10cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-total.m {
+  --fs: min(15cqw, 9cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-total:is(.l, .xl) {
+  --fs: min(11cqw, 8cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-flaps {
+  display: inline-flex;
+  gap: 0.06em;
+  font-family: var(--mono);
+  font-size: var(--fs);
+  font-weight: 700;
+  line-height: 1;
+  perspective: 6em;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-flaps i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.72em;
+  height: 1.14em;
+  border-radius: 0.08em;
+  background: color-mix(in srgb, var(--white) 13%, var(--ink));
+  color: var(--white);
+  font-style: normal;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-flaps i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(1px, 0.028em);
+  background: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-flaps i.sep {
+  width: 0.6em;
+  margin-inline: -0.04em;
+  background: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-flaps i.sep::after {
+  display: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on .tr-flaps i {
+  animation: tr-flap 0.5s cubic-bezier(0.3, 0.7, 0.4, 1.4) both;
+  animation-delay: calc(0.45s + var(--i) * 0.11s);
+}
+@keyframes tr-flap {
+  from {
+    transform: rotateX(-92deg);
+    opacity: 0;
+  }
+}
+
+/* ───── 4 · languages: the lines branching off ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-branch .ln {
+  stroke-linecap: butt;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-branch .other {
+  --lc: color-mix(in srgb, var(--ink) 40%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-branch .end {
+  fill: var(--bgc);
+  stroke: var(--fgc);
+  stroke-width: 1.5;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-at-row {
+  position: absolute;
+  left: 52%;
+  right: 0;
+  height: 0;
+  display: flex;
+  align-items: center;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lang {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 1.4cqw 0;
+  border: 0;
+  border-bottom: max(1px, 0.4cqw) solid color-mix(in srgb, var(--fgc) 25%, transparent);
+  background: none;
+  color: inherit;
+  font-family: var(--text);
+  text-align: left;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-lang {
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] button.tr-lang:hover {
+  border-bottom-color: var(--fgc);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lang b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(11px, 4.6cqw);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-lang em {
+  flex: none;
+  font-style: normal;
+  font-size: max(11px, 4.4cqw);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───── 5 · calendar: the punched season pass ───── */

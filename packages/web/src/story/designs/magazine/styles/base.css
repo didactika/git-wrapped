@@ -1,0 +1,107 @@
+/* The page and its running head. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  --serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter", Georgia, serif;
+  --rule: color-mix(in srgb, var(--fgc, var(--ink)) 26%, transparent);
+
+  .stage {
+    background: var(--white);
+  }
+  .stage::before {
+    content: none;
+  }
+  .stage::after {
+    opacity: 0.1;
+  }
+
+  /* the running head of every page: the section in italics over a double rule */
+  .stage .actl {
+    top: 7.2cqw;
+    left: 7cqw;
+    font: italic 400 max(11px, 3.3cqw)/1 var(--serif);
+    letter-spacing: 0.01em;
+    text-transform: none;
+    opacity: 1;
+  }
+  .stage .prog {
+    left: 7cqw;
+    right: 7cqw;
+    gap: 0.8cqw;
+  }
+  .stage .prog .seg {
+    height: 0.5cqw;
+    border-radius: 0;
+  }
+  .stage .shr-btn {
+    right: 6cqw;
+    backdrop-filter: none;
+    background: transparent;
+    border-color: color-mix(in srgb, var(--fg, var(--ink)) 40%, transparent);
+    opacity: 1;
+  }
+  .stage .bgfx {
+    inset: 0;
+    transform: none;
+  }
+  .stage .bgfx .mz-top,
+  .stage .bgfx .mz-bottom {
+    position: absolute;
+    left: 7cqw;
+    right: 7cqw;
+    width: auto;
+    height: 0.9cqw;
+    border-radius: 0;
+    filter: none;
+    opacity: 1;
+    background: none;
+    animation: none;
+  }
+  .stage .bgfx .mz-top {
+    top: 16.4cqw;
+    bottom: auto;
+    border-top: 0.45cqw solid var(--fgc);
+    border-bottom: 1px solid var(--fgc);
+  }
+  .stage .bgfx .mz-bottom {
+    display: none;
+  }
+
+  .stage .slide {
+    padding-top: 21cqw;
+    padding-left: 7cqw;
+    padding-right: 7cqw;
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+  }
+  .slide :where(button) {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    text-align: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slide :is(button, [role="button"], [data-d]):focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .slide :where(ol, ul, dl, dd, figure, blockquote, h3, p) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .slide sup {
+    color: var(--hi);
+    font-size: max(11px, 0.65em);
+    line-height: 0;
+  }
+  .slide em {
+    font-style: italic;
+  }
+  .slide .hl {
+    color: var(--hi);
+  }
+}

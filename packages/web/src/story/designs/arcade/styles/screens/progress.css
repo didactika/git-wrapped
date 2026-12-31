@@ -1,0 +1,230 @@
+/* Level up and trophy shelf. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  /* level up */
+  .ar-stats {
+    display: grid;
+    gap: 4cqw;
+    width: 100%;
+    margin-top: 5cqw;
+  }
+  .ar-stats li {
+    min-width: 0;
+  }
+  .ar-stat {
+    display: grid;
+    gap: 2cqw;
+    width: 100%;
+    padding: 3.2cqw 3.6cqw;
+    background: color-mix(in srgb, var(--ink) 30%, var(--bgc));
+    box-shadow: 0 0 0 var(--b) var(--ink);
+    text-align: left;
+  }
+  .ar-stath {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 3cqw;
+    font: 700 max(11px, 3.6cqw)/1.3 var(--text);
+  }
+  .ar-stath b {
+    flex: none;
+    font-weight: 900;
+    color: var(--mint);
+  }
+  .ar-stath b:is(.rise, .fall)::before {
+    content: "";
+    display: inline-block;
+    width: 0.8em;
+    height: 0.7em;
+    margin-right: 0.4em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .ar-stath b.fall::before {
+    transform: scaleY(-1);
+  }
+  .ar-stath b.worse {
+    color: var(--pink);
+  }
+  .ar-evo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3cqw;
+  }
+  .ar-half {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4cqw;
+    min-width: 0;
+    font: 600 max(11px, 2.9cqw)/1.2 var(--text);
+  }
+  .ar-statpx {
+    --s: 0.8cqw;
+  }
+  .ar-stv {
+    display: flex;
+    align-items: flex-end;
+    gap: 1cqw;
+  }
+  .ar-stv em {
+    font: 800 max(12px, 3.4cqw)/1 var(--text);
+  }
+  .ar-half.was .ar-px {
+    color: var(--white);
+  }
+  .ar-arrow {
+    width: 7cqw;
+    height: 6cqw;
+    background: var(--orange);
+    clip-path: polygon(
+      0 33%,
+      50% 33%,
+      50% 0,
+      66% 0,
+      66% 17%,
+      83% 17%,
+      83% 33%,
+      100% 33%,
+      100% 66%,
+      83% 66%,
+      83% 83%,
+      66% 83%,
+      66% 100%,
+      50% 100%,
+      50% 66%,
+      0 66%
+    );
+  }
+
+  /* trophy shelf */
+  .ar-shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4cqw 0;
+    width: 100%;
+    margin-top: 5cqw;
+  }
+  .ar-bd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.6cqw;
+    min-width: 0;
+    padding: 0 0.8cqw;
+    text-align: center;
+  }
+  .ar-shelf:not([data-size="xl"]) .ar-medal {
+    margin-bottom: 0;
+  }
+  .ar-shelf:not([data-size="xl"]) .ar-bd::before {
+    content: "";
+    order: 1;
+    align-self: stretch;
+    height: 1.4cqw;
+    margin: -0.8cqw -0.8cqw 0;
+    background: color-mix(in srgb, var(--orange) 52%, var(--ink));
+  }
+  .ar-shelf:not([data-size="xl"]) .ar-bdn {
+    order: 2;
+  }
+  .ar-medal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 16cqw;
+    max-width: calc(100% - var(--b) * 2);
+    aspect-ratio: 1;
+    background: var(--lemon);
+    color: var(--ink);
+    box-shadow:
+      inset 0 -1.2cqw 0 color-mix(in srgb, var(--orange) 70%, transparent),
+      0 0 0 var(--b) var(--ink);
+  }
+  .k1 .ar-medal {
+    background: var(--mint);
+  }
+  .k2 .ar-medal {
+    background: var(--pink);
+  }
+  .k3 .ar-medal {
+    background: var(--orange);
+  }
+  .ar-medal > svg:not(.ar-lock) {
+    width: 56%;
+    height: 56%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ar-bd.lock .ar-medal {
+    background: color-mix(in srgb, var(--ink) 12%, var(--bgc));
+    color: color-mix(in srgb, var(--ink) 48%, var(--bgc));
+    box-shadow: 0 0 0 var(--b) color-mix(in srgb, var(--ink) 40%, var(--bgc));
+  }
+  .ar-lock {
+    --s: 0.55cqw;
+    position: absolute;
+    right: -1cqw;
+    bottom: -1cqw;
+  }
+  .ar-bdn {
+    max-width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font: 700 max(11px, 2.9cqw)/1.2 var(--text);
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .ar-bd.lock .ar-bdn {
+    font-weight: 500;
+  }
+  .ar-bd:hover .ar-medal {
+    transform: translateY(calc(var(--b) * -1));
+  }
+  .ar-shelf[data-size="l"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3cqw 2cqw;
+  }
+  .ar-shelf[data-size="l"] .ar-medal {
+    width: 12cqw;
+  }
+  .ar-shelf[data-size="l"] .ar-bd {
+    gap: 1cqw;
+  }
+  /* very many: each medal beside its name, and the shelf scrolls in its own box if they still do not fit */
+  .ar-shelf[data-size="xl"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1cqw 1.4cqw;
+    grid-auto-rows: max-content;
+    max-height: 64cqh;
+    overflow-y: auto;
+    padding: var(--b);
+  }
+  .ar-shelf[data-size="xl"] .ar-bd {
+    flex-direction: row;
+    gap: 1cqw;
+    padding: 0;
+    text-align: left;
+  }
+  .ar-shelf[data-size="xl"] .ar-medal {
+    width: 5.4cqw;
+    flex: none;
+  }
+  .ar-shelf[data-size="xl"] .ar-bdn {
+    display: block;
+    font-size: 11px;
+    line-height: 1.1;
+    min-width: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .ar-shelf[data-size="xl"] .ar-lock {
+    --s: 0.24cqw;
+  }
+}

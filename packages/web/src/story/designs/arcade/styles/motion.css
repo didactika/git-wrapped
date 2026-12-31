@@ -1,0 +1,204 @@
+/* The side panel, and motion. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  /* with a panel open the screen is narrower: what counts in columns closes up */
+  .stage[data-mode="wide"].paneled .sl-net {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "pa" "pv" "pb";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .stage[data-mode="wide"].paneled .ar-camp {
+    width: min(100%, 62cqh);
+    height: 100%;
+    margin: 0 auto;
+  }
+  .stage[data-mode="wide"].paneled .ar-char {
+    --s: 2.2cqh;
+  }
+  .stage[data-mode="wide"].paneled .ar-item {
+    --s: 1.7cqh;
+  }
+  .stage[data-mode="wide"].paneled .ar-bag {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage[data-mode="wide"].paneled .ar-shelf:is([data-size="l"], [data-size="xl"]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .stage[data-mode="wide"].paneled .ar-traits {
+    column-gap: 2cqh;
+  }
+  .stage[data-mode="wide"].paneled .ar-trait {
+    font-size: max(12px, 2.2cqh);
+  }
+
+  /* motion: cells move by whole steps; everything rests complete without it */
+  @media (prefers-reduced-motion: no-preference) {
+    .slide.on {
+      animation: ar-scroll 0.5s steps(10) both;
+    }
+    .slide.on.first {
+      animation: none;
+    }
+    .on .fi {
+      animation: ar-rise 0.5s steps(5) both;
+      animation-delay: calc(0.35s + var(--i, 0) * 0.08s);
+    }
+    .on .ar-pop {
+      animation: ar-pop 0.5s steps(5) 0.35s both;
+    }
+    .on .bob {
+      animation: ar-bob 1.4s steps(2, jump-none) infinite alternate;
+    }
+    .on .bob.late {
+      animation-delay: -0.7s;
+    }
+    .on .float {
+      animation: ar-drift 9s steps(8) infinite alternate;
+    }
+    .on .float.late {
+      animation-delay: -4s;
+    }
+    .on .loom {
+      animation: ar-bob 2.2s steps(3, jump-none) infinite alternate;
+    }
+    .on .flicker {
+      animation: ar-flicker 0.7s steps(2, jump-none) infinite alternate;
+      transform-origin: 50% 100%;
+    }
+    .on .tw,
+    .on .ar-sky .late {
+      animation: ar-blink 2.4s steps(2, jump-none) infinite alternate;
+    }
+    .on .ar-start {
+      animation:
+        ar-rise 0.5s steps(5) 0.9s both,
+        ar-blink 1.1s steps(2, jump-none) 1.8s infinite alternate;
+    }
+    .on .ar-step {
+      animation: ar-drop 0.35s steps(4) both;
+      animation-delay: calc(0.4s + var(--i) * 0.035s);
+    }
+    .on .ar-box {
+      animation: ar-rise 0.5s steps(6) both;
+      animation-delay: calc(0.3s + var(--i) * 0.06s);
+    }
+    .on .ar-path > * {
+      animation: ar-fade 0.2s steps(2) both;
+      animation-delay: calc(0.35s + var(--d, 0) * 0.003s);
+    }
+    .on :is(.ar-parcels i, .ar-world li, .ar-slot, .ar-bd, .ar-member, .ar-win, .ar-word, .ar-stats li, .ar-line) {
+      animation: ar-rise 0.4s steps(4) both;
+      animation-delay: calc(0.4s + var(--i, 0) * 0.05s);
+    }
+    .on .ar-win {
+      animation-delay: calc(0.35s + var(--i) * 0.025s);
+    }
+    .on .ar-meter i.on {
+      animation: ar-fade 0.15s steps(1) both;
+      animation-delay: calc(0.6s + var(--i) * 0.05s);
+    }
+    .on .ar-p1 {
+      animation: ar-bob 0.6s steps(2, jump-none) infinite alternate;
+    }
+    .on .ar-island g[data-d] {
+      animation: ar-fade 0.3s steps(3) 0.5s both;
+    }
+    .on .ar-island .ar-flag {
+      animation: ar-drop 0.5s steps(5) 1s both;
+    }
+    .on .ar-confetti i {
+      animation: ar-fall 2.6s steps(20) both;
+      animation-delay: var(--d);
+    }
+    .fig.boom .ar-item {
+      animation: ar-jump 0.5s steps(5);
+    }
+  }
+}
+@keyframes ar-scroll {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ar-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ar-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4%);
+  }
+}
+@keyframes ar-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(8px);
+  }
+}
+@keyframes ar-flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.86);
+  }
+}
+@keyframes ar-blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes ar-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ar-fall {
+  from {
+    transform: translateY(-100cqh);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ar-jump {
+  50% {
+    transform: translateY(-12%);
+  }
+}

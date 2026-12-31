@@ -1,0 +1,70 @@
+/* The image to share, the detail sheet and short phones. */
+/* the image to share has no hint nor controls below: nothing to keep clear of */
+.snap[data-design="terminal"] .slide {
+  padding-bottom: 9cqw;
+}
+
+/* ───────── the detail sheet: a window of the same console ───────── */
+.dt-layer[data-design="terminal"] .dt-sheet {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  border-radius: 0;
+  border-top: 3px double var(--dt-primary);
+}
+.dt-layer[data-design="terminal"]
+  :is(
+    .dt-x,
+    .dt-back,
+    .dt-medal,
+    .dt-m,
+    .dt-ring,
+    .dt-chart,
+    .dt-row,
+    .dt-track,
+    .dt-track i,
+    .dt-chip,
+    .dt-prog,
+    .dt-ptrack,
+    .dt-ptrack i
+  ) {
+  border-radius: 0;
+}
+.dt-layer[data-design="terminal"] :is(.dt-title, .dt-num) {
+  letter-spacing: -0.04em;
+}
+.dt-layer[data-design="terminal"] :is(.dt-kicker, .dt-h3)::before {
+  content: "> ";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.story-wrap, .snap)[data-design="terminal"] :is(.slide, .slide *) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* a short phone: smaller lettering, so that the tallest screens still fit above the hint */
+@media (max-width: 640px) and (max-height: 700px) {
+  .story-wrap[data-design="terminal"] .stage[data-mode="narrow"] .tm {
+    --fs: clamp(10.5px, 3.3cqw, 13px);
+    gap: 1.6cqh;
+  }
+}
+
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-pyr {
+  grid-area: pyr;
+  min-height: 0;
+}
+/* More than 24 badges on a phone do not fit with their names at 11px: the marks stand alone and each name is in its detail. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="terminal"]
+  .stage[data-mode="narrow"]
+  .tm-shelf[data-size="xl"]
+  .tm-bd
+  > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}

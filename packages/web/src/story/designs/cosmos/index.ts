@@ -5,7 +5,7 @@ import screens from './screens';
 import { ACTS } from './kit';
 import es from './texts.es.json';
 import en from './texts.en.json';
-import './design.css';
+import './styles/index.css';
 import music from './music';
 
 /** A plate printed on paper (ink, red annotations) and one pulled on deep ink (paper lines, gilt annotations). */

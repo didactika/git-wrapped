@@ -1,0 +1,326 @@
+/* Calendar, streak and commits. */
+/* ───────── calendar: a map of memory, a row a month ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-map {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-inline: 0.45em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-months {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-mrow,
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ruler {
+  display: grid;
+  grid-template-columns: 2.7em minmax(0, 1fr) 2.4em;
+  column-gap: 0.3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-mrow {
+  flex: 1;
+  min-height: 0;
+  max-height: 3.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-days {
+  display: grid;
+  grid-template-columns: repeat(31, minmax(0, 1fr));
+  column-gap: 1px;
+  min-width: 0;
+  min-height: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ruler i {
+  font-style: normal;
+  font-size: max(11px, 0.66em);
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--dim);
+  width: 0;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-mn {
+  align-self: center;
+  text-align: left;
+  font-size: max(11px, 0.78em);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm button.tm-mn {
+  color: var(--hi);
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sum {
+  align-self: center;
+  text-align: right;
+  font-size: max(11px, 0.72em);
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d {
+  display: block;
+  min-width: 0;
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d.l0 {
+  background: linear-gradient(var(--line), var(--line)) 50% 50%/2px 2px no-repeat;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d.l1 {
+  background: color-mix(in srgb, var(--hi) 30%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d.l2 {
+  background: color-mix(in srgb, var(--hi) 52%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d.l3 {
+  background: color-mix(in srgb, var(--hi) 76%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm :is(.tm-days, .tm-key) .d.l4 {
+  background: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-days button.d:hover {
+  outline: 2px solid var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-mrow {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.4s + var(--i) * 0.09s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-key {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  margin-top: 0.5em;
+  font-size: max(11px, 0.74em);
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-key .d {
+  width: 0.8em;
+  height: 1.1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-cal .tm-facts {
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-cal .tm-head {
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-map {
+  padding: 1.2em 1.2em 0.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-days {
+  column-gap: 4px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-months {
+  gap: 4px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-cal .tm-facts {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+/* ───────── streak: one long process, day joined to day ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-count {
+  flex: none;
+  min-width: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-streak .tm-count .tm-big {
+  height: 24cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-streak .tm-unit {
+  margin-top: 0.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-tail {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  margin-top: 0.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-before {
+  font-size: max(11px, 0.85em);
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-entries {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 1.4em;
+  max-height: calc(var(--rows) * 2.4em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-streak .tm-line {
+  display: grid;
+  grid-template-columns: 2.4ch minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  min-height: 0;
+  font-size: max(11px, 0.85em);
+  line-height: 1;
+  text-align: left;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-no {
+  color: var(--dim);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-load {
+  display: block;
+  height: 0.75em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-load i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--hi) 0 5px, transparent 5px 7px);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-line .tm-val {
+  text-align: right;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-line.end {
+  color: var(--hi);
+  font-weight: 800;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-streak button.tm-line:hover {
+  background: var(--fgc);
+  color: var(--bgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-line {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.5s + var(--i) * 45ms);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head trail" "count trail" "facts trail";
+  column-gap: 6cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-entries {
+  grid-template-rows: repeat(var(--wide), minmax(0, 1fr));
+  max-height: calc(var(--wide) * 2.6em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-line {
+  font-size: max(12px, 2.3cqh);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-head {
+  grid-area: head;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-h {
+  font-size: 2.3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-count {
+  grid-area: count;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-count .tm-big {
+  height: 40cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-unit {
+  font-size: 2.2em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-streak .tm-facts {
+  grid-area: facts;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-tail {
+  grid-area: trail;
+  align-self: center;
+  max-height: 100%;
+  margin: 0;
+}
+
+/* ───────── commits: the total, and the log month by month ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commits .tm-count {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commits .tm-count .tm-big {
+  height: 13cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commits .tm-unit {
+  margin-top: 0.3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-bar {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 2.9em minmax(0, 1fr) 3.4em;
+  column-gap: 0.6em;
+  align-items: center;
+  text-align: left;
+  font-size: max(11px, 0.86em);
+  line-height: 1.1;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-lab {
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bar .tm-val {
+  text-align: right;
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bar .tm-track i {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fgc) 70%, transparent) 0 0.42em,
+    var(--bgc) 0.42em 0.54em
+  );
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bar.pk {
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bar.pk .tm-track i {
+  background: repeating-linear-gradient(90deg, var(--hi) 0 0.42em, var(--bgc) 0.42em 0.54em);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] button.tm-bar:hover {
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head log" "count log" "facts log";
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-head {
+  grid-area: head;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-h {
+  font-size: 2.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-count {
+  grid-area: count;
+  justify-content: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-count .tm-big {
+  height: 34cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-unit {
+  font-size: 2.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-log {
+  grid-area: log;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commits .tm-facts {
+  grid-area: facts;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-bar {
+  font-size: max(11px, 0.95em);
+}

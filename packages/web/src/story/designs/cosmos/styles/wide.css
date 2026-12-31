@@ -1,0 +1,170 @@
+/* A wide stage is a double page. */
+:is(.story-wrap, .snap)[data-design="cosmos"] {
+  /* ───── a wide stage is a double page: title in one margin, the figure large, its legend in the other ───── */
+  .stage[data-mode="wide"] .slide {
+    grid-template-columns: minmax(0, 27fr) minmax(0, 46fr) minmax(0, 27fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "pa pv pb";
+    column-gap: 2cqw;
+    padding: 6cqh 3.2cqw 6cqh;
+  }
+  .stage[data-mode="wide"] .pa,
+  .stage[data-mode="wide"] .pb {
+    align-self: center;
+  }
+  .stage[data-mode="wide"] .pv {
+    align-self: stretch;
+    justify-content: center;
+    align-items: center;
+  }
+  .stage[data-mode="wide"] .cos-fig {
+    margin: 0;
+  }
+  .stage[data-mode="wide"] .pane .cos-k {
+    gap: 0.5em;
+    font-size: max(11px, min(4cqw, 2cqh));
+    letter-spacing: 0.09em;
+  }
+  .stage[data-mode="wide"] .pane .cos-k::before,
+  .stage[data-mode="wide"] .pane .cos-k::after {
+    width: 1.1em;
+  }
+  .stage[data-mode="wide"] .pane .cos-say {
+    font-size: max(24px, min(19cqw, 11cqh));
+    margin-top: 4cqw;
+  }
+  .stage[data-mode="wide"] .pane .cos-big {
+    font-size: min(38cqw, 27cqh);
+    margin-top: 3cqw;
+  }
+  .stage[data-mode="wide"] .pane :is(.cos-unit, .cos-mod) {
+    font-size: max(16px, min(9cqw, 5cqh));
+  }
+  .stage[data-mode="wide"] .pane .cos-note {
+    font-size: max(14px, min(7.4cqw, 3.7cqh));
+  }
+  .stage[data-mode="wide"] .pane .cos-note.small {
+    font-size: max(12px, min(5.4cqw, 3cqh));
+  }
+  .stage[data-mode="wide"] .pane .cos-key {
+    font-size: max(13px, min(7cqw, 3.4cqh));
+  }
+  .stage[data-mode="wide"] .pane .dtl {
+    font-size: max(11px, 3.3cqw);
+  }
+  .stage[data-mode="wide"] .pane :is(.cos-leg, .cos-traits, .cos-colophon) {
+    font-size: max(14px, min(7.2cqw, 3.7cqh));
+  }
+  .stage[data-mode="wide"] .pane .cos-leg.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage[data-mode="wide"] .pane .cos-leg li > * > span {
+    padding: 1.2cqh 0;
+  }
+  .stage[data-mode="wide"] .pane .cos-leg .n {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* A login may have 39 characters: six wrapped names would push the headline over the list. The title holds each whole. */
+  .stage[data-mode="wide"] .sl-net .pane .cos-leg .n {
+    white-space: nowrap;
+  }
+  .stage[data-mode="wide"] .pane .cos-traits button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.3em;
+    padding: 1.3cqh 0;
+  }
+  .stage[data-mode="wide"] .pane .cos-traits .n {
+    grid-column: 1/-1;
+  }
+  .stage[data-mode="wide"] .pane .cos-colophon li {
+    padding: 1.6cqh 0;
+  }
+  .stage[data-mode="wide"] .pane :is(.cos-note + .cos-note, .pb > * + *),
+  .stage[data-mode="wide"] .pb > * + *,
+  .stage[data-mode="wide"] .cos-side > * + * {
+    margin-top: 2.4cqh;
+  }
+  .stage[data-mode="wide"] .pane .cos-title .cos-say {
+    font-size: max(26px, min(20cqw, 13cqh));
+  }
+  .stage[data-mode="wide"] .pane .cos-year {
+    font-size: min(42cqw, 30cqh);
+  }
+  .stage[data-mode="wide"] .pane .cos-by i {
+    font-size: max(15px, 6cqw);
+  }
+  .stage[data-mode="wide"] .pane .cos-by b {
+    font-size: max(16px, 8cqw);
+    margin-top: 2cqw;
+  }
+  .stage[data-mode="wide"] .pane .cos-foot {
+    margin-top: 6cqh !important;
+    font-size: max(12px, 3.8cqw);
+  }
+  .stage[data-mode="wide"] .pane .cos-share {
+    font-size: max(18px, 9cqw);
+  }
+  .stage[data-mode="wide"] .pv .cos-pans {
+    max-width: 36rem;
+  }
+  .stage[data-mode="wide"] .pv .cos-pans .v {
+    font-size: min(8cqw, 6cqh);
+  }
+  .stage[data-mode="wide"] .pv .cos-pans .n {
+    font-size: max(12px, min(3.2cqw, 2.8cqh));
+  }
+  .stage[data-mode="wide"] .pv .cos-pans > div {
+    padding: 1cqh 0;
+  }
+  .stage[data-mode="wide"] .pv .cos-obs {
+    max-width: 34rem;
+    font-size: max(11px, min(2.6cqw, 2.4cqh));
+    padding: 1.4cqh 2cqw;
+  }
+  /* the charts that need the width take both pages beside the title */
+  .stage[data-mode="wide"] .slide:is(.sl-print, .sl-badges) {
+    grid-template-columns: minmax(0, 24fr) minmax(0, 76fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "pa pv" "pb pv";
+  }
+  .stage[data-mode="wide"] .slide:is(.sl-print, .sl-badges) .pb {
+    align-self: end;
+  }
+  .stage[data-mode="wide"] .cos-medals {
+    --cols: 3;
+    --rows: 2;
+  }
+  .stage[data-mode="wide"] .cos-medals[data-size="m"] {
+    --cols: 4;
+    --rows: 3;
+  }
+  .stage[data-mode="wide"] .cos-medals[data-size="l"] {
+    --cols: 6;
+    --rows: 4;
+  }
+  .stage[data-mode="wide"] .cos-medals[data-size="xl"] {
+    --cols: 8;
+    --rows: 5;
+  }
+  .stage[data-mode="wide"] .cos-medal {
+    font-size: max(11px, min(1.9cqw, 2.8cqh));
+  }
+  /* with a panel open: two columns */
+  .stage[data-mode="wide"].paneled .slide {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "pa pv" "pb pv";
+    column-gap: 2cqw;
+  }
+  /* the medals are many and small: beside a panel they take the whole width, under the headline */
+  .stage[data-mode="wide"].paneled .slide.sl-badges {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "pa" "pv" "pb";
+  }
+  .stage[data-mode="wide"].paneled .cos-medals:is([data-size="l"], [data-size="xl"]) {
+    --cols: 5;
+    --rows: 4;
+  }
+}

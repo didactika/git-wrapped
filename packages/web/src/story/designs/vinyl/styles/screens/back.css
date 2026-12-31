@@ -1,0 +1,181 @@
+/* Badges and footprint. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  /* badges: picks */
+  .vn-picks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3cqw 1.6cqw;
+    width: 100%;
+    margin-top: 5cqw;
+  }
+  .vn-picks:is([data-size="m"], [data-size="l"]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .vn-picks[data-size="xl"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.6cqw 1cqw;
+    margin-top: 3cqw;
+  }
+  .vn-bd {
+    --c: var(--orange);
+    --t: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    min-width: 0;
+  }
+  .vn-bd.c1 {
+    --c: var(--blue);
+    --t: var(--white);
+  }
+  .vn-bd.c2 {
+    --c: var(--rust);
+    --t: var(--white);
+  }
+  .vn-bd.c3 {
+    --c: var(--lemon);
+  }
+  .vn-bd.c4 {
+    --c: var(--violet);
+    --t: var(--white);
+  }
+  .vn-bd.lock {
+    --c: color-mix(in srgb, var(--ink) 16%, var(--white));
+    --t: color-mix(in srgb, var(--ink) 70%, var(--white));
+  }
+  .vn-plectrum {
+    position: relative;
+    display: block;
+    width: min(13cqw, 100%);
+    aspect-ratio: 40/44;
+    color: var(--t);
+  }
+  .vn-picks[data-size="xl"] .vn-plectrum {
+    width: min(9cqw, 100%);
+  }
+  .vn-pick {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--c);
+  }
+  .vn-plectrum:not(.mdl) > svg + svg {
+    position: absolute;
+    left: 27%;
+    top: 19%;
+    width: 46%;
+    height: 42%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .vn-bdn {
+    display: -webkit-box;
+    width: 100%;
+    overflow: hidden;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    text-align: center;
+    font: 600 max(11px, 2.7cqw)/1.2 var(--text);
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .vn-picks[data-size="xl"] .vn-bdn {
+    display: block;
+    overflow: visible;
+    font-size: 11px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+  .stage[data-mode="narrow"] .vn-picks[data-size="xl"] .vn-plectrum {
+    width: min(7cqw, 3.4cqh);
+  }
+  .stage[data-mode="narrow"] .vn-picks[data-size="xl"] {
+    gap: 1cqw;
+    margin-top: 2cqw;
+  }
+  .stage[data-mode="narrow"] .vn-picks[data-size="xl"] .vn-bd {
+    gap: 0;
+  }
+  button.vn-bd:hover .vn-plectrum {
+    transform: rotate(10deg);
+  }
+
+  /* print: the turntable */
+  .vn-table {
+    width: min(100%, 58cqh);
+    height: auto;
+    margin: 4cqw auto 0;
+    overflow: visible;
+  }
+  .vn-table .plinth {
+    fill: var(--rust);
+  }
+  .vn-table .platter {
+    fill: color-mix(in srgb, var(--white) 80%, var(--ink));
+  }
+  .vn-table .wax {
+    fill: var(--wax);
+  }
+  .vn-table .quiet {
+    fill: none;
+    stroke: color-mix(in srgb, var(--white) 30%, var(--wax));
+    stroke-width: 0.9;
+  }
+  .vn-table .vn-day {
+    fill: none;
+    stroke: var(--lemon);
+    cursor: pointer;
+  }
+  .vn-table .vn-day.top {
+    stroke: var(--white);
+  }
+  .vn-table .vn-day:hover {
+    stroke: var(--mint);
+  }
+  .vn-table .label {
+    fill: var(--orange);
+  }
+  .vn-table .half {
+    fill: var(--lemon);
+  }
+  .vn-table .hole {
+    fill: var(--wax);
+  }
+  .vn-table text {
+    fill: var(--ink);
+    font: 800 15px var(--display);
+  }
+  .vn-table .vn-arm {
+    pointer-events: none;
+    transform-origin: 202px 18px;
+  }
+  .vn-table .rod {
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .vn-table .base {
+    fill: var(--ink);
+  }
+  .vn-table .pivot {
+    fill: var(--white);
+  }
+  .vn-table .stylus {
+    fill: var(--mint);
+    stroke: var(--ink);
+    stroke-width: 1.6;
+  }
+  .vn-table .dial {
+    fill: var(--ink);
+  }
+  .vn-table .mark {
+    stroke: var(--white);
+    stroke-width: 2.4;
+  }
+}

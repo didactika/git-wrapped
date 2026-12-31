@@ -1,0 +1,196 @@
+/* Commits and lines. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── commits: a row of stems from the soil ───── */
+  .stage .bo-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1cqw 3cqw;
+    margin-top: 2cqw;
+    cursor: pointer;
+  }
+  .stage .bo-count .huge {
+    max-width: 100%;
+  }
+  .stage .bo-count h4 {
+    flex: 1 1 8em;
+    min-width: 8em;
+  }
+  .stage[data-mode="wide"] .slide .bo-count {
+    margin-top: 3cqh;
+  }
+  .stage .slide .bo-count .huge {
+    font-size: 19cqw;
+  }
+  .stage .slide .bo-count .bo-h {
+    font-size: 6.6cqw;
+    margin: 0 0 0.4cqw;
+  }
+  .stage .bo-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 130cqw;
+    width: 100%;
+    margin-top: auto;
+    row-gap: 2cqw;
+  }
+  .stage .stemm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .stage span.stemm {
+    cursor: default;
+  }
+  .stage .stemm svg {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+    border-bottom: 3px solid var(--stem);
+  }
+  .stage .stemm b {
+    margin-top: 1cqw;
+    font: italic 600 max(11px, 3.1cqw)/1.25 var(--text);
+  }
+  .stage .stemm em {
+    font: 500 max(11px, 2.8cqw)/1.25 var(--mono);
+    font-style: normal;
+  }
+  .stage .stemm.pk :is(b, em) {
+    color: var(--hi);
+    font-weight: 800;
+  }
+  .stage[data-mode="wide"] .sl-commits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa pb" "pv pv";
+    padding-bottom: 4cqh;
+  }
+  .stage[data-mode="wide"] .sl-commits .pb {
+    align-self: end;
+    align-items: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-commits .bo-notes {
+    justify-content: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-commits .dtl {
+    align-self: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-commits .bo-count {
+    gap: 2.4cqh;
+  }
+  .stage[data-mode="wide"] .sl-commits .bo-count .huge {
+    font-size: 19cqh;
+  }
+  .stage[data-mode="wide"] .sl-commits .bo-count .bo-h {
+    font-size: 5.6cqh;
+  }
+  .stage[data-mode="wide"] .sl-commits .bo-row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    max-height: none;
+  }
+  .stage[data-mode="wide"] .stemm b {
+    margin-top: 1cqh;
+    font-size: max(13px, 2.3cqh);
+  }
+  .stage[data-mode="wide"] .stemm em {
+    font-size: max(12px, 1.9cqh);
+  }
+
+  /* ───── lines: stem above, roots below ───── */
+  .stage .bo-fig {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 2cqw 0 0;
+  }
+  .stage .bo-fig .huge {
+    align-self: stretch;
+    min-width: 0;
+  }
+  .stage .slide .bo-fig .huge {
+    font-size: 10.4cqw;
+    font-variant-numeric: tabular-nums;
+  }
+  .stage .bo-fig span {
+    font: 600 max(11px, 2.9cqw)/1.3 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .stage .bo-fig.del {
+    margin: 0;
+    text-align: right;
+  }
+  .stage .slide .bo-fig.del .huge {
+    color: var(--violet);
+  }
+  .stage .bo-net {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2cqw;
+    align-items: baseline;
+    margin: 1.6cqw 0 0;
+    font: italic 400 max(12px, 3.4cqw)/1.3 var(--text);
+  }
+  .stage .bo-net b {
+    font: 700 max(13px, 4cqw)/1.2 var(--mono);
+    font-style: normal;
+  }
+  .stage .sl-lines .dtl {
+    align-self: flex-end;
+  }
+  .stage .bo-lines .bo-plate > svg {
+    z-index: -1;
+  }
+  .stage .bo-lines .soil {
+    stroke: var(--violet);
+    stroke-width: 2px;
+  }
+  .stage .slide .bo-lines svg .grain {
+    fill: none;
+    stroke: var(--violet);
+    stroke-width: 3px;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .stage[data-mode="wide"] .sl-lines {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "pa pv pb";
+    padding-block: 10cqh 3cqh;
+  }
+  .stage[data-mode="wide"] .sl-lines .pb {
+    align-self: end;
+    padding-bottom: 7cqh;
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-fig {
+    margin-top: 6cqh;
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-fig.del {
+    margin: 0;
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-fig .huge {
+    font-size: 10cqh;
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-fig span {
+    font-size: max(12px, 1.9cqh);
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-net {
+    font-size: max(14px, 2.4cqh);
+  }
+  .stage[data-mode="wide"] .sl-lines .bo-net b {
+    font-size: max(16px, 3cqh);
+  }
+}

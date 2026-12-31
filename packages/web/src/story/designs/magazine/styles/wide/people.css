@@ -1,0 +1,274 @@
+/* A double page: from the press to the back cover. */
+:is(.story-wrap, .snap)[data-design="magazine"] {
+  .stage[data-mode="wide"] {
+    .sl-pipes {
+      grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+      grid-template-areas: "pv pa" "pv pb";
+    }
+    .sl-pipes .mz-seal {
+      width: min(90cqw, 68cqh);
+    }
+    .sl-pipes .mz-k {
+      margin: 0;
+    }
+    .sl-pipes .mz-counts {
+      font-size: max(12px, 3.4cqw);
+    }
+    .sl-pipes .mz-ruler {
+      max-height: 14cqh;
+    }
+
+    .sl-net {
+      grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    }
+    .sl-net .mz-group {
+      max-height: 74cqh;
+      margin: 0;
+    }
+    .mz-who {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mz-who button {
+      font-size: max(12px, 3.8cqw);
+      padding: 0.7cqh 0;
+    }
+    .mz-who sup {
+      font-size: max(11px, 2.6cqw);
+    }
+
+    .sl-reviews {
+      grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    }
+    .mz-trays {
+      margin: 0;
+      gap: 8cqw;
+    }
+    .mz-tray b {
+      font-size: min(14cqw, 11cqh);
+    }
+    .mz-tray p span {
+      font-size: max(11px, 2.8cqw);
+    }
+    .mz-pile {
+      padding-top: 3cqh;
+    }
+    .mz-pile span {
+      width: min(26cqw, 17cqh);
+    }
+    .mz-pile span + span {
+      margin-top: calc(min(26cqw, 17cqh) * -0.5);
+    }
+    .mz-mark {
+      font-size: max(12px, 3.6cqw);
+    }
+    .mz-postmark {
+      width: 22cqw;
+    }
+    .mz-mark b {
+      font-size: min(8cqw, 7cqh);
+    }
+
+    .sl-growth {
+      grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);
+    }
+    .sl-growth .pv {
+      justify-content: center;
+    }
+    .mz-before-after {
+      margin: 0;
+    }
+    .mz-halves {
+      font-size: max(12px, 2.6cqw);
+    }
+    .slide .mz-slopes button {
+      grid-template-columns: 11cqw minmax(0, 1fr) 11cqw;
+      grid-template-areas: "nm nm nm" "em em em" "va sv vb";
+      gap: 0.6cqh 1.6cqw;
+      padding: 2.4cqh 0;
+    }
+    .mz-slopes .nm {
+      font-size: max(12px, 2.8cqw);
+    }
+    .mz-slopes em {
+      font-size: min(6cqw, 7cqh);
+    }
+    .mz-slopes b {
+      font-size: max(11px, min(3.8cqw, 5cqh));
+    }
+    .mz-slopes svg {
+      height: 6cqh;
+    }
+
+    .sl-badges {
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "pa pb" "pv pv";
+      row-gap: 3cqh;
+    }
+    .sl-badges .pa .mz-k {
+      font-size: max(11px, 1.6cqw);
+    }
+    .sl-badges h3.say {
+      margin-top: 1cqh;
+      font-size: min(7cqw, 7.6cqh);
+    }
+    .sl-badges .mz-note {
+      margin: 0;
+      font-size: max(12px, 2.6cqw);
+    }
+    .sl-badges:has(.mz-stamps[data-size="xl"]) .pa h3.say.say {
+      font-size: min(5cqw, 6.4cqh);
+    }
+    .sl-badges .pv {
+      justify-content: center;
+    }
+    .badges.mz-stamps {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4.5cqh 2cqw;
+      margin: 0;
+    }
+    .mz-stamps[data-size="s"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mz-stamps[data-size="m"] {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .mz-stamps[data-size="l"] {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .mz-stamps[data-size="xl"] {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 2.4cqh 1cqw;
+    }
+    /* three full rows where the collection allows it */
+    .mz-stamps[data-size="l"][data-cols="6"] {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .mz-stamps[data-size="l"][data-cols="7"] {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .mz-stamps.mz-stamps .bd {
+      font-size: max(11px, 1.35cqw);
+    }
+    .mz-stamps[data-size="s"] .bd .hx,
+    .mz-stamps[data-size="m"] .bd .hx {
+      width: min(9cqw, 19cqh);
+      border-width: 0.6cqw;
+    }
+    .mz-stamps[data-size="s"] .bd {
+      width: 16%;
+    }
+    .mz-stamps[data-size="l"] .bd .hx {
+      width: min(8cqw, 10.5cqh);
+      border-width: 0.5cqw;
+    }
+    .mz-stamps[data-size="xl"] .bd .hx {
+      width: min(4.6cqw, 7.4cqh);
+      border-width: 0.35cqw;
+    }
+
+    .sl-print {
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "pa pb" "pv pv";
+      row-gap: 4cqh;
+    }
+    .sl-print h3.say {
+      font-size: min(10cqw, 8cqh);
+    }
+    .sl-print h3 .rv {
+      display: inline-block;
+      margin-right: 0.24em;
+    }
+    .sl-print .mz-note {
+      margin: 0;
+    }
+    .sl-print .pv {
+      align-items: stretch;
+      justify-content: center;
+    }
+    .mz-plate {
+      display: flex;
+      gap: 4cqw;
+      margin: 0;
+      padding: 3cqh 2.4cqw;
+    }
+    .mz-ridges {
+      flex: 1 1 0;
+      min-width: 0;
+      max-height: 56cqh;
+    }
+    .mz-ridges + .mz-ridges {
+      margin-top: 0;
+      border-left: 1px solid var(--rule);
+      padding-left: 2cqw;
+    }
+    .mz-key i {
+      width: 1.4cqw;
+      height: 1.4cqw;
+    }
+
+    .sl-archetype {
+      grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+      grid-template-areas: "pv pa" "pv pb";
+    }
+    .sl-archetype .arch {
+      font-size: min(19cqw, 15cqh);
+    }
+    .sl-archetype .mz-lead {
+      font-size: max(13px, 3.8cqw);
+    }
+    .sl-archetype .mz-mod {
+      font-size: max(14px, 4cqw);
+    }
+    .mz-portrait {
+      width: min(80cqw, 62cqh);
+      margin: 0 auto;
+    }
+    .mz-traits button {
+      grid-template-columns: minmax(0, 1fr) auto 5cqw;
+      font-size: max(12px, 3cqw);
+      padding: 1.1cqh 0;
+    }
+    .mz-traits .dots i {
+      width: 1.4cqw;
+      height: 1.4cqw;
+    }
+
+    .sl-share {
+      grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    }
+    .sl-share h3.say {
+      font-size: min(12cqw, 11cqh);
+    }
+    .mz-colophon {
+      margin: 0;
+      padding: 3cqh 2cqw;
+      border: 1px solid var(--fgc);
+      outline: 1px solid var(--rule);
+      outline-offset: 0.8cqw;
+    }
+    .mz-fleuron {
+      width: 44cqw;
+      height: 6cqh;
+    }
+    .mz-colophon dl > div {
+      padding: 1.6cqh 0;
+    }
+    .mz-colophon dt {
+      font-size: max(11px, 1.9cqw);
+    }
+    .mz-colophon dd {
+      font-size: min(10cqw, 11cqh);
+    }
+    .mz-sign {
+      margin: 0;
+    }
+    .mz-end {
+      font-size: min(11cqw, 10cqh);
+    }
+    .mz-sign p + p {
+      font-size: max(12px, 3.4cqw);
+    }
+  }
+}

@@ -1,0 +1,22 @@
+/* The detail sheet and many badges. */
+/* The detail sheet opened over a screen: the same type, and square like the printed blocks. */
+.dt-layer[data-design="poster"] {
+  --dt-r1: 0;
+  --dt-r2: 0;
+  --dt-r3: 0;
+  font-family: "Inter", "Noto Sans", system-ui, sans-serif;
+}
+/* More than 24 badges on a phone do not fit with their names at 11px: the marks stand alone and each name is in its detail. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="poster"]
+  .stage[data-mode="narrow"]
+  .po-stamps[data-size="xl"]
+  .bd
+  > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}

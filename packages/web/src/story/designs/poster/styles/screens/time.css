@@ -1,0 +1,220 @@
+/* Calendar, streak, clock and chronotype. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* ───── calendar: a column per month, a stroke per day, as long as what was done ───── */
+  & .po-matrix {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 1.6cqw;
+  }
+  & .po-month {
+    display: grid;
+    grid-template-rows: auto repeat(31, minmax(0, 1fr));
+    min-width: 0;
+    min-height: 0;
+  }
+  & .po-mh {
+    margin: 0;
+    padding: 0 0 1cqw;
+    border: 0;
+    background: none;
+    font-weight: 900;
+    font-size: max(11px, 2.8cqw);
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+  }
+  & button.po-mh {
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.2em;
+  }
+  & .po-day {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & .po-day::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 10%;
+    bottom: 10%;
+    width: calc(var(--s, 0.12) * 100%);
+    background: var(--fgc);
+    transform: translateX(-50%);
+  }
+  & i.po-day::before {
+    opacity: 0.28;
+  }
+  & .po-none::before {
+    display: none;
+  }
+  & .po-best::before {
+    background: var(--hi);
+  }
+  & button.po-day {
+    cursor: pointer;
+  }
+  & button.po-day:hover::before {
+    background: var(--lo);
+  }
+
+  /* ───── streak: the figure crops the head, the days are an unbroken run of stripes ───── */
+  & .stage .sl-streak .pa .po-h {
+    color: var(--hi);
+  }
+  & .stage .sl-streak .po-total .po-fig {
+    height: min(46cqw, 21cqh);
+  }
+  & .stage .sl-streak .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .po-stripes {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+  }
+  & .po-stripe {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--h);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--fgc);
+  }
+  & .po-stripe:nth-child(even) {
+    background: var(--hi);
+  }
+  & button.po-stripe {
+    cursor: pointer;
+  }
+  & button.po-stripe:hover {
+    background: var(--bgc);
+    outline: 2px solid var(--fgc);
+    outline-offset: -2px;
+  }
+
+  /* ───── clock: 24 squares of a grid, a whole circle in each; the night is printed in ink ───── */
+  & .po-hours {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+  & .po-hour {
+    position: relative;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    container-type: size;
+    background: transparent;
+    color: var(--fgc);
+  }
+  & .po-hour b {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(min(100cqw, 100cqh) * var(--s));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--lo);
+    transform: translate(-50%, -50%);
+  }
+  & .po-hour span {
+    position: absolute;
+    left: 1.2cqw;
+    top: 1cqw;
+    font-weight: 900;
+    font-size: max(11px, 3cqw);
+    line-height: 1;
+  }
+  & .po-hour.po-night {
+    background: var(--fgc);
+    color: var(--bgc);
+  }
+  & .po-night b {
+    background: var(--bgc);
+  }
+  & .po-peak b,
+  & .po-night.po-peak b {
+    background: var(--hi);
+  }
+  & button.po-hour {
+    cursor: pointer;
+  }
+  & button.po-hour:hover b {
+    filter: brightness(1.25);
+  }
+  & .stage .sl-clock .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+
+  /* ───── chrono: half a disc rising from the foot, a wedge of a needle ───── */
+  & .po-ro {
+    margin: 3cqw 0 0;
+    text-align: left;
+    color: var(--hi);
+    font-family: var(--po-font);
+    font-weight: 900;
+    font-size: min(8cqw, 4.8cqh);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  & .stage .sl-chrono .pa .po-h {
+    font-size: min(23cqw, 11.5cqh);
+    line-height: 0.9;
+  }
+  & .stage .sl-chrono .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .stage .sl-chrono .pb {
+    order: 1;
+  }
+  & .stage .sl-chrono .pv {
+    order: 2;
+  }
+  & .po-split {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
+  & .po-side {
+    flex: var(--g) 1 0;
+    min-width: 0;
+    display: flex;
+    padding: 3cqw 2cqw;
+  }
+  & .po-side .po-up {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+  & .po-side.po-lark {
+    background: var(--hi);
+    color: var(--bgc);
+  }
+  & .po-side.po-owl {
+    background: var(--lo);
+    color: var(--bgc);
+  }
+}

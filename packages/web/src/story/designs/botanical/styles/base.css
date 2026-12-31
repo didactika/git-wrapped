@@ -1,0 +1,130 @@
+/* The plants and their grounds. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── the plants and their grounds ───── */
+  .stage .slide {
+    --lf: color-mix(in srgb, var(--mint) 66%, var(--bgc));
+    --lf2: color-mix(in srgb, var(--mint) 44%, var(--bgc));
+    --vein: color-mix(in srgb, var(--bgc) 70%, transparent);
+    --stem: color-mix(in srgb, var(--mint) 78%, var(--bgc));
+    --bloom: var(--orange);
+    --bloom2: var(--pink);
+    --heart: var(--lemon);
+    --seed: var(--lemon);
+    --root: color-mix(in srgb, var(--pink) 72%, var(--bgc));
+    --soil: color-mix(in srgb, var(--ink) 46%, var(--bgc));
+    --paper: var(--white);
+    --rule: color-mix(in srgb, var(--fgc) 34%, transparent);
+    padding-inline: 7cqw;
+  }
+  .stage .slide.lit {
+    --lf: color-mix(in srgb, var(--blue) 82%, var(--bgc));
+    --lf2: var(--blue);
+    --vein: color-mix(in srgb, var(--bgc) 62%, transparent);
+    --stem: color-mix(in srgb, var(--blue) 80%, var(--ink));
+    --bloom: color-mix(in srgb, var(--violet) 62%, var(--orange));
+    --bloom2: var(--orange);
+    --heart: var(--ink);
+    --seed: var(--violet);
+    --root: var(--violet);
+    --soil: color-mix(in srgb, var(--violet) 22%, var(--bgc));
+  }
+
+  .stage .bgfx {
+    inset: 0;
+    transform: none;
+  }
+  .stage .bgfx i {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    filter: none;
+    opacity: 1;
+    border-radius: 0;
+    animation: none;
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fgc) 13%, transparent) 1px, transparent 1.4px) 0
+        0/19px 23px,
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fgc) 8%, transparent) 1px, transparent 1.4px) 11px
+        7px/31px 29px;
+  }
+
+  .stage .slide.on {
+    animation: bo-turn 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .stage .slide.on.first {
+    animation: none;
+  }
+
+  .stage .slide svg .lf {
+    fill: var(--lf);
+  }
+  .stage .slide svg .lf2 {
+    fill: var(--lf2);
+  }
+  .stage .slide svg .vn {
+    fill: none;
+    stroke: var(--vein);
+    stroke-width: 1px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .stage .slide svg .eg {
+    fill: none;
+    stroke: var(--vein);
+    stroke-width: 0.7px;
+    opacity: 0.75;
+    vector-effect: non-scaling-stroke;
+  }
+  .stage .slide svg .st {
+    fill: var(--stem);
+  }
+  .stage .slide svg .st.thin {
+    fill: none;
+    stroke: var(--stem);
+    stroke-width: 2.5px;
+  }
+  .stage .slide svg .bud {
+    fill: var(--bloom);
+  }
+  .stage .slide svg .bl {
+    fill: var(--bloom);
+  }
+  .stage .slide svg .bl.in {
+    fill: var(--bloom2);
+  }
+  .stage .slide svg .bl.two {
+    fill: var(--bloom2);
+  }
+  .stage .slide svg .bl.two.in {
+    fill: var(--bloom);
+  }
+  .stage .slide svg .ct {
+    fill: var(--heart);
+  }
+  .stage .slide svg .pl {
+    fill: var(--bloom);
+  }
+  .stage .slide svg .sd {
+    fill: var(--seed);
+  }
+  .stage .slide svg .rt {
+    fill: none;
+    stroke: var(--root);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stage .slide svg .soil {
+    fill: var(--soil);
+  }
+  .stage .slide svg [role="button"] {
+    cursor: pointer;
+    outline-offset: 3px;
+  }
+  .stage .slide svg .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 30px;
+    pointer-events: stroke;
+  }
+}

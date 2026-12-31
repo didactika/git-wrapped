@@ -1,0 +1,322 @@
+/* Calendar, streak, clock and chronotype. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── calendar: a meadow of month heads ───── */
+  .stage .bo-meadow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 1.4cqw;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 136cqw;
+    width: 100%;
+    margin-block: auto;
+  }
+  .stage .bo-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  .stage .bo-head svg {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+  }
+  .stage .bo-head .mn {
+    margin: 0.6cqw 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: italic 600 max(11px, 3.1cqw)/1.2 var(--text);
+  }
+  .stage .bo-head button.mn {
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 0.2em;
+  }
+  .stage .bo-head .disc {
+    fill: color-mix(in srgb, var(--fgc) 5%, transparent);
+    stroke: var(--rule);
+    stroke-width: 0.7px;
+    stroke-dasharray: 1 3;
+  }
+  .stage .bo-head .nil {
+    fill: color-mix(in srgb, var(--fgc) 36%, transparent);
+  }
+  .stage .bo-head .petal path {
+    fill: var(--mint);
+  }
+  .stage .bo-head .petal.l2 path {
+    fill: var(--lemon);
+  }
+  .stage .bo-head .petal.l3 path {
+    fill: var(--orange);
+  }
+  .stage .bo-head .petal.l4 path {
+    fill: var(--pink);
+  }
+  .stage .bo-head .petal.busy path {
+    stroke: var(--white);
+    stroke-width: 2.2px;
+  }
+  .stage .bo-notes .ringed::before {
+    border-radius: 50%;
+    width: 0.8em;
+    height: 0.8em;
+    background: var(--pink);
+    box-shadow: 0 0 0 2px var(--white);
+  }
+  .stage[data-mode="wide"] .sl-calendar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa pb" "pv pv";
+    padding-bottom: 4cqh;
+  }
+  .stage[data-mode="wide"] .sl-calendar .pb {
+    align-items: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-calendar .bo-meadow {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-height: none;
+    gap: 1.4cqh;
+  }
+  .stage[data-mode="wide"] .bo-head .mn {
+    font-size: max(13px, 2.2cqh);
+  }
+
+  /* ───── streak: the climber ───── */
+  .stage .bo-climb {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+  .stage .sl-streak .bo-count .huge {
+    font-size: 21cqw;
+  }
+  .stage .slide.sl-streak .bo-count .bo-h {
+    font-size: 7.4cqw;
+  }
+  .stage .slide.sl-streak .bo-h em {
+    color: var(--fgc);
+  }
+  .stage .bo-climb .before {
+    margin: 0 0 1cqw;
+    text-align: center;
+  }
+  .stage .bo-shoot .day {
+    cursor: pointer;
+  }
+  .stage .bo-shoot .day .hit {
+    stroke-width: 22px;
+  }
+  .stage .bo-shoot .day.hot :is(.lf, .lf2) {
+    fill: var(--violet);
+  }
+  .stage .slide .bo-shoot svg .curl {
+    fill: none;
+    stroke: var(--stem);
+    stroke-width: 1.6px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .stage[data-mode="wide"] .sl-streak {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "pv pv" "pa pb";
+    padding-top: 9cqh;
+    padding-bottom: 4cqh;
+  }
+  .stage[data-mode="wide"] .sl-streak .pa {
+    align-self: end;
+  }
+  .stage[data-mode="wide"] .sl-streak .pb {
+    align-items: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-streak .dtl {
+    align-self: flex-end;
+  }
+  .stage[data-mode="wide"] .sl-streak .bo-count .huge {
+    font-size: 21cqh;
+  }
+  .stage[data-mode="wide"] .slide.sl-streak .bo-count .bo-h {
+    font-size: 7cqh;
+  }
+
+  /* ───── clock: the frond ───── */
+  .stage .bo-fronds,
+  .stage .bo-gardens,
+  .stage .bo-crown {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+  .stage .bo-frond .pinna.pk :is(.lf, .lf2) {
+    fill: var(--bloom);
+  }
+  .stage .bo-frond .pinna.pk .lf2 {
+    fill: var(--bloom2);
+  }
+  .stage .bo-hr {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 500 max(11px, 2.4cqmin)/1 var(--mono);
+    pointer-events: none;
+  }
+  .stage .bo-hr.pk {
+    color: var(--hi);
+    font-weight: 800;
+    font-size: max(13px, 3.4cqmin);
+  }
+  .stage[data-mode="wide"] .sl-clock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "pa pa" "pv pv" "pb pb";
+    padding-bottom: 4cqh;
+  }
+  .stage[data-mode="wide"] .sl-clock .pb {
+    align-items: flex-end;
+  }
+
+  /* ───── chrono: the leaning flower ───── */
+  .stage .bo-lean {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+  .stage .bo-gauge {
+    display: block;
+    width: 100%;
+    aspect-ratio: 200/118;
+    max-height: 100%;
+    overflow: visible;
+  }
+  .stage .bo-gauge .needle {
+    transform: rotate(var(--a));
+    transform-origin: 100px 100px;
+  }
+  .stage .slide .bo-gauge .soil {
+    fill: var(--violet);
+  }
+  .stage .bo-gauge .sunf circle {
+    fill: var(--bloom2);
+  }
+  .stage .bo-gauge .sunf path {
+    fill: none;
+    stroke: var(--violet);
+    stroke-width: 2px;
+    stroke-linecap: round;
+  }
+  .stage .bo-gauge .moon {
+    fill: var(--blue);
+  }
+  .stage .bo-gauge .stars {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2px;
+    stroke-linecap: round;
+  }
+  .stage .slide .bo-gauge .nb {
+    fill: var(--bloom);
+  }
+  .stage .slide .bo-gauge .nb.in {
+    fill: var(--bloom2);
+  }
+  .stage .bo-under {
+    display: block;
+    flex: 0 1 auto;
+    width: 80%;
+    aspect-ratio: 300/190;
+    min-height: 0;
+    max-height: 44cqw;
+    margin-top: -1.4%;
+    overflow: visible;
+  }
+  .stage[data-mode="wide"] .bo-under {
+    display: none;
+  }
+  .stage .bo-ends {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin: 1.6cqw 0 0;
+    font: 600 max(11px, 3cqw)/1.3 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stage .sl-chrono .ro {
+    margin: 2cqw 0 0;
+    font: italic 500 max(15px, 6cqw)/1.2 var(--text);
+    letter-spacing: 0;
+    color: var(--hi);
+  }
+  .stage .bo-hours {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3cqw;
+    margin-top: 2cqw;
+  }
+  .stage .bo-hours p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 2cqw 0 0;
+    border-top: 2px solid var(--fgc);
+  }
+  .stage .bo-hours p + p {
+    text-align: right;
+  }
+  .stage .bo-hours b {
+    font: 700 max(16px, 7cqw)/1.1 var(--mono);
+  }
+  .stage .bo-hours span {
+    font: italic 400 max(12px, 3.2cqw)/1.35 var(--text);
+  }
+  .stage[data-mode="wide"] .sl-chrono {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa pa pa" ". pv pb";
+    padding-bottom: 5cqh;
+  }
+  .stage[data-mode="wide"] .sl-chrono .pa {
+    align-items: center;
+    text-align: center;
+  }
+  .stage[data-mode="wide"] .sl-chrono .bo-gauge {
+    width: min(100%, 104cqh);
+  }
+  .stage[data-mode="wide"] .bo-ends {
+    width: min(100%, 104cqh);
+    font-size: max(12px, 2cqh);
+    margin-top: 1.4cqh;
+  }
+  .stage[data-mode="wide"] .ro {
+    margin-top: 1cqh;
+    font-size: max(18px, 4cqh);
+  }
+  .stage[data-mode="wide"] .bo-hours {
+    grid-template-columns: 1fr;
+    gap: 4cqh;
+  }
+  .stage[data-mode="wide"] .bo-hours p + p {
+    text-align: left;
+  }
+  .stage[data-mode="wide"] .bo-hours b {
+    font-size: 6cqh;
+  }
+  .stage[data-mode="wide"] .bo-hours span {
+    font-size: max(13px, 2.1cqh);
+  }
+}

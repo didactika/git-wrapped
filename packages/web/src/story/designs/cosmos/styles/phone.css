@@ -1,0 +1,50 @@
+/* The all-sky chart and short phones. */
+:is(.story-wrap, .snap)[data-design="cosmos"] {
+  /* all-sky chart: upright on a phone, lying on a wide stage */
+  .cos-skybox .cos-flat {
+    display: none;
+  }
+  .stage[data-mode="wide"] .cos-skybox .cos-flat {
+    display: block;
+  }
+  .stage[data-mode="wide"] .cos-skybox .cos-tall {
+    display: none;
+  }
+
+  /* short phones */
+  @media (max-width: 640px) and (max-height: 700px) {
+    .stage .cos-say {
+      font-size: 6.2cqw;
+    }
+    .stage .cos-big {
+      font-size: 17cqw;
+    }
+    .stage .cos-leg li > * > span {
+      padding: 1cqw 0;
+    }
+    .stage .cos-traits button {
+      padding: 0.6cqw 0;
+    }
+    .stage[data-mode="narrow"] .cos-medals[data-size="l"] {
+      --cols: 5;
+      --rows: 4;
+    }
+    .stage .cos-medals {
+      font-size: 11px;
+    }
+    .stage .cos-medal .d {
+      width: min(100cqw / var(--cols) * 0.72, 100cqh / var(--rows) - 3em);
+    }
+  }
+
+  /* a short narrow phone has no room for forty medals and their names: the names stay */
+  @media (max-width: 640px) and (max-height: 760px) {
+    .stage[data-mode="narrow"] .cos-medals[data-size="xl"] {
+      --cols: 5;
+      --rows: 8;
+    }
+    .stage[data-mode="narrow"] .cos-medals[data-size="xl"] .d {
+      display: none;
+    }
+  }
+}

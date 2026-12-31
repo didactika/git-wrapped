@@ -1,0 +1,106 @@
+/* The sheet. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── the sheet ───── */
+  .stage .slide {
+    --line: color-mix(in srgb, var(--fgc) 72%, transparent);
+    --soft: color-mix(in srgb, var(--fgc) 34%, transparent);
+    --faint: color-mix(in srgb, var(--fgc) 11%, transparent);
+    --wash: color-mix(in srgb, var(--fgc) 7%, var(--bgc));
+    --u: 1cqw;
+  }
+  .stage .bgfx {
+    inset: 0;
+    transform: none;
+  }
+  .stage .bgfx i {
+    position: absolute;
+    width: auto;
+    height: auto;
+    filter: none;
+    opacity: 1;
+    border-radius: 0;
+    animation: none;
+    background: none;
+  }
+  .stage .bgfx .bp-grid {
+    inset: 0;
+    background-image:
+      linear-gradient(var(--faint) 1px, transparent 1px), linear-gradient(90deg, var(--faint) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--fgc) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--fgc) 5%, transparent) 1px, transparent 1px);
+    background-size:
+      25cqw 25cqw,
+      25cqw 25cqw,
+      5cqw 5cqw,
+      5cqw 5cqw;
+    background-position: -1px -1px;
+  }
+  .stage .bgfx .bp-frame {
+    inset: 2cqw;
+    border: 1px solid var(--soft);
+  }
+  .stage .bgfx .bp-frame::before,
+  .stage .bgfx .bp-frame::after {
+    content: "";
+    position: absolute;
+    width: 5cqw;
+    height: 5cqw;
+    border: 2px solid var(--line);
+  }
+  .stage .bgfx .bp-frame::before {
+    left: -1px;
+    bottom: -1px;
+    border-width: 0 0 2px 2px;
+  }
+  .stage .bgfx .bp-frame::after {
+    right: -1px;
+    bottom: -1px;
+    border-width: 0 2px 2px 0;
+  }
+  .stage .sl-languages .bp-grid,
+  .stage .sl-calendar .bp-grid {
+    background-size:
+      20cqw 20cqw,
+      20cqw 20cqw,
+      4cqw 4cqw,
+      4cqw 4cqw;
+  }
+  .stage .sl-biggest .bp-grid,
+  .stage .sl-reviews .bp-grid {
+    background-image: radial-gradient(var(--soft) 1px, transparent 1.5px);
+    background-size: 4cqw 4cqw;
+  }
+  .stage .sl-words .bp-grid {
+    background-image: linear-gradient(var(--faint) 1px, transparent 1px);
+    background-size: 100% 6cqw;
+  }
+  .stage .sl-share .bp-grid,
+  .stage .sl-archetype .bp-grid {
+    opacity: 0.7;
+  }
+  .stage[data-mode="wide"] .bgfx .bp-frame {
+    inset: 1.6cqh 1.2cqw;
+  }
+  .stage[data-mode="wide"] .bgfx .bp-grid {
+    background-size:
+      12.5cqw 12.5cqw,
+      12.5cqw 12.5cqw,
+      2.5cqw 2.5cqw,
+      2.5cqw 2.5cqw;
+  }
+  .stage[data-mode="wide"] .sl-biggest .bp-grid,
+  .stage[data-mode="wide"] .sl-reviews .bp-grid {
+    background-size: 2.2cqw 2.2cqw;
+  }
+  .stage[data-mode="wide"] .sl-words .bp-grid {
+    background-size: 100% 3cqw;
+  }
+
+  /* a new sheet is laid over the last one */
+  .stage .slide.on {
+    animation: bp-lay 0.7s cubic-bezier(0.2, 0.8, 0.1, 1) both;
+  }
+  .stage .slide.on.first {
+    animation: none;
+  }
+}

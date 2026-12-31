@@ -1,0 +1,274 @@
+/* Assembly: network and reviews. */
+:is(.story-wrap, .snap)[data-design="blueprint"] {
+  /* ───── network: the assembly ───── */
+  .stage .bp-explode {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 52cqh;
+    width: 100%;
+    --axis: 44%;
+  }
+  .stage .bp-explode .axis {
+    position: absolute;
+    left: var(--axis);
+    top: 0;
+    bottom: 0;
+    border-left: 1.2px dashed var(--line);
+  }
+  .stage .bp-explode .me {
+    position: absolute;
+    left: var(--axis);
+    top: 6%;
+    transform: translate(-50%, -100%);
+    box-sizing: border-box;
+    min-width: 22%;
+    padding: 1cqw 3cqw;
+    border-bottom: 4px double var(--bgc);
+    background: var(--fgc);
+    color: var(--bgc);
+    font: 700 max(12px, min(4cqw, 3cqh))/1.2 var(--mono);
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .stage .bp-explode .dm {
+    position: absolute;
+    top: 6%;
+    left: calc(var(--axis) - 14% - var(--i) * 5.6%);
+    width: 5%;
+    box-sizing: border-box;
+    border-left: 1px solid var(--line);
+  }
+  .stage .bp-explode .dm i {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: calc(140% + var(--i) * 112%);
+    border-bottom: 1px solid var(--soft);
+  }
+  .stage .bp-explode .dm::before,
+  .stage .bp-explode .dm::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    width: 7px;
+    border-top: 1.2px solid var(--fgc);
+    transform: rotate(-45deg);
+  }
+  .stage .bp-explode .dm::before {
+    top: 0;
+  }
+  .stage .bp-explode .dm::after {
+    bottom: -1px;
+  }
+  .stage .bp-explode .dm em {
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    font: 500 11px/1 var(--mono);
+    font-style: normal;
+  }
+  .stage .bp-explode .pt {
+    position: absolute;
+    left: calc(var(--axis) - 7%);
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    height: max(26px, 4.6cqh);
+    margin: calc(max(26px, 4.6cqh) / -2) 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stage .bp-explode .plate {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: max(1px, 0.5cqw);
+    width: 25%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 1.6px solid var(--fgc);
+    background: var(--bgc);
+  }
+  .stage .bp-explode .plate i {
+    width: max(4px, min(2cqw, 1.4cqh));
+    aspect-ratio: 1;
+    border: 1px solid var(--fgc);
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+  .stage .bp-explode .pt.pk .plate {
+    border-color: var(--hi);
+    background: var(--hi);
+  }
+  .stage .bp-explode .pt.pk .plate i {
+    border-color: var(--bgc);
+    background: var(--bgc);
+  }
+  .stage .bp-explode .pt b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 max(11px, min(3.6cqw, 2.8cqh))/1.3 var(--mono);
+  }
+  .stage .bp-explode .pt em {
+    flex: none;
+    font: 500 max(11px, min(3.4cqw, 2.6cqh))/1.3 var(--mono);
+    font-style: normal;
+  }
+  .stage .bp-explode .pt:hover .plate,
+  .stage .bp-explode .pt:focus-visible .plate {
+    box-shadow: 0 0 0 2px var(--lo);
+  }
+  .stage .on .bp-explode .pt {
+    animation: bp-drop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.5s + var(--i) * 0.12s);
+  }
+  .stage .on .bp-explode .dm {
+    animation: bp-fade 0.5s both;
+    animation-delay: calc(1s + var(--i) * 0.1s);
+  }
+  .stage[data-mode="wide"] .sl-net .bp-explode {
+    min-height: 0;
+    height: 100%;
+  }
+  .stage .sl-net .bp-foot {
+    margin-top: 2cqw;
+    font-size: max(11px, 2.9cqw);
+  }
+  .stage[data-mode="wide"] .sl-net {
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    grid-template-areas: "pv pa" "pv pb";
+  }
+  .stage[data-mode="wide"] .sl-net .pa .bp-h.say {
+    font-size: 11cqw;
+  }
+  .stage[data-mode="wide"] .sl-net .bp-foot {
+    font-size: max(11px, 3cqw);
+  }
+
+  /* ───── reviews: the beam ───── */
+  .stage .bp-statics {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  .stage .loads {
+    display: flex;
+    justify-content: space-between;
+    gap: 4cqw;
+  }
+  .stage .ld {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    margin: 0;
+    padding: 1cqw 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  .stage .ld + .ld {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .stage button.ld {
+    cursor: pointer;
+  }
+  .stage button.ld span::after {
+    content: "\00a0\203A";
+  }
+  .stage .ld b {
+    font: 200 16cqw/1 var(--mono);
+    letter-spacing: -0.06em;
+  }
+  .stage .ld:first-child b {
+    color: var(--hi);
+  }
+  .stage .ld span {
+    font: 500 max(11px, 3cqw)/1.35 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stage .bp-beam {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow: visible;
+    margin-top: 2cqw;
+  }
+  .stage .bp-beam .bar {
+    fill: var(--bgc);
+    stroke: var(--fgc);
+    stroke-width: 2.5px;
+    stroke-linejoin: round;
+  }
+  .stage .bp-beam .bar.flank {
+    fill: color-mix(in srgb, var(--fgc) 34%, var(--bgc));
+  }
+  .stage .bp-beam .solid {
+    fill: color-mix(in srgb, var(--fgc) 8%, var(--bgc));
+    stroke: var(--fgc);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+  }
+  .stage .bp-beam .solid.top {
+    fill: color-mix(in srgb, var(--fgc) 20%, var(--bgc));
+  }
+  .stage .bp-beam .solid.flank {
+    fill: color-mix(in srgb, var(--fgc) 40%, var(--bgc));
+  }
+  .stage .bp-beam .load:first-of-type .solid {
+    fill: color-mix(in srgb, var(--hi) 24%, var(--bgc));
+    stroke: var(--hi);
+  }
+  .stage .bp-beam .load:first-of-type .solid.top {
+    fill: color-mix(in srgb, var(--hi) 40%, var(--bgc));
+  }
+  .stage .bp-beam .load:first-of-type .solid.flank {
+    fill: color-mix(in srgb, var(--hi) 70%, var(--bgc));
+  }
+  .stage .bp-beam .arrow {
+    fill: none;
+    stroke: var(--fgc);
+    stroke-width: 2px;
+  }
+  .stage .bp-beam .prop {
+    fill: var(--fgc);
+  }
+  .stage .on .bp-beam .load {
+    animation: bp-drop 0.8s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+    animation-delay: calc(0.5s + var(--i) * 0.25s);
+  }
+  .stage .on .bp-beam .sway {
+    animation: bp-settle 2.4s cubic-bezier(0.3, 0.6, 0.3, 1) 0.7s both;
+    transform-origin: 150px 96px;
+  }
+  .stage[data-mode="wide"] .sl-reviews {
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  }
+  .stage[data-mode="wide"] .sl-reviews .pa .bp-h.say {
+    font-size: 11.4cqw;
+  }
+  .stage[data-mode="wide"] .sl-reviews .ld span {
+    font-size: max(11px, 2.4cqw);
+  }
+  .stage[data-mode="wide"] .sl-reviews .ld b {
+    font-size: 14cqw;
+  }
+}

@@ -1,0 +1,310 @@
+/* Calendar, streak, clock and chronotype. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  /* calendar: the waveform */
+  .vn-waves {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3cqw 1.4cqw;
+    width: 100%;
+    margin-top: 5cqw;
+  }
+  .vn-month {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1cqw;
+    min-width: 0;
+  }
+  .vn-wave {
+    display: flex;
+    align-items: center;
+    height: min(15cqw, 9cqh);
+    border-bottom: 0;
+  }
+  .vn-bar {
+    flex: 1 1 0;
+    min-width: 0;
+    height: calc(var(--h) * 100%);
+    background: var(--blue) !important;
+  }
+  .vn-wave button.vn-bar {
+    border-radius: 2px;
+    box-shadow: 0 0 0 0.2px var(--blue);
+  }
+  .vn-bar.none {
+    height: 2px;
+    background: var(--rule) !important;
+  }
+  .vn-wave .vn-bar.top {
+    background: var(--orange) !important;
+    box-shadow: 0 0 0 1px var(--rust);
+  }
+  .vn-bar:hover {
+    transform: scaleY(1.25);
+  }
+  .vn-mn {
+    align-self: center;
+    padding: 0.3em 0.6em !important;
+    font: 800 max(11px, 3cqw)/1.2 var(--text);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  button.vn-mn {
+    border-radius: 99px;
+    background: var(--panel) !important;
+  }
+
+  /* streak: the reels and the tape */
+  .vn-deck {
+    width: 100%;
+    margin-top: 4cqw;
+  }
+  .vn-reels {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40% 1fr 40%;
+    align-items: start;
+    padding-bottom: 7cqw;
+  }
+  .vn-reel {
+    width: min(100%, 19cqh);
+    height: auto;
+    aspect-ratio: 1;
+    justify-self: center;
+  }
+  .vn-reel .flange {
+    fill: var(--panel);
+    stroke: var(--fgc);
+    stroke-width: 2.4;
+  }
+  .vn-reel .tape {
+    fill: var(--rust);
+  }
+  .vn-reel .hub {
+    fill: var(--fgc);
+  }
+  .vn-reel .gap {
+    fill: var(--bgc);
+  }
+  .vn-reel .spin {
+    transform-origin: 50px 50px;
+  }
+  .vn-reels .vn-path {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .vn-path path {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .vn-head {
+    position: absolute;
+    left: 41%;
+    width: 18%;
+    bottom: 0;
+    height: 12%;
+    border-radius: 2px;
+    background: var(--lemon);
+  }
+  .vn-strip {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    row-gap: 2cqw;
+    margin-top: 3cqw;
+  }
+  .vn-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: min(10cqw, 5.6cqh);
+    min-height: 22px;
+    background: var(--brick);
+    border-top: 2px dashed var(--bgc);
+    border-bottom: 2px dashed var(--bgc);
+    box-shadow: inset -1px 0 0 var(--bgc);
+    color: var(--white);
+    font: 700 max(11px, 3cqw)/1 var(--mono);
+  }
+  .slide button.vn-frame {
+    background: var(--brick);
+    color: var(--white);
+  }
+  .slide .vn-frame.now {
+    background: var(--lemon);
+    color: var(--ink);
+    font-weight: 800;
+  }
+  button.vn-frame:hover {
+    transform: scale(1.15);
+  }
+
+  /* clock: the equaliser */
+  .vn-receiver {
+    width: 100%;
+    margin-top: 4cqw;
+    padding: 3cqw;
+    border-radius: 3cqw;
+    background: var(--white);
+    color: var(--ink);
+  }
+  .vn-window {
+    display: grid;
+    gap: 2.4cqw;
+    padding: 2.6cqw 2cqw 1.4cqw;
+    border-radius: 1.6cqw;
+    background: var(--wax);
+    color: var(--white);
+  }
+  .vn-bank {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1cqw;
+  }
+  .vn-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    min-width: 0;
+    color: var(--white);
+  }
+  .vn-lamps {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    height: min(30cqw, 16cqh);
+  }
+  .vn-lamps i {
+    flex: 1;
+    background: color-mix(in srgb, var(--white) 13%, transparent);
+  }
+  .vn-lamps i.on {
+    background: var(--orange);
+  }
+  .vn-lamps i.on:nth-child(-n + 3) {
+    background: var(--lemon);
+  }
+  .vn-lamps i.on:nth-child(n + 7) {
+    background: var(--mint);
+  }
+  .vn-col.pk .vn-lamps i.on {
+    background: var(--white);
+  }
+  .vn-hh {
+    font: 700 max(11px, 2.6cqw)/1.2 var(--mono);
+    letter-spacing: -0.04em;
+  }
+  .vn-col.pk .vn-hh {
+    background: var(--lemon);
+    color: var(--ink);
+    border-radius: 2px;
+    font-weight: 800;
+  }
+  button.vn-col:hover .vn-lamps {
+    filter: brightness(1.3);
+  }
+  .vn-knobs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4cqw;
+    padding-top: 2.6cqw;
+  }
+  .vn-knobs i {
+    width: 6cqw;
+    height: 6cqw;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 1cqw solid var(--rust);
+  }
+  .vn-knobs b {
+    width: 26cqw;
+    height: 2cqw;
+    border-radius: 99px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 0.6cqw, transparent 0.6cqw 2cqw);
+  }
+
+  /* chronotype: the meter */
+  .vn-vu {
+    width: 100%;
+    margin-top: 6cqw;
+    padding: 4cqw;
+    border-radius: 4cqw;
+    background: var(--wax);
+    color: var(--white);
+  }
+  .vn-glass {
+    padding: 5cqw 5cqw 2cqw;
+    border-radius: 2cqw;
+    background: var(--white);
+    color: var(--ink);
+  }
+  .vn-meter.gauge {
+    width: 100%;
+    margin: 0;
+    color: var(--ink);
+  }
+  .vn-meter .scale {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .vn-meter .scale.red {
+    stroke: var(--rust);
+    stroke-width: 8;
+  }
+  .vn-meter .tick {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+  }
+  .vn-meter .tick.red {
+    stroke: var(--rust);
+  }
+  .vn-meter text {
+    font: 800 9px var(--text);
+    letter-spacing: 0.04em;
+    opacity: 1;
+    fill: var(--ink);
+  }
+  .vn-meter .needle path {
+    fill: var(--rust);
+  }
+  .vn-meter .pin {
+    fill: var(--ink);
+  }
+  .vn-ro {
+    color: var(--white) !important;
+    opacity: 1 !important;
+    margin: 3cqw 0 0;
+    text-align: center;
+    font: 800 max(14px, 5cqw)/1.2 var(--display);
+  }
+  .vn-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4cqw;
+    margin-top: 4cqw;
+  }
+  .vn-labels p {
+    display: grid;
+    gap: 0.6cqw;
+    min-width: 0;
+    padding: 2cqw 3cqw;
+    background: var(--white);
+    color: var(--ink);
+    border-left: 2.4cqw solid var(--rust);
+  }
+  .vn-labels b {
+    font: 800 6cqw/1.1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .vn-labels span {
+    font: 600 max(11px, 2.9cqw)/1.35 var(--text);
+  }
+}

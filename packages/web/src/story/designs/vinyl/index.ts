@@ -3,7 +3,7 @@ import screens from './screens';
 import { bands } from './art';
 import es from './texts.es.json';
 import en from './texts.en.json';
-import './design.css';
+import './styles/index.css';
 import music from './music';
 
 type Tones = [string, string, string, string];

@@ -1,0 +1,72 @@
+/* The image to share, reduced motion and the detail sheet. */
+/* ───── the image to share ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .snap-bg {
+  background: var(--bgc);
+}
+
+/* ───── reduced motion: everything in place at once ───── */
+@media (prefers-reduced-motion: reduce) {
+  :is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on,
+  :is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on *,
+  :is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on *::before,
+  :is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .slide.on *::after {
+    animation: none !important;
+  }
+}
+
+/* long names take a second line before they are cut */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line b,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .stage[data-mode="wide"] .tr-line b,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .holder,
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-person b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-line b {
+  flex: 1 1 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-travel .holder {
+  flex: none;
+}
+
+/* ───── the detail sheet: a station sign ───── */
+.dt-layer[data-design="transit"] .dt-sheet {
+  font-family: var(--text);
+  border-top: 0.5rem solid var(--dt-primary);
+  border-radius: 0.625rem 0.625rem 0 0;
+}
+.dt-layer[data-design="transit"].dt-side .dt-sheet {
+  border-radius: 0.625rem;
+}
+.dt-layer[data-design="transit"] .dt-medal {
+  border-radius: 0.375rem;
+  background: var(--dt-primary);
+  color: var(--dt-on, #fff);
+}
+.dt-layer[data-design="transit"] .dt-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.dt-layer[data-design="transit"] .dt-h3 {
+  padding-bottom: 0.25rem;
+  border-bottom: 3px solid var(--dt-fg);
+  color: var(--dt-fg);
+}
+.dt-layer[data-design="transit"] :is(.dt-m, .dt-ring, .dt-chart, .dt-row, .dt-prog) {
+  border-radius: 0.375rem;
+}
+.dt-layer[data-design="transit"] .dt-lead {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.25rem;
+  background: var(--dt-fg);
+  color: var(--dt-bg);
+  font-size: 0.875rem;
+}

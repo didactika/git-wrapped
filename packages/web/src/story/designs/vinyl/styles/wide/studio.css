@@ -1,0 +1,265 @@
+/* Wide: the studio, the band and the back. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="vinyl"] {
+  .stage[data-mode="wide"] {
+    .sl-commits .vn-fig {
+      font-size: min(28cqw, 19cqh, calc(155cqw / var(--len)));
+    }
+    .vn-tapes {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2cqh;
+      width: min(100%, 116cqh);
+    }
+    .vn-cass {
+      gap: 0.6cqh;
+      padding: 1cqh 1.2cqh 1.4cqh !important;
+      border-radius: 1.4cqh;
+      border-bottom-width: 1.2cqh !important;
+    }
+    .vn-clabel {
+      font-size: max(11px, 1.9cqh);
+    }
+    .vn-clabel b {
+      font-size: max(13px, 2.6cqh);
+    }
+    .vn-spools {
+      max-height: 11cqh;
+    }
+
+    .vn-gate {
+      width: min(100%, 96cqh);
+    }
+    .vn-rainbow {
+      max-height: 46cqh;
+    }
+    .vn-leafk {
+      font-size: max(12px, 5cqw);
+    }
+
+    .vn-ticket {
+      flex-direction: row;
+      width: 100%;
+      min-height: 46cqh;
+    }
+    .vn-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+      padding: 5cqh 4cqw;
+      border-radius: 2cqh 0 0 2cqh;
+      border-top-width: 2cqh;
+    }
+    .vn-msg {
+      font-size: max(18px, min(7cqw, 7cqh));
+      margin-top: 3cqh;
+    }
+    .vn-meta {
+      font-size: max(12px, 2cqh);
+      margin-top: 3cqh;
+    }
+    .vn-admit {
+      font-size: max(12px, 2cqh);
+    }
+    .vn-stub {
+      flex: 0 0 34%;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 3cqh;
+      padding: 4cqh 3cqw;
+      border-radius: 0 2cqh 2cqh 0;
+      border-top: 2cqh solid var(--orange);
+      border-left: 3px dashed var(--bgc);
+    }
+    .vn-stub::before,
+    .vn-stub::after {
+      left: -2.6cqh;
+      right: auto;
+      width: 5cqh;
+      height: 5cqh;
+    }
+    .vn-stub::before {
+      top: -4.5cqh;
+    }
+    .vn-stub::after {
+      top: auto;
+      bottom: -2.5cqh;
+    }
+    .vn-stub .vn-mid {
+      font-size: min(9cqw, 6cqh, calc(48cqw / var(--len)));
+    }
+    .vn-stub small {
+      font-size: max(11px, 1.8cqh);
+    }
+
+    .sl-pipes .vn-fig {
+      font-size: min(28cqw, 19cqh);
+    }
+    .vn-amp {
+      width: min(90%, 68cqh);
+      margin-top: 0;
+    }
+
+    .vn-stereo {
+      width: min(100%, 100cqh);
+      gap: 8cqh;
+    }
+    .vn-lbl {
+      font-size: max(13px, min(6cqw, 2.6cqh));
+    }
+    .vn-speaker .vn-mid {
+      font-size: min(30cqw, 12cqh, calc(150cqw / var(--len)));
+    }
+    .vn-cab {
+      max-height: 50cqh;
+    }
+
+    .vn-single {
+      width: min(100%, 82cqh);
+    }
+    .vn-faces {
+      gap: 1.6cqh 6cqh;
+      padding: 0 2cqh;
+    }
+    .vn-between {
+      font-size: max(13px, 2.4cqh);
+      gap: 2cqh;
+    }
+    .vn-between b {
+      font-size: max(17px, 3.6cqh);
+    }
+    .vn-row {
+      margin-top: 2cqh;
+      padding-top: 1.6cqh;
+    }
+    .vn-va,
+    .vn-vb {
+      font-size: max(17px, 3.6cqh);
+    }
+    .vn-vn {
+      font-size: max(12px, 1.9cqh);
+    }
+    .vn-vn b {
+      font-size: max(13px, 2.2cqh);
+    }
+
+    .vn-picks {
+      width: 100%;
+      gap: 3cqh 1.4cqw;
+    }
+    .vn-picks:is([data-size="s"], [data-size="m"]) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .vn-picks[data-size="l"] {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .vn-picks[data-size="xl"] {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 1.6cqh 1cqw;
+    }
+    .vn-plectrum {
+      width: min(100%, 11cqh);
+    }
+    .vn-picks[data-size="xl"] .vn-plectrum {
+      width: min(100%, 7cqh);
+    }
+    .vn-bdn {
+      font-size: max(11px, 1.8cqh);
+    }
+    .vn-picks[data-size="xl"] .vn-bdn {
+      font-size: 11px;
+    }
+
+    .vn-table {
+      width: min(100%, 80cqh);
+    }
+
+    .vn-pre,
+    .vn-mod {
+      font-size: max(15px, min(5cqw, 4cqh));
+    }
+    .vn-arch {
+      font-size: min(19cqw, 13cqh, calc(150cqw / var(--len)));
+    }
+    .slide .fig.vn-arc {
+      width: min(56cqw, 38cqh);
+      height: min(60cqw, 40cqh);
+      margin-top: 2cqh;
+      padding: 5cqh 3cqh 2cqh;
+      box-shadow:
+        0 0 0 1.4cqh var(--orange),
+        0 0 0 2.8cqh var(--rust);
+    }
+    .vn-tones {
+      width: min(100%, 80cqh);
+      margin-top: 6cqh;
+      gap: 2.4cqh 5cqh;
+    }
+    .vn-tone span {
+      font-size: max(12px, 2cqh);
+    }
+    .vn-tone b {
+      font-size: max(15px, 2.8cqh);
+    }
+    .vn-tone > i {
+      height: 2cqh;
+      margin: 0 1cqh;
+    }
+    .vn-tone > i::before {
+      left: -1cqh;
+      right: -1cqh;
+    }
+    .vn-tone > i > i {
+      left: calc(var(--k) * 100% - 1cqh);
+      width: 2cqh;
+    }
+
+    .vn-mix {
+      width: min(96%, 70cqh);
+      padding: 2.4cqh 3cqh 0;
+      border-radius: 2.4cqh;
+      margin-top: 0;
+    }
+    .vn-mixlabel {
+      padding: 1.6cqh 2.4cqh;
+      border-bottom-width: 1.2cqh;
+      box-shadow: 0 1cqh 0 var(--lemon);
+    }
+    .vn-mixname {
+      font-size: max(18px, 4cqh);
+    }
+    .vn-mixyear {
+      font-size: max(12px, 1.9cqh);
+    }
+    .vn-mixwin {
+      margin: 3cqh 5cqh 2cqh;
+      gap: 2cqh;
+      padding: 1.2cqh;
+    }
+    .vn-mixwin i {
+      height: 3cqh;
+    }
+    .vn-mixfoot {
+      height: 3.6cqh;
+      padding: 1cqh 4cqh 0;
+    }
+    .vn-mixfoot i {
+      width: 1.8cqh;
+      height: 1.8cqh;
+    }
+    .vn-credits {
+      width: min(96%, 70cqh);
+      margin-top: 3cqh;
+    }
+    .vn-credit {
+      padding: 1cqh 0;
+      font-size: max(12px, 2.1cqh);
+    }
+    .vn-credit b {
+      font-size: max(17px, 3.6cqh);
+    }
+    .vn-credit.long b {
+      font-size: max(15px, 2.6cqh);
+    }
+  }
+}

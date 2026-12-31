@@ -1,0 +1,257 @@
+/* Lettering, labels, panes and plates. */
+:is(.story-wrap, .snap)[data-design="botanical"] {
+  /* ───── lettering ───── */
+  .stage .bo-k {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    margin: 0;
+    font: 600 max(11px, 2.9cqw)/1.35 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .stage .bo-k::before {
+    content: "";
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+    background: var(--hi);
+    border-radius: 0 100% 0 100%;
+  }
+  .stage .slide .bo-h {
+    margin: 2cqw 0 0;
+    font: 750 8.6cqw/1.02 var(--display);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .stage .bo-h .rv {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.1em;
+  }
+  .stage .bo-h em {
+    font: italic 400 max(11px, 0.9em)/1.1 var(--text);
+    letter-spacing: -0.01em;
+    color: var(--hi);
+  }
+  .stage .huge {
+    margin: 0;
+    font: 800 15cqw/0.95 var(--display);
+    letter-spacing: -0.045em;
+    color: var(--hi);
+  }
+  .stage .bo-note {
+    margin: 2.4cqw 0 0;
+    font: italic 400 max(12px, 3.4cqw)/1.4 var(--text);
+  }
+  .stage .bo-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6cqw 4cqw;
+    margin: 2.4cqw 0 0;
+    font: 500 max(11px, 3.1cqw)/1.4 var(--mono);
+  }
+  .stage .bo-notes > span {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+  }
+  .stage .bo-notes > span::before {
+    content: "";
+    flex: none;
+    width: 0.55em;
+    height: 0.85em;
+    background: var(--hi);
+    border-radius: 50% 50% 50% 50%/62% 62% 38% 38%;
+  }
+  .stage .dtl {
+    align-self: flex-start;
+    margin-top: 2.4cqw;
+    border-radius: 0 1.2em 0 1.2em;
+    font-size: max(12px, 3.3cqw);
+  }
+
+  /* a label pasted on the sheet, filled in by hand on its ruled lines */
+  .stage .bo-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 3cqw;
+    margin: 2.4cqw 0 0;
+    padding: 2.6cqw 3.4cqw 2cqw;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    outline-offset: -5px;
+  }
+  .stage .bo-card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -2cqw;
+    width: 20cqw;
+    height: 4cqw;
+    transform: translateX(-50%) rotate(-2deg);
+    background: color-mix(in srgb, var(--orange) 66%, transparent);
+  }
+  .stage .bo-card > div {
+    min-width: 0;
+    padding: 1cqw 0 0.6cqw;
+    border-bottom: 1px dotted color-mix(in srgb, var(--ink) 55%, transparent);
+  }
+  .stage .bo-card > div.wide {
+    grid-column: 1/-1;
+  }
+  .stage .bo-card dt {
+    font: 600 max(11px, 2.5cqw)/1.3 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .stage .bo-card dd {
+    margin: 0;
+    font: italic 500 max(12px, 4cqw)/1.28 var(--text);
+    color: var(--blue);
+    overflow-wrap: anywhere;
+  }
+  .stage .bo-card .clip {
+    display: block;
+    padding-right: 0.2em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* ───── panes and plates ───── */
+  .stage[data-mode="narrow"] .pv {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-top: 2cqw;
+  }
+  .stage .bo-fit {
+    display: flex;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+  }
+  .stage .bo-plate {
+    position: relative;
+    flex: none;
+    width: min(100cqw, calc(100cqh * var(--w) / var(--h)));
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .stage .bo-plate > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .stage .bo-n,
+  .stage .bo-w {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+  }
+  .stage[data-mode="narrow"] .bo-w,
+  .stage[data-mode="wide"] .bo-n {
+    display: none;
+  }
+  .stage .bo-corner {
+    position: absolute;
+    z-index: -1;
+    width: 52cqw;
+    height: 52cqw;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .stage .bo-corner.bl {
+    left: 0;
+    bottom: 0;
+  }
+  .stage .bo-corner.tr {
+    right: 0;
+    top: 0;
+    transform: rotate(180deg);
+  }
+
+  .stage[data-mode="wide"] .slide {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "pa pv" "pb pv";
+    column-gap: 4cqw;
+    row-gap: 2cqh;
+    padding: 10cqh 4.5cqw 6cqh;
+  }
+  .stage[data-mode="wide"] .pa {
+    grid-area: pa;
+    align-self: start;
+  }
+  .stage[data-mode="wide"] .pb {
+    grid-area: pb;
+    align-self: end;
+  }
+  .stage[data-mode="wide"] .pv {
+    grid-area: pv;
+    justify-content: stretch;
+    align-self: stretch;
+    min-height: 0;
+  }
+  .stage[data-mode="wide"] .pane > * {
+    flex-shrink: 0;
+  }
+  .stage[data-mode="wide"] .pane.pv > * {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+  .stage[data-mode="wide"] .bo-k {
+    gap: 1.2cqh;
+    font-size: max(12px, 1.9cqh);
+  }
+  .stage[data-mode="wide"] .slide .bo-h {
+    margin-top: 1.6cqh;
+    font-size: 7cqh;
+  }
+  .stage[data-mode="wide"] .slide .huge {
+    font-size: 13cqh;
+  }
+  .stage[data-mode="wide"] :is(.bo-note, .bo-notes, .dtl) {
+    margin-top: 1.8cqh;
+    font-size: max(13px, 2.1cqh);
+  }
+  .stage[data-mode="wide"] .bo-notes {
+    gap: 1cqh 3cqh;
+  }
+  .stage[data-mode="wide"] .bo-notes > span {
+    gap: 1cqh;
+  }
+  .stage[data-mode="wide"] .bo-card {
+    margin-top: 2cqh;
+    padding: 1.8cqh 2.4cqh 1.4cqh;
+    gap: 0 2cqh;
+  }
+  .stage[data-mode="wide"] .bo-card::before {
+    width: 12cqh;
+    height: 2.6cqh;
+    top: -1.3cqh;
+  }
+  .stage[data-mode="wide"] .bo-card dt {
+    font-size: max(11px, 1.6cqh);
+  }
+  .stage[data-mode="wide"] .bo-card dd {
+    font-size: max(14px, 2.7cqh);
+  }
+  .stage[data-mode="wide"] .bo-corner {
+    width: 56cqh;
+    height: 56cqh;
+  }
+}

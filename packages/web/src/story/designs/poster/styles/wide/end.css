@@ -1,0 +1,342 @@
+/* Tablet and desktop: from the languages to the short phones. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* languages: the mosaic fills two thirds, to the edges */
+  & .stage[data-mode="wide"] .sl-languages {
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  }
+  & .stage[data-mode="wide"] .sl-languages .pv {
+    margin: -11cqh calc(-1 * var(--m)) -7cqh 0;
+    margin-top: 0;
+  }
+  & .stage[data-mode="wide"] .po-lang {
+    padding: 1.2cqh var(--m);
+  }
+  & .stage[data-mode="wide"] .po-lang:last-child {
+    padding-bottom: 7cqh;
+  }
+  & .stage[data-mode="wide"] .po-lp {
+    font-size: max(14px, min(3.4cqw, 6cqh));
+  }
+
+  /* words: the headline on top, the first word across, the list in four columns */
+  & .stage[data-mode="wide"] .sl-words {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa" "pv";
+  }
+  & .stage[data-mode="wide"] .sl-words .po-h {
+    font-size: min(5cqw, 8cqh);
+  }
+  & .stage[data-mode="wide"] .sl-words .po-h .rv {
+    display: inline-block;
+    margin-right: 0.22em;
+  }
+  & .stage[data-mode="wide"] .po-specimen {
+    gap: 2cqh;
+  }
+  & .stage[data-mode="wide"] .po-first {
+    display: flex;
+    align-items: flex-end;
+    gap: 2cqw;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  & .stage[data-mode="wide"] .po-first .po-fig {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  & .stage[data-mode="wide"] .po-first small {
+    flex: none;
+    font-size: max(12px, 1.8cqw);
+    padding-bottom: 1cqh;
+  }
+  & .stage[data-mode="wide"] .po-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 2.4cqw;
+  }
+  & .stage[data-mode="wide"] .po-word {
+    padding: 1.2cqh 0;
+    border-top-width: 0.6cqh;
+  }
+  & .stage[data-mode="wide"] .po-word span {
+    font-size: min(calc(1.8cqw + var(--s) * 1.8cqw), 5.4cqh);
+  }
+  & .stage[data-mode="wide"] .po-word small {
+    font-size: max(11px, 1.3cqw);
+  }
+
+  /* repositories: the discs stand in a row and are cut by the foot */
+  & .stage[data-mode="wide"] .sl-repos {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa" "pv";
+  }
+  & .stage[data-mode="wide"] .sl-repos .po-h {
+    font-size: min(5.4cqw, 9cqh);
+  }
+  & .stage[data-mode="wide"] .sl-repos .po-h .rv {
+    display: inline-block;
+    margin-right: 0.22em;
+  }
+  & .stage[data-mode="wide"] .sl-repos .po-k {
+    font-size: max(12px, 1.6cqw);
+  }
+  & .stage[data-mode="wide"] .sl-repos .pv {
+    margin: 0 0 -7cqh;
+  }
+  & .stage[data-mode="wide"] .po-repos {
+    inset: 2cqh 0 0;
+    flex-direction: row;
+    gap: 1.5cqw;
+  }
+  & .stage[data-mode="wide"] .po-repos li {
+    max-height: none;
+    min-width: 0;
+  }
+  & .stage[data-mode="wide"] .po-repo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    row-gap: 0.6cqh;
+  }
+  & .stage[data-mode="wide"] .po-rn {
+    grid-row: 1;
+    align-self: start;
+    font-size: max(11px, min(2.6cqw, 4.8cqh));
+    border-top: 0.8cqh solid var(--fgc);
+    padding-top: 1cqh;
+  }
+  & .stage[data-mode="wide"] .po-rv {
+    grid-row: 2;
+    font-size: max(11px, 1.5cqw);
+  }
+  & .stage[data-mode="wide"] .po-dot {
+    grid-row: 3;
+  }
+  & .stage[data-mode="wide"] .po-dot::before {
+    left: 50%;
+    top: auto;
+    bottom: 0;
+    width: calc(var(--s) * min(150cqw, 126cqh));
+    height: calc(var(--s) * min(150cqw, 126cqh));
+    transform: translate(-50%, 18%);
+  }
+
+  /* pipelines: the disc is cut by the right edge of the sheet */
+  & .stage[data-mode="wide"] .sl-pipes .pa .po-h {
+    font-size: min(8cqw, 6.4cqh);
+  }
+  & .stage[data-mode="wide"] .sl-pipes .po-total .po-fig {
+    height: min(44cqw, 30cqh);
+  }
+  & .stage[data-mode="wide"] .sl-pipes .pv {
+    margin: -11cqh calc(-1 * var(--m)) -7cqh 0;
+  }
+  & .stage[data-mode="wide"] .po-pie {
+    left: 12%;
+    top: -4%;
+    width: 112%;
+    height: 108%;
+  }
+
+  /* reviews: the split takes the right of the sheet, edge to edge */
+  & .stage[data-mode="wide"] .sl-reviews .pv {
+    margin: -11cqh calc(-1 * var(--m)) -7cqh 0;
+  }
+  & .stage[data-mode="wide"] .po-half .po-fig {
+    height: min(26cqh, 18cqw);
+  }
+  & .stage[data-mode="wide"] .po-half span {
+    font-size: max(13px, 3cqw);
+  }
+  & .stage[data-mode="wide"] .po-h1 {
+    left: 4cqw;
+    top: 12cqh;
+  }
+  & .stage[data-mode="wide"] .po-h2 {
+    right: var(--m);
+    bottom: 8cqh;
+  }
+
+  & .stage[data-mode="wide"] .sl-net .pa .po-h {
+    font-size: min(11cqw, 8.6cqh);
+  }
+  & .stage[data-mode="wide"] .sl-net .pv {
+    margin: -6cqh 0 -3cqh;
+  }
+  & .stage[data-mode="wide"] .po-people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .stage[data-mode="wide"] .po-who {
+    font-size: max(12px, 3cqw);
+    padding: 0.8cqh 0;
+  }
+  & .stage[data-mode="wide"] .po-who i {
+    width: max(20px, 3.6cqh);
+    font-size: max(11px, 1.7cqh);
+  }
+
+  & .stage[data-mode="wide"] .po-growth {
+    flex-direction: row;
+    gap: 2.4cqw;
+  }
+  & .stage[data-mode="wide"] .po-growth li {
+    max-height: none;
+    min-width: 0;
+  }
+  & .stage[data-mode="wide"] .sl-growth {
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  }
+  & .stage[data-mode="wide"] .po-grow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-top: 1.4cqh;
+    border-top-width: 0.8cqh;
+  }
+  & .stage[data-mode="wide"] .po-gh {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 1cqh;
+    min-height: 15cqh;
+    font-size: max(12px, 1.9cqw);
+  }
+  & .stage[data-mode="wide"] .po-gh b {
+    font-size: min(4.4cqw, 7cqh);
+  }
+  & .stage[data-mode="wide"] .po-wedge {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  & .stage[data-mode="wide"] .po-ga {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  & .stage[data-mode="wide"] .po-gb {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  & .stage[data-mode="wide"] .po-gv b {
+    font-size: max(11px, min(3.6cqw, 5.6cqh));
+  }
+  & .stage[data-mode="wide"] .po-gv small {
+    font-size: max(11px, 1.5cqw);
+  }
+
+  & .stage[data-mode="wide"] .sl-print .pv {
+    margin: -9cqh calc(-1 * var(--m)) -5cqh 0;
+  }
+
+  /* badges: the title in a row above, the stamps across the whole sheet */
+  & .stage[data-mode="wide"] .sl-badges {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pa pb" "pv pv";
+  }
+  & .stage[data-mode="wide"] .sl-badges .pb {
+    align-self: end;
+  }
+  & .stage[data-mode="wide"] .sl-badges .po-h {
+    font-size: min(8cqw, 7cqh);
+  }
+  & .stage[data-mode="wide"] .sl-badges .po-foot {
+    font-size: max(12px, 2.6cqw);
+  }
+  & .stage[data-mode="wide"] .po-stamps {
+    gap: 1.6cqh 1cqw;
+  }
+  & .stage[data-mode="wide"] .po-stamps[data-size="s"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  & .stage[data-mode="wide"] .po-stamps[data-size="m"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  & .stage[data-mode="wide"] .po-stamps[data-size="l"] {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  & .stage[data-mode="wide"] .po-stamps[data-size="xl"] {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  & .stage[data-mode="wide"] .po-stamps .bd {
+    font-size: max(11px, 1.2cqw);
+    gap: 0.6cqh;
+  }
+  & .stage[data-mode="wide"] .po-stamps .bd .hx {
+    max-height: 14cqh;
+  }
+  & .stage[data-mode="wide"].paneled .po-stamps[data-size="xl"] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  & .stage[data-mode="wide"] .sl-archetype {
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  }
+  & .stage[data-mode="wide"] .sl-archetype .po-arch {
+    font-size: min(16cqw, 13cqh);
+  }
+  & .stage[data-mode="wide"] .po-mod {
+    font-size: min(6.4cqw, 5cqh);
+  }
+  & .stage[data-mode="wide"] .sl-archetype .pv {
+    margin: -9cqh calc(-1 * var(--m)) -5cqh 0;
+  }
+  & .stage[data-mode="wide"] .po-seal .po-emblem {
+    right: -6cqw;
+  }
+  & .stage[data-mode="wide"] .po-trait {
+    grid-template-columns: minmax(0, 1fr) auto 7cqw;
+    padding: 1.2cqh 0;
+    font-size: max(12px, 2.6cqw);
+  }
+  & .stage[data-mode="wide"] .po-trait b {
+    font-size: max(13px, 4cqw);
+  }
+  & .stage[data-mode="wide"] .po-units {
+    grid-template-columns: repeat(10, 2.4cqw);
+    gap: 0.5cqw;
+  }
+  & .stage[data-mode="wide"] .po-units i {
+    height: 3cqh;
+  }
+
+  & .stage[data-mode="wide"] .sl-share {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-areas: "pa pv" "pa pv";
+  }
+  & .stage[data-mode="wide"] .sl-share .pa .po-h {
+    font-size: min(19cqw, 15cqh);
+  }
+  & .stage[data-mode="wide"] .sl-share .pv {
+    margin: -11cqh calc(-1 * var(--m)) -7cqh 0;
+  }
+  & .stage[data-mode="wide"] .po-w {
+    padding: 11cqh 3cqw 7cqh;
+  }
+  & .stage[data-mode="wide"] .po-w3 {
+    padding: 0;
+  }
+  & .stage[data-mode="wide"] .po-w .po-fig {
+    height: min(17cqh, 12cqw);
+  }
+  & .stage[data-mode="wide"] .po-w span {
+    font-size: max(12px, 1.8cqw);
+  }
+  & .stage[data-mode="wide"] .po-w b {
+    font-size: max(11px, min(3.4cqw, 6cqh));
+  }
+
+  /* short phones (360 × 640): the stamps and the specimen close up */
+  @media (max-height: 700px) {
+    & .stage[data-mode="narrow"] .slide {
+      gap: 3cqw;
+    }
+    & .stage[data-mode="narrow"] .po-stamps .bd {
+      font-size: 11px;
+      gap: 0.4cqw;
+    }
+    & .stage[data-mode="narrow"] .po-trait {
+      padding: 1cqw 0;
+    }
+  }
+}

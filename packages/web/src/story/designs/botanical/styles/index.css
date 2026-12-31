@@ -1,0 +1,18 @@
+/*
+ * Botanical: every screen is a plate of a herbarium. Plants are drawn in SVG (`flora.ts`) and take the colours of their
+ * ground from the variables below. Upright, the panes stack and the drawing takes what is left; wide, each screen composes
+ * the three panes its own way. Only transform and opacity move.
+ */
+@import "./base.css";
+@import "./typography.css";
+@import "./screens/opening.css";
+@import "./screens/stems.css";
+@import "./screens/flower.css";
+@import "./screens/press.css";
+@import "./screens/pods.css";
+@import "./screens/garden.css";
+@import "./screens/harvest.css";
+@import "./screens/sheet.css";
+@import "./responsive.css";
+@import "./motion.css";
+@import "./sheets.css";

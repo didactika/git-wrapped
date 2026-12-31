@@ -1,0 +1,165 @@
+/* Motion: a sheet is pasted over the last one. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* ───── motion: a sheet is pasted over the last one, then its blocks are pulled in like a print run ───── */
+  & .slide.on:not(.first) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.story-wrap, .snap)[data-design="poster"] {
+    & .slide.on:not(.first) {
+      animation: po-sheet 0.6s cubic-bezier(0.77, 0, 0.18, 1) both;
+    }
+    & .slide.on .po-h .rv > span {
+      animation: po-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.25s + var(--i, 0) * 0.08s);
+    }
+    & .slide.on .po-k {
+      animation: po-left 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+    }
+    & .slide.on :is(.po-total, .po-yl) {
+      animation: po-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+      animation-delay: calc(0.25s + var(--i, 0) * 0.12s);
+    }
+    & .slide.on :is(.po-tower, .po-up) {
+      animation: po-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+    & .slide.on :is(.po-disc, .po-me, .po-good, .po-hole) {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: po-grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+    & .slide.on :is(.po-field, .po-w, .po-half) {
+      animation: po-left 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.25s + var(--i, 0) * 0.1s);
+    }
+    & .slide.on :is(.po-del, .po-h2) {
+      animation-name: po-right;
+      animation-delay: 0.4s;
+    }
+    & .slide.on .po-track i {
+      transform-origin: 0 50%;
+      animation: po-run 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.35s + var(--i) * 0.04s);
+    }
+    & .slide.on .po-month {
+      transform-origin: 50% 0;
+      animation: po-pull 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.3s + var(--i) * 0.05s);
+    }
+    & .slide.on .po-stripe {
+      transform-origin: 50% 100%;
+      animation: po-pull 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.4s + var(--i) * 0.025s);
+    }
+    & .slide.on .po-hour b {
+      animation: po-hour 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+      animation-delay: calc(0.3s + var(--i) * 0.025s);
+    }
+    & .slide.on .po-side {
+      transform-origin: 50% 100%;
+      animation: po-pull 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+    }
+    & .slide.on :is(.po-lang, .po-repos li, .po-traits > *, .po-growth li, .po-people li) {
+      animation: po-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.3s + var(--i, 0) * 0.08s);
+    }
+    & .slide.on .po-first {
+      animation: po-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+    }
+    & .slide.on .po-word {
+      animation: po-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.45s + var(--i) * 0.05s);
+    }
+    & .slide.on .po-peer {
+      animation: po-fade 0.6s ease both;
+      animation-delay: calc(0.6s + var(--i) * 0.12s);
+    }
+    & .slide.on .po-b {
+      animation: po-fade 0.4s ease both;
+      animation-delay: calc(0.3s + var(--i) * 0.1s);
+    }
+    & .slide.on .po-wedge {
+      transform-origin: 50% 100%;
+      animation: po-pull 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+    }
+    & .slide.on .po-stamps .bd {
+      animation: po-stamp 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+      animation-delay: calc(0.3s + var(--i) * 0.03s);
+    }
+    & .slide.on .po-pie {
+      animation: po-turn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+  }
+}
+@keyframes po-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes po-rise {
+  from {
+    transform: translateY(115%);
+  }
+}
+@keyframes po-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12cqw);
+  }
+}
+@keyframes po-right {
+  from {
+    opacity: 0;
+    transform: translateX(12cqw);
+  }
+}
+@keyframes po-up {
+  from {
+    opacity: 0;
+    transform: translateY(14cqh);
+  }
+}
+@keyframes po-grow {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes po-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes po-pull {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes po-hour {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+  }
+}
+@keyframes po-in {
+  from {
+    opacity: 0;
+    transform: translateY(4cqw);
+  }
+}
+@keyframes po-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes po-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes po-turn {
+  from {
+    transform: rotate(-70deg);
+  }
+}

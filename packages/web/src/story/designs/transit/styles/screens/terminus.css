@@ -1,0 +1,219 @@
+/* Return tickets, the year as one line and badges. */
+/* ───── 15 · growth: return tickets ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-returns {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: min(4cqw, 3cqh);
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 2cqw;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: min(2.2cqw, 1.8cqh) 3.4cqw;
+  background: var(--lemon);
+  font-size: max(11px, min(3.8cqw, 2.8cqh));
+  font-weight: 700;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .hd b {
+  flex: none;
+  font-size: max(13px, min(5cqw, 3.6cqh));
+  font-weight: 800;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .hd b.down {
+  padding: 0 0.4em;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 0.8cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .half {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: min(2.4cqw, 1.8cqh) 3.4cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .half.two {
+  border-left: max(2px, 0.6cqw) dashed color-mix(in srgb, var(--ink) 45%, transparent);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return small {
+  font-size: max(11px, min(2.8cqw, 2.2cqh));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .half b {
+  white-space: nowrap;
+  font-size: min(9cqw, 6cqh);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .half i {
+  height: max(4px, min(1.8cqw, 1.4cqh));
+  margin-top: 0.6cqh;
+  border-radius: 2cqw;
+  background: color-mix(in srgb, var(--ink) 45%, var(--white));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-return .half.two i {
+  background: var(--blue);
+}
+
+/* ───── 16 · the year as one line ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .ln {
+  stroke-width: 2.8;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .st {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 0.35;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .st:is(:hover, :focus-visible) {
+  fill: var(--lemon);
+  stroke: var(--white);
+  stroke-width: 0.8;
+  outline: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .mk {
+  fill: var(--ink);
+  stroke: var(--white);
+  stroke-width: 0.6;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .term {
+  fill: var(--ink);
+  stroke: var(--white);
+  stroke-width: 1.2;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral text {
+  font: 800 3.6px var(--text);
+  letter-spacing: 0.1em;
+  text-anchor: middle;
+  fill: var(--white);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-spiral .to {
+  stroke: var(--white);
+  stroke-width: 0.6;
+  fill: none;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .sl-print .tr-note {
+  font-size: max(11px, min(3.2cqw, 2.4cqh));
+}
+
+/* ───── 17 · badges: the stations of the collection ───── */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-stations {
+  --cols: 3;
+  --o: 14cqw;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  align-content: center;
+  gap: min(4cqw, 2.6cqh) 0;
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-stations[data-size="m"] {
+  --cols: 4;
+  --o: 13cqw;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-stations[data-size="l"] {
+  --cols: 5;
+  --o: min(10cqw, 8cqh);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-stations[data-size="xl"] {
+  --cols: 6;
+  --o: min(8.4cqw, 6cqh);
+  gap: min(2cqw, 1.2cqh) 0;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1cqw;
+  min-width: 0;
+  padding: 0 0.4cqw;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--text);
+  text-align: center;
+  cursor: pointer;
+}
+/* the line that runs through each row of stations */
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--o) / 2);
+  height: max(4px, 1.6cqw);
+  margin-top: calc(max(4px, 1.6cqw) / -2);
+  background: var(--blue);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg .o {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--o);
+  height: var(--o);
+  border-radius: 50%;
+  border: max(3px, 1.1cqw) solid var(--blue);
+  background: var(--lemon);
+  color: var(--ink);
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg svg {
+  width: 56%;
+  height: 56%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg .nm {
+  max-width: 100%;
+  font-size: max(11px, min(2.9cqw, 2.3cqh));
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-stations[data-size="xl"] .nm {
+  font-size: max(11px, min(2.2cqw, 1.6cqh));
+  font-weight: 600;
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg.lock::before {
+  background: color-mix(in srgb, var(--ink) 28%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg.lock .o {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--bgc));
+  background: var(--bgc);
+  color: color-mix(in srgb, var(--ink) 55%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg.lock .nm {
+  color: color-mix(in srgb, var(--ink) 68%, var(--bgc));
+}
+:is(.story-wrap, .snap, .dt-layer)[data-design="transit"] .tr-bg:hover .o {
+  box-shadow: 0 0 0 max(2px, 0.6cqw) var(--ink);
+}

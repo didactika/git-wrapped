@@ -1,0 +1,170 @@
+/* Plate heads and the room of the figure. */
+:is(.story-wrap, .snap)[data-design="cosmos"] {
+  /* ───── plate heads ───── */
+  .cos-hd,
+  .cos-title {
+    margin: 0;
+  }
+  .cos-k {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7em;
+    margin: 0;
+    font: 600 max(11px, 2.8cqw)/1.4 var(--text);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .cos-k::before,
+  .cos-k::after {
+    content: "";
+    flex: none;
+    width: 1.6em;
+    height: 3px;
+    border-block: 1px solid var(--ln);
+  }
+  .cos-k b {
+    font: 600 1.15em var(--cos-serif);
+    letter-spacing: 0.04em;
+    color: var(--hi);
+  }
+  .cos-say {
+    margin: 1.8cqw 0 0;
+    font: 400 7cqw/1.12 var(--cos-serif);
+    letter-spacing: 0;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .cos-say em {
+    font-style: italic;
+    color: var(--hi);
+  }
+  .cos-big {
+    margin: 1cqw 0 0;
+    font: 400 21cqw/0.95 var(--cos-serif);
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+    color: var(--hi);
+  }
+  .cos-big[data-replay] {
+    cursor: pointer;
+  }
+  .cos-unit {
+    margin: 0;
+    font: italic 400 max(11px, 4.2cqw)/1.2 var(--cos-serif);
+  }
+  .cos-mod {
+    margin: 1cqw 0 0;
+    font: italic 400 4.8cqw/1.2 var(--cos-serif);
+  }
+  .cos-note {
+    margin: 0;
+    font: 400 max(11px, 3.5cqw)/1.4 var(--cos-serif);
+    text-wrap: balance;
+  }
+  .cos-note.small {
+    font-size: max(11px, 3cqw);
+  }
+  .cos-note i {
+    font-style: italic;
+  }
+  .cos-note b {
+    font-weight: 400;
+    font-variant-numeric: lining-nums;
+  }
+  .cos-note.cos-mark b {
+    color: var(--hi);
+    font-size: 1.15em;
+  }
+  .cos-nw {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .cos-lead {
+    display: block;
+    margin-bottom: 0.04em;
+    font: 400 2.9em/1 var(--cos-serif);
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+    color: var(--hi);
+  }
+  .cos-note + .cos-note {
+    margin-top: 0.8cqw;
+  }
+  .pb > * + * {
+    margin-top: 1.6cqw;
+  }
+  .cos-side > * + * {
+    margin-top: 2.6cqw;
+  }
+  .dtl {
+    display: inline-flex;
+    align-self: center;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 2.25rem;
+    margin: 2.6cqw auto 0;
+    padding: 0.35em 1.1em;
+    border: 1px solid var(--ln);
+    border-radius: 0;
+    outline: 1px solid var(--hair);
+    outline-offset: 3px;
+    background: none;
+    color: inherit;
+    font: 600 max(11px, 2.6cqw) var(--text);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .dtl:hover {
+    background: var(--fgc);
+    color: var(--bgc);
+  }
+  .cos-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em 1.4em;
+    margin: 0;
+    font: italic 400 max(11px, 3.3cqw)/1.3 var(--cos-serif);
+  }
+  .cos-key > span:not(.t) {
+    display: inline-flex;
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: -1em;
+  }
+  .cos-key svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* ───── the figure takes the room left ───── */
+  .cos-fig {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 2cqw 0;
+    container-type: size;
+  }
+  .cos-fig > .cos-svg,
+  .cos-moonbox > .cos-svg {
+    display: block;
+    width: 100cqw;
+    height: 100cqh;
+    flex: none;
+    overflow: visible;
+  }
+  .cos-moonbox {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+}

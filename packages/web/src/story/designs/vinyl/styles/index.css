@@ -1,0 +1,18 @@
+/*
+ * Vinyl: record sleeves of the seventies. Warm flat colours, bands that bend round a corner and layered lettering for the
+ * large figures. Everything is flat fill: no gradients. Sizes are in cqw (the pane) and cqh (the stage).
+ */
+@import "./base.css";
+@import "./screens/side.css";
+@import "./screens/words.css";
+@import "./screens/groove.css";
+@import "./screens/studio.css";
+@import "./screens/band.css";
+@import "./screens/back.css";
+@import "./screens/encore.css";
+@import "./phone.css";
+@import "./wide/side.css";
+@import "./wide/groove.css";
+@import "./wide/studio.css";
+@import "./phone-rooms.css";
+@import "./motion.css";

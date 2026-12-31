@@ -1,0 +1,262 @@
+/* World map, inventory, construction and dialogue. */
+:is(.story-wrap, .snap, .dt-layer)[data-design="arcade"] {
+  /* world map */
+  .ar-world {
+    display: flex;
+    flex-direction: column;
+    gap: 3.6cqw;
+    width: 100%;
+    margin-top: 5cqw;
+    counter-reset: none;
+  }
+  .ar-world li {
+    position: relative;
+    min-width: 0;
+  }
+  .ar-world li + li::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 1.4cqw;
+    height: 3.6cqw;
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(180deg, var(--lemon) 0 1.2cqw, transparent 1.2cqw 2.4cqw);
+  }
+  .ar-place {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    width: 100%;
+    text-align: left;
+  }
+  .ar-pillar {
+    display: none;
+  }
+  .ar-world li:nth-child(even) .ar-place {
+    flex-direction: row-reverse;
+  }
+  .ar-house {
+    flex: none;
+    display: grid;
+    place-items: end center;
+    width: 17cqw;
+    height: 14cqw;
+    padding-bottom: 0;
+    border-bottom: 1.6cqw solid var(--mint);
+    box-shadow: 0 1.2cqw 0 color-mix(in srgb, var(--mint) 45%, var(--ink));
+  }
+  .ar-house .ar-sp {
+    width: auto;
+    height: auto;
+    max-width: 16cqw;
+    max-height: 13cqw;
+    --s: 0.9cqw;
+  }
+  .ar-sign {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 1.2cqw;
+    padding: 2cqw 2.6cqw;
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 0 0 var(--b) var(--ink);
+  }
+  .ar-sign b {
+    font: 800 max(11px, 3.8cqw)/1.2 var(--text);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ar-sign .ar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2cqw;
+    font: 600 max(11px, 3cqw)/1.2 var(--text);
+  }
+  .ar-sign .ar-meter {
+    flex: 0 0 40%;
+    height: 2.2cqw;
+  }
+  .ar-sign .ar-meter i {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .ar-sign .ar-meter i.on {
+    background: var(--blue);
+  }
+  .ar-place:hover .ar-sign {
+    background: var(--lemon);
+  }
+
+  /* inventory */
+  .sl-languages .ar-name {
+    margin-top: 2.4cqw;
+  }
+  .ar-bag {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4cqw;
+    width: 100%;
+    margin-top: 6cqw;
+  }
+  .ar-bag[data-n="1"] {
+    grid-template-columns: minmax(0, 45%);
+    justify-content: center;
+  }
+  .ar-bag[data-n="2"],
+  .ar-bag[data-n="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ar-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    min-width: 0;
+    padding: 2.6cqw 1.4cqw;
+    background: var(--panel);
+    box-shadow: 0 0 0 var(--b) var(--edge);
+    text-align: center;
+  }
+  .ar-slot.eq {
+    background: color-mix(in srgb, var(--lemon) 55%, var(--bgc));
+  }
+  .ar-slot .ar-bottle {
+    --s: 1.05cqw;
+  }
+  .ar-slot b {
+    font: 900 4.6cqw/1.2 var(--text);
+  }
+  .ar-slot span {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 600 max(11px, 3cqw)/1.3 var(--text);
+  }
+  button.ar-slot:hover {
+    position: relative;
+    top: calc(var(--b) * -1);
+  }
+
+  /* construction */
+  .ar-walls {
+    display: grid;
+    gap: 5cqw;
+    width: 100%;
+    margin-top: 4cqw;
+  }
+  .ar-site {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 96/26;
+  }
+  .ar-walln {
+    font: 800 max(11px, 3.2cqw)/1.3 var(--text);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .ar-wallv {
+    margin-top: 2cqw;
+  }
+  .ar-wall.up .ar-px {
+    color: var(--mint);
+  }
+  .ar-wall.down .ar-px {
+    color: var(--pink);
+  }
+  .ar-bricks {
+    margin-top: 2.4cqw;
+    height: 7cqw;
+  }
+  .up .ar-bricks i.on {
+    background: var(--mint);
+  }
+  .down .ar-bricks i.on {
+    background: var(--pink);
+  }
+
+  /* dialogue */
+  .ar-talk {
+    width: 100%;
+    margin-top: 8cqw;
+  }
+  .ar-bubble {
+    position: relative;
+    padding: 4cqw 4.6cqw;
+    background: var(--white);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 var(--b) var(--ink),
+      0 0 0 calc(var(--b) * 2) var(--lemon);
+  }
+  .ar-bubble::after {
+    content: "";
+    position: absolute;
+    left: 8cqw;
+    top: 100%;
+    width: 8cqw;
+    height: 4cqw;
+    margin-top: calc(var(--b) * 2);
+    background: var(--white);
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 65% 35%, 65% 68%, 32% 68%, 32% 100%, 0 100%);
+  }
+  .ar-bubble .ar-say {
+    margin: 0;
+    font-size: 4.4cqw;
+  }
+  .ar-quote {
+    margin-top: 3cqw;
+  }
+  .ar-quote .ar-px {
+    --shade: color-mix(in srgb, var(--orange) 55%, transparent);
+  }
+  .ar-quote .ar-pxt {
+    color: var(--blue);
+  }
+  .ar-times {
+    margin-top: 2.6cqw;
+    font: 600 max(11px, 3.5cqw)/1.3 var(--text);
+  }
+  .ar-npc {
+    display: flex;
+    margin-top: 6cqw;
+    margin-left: 3cqw;
+  }
+  .ar-npc .ar-sp {
+    --s: 1.7cqw;
+  }
+  .ar-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.6cqw;
+    margin-top: 5cqw;
+  }
+  .ar-word {
+    max-width: 100%;
+    min-width: 0;
+    padding: 1.4cqw 2.4cqw;
+    background: var(--panel);
+    box-shadow: 0 0 0 var(--b) color-mix(in srgb, var(--fgc) 34%, transparent);
+    font: 700 calc(3cqw + var(--k) * 1.4cqw)/1.2 var(--text);
+  }
+  .ar-word span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ar-word::before {
+    content: none;
+  }
+  .ar-word:first-child {
+    background: var(--lemon);
+    color: var(--ink);
+    box-shadow: 0 0 0 var(--b) var(--ink);
+  }
+  .ar-word:hover {
+    box-shadow: 0 0 0 var(--b) var(--lemon);
+  }
+}

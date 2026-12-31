@@ -3,7 +3,7 @@ import type { CoreScreenId, SlideColors } from '../../screens';
 import screens from './screens';
 import es from './texts.es.json';
 import en from './texts.en.json';
-import './design.css';
+import './styles/index.css';
 import music from './music';
 
 /** Two paper stocks: the white of the pages and the cream of the sections that open a new subject. */

@@ -1,0 +1,273 @@
+/* Biggest commit, lines and words. */
+/* ───────── biggest commit: its record, and the mountain it moved ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commit {
+  flex: none;
+  border-left: 4px solid var(--hi);
+  padding-left: 0.9em;
+  cursor: pointer;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sha {
+  color: var(--hi);
+  font-weight: 800;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commit p + p {
+  font-size: max(11px, 0.9em);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-commit .tm-msg {
+  margin-top: 0.6em;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: var(--fgc);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-mount {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border-bottom: 3px solid var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-peak {
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-peak .a {
+  fill: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-peak .d {
+  fill: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-peak g {
+  animation: tm-pile 0.5s steps(8) both;
+  animation-delay: calc(0.5s + var(--c) * 30ms);
+}
+@keyframes tm-pile {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stat {
+  flex: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stat p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.9em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stat b {
+  font-size: 1.9em;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stat b.a {
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-stat b.d {
+  color: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ratio {
+  margin-top: 0.4em;
+  height: 0.8em;
+  background: var(--lo);
+  overflow: hidden;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-ratio i {
+  display: block;
+  height: 100%;
+  width: calc(var(--w) * 1%);
+  background: var(--hi);
+  border-right: 3px solid var(--bgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-biggest {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head mount" "commit mount" "stat mount";
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-biggest .tm-head {
+  grid-area: head;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-biggest .tm-h {
+  font-size: 3em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-commit {
+  grid-area: commit;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-mount {
+  grid-area: mount;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-stat {
+  grid-area: stat;
+}
+
+/* ───────── lines: the diff stat, a sign per share, over the whole screen ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-totals {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-total {
+  container-type: inline-size;
+  min-width: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-total b {
+  display: block;
+  font-weight: 800;
+  font-size: calc(var(--fit) * 1cqw);
+  letter-spacing: -0.06em;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-total.d b {
+  color: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-total small {
+  display: block;
+  font-size: max(11px, 0.85em);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-total.d {
+  text-align: right;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-wall {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  place-items: center;
+  font-weight: 800;
+  font-size: max(11px, min(5.4cqw, 3cqh));
+  line-height: 1;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-wall i {
+  font-style: normal;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-wall i.a {
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-wall i.d {
+  color: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-wall {
+  grid-template-columns: repeat(40, minmax(0, 1fr));
+  font-size: max(12px, min(2cqw, 4cqh));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-total b {
+  font-size: min(calc(var(--fit) * 1cqw), 14cqh);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-total small {
+  font-size: 1.1em;
+}
+
+/* ───────── words: the word the search found most, and the rest as it lists them ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-top {
+  flex: none;
+  container-type: inline-size;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-top button {
+  display: flex;
+  align-items: center;
+  gap: 0.08em;
+  max-width: 100%;
+  font-weight: 800;
+  font-size: calc(var(--fit) * 1cqw);
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+  color: var(--hi);
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-top .tm-cur {
+  width: 0.5em;
+  height: 0.95em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-top p {
+  font-weight: 700;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="narrow"] .tm-words:not(:has(.tm-list)) .tm-top {
+  margin-block: auto;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-list {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: space-evenly;
+  column-gap: 1em;
+  border-top: 2px dashed var(--line);
+  padding-top: 0.5em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-list li {
+  min-width: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-list .tm-val {
+  flex: none;
+  min-width: 2.6em;
+  text-align: right;
+  font-size: max(11px, 0.8em);
+  color: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-w {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(0.9em + var(--s) * 0.8em);
+  font-weight: 700;
+  line-height: 1.3;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-list button:hover .tm-w {
+  background: var(--fgc);
+  color: var(--bgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-list li {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.8s + var(--i) * 0.08s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-words {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head list" "top list";
+  column-gap: 5cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-words .tm-head {
+  grid-area: head;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-words .tm-h {
+  font-size: 2.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-top {
+  grid-area: top;
+  align-self: center;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-list {
+  grid-area: list;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 0;
+  border-left: 2px dashed var(--line);
+  padding: 0 0 0 2cqw;
+}

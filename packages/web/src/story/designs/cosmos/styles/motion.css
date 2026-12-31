@@ -1,0 +1,139 @@
+/* Motion. */
+:is(.story-wrap, .snap)[data-design="cosmos"] {
+  /* ───── motion: things are laid down, turned into place and drawn ───── */
+  .on .cos-in {
+    animation: cos-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.25s + var(--i, 0) * 0.08s);
+  }
+  .on .cos-pop {
+    animation: cos-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    animation-delay: calc(0.45s + var(--i, 0) * 0.05s);
+  }
+  .on .cos-draw {
+    animation: cos-pop 0.6s ease-out both;
+    animation-delay: calc(0.8s + var(--i, 0) * 0.06s);
+  }
+  .on .cos-rise {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cos-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.3s + var(--i, 0) * 0.1s);
+  }
+  .on .cos-turn {
+    transform-origin: center;
+    animation: cos-turn var(--d, 90s) linear infinite;
+  }
+  .on .cos-tw {
+    animation: cos-tw 2.4s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i, 0) * -0.37s);
+  }
+  .on .cos-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cos-ping 1.8s ease-in-out infinite alternate;
+  }
+  .on .cos-hang {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: cos-swing 2.6s ease-out 0.2s both;
+  }
+  .on .cos-wax {
+    transform-box: view-box;
+    transform-origin: 93px 60px;
+    animation: cos-wax 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.3s both;
+  }
+  .on .cos-moonin {
+    animation: cos-moonin 1.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both;
+  }
+  .on .cos-fly {
+    animation: cos-fly 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+  }
+  .fig.boom .cos-const .cos-pop {
+    animation: cos-flare 0.7s ease;
+    animation-delay: calc(var(--i) * 0.04s);
+  }
+}
+@keyframes cos-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(5%) scale(1.02);
+  }
+}
+@keyframes cos-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes cos-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes cos-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes cos-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cos-tw {
+  to {
+    opacity: 0.3;
+  }
+}
+@keyframes cos-ping {
+  to {
+    transform: scale(1.35);
+  }
+}
+@keyframes cos-swing {
+  0% {
+    transform: rotate(9deg);
+  }
+  30% {
+    transform: rotate(-5deg);
+  }
+  55% {
+    transform: rotate(2.5deg);
+  }
+  80% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cos-wax {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cos-moonin {
+  from {
+    opacity: 0;
+    transform: translate(22px, -16px);
+  }
+}
+@keyframes cos-fly {
+  from {
+    opacity: 0;
+    transform: translate(-12px, 8px);
+  }
+}
+@keyframes cos-flare {
+  50% {
+    transform: scale(1.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.story-wrap, .snap)[data-design="cosmos"] :is(.slide, .slide *) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

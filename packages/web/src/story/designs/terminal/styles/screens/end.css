@@ -1,0 +1,275 @@
+/* Growth, badges and footprint. */
+/* ───────── growth: the two halves compared, measure by measure ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-cmp {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-cmp li {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 2px solid var(--line);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-cmp button {
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "name name" "one two" "delta delta";
+  gap: 0.3em 0.8em;
+  padding: 0.4em 0.7em;
+  text-align: left;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-name {
+  grid-area: name;
+  font-weight: 700;
+  font-size: max(11px, 0.9em);
+  line-height: 1.25;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 0.5em;
+  min-height: 0;
+  align-items: end;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half.g1 {
+  grid-area: one;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half.g2 {
+  grid-area: two;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-col2 {
+  grid-row: 1/3;
+  align-self: stretch;
+  position: relative;
+  width: 1.3em;
+  overflow: hidden;
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-col2 i {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((100 - var(--h)) * 1%));
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--fgc) 62%, transparent) 0 5px,
+    transparent 5px 7px
+  );
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .g2 .tm-col2 i {
+  background: repeating-linear-gradient(to bottom, var(--hi) 0 5px, transparent 5px 7px);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-col2 i {
+  animation: tm-rise 0.8s steps(10) both;
+  animation-delay: calc(0.6s + var(--i) * 0.12s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half b {
+  font-weight: 800;
+  font-size: 1.5em;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half.g2 b {
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-half small {
+  font-size: max(11px, 0.72em);
+  color: var(--dim);
+  white-space: nowrap;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-delta {
+  grid-area: delta;
+  font-weight: 800;
+  font-size: max(11px, 0.95em);
+  line-height: 1.2;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-delta.up {
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-cmp button:hover {
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-cmp {
+  flex-direction: row;
+  gap: 2cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-cmp button {
+  padding: 0.8em 1em;
+  grid-template-rows: 2.8em minmax(0, 1fr) auto;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-col2 {
+  width: 2.4em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-half {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: start;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-half .tm-col2 {
+  grid-row: 1;
+  width: 100%;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-half b {
+  font-size: 2.2em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-delta {
+  font-size: 1.5em;
+}
+/* beside an open panel the three measures and the headline of the tree have less width */
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"].paneled .tm-half b {
+  font-size: 1.7em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"].paneled .tm-net .tm-h {
+  font-size: 2.1em;
+}
+
+/* ───────── badges: the files of a folder, the ones not earned locked ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf[data-size="m"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf[data-size="l"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf[data-size="xl"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-bd {
+  hyphens: auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: 11em;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 2px;
+  border: 2px solid var(--hi);
+  text-align: center;
+  font-size: max(11px, 0.76em);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bd svg {
+  flex: none;
+  width: 2em;
+  height: 2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  color: var(--hi);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf[data-size="xl"] .tm-bd {
+  font-size: max(11px, 0.62em);
+  gap: 0.15em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-shelf[data-size="xl"] svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm .tm-bd.lock {
+  border: 1px dashed var(--line);
+  color: var(--dim);
+  font-weight: 400;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-bd.lock svg {
+  color: var(--line);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm button.tm-bd:hover {
+  background: var(--soft);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-bd {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.45s + var(--i) * 50ms);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-shelf {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.4cqh 1cqw;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-shelf[data-size="m"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-shelf[data-size="l"] {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-shelf[data-size="xl"] {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+/* ───────── print: every commit on a sheet of continuous paper ───────── */
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 0.8em 1.6em;
+  border-block: 2px dashed var(--line);
+  background:
+    radial-gradient(circle, var(--line) 0.24em, transparent 0.28em) left top/1em 1.4em repeat-y,
+    radial-gradient(circle, var(--line) 0.24em, transparent 0.28em) right top/1em 1.4em repeat-y;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump.w {
+  display: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump g {
+  cursor: pointer;
+  fill: var(--fgc);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump g.m1 {
+  fill: color-mix(in srgb, var(--fgc) 50%, var(--bgc));
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-dump g:hover {
+  fill: var(--lo);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .on .tm-dump g {
+  animation: tm-print 0.01s steps(1) both;
+  animation-delay: calc(0.5s + var(--i) * 0.16s);
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .tm-span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -1.4cqh;
+  font-size: max(11px, 0.8em);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-dump.n {
+  display: none;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-dump.w {
+  display: block;
+}
+:is(.story-wrap, .snap)[data-design="terminal"] .stage[data-mode="wide"] .tm-print .tm-h {
+  font-size: 2.8em;
+}

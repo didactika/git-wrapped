@@ -1,0 +1,298 @@
+/* Reviews, network, growth and footprint. */
+:is(.story-wrap, .snap)[data-design="poster"] {
+  /* ───── reviews: the sheet split on the slant between what was given and what came back ───── */
+  & .stage .sl-reviews .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .po-split {
+    position: absolute;
+    inset: 0;
+  }
+  & .po-split > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  & .po-given {
+    fill: var(--hi);
+  }
+  & .po-got {
+    fill: var(--lo);
+  }
+  & .po-half {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqw;
+    width: 54%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bgc);
+    font-family: inherit;
+  }
+  & button.po-half {
+    cursor: pointer;
+  }
+  & .po-half .po-fig {
+    height: min(24cqw, 13cqh);
+  }
+  & .po-half span {
+    font-weight: 800;
+    font-size: max(11px, 4cqw);
+  }
+  & .po-h1 {
+    left: var(--m);
+    top: 4cqw;
+    text-align: left;
+  }
+  & .po-h2 {
+    right: var(--m);
+    bottom: 4cqw;
+    text-align: right;
+  }
+
+  /* ───── network: discs over the disc of the reader; the more shared, the more they cover ───── */
+  & .stage .sl-net .pa .po-h {
+    font-size: min(9cqw, 5.4cqh);
+  }
+  & .po-discs {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    font-family: var(--po-font);
+    font-weight: 900;
+  }
+  & .po-me {
+    fill: var(--fgc);
+  }
+  & .po-peer {
+    cursor: pointer;
+  }
+  & .po-peer circle {
+    fill: currentColor;
+    fill-opacity: 0.86;
+  }
+  & .po-marks {
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  & .po-marks text {
+    font-size: 4.4px;
+    fill: var(--fgc);
+    paint-order: stroke;
+    stroke: var(--white);
+    stroke-width: 1.4px;
+    stroke-linejoin: round;
+  }
+  & .po-marks .po-you {
+    font-size: 7px;
+    fill: var(--white);
+    stroke: none;
+  }
+  & g.po-c0 {
+    color: var(--hi);
+  }
+  & g.po-c1 {
+    color: var(--lo);
+  }
+  & g.po-c2 {
+    color: var(--orange);
+  }
+  & g.po-c3 {
+    color: var(--pink);
+  }
+  & g.po-c4 {
+    color: var(--lemon);
+  }
+  & g.po-c5 {
+    color: var(--white);
+  }
+  & .po-people {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 4cqw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & .po-who {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 1.3cqw 0;
+    border: 0;
+    border-top: 0.5cqw solid var(--fgc);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font-size: max(11px, 3.2cqw);
+    line-height: 1.1;
+  }
+  & .po-who i {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: max(20px, 6cqw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font-style: normal;
+    font-weight: 900;
+    font-size: max(11px, 2.5cqw);
+  }
+  & .po-who span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  & .po-who b {
+    font-weight: 900;
+  }
+  & .po-who.po-c0 i {
+    background: var(--hi);
+    color: var(--white);
+  }
+  & .po-who.po-c1 i {
+    background: var(--lo);
+    color: var(--white);
+  }
+  & .po-who.po-c2 i {
+    background: var(--orange);
+    color: var(--fgc);
+  }
+  & .po-who.po-c3 i {
+    background: var(--pink);
+    color: var(--fgc);
+  }
+  & .po-who.po-c4 i {
+    background: var(--lemon);
+    color: var(--fgc);
+  }
+  & .po-who.po-c5 i {
+    background: var(--white);
+    color: var(--fgc);
+  }
+
+  /* ───── growth: a wedge from one half to the other ───── */
+  & .po-growth {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4cqw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & .po-growth li {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 46cqw;
+    display: flex;
+  }
+  & .po-grow {
+    display: grid;
+    grid-template-columns: 22cqw minmax(0, 1fr) 22cqw;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1.6cqw 2cqw;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 1.6cqw 0 0;
+    border: 0;
+    border-top: 0.7cqw solid currentColor;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  & .po-gh {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 3cqw;
+    font-weight: 800;
+    font-size: max(11px, 3.5cqw);
+    line-height: 1.15;
+  }
+  & .po-gh b {
+    font-weight: 900;
+    font-size: max(13px, 5.4cqw);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+  & .po-gv {
+    align-self: end;
+    min-width: 0;
+  }
+  & .po-gv b {
+    display: block;
+    font-weight: 900;
+    font-size: min(6.6cqw, 4cqh);
+    letter-spacing: -0.05em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  & .po-gv small {
+    display: block;
+    font-weight: 600;
+    font-size: max(11px, 2.8cqw);
+  }
+  & .po-gb {
+    text-align: right;
+  }
+  & .po-wedge {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    fill: var(--hi);
+  }
+  & .po-better .po-wedge {
+    fill: var(--lo);
+  }
+
+  /* ───── print: a ring per month, a block per day ───── */
+  & .stage .sl-print .pv {
+    margin-inline: calc(-1 * var(--m));
+  }
+  & .po-rings {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  & .po-guide {
+    fill: none;
+    stroke: var(--fgc);
+    stroke-opacity: 0.16;
+    stroke-width: 0.5;
+  }
+  & .po-b {
+    cursor: pointer;
+  }
+  & .po-t1 {
+    fill: var(--lo);
+  }
+  & .po-t2 {
+    fill: var(--fgc);
+  }
+  & .po-t3 {
+    fill: var(--hi);
+  }
+  & .po-b:hover {
+    stroke: var(--fgc);
+    stroke-width: 1.2;
+  }
+}
