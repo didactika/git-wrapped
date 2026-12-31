@@ -9,11 +9,14 @@ designs/<id>/
   index.ts        export default { screens, texts, background?, grounds?, acts? } satisfies DesignModule
   screens.ts      one function (x: Ctx) => html for each of the 19 screens (the type demands all of them)
   design.css      imported by index.ts
+  music.ts        how the music of each screen sounds (audio/design.ts has the type), in the chunk of the design
   texts.es.json   replaces dictionary keys (headlines such as "s.commits.say", act names "act.<act>")
   texts.en.json   the same keys as the Spanish one
 ```
 
 `classic/` is the reference, and the look to stay away from. `types.ts` has the types.
+
+A design without `music.ts` plays the pieces of `audio/cues.ts` as `classic` does.
 
 ## design.json
 

@@ -2,6 +2,10 @@
 
 Notable changes of git-wrapped, taken from the merged pull requests. The project follows [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- The music of the story now follows the design of the year: each of the nine designs has its own instruments, rhythms, tempo and space for every screen; the first design sounds as before.
+
 ## 1.1.0
 
 ### Added

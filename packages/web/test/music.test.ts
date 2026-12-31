@@ -1,11 +1,22 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SLIDES } from '@git-wrapped/core';
 import { CUES, MOTIFS, SLIDE_ORDER, cueFor, languageVoice, shiftRoot, themeOf, type Cue } from '../src/audio/cues';
 import coffee from '../../module-api/test/fixtures/coffee';
 import { registerModules } from '../src/modules';
+import { LINES, type DesignScore, type PlayCue } from '../src/audio/design';
+import arcade from '../src/story/designs/arcade/music';
+import blueprint from '../src/story/designs/blueprint/music';
+import botanical from '../src/story/designs/botanical/music';
+import cosmos from '../src/story/designs/cosmos/music';
+import magazine from '../src/story/designs/magazine/music';
+import poster from '../src/story/designs/poster/music';
+import terminal from '../src/story/designs/terminal/music';
+import transit from '../src/story/designs/transit/music';
+import vinyl from '../src/story/designs/vinyl/music';
 import { STAGGERS, planFor } from '../src/audio/choreo';
 import { Conductor, LOOKAHEAD, SWITCH_LEAD, SWITCH_WAIT, effective, type Ev } from '../src/audio/score';
 import { METERS, MODES, Timeline, chordTones, midiHz, parsePattern, quantizeSwitch, rng, scaleNote } from '../src/audio/theory';
@@ -279,5 +290,99 @@ describe('what the music is made of', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       expect(src, f).not.toMatch(/fetch\(|XMLHttpRequest|new Audio\(|<audio|audioWorklet|addModule|createObjectURL|createMediaElementSource|https?:\/\/|\.mp3|\.ogg|\.wav|decodeAudioData/);
     }
+  });
+});
+
+const SCORES: Record<string, DesignScore> = { arcade, blueprint, botanical, cosmos, magazine, poster, terminal, transit, vinyl };
+const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+const layersOf = (c: Cue) => [...LINES.map((n) => c[n]), ...(c.sections ?? []).flatMap((x) => LINES.map((n) => x.set[n]))];
+
+describe('the music of the first design', () => {
+  // Taken from the player as it was before the designs had a sound of their own: cues and everything it plays.
+  const BEFORE = { plain: { cues: 'f5c38fe804afb728', events: 'c2358629406d0cdb' }, full: { cues: 'ff5ac09b2b1d1ef8', events: '70a54fa9bf1d411e' } };
+  const PROFILES = { plain: {}, full: { archetype: 'storm', modifier: 'polyglot', commits: 640, streak: 12, nightPct: 30, pipelinePct: 75, reviews: 120, languages: ['TypeScript', 'Python', 'Go'] } };
+
+  it('is the same, note for note', () => {
+    for (const [name, p] of Object.entries(PROFILES)) {
+      const cues: unknown[] = []; const events: unknown[] = [];
+      for (const id of SLIDE_ORDER) {
+        const cue = cueFor(id, p); cues.push(cue);
+        const c = new Conductor(); c.setCue(cue, 0);
+        for (const h of planFor(id, { odoCols: 3, counts: 1, big: true, items: 6 })) c.hit(h.name, 0, { ...h.o, at: h.after });
+        for (const h of ['tap', 'open', 'select', 'next', 'prev', 'close', 'chime']) c.hit(h, 0, { at: 3 });
+        for (let t = 0; t < 16; t += 0.05) events.push(...c.plan(t + LOOKAHEAD));
+      }
+      expect({ cues: sha(cues), events: sha(events) }, name).toEqual(BEFORE[name as keyof typeof BEFORE]);
+    }
+  });
+});
+
+describe('the music of each design', () => {
+  const synth = readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'audio', 'synth.ts'), 'utf8');
+  const played = (v: string) => synth.includes(`case '${v}'`) || synth.includes(`v === '${v}'`) || synth.includes(`kind === '${v}'`) || ['warm', 'strings', 'glass', 'deep', 'air', 'choir', 'boom', 'slam'].includes(v);
+
+  it('every design that has one is here', () => {
+    const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'story', 'designs');
+    const all = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+    expect(Object.keys(SCORES).sort()).toEqual(all.filter((d) => d !== 'classic').sort());
+    for (const d of Object.keys(SCORES)) expect(readFileSync(join(dir, d, 'index.ts'), 'utf8'), d).toMatch(/^  music,$/m);
+    for (const [d, s] of Object.entries(SCORES)) { expect(Object.keys(s.screens).sort(), d).toEqual([...SLIDE_ORDER].sort()); expect(Object.keys(s.trim).sort(), d).toEqual([...SLIDE_ORDER].sort()); }
+  });
+
+  it.each(Object.entries(SCORES))('%s gives every screen a valid piece', (design, score) => {
+    for (const id of SLIDE_ORDER) {
+      const at = `${design} ${id}`; const cue = cueFor(id, { score }); const steps = METERS[cue.meter].steps;
+      for (const l of layersOf(cue)) if (l) for (const p of [l.p].flat()) { expect(p, at).toHaveLength(steps); expect(p, at).not.toMatch(/[89]/); }
+      expect(Math.abs(cue.trim), at).toBeLessThanOrEqual(15);
+      const c = new Conductor(); c.setCue(cue, 0);
+      for (const h of planFor(id, { odoCols: 3, counts: 1, big: true, items: 6 })) c.hit(h.name, 0, { ...h.o, at: h.after });
+      const evs = run(c, 0, 16);
+      expect(evs.length, at).toBeGreaterThan(20);
+      const keys = pcs(cue.mode, cue.root);
+      for (const e of evs) {
+        if (e.k === 'note') { expect(e.midi, at).toBeGreaterThanOrEqual(28); expect(e.midi, at).toBeLessThanOrEqual(100); expect(played(e.v), `${at} ${e.v}`).toBe(true); if (!cue.sections) expect(keys.has(e.midi % 12), `${at} ${e.midi}`).toBe(true); }
+        if (e.k === 'drum' || e.k === 'pad') expect(played(e.v), `${at} ${e.v}`).toBe(true);
+        if (e.k === 'tex') expect(played(e.kind), `${at} ${e.kind}`).toBe(true);
+        if (e.k === 'fx' && e.kind) expect(played(e.kind), `${at} ${e.kind}`).toBe(true);
+      }
+    }
+  });
+
+  it('differ from each other and from the first in rhythm and instruments, and screen from screen', () => {
+    const patterns = (c: Cue) => JSON.stringify(LINES.map((n) => c[n]?.p));
+    const voices = (c: Cue) => JSON.stringify([...LINES.map((n) => c[n]?.voice), c.pad?.voice]);
+    const all = [cueFor, ...Object.values(SCORES).map((score) => (id: string) => cueFor(id, { score }))];
+    for (const id of SLIDE_ORDER) {
+      expect(new Set(all.map((f) => patterns(f(id)))).size, id).toBe(all.length);
+      expect(new Set(all.map((f) => voices(f(id)))).size, id).toBe(all.length);
+    }
+    for (const [d, score] of Object.entries(SCORES)) expect(new Set(SLIDE_ORDER.map((id) => patterns(cueFor(id, { score })))).size, d).toBe(SLIDE_ORDER.length);
+  });
+
+  it.each(Object.entries(SCORES))('%s keeps what each screen means', (_d, score) => {
+    const of = (id: string) => cueFor(id, { score });
+    expect(of('chrono').bpm).toBeLessThan(of('clock').bpm);
+    expect(of('open').from!).toBeLessThan(of('open').bpm); expect(of('commits').from!).toBeLessThan(of('commits').bpm);
+    const st = cueFor('streak', { score, streak: 0 }); expect(new Set([st.hat, st.bass, st.snare, st.arp, st.clap].map((l) => l!.from)).size).toBe(5);
+    const pipes = of('pipes'); expect(pipes.mode).toBe('phrygian'); expect(pipes.sections![0]!.set.mode).toBe('major'); expect(pipes.sections![0]!.hit).toBe('resolve');
+    const end = effective(of('share'), 4); expect(end.snare).toBeUndefined(); expect(end.hat).toBeUndefined(); expect(end.arp!.p).toMatch(/^0\.+$/);
+  });
+
+  it('still follows the data of the year', () => {
+    const score = terminal;
+    expect(cueFor('commits', { score, commits: 4000 }).bpm).toBeGreaterThan(cueFor('commits', { score, commits: 20 }).bpm);
+    expect(cueFor('streak', { score, streak: 40 }).bass!.from!).toBeLessThan(cueFor('streak', { score, streak: 2 }).bass!.from!);
+    for (const v of cueFor('languages', { score, languages: ['TypeScript', 'Go'] }).arp!.voice as string[]) expect(score.languages).toContain(v);
+    const a = cueFor('archetype', { score, archetype: 'storm' }); expect(a.root).toBe(54); expect(a.bpm).toBe(Math.round(128 * score.tempo)); expect(a.lead!.voice).toBe('pulse'); expect(a.lead!.motif).toBe(MOTIFS[8]);
+    expect(cueFor('commits', { score, modifier: 'night' }).bpm).toBeLessThan(cueFor('commits', { score }).bpm);
+    expect((cueFor('commits', { score, modifier: 'polyglot' }) as PlayCue).arp!.voice).toEqual(['beep', 'beep', 'beep']);
+  });
+
+  it('reaches the screens of the modules, and a design without one plays the cues as they are', () => {
+    registerModules([coffee]);
+    const own = cueFor('coffee'); const played2 = cueFor('coffee', { score: arcade });
+    expect(played2.bass?.voice ?? 'tri').toBe('tri'); expect(JSON.stringify(played2)).not.toBe(JSON.stringify(own));
+    registerModules([]);
+    expect(cueFor('commits', { score: undefined })).toEqual(cueFor('commits'));
   });
 });

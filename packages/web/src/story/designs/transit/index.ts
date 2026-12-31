@@ -4,8 +4,10 @@ import screens from './screens';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 export default {
+  music,
   screens,
   texts: { es, en },
   grounds: {

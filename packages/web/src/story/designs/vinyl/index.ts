@@ -4,6 +4,7 @@ import { bands } from './art';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 type Tones = [string, string, string, string];
 const cream: Tones = ['white', 'ink', 'blue', 'violet'];
@@ -17,6 +18,7 @@ const rust: Tones = ['orange', 'ink', 'ink', 'violet'];
  * The year as a record and its world: sleeve, side A, the groove, the studio, the band and the back cover.
  */
 export default {
+  music,
   screens,
   texts: { es, en },
   background: bands,

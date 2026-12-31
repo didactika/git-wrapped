@@ -1,5 +1,6 @@
 import { hashStr, type ChordKind, type MeterName, type ModeName } from './theory';
 import { getPath } from '@git-wrapped/core';
+import { applyScore, type DesignScore, type PlayCue } from './design';
 
 import type { Cue, Layer, Lead } from '@git-wrapped/module-api/audio';
 export type * from '@git-wrapped/module-api/audio';
@@ -186,6 +187,8 @@ export interface MusicProfile {
   languages?: string[];
   /** Data of the modules (`stats.ext`), for the pieces whose energy grows with one of their numbers. */
   ext?: Record<string, unknown>;
+  /** The sound of the design of the year on show; without it the cues play as they are. */
+  score?: DesignScore;
 }
 
 /** Pieces of the screens that modules add, by screen. */
@@ -229,7 +232,8 @@ export const MOTIFS: [number, number, number, number][][] = [
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const LANG_VOICES = ['pluck', 'bell', 'marimba', 'keys', 'blip', 'glass', 'brass'];
 /** The instrument that stands for a programming language: the same one every time. */
-export const languageVoice = (name: string): string => LANG_VOICES[hashStr(name.toLowerCase()) % LANG_VOICES.length] as string;
+const pickVoice = (name: string, voices: string[]): string => voices[hashStr(name.toLowerCase()) % voices.length] as string;
+export const languageVoice = (name: string): string => pickVoice(name, LANG_VOICES);
 
 /** Copy of a cue, so the data never changes the shared table. */
 const copy = (c: Cue): Cue => structuredClone(c);
@@ -238,10 +242,13 @@ const copy = (c: Cue): Cue => structuredClone(c);
  * The cue of a screen, shaped by the data of the year: more commits mean a faster and more intense piece, a long streak a denser one,
  * the archetype its key, tempo, instrument and melody, and the modifier the mood (night, dawn, bursts, lightning, languages).
  */
-export function cueFor(slide: string, p: MusicProfile = {}): Cue {
+export function cueFor(slide: string, p: MusicProfile = {}): PlayCue {
   const own = Object.hasOwn(CUES, slide) ? undefined : MODULE_CUES.get(slide);
   const base = own ? own.cue : CUES[slide]; if (!base) throw new Error(`No cue for the screen "${slide}"`);
-  const c = copy(base);
+  const c: PlayCue = copy(base);
+  const score = p.score;
+  if (score) applyScore(c, score, slide);
+  const sub = (v: string) => score?.sub[v] ?? v;
   const commits = clamp(Math.log10(Math.max(1, p.commits ?? 300)) / 4, 0, 1); // 10 commits = 0.25, 1000 = 0.75
   const streak = clamp((p.streak ?? 7) / 30, 0, 1);
   const bump = (e: number) => { c.energy = clamp(c.energy + e, 0.05, 1); };
@@ -250,7 +257,7 @@ export function cueFor(slide: string, p: MusicProfile = {}): Cue {
   if (slide === 'streak') { c.bpm = Math.round(c.bpm * (0.94 + 0.14 * streak)); bump((streak - 0.25) * 0.4); const k = 1 - 0.5 * streak; for (const l of [c.hat, c.bass, c.snare, c.arp, c.clap]) if (l?.from) l.from = Math.max(1, Math.round(l.from * k)); if (c.lead?.from) c.lead.from = Math.max(2, Math.round(c.lead.from * k)); }
   if (slide === 'chrono' || slide === 'clock') { const night = clamp((p.nightPct ?? 15) / 40, 0, 1); c.bpm = Math.round(c.bpm * (1.05 - 0.18 * night)); if (slide === 'chrono' && night > 0.7) c.root -= 2; }
   if (slide === 'languages' && p.languages?.length) {
-    const list = p.languages.slice(0, 5); const voices = list.map(languageVoice);
+    const list = p.languages.slice(0, 5); const voices = list.map((l) => pickVoice(l, score?.languages ?? LANG_VOICES));
     if (c.arp) c.arp.voice = voices.length > 1 ? voices : voices[0]; if (c.arp && list.length) c.root += hashStr(list[0] as string) % 5 - 2;
   }
   if (slide === 'pipes') {
@@ -266,8 +273,8 @@ export function cueFor(slide: string, p: MusicProfile = {}): Cue {
   if (slide === 'archetype') {
     const th = themeOf(p.archetype);
     if (th) {
-      c.root = th.root; c.bpm = th.bpm; c.mode = th.mode; c.from = undefined; c.ramp = undefined;
-      if (c.lead) { c.lead.voice = th.lead; c.lead.motif = MOTIFS[th.motif % MOTIFS.length] as Lead['motif']; }
+      c.root = th.root; c.bpm = Math.round(th.bpm * (score?.tempo ?? 1)); c.mode = th.mode; c.from = undefined; c.ramp = undefined;
+      if (c.lead) { c.lead.voice = sub(th.lead); c.lead.motif = MOTIFS[th.motif % MOTIFS.length] as Lead['motif']; }
       c.id = `archetype`;
     }
   }
@@ -280,7 +287,7 @@ export function cueFor(slide: string, p: MusicProfile = {}): Cue {
     case 'bursty': c.swing = (c.swing ?? 0) + 0.08; bump(0.05); break;
     case 'lightning': c.bpm = Math.round(c.bpm * 1.1); bump(0.08); break;
     case 'steady': c.swing = 0; break;
-    case 'polyglot': if (c.arp && typeof c.arp.voice === 'string') c.arp.voice = [c.arp.voice, 'marimba', 'bell']; break;
+    case 'polyglot': if (c.arp && typeof c.arp.voice === 'string') c.arp.voice = [c.arp.voice, sub('marimba'), sub('bell')]; break;
     default:
   }
   if (c.from) c.from = Math.min(c.from, c.bpm - 4);

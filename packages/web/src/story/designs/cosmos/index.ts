@@ -6,12 +6,14 @@ import { ACTS } from './kit';
 import es from './texts.es.json';
 import en from './texts.en.json';
 import './design.css';
+import music from './music';
 
 /** A plate printed on paper (ink, red annotations) and one pulled on deep ink (paper lines, gilt annotations). */
 const PAPER: SlideColors = ['white', 'ink', 'violet', 'blue'];
 const NIGHT: SlideColors = ['ink', 'white', 'lemon', 'mint'];
 
 export default {
+  music,
   screens,
   texts: { es, en },
   grounds: {

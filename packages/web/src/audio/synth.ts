@@ -137,6 +137,22 @@ export class Rig {
       case 'type': { const n = this.noiseSrc(t, t + 0.05); const f = this.filt('bandpass', alt ? 2400 : 3200, 2.2); n.connect(f); f.connect(this.shape(out, t, vv * (alt ? 0.7 : 0.5), 0.0005, 0.014)); const o = this.osc('sine', alt ? 140 : 190, t, t + 0.06); o.connect(this.shape(out, t, vv * 0.3, 0.0005, 0.025)); break; }
       case 'clank': { const n = this.noiseSrc(t, t + 0.3); const f = this.filt('bandpass', 1100 + this.r() * 1300, 12); n.connect(f); f.connect(this.shape(out, t, vv * 0.6, 0.0005, 0.2));
         for (const fr of alt ? [330, 540] : [410, 690]) { const o = this.osc('square', fr, t, t + 0.25); const lp = this.filt('lowpass', 2200); o.connect(lp); lp.connect(this.shape(out, t, vv * 0.07, 0.0005, 0.12)); } break; }
+      // Keys of a keyboard: a short dry click with a little body (`key2` is the return key).
+      case 'key': case 'key2': { const big = v === 'key2'; const n = this.noiseSrc(t, t + 0.05); const f = this.filt('bandpass', (big ? 1500 : 2500) + this.r() * 900, 1.8); n.connect(f); f.connect(this.shape(out, t, vv * (big ? 0.6 : 0.4), 0.0004, big ? 0.022 : 0.009)); const o = this.osc('sine', big ? 170 : 320, t, t + 0.05); o.connect(this.shape(out, t, vv * (big ? 0.28 : 0.1), 0.0005, 0.018)); break; }
+      // A wheel over a joint of the track: two knocks, the second softer.
+      case 'rail': for (const [dt, g] of [[0, 1], [0.042, 0.6]] as const) { const tt = t + dt; const n = this.noiseSrc(tt, tt + 0.12); const f = this.filt('bandpass', alt ? 900 : 1250, 2.4); n.connect(f); f.connect(this.shape(out, tt, vv * g * 0.55, 0.0006, 0.03)); const o = this.osc('triangle', alt ? 105 : 130, tt, tt + 0.1); o.connect(this.shape(out, tt, vv * g * 0.25, 0.001, 0.05)); } break;
+      // Drums of an old console.
+      case 'nkick': { const o = this.osc('triangle', 180, t, t + 0.18); ramp(o.frequency, 180, 46, t, t + 0.09); o.connect(this.shape(out, t, vv * 0.7, 0.001, 0.13)); break; }
+      case 'nsnare': case 'nhat': { const hat = v === 'nhat'; const n = this.noiseSrc(t, t + 0.2); const f = this.filt('bandpass', hat ? 7000 : 2300, hat ? 1.2 : 0.8); const lp = this.filt('lowpass', 9000); n.connect(f); f.connect(lp); lp.connect(this.shape(out, t, vv * (hat ? 0.2 : 0.42), 0.0004, hat ? 0.028 : 0.085)); break; }
+      // A pencil stroke, a ruler on the table and a wooden block.
+      case 'pencil': { const n = this.noiseSrc(t, t + 0.2); const f = this.filt('bandpass', alt ? 4300 : 3300, 1.4); ramp(f.frequency, alt ? 4300 : 3300, alt ? 2800 : 4200, t, t + 0.09); n.connect(f); f.connect(this.shape(out, t, vv * 0.28, 0.02, 0.07)); break; }
+      case 'ruler': { const o = this.osc('sine', alt ? 1750 : 2150, t, t + 0.07); o.connect(this.shape(out, t, vv * 0.18, 0.0005, 0.02)); const o2 = this.osc('triangle', alt ? 640 : 820, t, t + 0.07); o2.connect(this.shape(out, t, vv * 0.22, 0.0005, 0.018)); break; }
+      case 'wood': { const o = this.osc('sine', alt ? 620 : 790, t, t + 0.12); o.connect(this.shape(out, t, vv * 0.45, 0.001, 0.055)); const o2 = this.osc('sine', alt ? 1480 : 1900, t, t + 0.06); o2.connect(this.shape(out, t, vv * 0.1, 0.0005, 0.02)); break; }
+      // Seeds in a pod.
+      case 'seed': { const n = this.noiseSrc(t, t + 0.2); const f = this.filt('bandpass', 4200 + this.r() * 900, 1.6); n.connect(f); f.connect(this.shape(out, t, vv * 0.24, 0.025, 0.07)); break; }
+      // The dull snare and hat of an old record.
+      case 'lofi': { const n = this.noiseSrc(t, t + 0.3); const f = this.filt('bandpass', 1300, 0.8); const lp = this.filt('lowpass', 3800); n.connect(f); f.connect(lp); lp.connect(this.shape(out, t, vv * 0.6, 0.003, 0.14)); const o = this.osc('triangle', 180, t, t + 0.15); ramp(o.frequency, 200, 140, t, t + 0.07); o.connect(this.shape(out, t, vv * 0.35, 0.002, 0.08)); break; }
+      case 'dust': { const n = this.noiseSrc(t, t + 0.1); const hp = this.filt('highpass', 5000, 0.5); const lp = this.filt('lowpass', 7800); n.connect(hp); hp.connect(lp); lp.connect(this.shape(out, t, vv * 0.2, 0.002, 0.03)); break; }
       default: break;
     }
   }
@@ -185,19 +201,45 @@ export class Rig {
         const src = this.ctx.createGain(); for (const dt of [-8, 8]) this.osc('sawtooth', f, t, end, dt).connect(src);
         for (const [fr, q, g] of [[760, 7, 1], [1150, 9, 0.6]] as const) { const bp = this.filt('bandpass', fr, q); const gg = this.ctx.createGain(); gg.gain.value = g; src.connect(bp); bp.connect(gg); gg.connect(env); } break;
       }
+      // A square blip of a console, short and filtered.
+      case 'beep': { const len = Math.max(0.05, Math.min(0.14, d)); const o = this.osc('square', f, t, t + len + 0.1); const lp = this.filt('lowpass', 1900); o.connect(lp); lp.connect(this.shape(out, t, vv * 0.17, 0.002, len)); break; }
+      // The narrow pulse of a sound chip.
+      case 'pulse': { const end = t + d + 0.06; const o = this.ctx.createOscillator(); o.setPeriodicWave(this.pulseWave()); o.frequency.value = f; o.start(t); o.stop(end); const lp = this.filt('lowpass', 3400); o.connect(lp); const env = this.ctx.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(vv * 0.2, t + 0.004); env.gain.setValueAtTime(vv * 0.14, t + d * 0.7); env.gain.exponentialRampToValueAtTime(0.0001, end); lp.connect(env); env.connect(out); break; }
+      case 'tri': { const end = t + d + 0.08; const o = this.osc('triangle', f, t, end); const env = this.ctx.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(vv * 0.45, t + 0.005); env.gain.setValueAtTime(vv * 0.45, t + d); env.gain.exponentialRampToValueAtTime(0.0001, end); o.connect(env); env.connect(out); break; }
+      // Vibraphone: a clean bar with the slow tremolo of its fans.
+      case 'vibes': { const ring = Math.min(1.8, 0.6 + d * 1.4); const trem = this.ctx.createGain(); trem.gain.value = 0.8; const lfo = this.osc('sine', 5.2, t, t + ring + 0.1); const lg = this.ctx.createGain(); lg.gain.value = 0.2; lfo.connect(lg); lg.connect(trem.gain); trem.connect(out); for (const [m, g, k] of [[1, 1, 1], [4, 0.16, 0.35]] as const) { const o = this.osc('sine', f * m, t, t + ring * k + 0.1); o.connect(this.shape(trem, t, vv * 0.4 * g, 0.004, ring * k)); } break; }
+      // Thumb piano: a tine with the small buzz of its attack.
+      case 'kalimba': { for (const [m, g, a, len] of [[1, 1, 0.003, 0.7], [2.03, 0.12, 0.002, 0.25], [5.9, 0.1, 0.001, 0.05]] as const) { if (f * m > 9000) continue; const o = this.osc('sine', f * m, t, t + len + 0.1); o.connect(this.shape(out, t, vv * 0.45 * g, a, len)); } break; }
+      case 'pizz': { const o = this.osc('triangle', f, t, t + 0.35); const s2 = this.osc('sawtooth', f, t, t + 0.35, 4); const g2 = this.ctx.createGain(); g2.gain.value = 0.22; const lp = this.filt('lowpass', Math.min(3200, f * 6)); ramp(lp.frequency, Math.min(3200, f * 6), Math.max(200, f * 1.6), t, t + 0.14); o.connect(lp); s2.connect(g2); g2.connect(lp); lp.connect(this.shape(out, t, vv * 0.48, 0.003, 0.22)); break; }
+      // Double bass, plucked.
+      case 'upright': { const len = Math.max(0.25, Math.min(0.8, d + 0.15)); const o = this.osc('triangle', f, t, t + len + 0.1); ramp(o.frequency, f * 1.03, f, t, t + 0.05); const o2 = this.osc('sine', f * 2, t, t + len + 0.1); const g2 = this.ctx.createGain(); g2.gain.value = 0.35; const lp = this.filt('lowpass', 900); o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(this.shape(out, t, vv * 0.52, 0.008, len)); const n = this.noiseSrc(t, t + 0.02); const nf = this.filt('bandpass', 700, 1); n.connect(nf); nf.connect(this.shape(out, t, vv * 0.14, 0.0005, 0.012)); break; }
+      // A stab of brass: a short, hard chord note.
+      case 'stab': { const len = Math.max(0.12, Math.min(0.5, d)); const lp = this.filt('lowpass', 700, 1); ramp(lp.frequency, 700, 2800, t, t + 0.03); for (const dt of [-9, 9]) this.osc('sawtooth', f, t, t + len + 0.2, dt).connect(lp); this.osc('square', f / 2, t, t + len + 0.2).connect(lp); lp.connect(this.shape(out, t, vv * 0.15, 0.012, len)); break; }
+      // Electric piano off a worn record: the pitch wavers.
+      case 'rhodes': { const len = Math.max(0.3, Math.min(1.3, d + 0.35)); const lp = this.filt('lowpass', 2400); const wow = this.osc('sine', 0.8 + this.r() * 0.5, t, t + len + 0.1); const depth = this.ctx.createGain(); depth.gain.value = 9; wow.connect(depth); for (const [m, g] of [[1, 1], [2, 0.22], [3, 0.06]] as const) { const o = this.osc('sine', f * m, t, t + len + 0.1); depth.connect(o.detune); const gg = this.ctx.createGain(); gg.gain.value = g; o.connect(gg); gg.connect(lp); } lp.connect(this.shape(out, t, vv * 0.4, 0.006, len)); break; }
       default: break;
     }
+  }
+  private pulseShape: PeriodicWave | null = null;
+  /** A pulse with a quarter of duty, built from its harmonics. */
+  private pulseWave(): PeriodicWave {
+    if (!this.pulseShape) { const n = 24; const re = new Float32Array(n); const im = new Float32Array(n); for (let k = 1; k < n; k++) { re[k] = Math.sin((k * Math.PI) / 2) / (k * Math.PI); im[k] = (1 - Math.cos((k * Math.PI) / 2)) / (k * Math.PI); } this.pulseShape = this.ctx.createPeriodicWave(re, im); }
+    return this.pulseShape;
   }
 
   private pad(b: Bus, t: number, v: string, midis: number[], dur: number, vel: number): void {
     const c = this.ctx; const end = t + dur + 0.6; const vv = Math.max(0.02, vel); const a = Math.min(1.2, dur * 0.35);
     const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(vv, t + a); env.gain.setValueAtTime(vv, Math.max(t + a, t + dur - 0.3)); env.gain.linearRampToValueAtTime(0.0001, end); env.connect(b.in);
-    const cut = { warm: 1100, strings: 2300, glass: 3600, deep: 520, air: 2600, choir: 3000 }[v] ?? 1200;
+    if (v === 'ep') { midis.forEach((m, i) => this.note(b, t + i * 0.018, 'rhodes', m + 12, Math.min(1.4, dur), vv * 0.34)); return; }
+    const cut = { hum: 420, chip: 1500, space: 1800, warm: 1100, strings: 2300, glass: 3600, deep: 520, air: 2600, choir: 3000 }[v] ?? 1200;
     const lp = this.filt('lowpass', cut * 0.6, 0.5); lp.frequency.setValueAtTime(cut * 0.6, t); lp.frequency.linearRampToValueAtTime(cut, t + a); lp.connect(env);
     const per = { warm: 0.07, strings: 0.05, glass: 0.13, deep: 0.16, air: 0.05, choir: 0.05 }[v] ?? 0.08;
     midis.forEach((m, i) => {
       const f = midiHz(m);
       if (v === 'glass') { const o = this.osc('sine', f, t, end); const o2 = this.osc('triangle', f * 2, t, end, 4); const g = c.createGain(); g.gain.value = 0.3; o.connect(lp); o2.connect(g); g.connect(lp); }
+      else if (v === 'hum') { const o = this.osc(i ? 'sine' : 'triangle', i ? f : f / 2, t, end, i % 2 ? 3 : -3); const g = c.createGain(); g.gain.value = i ? 0.16 : 0.4; o.connect(g); g.connect(lp); }
+      else if (v === 'chip') { const o = this.osc('square', f, t, end); const g = c.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(lp); }
+      else if (v === 'space') { for (const [dt, gain] of [[-6, 0.22], [7, 0.22]] as const) { const o = this.osc('sine', f, t, end, dt); const g = c.createGain(); g.gain.value = gain; o.connect(g); g.connect(lp); } const o = this.osc('sine', f * 3, t, end, 2); const g = c.createGain(); g.gain.value = 0.03; o.connect(g); g.connect(lp); }
       else if (v === 'deep') { this.osc('triangle', f, t, end, i % 2 ? 5 : -5).connect(lp); }
       else { const dets = v === 'strings' ? [-9, 0, 9] : [-7, 7]; for (const dt of dets) { const o = this.osc('sawtooth', f, t, end, dt); const g = c.createGain(); g.gain.value = per; o.connect(g); g.connect(v === 'choir' || v === 'air' ? this.formant(lp) : lp); } }
     });
@@ -219,10 +261,28 @@ export class Rig {
       const lp = this.filt('lowpass', 2000); n.connect(bp); bp.connect(lp); const g = c.createGain(); g.gain.value = 0.22; lp.connect(g); g.connect(env);
     } else if (kind === 'tape') {
       const lp = this.filt('lowpass', 3200); const hp = this.filt('highpass', 200); n.connect(lp); lp.connect(hp); const g = c.createGain(); g.gain.value = 0.1; hp.connect(g); g.connect(env);
+    } else if (kind === 'hum') {
+      // Data running: the hum of a machine room and a thin stream of steps in the noise.
+      for (const [hz, g] of [[100, 0.07], [151, 0.035]] as const) { const o = this.osc('sine', hz, t, end); const gg = c.createGain(); gg.gain.value = g; o.connect(gg); gg.connect(env); }
+      const bp = this.filt('bandpass', 1500, 9); const lfo = this.osc('square', 7 + this.r() * 5, t, end); const lg = c.createGain(); lg.gain.value = 500; lfo.connect(lg); lg.connect(bp.frequency); n.connect(bp); const g = c.createGain(); g.gain.value = 0.06; bp.connect(g); g.connect(env);
+    } else if (kind === 'breeze') {
+      const bp = this.filt('bandpass', 1500, 0.7); const lfo = this.osc('sine', 0.11 + this.r() * 0.1, t, end); const lg = c.createGain(); lg.gain.value = 600; lfo.connect(lg); lg.connect(bp.frequency); n.connect(bp); const lp = this.filt('lowpass', 3500); bp.connect(lp); const g = c.createGain(); g.gain.value = 0.09; lp.connect(g); g.connect(env);
+    } else if (kind === 'rumble') {
+      const lp = this.filt('lowpass', 190, 0.8); n.connect(lp); const g = c.createGain(); g.gain.value = 0.5; const lfo = this.osc('sine', 3.1, t, end); const lg = c.createGain(); lg.gain.value = 0.16; lfo.connect(lg); lg.connect(g.gain); lp.connect(g); g.connect(env);
+    } else if (kind === 'crackle') {
+      const src = c.createBufferSource(); src.buffer = this.crackle(); src.loop = true; src.start(t, this.r() * 2); src.stop(end); const lp = this.filt('lowpass', 6000); src.connect(lp); const g = c.createGain(); g.gain.value = 0.22; lp.connect(g); g.connect(env);
+      const hiss = this.filt('bandpass', 2600, 0.5); n.connect(hiss); const hg = c.createGain(); hg.gain.value = 0.03; hiss.connect(hg); hg.connect(env);
     } else {
       // A machine: a low band of noise chopped at a fast, steady rate.
       const bp = this.filt('bandpass', 230, 5); n.connect(bp); const g = c.createGain(); g.gain.value = 0.2; const lfo = this.osc('square', 9 + this.r() * 2, t, end); const lg = c.createGain(); lg.gain.value = 0.1; lfo.connect(lg); lg.connect(g.gain); bp.connect(g); g.connect(env);
     }
+  }
+
+  private dustBuf: AudioBuffer | null = null;
+  /** Three seconds of the specks of a record: sparse clicks of uneven size. */
+  private crackle(): AudioBuffer {
+    if (!this.dustBuf) { const sr = this.ctx.sampleRate; const buf = this.ctx.createBuffer(1, sr * 3, sr); const d = buf.getChannelData(0); const r = rng(41); for (let k = 0; k < 66; k++) { const at = Math.floor(r() * (d.length - 200)); const size = 0.15 + r() ** 3 * 0.85; for (let i = 0; i < 60; i++) d[at + i] = (r() * 2 - 1) * size * Math.exp(-i / 9); } this.dustBuf = buf; }
+    return this.dustBuf;
   }
 
   private effect(t: number, e: Extract<Ev, { k: 'fx' }>): void {
@@ -239,6 +299,12 @@ export class Rig {
       }
       case 'impact': {
         const kind = e.kind ?? 'boom'; const root = e.midi ?? 50;
+        if (kind === 'beep') { [root + 12, root + 24].forEach((m, i) => this.note(this.fx, t + i * 0.07, 'beep', m, 0.07, vel * 0.9)); const o = this.osc('sine', 70, t, t + 0.5); ramp(o.frequency, 110, 45, t, t + 0.25); o.connect(this.shape(out, t, vel * 0.5, 0.003, 0.35)); break; }
+        // The two notes of a station, high then low.
+        if (kind === 'chime') { [root + 16, root + 12].forEach((m, i) => this.note(this.fx, t + i * 0.28, 'vibes', m, 0.7, vel * 0.8)); break; }
+        if (kind === 'coin') { this.note(this.fx, t, 'pulse', root + 19, 0.06, vel * 0.8); this.note(this.fx, t + 0.07, 'pulse', root + 24, 0.3, vel * 0.8); break; }
+        if (kind === 'wood') { this.drum(this.fx, t, 'wood', vel, true); this.drum(this.fx, t + 0.09, 'wood', vel * 0.7, false); const o = this.osc('sine', 90, t, t + 0.4); o.connect(this.shape(out, t, vel * 0.45, 0.003, 0.25)); break; }
+        if (kind === 'stab') { for (const m of [root, root + 7, root + 12]) this.note(this.fx, t, 'stab', m, 0.35, vel * 0.8); this.drum(this.fx, t, 'deep', vel, false); break; }
         if (kind === 'bell') { for (const m of [root + 12, root + 19]) this.note(this.fx, t, 'bell', m, 0.6, vel * 0.7); break; }
         if (kind === 'gong') { const f0 = 98; [1, 1.47, 2.09, 2.57, 3.23].forEach((m, i) => { const o = this.osc('sine', f0 * m, t, t + 3.2); o.connect(this.shape(out, t, vel * 0.22 / (1 + i * 0.5), 0.02, 2.6 - i * 0.3)); }); const n = this.noiseSrc(t, t + 0.6); const lp = this.filt('lowpass', 700); n.connect(lp); lp.connect(this.shape(out, t, vel * 0.2, 0.05, 0.5)); break; }
         if (kind === 'pop') { const n = this.noiseSrc(t, t + 0.3); const hp = this.filt('highpass', 900); const lp = this.filt('lowpass', 7000); n.connect(hp); hp.connect(lp); lp.connect(this.shape(out, t, vel * 0.4, 0.001, 0.14)); const o = this.osc('sine', 320, t, t + 0.2); ramp(o.frequency, 320, 90, t, t + 0.12); o.connect(this.shape(out, t, vel * 0.5, 0.001, 0.14)); break; }
@@ -250,7 +316,7 @@ export class Rig {
       }
       case 'sparkle': {
         const base = e.midi ?? 72; const r = rng(Math.floor(t * 1000)); const steps = [0, 4, 7, 12, 16, 19, 24];
-        for (let i = 0; i < 7; i++) { const tt = t + i * (0.05 + r() * 0.05); const m = Math.min(96, base + (steps[i] as number)); this.note(this.fx, tt, 'glass', m, 0.15, vel * 0.35 * (1 - i * 0.08)); }
+        for (let i = 0; i < 7; i++) { const tt = t + i * (0.05 + r() * 0.05); const m = Math.min(96, base + (steps[i] as number)); this.note(this.fx, tt, e.voice ?? 'glass', m, 0.15, vel * 0.35 * (1 - i * 0.08)); }
         break;
       }
     }
