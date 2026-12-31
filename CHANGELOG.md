@@ -4,7 +4,18 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ## Unreleased
 
+### Changed
+
 - The music of the story now follows the design of the year: each of the nine designs has its own instruments, rhythms, tempo and space for every screen; the first design sounds as before.
+
+### Fixed
+
+- Administration: in the editor of badges, each sample of the shape picker is centred in its button; on narrow buttons it shrinks instead of overflowing to the right.
+- On a touch phone, a tap on the cross right after a quick swipe through the story is no longer lost.
+- In Safari, the image to share comes out at its full size and with its text.
+- In Safari, a first visit no longer announces a new version.
+- On a phone, the dialogs of the administration open above the bars of the site, so that their buttons can be pressed.
+- On a phone, a large collection of badges no longer pushes the note below it under the pause button.
 
 ## 1.1.0
 
