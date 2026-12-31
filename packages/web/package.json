@@ -8,17 +8,17 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@git-wrapped/core": "*",
     "@git-wrapped/collect": "*",
+    "@git-wrapped/core": "*",
     "@git-wrapped/module-api": "*",
-    "three": "^0.188.0",
     "preact": "^11.3.0",
+    "three": "^0.188.0",
     "yaml": "^2.7.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "vite": "^6.0.0",
-    "@types/three": "^0.188.0"
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.25.12",
+    "vite": "^6.0.0"
   },
   "engines": {
     "node": ">=22.24.0"
