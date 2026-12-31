@@ -10,7 +10,9 @@ const der = (tag: number, body: number[]): number[] => {
 
 /** GitHub gives the key of an App as PKCS#1 (“RSA PRIVATE KEY”) and Web Crypto only reads PKCS#8: both are accepted. */
 export async function appKey(pem: string): Promise<CryptoKey> {
-  const m = /-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]+?)-----END (?:RSA )?PRIVATE KEY-----/.exec(pem.replace(/\\n/g, '\n'));
+  const m = /-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]+?)-----END (?:RSA )?PRIVATE KEY-----/.exec(
+    pem.replace(/\\n/g, '\n'),
+  );
   if (!m) throw new StoreError('the private key of the App is not a PEM key', 'key');
   let bytes = fromBase64(m[2] as string);
   const rsa = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];

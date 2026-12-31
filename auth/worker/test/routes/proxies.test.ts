@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN_ROUTES, SAVE_BODY } from '../../src/routes/admin/admin.limits';
 
 /** The proxies of the self-hosted deployments name every route they let through: a new one must be added to each. */
-const read = (file: string): string => readFileSync(new URL(`../../../../deploy/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const read = (file: string): string =>
+  readFileSync(new URL(`../../../../deploy/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const nginx = read('compose/nginx.conf');
 
 /** The locations that pass to the sign-in service: which paths each one takes and the largest body it accepts. */
@@ -27,7 +28,11 @@ describe('proxies of the self-hosted deployments', () => {
 
   it('the Kubernetes Ingress routes them, and lets the largest save through', () => {
     const yaml = read('kubernetes/70-ingress.yaml');
-    expect(ADMIN_ROUTES.filter((r) => !yaml.includes(`{ path: ${r}, pathType: Exact, backend: { service: { name: wrapped-auth,`))).toEqual([]);
+    expect(
+      ADMIN_ROUTES.filter(
+        (r) => !yaml.includes(`{ path: ${r}, pathType: Exact, backend: { service: { name: wrapped-auth,`),
+      ),
+    ).toEqual([]);
     expect(Number(/proxy-body-size: (\d+)k/.exec(yaml)![1]) * 1024).toBeGreaterThanOrEqual(SAVE_BODY);
   });
 

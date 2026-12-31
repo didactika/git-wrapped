@@ -21,5 +21,6 @@ export type { Env } from './env.types';
 export { forgetHealth } from './routes/settings-health';
 
 export default {
-  fetch: (req: Request, env: Env): Promise<Response> => handle(req, env, { ip: req.headers.get('CF-Connecting-IP') ?? undefined }),
+  fetch: (req: Request, env: Env): Promise<Response> =>
+    handle(req, env, { ip: req.headers.get('CF-Connecting-IP') ?? undefined }),
 };

@@ -21,7 +21,15 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
-const ROUTES = ['/github/token', '/github/revoke', '/oauth/token', '/key', '/health', '/health/settings', ...ADMIN_ROUTES];
+const ROUTES = [
+  '/github/token',
+  '/github/revoke',
+  '/oauth/token',
+  '/key',
+  '/health',
+  '/health/settings',
+  ...ADMIN_ROUTES,
+];
 
 /** Log line of an unexpected failure, with nothing the client wrote outside the known routes. */
 function errorLine(req: IncomingMessage, e: unknown): string {
@@ -29,17 +37,34 @@ function errorLine(req: IncomingMessage, e: unknown): string {
   return `internal error: ${req.method} ${ROUTES.includes(path) ? path : '(other route)'} ${e instanceof Error ? e.name : typeof e}`;
 }
 
-export function createAuthServer(env: Env, o: { trustedProxies?: number; fetch?: typeof fetch; store?: SettingsStore } = {}): Server {
-  const limiter = new RateLimiter(env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === '' ? 30 : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0));
+export function createAuthServer(
+  env: Env,
+  o: { trustedProxies?: number; fetch?: typeof fetch; store?: SettingsStore } = {},
+): Server {
+  const limiter = new RateLimiter(
+    env.RATE_LIMIT_PER_MINUTE === undefined || env.RATE_LIMIT_PER_MINUTE === ''
+      ? 30
+      : Math.max(0, Math.floor(Number(env.RATE_LIMIT_PER_MINUTE)) || 0),
+  );
   const server = createServer(async (req, res) => {
     try {
-      const body = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' ? undefined : await readBody(req);
-      if (body === null) { res.writeHead(413, { 'Content-Type': 'application/json' }).end('{"error":"payload_too_large"}'); return; }
+      const body =
+        req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' ? undefined : await readBody(req);
+      if (body === null) {
+        res.writeHead(413, { 'Content-Type': 'application/json' }).end('{"error":"payload_too_large"}');
+        return;
+      }
       const headers = new Headers();
-      for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+      for (const [k, v] of Object.entries(req.headers))
+        if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
       const r = await handle(
-        new Request(`http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { method: req.method, headers, body: body && body.length ? new Uint8Array(body) : undefined }),
-        env, { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch, store: o.store },
+        new Request(`http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, {
+          method: req.method,
+          headers,
+          body: body && body.length ? new Uint8Array(body) : undefined,
+        }),
+        env,
+        { ip: clientIp(req, o.trustedProxies ?? 0), limiter, fetch: o.fetch, store: o.store },
       );
       res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     } catch (e) {

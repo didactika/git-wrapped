@@ -17,7 +17,13 @@ const CHECK_UNDER_WAY_MS = 30_000;
  * Whether the saved settings can really be read, for whoever deploys the service. Anyone may ask, so it only reads, says nothing
  * of what it read and asks the store once a minute at most, not to spend the quota of GitHub.
  */
-export async function settingsHealth(env: Env, f: Fetch, cors: Record<string, string>, now: number, given?: SettingsStore): Promise<Response> {
+export async function settingsHealth(
+  env: Env,
+  f: Fetch,
+  cors: Record<string, string>,
+  now: number,
+  given?: SettingsStore,
+): Promise<Response> {
   if (!given && !storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
   const of = given ?? `${env.SETTINGS_REPOSITORY}|${env.SETTINGS_APP_ID}`;
   let check = checks.get(of);
@@ -28,7 +34,10 @@ export async function settingsHealth(env: Env, f: Fetch, cors: Record<string, st
       await (given ?? repositoryStore(env, f)).read();
       check.found = { settings: 'ok' };
     } catch (e) {
-      if (!(e instanceof StoreError)) { checks.delete(of); throw e; }
+      if (!(e instanceof StoreError)) {
+        checks.delete(of);
+        throw e;
+      }
       console.error(e.message);
       check.found = { settings: 'unavailable', step: e.step };
     }

@@ -10,14 +10,23 @@ import type { SettingsStore } from '../storage/store.types';
 import { bodyLimit } from './admin/admin.limits';
 import { adminRoute } from './admin/admin-route';
 
-export async function settingsRoute(path: string, req: Request, env: Env, f: Fetch, cors: Record<string, string>, now: number, given?: SettingsStore): Promise<Response> {
+export async function settingsRoute(
+  path: string,
+  req: Request,
+  env: Env,
+  f: Fetch,
+  cors: Record<string, string>,
+  now: number,
+  given?: SettingsStore,
+): Promise<Response> {
   const accounts = accountsOf(env)?.accounts;
   if (!given && !storeConfigured(env)) return json({ error: 'settings_not_configured' }, 501, cors);
   if (!accounts) return json({ error: 'accounts_not_configured' }, 501, cors);
   try {
     return await adminRoute(path, {
       store: given ?? repositoryStore(env, f),
-      accounts, now,
+      accounts,
+      now,
       publicKey: env.CREDENTIALS_PUBLIC_KEY,
       identify: () => caller(req, env, f, accounts),
       body: () => readBody(req, bodyLimit(path)),

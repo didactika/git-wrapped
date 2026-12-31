@@ -14,21 +14,33 @@ export function nameOfAccount(account: string): string {
 }
 
 export const settingsOf = (text: string): Settings => (parse(text) ?? {}) as Settings;
-export const adminsOf = (s: Settings): string[] | undefined => (Array.isArray(s.admins) ? s.admins.map((a) => String(a).toLowerCase()) : undefined);
+export const adminsOf = (s: Settings): string[] | undefined =>
+  Array.isArray(s.admins) ? s.admins.map((a) => String(a).toLowerCase()) : undefined;
 export const allowed = (caller: Caller, current: Snapshot): boolean => {
   const listed = adminsOf(settingsOf(current.settings));
   return caller.admin && (!listed || listed.includes(nameOfAccount(caller.account)));
 };
 
 /** Why a change to who can see what is refused, if it is. */
-export function refusal(ctx: AdminContext, caller: Caller, before: SettingsFiles, after: SettingsFiles, confirmed: boolean): { error: string; status: number } | undefined {
+export function refusal(
+  ctx: AdminContext,
+  caller: Caller,
+  before: SettingsFiles,
+  after: SettingsFiles,
+  confirmed: boolean,
+): { error: string; status: number } | undefined {
   const was = settingsOf(before.settings);
   const is = settingsOf(after.settings);
   if (identityOf(was) === identityOf(is)) return undefined;
   const admins = adminsOf(is);
   // Someone who can sign in today must remain: a list of accounts the service does not know yet would lock everyone out.
-  const able = new Set(Object.entries(ctx.accounts).filter(([, a]) => a.admin === true && a.id).map(([k]) => nameOfAccount(k)));
-  if (admins ? !admins.some((a) => able.has(a)) : adminsOf(was) !== undefined) return { error: 'last_admin', status: 409 };
+  const able = new Set(
+    Object.entries(ctx.accounts)
+      .filter(([, a]) => a.admin === true && a.id)
+      .map(([k]) => nameOfAccount(k)),
+  );
+  if (admins ? !admins.some((a) => able.has(a)) : adminsOf(was) !== undefined)
+    return { error: 'last_admin', status: 409 };
   if (!confirmed) return { error: 'confirm_required', status: 403 };
   const age = caller.signedInAt === undefined ? Infinity : ctx.now / 1000 - caller.signedInAt;
   if (!(age < RECENT_SECONDS && age > -60)) return { error: 'recent_sign_in_required', status: 403 };

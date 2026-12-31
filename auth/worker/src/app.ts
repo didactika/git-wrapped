@@ -25,7 +25,9 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
   const path = trimSlashes(url.pathname) || '/';
 
   if (req.method === 'OPTIONS') {
-    return originOk ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } }) : json({ error: 'origin_not_allowed' }, 403, cors);
+    return originOk
+      ? new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...cors } })
+      : json({ error: 'origin_not_allowed' }, 403, cors);
   }
   if (path === '/health' && req.method === 'GET') return json({ ok: true }, 200, cors);
   const limited = (): Response | undefined => {
@@ -33,13 +35,15 @@ export async function handle(req: Request, env: Env, opts: HandleOptions | Fetch
     return wait ? json({ error: 'rate_limited' }, 429, cors, { 'Retry-After': String(wait) }) : undefined;
   };
   // Before the origin is asked for: it is whoever deploys that asks, not a browser.
-  if (path === '/health/settings' && req.method === 'GET') return limited() ?? settingsHealth(env, f, cors, o.now ?? Date.now(), o.store);
+  if (path === '/health/settings' && req.method === 'GET')
+    return limited() ?? settingsHealth(env, f, cors, o.now ?? Date.now(), o.store);
 
   // Everything else requires an allowed origin: browsers always send Origin on cross-site POST requests.
   if (!originOk) return json({ error: 'origin_not_allowed' }, 403, cors);
 
   const settings = ADMIN_ROUTES.includes(path);
-  if (!settings && path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token') return json({ error: 'not_found' }, 404, cors);
+  if (!settings && path !== '/github/token' && path !== '/github/revoke' && path !== '/key' && path !== '/oauth/token')
+    return json({ error: 'not_found' }, 404, cors);
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors, { Allow: 'POST, OPTIONS' });
   const tooMany = limited();
   if (tooMany) return tooMany;

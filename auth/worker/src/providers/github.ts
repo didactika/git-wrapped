@@ -10,14 +10,24 @@ import { str } from '../utils/strings';
  * GitHub answers 404 if the token is not valid or belongs to another application. The answer must also name the configured application:
  * without it, it is not accepted. Returns the login and identifier of the owner if given.
  */
-export async function verifyGithubToken(token: string, env: Env, f: Fetch): Promise<{ login?: string; id?: string } | { status: number; error: string }> {
-  const id = env.GITHUB_CLIENT_ID; const secret = env.GITHUB_CLIENT_SECRET;
+export async function verifyGithubToken(
+  token: string,
+  env: Env,
+  f: Fetch,
+): Promise<{ login?: string; id?: string } | { status: number; error: string }> {
+  const id = env.GITHUB_CLIENT_ID;
+  const secret = env.GITHUB_CLIENT_SECRET;
   if (!id || !secret) return { status: 501, error: 'github_not_configured' };
   let res: Response;
   try {
     res = await f(`https://api.github.com/applications/${encodeURIComponent(id)}/token`, {
       method: 'POST',
-      headers: { Authorization: `Basic ${btoa(`${id}:${secret}`)}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': UA },
+      headers: {
+        Authorization: `Basic ${btoa(`${id}:${secret}`)}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': UA,
+      },
       body: JSON.stringify({ access_token: token }),
       signal: signal(),
     });
@@ -29,8 +39,13 @@ export async function verifyGithubToken(token: string, env: Env, f: Fetch): Prom
   // 401 or 403: GitHub rejects the application's own credentials (or the rate limit): a failure of the deployment, not of the person.
   if (!res.ok) return { status: 502, error: 'provider_error' };
   let data: { app?: { client_id?: unknown }; user?: { login?: unknown; id?: unknown } } = {};
-  try { data = (await res.json()) as typeof data; } catch { return { status: 502, error: 'provider_error' }; }
+  try {
+    data = (await res.json()) as typeof data;
+  } catch {
+    return { status: 502, error: 'provider_error' };
+  }
   const appId = data?.app?.client_id;
-  if (typeof appId !== 'string' || appId.toLowerCase() !== id.toLowerCase()) return { status: 401, error: 'invalid_token' };
+  if (typeof appId !== 'string' || appId.toLowerCase() !== id.toLowerCase())
+    return { status: 401, error: 'invalid_token' };
   return { login: str(data.user?.login), id: numericId(data.user?.id) };
 }

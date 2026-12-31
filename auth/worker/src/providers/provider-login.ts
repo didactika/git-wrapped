@@ -11,7 +11,11 @@ import { hostClients } from './host-clients';
 
 /** Asks the provider who owns the token. Returns the lookup key of the account or an error status. */
 export async function providerLogin(
-  provider: string, host: string | undefined, token: string, env: Env, f: Fetch,
+  provider: string,
+  host: string | undefined,
+  token: string,
+  env: Env,
+  f: Fetch,
 ): Promise<{ key: string; id?: string; issuedAt?: number } | { status: number; error: string }> {
   let url: string;
   let issuedAt: number | undefined;
@@ -58,14 +62,22 @@ export async function providerLogin(
   }
   let res: Response;
   try {
-    res = await f(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA }, signal: signal(), redirect: 'manual' });
+    res = await f(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA },
+      signal: signal(),
+      redirect: 'manual',
+    });
   } catch {
     return { status: 502, error: 'provider_unreachable' };
   }
   if (res.status === 401 || res.status === 403) return { status: 401, error: 'invalid_token' };
   if (!res.ok) return { status: 502, error: 'provider_error' };
   let user: { login?: unknown; username?: unknown; account_id?: unknown; id?: unknown } = {};
-  try { user = (await res.json()) as typeof user; } catch { return { status: 502, error: 'provider_error' }; }
+  try {
+    user = (await res.json()) as typeof user;
+  } catch {
+    return { status: 502, error: 'provider_error' };
+  }
   const login = str(user[field]);
   if (!login) return { status: 502, error: 'provider_error' };
   return { key: accountKey(login.toLowerCase()), id: numericId(user.id), issuedAt };

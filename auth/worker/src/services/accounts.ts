@@ -40,9 +40,16 @@ export function accountsOf(env: Env): { accounts: Record<string, AccountEntry>; 
 }
 
 /** GitHub, GitLab and the Gitea family: the username can be reused, so the numeric identifier is demanded too. */
-const usesNumericId = (provider: string): boolean => provider === 'github' || provider === 'gitlab' || GITEA_FAMILY.has(provider);
+const usesNumericId = (provider: string): boolean =>
+  provider === 'github' || provider === 'gitlab' || GITEA_FAMILY.has(provider);
 /** Without an identifier, or with another, the account now under that name is not that of the site. */
-export function entryOf(accounts: Record<string, AccountEntry>, provider: string, who: { key: string; id?: string }): AccountEntry | undefined {
+export function entryOf(
+  accounts: Record<string, AccountEntry>,
+  provider: string,
+  who: { key: string; id?: string },
+): AccountEntry | undefined {
   const found = Object.hasOwn(accounts, who.key) ? accounts[who.key] : undefined;
-  return found && (!usesNumericId(provider) || (typeof found.id === 'string' && found.id === who.id)) ? found : undefined;
+  return found && (!usesNumericId(provider) || (typeof found.id === 'string' && found.id === who.id))
+    ? found
+    : undefined;
 }

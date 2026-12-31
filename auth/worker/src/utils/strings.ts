@@ -1,4 +1,8 @@
-export const list = (s: string | undefined): string[] => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+export const list = (s: string | undefined): string[] =>
+  (s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 export const trimSlashes = (s: string): string => {
   let end = s.length;
   while (end > 0 && s[end - 1] === '/') end--;

@@ -27,12 +27,16 @@ export async function adminRoute(path: string, ctx: AdminContext): Promise<Respo
   if (!current) return ctx.reply({ error: 'settings_not_initialized' }, 501);
   if (live) {
     const s = settingsOf(current.settings);
-    return ctx.reply({ version: current.version, ...Object.fromEntries(LOOK_KEYS.filter((k) => k in s).map((k) => [k, s[k]])) });
+    return ctx.reply({
+      version: current.version,
+      ...Object.fromEntries(LOOK_KEYS.filter((k) => k in s).map((k) => [k, s[k]])),
+    });
   }
   if (!allowed(caller, current)) return ctx.reply({ error: 'not_admin' }, 403);
   if (path.startsWith('/admin/credentials')) return credentialRoute(path, ctx, caller);
   if (path === '/admin/history') return ctx.reply({ version: current.version, entries: await ctx.store.history() });
-  if (path === '/admin/read') return ctx.reply({ version: current.version, settings: current.settings, rules: current.rules });
+  if (path === '/admin/read')
+    return ctx.reply({ version: current.version, settings: current.settings, rules: current.rules });
 
   const body = await ctx.body();
   if (!body || typeof body.version !== 'string') return ctx.reply({ error: 'invalid_request' }, 400);
@@ -51,8 +55,13 @@ export async function adminRoute(path: string, ctx: AdminContext): Promise<Respo
 
   const ops = Array.isArray(body.ops) && body.ops.every(isOp) ? (body.ops as Op[]) : undefined;
   if (!ops) return ctx.reply({ error: 'invalid_request' }, 400);
-  if (new TextEncoder().encode(JSON.stringify({ ...body, ops: ops.filter((o) => o.file !== 'rules') })).length > ADMIN_BODY) return ctx.reply({ error: 'payload_too_large' }, 413);
+  if (
+    new TextEncoder().encode(JSON.stringify({ ...body, ops: ops.filter((o) => o.file !== 'rules') })).length >
+    ADMIN_BODY
+  )
+    return ctx.reply({ error: 'payload_too_large' }, 413);
   const applied = applySettingsOps(current, ops);
-  if (!applied.ok) return ctx.reply({ error: applied.error, ...(applied.issues ? { issues: applied.issues } : {}) }, 400);
+  if (!applied.ok)
+    return ctx.reply({ error: applied.error, ...(applied.issues ? { issues: applied.issues } : {}) }, 400);
   return save(ctx, caller, current, applied.files, describeOps(ops), confirmed);
 }

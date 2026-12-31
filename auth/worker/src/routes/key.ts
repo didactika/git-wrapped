@@ -19,12 +19,15 @@ export async function key(req: Request, env: Env, f: Fetch, cors: Record<string,
   if (provider === 'bitbucket' || GITEA_FAMILY.has(provider)) {
     const host = str(body?.host) ? normHost(str(body?.host) as string) : provider === 'codeberg' ? 'codeberg.org' : '';
     const app = pinnedApp(env, provider === 'bitbucket' ? 'bitbucket' : 'gitea', host);
-    if (!app || !(await proofHolds(env, app, m[1] as string, str(body?.proof) ?? ''))) return json({ error: 'invalid_token' }, 401, cors);
+    if (!app || !(await proofHolds(env, app, m[1] as string, str(body?.proof) ?? '')))
+      return json({ error: 'invalid_token' }, 401, cors);
   }
   const who = await providerLogin(provider, str(body?.host), m[1] as string, env, f);
   if ('error' in who) return json({ error: who.error }, who.status, cors);
   const entry = entryOf(accounts, provider, who);
-  if (entry && entry.admin === true && entry.file === undefined && entry.key === undefined) return json({ admin: true }, 200, cors);
-  if (!entry || typeof entry.file !== 'string' || typeof entry.key !== 'string') return json({ error: 'not_found' }, 404, cors);
+  if (entry && entry.admin === true && entry.file === undefined && entry.key === undefined)
+    return json({ admin: true }, 200, cors);
+  if (!entry || typeof entry.file !== 'string' || typeof entry.key !== 'string')
+    return json({ error: 'not_found' }, 404, cors);
   return json({ file: entry.file, key: entry.key, admin: entry.admin === true }, 200, cors);
 }

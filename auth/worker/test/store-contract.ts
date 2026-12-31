@@ -4,8 +4,17 @@ import type { SealedCredential } from '../../../packages/core/src/sealed';
 import type { SettingsFiles, SettingsStore } from '../src/storage/store.types';
 
 /** An envelope as a store keeps it; its contents are of no concern to a store. */
-export const envelope = (name: string, ct = 'c1'): SealedCredential =>
-  ({ v: 1, kid: '0011223344556677', epk: 'e', iv: 'i', ct, name, type: 'gitea', host: 'git.example.com', saved: '2026-12-30T00:00:00.000Z' });
+export const envelope = (name: string, ct = 'c1'): SealedCredential => ({
+  v: 1,
+  kid: '0011223344556677',
+  epk: 'e',
+  iv: 'i',
+  ct,
+  name,
+  type: 'gitea',
+  host: 'git.example.com',
+  saved: '2026-12-30T00:00:00.000Z',
+});
 
 export const FIRST: SettingsFiles = { settings: '# Saved from the administration\ntitle: Team\n', rules: null };
 const RULES = 'badges:\n  - { id: coffee }\n';
@@ -43,13 +52,17 @@ export function storeContract(name: string, make: (first: SettingsFiles | null) 
     it('writes nothing over a version that is no longer the current one', async () => {
       const { store, first } = await started();
       const saved = await store.write(first.version, { settings: 'title: One\n', rules: null }, 'Settings: one');
-      expect(await store.write(first.version, { settings: 'title: Two\n', rules: null }, 'Settings: two')).toBe('conflict');
+      expect(await store.write(first.version, { settings: 'title: Two\n', rules: null }, 'Settings: two')).toBe(
+        'conflict',
+      );
       expect(await store.read()).toEqual(saved);
       expect((await store.history()).map((h) => h.message)).not.toContain('Settings: two');
     });
     it('lets only one of two writers of the same version through', async () => {
       const { store, first } = await started();
-      const both = await Promise.all(['A', 'B'].map((t) => store.write(first.version, { settings: `title: ${t}\n`, rules: null }, `Settings: ${t}`)));
+      const both = await Promise.all(
+        ['A', 'B'].map((t) => store.write(first.version, { settings: `title: ${t}\n`, rules: null }, `Settings: ${t}`)),
+      );
       expect(both.filter((r) => r === 'conflict')).toHaveLength(1);
       expect(await store.read()).toEqual(both.find((r) => r !== 'conflict'));
     });
@@ -64,7 +77,11 @@ export function storeContract(name: string, make: (first: SettingsFiles | null) 
       const long = { settings: `title: ${'é'.repeat(100_000)}\n`, rules: RULES };
       await store.write(first.version, long, 'Settings: a long one');
       const history = await store.history();
-      expect(history[0]).toEqual({ id: expect.any(String), date: expect.stringMatching(/^\d{4}-\d\d-\d\dT/), message: 'Settings: a long one' });
+      expect(history[0]).toEqual({
+        id: expect.any(String),
+        date: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        message: 'Settings: a long one',
+      });
       expect(await store.read(history[0]!.id)).toMatchObject(long);
       expect(await store.read(history[1]!.id)).toMatchObject(FIRST);
     });
@@ -86,7 +103,10 @@ export function storeContract(name: string, make: (first: SettingsFiles | null) 
     it('loses none of the credentials written at once, with a save of the settings among them', async () => {
       const { store, first } = await started();
       const names = ['A_TOKEN', 'B_TOKEN', 'C_TOKEN', 'D_TOKEN'];
-      const [saved] = await Promise.all([store.write(first.version, { settings: 'title: Two\n', rules: null }, 'Settings: title'), ...names.map((n) => store.putCredential(envelope(n), `${n} saved`))]);
+      const [saved] = await Promise.all([
+        store.write(first.version, { settings: 'title: Two\n', rules: null }, 'Settings: title'),
+        ...names.map((n) => store.putCredential(envelope(n), `${n} saved`)),
+      ]);
       expect(saved).not.toBe('conflict');
       expect((await store.credentials()).map((c) => c.name)).toEqual(names);
       expect((await store.read())!.settings).toBe('title: Two\n');
@@ -105,7 +125,8 @@ export function storeContract(name: string, make: (first: SettingsFiles | null) 
     });
     it('knows no revision it was not given', async () => {
       const { store } = await started();
-      for (const id of ['0', '99', '../current', '..', 'revision.json', 'a'.repeat(40), '1 OR 1=1', '']) expect(await store.read(id), id).toBeNull();
+      for (const id of ['0', '99', '../current', '..', 'revision.json', 'a'.repeat(40), '1 OR 1=1', ''])
+        expect(await store.read(id), id).toBeNull();
     });
   });
 }

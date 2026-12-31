@@ -10,12 +10,22 @@ import { accountsOf } from './accounts';
  */
 /** Own key of the signatures, derived from the accounts: the secret is not used directly as a key. */
 async function proofKey(env: Env): Promise<CryptoKey> {
-  const derived = await crypto.subtle.sign('HMAC', await hmacKey(accountsOf(env)?.secret ?? ''), new TextEncoder().encode('git-wrapped/key-proof/v2'));
+  const derived = await crypto.subtle.sign(
+    'HMAC',
+    await hmacKey(accountsOf(env)?.secret ?? ''),
+    new TextEncoder().encode('git-wrapped/key-proof/v2'),
+  );
   return crypto.subtle.importKey('raw', derived, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 async function mac(env: Env, app: string, token: string, exp: number): Promise<string> {
   const digest = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
-  return b64url(await crypto.subtle.sign('HMAC', await proofKey(env), new TextEncoder().encode(`key-proof|${app}|${digest}|${exp}`)));
+  return b64url(
+    await crypto.subtle.sign(
+      'HMAC',
+      await proofKey(env),
+      new TextEncoder().encode(`key-proof|${app}|${digest}|${exp}`),
+    ),
+  );
 }
 /** The application required for a platform, or `undefined` if the service configuration does not fix it. */
 export function pinnedApp(env: Env, provider: string, host: string): string | undefined {

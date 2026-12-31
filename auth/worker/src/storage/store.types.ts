@@ -1,8 +1,17 @@
 import type { SealedCredential } from '../../../../packages/core/src/sealed';
 
-export interface SettingsFiles { settings: string; rules: string | null }
-export interface Snapshot extends SettingsFiles { version: string }
-export interface Revision { id: string; date: string; message: string }
+export interface SettingsFiles {
+  settings: string;
+  rules: string | null;
+}
+export interface Snapshot extends SettingsFiles {
+  version: string;
+}
+export interface Revision {
+  id: string;
+  date: string;
+  message: string;
+}
 
 export interface CredentialShelf {
   /** The sealed credentials, by name; none where none was saved. */
@@ -27,9 +36,19 @@ export interface SettingsStore extends CredentialShelf {
  */
 export type StoreStep = 'connect' | 'key' | 'app' | 'token' | 'repository' | 'read' | 'write';
 
-export interface GithubStoreOptions { repository: string; appId: string; privateKey: string; fetch: typeof fetch; now?: () => number }
+export interface GithubStoreOptions {
+  repository: string;
+  appId: string;
+  privateKey: string;
+  fetch: typeof fetch;
+  now?: () => number;
+}
 
-export interface Row extends SettingsFiles { revision: number; date: string; message: string }
+export interface Row extends SettingsFiles {
+  revision: number;
+  date: string;
+  message: string;
+}
 
 export interface RevisionLog extends CredentialShelf {
   /** The revision with the highest number. */
@@ -40,4 +59,3 @@ export interface RevisionLog extends CredentialShelf {
   /** The newest first. */
   list(limit: number): Promise<Pick<Row, 'revision' | 'date' | 'message'>[]>;
 }
-

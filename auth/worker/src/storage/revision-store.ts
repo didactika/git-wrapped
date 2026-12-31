@@ -10,7 +10,9 @@ const ID = /^[1-9]\d{0,8}$/;
 
 /** Number and content: a store that was emptied and filled again does not pass for the one that was read. */
 async function snapshotOf(row: Row): Promise<Snapshot> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([row.settings, row.rules]))));
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([row.settings, row.rules]))),
+  );
   const version = `${row.revision}.${[...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
   return { version, settings: row.settings, rules: row.rules };
 }
@@ -18,12 +20,19 @@ async function snapshotOf(row: Row): Promise<Snapshot> {
 export function revisionStore(log: RevisionLog, now: () => number = Date.now): SettingsStore {
   // What a driver or the file system says may name an address or a path: only the step that failed goes on.
   const step = async <T>(at: StoreStep, what: string, run: () => Promise<T>): Promise<T> => {
-    try { return await run(); } catch (e) { throw e instanceof StoreError ? e : new StoreError(`${what} failed (${(e as { code?: unknown }).code ?? (e as Error).name})`, at); }
+    try {
+      return await run();
+    } catch (e) {
+      throw e instanceof StoreError
+        ? e
+        : new StoreError(`${what} failed (${(e as { code?: unknown }).code ?? (e as Error).name})`, at);
+    }
   };
   return {
     credentials: () => step('read', 'reading the credentials', () => log.credentials()),
     putCredential: (sealed, message) => step('write', 'writing a credential', () => log.putCredential(sealed, message)),
-    removeCredential: (name, message) => step('write', 'removing a credential', () => log.removeCredential(name, message)),
+    removeCredential: (name, message) =>
+      step('write', 'removing a credential', () => log.removeCredential(name, message)),
     async read(id) {
       if (id !== undefined && !ID.test(id)) return null;
       const row = await step('read', 'reading', () => (id === undefined ? log.latest() : log.at(Number(id))));
@@ -35,7 +44,13 @@ export function revisionStore(log: RevisionLog, now: () => number = Date.now): S
       const was = await snapshotOf(current);
       if (was.version !== expected) return 'conflict';
       if (next.settings === current.settings && next.rules === current.rules) return was;
-      const row: Row = { revision: current.revision + 1, date: new Date(now()).toISOString(), message: message.slice(0, 500), settings: next.settings, rules: next.rules };
+      const row: Row = {
+        revision: current.revision + 1,
+        date: new Date(now()).toISOString(),
+        message: message.slice(0, 500),
+        settings: next.settings,
+        rules: next.rules,
+      };
       return (await step('write', 'writing', () => log.append(row))) ? snapshotOf(row) : 'conflict';
     },
     async history() {
