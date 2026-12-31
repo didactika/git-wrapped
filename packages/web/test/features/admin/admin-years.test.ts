@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import type { YearsContext } from '@git-wrapped/core';
-import { canPublish, firstAutomatic, hideAll, listedYears, modeOf, readRule, setAutomatic, setMode, setYear, stateOf, yearsValue } from '../../../src/features/admin/years/years';
+import {
+  canPublish,
+  firstAutomatic,
+  hideAll,
+  listedYears,
+  modeOf,
+  readRule,
+  setAutomatic,
+  setMode,
+  setYear,
+  stateOf,
+  yearsValue,
+} from '../../../src/features/admin/years/years';
 import type { YearsKey } from '../../../src/features/admin/years/years.types';
 
 const c: YearsContext = { now: new Date('2027-03-10T12:00:00Z'), timezone: 'UTC', publishOn: '12-01' };
 const years = [2027, 2026, 2025, 2024, 2023];
 const published = (r: YearsKey) => years.filter((y) => stateOf(r, y, c) === 'published');
 /** No year is at the same time enabled and closed. */
-const coherent = (r: YearsKey) => expect(Array.isArray(r.open) ? r.open.filter((y) => r.closed?.includes(y)) : []).toEqual([]);
+const coherent = (r: YearsKey) =>
+  expect(Array.isArray(r.open) ? r.open.filter((y) => r.closed?.includes(y)) : []).toEqual([]);
 
 describe('the published years in the administration', () => {
   it('reads a file without the key as every year published', () => {
@@ -22,17 +35,24 @@ describe('the published years in the administration', () => {
   });
 
   it('publishes and withdraws one year under each rule without contradictions', () => {
-    const rules: YearsKey[] = [{ open: 'all' }, { open: { from: 2024 } }, { open: { last: 2 } }, { open: [2024, 2026] }, { open: [], automatic_from: 2024 }];
-    for (const r of rules) for (const y of years) {
-      const off = setYear(r, y, false, c);
-      coherent(off);
-      expect(['closed', 'hidden']).toContain(stateOf(off, y, c));
-      if (!canPublish(off, y, c)) continue;
-      const on = setYear(off, y, true, c);
-      coherent(on);
-      expect(['published', 'scheduled']).toContain(stateOf(on, y, c));
-      for (const other of years) if (other !== y) expect(stateOf(on, other, c)).toBe(stateOf(r, other, c));
-    }
+    const rules: YearsKey[] = [
+      { open: 'all' },
+      { open: { from: 2024 } },
+      { open: { last: 2 } },
+      { open: [2024, 2026] },
+      { open: [], automatic_from: 2024 },
+    ];
+    for (const r of rules)
+      for (const y of years) {
+        const off = setYear(r, y, false, c);
+        coherent(off);
+        expect(['closed', 'hidden']).toContain(stateOf(off, y, c));
+        if (!canPublish(off, y, c)) continue;
+        const on = setYear(off, y, true, c);
+        coherent(on);
+        expect(['published', 'scheduled']).toContain(stateOf(on, y, c));
+        for (const other of years) if (other !== y) expect(stateOf(on, other, c)).toBe(stateOf(r, other, c));
+      }
   });
 
   it('cannot publish a year the rule does not reach', () => {
@@ -61,19 +81,30 @@ describe('the published years in the administration', () => {
     expect(firstAutomatic(c)).toBe(2027);
     expect(firstAutomatic({ ...c, now: new Date('2027-12-01T00:00:00Z') })).toBe(2028);
     expect(firstAutomatic({ ...c, publishOn: null })).toBe(2027);
-    expect(setAutomatic({ open: [], automatic_from: 2027, closed: [2025] }, null)).toEqual({ open: [], closed: [2025] });
+    expect(setAutomatic({ open: [], automatic_from: 2027, closed: [2025] }, null)).toEqual({
+      open: [],
+      closed: [2025],
+    });
   });
 
   it('hides every published year and leaves the following ones as they were', () => {
     // Automatic opening on: it starts again at the first year still to come, and the scheduled one is not withdrawn.
-    for (const r of [{ open: 'all' }, { open: [2024], automatic_from: 2024 }, { open: { from: 2023 }, automatic_from: 2027 }] as YearsKey[]) {
+    for (const r of [
+      { open: 'all' },
+      { open: [2024], automatic_from: 2024 },
+      { open: { from: 2023 }, automatic_from: 2027 },
+    ] as YearsKey[]) {
       const off = hideAll(r, c);
       expect(off).toEqual({ open: [], automatic_from: 2027 });
       expect(published(off)).toEqual([]);
       expect(stateOf(off, 2027, c)).toBe('scheduled');
     }
     // A year closed before its day stays closed.
-    expect(hideAll({ open: [2024], automatic_from: 2027, closed: [2025, 2028] }, c)).toEqual({ open: [], automatic_from: 2027, closed: [2028] });
+    expect(hideAll({ open: [2024], automatic_from: 2027, closed: [2025, 2028] }, c)).toEqual({
+      open: [],
+      automatic_from: 2027,
+      closed: [2028],
+    });
     // Automatic opening off: it stays off.
     const off = hideAll({ open: { last: 3 }, closed: [2025] }, c);
     expect(off).toEqual({ open: [] });
@@ -99,7 +130,13 @@ describe('the designs in the key of the years', () => {
 
   it('keeps them through every choice of years', () => {
     const r: YearsKey = { open: [2025], designs, design_seed: 's' };
-    for (const next of [setMode(r, 'all', years, c), setAutomatic(r, 2027), setAutomatic(r, null), hideAll(r, c), setYear(r, 2024, true, c)]) {
+    for (const next of [
+      setMode(r, 'all', years, c),
+      setAutomatic(r, 2027),
+      setAutomatic(r, null),
+      hideAll(r, c),
+      setYear(r, 2024, true, c),
+    ]) {
       expect(next.designs).toEqual(designs);
       expect(next.design_seed).toBe('s');
     }

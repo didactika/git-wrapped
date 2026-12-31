@@ -1,11 +1,63 @@
 /* Chips and badges. */
-.chips{display:flex;flex-wrap:wrap;gap:var(--gap-chips)}
-.chip{min-height:2rem;padding:.2rem .85rem;border-radius:var(--r-pill);border:1px solid var(--ctl-border-soft);background:var(--bs-card-bg);font-size:.8125rem;font-weight:550;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
-.chip:hover{border-color:var(--bs-primary)}.chip:active{transform:scale(.97)}
-.chip[aria-pressed="true"]{background:var(--bs-primary);border-color:var(--bs-primary);color:var(--bs-on-solid)}
-.badge{display:inline-flex;align-items:center;gap:.25rem;padding:.15rem .6rem;border-radius:var(--r-pill);font-size:.75rem;font-weight:600;line-height:1.4;background:var(--bs-secondary-bg);color:var(--bs-body-color)}
-.badge-success{background:color-mix(in srgb,var(--bs-success) 18%,transparent);color:var(--ok-ink)}
-.badge-danger{background:color-mix(in srgb,var(--bs-danger) 15%,transparent);color:var(--bs-danger)}
-.badge-primary{background:color-mix(in srgb,var(--bs-primary) 14%,transparent);color:var(--bs-link-color)}
-.badge-warning{background:color-mix(in srgb,var(--bs-warning) 25%,transparent);color:var(--bs-warning-text-emphasis)}
-.badge-info{background:color-mix(in srgb,var(--bs-info) 16%,transparent);color:var(--bs-info-text-emphasis)}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-chips);
+}
+.chip {
+  min-height: 2rem;
+  padding: 0.2rem 0.85rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--ctl-border-soft);
+  background: var(--bs-card-bg);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+.chip:hover {
+  border-color: var(--bs-primary);
+}
+.chip:active {
+  transform: scale(0.97);
+}
+.chip[aria-pressed="true"] {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: var(--bs-on-solid);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+}
+.badge-success {
+  background: color-mix(in srgb, var(--bs-success) 18%, transparent);
+  color: var(--ok-ink);
+}
+.badge-danger {
+  background: color-mix(in srgb, var(--bs-danger) 15%, transparent);
+  color: var(--bs-danger);
+}
+.badge-primary {
+  background: color-mix(in srgb, var(--bs-primary) 14%, transparent);
+  color: var(--bs-link-color);
+}
+.badge-warning {
+  background: color-mix(in srgb, var(--bs-warning) 25%, transparent);
+  color: var(--bs-warning-text-emphasis);
+}
+.badge-info {
+  background: color-mix(in srgb, var(--bs-info) 16%, transparent);
+  color: var(--bs-info-text-emphasis);
+}

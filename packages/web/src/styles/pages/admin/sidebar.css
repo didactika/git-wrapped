@@ -1,28 +1,157 @@
 /* Administration area. Everything uses the tokens of the app (var(--bs-…)), so the palette and the theme reach it without changes. */
-.topbar-in.is-wide{max-width:none}
-html.has-overlay,html.has-overlay body{overflow:hidden}
+.topbar-in.is-wide {
+  max-width: none;
+}
+html.has-overlay,
+html.has-overlay body {
+  overflow: hidden;
+}
 
 /* ---- layout: sidebar, content, bottom bar ---- */
-.adm{--nav-w:15.5rem;display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr);min-height:calc(100dvh - var(--topbar-h));transition:grid-template-columns .2s ease}
-.adm.is-collapsed{--nav-w:4.25rem}
-.snav{position:sticky;top:var(--topbar-h);align-self:start;height:calc(100dvh - var(--topbar-h));overflow-y:auto;overflow-x:hidden;padding:1rem .75rem;border-right:1px solid var(--bs-border-color);background:var(--bs-card-bg);display:flex;flex-direction:column;gap:1rem;scrollbar-width:thin}
-.snav-group{display:grid;gap:.15rem}
-.snav-title{font-size:.6875rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--bs-secondary-color);padding:0 .65rem .25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.snav-link,.more-link,.bnav-link{position:relative;display:flex;align-items:center;gap:.7rem;min-height:2.5rem;padding:.4rem .65rem;border-radius:var(--r-pill);color:var(--bs-body-color);text-decoration:none;font-weight:550;font-size:.9375rem;white-space:nowrap;transition:background-color .15s,color .15s}
-.snav-link:hover,.more-link:hover{background:color-mix(in srgb,var(--bs-primary) 8%,transparent)}
-.snav-link.is-current,.more-link.is-current{background:color-mix(in srgb,var(--bs-primary) 13%,var(--bs-card-bg));color:var(--bs-link-color)}
-.snav-link .icon,.bnav-link .icon{flex:none}
-.snav-count{margin-left:auto;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:var(--r-pill);display:inline-grid;place-items:center;font-size:.6875rem;font-weight:700;background:var(--bs-primary);color:var(--bs-on-solid)}
+.adm {
+  --nav-w: 15.5rem;
+  display: grid;
+  grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  min-height: calc(100dvh - var(--topbar-h));
+  transition: grid-template-columns 0.2s ease;
+}
+.adm.is-collapsed {
+  --nav-w: 4.25rem;
+}
+.snav {
+  position: sticky;
+  top: var(--topbar-h);
+  align-self: start;
+  height: calc(100dvh - var(--topbar-h));
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 0.75rem;
+  border-right: 1px solid var(--bs-border-color);
+  background: var(--bs-card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  scrollbar-width: thin;
+}
+.snav-group {
+  display: grid;
+  gap: 0.15rem;
+}
+.snav-title {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  padding: 0 0.65rem 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snav-link,
+.more-link,
+.bnav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--r-pill);
+  color: var(--bs-body-color);
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.snav-link:hover,
+.more-link:hover {
+  background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+}
+.snav-link.is-current,
+.more-link.is-current {
+  background: color-mix(in srgb, var(--bs-primary) 13%, var(--bs-card-bg));
+  color: var(--bs-link-color);
+}
+.snav-link .icon,
+.bnav-link .icon {
+  flex: none;
+}
+.snav-count {
+  margin-left: auto;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: var(--r-pill);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: var(--bs-primary);
+  color: var(--bs-on-solid);
+}
 /* The button that folds the menu sits on the line of the first group title, so it takes no row of its own. */
-.snav-fold{position:absolute;top:.625rem;right:.75rem;display:grid;place-items:center;width:1.75rem;height:1.75rem;padding:0;border:0;border-radius:50%;background:none;color:var(--bs-secondary-color)}
-.snav-fold:hover{background:color-mix(in srgb,var(--bs-primary) 10%,transparent)}
-.snav-group:first-of-type .snav-title{padding-right:2.25rem}
-@media (pointer:coarse){.snav-fold::after{content:"";position:absolute;inset:-.375rem}}
-.adm.is-collapsed .snav-label,.adm.is-collapsed .snav-title{display:none}
+.snav-fold {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--bs-secondary-color);
+}
+.snav-fold:hover {
+  background: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+}
+.snav-group:first-of-type .snav-title {
+  padding-right: 2.25rem;
+}
+@media (pointer: coarse) {
+  .snav-fold::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+}
+.adm.is-collapsed .snav-label,
+.adm.is-collapsed .snav-title {
+  display: none;
+}
 /* The first title keeps its line, empty, under the button: the first item does not move when the menu folds. */
-.adm.is-collapsed .snav-group:first-of-type .snav-title{display:block;visibility:hidden;padding-inline:0}
-.adm.is-collapsed .snav-fold{right:auto;left:calc(50% - .875rem)}
-.adm.is-collapsed .snav-link{justify-content:center;padding-inline:0}
-.adm.is-collapsed .snav-count{position:absolute;top:.1rem;right:.2rem;margin:0;min-width:1.1rem;height:1.1rem;font-size:.625rem}
-.adm.is-collapsed .snav{padding-inline:.6rem}
-.adm.is-collapsed .snav-group+.snav-group{border-top:1px solid var(--bs-border-color);padding-top:.5rem}
+.adm.is-collapsed .snav-group:first-of-type .snav-title {
+  display: block;
+  visibility: hidden;
+  padding-inline: 0;
+}
+.adm.is-collapsed .snav-fold {
+  right: auto;
+  left: calc(50% - 0.875rem);
+}
+.adm.is-collapsed .snav-link {
+  justify-content: center;
+  padding-inline: 0;
+}
+.adm.is-collapsed .snav-count {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.2rem;
+  margin: 0;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.625rem;
+}
+.adm.is-collapsed .snav {
+  padding-inline: 0.6rem;
+}
+.adm.is-collapsed .snav-group + .snav-group {
+  border-top: 1px solid var(--bs-border-color);
+  padding-top: 0.5rem;
+}

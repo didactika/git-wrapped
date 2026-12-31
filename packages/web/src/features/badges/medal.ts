@@ -13,24 +13,29 @@ export const imageOf = (images: Record<string, string> | undefined, id: string |
   return isImageUri(uri) ? uri : null;
 };
 
-
 /** What a badge looks like, every part of it checked: the markup of a screen and the elements of a sheet are both made of this. */
 export function medalParts(images: Record<string, string> | undefined, b: Look, o: { locked?: boolean } = {}) {
   const src = imageOf(images, b.image);
   // The colour tells the ones earned apart: one not earned stays grey.
   const tint = !o.locked && isRuleColor(b.color) ? TINTS[b.color] : null;
-  const shape = isBadgeShape(b.shape) ? b.shape : src ? 'circle' as const : null;
+  const shape = isBadgeShape(b.shape) ? b.shape : src ? ('circle' as const) : null;
   const cls = shape ? ` mdl mdl-${shape}${tint ? ' tint' : ''}${o.locked ? ' locked' : ''}` : tint ? ' tint' : '';
   /** The drawing of the shape, as the class and the outline of each path. */
-  const paths: [string, string][] = !shape ? [] : [
-    ...(shape === 'medal' ? [['mdl-ribbon', RIBBON.map(pathOf).join('')] as [string, string]] : []),
-    ['mdl-body', pathOf(SHAPE_POINTS[shape])],
-    ['mdl-rim', pathOf(rimOf(shape))],
-  ];
+  const paths: [string, string][] = !shape
+    ? []
+    : [
+        ...(shape === 'medal' ? [['mdl-ribbon', RIBBON.map(pathOf).join('')] as [string, string]] : []),
+        ['mdl-body', pathOf(SHAPE_POINTS[shape])],
+        ['mdl-rim', pathOf(rimOf(shape))],
+      ];
   return { cls, tint, shape, src, paths, clip: shape ? clipOf(shape) : '' };
 }
 
-export function medal(images: Record<string, string> | undefined, b: Look & { icon: string }, o: { locked?: boolean; alt?: string } = {}): Medal {
+export function medal(
+  images: Record<string, string> | undefined,
+  b: Look & { icon: string },
+  o: { locked?: boolean; alt?: string } = {},
+): Medal {
   const { cls, tint, shape, src, paths, clip } = medalParts(images, b, o);
   const attr = tint ? ` style="--tint:${tint.fill};--on-tint:${tint.ink}"` : '';
   if (!shape) return { cls, attr, inner: icon(b.icon) };

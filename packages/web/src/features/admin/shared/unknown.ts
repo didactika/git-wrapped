@@ -16,14 +16,25 @@ export const knownSource = (s: unknown): boolean => SOURCE_TYPES.has(typeOf(s));
 const knownProvider = (p: unknown): boolean => PROVIDER_TYPES.has(typeOf(p));
 
 /** A source as the form saves it: what it edits, over everything else the entry already had (a GitHub Enterprise host, a repos option of a later version). */
-export const editedSource = <T extends object>(before: object, edited: T, repos: object): T & { repos: object } => ({ ...before, ...edited, repos: { ...(before as { repos?: object }).repos, ...repos } });
+export const editedSource = <T extends object>(before: object, edited: T, repos: object): T & { repos: object } => ({
+  ...before,
+  ...edited,
+  repos: { ...(before as { repos?: object }).repos, ...repos },
+});
 
-export interface Kept { index: number; entry: Entry }
+export interface Kept {
+  index: number;
+  entry: Entry;
+}
 
 /** What a read-only card says about an entry: every field it has, as text. */
 export const mainData = (e: Entry): [string, string][] =>
-  Object.entries(e).filter(([k, v]) => k !== 'type' && v !== undefined && v !== '')
-    .map(([k, v]): [string, string] => [k, Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+  Object.entries(e)
+    .filter(([k, v]) => k !== 'type' && v !== undefined && v !== '')
+    .map(([k, v]): [string, string] => [
+      k,
+      Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v),
+    ]);
 
 /** The `auth` section the sign-in page starts from when the file cannot be read: what the site publishes, written as the file writes it. */
 export const publishedAuth = (auth: AuthConfig | undefined): Entry => ({
@@ -59,6 +70,8 @@ export function mergeAuth(written: Entry, before: unknown, kept: readonly Kept[]
   const { github: _gh, gitlab: _gl, providers: _p, key_proxy: _k, ...other } = a;
   if (!kept.length) return { ...written, ...other };
   const list = (written.providers ?? []) as Entry[];
-  const providers = slots(list.length, kept).map((s, i) => ('kept' in s ? s.kept : { ...(list[s.known] as Entry), order: i + 1 }));
+  const providers = slots(list.length, kept).map((s, i) =>
+    'kept' in s ? s.kept : { ...(list[s.known] as Entry), order: i + 1 },
+  );
   return { ...other, ...written, providers };
 }

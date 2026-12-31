@@ -1,10 +1,15 @@
 /** The platform that signed the visitor in, or how a demo or a personal link entered. */
-export type Provider = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops' | 'demo' | 'link';
+export type Provider =
+  'github' | 'gitlab' | 'gitea' | 'forgejo' | 'codeberg' | 'bitbucket' | 'azure-devops' | 'demo' | 'link';
 
 export type Role = 'person' | 'admin';
 
 /** `key` travels only from where it is read to the key store (`keystore.ts`): a stored session never carries it. */
-export interface Access { file: string; key?: string; admin?: boolean }
+export interface Access {
+  file: string;
+  key?: string;
+  admin?: boolean;
+}
 
 export interface Session {
   provider: Provider;
@@ -31,6 +36,16 @@ export interface Session {
   denied?: boolean;
 }
 
-export interface Pending { state: string; provider: Exclude<Provider, 'demo' | 'link'>; host?: string; tenant?: string; nonce?: string; verifier?: string; scope: string; next: string; redirectUri: string }
+export interface Pending {
+  state: string;
+  provider: Exclude<Provider, 'demo' | 'link'>;
+  host?: string;
+  tenant?: string;
+  nonce?: string;
+  verifier?: string;
+  scope: string;
+  next: string;
+  redirectUri: string;
+}
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

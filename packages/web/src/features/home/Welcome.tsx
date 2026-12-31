@@ -9,7 +9,11 @@ export function Welcome() {
   const file = person.status === 'ready' ? person.file : null;
   const next = file?.light?.next ?? null;
   const preview = [...(file?.light?.preview ?? [])].sort((a, b) => b.year - a.year)[0];
-  const date = next ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${next.date}T00:00:00Z`)) : '';
+  const date = next
+    ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${next.date}T00:00:00Z`),
+      )
+    : '';
   return (
     <section class={`hero-cover welcome${next ? ' has-year' : ''}`} aria-labelledby="home-h">
       <div class="hero-copy">
@@ -18,8 +22,14 @@ export function Welcome() {
         <p class="lede">{next ? t('home.welcome.lede', { year: next.year, date }) : t('home.welcome.ledeSoon')}</p>
         {roles.includes('admin') && (
           <div class="welcome-actions">
-            <LinkButton variant="primary" icon="calendar" href={hrefs.admin('years')}>{t('home.welcome.years')}</LinkButton>
-            {preview && <LinkButton variant="outline" icon="eye" href={hrefs.wrapped(preview.key)}>{t('home.welcome.preview', { year: preview.year })}</LinkButton>}
+            <LinkButton variant="primary" icon="calendar" href={hrefs.admin('years')}>
+              {t('home.welcome.years')}
+            </LinkButton>
+            {preview && (
+              <LinkButton variant="outline" icon="eye" href={hrefs.wrapped(preview.key)}>
+                {t('home.welcome.preview', { year: preview.year })}
+              </LinkButton>
+            )}
           </div>
         )}
       </div>
@@ -29,8 +39,21 @@ export function Welcome() {
           <path class="wa-main" d="M8 62H244" />
           <path class="wa-branch" d="M62 62C84 62 84 24 108 24H166C190 24 190 62 212 62" />
           <path class="wa-next" d="M244 62H296" />
-          {[[20, 62], [62, 62], [138, 62], [212, 62], [244, 62]].map(([x, y]) => <circle key={x} class="wa-node" cx={x} cy={y} r="7" />)}
-          {[[116, 24], [160, 24]].map(([x, y]) => <circle key={x} class="wa-node is-branch" cx={x} cy={y} r="7" />)}
+          {[
+            [20, 62],
+            [62, 62],
+            [138, 62],
+            [212, 62],
+            [244, 62],
+          ].map(([x, y]) => (
+            <circle key={x} class="wa-node" cx={x} cy={y} r="7" />
+          ))}
+          {[
+            [116, 24],
+            [160, 24],
+          ].map(([x, y]) => (
+            <circle key={x} class="wa-node is-branch" cx={x} cy={y} r="7" />
+          ))}
           <circle class="wa-open" cx="302" cy="62" r="9" />
         </svg>
       </div>

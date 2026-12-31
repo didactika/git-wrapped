@@ -2,34 +2,170 @@
    of the texts. The colours arrive as the custom properties of the palette. Only transforms, opacity and clip paths move. */
 
 /* lettering of the year number */
-.year-mark{display:inline-block;color:var(--lemon);padding:.06em .14em;margin:-.06em -.14em}
-[data-lettering="solid"] .year-mark{background:linear-gradient(90deg,var(--lemon),var(--pink),var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
-[data-lettering="outline"] .year-mark{color:transparent;-webkit-text-stroke:.028em var(--lemon);letter-spacing:-.02em}
-[data-lettering="serif"] .year-mark{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;color:var(--pink)}
-[data-lettering="mono"] .year-mark{font-family:var(--mono);font-weight:700;letter-spacing:-.08em;color:var(--mint);font-size:.84em}
-[data-lettering="stacked"] .year-mark{color:var(--white);text-shadow:.035em .035em 0 var(--orange),.07em .07em 0 var(--pink)}
-[data-lettering="striped"] .year-mark{background:repeating-linear-gradient(180deg,var(--mint) 0 .085em,var(--lemon) .085em .17em);-webkit-background-clip:text;background-clip:text;color:transparent}
-[data-lettering="tall"] .year-mark{color:var(--lemon);scale:.78 1.3;transform-origin:50% 100%;letter-spacing:-.07em;margin-top:.16em}
+.year-mark {
+  display: inline-block;
+  color: var(--lemon);
+  padding: 0.06em 0.14em;
+  margin: -0.06em -0.14em;
+}
+[data-lettering="solid"] .year-mark {
+  background: linear-gradient(90deg, var(--lemon), var(--pink), var(--mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-lettering="outline"] .year-mark {
+  color: transparent;
+  -webkit-text-stroke: 0.028em var(--lemon);
+  letter-spacing: -0.02em;
+}
+[data-lettering="serif"] .year-mark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--pink);
+}
+[data-lettering="mono"] .year-mark {
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: -0.08em;
+  color: var(--mint);
+  font-size: 0.84em;
+}
+[data-lettering="stacked"] .year-mark {
+  color: var(--white);
+  text-shadow:
+    0.035em 0.035em 0 var(--orange),
+    0.07em 0.07em 0 var(--pink);
+}
+[data-lettering="striped"] .year-mark {
+  background: repeating-linear-gradient(180deg, var(--mint) 0 0.085em, var(--lemon) 0.085em 0.17em);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-lettering="tall"] .year-mark {
+  color: var(--lemon);
+  scale: 0.78 1.3;
+  transform-origin: 50% 100%;
+  letter-spacing: -0.07em;
+  margin-top: 0.16em;
+}
 /* a gradient cut to the text is lost on the parts that move on their own */
-.year-mark *{-webkit-text-fill-color:inherit}
+.year-mark * {
+  -webkit-text-fill-color: inherit;
+}
 
 /* backgrounds: three shapes that each system draws in its own way ("glows" is the one of the story sheet) */
-[data-bg="stripes"] .ybg i{width:170cqw;height:13cqw;left:-35cqw;right:auto;bottom:auto;border-radius:99px;filter:none;rotate:-24deg;opacity:.16}
-[data-bg="stripes"] .ybg i:nth-child(1){top:18cqw}
-[data-bg="stripes"] .ybg i:nth-child(2){top:74cqw}
-[data-bg="stripes"] .ybg i:nth-child(3){top:130cqw;opacity:.12}
-[data-bg="cutouts"] .ybg i{filter:none;opacity:.2}
-[data-bg="cutouts"] .ybg i:nth-child(1){width:52cqw;height:52cqw;left:-16cqw;top:-10cqw}
-[data-bg="cutouts"] .ybg i:nth-child(2){width:66cqw;height:60cqw;right:-18cqw;top:52cqw;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
-[data-bg="cutouts"] .ybg i:nth-child(3){width:48cqw;height:48cqw;left:-6cqw;bottom:-12cqw;border-radius:4cqw;rotate:18deg}
-[data-bg="dots"] .ybg i{inset:0;width:auto;height:auto;border-radius:0;filter:none;background:radial-gradient(circle,var(--hi) 0 .45cqw,transparent .55cqw) 0 0/6cqw 6cqw;opacity:.28}
-[data-bg="dots"] .ybg i:nth-child(2){background:radial-gradient(circle,var(--lo) 0 1.1cqw,transparent 1.2cqw) 3cqw 3cqw/18cqw 18cqw;opacity:.22}
-[data-bg="dots"] .ybg i:nth-child(3){display:none}
-[data-bg="rings"] .ybg i{filter:none;background:none;border:4.5cqw solid var(--hi);opacity:.14}
-[data-bg="rings"] .ybg i:nth-child(1){width:90cqw;height:90cqw;left:-40cqw;top:-36cqw}
-[data-bg="rings"] .ybg i:nth-child(2){width:120cqw;height:120cqw;right:-70cqw;top:20cqw;left:auto;border-color:var(--lo)}
-[data-bg="rings"] .ybg i:nth-child(3){width:64cqw;height:64cqw;left:-24cqw;bottom:-26cqw}
-[data-bg="bands"] .ybg i{filter:none;width:150cqw;height:24cqw;left:-25cqw;right:auto;border-radius:0;opacity:.13}
-[data-bg="bands"] .ybg i:nth-child(1){top:-2cqw;rotate:6deg}
-[data-bg="bands"] .ybg i:nth-child(2){top:auto;bottom:34cqw;rotate:-9deg}
-[data-bg="bands"] .ybg i:nth-child(3){top:auto;bottom:-4cqw;rotate:4deg}
+[data-bg="stripes"] .ybg i {
+  width: 170cqw;
+  height: 13cqw;
+  left: -35cqw;
+  right: auto;
+  bottom: auto;
+  border-radius: 99px;
+  filter: none;
+  rotate: -24deg;
+  opacity: 0.16;
+}
+[data-bg="stripes"] .ybg i:nth-child(1) {
+  top: 18cqw;
+}
+[data-bg="stripes"] .ybg i:nth-child(2) {
+  top: 74cqw;
+}
+[data-bg="stripes"] .ybg i:nth-child(3) {
+  top: 130cqw;
+  opacity: 0.12;
+}
+[data-bg="cutouts"] .ybg i {
+  filter: none;
+  opacity: 0.2;
+}
+[data-bg="cutouts"] .ybg i:nth-child(1) {
+  width: 52cqw;
+  height: 52cqw;
+  left: -16cqw;
+  top: -10cqw;
+}
+[data-bg="cutouts"] .ybg i:nth-child(2) {
+  width: 66cqw;
+  height: 60cqw;
+  right: -18cqw;
+  top: 52cqw;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+[data-bg="cutouts"] .ybg i:nth-child(3) {
+  width: 48cqw;
+  height: 48cqw;
+  left: -6cqw;
+  bottom: -12cqw;
+  border-radius: 4cqw;
+  rotate: 18deg;
+}
+[data-bg="dots"] .ybg i {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  filter: none;
+  background: radial-gradient(circle, var(--hi) 0 0.45cqw, transparent 0.55cqw) 0 0/6cqw 6cqw;
+  opacity: 0.28;
+}
+[data-bg="dots"] .ybg i:nth-child(2) {
+  background: radial-gradient(circle, var(--lo) 0 1.1cqw, transparent 1.2cqw) 3cqw 3cqw/18cqw 18cqw;
+  opacity: 0.22;
+}
+[data-bg="dots"] .ybg i:nth-child(3) {
+  display: none;
+}
+[data-bg="rings"] .ybg i {
+  filter: none;
+  background: none;
+  border: 4.5cqw solid var(--hi);
+  opacity: 0.14;
+}
+[data-bg="rings"] .ybg i:nth-child(1) {
+  width: 90cqw;
+  height: 90cqw;
+  left: -40cqw;
+  top: -36cqw;
+}
+[data-bg="rings"] .ybg i:nth-child(2) {
+  width: 120cqw;
+  height: 120cqw;
+  right: -70cqw;
+  top: 20cqw;
+  left: auto;
+  border-color: var(--lo);
+}
+[data-bg="rings"] .ybg i:nth-child(3) {
+  width: 64cqw;
+  height: 64cqw;
+  left: -24cqw;
+  bottom: -26cqw;
+}
+[data-bg="bands"] .ybg i {
+  filter: none;
+  width: 150cqw;
+  height: 24cqw;
+  left: -25cqw;
+  right: auto;
+  border-radius: 0;
+  opacity: 0.13;
+}
+[data-bg="bands"] .ybg i:nth-child(1) {
+  top: -2cqw;
+  rotate: 6deg;
+}
+[data-bg="bands"] .ybg i:nth-child(2) {
+  top: auto;
+  bottom: 34cqw;
+  rotate: -9deg;
+}
+[data-bg="bands"] .ybg i:nth-child(3) {
+  top: auto;
+  bottom: -4cqw;
+  rotate: 4deg;
+}

@@ -1,32 +1,181 @@
 /* dialog: a native <dialog>; a centred box on wide screens and a sheet from the bottom on narrow ones */
-.dlg{border:0;padding:0;background:transparent;color:var(--bs-body-color);width:min(30rem,calc(100vw - 2rem));max-width:none;overflow:visible}
-.dlg::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade-in .2s both}
-@keyframes fade-in{from{opacity:0}}
-.dlg-in{position:relative;display:grid;gap:1rem;padding:var(--overlay-pad);background:var(--bs-card-bg);border:1px solid var(--bs-border-color);border-radius:var(--r-overlay);box-shadow:var(--shadow-dropdown);max-height:calc(100dvh - 2rem);overflow:auto;animation:overlay-in .22s cubic-bezier(.2,.9,.25,1) both}
-
-@keyframes overlay-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
-.dlg-title{font-family:var(--font-display);font-size:1.375rem;line-height:1.15;font-weight:750;letter-spacing:-.01em;padding-right:3rem}
-.dlg-x,.overlay-close{background:var(--ctl-off)}.dlg-x:hover,.overlay-close:hover{background:color-mix(in srgb,var(--bs-body-color) 18%,var(--bs-card-bg))}.dlg-x{position:absolute;right:.75rem;top:.75rem}
-.dlg-lede{color:var(--bs-secondary-color);margin-top:-.35rem}
-.dlg-form{display:grid;gap:1.1rem}
-.dlg-actions{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;flex-wrap:wrap}
-.btn-end .icon{margin:0 0 0 .3rem}
-.link-field{display:grid;gap:.4rem}
-.link-input{position:relative;display:flex;align-items:center}
-.link-input .form-control{min-height:3.1rem;border-radius:var(--r-pill);padding-left:2.7rem;padding-right:5.5rem;transition:border-color .15s,box-shadow .15s}
-.link-lead{position:absolute;left:1rem;color:var(--bs-secondary-color);pointer-events:none}
-.link-paste{position:absolute;right:.4rem}
-.link-clear{position:absolute;right:.35rem}
-.link-field.is-invalid .form-control{border-color:var(--bs-danger)}.link-field.is-invalid .link-lead{color:var(--err-ink)}
-.link-field.is-valid .form-control{border-color:var(--ok)}.link-field.is-valid .link-lead{color:var(--ok-ink)}
-.form-ok{font-size:.8125rem;color:var(--ok-ink);display:flex;gap:.3rem;align-items:center}
-@media (max-width:767px){
-  .dlg{width:100vw;margin:auto 0 0;max-width:none}
-  .dlg-in{border-radius:var(--r-overlay) var(--r-overlay) 0 0;padding:1.5rem var(--overlay-pad) max(1.25rem,env(safe-area-inset-bottom));max-height:92dvh;animation-name:sheet-up}
-  /* the grab handle of every sheet: dialogs, drawers and the detail panel */
-  .dlg-in::before{content:"";position:absolute;left:50%;top:.5rem;width:2.5rem;height:.25rem;margin-left:-1.25rem;border-radius:var(--r-pill);background:var(--ctl-border-soft)}
-  .dlg-actions{display:flex;flex-wrap:wrap}.dlg-actions>.btn{flex:1 1 9rem}
-  .dlg-title{font-size:1.3125rem}
+.dlg {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  width: min(30rem, calc(100vw - 2rem));
+  max-width: none;
+  overflow: visible;
 }
-@keyframes sheet-up{from{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){.menu-pop,.dlg-in,.dlg::backdrop{animation:none!important}.brand-svg{transition:none}}
+.dlg::backdrop {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: fade-in 0.2s both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.dlg-in {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: var(--overlay-pad);
+  background: var(--bs-card-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--r-overlay);
+  box-shadow: var(--shadow-dropdown);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  animation: overlay-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.dlg-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  padding-right: 3rem;
+}
+.dlg-x,
+.overlay-close {
+  background: var(--ctl-off);
+}
+.dlg-x:hover,
+.overlay-close:hover {
+  background: color-mix(in srgb, var(--bs-body-color) 18%, var(--bs-card-bg));
+}
+.dlg-x {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+}
+.dlg-lede {
+  color: var(--bs-secondary-color);
+  margin-top: -0.35rem;
+}
+.dlg-form {
+  display: grid;
+  gap: 1.1rem;
+}
+.dlg-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.btn-end .icon {
+  margin: 0 0 0 0.3rem;
+}
+.link-field {
+  display: grid;
+  gap: 0.4rem;
+}
+.link-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.link-input .form-control {
+  min-height: 3.1rem;
+  border-radius: var(--r-pill);
+  padding-left: 2.7rem;
+  padding-right: 5.5rem;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.link-lead {
+  position: absolute;
+  left: 1rem;
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+}
+.link-paste {
+  position: absolute;
+  right: 0.4rem;
+}
+.link-clear {
+  position: absolute;
+  right: 0.35rem;
+}
+.link-field.is-invalid .form-control {
+  border-color: var(--bs-danger);
+}
+.link-field.is-invalid .link-lead {
+  color: var(--err-ink);
+}
+.link-field.is-valid .form-control {
+  border-color: var(--ok);
+}
+.link-field.is-valid .link-lead {
+  color: var(--ok-ink);
+}
+.form-ok {
+  font-size: 0.8125rem;
+  color: var(--ok-ink);
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+@media (max-width: 767px) {
+  .dlg {
+    width: 100vw;
+    margin: auto 0 0;
+    max-width: none;
+  }
+  .dlg-in {
+    border-radius: var(--r-overlay) var(--r-overlay) 0 0;
+    padding: 1.5rem var(--overlay-pad) max(1.25rem, env(safe-area-inset-bottom));
+    max-height: 92dvh;
+    animation-name: sheet-up;
+  }
+  /* the grab handle of every sheet: dialogs, drawers and the detail panel */
+  .dlg-in::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0.5rem;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin-left: -1.25rem;
+    border-radius: var(--r-pill);
+    background: var(--ctl-border-soft);
+  }
+  .dlg-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .dlg-actions > .btn {
+    flex: 1 1 9rem;
+  }
+  .dlg-title {
+    font-size: 1.3125rem;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-pop,
+  .dlg-in,
+  .dlg::backdrop {
+    animation: none !important;
+  }
+  .brand-svg {
+    transition: none;
+  }
+}

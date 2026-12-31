@@ -4,4 +4,19 @@
  */
 export type CmpOp = 'gte' | 'gt' | 'lte' | 'lt' | 'eq' | 'between';
 
-export type RuleProblem = 'id' | 'idTaken' | 'name' | 'condition' | 'number' | 'range' | 'date' | 'hours' | 'people' | 'years' | 'icon' | 'score' | 'weight' | 'emblem' | 'color';
+export type RuleProblem =
+  | 'id'
+  | 'idTaken'
+  | 'name'
+  | 'condition'
+  | 'number'
+  | 'range'
+  | 'date'
+  | 'hours'
+  | 'people'
+  | 'years'
+  | 'icon'
+  | 'score'
+  | 'weight'
+  | 'emblem'
+  | 'color';

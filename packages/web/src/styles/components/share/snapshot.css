@@ -1,15 +1,79 @@
 /* off-screen canvas the image is drawn with */
-.snap-host{position:fixed;left:-20000px;top:0;pointer-events:none;z-index:-1}
-.snap{position:relative;overflow:hidden;background:var(--bgc,var(--ink));color:var(--fgc,#fff)}
-.snap *,.snap *::before,.snap *::after{animation:none!important;transition:none!important}
-.snap .stage{position:relative;overflow:hidden;container-type:size;container-name:stage;background:var(--ink);isolation:isolate;border-radius:0;aspect-ratio:auto;box-shadow:none}
-.snap .stage::before,.snap .stage::after{display:none}
-.snap .slide{visibility:visible!important;clip-path:none!important;z-index:1}
-.snap-bg{position:absolute;inset:0;background:radial-gradient(circle at 12% 10%,color-mix(in srgb,var(--hi) 50%,transparent),transparent 55%),radial-gradient(circle at 92% 88%,color-mix(in srgb,var(--lo) 55%,transparent),transparent 55%),var(--bgc)}
-.snap-card{position:absolute;transform-origin:0 0;overflow:hidden;border-radius:24px;box-shadow:0 20px 44px rgba(0,0,0,.38)}
-.snap-brand{position:absolute;left:0;right:0;bottom:7px;z-index:7;text-align:center;font:600 8.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fgc,#fff);opacity:.62}
-.snap-brand.out{bottom:13px}
+.snap-host {
+  position: fixed;
+  left: -20000px;
+  top: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.snap {
+  position: relative;
+  overflow: hidden;
+  background: var(--bgc, var(--ink));
+  color: var(--fgc, #fff);
+}
+.snap *,
+.snap *::before,
+.snap *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.snap .stage {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  container-name: stage;
+  background: var(--ink);
+  isolation: isolate;
+  border-radius: 0;
+  aspect-ratio: auto;
+  box-shadow: none;
+}
+.snap .stage::before,
+.snap .stage::after {
+  display: none;
+}
+.snap .slide {
+  visibility: visible !important;
+  clip-path: none !important;
+  z-index: 1;
+}
+.snap-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--hi) 50%, transparent), transparent 55%),
+    radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--lo) 55%, transparent), transparent 55%), var(--bgc);
+}
+.snap-card {
+  position: absolute;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+}
+.snap-brand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  z-index: 7;
+  text-align: center;
+  font: 600 8.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fgc, #fff);
+  opacity: 0.62;
+}
+.snap-brand.out {
+  bottom: 13px;
+}
 /* the screen ends above the brand: the strip below it keeps the colour of the screen */
-.snap[data-fmt="story"] .stage{background:var(--bgc,var(--ink))}
+.snap[data-fmt="story"] .stage {
+  background: var(--bgc, var(--ink));
+}
 /* the glows fade into the ground of the strip of the brand, so that no edge shows between them */
-.snap[data-fmt="story"][data-bg="glows"] .ybg{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.snap[data-fmt="story"][data-bg="glows"] .ybg {
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
+}

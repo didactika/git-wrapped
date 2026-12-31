@@ -11,16 +11,34 @@ export interface DaySeries {
 
 export interface Bucket {
   /** First day (ordinal) and the day after the last. */
-  a: number; b: number;
-  value: number; included: boolean;
+  a: number;
+  b: number;
+  value: number;
+  included: boolean;
 }
 
-export interface Streak { a: number; b: number; len: number }
+export interface Streak {
+  a: number;
+  b: number;
+  len: number;
+}
 
 export interface RangeStats {
-  commits: number; days: number; activeDays: number; busiest: { o: number; n: number } | null;
-  streak: Streak | null; perActiveDay: number; weekdays: number[]; weeks: number;
+  commits: number;
+  days: number;
+  activeDays: number;
+  busiest: { o: number; n: number } | null;
+  streak: Streak | null;
+  perActiveDay: number;
+  weekdays: number[];
+  weeks: number;
 }
 
 /** Commits per day of the year for the calendar: week columns and weekday rows. */
-export interface CalCell { o: number; n: number; col: number; row: number; inRange: boolean }
+export interface CalCell {
+  o: number;
+  n: number;
+  col: number;
+  row: number;
+  inRange: boolean;
+}

@@ -1,17 +1,64 @@
 /* the quiet badge keeps a surface of its own on a card, in both themes */
-.badge-secondary{background:color-mix(in srgb,var(--bs-body-color) 13%,transparent)}
+.badge-secondary {
+  background: color-mix(in srgb, var(--bs-body-color) 13%, transparent);
+}
 /* The cards of the year are buttons that open the detail sheet; its calendar of active days. */
-.summary-tile{width:100%;min-width:0;justify-items:start;text-align:left;font:inherit;color:inherit;cursor:pointer;appearance:none}
-.summary-tile:focus-visible{outline:2px solid var(--bs-primary);outline-offset:2px}
-.summary-tile:active{transform:translateY(0)}
-.dt-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.875rem}
-.dt-cal figure{margin:0;display:grid;gap:.3rem;align-content:start}
-.dt-cal figcaption{font-size:.75rem;color:var(--dt-muted)}
-.dt-cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-.dt-cal-days>*{aspect-ratio:1;border-radius:2px}
-.dt-cal-days i{background:var(--dt-soft)}
-.dt-cal-days i[data-level="1"]{background:color-mix(in srgb,var(--dt-primary) 30%,var(--dt-bg))}
-.dt-cal-days i[data-level="2"]{background:color-mix(in srgb,var(--dt-primary) 52%,var(--dt-bg))}
-.dt-cal-days i[data-level="3"]{background:color-mix(in srgb,var(--dt-primary) 75%,var(--dt-bg))}
-.dt-cal-days i[data-level="4"]{background:var(--dt-primary)}
-.dt-cal-days i[data-to]{cursor:pointer}
+.summary-tile {
+  width: 100%;
+  min-width: 0;
+  justify-items: start;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+.summary-tile:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+.summary-tile:active {
+  transform: translateY(0);
+}
+.dt-cal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.875rem;
+}
+.dt-cal figure {
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+.dt-cal figcaption {
+  font-size: 0.75rem;
+  color: var(--dt-muted);
+}
+.dt-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.dt-cal-days > * {
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+.dt-cal-days i {
+  background: var(--dt-soft);
+}
+.dt-cal-days i[data-level="1"] {
+  background: color-mix(in srgb, var(--dt-primary) 30%, var(--dt-bg));
+}
+.dt-cal-days i[data-level="2"] {
+  background: color-mix(in srgb, var(--dt-primary) 52%, var(--dt-bg));
+}
+.dt-cal-days i[data-level="3"] {
+  background: color-mix(in srgb, var(--dt-primary) 75%, var(--dt-bg));
+}
+.dt-cal-days i[data-level="4"] {
+  background: var(--dt-primary);
+}
+.dt-cal-days i[data-to] {
+  cursor: pointer;
+}

@@ -1,38 +1,167 @@
 /* ---- polish: filters folded on narrow screens, provider cards, breadcrumbs, control sizes ---- */
-.filters-group{display:contents}.filters-toggle{display:none}
-.crumbs{min-width:0}.crumbs ol{flex-wrap:nowrap;overflow:hidden}.crumbs li{white-space:nowrap;flex:none}.crumbs li:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:767px){
-  .crumbs li.crumb-group{display:none}
-  .adm-toolbar>.search-box{flex:1 1 0}
-  .filters-toggle{display:inline-flex;flex:none}
-  .filters-group{display:none}
-  .filters-group.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}
-  .adm-toolbar .filters-group .filter{max-width:none;flex:none;min-width:0}
-  .filters-group .filter:nth-child(even) .filter-list{left:auto;right:0}
-  .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}
-  .pcard-grip{display:none}.pcard-main{flex:1 1 8rem}
-  .pcard-tools{flex:1 1 100%;justify-content:flex-end}.pcard-tools .switch{margin-right:auto}
-  .adm-head{gap:.75rem}
+.filters-group {
+  display: contents;
+}
+.filters-toggle {
+  display: none;
+}
+.crumbs {
+  min-width: 0;
+}
+.crumbs ol {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.crumbs li {
+  white-space: nowrap;
+  flex: none;
+}
+.crumbs li:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .crumbs li.crumb-group {
+    display: none;
+  }
+  .adm-toolbar > .search-box {
+    flex: 1 1 0;
+  }
+  .filters-toggle {
+    display: inline-flex;
+    flex: none;
+  }
+  .filters-group {
+    display: none;
+  }
+  .filters-group.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-chips);
+    flex: 1 1 100%;
+    align-items: center;
+  }
+  .adm-toolbar .filters-group .filter {
+    max-width: none;
+    flex: none;
+    min-width: 0;
+  }
+  .filters-group .filter:nth-child(even) .filter-list {
+    left: auto;
+    right: 0;
+  }
+  .filters-group > .btn-icon {
+    grid-column: 1/-1;
+    justify-self: end;
+  }
+  .pcard-grip {
+    display: none;
+  }
+  .pcard-main {
+    flex: 1 1 8rem;
+  }
+  .pcard-tools {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+  .pcard-tools .switch {
+    margin-right: auto;
+  }
+  .adm-head {
+    gap: 0.75rem;
+  }
 }
 /* the narrowest phones: the assistants give the width to their title, and only the current step keeps its name */
-@media (max-width:480px){
-  .overlay:not(.is-confirm) .overlay-icon{display:none}
-  .stepper li:not(.is-current)>span:not(.step-dot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .stepper li{position:relative}
-  .adm-toolbar>.search-box{flex:1 1 9rem}
-  .adm-toolbar>.search-box:has(+.btn-group){flex-basis:100%}
+@media (max-width: 480px) {
+  .overlay:not(.is-confirm) .overlay-icon {
+    display: none;
+  }
+  .stepper li:not(.is-current) > span:not(.step-dot) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stepper li {
+    position: relative;
+  }
+  .adm-toolbar > .search-box {
+    flex: 1 1 9rem;
+  }
+  .adm-toolbar > .search-box:has(+ .btn-group) {
+    flex-basis: 100%;
+  }
 }
 /* between the two layouts the table is narrow: the figure stays and its little chart goes, so that names are read whole */
-@media (min-width:768px) and (max-width:1000px){.cell-spark svg{display:none}.dtable .table th{white-space:normal}}
+@media (min-width: 768px) and (max-width: 1000px) {
+  .cell-spark svg {
+    display: none;
+  }
+  .dtable .table th {
+    white-space: normal;
+  }
+}
 /* one row of filters beside the sidebar too */
-@media (min-width:768px) and (max-width:1199px){.toolbar.adm-toolbar{gap:.5rem}.adm-toolbar>.search-box{flex:1 1 10rem}.adm-toolbar .filter{flex:1 1 6.5rem;min-width:6.5rem}}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .toolbar.adm-toolbar {
+    gap: 0.5rem;
+  }
+  .adm-toolbar > .search-box {
+    flex: 1 1 10rem;
+  }
+  .adm-toolbar .filter {
+    flex: 1 1 6.5rem;
+    min-width: 6.5rem;
+  }
+}
 /* beside the sidebar the filters do not fit whole in one row, in every language: they fold into one button, as on a phone */
-@media (min-width:768px) and (max-width:1100px){.adm-toolbar>.filters-toggle{display:inline-flex;flex:none}.adm-toolbar>.filters-group{display:none}.adm-toolbar>.filters-group.is-open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-chips);flex:1 1 100%;align-items:center}.adm-toolbar .filters-group .filter{max-width:none;min-width:0}.adm-toolbar .filters-group>.btn-icon{grid-column:1/-1;justify-self:end}}
-@media (max-width:420px){
-  .person-drawer .overlay-head>.avatar{display:none}.person-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .adm-toolbar > .filters-toggle {
+    display: inline-flex;
+    flex: none;
+  }
+  .adm-toolbar > .filters-group {
+    display: none;
+  }
+  .adm-toolbar > .filters-group.is-open {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap-chips);
+    flex: 1 1 100%;
+    align-items: center;
+  }
+  .adm-toolbar .filters-group .filter {
+    max-width: none;
+    min-width: 0;
+  }
+  .adm-toolbar .filters-group > .btn-icon {
+    grid-column: 1/-1;
+    justify-self: end;
+  }
+}
+@media (max-width: 420px) {
+  .person-drawer .overlay-head > .avatar {
+    display: none;
+  }
+  .person-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   /* five destinations share the bar: the long names fit before they are cut */
-  .bnav{padding-inline:.125rem}.bnav .bnav-link{padding-inline:0;font-size:.625rem}
+  .bnav {
+    padding-inline: 0.125rem;
+  }
+  .bnav .bnav-link {
+    padding-inline: 0;
+    font-size: 0.625rem;
+  }
   /* the switch of a provider takes its own line, so the four buttons stay together */
-  .pcard-tools .switch{flex:1 1 100%}
-  .adm-toolbar .search-box .form-control:placeholder-shown{padding-right:.5rem}
+  .pcard-tools .switch {
+    flex: 1 1 100%;
+  }
+  .adm-toolbar .search-box .form-control:placeholder-shown {
+    padding-right: 0.5rem;
+  }
 }

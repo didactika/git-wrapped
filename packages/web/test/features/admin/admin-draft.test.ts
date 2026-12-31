@@ -8,8 +8,18 @@ const op = (value: string): Op => ({ k: 'set', file: 'config', key: 'title', val
 describe('draft of the administration', () => {
   it('is stored in the same turn as the change, without waiting for the page to be painted', () => {
     const kept: Record<string, string> = {};
-    const store = { setItem: (k: string, v: string) => { kept[k] = v; }, removeItem: (k: string) => { delete kept[k]; } };
-    function Probe({ inflight, pending }: { inflight: Op[]; pending: Op[] }) { useDraft(store, 'draft', inflight, pending); return null; }
+    const store = {
+      setItem: (k: string, v: string) => {
+        kept[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete kept[k];
+      },
+    };
+    function Probe({ inflight, pending }: { inflight: Op[]; pending: Op[] }) {
+      useDraft(store, 'draft', inflight, pending);
+      return null;
+    }
     // Nothing is drawn, so an empty object is all the document preact needs.
     const root = { childNodes: [], firstChild: null } as unknown as Element;
     render(h(Probe, { inflight: [], pending: [op('owl')] }), root);

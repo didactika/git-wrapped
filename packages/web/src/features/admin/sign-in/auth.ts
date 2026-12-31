@@ -14,21 +14,44 @@ export function draftsFromRaw(auth: unknown): Draft[] {
   const out: { d: Draft; order: number; i: number }[] = [];
   const push = (d: Draft, order: number | undefined) => out.push({ d, order: order ?? out.length, i: out.length });
   const gh = a.github as Record<string, unknown> | undefined;
-  if (gh && typeof gh === 'object') push({ type: 'github', label: '', host: '', clientId: str(gh.client_id), proxy: str(gh.proxy), visible: true }, undefined);
-  if (Array.isArray(a.gitlab)) for (const g of a.gitlab as Record<string, unknown>[]) push({ type: 'gitlab', label: '', host: host(str(g?.host)), clientId: str(g?.client_id), proxy: '', visible: true }, undefined);
+  if (gh && typeof gh === 'object')
+    push(
+      { type: 'github', label: '', host: '', clientId: str(gh.client_id), proxy: str(gh.proxy), visible: true },
+      undefined,
+    );
+  if (Array.isArray(a.gitlab))
+    for (const g of a.gitlab as Record<string, unknown>[])
+      push(
+        { type: 'gitlab', label: '', host: host(str(g?.host)), clientId: str(g?.client_id), proxy: '', visible: true },
+        undefined,
+      );
   if (Array.isArray(a.providers)) {
     for (const p of a.providers as Record<string, unknown>[]) {
       const type = (AUTH_TYPES as readonly string[]).includes(str(p?.type)) ? (str(p.type) as Draft['type']) : 'github';
       const fallback = PLATFORMS[type].defaultHost ?? '';
       const hosted = (HOSTED as readonly string[]).includes(type);
-      push({ type, label: str(p?.label), host: hosted ? host(str(p?.host) || fallback) : '', clientId: str(p?.client_id), proxy: PLATFORMS[type].oauth?.proxy === 'none' ? '' : str(p?.proxy), visible: p?.visible !== false, ...(str(p?.tenant) ? { tenant: str(p.tenant) } : {}) }, typeof p?.order === 'number' ? p.order : undefined);
+      push(
+        {
+          type,
+          label: str(p?.label),
+          host: hosted ? host(str(p?.host) || fallback) : '',
+          clientId: str(p?.client_id),
+          proxy: PLATFORMS[type].oauth?.proxy === 'none' ? '' : str(p?.proxy),
+          visible: p?.visible !== false,
+          ...(str(p?.tenant) ? { tenant: str(p.tenant) } : {}),
+        },
+        typeof p?.order === 'number' ? p.order : undefined,
+      );
     }
   }
   return out.sort((x, y) => x.order - y.order || x.i - y.i).map((x) => x.d);
 }
 
 /** The address of the sign-in service kept by the configuration, if any. */
-export const keyProxyOf = (auth: unknown): string | undefined => { const v = auth && typeof auth === 'object' ? (auth as Record<string, unknown>).key_proxy : undefined; return typeof v === 'string' && v ? v : undefined; };
+export const keyProxyOf = (auth: unknown): string | undefined => {
+  const v = auth && typeof auth === 'object' ? (auth as Record<string, unknown>).key_proxy : undefined;
+  return typeof v === 'string' && v ? v : undefined;
+};
 
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 // The user part also takes the «:» of a Bitbucket account_id and the «@» of an Azure DevOps sign-in name.

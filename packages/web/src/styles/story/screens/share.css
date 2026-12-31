@@ -1,30 +1,140 @@
 /* 29 compartir */
-.cards{position:relative;height:62cqw;margin-top:4cqw}
-.sc{position:absolute;width:37cqw;aspect-ratio:9/12;border-radius:4cqw;padding:3.4cqw;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink);box-shadow:0 3cqw 6cqw rgba(0,0,0,.25)}
-.sc small{font-family:var(--mono);font-size:max(9px,2.4cqw);letter-spacing:.1em;text-transform:uppercase}
-.sc b{font-family:var(--display);font-weight:800;font-size:8cqw;letter-spacing:-.05em;line-height:.95}
-.sc1{left:0;top:9cqw;background:var(--orange);transform:rotate(-8deg);--d:.5s}
-.sc2{left:23.5cqw;top:0;background:var(--cyan);transform:rotate(2deg);z-index:2;--d:.65s}
-.sc3{right:0;top:11cqw;background:var(--pink);transform:rotate(8deg);--d:.8s;align-items:flex-end;text-align:right;z-index:3}
-.sc b{overflow-wrap:anywhere}
-.sc3 b{font-size:5.4cqw}
-.on .sc{animation:deal .9s cubic-bezier(.2,1.2,.3,1) both;animation-delay:var(--d)}
-@keyframes deal{from{opacity:0;transform:translateY(34cqw) rotate(0)}}
-.shr{display:flex;flex-wrap:wrap;gap:2cqw;margin-top:auto}
-.shr li{font-size:3.2cqw;font-weight:600;padding:2cqw 3.6cqw;border-radius:99px;background:var(--white);color:var(--ink)}
+.cards {
+  position: relative;
+  height: 62cqw;
+  margin-top: 4cqw;
+}
+.sc {
+  position: absolute;
+  width: 37cqw;
+  aspect-ratio: 9/12;
+  border-radius: 4cqw;
+  padding: 3.4cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--ink);
+  box-shadow: 0 3cqw 6cqw rgba(0, 0, 0, 0.25);
+}
+.sc small {
+  font-family: var(--mono);
+  font-size: max(9px, 2.4cqw);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sc b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 8cqw;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+.sc1 {
+  left: 0;
+  top: 9cqw;
+  background: var(--orange);
+  transform: rotate(-8deg);
+  --d: 0.5s;
+}
+.sc2 {
+  left: 23.5cqw;
+  top: 0;
+  background: var(--cyan);
+  transform: rotate(2deg);
+  z-index: 2;
+  --d: 0.65s;
+}
+.sc3 {
+  right: 0;
+  top: 11cqw;
+  background: var(--pink);
+  transform: rotate(8deg);
+  --d: 0.8s;
+  align-items: flex-end;
+  text-align: right;
+  z-index: 3;
+}
+.sc b {
+  overflow-wrap: anywhere;
+}
+.sc3 b {
+  font-size: 5.4cqw;
+}
+.on .sc {
+  animation: deal 0.9s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+  animation-delay: var(--d);
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(34cqw) rotate(0);
+  }
+}
+.shr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2cqw;
+  margin-top: auto;
+}
+.shr li {
+  font-size: 3.2cqw;
+  font-weight: 600;
+  padding: 2cqw 3.6cqw;
+  border-radius: 99px;
+  background: var(--white);
+  color: var(--ink);
+}
 
-.coin.fl b{display:inline-block;transform:rotateY(180deg)}
-.venn .c>div{text-align:center}
-.venn .c1>div{transform:translate(-6cqw,-6cqw)}
-.venn b,.venn span{display:block}
-.rank{gap:6cqw}
-.rank .n{font-size:13cqw}
-.rank b{font-size:4.4cqw}
-.rank em{font-size:8cqw}
-.rank .t{height:3.2cqw}
-.sl-open .foot{max-width:38cqw}
+.coin.fl b {
+  display: inline-block;
+  transform: rotateY(180deg);
+}
+.venn .c > div {
+  text-align: center;
+}
+.venn .c1 > div {
+  transform: translate(-6cqw, -6cqw);
+}
+.venn b,
+.venn span {
+  display: block;
+}
+.rank {
+  gap: 6cqw;
+}
+.rank .n {
+  font-size: 13cqw;
+}
+.rank b {
+  font-size: 4.4cqw;
+}
+.rank em {
+  font-size: 8cqw;
+}
+.rank .t {
+  height: 3.2cqw;
+}
+.sl-open .foot {
+  max-width: 38cqw;
+}
 
 /* accessibility of the player */
-.story-wrap .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.story-wrap [hidden]{display:none!important}
-.stage :focus-visible{outline:2px solid var(--white);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.story-wrap .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.story-wrap [hidden] {
+  display: none !important;
+}
+.stage :focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ink);
+}

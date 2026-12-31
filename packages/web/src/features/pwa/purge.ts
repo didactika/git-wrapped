@@ -15,9 +15,13 @@ export async function purgePrivateCaches(scope: string = new URL('./', document.
         const rel = relativePath(req.url, scope);
         const ours = name.startsWith(CACHE_PREFIX);
         // A cache that is not the shell's holds something this site did not put there: it is not touched unless it is private data.
-        if ((rel !== null && isPrivatePath(rel)) || (!ours && rel !== null && /\/data\//.test(`/${rel}`))) { if (await cache.delete(req)) removed++; }
+        if ((rel !== null && isPrivatePath(rel)) || (!ours && rel !== null && /\/data\//.test(`/${rel}`))) {
+          if (await cache.delete(req)) removed++;
+        }
       }
     }
-  } catch { /* storage unavailable: nothing to clean */ }
+  } catch {
+    /* storage unavailable: nothing to clean */
+  }
   return removed;
 }

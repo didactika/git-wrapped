@@ -1,6 +1,47 @@
 /* a field that holds a list: a form control with a badge for each value */
-[data-region="tokens"].form-control{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;height:auto;padding:.3rem .5rem;cursor:text}
-[data-region="tokens"]:focus-within{border-color:var(--bs-primary);outline:2px solid color-mix(in srgb,var(--bs-primary) 30%,transparent)}
-[data-region="tokens"] .badge{max-width:100%;padding:.1rem .25rem .1rem .6rem}[data-region="tokens"] .badge code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem;font-weight:400}
-[data-region="tokens"] .badge .btn{flex:none;width:1.75rem;min-height:1.75rem;height:1.75rem;color:var(--bs-secondary-color)}[data-region="tokens"] .badge .btn:hover{background:color-mix(in srgb,var(--bs-danger) 15%,transparent);color:var(--err-ink)}[data-region="tokens"] .badge .btn .icon{margin:0}
-[data-region="tokens"] input{flex:1;min-width:6rem;border:0;outline:0;background:none;padding:.25rem}
+[data-region="tokens"].form-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  height: auto;
+  padding: 0.3rem 0.5rem;
+  cursor: text;
+}
+[data-region="tokens"]:focus-within {
+  border-color: var(--bs-primary);
+  outline: 2px solid color-mix(in srgb, var(--bs-primary) 30%, transparent);
+}
+[data-region="tokens"] .badge {
+  max-width: 100%;
+  padding: 0.1rem 0.25rem 0.1rem 0.6rem;
+}
+[data-region="tokens"] .badge code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+[data-region="tokens"] .badge .btn {
+  flex: none;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  color: var(--bs-secondary-color);
+}
+[data-region="tokens"] .badge .btn:hover {
+  background: color-mix(in srgb, var(--bs-danger) 15%, transparent);
+  color: var(--err-ink);
+}
+[data-region="tokens"] .badge .btn .icon {
+  margin: 0;
+}
+[data-region="tokens"] input {
+  flex: 1;
+  min-width: 6rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 0.25rem;
+}

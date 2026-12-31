@@ -21,7 +21,10 @@ export interface Env {
 export type Mode = 'installed' | 'prompt' | 'ios' | 'mac-safari' | 'firefox-desktop' | 'firefox-android' | 'none';
 
 /** What the visitor said to the card. `until` is when it may appear again; `never` is the last word. */
-export interface Nag { until: number; never: boolean }
+export interface Nag {
+  until: number;
+  never: boolean;
+}
 
 export interface CardInput {
   mode: Mode;

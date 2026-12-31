@@ -9,7 +9,25 @@ import { keyProxyOf } from '../sign-in/auth';
 import { useDraft } from './draft';
 import { useSaving } from './saving';
 import type { Saving } from './saving.types';
-import { addOp, applyOps, canRedo, canUndo, commit, discard, emptyHistory, lineDiff, loadDraft, redo, removeOp, result, target, undo, validateConfig, type FileId, type Op } from './ops';
+import {
+  addOp,
+  applyOps,
+  canRedo,
+  canUndo,
+  commit,
+  discard,
+  emptyHistory,
+  lineDiff,
+  loadDraft,
+  redo,
+  removeOp,
+  result,
+  target,
+  undo,
+  validateConfig,
+  type FileId,
+  type Op,
+} from './ops';
 import type { DiffLine, History, Issue } from './ops.types';
 import { demoConfigText, parseObject, publicObject, readRepoFile, rulesPath, same } from './source';
 import type { FileState } from './source.types';
@@ -20,10 +38,24 @@ import type { PersonStats } from '../../../data/data.types';
 import type { IndexRow, SummaryRow } from '../../../data/site.types';
 import type { Output } from './state.types';
 
-export interface SiteData { status: 'loading' | 'ready'; index: IndexRow[] | null; summary: SummaryRow[] | null; years: { year: number; people: number }[] | null; archive?: ArchivedYear[]; designs?: Record<string, DesignChoice> }
+export interface SiteData {
+  status: 'loading' | 'ready';
+  index: IndexRow[] | null;
+  summary: SummaryRow[] | null;
+  years: { year: number; people: number }[] | null;
+  archive?: ArchivedYear[];
+  designs?: Record<string, DesignChoice>;
+}
 export type { PersonStats };
-export interface RuleIssue { kind: 'badge' | 'archetype'; id: string }
-export interface Toast { id: number; text: string; undo?: () => void }
+export interface RuleIssue {
+  kind: 'badge' | 'archetype';
+  id: string;
+}
+export interface Toast {
+  id: number;
+  text: string;
+  undo?: () => void;
+}
 
 export interface AdminCtx {
   data: SiteData;
@@ -35,7 +67,12 @@ export interface AdminCtx {
   baseConfig: Record<string, unknown>;
   config: Record<string, unknown>;
   configKnown: boolean;
-  rulesFile: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[]; replaceDefaults: boolean; images?: Record<string, string> };
+  rulesFile: {
+    badges: Record<string, unknown>[];
+    archetypes: Record<string, unknown>[];
+    replaceDefaults: boolean;
+    images?: Record<string, string>;
+  };
   baseRules: { badges: Record<string, unknown>[]; archetypes: Record<string, unknown>[] };
   ops: Op[];
   outputs: Output[];
@@ -51,11 +88,16 @@ export interface AdminCtx {
   withdraw: (t: string) => void;
   removeAt: (i: number) => void;
   dropItem: (file: FileId, key: string, id: string) => void;
-  undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   discard: () => void;
   /** The whole draft in one step: used after it is applied somewhere else. */
   clear: () => void;
-  toasts: Toast[]; notify: (text: string, undo?: () => void) => void; dismiss: (id: number) => void;
+  toasts: Toast[];
+  notify: (text: string, undo?: () => void) => void;
+  dismiss: (id: number) => void;
   people: () => Promise<PersonStats[]>;
   /** Set where the instance saves from the administration; null where changes are copied to the repository. */
   saving: Saving | null;
@@ -68,10 +110,20 @@ export interface AdminCtx {
 }
 
 const Admin = createContext<AdminCtx | null>(null);
-export function useAdmin(): AdminCtx { const c = useContext(Admin); if (!c) throw new Error('no admin context'); return c; }
+export function useAdmin(): AdminCtx {
+  const c = useContext(Admin);
+  if (!c) throw new Error('no admin context');
+  return c;
+}
 
 const DRAFT = 'gw:draft';
-const store = (): Storage | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
+const store = (): Storage | null => {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+};
 
 export function AdminProvider({ children }: { children: ComponentChildren }) {
   const { cfg, session } = useApp();
@@ -89,44 +141,84 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const fixed = stored && !demo;
   const [siteFiles, setSiteFiles] = useState<{ config: string; rules: string | null } | null>(null);
 
-  useEffect(() => { let live = true; void loadSite(cfg, session).then((site) => { if (live) setData({ status: 'ready', index: site?.index ?? null, summary: site?.summary ?? null, years: site?.years ?? null, archive: site?.archive ?? cfg.archive, designs: site?.designs }); }); return () => { live = false; }; }, [cfg.encrypted, session.access?.file]);
+  useEffect(() => {
+    let live = true;
+    void loadSite(cfg, session).then((site) => {
+      if (live)
+        setData({
+          status: 'ready',
+          index: site?.index ?? null,
+          summary: site?.summary ?? null,
+          years: site?.years ?? null,
+          archive: site?.archive ?? cfg.archive,
+          designs: site?.designs,
+        });
+    });
+    return () => {
+      live = false;
+    };
+  }, [cfg.encrypted, session.access?.file]);
 
   useEffect(() => {
     let live = true;
     setFiles({ config: null, rules: null });
-    if (demo) { setSiteFiles({ config: demoConfigText(cfg), rules: null }); return; }
+    if (demo) {
+      setSiteFiles({ config: demoConfigText(cfg), rules: null });
+      return;
+    }
     if (stored) {
-      void loadSite(cfg, session).then((site) => { if (live && typeof site?.config === 'string') setSiteFiles({ config: site.config, rules: site.rules ?? null }); });
-      return () => { live = false; };
+      void loadSite(cfg, session).then((site) => {
+        if (live && typeof site?.config === 'string') setSiteFiles({ config: site.config, rules: site.rules ?? null });
+      });
+      return () => {
+        live = false;
+      };
     }
     (async () => {
       const token = session.provider === 'github' ? session.token : '';
       // An encrypted instance carries its configuration for its administrators: without a GitHub session the repository,
       // which is private as a rule, is not even asked.
       const site = cfg.encrypted ? await loadSite(cfg, session) : null;
-      let c: FileState = token || !cfg.encrypted ? await readRepoFile(cfg.repository, configPath, token) : { state: 'unavailable', reason: 'unauthorized' };
+      let c: FileState =
+        token || !cfg.encrypted
+          ? await readRepoFile(cfg.repository, configPath, token)
+          : { state: 'unavailable', reason: 'unauthorized' };
       let r: FileState;
       if (c.state !== 'ready' && typeof site?.config === 'string') {
         c = { state: 'ready', text: site.config, origin: 'site' };
-        r = typeof site.rules === 'string' ? { state: 'ready', text: site.rules, origin: 'site' } : { state: 'missing' };
+        r =
+          typeof site.rules === 'string' ? { state: 'ready', text: site.rules, origin: 'site' } : { state: 'missing' };
       } else if (c.state === 'ready') {
         const rr = await readRepoFile(cfg.repository, rulesPath(configPath, parseObject(c.text).rules), token);
         r = rr.state === 'unavailable' && rr.reason === 'notfound' ? { state: 'missing' } : rr;
       } else r = c.state === 'missing' ? { state: 'missing' } : c;
       if (live) setFiles({ config: c, rules: r });
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [cfg.repository, configPath, session.provider, session.token, nonce]);
 
   const ops = hist.present;
   const present = useRef<Op[]>(ops);
   present.current = ops;
-  const take = useCallback(() => { const list = present.current; present.current = []; setHist(emptyHistory()); return list; }, []);
-  const giveBack = useCallback((list: Op[]) => setHist((h) => emptyHistory(h.present.reduce<Op[]>((a, o) => addOp(a, o), list))), []);
+  const take = useCallback(() => {
+    const list = present.current;
+    present.current = [];
+    setHist(emptyHistory());
+    return list;
+  }, []);
+  const giveBack = useCallback(
+    (list: Op[]) => setHist((h) => emptyHistory(h.present.reduce<Op[]>((a, o) => addOp(a, o), list))),
+    [],
+  );
   const drop = useCallback(() => setHist(emptyHistory()), []);
   const validRef = useRef(false);
   const published = useMemo(() => ({ config: siteFiles?.config ?? '', rules: siteFiles?.rules ?? null }), [siteFiles]);
-  const prepare = useCallback((list: Op[], saved: Saved) => (demo ? list : completeOps(list, saved, published)), [published, demo]);
+  const prepare = useCallback(
+    (list: Op[], saved: Saved) => (demo ? list : completeOps(list, saved, published)),
+    [published, demo],
+  );
   const api = useMemo(() => {
     if (demo) return siteFiles ? demoApi(siteFiles.config, session.login, store()) : null;
     const proxy = stored && canSave(session) ? keyProxyOf({ key_proxy: cfg.auth?.keyProxy }) : null;
@@ -146,30 +238,86 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     if (!stored) return null;
     if (!siteFiles || (!saving.saved && (demo || canSave(session)))) return { config: null, rules: null };
     if (demo) return { config: saving.saved!.settings, rules: saving.saved!.rules ?? '' };
-    const config = saving.saved ? effectiveText(siteFiles.config, parseObject(saving.saved.settings)).text : siteFiles.config;
+    const config = saving.saved
+      ? effectiveText(siteFiles.config, parseObject(saving.saved.settings)).text
+      : siteFiles.config;
     return { config, rules: saving.saved?.rules ?? siteFiles.rules ?? '' };
   }, [stored, siteFiles, saving.saved]);
   const configText = view ? view.config : files.config?.state === 'ready' ? files.config.text : null;
-  const rulesText = view ? view.rules : files.rules?.state === 'ready' ? files.rules.text : files.rules?.state === 'missing' ? '' : null;
-  const baseConfig = useMemo(() => (configText !== null ? parseObject(configText) : publicObject(cfg)), [configText, cfg]);
+  const rulesText = view
+    ? view.rules
+    : files.rules?.state === 'ready'
+      ? files.rules.text
+      : files.rules?.state === 'missing'
+        ? ''
+        : null;
+  const baseConfig = useMemo(
+    () => (configText !== null ? parseObject(configText) : publicObject(cfg)),
+    [configText, cfg],
+  );
   const configKnown = configText !== null;
-  const paths = useMemo(() => ({ config: configPath, rules: rulesPath(configPath, (ops.findLast((o) => o.k === 'set' && o.file === 'config' && o.key === 'rules') as { value?: unknown } | undefined)?.value ?? baseConfig.rules) }), [configPath, baseConfig, ops]);
+  const paths = useMemo(
+    () => ({
+      config: configPath,
+      rules: rulesPath(
+        configPath,
+        (
+          ops.findLast((o) => o.k === 'set' && o.file === 'config' && o.key === 'rules') as
+            { value?: unknown } | undefined
+        )?.value ?? baseConfig.rules,
+      ),
+    }),
+    [configPath, baseConfig, ops],
+  );
 
   const unsaved = useMemo(() => [...saving.inflight, ...ops], [saving.inflight, ops]);
   const built = useMemo(() => {
     try {
       const done = saving.saved && !demo ? completeOps(unsaved, saving.saved, published) : unsaved;
       const out = result({ config: configText, rules: rulesText }, unsaved);
-      let config = parseObject(configKnown ? (out.config?.after ?? configText) : applyOps(stringify(publicObject(cfg)), unsaved, 'config'));
+      let config = parseObject(
+        configKnown ? (out.config?.after ?? configText) : applyOps(stringify(publicObject(cfg)), unsaved, 'config'),
+      );
       // Saved settings lie over the configuration as a whole, filters of the sources included.
       if (!demo && siteFiles && saving.saved) {
         const settings = applyOps(saving.saved.settings, done, 'config');
-        config = { ...parseObject(effectiveText(siteFiles.config, parseObject(settings)).text), source_filters: parseObject(settings).source_filters };
-        if (out.config) out.config = { before: out.config.before, after: applyOps(siteFiles.config, [...Object.keys(config).filter((k) => k !== 'source_filters' && config[k] !== undefined).map((key): Op => ({ k: 'set', file: 'config', key, value: config[key] }))], 'config') };
+        config = {
+          ...parseObject(effectiveText(siteFiles.config, parseObject(settings)).text),
+          source_filters: parseObject(settings).source_filters,
+        };
+        if (out.config)
+          out.config = {
+            before: out.config.before,
+            after: applyOps(
+              siteFiles.config,
+              [
+                ...Object.keys(config)
+                  .filter((k) => k !== 'source_filters' && config[k] !== undefined)
+                  .map((key): Op => ({ k: 'set', file: 'config', key, value: config[key] })),
+              ],
+              'config',
+            ),
+          };
       }
-      const outputs: Output[] = (['config', 'rules'] as const).flatMap((f) => { const o = out[f]; return o ? [{ file: f, path: paths[f], before: o.before, after: o.after, diff: lineDiff(o.before ?? '', o.after), snippet: o.before === null }] : []; });
+      const outputs: Output[] = (['config', 'rules'] as const).flatMap((f) => {
+        const o = out[f];
+        return o
+          ? [
+              {
+                file: f,
+                path: paths[f],
+                before: o.before,
+                after: o.after,
+                diff: lineDiff(o.before ?? '', o.after),
+                snippet: o.before === null,
+              },
+            ]
+          : [];
+      });
       return { outputs, config, error: false };
-    } catch { return { outputs: [] as Output[], config: baseConfig, error: true }; }
+    } catch {
+      return { outputs: [] as Output[], config: baseConfig, error: true };
+    }
   }, [configText, rulesText, unsaved, cfg, configKnown, paths, baseConfig, saving.saved, siteFiles]);
 
   const issues = useMemo<Issue[]>(() => {
@@ -182,12 +330,24 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     const r = parseRulesFile(built.outputs.find((o) => o.file === 'rules')?.after ?? rulesText ?? '');
     return r.ok ? r.file : { badges: [], archetypes: [], modifiers: [], replaceDefaults: false };
   }, [built, rulesText]);
-  const baseRules = useMemo(() => { const r = parseRulesFile(rulesText ?? ''); return r.ok ? r.file : { badges: [], archetypes: [], modifiers: [], replaceDefaults: false }; }, [rulesText]);
+  const baseRules = useMemo(() => {
+    const r = parseRulesFile(rulesText ?? '');
+    return r.ok ? r.file : { badges: [], archetypes: [], modifiers: [], replaceDefaults: false };
+  }, [rulesText]);
   const ruleIssues = useMemo<RuleIssue[]>(() => {
-    const touched = new Set(ops.filter((o) => o.file === 'rules' && o.k === 'upsert').map((o) => `${o.key}:${(o as { id: string }).id}`));
+    const touched = new Set(
+      ops.filter((o) => o.file === 'rules' && o.k === 'upsert').map((o) => `${o.key}:${(o as { id: string }).id}`),
+    );
     const out: RuleIssue[] = [];
-    for (const b of rulesFile.badges) { const d = badgeFromRule(b); if (touched.has(`badges:${d.id}`) && Object.keys(validateRule(d)).length) out.push({ kind: 'badge', id: d.id }); }
-    for (const a of rulesFile.archetypes) { const d = archetypeFromRule(a); if (touched.has(`archetypes:${d.id}`) && Object.keys(validateRule(d)).length) out.push({ kind: 'archetype', id: d.id }); }
+    for (const b of rulesFile.badges) {
+      const d = badgeFromRule(b);
+      if (touched.has(`badges:${d.id}`) && Object.keys(validateRule(d)).length) out.push({ kind: 'badge', id: d.id });
+    }
+    for (const a of rulesFile.archetypes) {
+      const d = archetypeFromRule(a);
+      if (touched.has(`archetypes:${d.id}`) && Object.keys(validateRule(d)).length)
+        out.push({ kind: 'archetype', id: d.id });
+    }
     return out;
   }, [ops, rulesFile]);
 
@@ -197,31 +357,92 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
   const set = useCallback((next: Op[], coalesce?: string) => setHist((h) => commit(h, next, { coalesce })), []);
   // Where settings are stored, only the editable ones can be changed here.
   const readOnly = stored && !demo && !canSave(session);
-  const allowed = useCallback((list: Op[]) => (readOnly ? [] : fixed ? list.filter((o) => o.file === 'rules' || (EDITABLE_KEYS as readonly string[]).includes(o.key)) : list), [fixed, readOnly]);
-  const putMany = useCallback((list: Op[], coalesce?: string) => { saving.touched(); setHist((h) => commit(h, allowed(list).reduce<Op[]>((a, o) => addOp(a, o), h.present), { coalesce })); }, [allowed]);
+  const allowed = useCallback(
+    (list: Op[]) =>
+      readOnly
+        ? []
+        : fixed
+          ? list.filter((o) => o.file === 'rules' || (EDITABLE_KEYS as readonly string[]).includes(o.key))
+          : list,
+    [fixed, readOnly],
+  );
+  const putMany = useCallback(
+    (list: Op[], coalesce?: string) => {
+      saving.touched();
+      setHist((h) =>
+        commit(
+          h,
+          allowed(list).reduce<Op[]>((a, o) => addOp(a, o), h.present),
+          { coalesce },
+        ),
+      );
+    },
+    [allowed],
+  );
   const put = useCallback((op: Op, coalesce?: string) => putMany([op], coalesce), [putMany]);
-  const setKeys = useCallback((values: Record<string, unknown>, coalesce?: string) => {
-    const list = Object.entries(values).filter(([key]) => !(readOnly || (fixed && !(EDITABLE_KEYS as readonly string[]).includes(key))));
-    if (!list.length) return;
-    saving.touched();
-    setHist((h) => commit(h, list.reduce<Op[]>((present, [key, value]) => {
-      const own = `config:${key}`;
-      if (same(value, baseConfig[key]) && !sending.current.some((o) => o.file === 'config' && o.key === key)) return present.filter((o) => !((o.k === 'set' || o.k === 'unset') && `${o.file}:${o.key}` === own));
-      return addOp(present, value === undefined ? { k: 'unset', file: 'config', key } : { k: 'set', file: 'config', key, value });
-    }, h.present), { coalesce }));
-  }, [baseConfig, fixed, readOnly]);
-  const setKey = useCallback((key: string, value: unknown, coalesce?: string) => setKeys({ [key]: value }, coalesce), [setKeys]);
-  const withdraw = useCallback((t: string) => setHist((h) => commit(h, h.present.filter((o) => target(o) !== t))), []);
+  const setKeys = useCallback(
+    (values: Record<string, unknown>, coalesce?: string) => {
+      const list = Object.entries(values).filter(
+        ([key]) => !(readOnly || (fixed && !(EDITABLE_KEYS as readonly string[]).includes(key))),
+      );
+      if (!list.length) return;
+      saving.touched();
+      setHist((h) =>
+        commit(
+          h,
+          list.reduce<Op[]>((present, [key, value]) => {
+            const own = `config:${key}`;
+            if (same(value, baseConfig[key]) && !sending.current.some((o) => o.file === 'config' && o.key === key))
+              return present.filter((o) => !((o.k === 'set' || o.k === 'unset') && `${o.file}:${o.key}` === own));
+            return addOp(
+              present,
+              value === undefined ? { k: 'unset', file: 'config', key } : { k: 'set', file: 'config', key, value },
+            );
+          }, h.present),
+          { coalesce },
+        ),
+      );
+    },
+    [baseConfig, fixed, readOnly],
+  );
+  const setKey = useCallback(
+    (key: string, value: unknown, coalesce?: string) => setKeys({ [key]: value }, coalesce),
+    [setKeys],
+  );
+  const withdraw = useCallback(
+    (t: string) =>
+      setHist((h) =>
+        commit(
+          h,
+          h.present.filter((o) => target(o) !== t),
+        ),
+      ),
+    [],
+  );
   const removeAt = useCallback((i: number) => setHist((h) => commit(h, removeOp(h.present, i))), []);
-  const dropItem = useCallback((file: FileId, key: string, id: string) => {
-    const inBase = file === 'config' ? Array.isArray(baseConfig[key]) && (baseConfig[key] as Record<string, unknown>[]).some((x) => x?.id === id) : (baseRules[key as 'badges' | 'archetypes'] ?? []).some((x) => x.id === id);
-    setHist((h) => commit(h, inBase ? addOp(h.present, { k: 'drop', file, key, id }) : h.present.filter((o) => target(o) !== `${file}:${key}#${id}`)));
-  }, [baseConfig, baseRules]);
+  const dropItem = useCallback(
+    (file: FileId, key: string, id: string) => {
+      const inBase =
+        file === 'config'
+          ? Array.isArray(baseConfig[key]) && (baseConfig[key] as Record<string, unknown>[]).some((x) => x?.id === id)
+          : (baseRules[key as 'badges' | 'archetypes'] ?? []).some((x) => x.id === id);
+      setHist((h) =>
+        commit(
+          h,
+          inBase
+            ? addOp(h.present, { k: 'drop', file, key, id })
+            : h.present.filter((o) => target(o) !== `${file}:${key}#${id}`),
+        ),
+      );
+    },
+    [baseConfig, baseRules],
+  );
 
   const notify = useCallback((text: string, undoFn?: () => void) => {
     // Where the administration saves, the mark of the bar says how a change goes: a notice of “added to the changes” would not be true.
     if (stored && undoFn) return;
-    const id = ++seq.current; setToasts((t) => [...t.slice(-2), { id, text, undo: undoFn }]);
+    const id = ++seq.current;
+    setToasts((t) => [...t.slice(-2), { id, text, undo: undoFn }]);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 6000);
   }, []);
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
@@ -231,10 +452,24 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     statsCache.current ??= (async () => {
       if (cfg.encrypted) return loadAdminStats(session);
       if (!data.index) return [];
-      const rows = data.index.slice(0, 60); const out: PersonStats[] = []; let next = 0;
+      const rows = data.index.slice(0, 60);
+      const out: PersonStats[] = [];
+      let next = 0;
       const worker = async () => {
         for (let i = next++; i < rows.length; i = next++) {
-          try { const pf = await load<LightPerson>(`data/people/${encodeURIComponent((rows[i] as IndexRow).id)}.json`); const b = await loadYear(pf.years.find((y) => y.key === pf.current) as YearRef); out.push({ id: pf.id, name: pf.name, stats: b.stats, slides: b.slides, commits: b.stats['volume.commits'] }); } catch { /* the person is left out of the preview */ }
+          try {
+            const pf = await load<LightPerson>(`data/people/${encodeURIComponent((rows[i] as IndexRow).id)}.json`);
+            const b = await loadYear(pf.years.find((y) => y.key === pf.current) as YearRef);
+            out.push({
+              id: pf.id,
+              name: pf.name,
+              stats: b.stats,
+              slides: b.slides,
+              commits: b.stats['volume.commits'],
+            });
+          } catch {
+            /* the person is left out of the preview */
+          }
         }
       };
       await Promise.all([worker(), worker(), worker(), worker()]);
@@ -242,17 +477,51 @@ export function AdminProvider({ children }: { children: ComponentChildren }) {
     })();
     return statsCache.current;
   }, [cfg.encrypted, data.index]);
-  useEffect(() => { statsCache.current = null; }, [data.index]);
+  useEffect(() => {
+    statsCache.current = null;
+  }, [data.index]);
 
   const value: AdminCtx = {
-    data, files: view ? { config: view.config === null ? null : { state: 'ready', text: view.config, origin: 'site' }, rules: view.rules === null ? null : { state: 'ready', text: view.rules, origin: 'site' } } : files,
-    paths, reloadFiles: () => setNonce((n) => n + 1), baseConfig, config: built.config, configKnown, rulesFile, baseRules, ops: unsaved, outputs: built.outputs, issues, ruleIssues, valid,
-    saving: stored ? saving : null, credentials, fixed, readOnly,
-    put, putMany, setKey, setKeys, withdraw, removeAt, dropItem,
-    undo: () => setHist(undo), redo: () => setHist(redo), canUndo: !stored && canUndo(hist), canRedo: !stored && canRedo(hist),
-    discard: () => setHist(discard), clear: () => set([]),
-    toasts, notify, dismiss, people,
+    data,
+    files: view
+      ? {
+          config: view.config === null ? null : { state: 'ready', text: view.config, origin: 'site' },
+          rules: view.rules === null ? null : { state: 'ready', text: view.rules, origin: 'site' },
+        }
+      : files,
+    paths,
+    reloadFiles: () => setNonce((n) => n + 1),
+    baseConfig,
+    config: built.config,
+    configKnown,
+    rulesFile,
+    baseRules,
+    ops: unsaved,
+    outputs: built.outputs,
+    issues,
+    ruleIssues,
+    valid,
+    saving: stored ? saving : null,
+    credentials,
+    fixed,
+    readOnly,
+    put,
+    putMany,
+    setKey,
+    setKeys,
+    withdraw,
+    removeAt,
+    dropItem,
+    undo: () => setHist(undo),
+    redo: () => setHist(redo),
+    canUndo: !stored && canUndo(hist),
+    canRedo: !stored && canRedo(hist),
+    discard: () => setHist(discard),
+    clear: () => set([]),
+    toasts,
+    notify,
+    dismiss,
+    people,
   };
   return <Admin.Provider value={value}>{children}</Admin.Provider>;
 }
-

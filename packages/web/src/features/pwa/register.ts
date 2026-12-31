@@ -20,24 +20,43 @@ export async function registerWorker(onUpdate: (ready: boolean) => void): Promis
   sw.addEventListener('controllerchange', () => {
     // The first install also changes the controller (the worker claims the page): that must not reload. Only a version the visitor accepted does.
     if (!wanted || reloading) return;
-    reloading = true; location.reload();
+    reloading = true;
+    location.reload();
   });
   let reg: ServiceWorkerRegistration;
-  try { reg = await sw.register(new URL('./sw.js', document.baseURI).href); } catch { return null; }
+  try {
+    reg = await sw.register(new URL('./sw.js', document.baseURI).href);
+  } catch {
+    return null;
+  }
   if (!reg) return null; // a browser that blocks service workers can resolve with nothing instead of refusing
-  const flag = (w: ServiceWorker | null) => { if (w && sw.controller) { waiting = w; onUpdate(true); } };
+  const flag = (w: ServiceWorker | null) => {
+    if (w && sw.controller) {
+      waiting = w;
+      onUpdate(true);
+    }
+  };
   // A version is new only where another one was active: a first install is no update. Asked when the install starts, since
   // WebKit can report it as installed after it has already claimed the page, which then looks controlled by an older one.
   if (reg.active) flag(reg.waiting);
   reg.addEventListener('updatefound', () => {
     if (!reg.active) return;
     const next = reg.installing;
-    next?.addEventListener('statechange', () => { if (next.state === 'installed') flag(next); });
+    next?.addEventListener('statechange', () => {
+      if (next.state === 'installed') flag(next);
+    });
   });
   // Look for a new version now and then, and when the app comes back to the front. Nothing reloads by itself.
   let last = Date.now();
-  const check = () => { if (Date.now() - last > 10 * 60_000) { last = Date.now(); reg.update().catch(() => undefined); } };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  const check = () => {
+    if (Date.now() - last > 10 * 60_000) {
+      last = Date.now();
+      reg.update().catch(() => undefined);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check();
+  });
   window.setInterval(check, HOUR);
   return reg;
 }

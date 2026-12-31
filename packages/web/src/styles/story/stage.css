@@ -1,30 +1,171 @@
 /* story: everything in cqw, scales with the phone */
-h4{margin:0}
-.sky{display:block;width:100%;height:clamp(220px,34vw,460px);margin-top:36px;touch-action:pan-y}
-.story-list .ah{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 2px 2px}
-.story-list .ah:first-child{padding-top:0}
+h4 {
+  margin: 0;
+}
+.sky {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 34vw, 460px);
+  margin-top: 36px;
+  touch-action: pan-y;
+}
+.story-list .ah {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 14px 2px 2px;
+}
+.story-list .ah:first-child {
+  padding-top: 0;
+}
 /* No blend modes over the stage: with them every frame of the glows underneath recomposes the whole screen. */
-.stage::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 -.5' result='w'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 .5' result='k'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='k'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.actl{position:absolute;z-index:5;top:7cqw;left:4cqw;font-family:var(--mono);font-size:max(11px,2.5cqw);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 -.5' result='w'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 .5' result='k'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='k'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.actl {
+  position: absolute;
+  z-index: 5;
+  top: 7cqw;
+  left: 4cqw;
+  font-family: var(--mono);
+  font-size: max(11px, 2.5cqw);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
 
-.slide{position:absolute;inset:0;z-index:1;padding:15cqw 8cqw 8cqw;display:flex;flex-direction:column;background:var(--bgc);color:var(--fgc);visibility:hidden;overflow:hidden}
-.slide.prev{visibility:visible;z-index:2}
-.slide.on{visibility:visible;z-index:3;animation:wipe .85s cubic-bezier(.7,0,.2,1) both}
-.slide.on.first{animation:none}
-@keyframes wipe{from{clip-path:circle(0% at var(--wx,50%) var(--wy,88%))}to{clip-path:circle(150% at var(--wx,50%) var(--wy,88%))}}
-.stage::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.06),transparent 42%)}
-.toast{position:absolute;z-index:7;left:50%;bottom:6cqw;pointer-events:none;transform:translate(-50%,2cqw);background:rgba(16,18,28,.94);color:var(--white);font:500 3cqw/1.25 var(--mono);padding:1.7cqw 2.8cqw;border-radius:2.2cqw;max-width:80cqw;text-align:center;opacity:0;transition:opacity .15s,transform .2s}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-[data-drag]{touch-action:none;cursor:grab}
-.bgfx{transform:translate(calc(var(--px,0)*-3cqw),calc(var(--py,0)*-3cqw));transition:transform .4s ease-out}
-.sl-open .ring{transform:translate(calc(var(--px,0)*2cqw),calc(var(--py,0)*2cqw))}
+.slide {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 15cqw 8cqw 8cqw;
+  display: flex;
+  flex-direction: column;
+  background: var(--bgc);
+  color: var(--fgc);
+  visibility: hidden;
+  overflow: hidden;
+}
+.slide.prev {
+  visibility: visible;
+  z-index: 2;
+}
+.slide.on {
+  visibility: visible;
+  z-index: 3;
+  animation: wipe 0.85s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.slide.on.first {
+  animation: none;
+}
+@keyframes wipe {
+  from {
+    clip-path: circle(0% at var(--wx, 50%) var(--wy, 88%));
+  }
+  to {
+    clip-path: circle(150% at var(--wx, 50%) var(--wy, 88%));
+  }
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.06), transparent 42%);
+}
+.toast {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: 6cqw;
+  pointer-events: none;
+  transform: translate(-50%, 2cqw);
+  background: rgba(16, 18, 28, 0.94);
+  color: var(--white);
+  font: 500 3cqw/1.25 var(--mono);
+  padding: 1.7cqw 2.8cqw;
+  border-radius: 2.2cqw;
+  max-width: 80cqw;
+  text-align: center;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    transform 0.2s;
+}
+.toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+[data-drag] {
+  touch-action: none;
+  cursor: grab;
+}
+.bgfx {
+  transform: translate(calc(var(--px, 0) * -3cqw), calc(var(--py, 0) * -3cqw));
+  transition: transform 0.4s ease-out;
+}
+.sl-open .ring {
+  transform: translate(calc(var(--px, 0) * 2cqw), calc(var(--py, 0) * 2cqw));
+}
 /* overflows more than it moves (3cqw), so its edge is never seen */
-.bgfx{position:absolute;inset:-5cqw;z-index:-1;overflow:hidden;pointer-events:none}
-.bgfx i{position:absolute;width:85cqw;height:85cqw;border-radius:50%;filter:blur(11cqw);opacity:.45}
-.bgfx i:nth-child(1){left:-30cqw;top:-25cqw;background:var(--hi);opacity:.3}
-.bgfx i:nth-child(2){right:-35cqw;top:40cqw;background:var(--lo)}
-.bgfx i:nth-child(3){left:-20cqw;bottom:-40cqw;background:var(--hi);opacity:.24}
-.on .bgfx i,.prev .bgfx i{animation:drift 13s ease-in-out infinite alternate}
-.on .bgfx i:nth-child(2){animation-duration:17s;animation-delay:-4s}
-.on .bgfx i:nth-child(3){animation-duration:21s;animation-delay:-9s}
-@keyframes drift{from{transform:translate(-8cqw,-5cqw) scale(.95)}to{transform:translate(12cqw,10cqw) scale(1.2)}}
+.bgfx {
+  position: absolute;
+  inset: -5cqw;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bgfx i {
+  position: absolute;
+  width: 85cqw;
+  height: 85cqw;
+  border-radius: 50%;
+  filter: blur(11cqw);
+  opacity: 0.45;
+}
+.bgfx i:nth-child(1) {
+  left: -30cqw;
+  top: -25cqw;
+  background: var(--hi);
+  opacity: 0.3;
+}
+.bgfx i:nth-child(2) {
+  right: -35cqw;
+  top: 40cqw;
+  background: var(--lo);
+}
+.bgfx i:nth-child(3) {
+  left: -20cqw;
+  bottom: -40cqw;
+  background: var(--hi);
+  opacity: 0.24;
+}
+.on .bgfx i,
+.prev .bgfx i {
+  animation: drift 13s ease-in-out infinite alternate;
+}
+.on .bgfx i:nth-child(2) {
+  animation-duration: 17s;
+  animation-delay: -4s;
+}
+.on .bgfx i:nth-child(3) {
+  animation-duration: 21s;
+  animation-delay: -9s;
+}
+@keyframes drift {
+  from {
+    transform: translate(-8cqw, -5cqw) scale(0.95);
+  }
+  to {
+    transform: translate(12cqw, 10cqw) scale(1.2);
+  }
+}

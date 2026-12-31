@@ -1,20 +1,145 @@
 /* The row actions, the selection and the detail panel of a person. */
 /* row actions: round icon buttons; the one that takes something away is tinted */
-.row-icons{display:inline-flex;gap:var(--gap-icons);align-items:center}.row-icons .btn.is-danger{color:var(--err-ink)}.row-icons .btn.is-danger:hover{background:color-mix(in srgb,var(--bs-danger) 14%,transparent)}
-.cell-spark{display:flex;align-items:center;gap:.6rem;justify-content:flex-end;color:var(--bs-primary)}.cell-spark svg{flex:none}.cell-spark b{color:var(--bs-body-color);min-width:3.25rem;text-align:right}
-.bulk{position:sticky;top:calc(var(--topbar-h) + .5rem);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-chips) var(--gap-actions);padding:.55rem .9rem;border-radius:var(--r-pill);background:var(--bs-body-color);color:var(--bs-body-bg);box-shadow:var(--shadow-dropdown);animation:rise .18s ease both}
-.bulk .btn-outline{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 40%,transparent)}.bulk .btn-link{color:inherit;text-decoration:underline}.bulk .btn:disabled{opacity:.45}
+.row-icons {
+  display: inline-flex;
+  gap: var(--gap-icons);
+  align-items: center;
+}
+.row-icons .btn.is-danger {
+  color: var(--err-ink);
+}
+.row-icons .btn.is-danger:hover {
+  background: color-mix(in srgb, var(--bs-danger) 14%, transparent);
+}
+.cell-spark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  color: var(--bs-primary);
+}
+.cell-spark svg {
+  flex: none;
+}
+.cell-spark b {
+  color: var(--bs-body-color);
+  min-width: 3.25rem;
+  text-align: right;
+}
+.bulk {
+  position: sticky;
+  top: calc(var(--topbar-h) + 0.5rem);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-chips) var(--gap-actions);
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--r-pill);
+  background: var(--bs-body-color);
+  color: var(--bs-body-bg);
+  box-shadow: var(--shadow-dropdown);
+  animation: rise 0.18s ease both;
+}
+.bulk .btn-outline {
+  background: transparent;
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.bulk .btn-link {
+  color: inherit;
+  text-decoration: underline;
+}
+.bulk .btn:disabled {
+  opacity: 0.45;
+}
 /* the detail panel */
-.person-drawer{width:min(36rem,100%)}
-.person-drawer .overlay-head{border-bottom:1px solid var(--bs-border-color);padding-bottom:1rem}
-.person-drawer .overlay-head>.avatar{align-self:flex-start}
-.person-drawer .overlay-titles{gap:.5rem}.person-drawer .overlay-titles h2{overflow-wrap:anywhere}.person-drawer .overlay-titles .eyebrow{margin:0 0 -.25rem}
-.person-meta{display:grid;gap:.5rem;justify-items:start;min-width:0;max-width:100%}.person-meta .account{max-width:100%}
-.person-drawer .overlay-body{padding-top:1rem;gap:1.25rem}
-.person-figures{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
-.person-figures .stat-tile{padding:.65rem .75rem;box-shadow:none;align-content:start;min-width:0}.person-figures .stat-value{font-size:1.25rem;overflow-wrap:anywhere}.person-figures .eyebrow{letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
-.drawer .show-all{justify-self:start}
-.drawer-danger{justify-items:start}.drawer .btn-outline-danger{border-color:var(--err-ink);color:var(--err-ink)}.drawer .btn-outline-danger:hover{background:color-mix(in srgb,var(--bs-danger) 12%,var(--bs-card-bg));border-color:var(--err-ink);color:var(--err-ink)}
-.drawer-nav{display:inline-flex;align-items:center;gap:var(--gap-chips);margin-right:auto}
-.drawer-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;padding-top:1rem;border-top:1px solid var(--bs-border-color)}.drawer-sec h3{font-size:.9375rem}
-.sec-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.person-drawer {
+  width: min(36rem, 100%);
+}
+.person-drawer .overlay-head {
+  border-bottom: 1px solid var(--bs-border-color);
+  padding-bottom: 1rem;
+}
+.person-drawer .overlay-head > .avatar {
+  align-self: flex-start;
+}
+.person-drawer .overlay-titles {
+  gap: 0.5rem;
+}
+.person-drawer .overlay-titles h2 {
+  overflow-wrap: anywhere;
+}
+.person-drawer .overlay-titles .eyebrow {
+  margin: 0 0 -0.25rem;
+}
+.person-meta {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+.person-meta .account {
+  max-width: 100%;
+}
+.person-drawer .overlay-body {
+  padding-top: 1rem;
+  gap: 1.25rem;
+}
+.person-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.person-figures .stat-tile {
+  padding: 0.65rem 0.75rem;
+  box-shadow: none;
+  align-content: start;
+  min-width: 0;
+}
+.person-figures .stat-value {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.person-figures .eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.drawer .show-all {
+  justify-self: start;
+}
+.drawer-danger {
+  justify-items: start;
+}
+.drawer .btn-outline-danger {
+  border-color: var(--err-ink);
+  color: var(--err-ink);
+}
+.drawer .btn-outline-danger:hover {
+  background: color-mix(in srgb, var(--bs-danger) 12%, var(--bs-card-bg));
+  border-color: var(--err-ink);
+  color: var(--err-ink);
+}
+.drawer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-chips);
+  margin-right: auto;
+}
+.drawer-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+.drawer-sec h3 {
+  font-size: 0.9375rem;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

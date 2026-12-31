@@ -17,11 +17,21 @@ const slides = new Map<string, WebModuleSlide>();
 const details = new Map<string, { module: string; build: NonNullable<ModuleDefinition['details']>[string] }>();
 const loaded: ModuleDefinition[] = [];
 
-export function registerModules(defs: unknown = (globalThis as { __gitWrappedModules?: unknown }).__gitWrappedModules): ModuleDefinition[] {
-  slides.clear(); details.clear(); loaded.length = 0; clearExtMetrics(); clearModuleCues(); clearModuleChoreo();
+export function registerModules(
+  defs: unknown = (globalThis as { __gitWrappedModules?: unknown }).__gitWrappedModules,
+): ModuleDefinition[] {
+  slides.clear();
+  details.clear();
+  loaded.length = 0;
+  clearExtMetrics();
+  clearModuleCues();
+  clearModuleChoreo();
   for (const d of Array.isArray(defs) ? defs : []) {
     const problems = validateModule(d);
-    if (problems.length) { console.error('Module left out:', problems); continue; }
+    if (problems.length) {
+      console.error('Module left out:', problems);
+      continue;
+    }
     const def = d as ModuleDefinition;
     loaded.push(def);
     for (const s of def.slides ?? []) {
@@ -31,7 +41,11 @@ export function registerModules(defs: unknown = (globalThis as { __gitWrappedMod
     }
     for (const [kind, build] of Object.entries(def.details ?? {})) details.set(kind, { module: def.id, build });
     for (const [id, m] of Object.entries(def.rules?.metrics ?? {})) {
-      try { registerExtMetric({ id, module: def.id, ...m }); } catch (e) { console.error(e); }
+      try {
+        registerExtMetric({ id, module: def.id, ...m });
+      } catch (e) {
+        console.error(e);
+      }
     }
   }
   return loaded;
@@ -58,8 +72,18 @@ export function moduleCtx(x: Ctx, module: string, resolve: (key: string) => unkn
   return { ...x, data: x.s.ext?.[module], has: (key) => !!resolve(key) };
 }
 
-export function moduleView(x: Ctx, kind: string, arg: string, resolve: (key: string) => DetailView | null): DetailView | null {
+export function moduleView(
+  x: Ctx,
+  kind: string,
+  arg: string,
+  resolve: (key: string) => DetailView | null,
+): DetailView | null {
   const d = details.get(kind);
   if (!d) return null;
-  try { return d.build(moduleCtx(x, d.module, resolve), arg); } catch (e) { console.error(`Module "${d.module}", view "${kind}":`, e); return null; }
+  try {
+    return d.build(moduleCtx(x, d.module, resolve), arg);
+  } catch (e) {
+    console.error(`Module "${d.module}", view "${kind}":`, e);
+    return null;
+  }
 }

@@ -1,9 +1,6 @@
 /** The session lives in sessionStorage only (never localStorage, never the URL) and expires on its own. */
 import type { Session, Pending, Store } from './session.types';
 
-
-
-
 const SESSION = 'gw:session';
 const PENDING = 'gw:oauth';
 const NEXT = 'gw:next';
@@ -11,14 +8,27 @@ const NEXT = 'gw:next';
 export const SESSION_MS = 8 * 3600_000;
 
 export function defaultStore(): Store | null {
-  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; }
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 function read<T>(key: string, store: Store | null): T | null {
-  try { const raw = store?.getItem(key); return raw ? (JSON.parse(raw) as T) : null; } catch { return null; }
+  try {
+    const raw = store?.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
 }
 function write(key: string, value: unknown, store: Store | null): void {
-  try { store?.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable: the session lasts this page only */ }
+  try {
+    store?.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable: the session lasts this page only */
+  }
 }
 
 let memory: Session | null = null;
@@ -26,7 +36,10 @@ let memory: Session | null = null;
 export function loadSession(now = Date.now(), store: Store | null = defaultStore()): Session | null {
   const s = read<Session>(SESSION, store) ?? memory;
   if (!s || typeof s.login !== 'string' || typeof s.expiresAt !== 'number') return null;
-  if (s.expiresAt <= now) { clearSession(store); return null; }
+  if (s.expiresAt <= now) {
+    clearSession(store);
+    return null;
+  }
   return s;
 }
 /** The stored session when it has already ended, so that its token can still be revoked. */
@@ -34,27 +47,60 @@ export function expiredSession(now = Date.now(), store: Store | null = defaultSt
   const s = read<Session>(SESSION, store);
   return s && typeof s.expiresAt === 'number' && s.expiresAt <= now ? s : null;
 }
-export function saveSession(s: Session, store: Store | null = defaultStore()): void { memory = s; write(SESSION, s, store); }
-export function clearSession(store: Store | null = defaultStore()): void { memory = null; try { store?.removeItem(SESSION); } catch { /* nothing to clear */ } }
+export function saveSession(s: Session, store: Store | null = defaultStore()): void {
+  memory = s;
+  write(SESSION, s, store);
+}
+export function clearSession(store: Store | null = defaultStore()): void {
+  memory = null;
+  try {
+    store?.removeItem(SESSION);
+  } catch {
+    /* nothing to clear */
+  }
+}
 
 export const savePending = (p: Pending, store: Store | null = defaultStore()): void => write(PENDING, p, store);
 export function takePending(store: Store | null = defaultStore()): Pending | null {
   const p = read<Pending>(PENDING, store);
-  try { store?.removeItem(PENDING); } catch { /* ignore */ }
+  try {
+    store?.removeItem(PENDING);
+  } catch {
+    /* ignore */
+  }
   return p;
 }
-export const rememberNext = (hash: string, store: Store | null = defaultStore()): void => { try { store?.setItem(NEXT, hash); } catch { /* ignore */ } };
+export const rememberNext = (hash: string, store: Store | null = defaultStore()): void => {
+  try {
+    store?.setItem(NEXT, hash);
+  } catch {
+    /* ignore */
+  }
+};
 export function takeNext(store: Store | null = defaultStore()): string | null {
-  try { const n = store?.getItem(NEXT) ?? null; store?.removeItem(NEXT); return n; } catch { return null; }
+  try {
+    const n = store?.getItem(NEXT) ?? null;
+    store?.removeItem(NEXT);
+    return n;
+  } catch {
+    return null;
+  }
 }
 
 /** Signing out forgets everything this page kept. */
 export function signOut(store: Store | null = defaultStore()): void {
   clearSession(store);
-  try { store?.removeItem(PENDING); store?.removeItem(NEXT); store?.removeItem('gw:draft'); } catch { /* ignore */ }
+  try {
+    store?.removeItem(PENDING);
+    store?.removeItem(NEXT);
+    store?.removeItem('gw:draft');
+  } catch {
+    /* ignore */
+  }
 }
 
-export const hasScope = (s: Session | null, scope: string): boolean => !!s && (s.scope ?? '').split(/[ ,]+/).includes(scope);
+export const hasScope = (s: Session | null, scope: string): boolean =>
+  !!s && (s.scope ?? '').split(/[ ,]+/).includes(scope);
 
 /** GitHub Apps return no scopes (their permissions come from the installation), OAuth Apps always return them. */
 export const isAppToken = (s: Session | null): boolean => !!s && s.provider === 'github' && s.scope === '';

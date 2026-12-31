@@ -1,42 +1,250 @@
 /* The story page: stage, controls, screen strip and side panel.
    On a phone the stage is one upright screen; from 641 px it is a landscape canvas, between 4:3 and 16:9 (`data-mode` says which). */
-.stage-page{position:relative;isolation:isolate;min-height:calc(100dvh - var(--topbar-h));padding-bottom:1rem}
-.ambient{position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 70% at 50% 45%,color-mix(in srgb,var(--amb,var(--blue)) 55%,transparent),transparent 75%),color-mix(in srgb,var(--amb,var(--blue)) 12%,var(--bs-body-bg));transition:background .9s}
-.stage-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-block:.75rem}.stage-title{font-size:1rem;flex:1;min-width:8rem}
-.stage-layout{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding-inline:1rem}
-.stage-back-float{display:none}
-.stage-page.is-full{background:var(--bs-body-bg);overflow:auto}.stage-page.is-full .stage-bar{display:none}
+.stage-page {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100dvh - var(--topbar-h));
+  padding-bottom: 1rem;
+}
+.ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--amb, var(--blue)) 55%, transparent), transparent 75%),
+    color-mix(in srgb, var(--amb, var(--blue)) 12%, var(--bs-body-bg));
+  transition: background 0.9s;
+}
+.stage-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-block: 0.75rem;
+}
+.stage-title {
+  font-size: 1rem;
+  flex: 1;
+  min-width: 8rem;
+}
+.stage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-inline: 1rem;
+}
+.stage-back-float {
+  display: none;
+}
+.stage-page.is-full {
+  background: var(--bs-body-bg);
+  overflow: auto;
+}
+.stage-page.is-full .stage-bar {
+  display: none;
+}
 
-.player-slot{min-width:0;width:100%;display:grid;justify-items:center}
-.story-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;width:100%;padding:0}
-.story-main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:.75rem;align-content:start}
-.player{position:relative;min-width:0;width:min(100%,calc(var(--stage-h,560px)*.5625));outline:none}
-.sdeck{display:block}
-.nv,.rail{display:none}
-.phone{padding:0;border-radius:1.25rem;background:var(--ink);box-shadow:0 2rem 4rem -1rem rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12)}
-.stage{position:relative;overflow:hidden;border-radius:1.25rem;aspect-ratio:9/16;container-type:size;container-name:stage;background:var(--ink);isolation:isolate}
-.prog{position:absolute;z-index:5;top:3.4cqw;left:4cqw;right:4cqw;display:flex;gap:1.2cqw}
-.seg{flex:1;height:.9cqw;border-radius:9px;background:rgba(128,128,128,.4);overflow:hidden}
-.seg i{display:block;height:100%;width:100%;background:currentColor;scale:0 1;transform-origin:0 50%}.seg.done i{scale:1 1}
-.seg.active i{scale:1 1;animation:fill var(--dur,10s) linear var(--delay,0ms) backwards}
-.player.paused .seg.active i{animation-play-state:paused}.player.still .seg.active i{animation:none}
-@keyframes fill{from{scale:0 1}to{scale:1 1}}
-.ctrl{display:flex;align-items:center;gap:.6rem}
-.ctrl button{width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--bs-border-color);background:var(--bs-card-bg);color:var(--bs-body-color);display:grid;place-items:center;transition:transform .15s,box-shadow .15s}
-.ctrl button:hover{box-shadow:var(--shadow-raised)}.ctrl button:active{transform:scale(.94)}
-.ctrl svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.cap{font-size:.8125rem;color:var(--bs-secondary-color);text-align:center;max-width:32rem;min-height:1.4em}
-.cap.covering{visibility:hidden}
-.share-row{display:flex;gap:var(--gap-actions);flex-wrap:wrap;justify-content:center}
-.sbar{display:grid;justify-items:center;gap:.5rem}
+.player-slot {
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+.story-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  padding: 0;
+}
+.story-main {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+  align-content: start;
+}
+.player {
+  position: relative;
+  min-width: 0;
+  width: min(100%, calc(var(--stage-h, 560px) * 0.5625));
+  outline: none;
+}
+.sdeck {
+  display: block;
+}
+.nv,
+.rail {
+  display: none;
+}
+.phone {
+  padding: 0;
+  border-radius: 1.25rem;
+  background: var(--ink);
+  box-shadow:
+    0 2rem 4rem -1rem rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  aspect-ratio: 9/16;
+  container-type: size;
+  container-name: stage;
+  background: var(--ink);
+  isolation: isolate;
+}
+.prog {
+  position: absolute;
+  z-index: 5;
+  top: 3.4cqw;
+  left: 4cqw;
+  right: 4cqw;
+  display: flex;
+  gap: 1.2cqw;
+}
+.seg {
+  flex: 1;
+  height: 0.9cqw;
+  border-radius: 9px;
+  background: rgba(128, 128, 128, 0.4);
+  overflow: hidden;
+}
+.seg i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: 0 50%;
+}
+.seg.done i {
+  scale: 1 1;
+}
+.seg.active i {
+  scale: 1 1;
+  animation: fill var(--dur, 10s) linear var(--delay, 0ms) backwards;
+}
+.player.paused .seg.active i {
+  animation-play-state: paused;
+}
+.player.still .seg.active i {
+  animation: none;
+}
+@keyframes fill {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+.ctrl {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ctrl button {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-card-bg);
+  color: var(--bs-body-color);
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.ctrl button:hover {
+  box-shadow: var(--shadow-raised);
+}
+.ctrl button:active {
+  transform: scale(0.94);
+}
+.ctrl svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cap {
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+  text-align: center;
+  max-width: 32rem;
+  min-height: 1.4em;
+}
+.cap.covering {
+  visibility: hidden;
+}
+.share-row {
+  display: flex;
+  gap: var(--gap-actions);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.sbar {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
 
 /* share button of each screen: visible but discreet, in the text colour of the screen */
-.shr-btn{position:absolute;z-index:6;top:5.4cqw;right:4cqw;width:max(2.25rem,9cqw);aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--fg,#fff) 38%,transparent);background:color-mix(in srgb,var(--fg,#fff) 10%,transparent);color:var(--fg,#fff);backdrop-filter:blur(6px);opacity:.78;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1),background .2s}
-.shr-btn svg{width:48%;height:48%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.shr-btn:hover{opacity:1;transform:scale(1.08);background:color-mix(in srgb,var(--fg,#fff) 20%,transparent)}
-.shr-btn:active{transform:scale(.92)}
-.shr-btn:focus-visible{opacity:1}
+.shr-btn {
+  position: absolute;
+  z-index: 6;
+  top: 5.4cqw;
+  right: 4cqw;
+  width: max(2.25rem, 9cqw);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--fg, #fff) 38%, transparent);
+  background: color-mix(in srgb, var(--fg, #fff) 10%, transparent);
+  color: var(--fg, #fff);
+  backdrop-filter: blur(6px);
+  opacity: 0.78;
+  transition:
+    opacity 0.2s,
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background 0.2s;
+}
+.shr-btn svg {
+  width: 48%;
+  height: 48%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shr-btn:hover {
+  opacity: 1;
+  transform: scale(1.08);
+  background: color-mix(in srgb, var(--fg, #fff) 20%, transparent);
+}
+.shr-btn:active {
+  transform: scale(0.92);
+}
+.shr-btn:focus-visible {
+  opacity: 1;
+}
 /* a finger's worth of target around the button, whatever its size */
-.shr-btn::after{content:"";position:absolute;inset:min(0px,calc((100% - 2.75rem) / 2))}
+.shr-btn::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 2.75rem) / 2));
+}
 /* leaving the story on a phone: a cross, the twin of the share button (see the phone queries) */
-.xit-btn{display:none}
+.xit-btn {
+  display: none;
+}

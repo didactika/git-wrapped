@@ -17,7 +17,7 @@ const bare = (css: string): string =>
     .replace(/;}/g, '}')
     .replace(/}/g, '}\n');
 
-export const files = [...read('index.css').matchAll(/^@import '\.\/([^']+)';$/gm)].map((m) => {
+export const files = [...read('index.css').matchAll(/^@import ["']\.\/([^"']+)["'];$/gm)].map((m) => {
   const name = m[1] as string;
   return { name, css: bare(read(name)) };
 });

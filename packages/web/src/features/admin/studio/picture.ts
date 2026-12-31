@@ -38,7 +38,10 @@ export function encodeImage(draw: Draw, source: number = MAX_IMAGE_SIDE): string
     if (webp) {
       for (const q of QUALITIES) {
         const uri = draw(size, 'image/webp', q);
-        if (!uri.startsWith('data:image/webp')) { webp = false; break; }
+        if (!uri.startsWith('data:image/webp')) {
+          webp = false;
+          break;
+        }
         if (checkImage(uri).ok) return uri;
       }
       if (webp) continue;
@@ -50,25 +53,39 @@ export function encodeImage(draw: Draw, source: number = MAX_IMAGE_SIDE): string
 }
 
 /** Opens a file as a picture the canvas can draw. */
-export async function openPicture(f: File): Promise<{ ok: true; image: ImageBitmap } | { ok: false; problem: SourceProblem }> {
+export async function openPicture(
+  f: File,
+): Promise<{ ok: true; image: ImageBitmap } | { ok: false; problem: SourceProblem }> {
   const early = sourceProblem(f);
   if (early) return { ok: false, problem: early };
   try {
     const image = await createImageBitmap(f);
-    if (image.width * image.height > MAX_SOURCE_PIXELS) { image.close(); return { ok: false, problem: 'big' }; }
+    if (image.width * image.height > MAX_SOURCE_PIXELS) {
+      image.close();
+      return { ok: false, problem: 'big' };
+    }
     return { ok: true, image };
-  } catch { return { ok: false, problem: 'unreadable' }; }
+  } catch {
+    return { ok: false, problem: 'unreadable' };
+  }
 }
 
 export function drawCrop(canvas: HTMLCanvasElement, image: ImageBitmap, c: Crop, size: number): void {
   canvas.width = canvas.height = size;
   const g = canvas.getContext('2d')!;
   const { sx, sy, side } = cropSquare(image.width, image.height, c);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
   g.drawImage(image, sx, sy, side, side, 0, 0, size, size);
 }
 
 export function pictureOf(image: ImageBitmap, c: Crop): string | null {
   const canvas = document.createElement('canvas');
-  return encodeImage((size, type, quality) => { drawCrop(canvas, image, c, size); return canvas.toDataURL(type, quality); }, cropSquare(image.width, image.height, c).side);
+  return encodeImage(
+    (size, type, quality) => {
+      drawCrop(canvas, image, c, size);
+      return canvas.toDataURL(type, quality);
+    },
+    cropSquare(image.width, image.height, c).side,
+  );
 }

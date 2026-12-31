@@ -13,8 +13,20 @@ const dicts: Record<string, Dict> = {};
 for (const l of ['en', 'es']) dicts[l] = JSON.parse(readFileSync(join(locales, `${l}.json`), 'utf8')) as Dict;
 
 const period = resolvePeriod({ mode: 'calendar-year', year: 2026 }, new Date('2026-12-20T12:00:00Z'));
-const b = buildBundle({ person: { id: 'demo', name: 'Demo Person' }, events: syntheticEvents(7, DEMO_PERSONA, '2026-01-01', '2026-12-31'), period });
-const x: Ctx = { b, s: b.stats, t: createT(dicts, 'en', 'en'), n: String, d: (v) => String(Math.round(v * 10) / 10), locale: 'en', name: b.person.name };
+const b = buildBundle({
+  person: { id: 'demo', name: 'Demo Person' },
+  events: syntheticEvents(7, DEMO_PERSONA, '2026-01-01', '2026-12-31'),
+  period,
+});
+const x: Ctx = {
+  b,
+  s: b.stats,
+  t: createT(dicts, 'en', 'en'),
+  n: String,
+  d: (v) => String(Math.round(v * 10) / 10),
+  locale: 'en',
+  name: b.person.name,
+};
 const kinds = Object.keys(SUMMARY_TONE) as SummaryKind[];
 
 describe('the sheet behind each card of the year', () => {
@@ -32,7 +44,18 @@ describe('the sheet behind each card of the year', () => {
   });
 
   it('offers no view for what has nothing to tell', () => {
-    const empty: Ctx = { ...x, s: { ...x.s, 'volume.commits': 0, 'calendar.days': {}, 'code.repos': [], 'code.languages': [], 'streak.longest': 0 }, b: { ...b, profile: { ...b.profile, badges: [] } } };
+    const empty: Ctx = {
+      ...x,
+      s: {
+        ...x.s,
+        'volume.commits': 0,
+        'calendar.days': {},
+        'code.repos': [],
+        'code.languages': [],
+        'streak.longest': 0,
+      },
+      b: { ...b, profile: { ...b.profile, badges: [] } },
+    };
     for (const kind of kinds) expect(summaryView(empty, kind), kind).toBeNull();
   });
 });

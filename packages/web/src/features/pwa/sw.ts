@@ -7,11 +7,32 @@
  *    (see rules.ts: those requests are left to the browser as if there were no worker).
  *  - A new version waits until the visitor accepts it; nothing reloads by itself.
  */
-import { CONFIG_PATH, OFFLINE_PAGE, SHELL_PAGE, cacheName, isStaleCache, isStorable, landedWhereAsked, relativePath, revalidation, sanitizeBuild, strategyFor, type Build, type ResponseFacts } from '@git-wrapped/core/pwa';
+import {
+  CONFIG_PATH,
+  OFFLINE_PAGE,
+  SHELL_PAGE,
+  cacheName,
+  isStaleCache,
+  isStorable,
+  landedWhereAsked,
+  relativePath,
+  revalidation,
+  sanitizeBuild,
+  strategyFor,
+  type Build,
+  type ResponseFacts,
+} from '@git-wrapped/core/pwa';
 
-interface Ext extends Event { waitUntil(p: Promise<unknown>): void }
-interface FetchEvt extends Ext { request: Request; respondWith(r: Promise<Response> | Response): void }
-interface MsgEvt extends Ext { data: unknown }
+interface Ext extends Event {
+  waitUntil(p: Promise<unknown>): void;
+}
+interface FetchEvt extends Ext {
+  request: Request;
+  respondWith(r: Promise<Response> | Response): void;
+}
+interface MsgEvt extends Ext {
+  data: unknown;
+}
 interface Worker {
   registration: { scope: string; update(): Promise<unknown> };
   clients: { claim(): Promise<void> };
@@ -25,7 +46,11 @@ const sw = self as unknown as Worker;
 /** Replaced by the CLI with the JSON of the build. Left as is (development), the worker has nothing to keep. */
 const RAW = '__GW_BUILD__';
 function readBuild(): Build {
-  try { return sanitizeBuild(JSON.parse(RAW)); } catch { return { version: 'dev', files: [] }; }
+  try {
+    return sanitizeBuild(JSON.parse(RAW));
+  } catch {
+    return { version: 'dev', files: [] };
+  }
 }
 const BUILD = readBuild();
 const NAME = cacheName(BUILD.version, sw.registration.scope);
@@ -35,7 +60,13 @@ const abs = (rel: string): string => new URL(rel === './' ? SHELL_PAGE : rel, SC
 /** Time the network has before the stored copy of the configuration is used instead. */
 const CONFIG_WAIT_MS = 4000;
 
-const facts = (r: Response): ResponseFacts => ({ status: r.status, type: r.type, cacheControl: r.headers.get('cache-control'), vary: r.headers.get('vary'), setCookie: r.headers.has('set-cookie') });
+const facts = (r: Response): ResponseFacts => ({
+  status: r.status,
+  type: r.type,
+  cacheControl: r.headers.get('cache-control'),
+  vary: r.headers.get('vary'),
+  setCookie: r.headers.has('set-cookie'),
+});
 
 /** A response that went through a redirect cannot answer a navigation: it is rebuilt without the flag. */
 async function plain(r: Response): Promise<Response> {
@@ -46,11 +77,14 @@ async function plain(r: Response): Promise<Response> {
 async function precache(): Promise<void> {
   const cache = await caches.open(NAME);
   // All or nothing: if one file fails, this version is not installed and the previous one keeps working.
-  await Promise.all(BUILD.files.map(async (rel) => {
-    const res = await fetch(abs(rel), { cache: 'reload' });
-    if (!isStorable(facts(res)) || !landedWhereAsked(abs(rel), res.url)) throw new Error(`no se puede guardar ${rel}`);
-    await cache.put(abs(rel), await plain(res));
-  }));
+  await Promise.all(
+    BUILD.files.map(async (rel) => {
+      const res = await fetch(abs(rel), { cache: 'reload' });
+      if (!isStorable(facts(res)) || !landedWhereAsked(abs(rel), res.url))
+        throw new Error(`no se puede guardar ${rel}`);
+      await cache.put(abs(rel), await plain(res));
+    }),
+  );
 }
 
 async function clean(): Promise<void> {
@@ -59,17 +93,23 @@ async function clean(): Promise<void> {
 }
 
 const offlinePage = async (cache: Cache): Promise<Response> =>
-  (await cache.match(abs(OFFLINE_PAGE))) ?? new Response('Offline', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  (await cache.match(abs(OFFLINE_PAGE))) ??
+  new Response('Offline', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
 /** Page loads: always the stored shell (the route lives in the hash), the stored copy first. The address that was asked for is never stored. */
 async function navigate(e: FetchEvt): Promise<Response> {
   const cache = await caches.open(NAME);
   const hit = await cache.match(abs(SHELL_PAGE));
-  if (hit) { e.waitUntil(sw.registration.update().catch(() => undefined)); return hit; }
+  if (hit) {
+    e.waitUntil(sw.registration.update().catch(() => undefined));
+    return hit;
+  }
   try {
     const res = await fetch(abs(SHELL_PAGE), { cache: 'no-cache' });
     if (res.ok && landedWhereAsked(abs(SHELL_PAGE), res.url)) return await plain(res);
-  } catch { /* offline */ }
+  } catch {
+    /* offline */
+  }
   return offlinePage(cache);
 }
 
@@ -84,9 +124,14 @@ async function shell(e: FetchEvt, rel: string): Promise<Response> {
       if (!isStorable(facts(res)) || !landedWhereAsked(abs(rel), res.url)) return null;
       await cache.put(abs(rel), res.clone());
       return res;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   };
-  if (hit) { if (mode === 'refetch') e.waitUntil(refresh()); return hit; }
+  if (hit) {
+    if (mode === 'refetch') e.waitUntil(refresh());
+    return hit;
+  }
   return (await refresh()) ?? Response.error();
 }
 
@@ -104,7 +149,9 @@ async function config(e: FetchEvt): Promise<Response> {
   try {
     const res = await Promise.race([fromNetwork, late]);
     return res.ok ? res : saved;
-  } catch { return saved; }
+  } catch {
+    return saved;
+  }
 }
 
 sw.addEventListener('install', (e) => e.waitUntil(precache()));
@@ -115,7 +162,11 @@ sw.addEventListener('message', (e) => {
 });
 sw.addEventListener('fetch', (e) => {
   const r = e.request;
-  const s = strategyFor({ method: r.method, mode: r.mode, url: r.url, authorization: r.headers.has('authorization') }, SCOPE, FILES);
+  const s = strategyFor(
+    { method: r.method, mode: r.mode, url: r.url, authorization: r.headers.has('authorization') },
+    SCOPE,
+    FILES,
+  );
   if (s === 'bypass') return;
   if (s === 'navigate') e.respondWith(navigate(e));
   else if (s === 'config') e.respondWith(config(e));

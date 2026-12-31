@@ -8,14 +8,22 @@ import { issueText, validateConfig } from '../shared/ops';
 import { editedSource } from '../shared/unknown';
 import type { SourceEntry, Repos } from './sources.types';
 
-
 export const fieldsOf = (type: string): PlatformField[] => (isPlatformId(type) ? PLATFORMS[type].fields : []);
 export const hasFilter = (type: string): boolean => fieldsOf(type).some((f) => f.kind === 'filter');
-export const reposOf = (s: SourceEntry): Required<Repos> => ({ include: s.repos?.include?.length ? s.repos.include : ['*'], exclude: s.repos?.exclude ?? [], archived: s.repos?.archived ?? false, forks: s.repos?.forks ?? false });
+export const reposOf = (s: SourceEntry): Required<Repos> => ({
+  include: s.repos?.include?.length ? s.repos.include : ['*'],
+  exclude: s.repos?.exclude ?? [],
+  archived: s.repos?.archived ?? false,
+  forks: s.repos?.forks ?? false,
+});
 
 export function newSource(type: string): SourceEntry {
   const token = fieldsOf(type).find((f) => f.name === 'token_env')?.default;
-  return { type, ...(token ? { token_env: token } : {}), ...(hasFilter(type) ? { repos: { include: ['*'], exclude: [], archived: false, forks: false } } : {}) };
+  return {
+    type,
+    ...(token ? { token_env: token } : {}),
+    ...(hasFilter(type) ? { repos: { include: ['*'], exclude: [], archived: false, forks: false } } : {}),
+  };
 }
 
 /**
@@ -29,8 +37,13 @@ export function cleanSource(s: SourceEntry): SourceEntry {
     let v = s[f.name];
     if (typeof v === 'string') v = f.kind === 'host' ? normalizeHost(v) : v.trim();
     if (f.name === 'token_env' && !v) v = f.default;
-    const empty = v === undefined || v === '' || (Array.isArray(v) && !v.length && !f.required) || (f.kind === 'boolean' && v === false && !f.default);
-    if (empty) delete out[f.name]; else out[f.name] = v;
+    const empty =
+      v === undefined ||
+      v === '' ||
+      (Array.isArray(v) && !v.length && !f.required) ||
+      (f.kind === 'boolean' && v === false && !f.default);
+    if (empty) delete out[f.name];
+    else out[f.name] = v;
   }
   return hasFilter(s.type) ? (editedSource(out, {}, reposOf(s)) as SourceEntry) : out;
 }
@@ -39,7 +52,8 @@ export type FieldError = 'required' | 'host' | 'env' | 'url' | 'insecure' | 'kno
 
 /** What the schema of the core says about one source, by field. `other` keeps what no field explains. */
 export function sourceErrors(s: SourceEntry, locale = 'en'): { fields: Record<string, FieldError>; other: string[] } {
-  const fields: Record<string, FieldError> = {}; const other: string[] = [];
+  const fields: Record<string, FieldError> = {};
+  const other: string[] = [];
   const known = new Map(fieldsOf(s.type).map((f) => [f.name, f]));
   for (const f of known.values()) {
     const v = s[f.name];
@@ -49,8 +63,24 @@ export function sourceErrors(s: SourceEntry, locale = 'en'): { fields: Record<st
     if (!issue.path.startsWith('sources')) continue;
     const name = issue.path.split('.')[2] ?? '';
     const f = known.get(name);
-    if (!f) { other.push(issueText(issue, locale)); continue; }
-    fields[name] ??= name === 'url' ? 'url' : name === 'insecure' ? 'insecure' : name === 'known_hosts_env' ? 'knownHosts' : f.kind === 'host' ? (s[name] ? 'host' : 'required') : f.kind === 'env' ? 'env' : 'value';
+    if (!f) {
+      other.push(issueText(issue, locale));
+      continue;
+    }
+    fields[name] ??=
+      name === 'url'
+        ? 'url'
+        : name === 'insecure'
+          ? 'insecure'
+          : name === 'known_hosts_env'
+            ? 'knownHosts'
+            : f.kind === 'host'
+              ? s[name]
+                ? 'host'
+                : 'required'
+              : f.kind === 'env'
+                ? 'env'
+                : 'value';
   }
   return { fields, other };
 }
@@ -61,7 +91,12 @@ export function sourceTitle(s: SourceEntry): string {
   const p = PLATFORMS[s.type];
   const text = (v: unknown) => (Array.isArray(v) ? v.join(', ') : typeof v === 'string' ? v : '');
   if (typeof s.name === 'string' && s.name) return s.name;
-  const what = p.fields.filter((f) => f.required && f.kind !== 'host').map((f) => text(s[f.name])).filter(Boolean).join(', ') || text(s.projects);
+  const what =
+    p.fields
+      .filter((f) => f.required && f.kind !== 'host')
+      .map((f) => text(s[f.name]))
+      .filter(Boolean)
+      .join(', ') || text(s.projects);
   const host = fieldsOf(s.type).some((f) => f.kind === 'host') ? text(s.host) || p.defaultHost || '' : '';
   return [host === 'github.com' ? '' : host, what].filter(Boolean).join(' · ') || p.name;
 }

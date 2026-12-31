@@ -2,119 +2,119 @@
    The sheets of each design are beside the design (story/designs); those of the badge editor load with it (pages/admin/editor). */
 
 /* Fonts */
-@import './base/fonts.css';
+@import "./base/fonts.css";
 
 /* Design tokens */
-@import './base/tokens.css';
+@import "./base/tokens.css";
 
 /* The app: base, layout, components and the home page */
-@import './base/elements.css';
-@import './layout/page.css';
-@import './components/buttons.css';
-@import './components/chips-badges.css';
-@import './layout/topbar.css';
-@import './components/cards.css';
-@import './components/tabs.css';
-@import './components/forms.css';
-@import './components/dropdowns.css';
-@import './components/switches.css';
-@import './components/checkboxes.css';
-@import './components/tables.css';
-@import './components/detail-panel.css';
-@import './pages/setup/setup.css';
-@import './components/charts.css';
-@import './pages/home/cover.css';
-@import './pages/home/welcome.css';
-@import './pages/home/wrapped-banner.css';
-@import './pages/home/summary.css';
-@import './utilities/motion-touch.css';
-@import './pages/journey/overview.css';
-@import './components/token-field.css';
-@import './utilities/focus.css';
-@import './pages/home/year-detail.css';
-@import './components/ghosts.css';
+@import "./base/elements.css";
+@import "./layout/page.css";
+@import "./components/buttons.css";
+@import "./components/chips-badges.css";
+@import "./layout/topbar.css";
+@import "./components/cards.css";
+@import "./components/tabs.css";
+@import "./components/forms.css";
+@import "./components/dropdowns.css";
+@import "./components/switches.css";
+@import "./components/checkboxes.css";
+@import "./components/tables.css";
+@import "./components/detail-panel.css";
+@import "./pages/setup/setup.css";
+@import "./components/charts.css";
+@import "./pages/home/cover.css";
+@import "./pages/home/welcome.css";
+@import "./pages/home/wrapped-banner.css";
+@import "./pages/home/summary.css";
+@import "./utilities/motion-touch.css";
+@import "./pages/journey/overview.css";
+@import "./components/token-field.css";
+@import "./utilities/focus.css";
+@import "./pages/home/year-detail.css";
+@import "./components/ghosts.css";
 
 /* The story player */
-@import './story/stage.css';
-@import './story/typography.css';
-@import './story/screens/opening.css';
-@import './story/screens/habits.css';
-@import './story/screens/community.css';
-@import './story/screens/archetype.css';
-@import './story/screens/awards.css';
-@import './story/screens/share.css';
-@import './story/pressable.css';
-@import './story/detail/sheet.css';
-@import './story/detail/content.css';
-@import './story/detail/tones.css';
+@import "./story/stage.css";
+@import "./story/typography.css";
+@import "./story/screens/opening.css";
+@import "./story/screens/habits.css";
+@import "./story/screens/community.css";
+@import "./story/screens/archetype.css";
+@import "./story/screens/awards.css";
+@import "./story/screens/share.css";
+@import "./story/pressable.css";
+@import "./story/detail/sheet.css";
+@import "./story/detail/content.css";
+@import "./story/detail/tones.css";
 
 /* Shared pieces of the chrome */
-@import './layout/brand.css';
-@import './components/menu.css';
-@import './components/dialog.css';
-@import './layout/washes.css';
+@import "./layout/brand.css";
+@import "./components/menu.css";
+@import "./components/dialog.css";
+@import "./layout/washes.css";
 
 /* The login */
-@import './pages/login/scene.css';
-@import './pages/login/card.css';
-@import './pages/login/deck.css';
-@import './pages/login/responsive.css';
+@import "./pages/login/scene.css";
+@import "./pages/login/card.css";
+@import "./pages/login/deck.css";
+@import "./pages/login/responsive.css";
 
 /* The story page */
-@import './story/page/stage.css';
-@import './story/page/phone.css';
-@import './story/page/desktop.css';
-@import './story/page/touch-landscape.css';
+@import "./story/page/stage.css";
+@import "./story/page/phone.css";
+@import "./story/page/desktop.css";
+@import "./story/page/touch-landscape.css";
 
 /* The wide stage */
-@import './story/wide.css';
+@import "./story/wide.css";
 
 /* Badges and archetypes */
-@import './components/badges/medal.css';
-@import './components/badges/designs.css';
+@import "./components/badges/medal.css";
+@import "./components/badges/designs.css";
 
 /* The share sheet */
-@import './components/share/sheet.css';
-@import './components/share/snapshot.css';
+@import "./components/share/sheet.css";
+@import "./components/share/snapshot.css";
 
 /* The looks of the years */
-@import './story/looks/backgrounds.css';
-@import './story/looks/motion.css';
-@import './story/looks/compositions.css';
-@import './story/looks/compositions-2.css';
+@import "./story/looks/backgrounds.css";
+@import "./story/looks/motion.css";
+@import "./story/looks/compositions.css";
+@import "./story/looks/compositions-2.css";
 
 /* The installed app */
-@import './pages/pwa/window.css';
-@import './pages/pwa/dock.css';
-@import './pages/pwa/sheet.css';
-@import './pages/pwa/illustrations.css';
+@import "./pages/pwa/window.css";
+@import "./pages/pwa/dock.css";
+@import "./pages/pwa/sheet.css";
+@import "./pages/pwa/illustrations.css";
 
 /* The statistics explorer */
-@import './pages/journey/layout.css';
-@import './pages/journey/filters.css';
-@import './pages/journey/kpis.css';
-@import './pages/journey/cards.css';
-@import './pages/journey/readout.css';
-@import './pages/journey/plots.css';
-@import './pages/journey/calendar.css';
-@import './pages/journey/detail.css';
-@import './pages/journey/compare.css';
-@import './pages/journey/responsive.css';
+@import "./pages/journey/layout.css";
+@import "./pages/journey/filters.css";
+@import "./pages/journey/kpis.css";
+@import "./pages/journey/cards.css";
+@import "./pages/journey/readout.css";
+@import "./pages/journey/plots.css";
+@import "./pages/journey/calendar.css";
+@import "./pages/journey/detail.css";
+@import "./pages/journey/compare.css";
+@import "./pages/journey/responsive.css";
 
 /* The administration */
-@import './pages/admin/sidebar.css';
-@import './pages/admin/page.css';
-@import './pages/admin/dashboard/figures.css';
-@import './pages/admin/dashboard/charts.css';
-@import './pages/admin/shared/controls.css';
-@import './pages/admin/shared/overlays.css';
-@import './pages/admin/people/table.css';
-@import './pages/admin/people/drawer.css';
-@import './pages/admin/sources.css';
-@import './pages/admin/studio.css';
-@import './pages/admin/sign-in.css';
-@import './pages/admin/sync.css';
-@import './pages/admin/responsive/layout.css';
-@import './pages/admin/responsive/adjustments.css';
-@import './pages/admin/responsive/narrow.css';
-@import './pages/admin/kept-data.css';
+@import "./pages/admin/sidebar.css";
+@import "./pages/admin/page.css";
+@import "./pages/admin/dashboard/figures.css";
+@import "./pages/admin/dashboard/charts.css";
+@import "./pages/admin/shared/controls.css";
+@import "./pages/admin/shared/overlays.css";
+@import "./pages/admin/people/table.css";
+@import "./pages/admin/people/drawer.css";
+@import "./pages/admin/sources.css";
+@import "./pages/admin/studio.css";
+@import "./pages/admin/sign-in.css";
+@import "./pages/admin/sync.css";
+@import "./pages/admin/responsive/layout.css";
+@import "./pages/admin/responsive/adjustments.css";
+@import "./pages/admin/responsive/narrow.css";
+@import "./pages/admin/kept-data.css";

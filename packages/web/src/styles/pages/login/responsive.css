@@ -1,26 +1,82 @@
 /* narrow screens: the access card comes right after the headline, so it is on the first screen */
-@media (max-width:899px){
-  .login-grid{gap:1.1rem;padding-block:.25rem 2rem}
-  .login-intro{gap:.6rem}
-  .login-card .card-body{padding:1.25rem;gap:1rem}
-  .login-head .card-title{font-size:1.6rem}
-  .dfloat.f-c{display:none}
+@media (max-width: 899px) {
+  .login-grid {
+    gap: 1.1rem;
+    padding-block: 0.25rem 2rem;
+  }
+  .login-intro {
+    gap: 0.6rem;
+  }
+  .login-card .card-body {
+    padding: 1.25rem;
+    gap: 1rem;
+  }
+  .login-head .card-title {
+    font-size: 1.6rem;
+  }
+  .dfloat.f-c {
+    display: none;
+  }
 }
-@media (max-width:639px){
-  .login-intro .lede,.feature-list{display:none}
-  .login-intro h1{font-size:clamp(2.4rem,13vw,3.4rem)}
-  .login-top{padding-top:.75rem}
-  .login .banner{font-size:.75rem;padding:.3rem 1rem}
+@media (max-width: 639px) {
+  .login-intro .lede,
+  .feature-list {
+    display: none;
+  }
+  .login-intro h1 {
+    font-size: clamp(2.4rem, 13vw, 3.4rem);
+  }
+  .login-top {
+    padding-top: 0.75rem;
+  }
+  .login .banner {
+    font-size: 0.75rem;
+    padding: 0.3rem 1rem;
+  }
 }
-@media (max-width:639px) and (max-height:700px){.login-head p{display:none}}
-@media (min-width:640px) and (max-width:899px){.login-intro h1{font-size:clamp(3rem,9vw,4.6rem)}.login-intro .lede{max-width:48ch}}
+@media (max-width: 639px) and (max-height: 700px) {
+  .login-head p {
+    display: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  .login-intro h1 {
+    font-size: clamp(3rem, 9vw, 4.6rem);
+  }
+  .login-intro .lede {
+    max-width: 48ch;
+  }
+}
 
-@media (prefers-reduced-motion:reduce){
-  .login *,.login *::before,.login *::after{animation:none!important;transition:none!important}
-  .dcard,.dfloat{opacity:1}
-  .deck-cards,.dfloat{transform:none!important}.dfloat{translate:none!important}
+@media (prefers-reduced-motion: reduce) {
+  .login *,
+  .login *::before,
+  .login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dcard,
+  .dfloat {
+    opacity: 1;
+  }
+  .deck-cards,
+  .dfloat {
+    transform: none !important;
+  }
+  .dfloat {
+    translate: none !important;
+  }
 }
 
 /* a short or narrow desktop: only the fan of screens, without the floating cards, which would cover it */
-@media (min-width:900px) and (max-width:1279px){.dfloat{display:none}}
-@media (min-width:900px) and (max-height:820px){.dfloat.f-c,.dfloat.f-d{display:none}}
+@media (min-width: 900px) and (max-width: 1279px) {
+  .dfloat {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  .dfloat.f-c,
+  .dfloat.f-d {
+    display: none;
+  }
+}

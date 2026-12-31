@@ -10,7 +10,16 @@ export function NoticeCard() {
       {cfg.notices.map((n) => (
         <div key={n.url}>
           <p class="muted">{t('notice.text', { name: n.name })}</p>
-          <LinkButton variant="outline" size="sm" icon={n.platform} href={n.url} target="_blank" rel="noopener noreferrer">{t('notice.open', { name: n.platform === 'github' ? 'GitHub' : 'GitLab' })}</LinkButton>
+          <LinkButton
+            variant="outline"
+            size="sm"
+            icon={n.platform}
+            href={n.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('notice.open', { name: n.platform === 'github' ? 'GitHub' : 'GitLab' })}
+          </LinkButton>
         </div>
       ))}
     </Card>

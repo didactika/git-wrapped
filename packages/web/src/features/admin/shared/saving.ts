@@ -11,8 +11,6 @@ import type { SaveState, Saving } from './saving.types';
 /** How long the page waits after the last change before saving it. */
 export const SAVE_AFTER_MS = 900;
 
-
-
 export const afterSave = (s: Saved, ops: readonly Op[], version: string): Saved => ({
   version,
   settings: applyOps(s.settings, ops, 'config'),
@@ -22,7 +20,15 @@ export const afterSave = (s: Saved, ops: readonly Op[], version: string): Saved 
 /**
  * `take` empties the pending changes into the ones being sent; `giveBack` puts them in front again; `drop` forgets the pending ones.
  */
-export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { readonly current: boolean }; prepare: (ops: Op[], saved: Saved) => Op[]; take: () => Op[]; giveBack: (ops: Op[]) => void; drop: () => void }): Saving {
+export function useSaving(o: {
+  api: SettingsApi | null;
+  pending: Op[];
+  valid: { readonly current: boolean };
+  prepare: (ops: Op[], saved: Saved) => Op[];
+  take: () => Op[];
+  giveBack: (ops: Op[]) => void;
+  drop: () => void;
+}): Saving {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadError, setLoadError] = useState<Refusal['kind'] | null>(null);
   const [state, setState] = useState<SaveState>('idle');
@@ -35,34 +41,53 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
   useEffect(() => {
     if (!api) return;
     let live = true;
-    setSaved(null); setLoadError(null); setState('idle'); setStep(undefined);
+    setSaved(null);
+    setLoadError(null);
+    setState('idle');
+    setStep(undefined);
     void api.read().then((r) => {
       if (!live) return;
-      if (r.ok) { setSaved(r.data); return; }
-      setLoadError(r.refusal.kind); setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
+      if (r.ok) {
+        setSaved(r.data);
+        return;
+      }
+      setLoadError(r.refusal.kind);
+      setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [api, nonce]);
 
-  const send = useCallback(async (confirmed: boolean) => {
-    if (!api || !saved) return;
-    const ops = o.take();
-    if (!ops.length) return;
-    setInflight(ops); setState('saving');
-    const sent = o.prepare(ops, saved);
-    const r = await api.save(saved.version, sent, confirmed);
-    setInflight([]);
-    if (r.ok) { setSaved(afterSave(saved, sent, r.data.version)); setState('saved'); return; }
-    o.giveBack(ops);
-    if (r.refusal.kind === 'conflict') latest.current = r.refusal.latest;
-    setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
-    setState(r.refusal.kind);
-  }, [api, saved, o.take, o.giveBack, o.prepare]);
+  const send = useCallback(
+    async (confirmed: boolean) => {
+      if (!api || !saved) return;
+      const ops = o.take();
+      if (!ops.length) return;
+      setInflight(ops);
+      setState('saving');
+      const sent = o.prepare(ops, saved);
+      const r = await api.save(saved.version, sent, confirmed);
+      setInflight([]);
+      if (r.ok) {
+        setSaved(afterSave(saved, sent, r.data.version));
+        setState('saved');
+        return;
+      }
+      o.giveBack(ops);
+      if (r.refusal.kind === 'conflict') latest.current = r.refusal.latest;
+      setStep(r.refusal.kind === 'failed' ? r.refusal.step : undefined);
+      setState(r.refusal.kind);
+    },
+    [api, saved, o.take, o.giveBack, o.prepare],
+  );
 
   useEffect(() => {
     if (!saved || !o.pending.length || (state !== 'idle' && state !== 'saved')) return;
     // What does not pass the checks waits; it is asked at the moment of saving, once the page has read the change.
-    const id = window.setTimeout(() => { if (o.valid.current) void send(false); }, SAVE_AFTER_MS);
+    const id = window.setTimeout(() => {
+      if (o.valid.current) void send(false);
+    }, SAVE_AFTER_MS);
     return () => clearTimeout(id);
   }, [saved, o.pending, state, send]);
 
@@ -70,18 +95,41 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
   const unsaved = !!api && (o.pending.length > 0 || inflight.length > 0);
   useLayoutEffect(() => {
     if (!unsaved) return;
-    const ask = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    const ask = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
     window.addEventListener('beforeunload', ask);
     return () => window.removeEventListener('beforeunload', ask);
   }, [unsaved]);
 
-  const theirs = () => { if (latest.current) { setSaved(latest.current); latest.current = null; } };
+  const theirs = () => {
+    if (latest.current) {
+      setSaved(latest.current);
+      latest.current = null;
+    }
+  };
   return {
-    api, saved, loadError, state, step, inflight,
+    api,
+    saved,
+    loadError,
+    state,
+    step,
+    inflight,
     retry: () => setState('idle'),
-    confirm: () => { setState('saving'); void send(true); },
-    keepMine: () => { theirs(); setState('idle'); },
-    takeTheirs: () => { o.drop(); theirs(); setState('idle'); },
+    confirm: () => {
+      setState('saving');
+      void send(true);
+    },
+    keepMine: () => {
+      theirs();
+      setState('idle');
+    },
+    takeTheirs: () => {
+      o.drop();
+      theirs();
+      setState('idle');
+    },
     reload: () => setNonce((n) => n + 1),
     touched: () => setState((s) => (s === 'lastAdmin' || s === 'invalid' || s === 'failed' ? 'idle' : s)),
   };

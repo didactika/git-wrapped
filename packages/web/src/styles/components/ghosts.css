@@ -1,16 +1,80 @@
 /* The page before its figures: the same boxes, with a shimmer where a figure is still to come. */
-.ghosts{display:contents}
-.ghosts :not(.ghost),.adm[aria-busy] :not(.ghost){animation:none!important}
-.ghost{display:inline-block;max-width:100%;color:transparent!important;-webkit-text-fill-color:transparent;user-select:none;pointer-events:none;border-color:transparent!important;border-radius:var(--r-control);background:linear-gradient(90deg,var(--bs-secondary-bg) 25%,color-mix(in srgb,var(--bs-body-color) 9%,var(--bs-secondary-bg)) 50%,var(--bs-secondary-bg) 75%) 0 0/200% 100%!important;animation:ghost 1.4s linear infinite}
-@keyframes ghost{to{background-position:-200% 0}}
-.ghost-round{width:2.75rem;height:2.75rem;border-radius:50%}
-.ghost.btn{display:inline-flex}
-.ghost.form-select{background-image:none!important;justify-self:start}.ghost.chip{display:inline-flex}.ghost svg{visibility:hidden}
-.wrapped-banner.is-ghost{background:linear-gradient(135deg,var(--ink),color-mix(in srgb,var(--ink) 70%,var(--blue)));color:#fff}
+.ghosts {
+  display: contents;
+}
+.ghosts :not(.ghost),
+.adm[aria-busy] :not(.ghost) {
+  animation: none !important;
+}
+.ghost {
+  display: inline-block;
+  max-width: 100%;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  user-select: none;
+  pointer-events: none;
+  border-color: transparent !important;
+  border-radius: var(--r-control);
+  background: linear-gradient(
+      90deg,
+      var(--bs-secondary-bg) 25%,
+      color-mix(in srgb, var(--bs-body-color) 9%, var(--bs-secondary-bg)) 50%,
+      var(--bs-secondary-bg) 75%
+    )
+    0 0/200% 100% !important;
+  animation: ghost 1.4s linear infinite;
+}
+@keyframes ghost {
+  to {
+    background-position: -200% 0;
+  }
+}
+.ghost-round {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+.ghost.btn {
+  display: inline-flex;
+}
+.ghost.form-select {
+  background-image: none !important;
+  justify-self: start;
+}
+.ghost.chip {
+  display: inline-flex;
+}
+.ghost svg {
+  visibility: hidden;
+}
+.wrapped-banner.is-ghost {
+  background: linear-gradient(135deg, var(--ink), color-mix(in srgb, var(--ink) 70%, var(--blue)));
+  color: #fff;
+}
 /* Light shapes on that dark ground; the block of the year is trimmed so it never covers the title above it. */
-.wrapped-banner.is-ghost .ghost{background:linear-gradient(90deg,rgba(255,255,255,.14) 25%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.14) 75%) 0 0/200% 100%!important}
-.wrapped-banner.is-ghost .year-mark.ghost{clip-path:inset(.17em 0 .06em round var(--r-control))}
-.wrapped-banner.is-ghost::after{content:none}
-.wrapped-banner.is-ghost .wb-lede{color:rgba(255,255,255,.85)}
-.wrapped-banner.is-ghost .wb-phone{background:rgba(255,255,255,.12);box-shadow:none}
-.adm-head .ghost.btn,.range-bar .ghost{animation:ghost 1.4s linear infinite}
+.wrapped-banner.is-ghost .ghost {
+  background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 25%,
+      rgba(255, 255, 255, 0.26) 50%,
+      rgba(255, 255, 255, 0.14) 75%
+    )
+    0 0/200% 100% !important;
+}
+.wrapped-banner.is-ghost .year-mark.ghost {
+  clip-path: inset(0.17em 0 0.06em round var(--r-control));
+}
+.wrapped-banner.is-ghost::after {
+  content: none;
+}
+.wrapped-banner.is-ghost .wb-lede {
+  color: rgba(255, 255, 255, 0.85);
+}
+.wrapped-banner.is-ghost .wb-phone {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+.adm-head .ghost.btn,
+.range-bar .ghost {
+  animation: ghost 1.4s linear infinite;
+}

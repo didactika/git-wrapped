@@ -1,7 +1,6 @@
 import { clamp } from './scale';
 import type { Win } from './brush.types';
 
-
 /** Moves the window inside the domain without changing its width (or reduces it to the domain when it is wider). */
 export function clampWin(w: Win, dom: Win, minSpan = 1): Win {
   const dspan = dom.b - dom.a;
@@ -20,13 +19,16 @@ export function zoomWin(w: Win, dom: Win, anchor: number, factor: number, minSpa
 }
 
 /** Pans by a fraction of the window width (negative is to the left). */
-export const panWin = (w: Win, dom: Win, frac: number): Win => clampWin({ a: w.a + (w.b - w.a) * frac, b: w.b + (w.b - w.a) * frac }, dom);
+export const panWin = (w: Win, dom: Win, frac: number): Win =>
+  clampWin({ a: w.a + (w.b - w.a) * frac, b: w.b + (w.b - w.a) * frac }, dom);
 
 /** A drag from x0 to x1 (pixels) as a range of whole days, in order and inside the window. A drag of less than `minPx` is a click: null. */
 export function brushRange(x0: number, x1: number, invert: (px: number) => number, win: Win, minPx = 4): Win | null {
   if (Math.abs(x1 - x0) < minPx) return null;
-  const a = invert(Math.min(x0, x1)); const b = invert(Math.max(x0, x1));
-  const lo = Math.floor(clamp(a, win.a, win.b)); const hi = Math.ceil(clamp(b, win.a, win.b));
+  const a = invert(Math.min(x0, x1));
+  const b = invert(Math.max(x0, x1));
+  const lo = Math.floor(clamp(a, win.a, win.b));
+  const hi = Math.ceil(clamp(b, win.a, win.b));
   return hi > lo ? { a: lo, b: hi } : null;
 }
 
@@ -39,4 +41,5 @@ export function moveEdge(w: Win, dom: Win, edge: 'a' | 'b', v: number, minSpan =
   return { a: w.a, b: clamp(v, w.a + Math.min(minSpan, dom.b - w.a), dom.b) };
 }
 
-export const sameWin = (x: Win | null, y: Win | null): boolean => (x === null || y === null ? x === y : x.a === y.a && x.b === y.b);
+export const sameWin = (x: Win | null, y: Win | null): boolean =>
+  x === null || y === null ? x === y : x.a === y.a && x.b === y.b;

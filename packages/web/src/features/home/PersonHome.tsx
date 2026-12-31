@@ -23,7 +23,12 @@ export function PersonHome() {
   const years = useMemo(() => (file ? publishedYears(file) : []), [file]);
   const [picked, setPicked] = useState<string | null>(null);
   const keys = years.map((y) => y.key);
-  const key = picked && keys.includes(picked) ? picked : (file && keys.includes(file.current) ? file.current : keys[keys.length - 1]);
+  const key =
+    picked && keys.includes(picked)
+      ? picked
+      : file && keys.includes(file.current)
+        ? file.current
+        : keys[keys.length - 1];
   const year = useYear(file, key);
   // While the file of another year arrives, the one on screen stays, so nothing jumps.
   const last = useRef<{ key: string; bundle: WrappedBundle } | null>(null);
@@ -32,11 +37,18 @@ export function PersonHome() {
   const series = useMemo(() => (file ? monthlySeries(summarize(file)) : []), [file]);
   const name = file?.name ?? session.name;
   const usable = !!shown && shown.bundle.slides.length >= 2;
-  useEffect(() => { if (file) rememberYears(years.length); }, [file, years.length]);
+  useEffect(() => {
+    if (file) rememberYears(years.length);
+  }, [file, years.length]);
 
   if (person.status === 'loading') return <HomeSkeleton t={t} name={name} welcome={!anyYearPublished(cfg)} />;
 
-  if (file && !years.length && !anyYearPublished(cfg)) return <div class="container page home"><Welcome /></div>;
+  if (file && !years.length && !anyYearPublished(cfg))
+    return (
+      <div class="container page home">
+        <Welcome />
+      </div>
+    );
   const next = file?.light?.next;
   return (
     <div class="container page home">
@@ -46,27 +58,51 @@ export function PersonHome() {
           <p class="eyebrow">{person.status === 'ready' && person.live ? t('home.live') : t('home.eyebrow')}</p>
           <h1 id="home-h">{t('home.hello', { name: firstName(name) })}</h1>
           <p class="lede">{t(years.length > 1 ? 'home.lede' : 'home.ledeOne')}</p>
-          {years.length > 1 && (() => {
-            const options = [...years].reverse().map((y) => ({ value: y.key, label: y.year }));
-            return options.length > MANY_YEARS
-              ? <YearSelect label={t('home.years')} value={key as string} onChange={setPicked} options={options} />
-              : <ChipGroup label={t('home.years')} value={key as string} onChange={setPicked} options={options} />;
-          })()}
+          {years.length > 1 &&
+            (() => {
+              const options = [...years].reverse().map((y) => ({ value: y.key, label: y.year }));
+              return options.length > MANY_YEARS ? (
+                <YearSelect label={t('home.years')} value={key as string} onChange={setPicked} options={options} />
+              ) : (
+                <ChipGroup label={t('home.years')} value={key as string} onChange={setPicked} options={options} />
+              );
+            })()}
         </div>
       </section>
 
       {year.loading && !shown && <Skeleton lines={4} />}
       {usable && <WrappedBanner bundleKey={shown.key} bundle={shown.bundle} />}
-      {year.failed && <EmptyState icon="alert" title={t('home.error.title')}>{t('home.error.text')}</EmptyState>}
-      {shown && !usable && <EmptyState icon="info" title={t('home.empty.title')}>{t('home.empty.text')}</EmptyState>}
-      {file && !years.length && <EmptyState icon="info" title={t('home.idle.title')}>{next ? t('home.idle.next', { year: next.year }) : t('home.idle.text')}</EmptyState>}
+      {year.failed && (
+        <EmptyState icon="alert" title={t('home.error.title')}>
+          {t('home.error.text')}
+        </EmptyState>
+      )}
+      {shown && !usable && (
+        <EmptyState icon="info" title={t('home.empty.title')}>
+          {t('home.empty.text')}
+        </EmptyState>
+      )}
+      {file && !years.length && (
+        <EmptyState icon="info" title={t('home.idle.title')}>
+          {next ? t('home.idle.next', { year: next.year }) : t('home.idle.text')}
+        </EmptyState>
+      )}
       {(person.status === 'none' || person.status === 'denied' || person.status === 'error') && (
-        <EmptyState icon={person.status === 'error' ? 'alert' : 'info'} title={t(`home.${person.status}.title`)}>{t(`home.${person.status}.text`)}</EmptyState>
+        <EmptyState icon={person.status === 'error' ? 'alert' : 'info'} title={t(`home.${person.status}.title`)}>
+          {t(`home.${person.status}.text`)}
+        </EmptyState>
       )}
       {usable && <SummaryCards bundle={shown.bundle} />}
       {file && years.length > 0 && (
         <section aria-labelledby="journey-h">
-          <div class="section-head"><h2 id="journey-h" class="section-title">{t('journey.title')}</h2><LinkButton variant="outline" size="sm" icon="chart" href={hrefs.journey}>{t('journey.explore')}</LinkButton></div>
+          <div class="section-head">
+            <h2 id="journey-h" class="section-title">
+              {t('journey.title')}
+            </h2>
+            <LinkButton variant="outline" size="sm" icon="chart" href={hrefs.journey}>
+              {t('journey.explore')}
+            </LinkButton>
+          </div>
           <Timeline file={file} />
         </section>
       )}

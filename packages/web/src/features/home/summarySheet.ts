@@ -9,7 +9,14 @@ import type { SummaryKind } from './summaryViews.types';
 
 const STATE = 'summarySheet';
 /** The icon of each card, which its sheet carries in its head too. */
-const ICONS: Record<SummaryKind, IconName> = { commits: 'code', days: 'calendar', streak: 'flame', repos: 'globe', langs: 'sparkle', badges: 'award' };
+const ICONS: Record<SummaryKind, IconName> = {
+  commits: 'code',
+  days: 'calendar',
+  streak: 'flame',
+  repos: 'globe',
+  langs: 'sparkle',
+  badges: 'award',
+};
 
 /** The year as one small calendar per month, darker the more commits a day has. */
 function calendar(x: Ctx): HTMLElement {
@@ -46,26 +53,53 @@ function growFrom(card: DOMRect): void {
   sheet.getAnimations().forEach((a) => a.cancel());
   const to = sheet.getBoundingClientRect();
   const from = `translate(${card.left - to.left}px, ${card.top - to.top}px) scale(${card.width / to.width}, ${card.height / to.height})`;
-  sheet.animate([{ transformOrigin: '0 0', transform: from, opacity: 0.3 }, { transformOrigin: '0 0', transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.2,1)' });
+  sheet.animate(
+    [
+      { transformOrigin: '0 0', transform: from, opacity: 0.3 },
+      { transformOrigin: '0 0', transform: 'none', opacity: 1 },
+    ],
+    { duration: 420, easing: 'cubic-bezier(.2,.9,.2,1)' },
+  );
 }
 
 /** Opens the sheet of one card. Back, Escape and the cross close it, and the focus returns to the card. */
-export function openSummary(kind: SummaryKind, card: HTMLElement, o: { bundle: WrappedBundle; t: TFn; locale: string }): { close(): void } | null {
+export function openSummary(
+  kind: SummaryKind,
+  card: HTMLElement,
+  o: { bundle: WrappedBundle; t: TFn; locale: string },
+): { close(): void } | null {
   const b = o.bundle;
-  const x: Ctx = { b, s: b.stats, ...figures(o.locale, o.t), locale: o.locale, name: b.person.name, touch: matchMedia('(pointer: coarse)').matches };
+  const x: Ctx = {
+    b,
+    s: b.stats,
+    ...figures(o.locale, o.t),
+    locale: o.locale,
+    name: b.person.name,
+    touch: matchMedia('(pointer: coarse)').matches,
+  };
   const first = summaryView(x, kind);
   if (!first) return null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // An entry of its own in the history, so that "back" closes the sheet instead of leaving the page.
   history.pushState({ [STATE]: true }, '');
   let popped = false;
-  const pop = () => { popped = true; sheet.close(); };
+  const pop = () => {
+    popped = true;
+    sheet.close();
+  };
   window.addEventListener('popstate', pop);
   const sheet = openDetail(document.body, first, {
-    resolve: (key) => resolveSummary(x, key), t: x.t, locale: o.locale, reduce, origin: card,
+    resolve: (key) => resolveSummary(x, key),
+    t: x.t,
+    locale: o.locale,
+    reduce,
+    origin: card,
     decorate: (v, el) => {
       const medal = el.querySelector('.dt-medal');
-      if (medal && Object.hasOwn(ICONS, v.key)) { medal.replaceChildren(); render(vnode(Icon, { name: ICONS[v.key as SummaryKind], size: 24 }), medal); }
+      if (medal && Object.hasOwn(ICONS, v.key)) {
+        medal.replaceChildren();
+        render(vnode(Icon, { name: ICONS[v.key as SummaryKind], size: 24 }), medal);
+      }
       if (v.key === 'days') el.querySelector(':scope > .dt-blk')?.before(calendar(x));
     },
     onClose: () => {

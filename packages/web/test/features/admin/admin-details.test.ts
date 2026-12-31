@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { excludeOps, loginsOf } from '../../../src/features/admin/people/people';
-import { builtinArchetypes, builtinBadges, sameRule, validateRule, withBuiltinNames } from '../../../src/features/admin/studio/rules';
+import {
+  builtinArchetypes,
+  builtinBadges,
+  sameRule,
+  validateRule,
+  withBuiltinNames,
+} from '../../../src/features/admin/studio/rules';
 import { dicts } from '../../../src/app/i18n';
 import { shiftInside } from '../../../src/ui/inside';
 

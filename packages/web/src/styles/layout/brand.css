@@ -1,9 +1,24 @@
 /* Pieces of the app chrome that every screen shares: the brand mark, the menus of the top bar and the dialogs. Colours come from tokens.css. */
 
 /* theme change: no transition for a frame, so nothing flickers */
-:root.theme-switching *,:root.theme-switching *::before,:root.theme-switching *::after{transition:none!important}
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
+}
 
 /* brand */
-.brand-mark{flex:none;display:block;line-height:0}
-.brand-svg{display:block;border-radius:.6rem;box-shadow:0 .35rem .9rem -.4rem color-mix(in srgb,var(--brand-2) 70%,transparent);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
-.brand:hover .brand-svg{transform:rotate(-8deg) scale(1.06)}
+.brand-mark {
+  flex: none;
+  display: block;
+  line-height: 0;
+}
+.brand-svg {
+  display: block;
+  border-radius: 0.6rem;
+  box-shadow: 0 0.35rem 0.9rem -0.4rem color-mix(in srgb, var(--brand-2) 70%, transparent);
+  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.brand:hover .brand-svg {
+  transform: rotate(-8deg) scale(1.06);
+}

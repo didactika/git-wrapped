@@ -1,13 +1,103 @@
 /* Reduced motion, touch screens and narrow screens. */
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}.blob{animation:none!important}.wb-card.c1{opacity:1!important}}
-.float-box label,.float-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100% - 1.7rem)/.78)}
-.float-box .form-control:not(:focus):placeholder-shown+label,.select-btn+.float-label{max-width:calc(100% - 1.7rem)}
-.float-box .form-control:focus+label,.float-box .form-control:not(:placeholder-shown)+label,.float-label.is-up{max-width:calc((100% - 1.7rem)/.78)}
-/* touch screens: bigger targets, tighter spacing */
-@media (pointer:coarse){
-  .btn,.chip,.form-control,.form-select{min-height:2.75rem}.btn-icon{width:2.75rem}.btn-icon.btn-sm,.btn-sm{min-height:2.5rem}.btn-icon.btn-sm{width:2.5rem}
-  .nav-link{padding-block:.8rem}.dropdown-item{min-height:2.75rem}.switch{min-height:2.75rem}
-  .ctrl button{width:2.75rem;height:2.75rem}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .blob {
+    animation: none !important;
+  }
+  .wb-card.c1 {
+    opacity: 1 !important;
+  }
 }
-@media (max-width:640px){.page{padding-block:1rem 3rem;gap:1.15rem}.card-body{padding:.85rem}.hero-copy{padding:1.1rem}.wrapped-banner{padding:1.25rem}.toolbar{flex-wrap:wrap}.toolbar>.select-field{flex:1 1 9rem}.config-actions .btn{flex:1 1 auto}}
-@media (max-width:640px){.toolbar>.search-box{flex:1 1 100%}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-value{font-size:1.5rem;overflow-wrap:anywhere}}
+.float-box label,
+.float-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc((100% - 1.7rem) / 0.78);
+}
+.float-box .form-control:not(:focus):placeholder-shown + label,
+.select-btn + .float-label {
+  max-width: calc(100% - 1.7rem);
+}
+.float-box .form-control:focus + label,
+.float-box .form-control:not(:placeholder-shown) + label,
+.float-label.is-up {
+  max-width: calc((100% - 1.7rem) / 0.78);
+}
+/* touch screens: bigger targets, tighter spacing */
+@media (pointer: coarse) {
+  .btn,
+  .chip,
+  .form-control,
+  .form-select {
+    min-height: 2.75rem;
+  }
+  .btn-icon {
+    width: 2.75rem;
+  }
+  .btn-icon.btn-sm,
+  .btn-sm {
+    min-height: 2.5rem;
+  }
+  .btn-icon.btn-sm {
+    width: 2.5rem;
+  }
+  .nav-link {
+    padding-block: 0.8rem;
+  }
+  .dropdown-item {
+    min-height: 2.75rem;
+  }
+  .switch {
+    min-height: 2.75rem;
+  }
+  .ctrl button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (max-width: 640px) {
+  .page {
+    padding-block: 1rem 3rem;
+    gap: 1.15rem;
+  }
+  .card-body {
+    padding: 0.85rem;
+  }
+  .hero-copy {
+    padding: 1.1rem;
+  }
+  .wrapped-banner {
+    padding: 1.25rem;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .toolbar > .select-field {
+    flex: 1 1 9rem;
+  }
+  .config-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 640px) {
+  .toolbar > .search-box {
+    flex: 1 1 100%;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-value {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+}

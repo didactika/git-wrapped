@@ -1,16 +1,107 @@
 /* sources and providers of a type this version cannot edit: their fields, read-only */
-.kept-data{display:grid;gap:.15rem;margin:0;font-size:.8125rem;min-width:0}.kept-data div{display:flex;flex-wrap:wrap;gap:0 .5rem;min-width:0}.kept-data dt{color:var(--bs-secondary-color);font-weight:500}.kept-data dd{margin:0;overflow-wrap:anywhere;min-width:0}
-.source.is-readonly,.pcard.is-readonly{border-style:dashed}
+.kept-data {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  min-width: 0;
+}
+.kept-data div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  min-width: 0;
+}
+.kept-data dt {
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+.kept-data dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.source.is-readonly,
+.pcard.is-readonly {
+  border-style: dashed;
+}
 /* platforms: known servers under a host field, account lines that wrap instead of being cut, icons of a select */
-.host-field{display:grid;gap:.4rem;min-width:0}.host-field .chips{display:flex;flex-wrap:wrap;gap:var(--gap-chips)}.host-field .chip{max-width:100%;overflow-wrap:anywhere}
-.acct-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;overflow-wrap:anywhere}.acct>span{overflow:hidden;text-overflow:ellipsis}
-.opt-icon{display:flex;align-items:center;gap:.6rem;min-width:0}.opt-icon>span{min-width:0;overflow-wrap:anywhere}.select-value .icon{margin-right:.5rem;vertical-align:-.2em}
-.source-switch{display:grid;gap:.15rem}
-@media (max-width:767px){.radio-line label,.dropdown-menu label.dropdown-item{min-height:2.75rem}}
+.host-field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.host-field .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-chips);
+}
+.host-field .chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.acct-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+.acct > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opt-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.opt-icon > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.select-value .icon {
+  margin-right: 0.5rem;
+  vertical-align: -0.2em;
+}
+.source-switch {
+  display: grid;
+  gap: 0.15rem;
+}
+@media (max-width: 767px) {
+  .radio-line label,
+  .dropdown-menu label.dropdown-item {
+    min-height: 2.75rem;
+  }
+}
 /* A long value never makes a dialog wider than the screen: the grid tracks may shrink and the value wraps. */
-.overlay,.overlay-body,.wiz-body{grid-template-columns:minmax(0,1fr)}.facts dd{min-width:0;overflow-wrap:anywhere}
-@media (max-width:767px){.source-main b{white-space:normal;overflow-wrap:anywhere}}
-.swatches{display:inline-flex;flex:none}
-.swatches i{width:.75rem;height:1.25rem}
-.swatches i:first-child{border-radius:var(--radius-sm,4px) 0 0 var(--radius-sm,4px)}
-.swatches i:last-child{border-radius:0 var(--radius-sm,4px) var(--radius-sm,4px) 0}
+.overlay,
+.overlay-body,
+.wiz-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .source-main b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.swatches {
+  display: inline-flex;
+  flex: none;
+}
+.swatches i {
+  width: 0.75rem;
+  height: 1.25rem;
+}
+.swatches i:first-child {
+  border-radius: var(--radius-sm, 4px) 0 0 var(--radius-sm, 4px);
+}
+.swatches i:last-child {
+  border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0;
+}

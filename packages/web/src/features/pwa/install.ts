@@ -5,30 +5,46 @@
 
 import type { Mode, Env, Nag, CardInput } from './install.types';
 
-
 export type Os = 'ios' | 'android' | 'mac' | 'windows' | 'linux' | 'other';
 export type Browser = 'safari' | 'chrome' | 'edge' | 'firefox' | 'samsung' | 'opera' | 'other';
 
-export interface Detected { os: Os; browser: Browser; /** A phone or tablet. */ touch: boolean }
+export interface Detected {
+  os: Os;
+  browser: Browser;
+  /** A phone or tablet. */ touch: boolean;
+}
 
 export function detect(env: Pick<Env, 'ua' | 'platform' | 'touchPoints'>): Detected {
   const ua = env.ua;
   // iPadOS 13+ announces itself as a Mac; the touch screen gives it away.
   const ipadAsMac = /Macintosh/.test(ua) && (env.touchPoints ?? 0) > 1;
-  const os: Os = /iPhone|iPad|iPod/.test(ua) || ipadAsMac ? 'ios'
-    : /Android/.test(ua) ? 'android'
-    : /Macintosh|Mac OS X/.test(ua) ? 'mac'
-    : /Windows/.test(ua) ? 'windows'
-    : /Linux|X11|CrOS/.test(ua) ? 'linux' : 'other';
-  const browser: Browser = /FxiOS|Firefox/.test(ua) ? 'firefox'
-    : /EdgiOS|EdgA|Edg\//.test(ua) ? 'edge'
-    : /OPiOS|OPR\/|Opera/.test(ua) ? 'opera'
-    : /SamsungBrowser/.test(ua) ? 'samsung'
-    : /CriOS|Chrome\/|Chromium/.test(ua) ? 'chrome'
-    : /Safari\//.test(ua) || os === 'ios' ? 'safari' : 'other';
+  const os: Os =
+    /iPhone|iPad|iPod/.test(ua) || ipadAsMac
+      ? 'ios'
+      : /Android/.test(ua)
+        ? 'android'
+        : /Macintosh|Mac OS X/.test(ua)
+          ? 'mac'
+          : /Windows/.test(ua)
+            ? 'windows'
+            : /Linux|X11|CrOS/.test(ua)
+              ? 'linux'
+              : 'other';
+  const browser: Browser = /FxiOS|Firefox/.test(ua)
+    ? 'firefox'
+    : /EdgiOS|EdgA|Edg\//.test(ua)
+      ? 'edge'
+      : /OPiOS|OPR\/|Opera/.test(ua)
+        ? 'opera'
+        : /SamsungBrowser/.test(ua)
+          ? 'samsung'
+          : /CriOS|Chrome\/|Chromium/.test(ua)
+            ? 'chrome'
+            : /Safari\//.test(ua) || os === 'ios'
+              ? 'safari'
+              : 'other';
   return { os, browser, touch: os === 'ios' || os === 'android' };
 }
-
 
 export function installMode(env: Env, hasPrompt: boolean): Mode {
   if (env.standalone) return 'installed';
@@ -43,7 +59,8 @@ export function installMode(env: Env, hasPrompt: boolean): Mode {
 /** The fixed entry (menu, top bar) shows whenever something can be said about installing. */
 export const offersEntry = (m: Mode): boolean => m !== 'installed' && m !== 'none';
 /** The card that invites proactively only shows when there is something to do: install, or follow the steps. */
-export const offersCard = (m: Mode): boolean => m === 'prompt' || m === 'ios' || m === 'mac-safari' || m === 'firefox-android';
+export const offersCard = (m: Mode): boolean =>
+  m === 'prompt' || m === 'ios' || m === 'mac-safari' || m === 'firefox-android';
 
 export const NAG_KEY = 'git-wrapped:install';
 export const SNOOZE_DAYS = 7;
@@ -60,14 +77,33 @@ export function parseNag(raw: string | null | undefined): Nag {
     const v = JSON.parse(raw) as Partial<Nag> | null;
     if (!v || typeof v !== 'object') return noNag();
     return { until: typeof v.until === 'number' && Number.isFinite(v.until) ? v.until : 0, never: v.never === true };
-  } catch { return noNag(); }
+  } catch {
+    return noNag();
+  }
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-const local = (): Store | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
-export function loadNag(store: Store | null = local()): Nag { try { return parseNag(store?.getItem(NAG_KEY)); } catch { return noNag(); } }
-export function saveNag(n: Nag, store: Store | null = local()): void { try { store?.setItem(NAG_KEY, JSON.stringify(n)); } catch { /* no storage: the answer lasts until the page closes */ } }
-
+const local = (): Store | null => {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+};
+export function loadNag(store: Store | null = local()): Nag {
+  try {
+    return parseNag(store?.getItem(NAG_KEY));
+  } catch {
+    return noNag();
+  }
+}
+export function saveNag(n: Nag, store: Store | null = local()): void {
+  try {
+    store?.setItem(NAG_KEY, JSON.stringify(n));
+  } catch {
+    /* no storage: the answer lasts until the page closes */
+  }
+}
 
 /** Whether the invitation card shows. */
 export function shouldShowCard(i: CardInput): boolean {
