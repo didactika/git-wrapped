@@ -8,8 +8,35 @@
   "motion": "own",
   "mark": "M50 5a45 45 0 1 0 0 90 45 45 0 1 0 0-90zm0 30a15 15 0 1 1 0 30 15 15 0 1 1 0-30zm0 11a4 4 0 1 0 0 8 4 4 0 1 0 0-8z",
   "palettes": [
-    { "ink": "#2a1a17", "blue": "#0f4a4d", "violet": "#4a2043", "white": "#f7ecd4", "lemon": "#f2c14e", "mint": "#a8d5c4", "pink": "#f6b7a0", "orange": "#f28f4d" },
-    { "ink": "#14212b", "blue": "#1f3a5c", "violet": "#57222f", "white": "#f4ead6", "lemon": "#ebc565", "mint": "#9fd0c3", "pink": "#f3b2aa", "orange": "#ef915a" },
-    { "ink": "#211a2d", "blue": "#214733", "violet": "#652a1e", "white": "#faf0da", "lemon": "#f4c350", "mint": "#b7d7a6", "pink": "#f8b6af", "orange": "#f7a059" }
+    {
+      "ink": "#2a1a17",
+      "blue": "#0f4a4d",
+      "violet": "#4a2043",
+      "white": "#f7ecd4",
+      "lemon": "#f2c14e",
+      "mint": "#a8d5c4",
+      "pink": "#f6b7a0",
+      "orange": "#f28f4d"
+    },
+    {
+      "ink": "#14212b",
+      "blue": "#1f3a5c",
+      "violet": "#57222f",
+      "white": "#f4ead6",
+      "lemon": "#ebc565",
+      "mint": "#9fd0c3",
+      "pink": "#f3b2aa",
+      "orange": "#ef915a"
+    },
+    {
+      "ink": "#211a2d",
+      "blue": "#214733",
+      "violet": "#652a1e",
+      "white": "#faf0da",
+      "lemon": "#f4c350",
+      "mint": "#b7d7a6",
+      "pink": "#f8b6af",
+      "orange": "#f7a059"
+    }
   ]
 }
