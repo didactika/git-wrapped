@@ -21,7 +21,7 @@ docker build -t git-wrapped .
 sh scripts/check-images.sh git-wrapped-sync git-wrapped
 ```
 
-The browser tests (`scripts/pwa-e2e.mjs` and the other `*-e2e.mjs` scripts) run in the Playwright image and are not part of CI; the [README](README.md#development) shows how.
+The browser tests run on every pull request (`.github/workflows/browser.yml`; `scripts/e2e/suites.mjs` lists what each job runs). To run one by hand in the Playwright image, the [README](README.md#development) shows how.
 
 ## Code
 

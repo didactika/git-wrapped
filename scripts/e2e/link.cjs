@@ -33,7 +33,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} $
 
 (async () => {
   const server = spawn(process.execPath, ['scripts/serve.mjs', site, String(PORT)], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 800));
+  for (const end = Date.now() + 30_000; !(await fetch(BASE).then((r) => r.ok, () => false)); await new Promise((r) => setTimeout(r, 100))) if (Date.now() > end) throw new Error(`nothing answers at ${BASE}`);
   const browser = await chromium.launch();
   try {
     for (const [name, slow] of [['quick data', false], ['the second read of the file takes long', true]]) {

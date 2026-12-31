@@ -1,0 +1,86 @@
+name: Browser
+on:
+  push: { branches: [main] }
+  pull_request:
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+# A new push to a pull request leaves its earlier run without purpose.
+concurrency:
+  group: browser-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  # The demonstration site, built once for every suite, and the list of the suites.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    outputs:
+      suites: ${{ steps.suites.outputs.suites }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '22.24' }
+      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build && node packages/cli/dist/cli.js demo --out dist-demo
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: demo-site, path: dist-demo, retention-days: 1, include-hidden-files: true, if-no-files-found: error }
+      - id: suites
+        run: echo "suites=$(node scripts/e2e/suites.mjs list)" >> "$GITHUB_OUTPUT"
+  # One job per suite (scripts/e2e/suites.mjs says what each one runs). The tests run with no network but the runner itself.
+  suite:
+    needs: build
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '22.24' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: demo-site, path: dist-demo }
+      # The sign-in test builds its own encrypted instance and runs the sign-in service.
+      - if: ${{ matrix.install }}
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          npm run build
+          npm ci --no-audit --no-fund --loglevel=error --prefix auth/worker
+      - name: Playwright and its Chromium, at the pinned version
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error --prefix scripts/e2e
+          # The image of the runner already has the libraries Chromium needs; installing them again waits on the package mirrors.
+          scripts/e2e/node_modules/.bin/playwright install chromium
+      - name: Test
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          export NODE_PATH="$PWD/scripts/e2e/node_modules" PW_MODULE="$PWD/scripts/e2e/node_modules/playwright"
+          sh scripts/e2e/offline.sh node scripts/e2e/suites.mjs run "$SUITE"
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ matrix.suite }}
+          path: e2e-out
+          retention-days: 7
+  # The one name to require: it fails when anything above failed or was cancelled.
+  browser:
+    needs: [build, suite]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          BUILD: ${{ needs.build.result }}
+          SUITES: ${{ needs.suite.result }}
+        run: |
+          echo "build: $BUILD, suites: $SUITES"
+          [ "$BUILD" = success ] && [ "$SUITES" = success ]

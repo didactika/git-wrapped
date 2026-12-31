@@ -10,7 +10,8 @@
 // Each design is walked with three sets of data: full (the demonstration), sparse (much of it missing) and stress (big
 // figures, long names, 40 badges, half of them not earned).
 // Options (environment): YEARS=2026  VP=360,390,420,768,1024,1440,800x360,667x375  LOCALES=en-GB,es-ES  DATA=full,sparse,stress
-// JOBS=3. A width alone takes its usual height; a height of 500 or less is a phone on its side.
+// JOBS=3  OUT=folder for a screenshot of each screen with problems. A width alone takes its usual height; a height of 500 or less is a phone on its side.
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -61,6 +62,18 @@ function measure() {
   const figures = [...slide.querySelectorAll('.emblem, canvas.print, .waffle, .net, .gauge, .dial, .mbars, .months, .venn, .term, .pipes, .streak')].filter((el) => !hidden(el));
   const crosses = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
   const out = new Set();
+  // A badge keeps its whole name, also in a box that scrolls: what is excused above for long texts is not excused here.
+  const badges = slide.querySelectorAll('[data-d^="badge:"]');
+  for (const b of badges) {
+    const n = b.lastElementChild; if (n.offsetWidth <= 1) continue;
+    const r = n.getBoundingClientRect();
+    for (let e = n.parentElement; e && e !== slide; e = e.parentElement) {
+      const s = getComputedStyle(e); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      // Accepted: vinyl on a phone on its side scrolls its grid of picks once there are more than 18.
+      if (e.matches('.vn-picks') && innerWidth === 800 && innerHeight === 360 && badges.length > 18) continue;
+      const q = e.getBoundingClientRect(); if (r.top < q.top - 1.5 || r.bottom > q.bottom + 1.5) out.add(`${name(n)} cut by ${name(e)}`);
+    }
+  }
   for (const t of texts) {
     const what = `${name(t.el)} "${t.el.textContent.trim().slice(0, 24)}"`;
     if (t.left < box.left - 1 || t.right > box.right + 1 || t.top < box.top - 1 || t.bottom > box.bottom + 1) out.add(`${what} leaves the stage`);
@@ -162,6 +175,10 @@ async function walk([width, height], locale, year, set, only) {
       await page.waitForSelector('.dt-side .dt-sheet', { state: 'detached', timeout: 30000 });
       await page.locator('.player').focus();
       await page.waitForTimeout(600);
+    }
+    if (found.length && process.env.OUT) {
+      mkdirSync(process.env.OUT, { recursive: true });
+      await page.screenshot({ path: join(process.env.OUT, `${design}-${year}-${width}x${height}-${locale}-${set}-${id}.png`) });
     }
     for (const p of found) problems.push(`${year} ${width}x${height} ${locale} ${id} (${set}): ${p}`);
   }

@@ -179,6 +179,17 @@ async function pick(page, label, optionText) {
   await btn.click(); await page.getByRole('option', { name: optionText, exact: false }).first().click();
 }
 
+/** The editor of badges and archetypes: one of its four sections. */
+const section = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
+/** The name of a rule in one language, in the section of the texts. */
+async function ruleName(page, lang) {
+  await section(page, 'Texts');
+  await page.getByRole('tab', { name: new RegExp(`^${lang}\\b`) }).click();
+  return page.getByRole('textbox', { name: 'Name', exact: true });
+}
+/** A button of the editor that closes it. */
+async function closeEditor(page, name) { await page.getByRole('button', { name, exact: true }).click(); await page.locator('.modal').waitFor({ state: 'detached' }); }
+
 /** The walk: every page and every dialog, at one width and one scheme. */
 async function walk(browser, mode, base, w, scheme, locale) {
   const tag = `${mode}-${locale.slice(0, 2)}-${w}-${scheme}`;
@@ -201,7 +212,10 @@ async function walk(browser, mode, base, w, scheme, locale) {
   // the wizard, step by step
   const fillName = async () => { await page.getByLabel('Name shown').fill('Zoe Tester'); };
   await fillName(); await click(page, 'button', 'Next');
-  await page.getByLabel('User name', { exact: true }).fill('zoe-test'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
+  // The form opens on the platform of the first source, so GitHub is chosen.
+  await pick(page, 'Platform', 'GitHub');
+  // Not “zoe-test”: the seeded changes already give that account to somebody, and an account has one owner.
+  await page.getByLabel('User name', { exact: true }).fill('zoe-walk'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.waitForTimeout(300);
   await shot(page, `${tag}-05-add-person-2`); await audit(page, `${tag} add-person-2`, w);
   await click(page, 'button', 'Next'); await shot(page, `${tag}-06-add-person-3`); await audit(page, `${tag} add-person-3`, w);
   await click(page, 'button', 'Next'); await shot(page, `${tag}-07-add-person-4`); await audit(page, `${tag} add-person-4`, w);
@@ -397,6 +411,11 @@ async function peopleFlows(browser, w) {
   const drawers = () => page.locator('.drawer').count();
   const focused = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
   const draft = () => page.evaluate(() => sessionStorage.getItem('gw:draft') || '[]');
+  /** Whether the change gets stored: it is written a moment after what caused it, so it is waited for. */
+  const drafted = async (text) => {
+    for (const end = Date.now() + 5000; !(await draft()).includes(text); await page.waitForTimeout(100)) if (Date.now() > end) return false;
+    return true;
+  };
 
   // states: a word, an icon and the rule, by keyboard
   const words = await page.locator('.dtable .status-why .badge').allInnerTexts();
@@ -467,18 +486,17 @@ async function peopleFlows(browser, w) {
   await shot(page, `flow-${w}-list-error`);
   await modal.getByRole('button', { name: 'Remove b' }).click(); await page.waitForTimeout(100);
   await groups.fill('pending-group'); await page.waitForTimeout(150); await save.click(); await page.waitForSelector('.modal', { state: 'detached' });
-  if (!(await draft()).includes('"groups":["a","c","d","pending-group"]')) bad('lists',  `what was typed without Enter is lost: ${await draft()}`); else ok('lists: Enter, backspace, paste, errors and save');
+  if (!(await drafted('"groups":["a","c","d","pending-group"]'))) bad('lists',  `what was typed without Enter is lost: ${await draft()}`); else ok('lists: Enter, backspace, paste, errors and save');
   // the only value, still written: saving is possible
   await page.getByRole('button', { name: 'Add a source' }).first().click(); await page.waitForSelector('.modal');
   await modal.locator('.select-field button.select-btn').first().click(); await page.getByRole('option', { name: 'GitLab', exact: true }).click();
   await modal.getByLabel('Groups', { exact: true }).fill('only-group'); await page.waitForTimeout(150);
   if (await save.isDisabled()) bad('lists',  'cannot save with pending text'); else await save.click();
-  await page.waitForTimeout(200);
-  if (!(await draft()).includes('"groups":["only-group"]')) bad('lists',  'the pending value does not reach the list');
+  if (!(await drafted('"groups":["only-group"]'))) bad('lists',  'the pending value does not reach the list');
   // closing the panel keeps what was written in the aliases
   await go(page, REAL, '#/admin/people/org-0'); await page.waitForSelector('.drawer');
-  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-  if (!(await draft()).includes('"aliases":["Ana Maria"]')) bad('lists',  `closing the panel loses the alias: ${await draft()}`);
+  await page.getByLabel('Other emails or names').fill('Ana Maria'); await page.keyboard.press('Escape');
+  if (!(await drafted('"aliases":["Ana Maria"]'))) bad('lists',  `closing the panel loses the alias: ${await draft()}`);
 
   for (const e of s.errors.filter((x) => !/Refused to connect|auth\.example\.org|status of 404/.test(x))) bad('people',  e);
   for (const c of await page.evaluate(() => window.__csp || [])) bad('people',  `CSP: ${c}`);
@@ -669,18 +687,20 @@ async function details(browser) {
 
     for (const [id, name, kind] of [['palindrome', 'Palindrome hour', 'badge'], ['cartographer', 'Cartographer', 'archetype']]) {
       await go(page, REAL, `#/admin/studio/${kind}:${id}`); await page.waitForSelector('.modal'); await page.waitForTimeout(350); await snap(`builtin-${kind}`);
-      const got = [await page.getByLabel('Name (EN)').inputValue(), await page.getByLabel('Name (ES)').inputValue(), await page.locator('.modal .badge-name').innerText()];
+      // the preview names the badge: beside the form, or in the strip above it where there is no room
+      const shown = kind === 'badge' ? await page.locator('.modal .badge-name:visible, .modal .ed-strip-name:visible').first().innerText() : name;
+      const got = [await (await ruleName(page, 'EN')).inputValue(), await (await ruleName(page, 'ES')).inputValue(), shown];
       const errors = await page.locator('.modal .form-error').count();
       if (got[0] !== name || !got[1] || got[2] !== name || errors) bad('product rule',  `${id} at ${at}: ${JSON.stringify(got)}, ${errors} errors`); else ok(`product rule: ${id} with its names at ${at}`);
-      await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
+      await closeEditor(page, 'Save');
       const draft = await page.evaluate(() => sessionStorage.getItem('gw:draft'));
       if (draft && draft !== '[]') bad('product rule',  `saving without changes writes: ${draft.slice(0, 200)}`); else ok(`product rule: saving without changes writes nothing (${at})`);
     }
 
     await go(page, REAL, '#/admin/studio/archetype:cartographer'); await page.waitForSelector('.modal');
-    const emblem = page.locator('.modal .select-field button.select-btn').first(); await emblem.scrollIntoViewIfNeeded(); await emblem.click(); await page.waitForTimeout(300); await snap('emblems');
-    const options = await page.getByRole('option').allInnerTexts();
-    if (!options.length || options.some((o) => o.trim()[0] !== o.trim()[0].toUpperCase())) bad('emblems',  `${options}`); else ok(`emblems: with a name at ${at}`);
+    const figures = page.getByRole('radiogroup', { name: 'Figure' }).getByRole('radio'); await figures.first().scrollIntoViewIfNeeded(); await snap('emblems');
+    const options = await figures.evaluateAll((list) => list.map((o) => o.getAttribute('aria-label') || ''));
+    if (!options.length || options.some((o) => !o || o[0] !== o[0].toUpperCase())) bad('emblems',  `${options}`); else ok(`emblems: with a name at ${at}`);
     await s.ctx.close();
 
     const es = await session(browser, { w, scheme, locale: 'es-ES', seed: adminSession() }); await mockGithub(es.page, {});
@@ -874,23 +894,44 @@ async function flows(browser, w = 1440) {
     // settings and screens
     await click(page, 'link', 'Settings and screens'); await page.waitForSelector('.screens, .skeleton');
     await page.getByLabel('Site name').fill('Acme Wrapped 2026');
-    // studio
+    // studio: from a template, from scratch with an image of one's own, edit, duplicate, delete, and all of it after a reload
     await click(page, 'link', 'Badges and archetypes'); await page.waitForSelector('.gallery');
-    await page.getByRole('link', { name: 'New badge' }).click(); await page.waitForSelector('.modal');
-    await page.getByLabel('Name (EN)').fill('Weekend warrior'); await page.getByLabel('Name (ES)').fill('Guerrero del finde');
-    await pick(page, 'Metric', 'Weekend commits'); await page.getByLabel('Value').fill('5'); await page.waitForTimeout(400);
+    const card = (name) => page.locator('.rule').filter({ has: page.getByText(name, { exact: true }) });
+    const open = async () => { await page.getByRole('link', { name: 'New badge' }).click(); await page.waitForSelector('.modal'); };
+    await open(); await page.getByRole('button', { name: /^Night owl/ }).click();
     if (!(await page.locator('.preview-count').count())) bad('studio',  'there is no preview');
+    await closeEditor(page, 'Create badge');
+    if ((await card('Night owl').count()) !== 1) bad('studio',  'the badge of a template is not in the gallery');
+    await open(); await page.getByRole('button', { name: /^Start from scratch/ }).click();
+    // drawn here: a small picture, with no file to keep in the repository
+    const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#7048e8'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffd43b'; g.fillRect(16, 16, 32, 32); return c.toDataURL('image/png').split(',')[1]; });
+    await page.locator('input[type=file][aria-label="Your own image"]').setInputFiles({ name: 'own.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await page.getByRole('button', { name: 'Use this image' }).click();
+    await section(page, 'Condition');
+    if (!(await page.locator('.cond-row').count())) await page.getByRole('button', { name: 'Add a measure' }).click();
     await page.getByRole('button', { name: 'Add a measure' }).click(); if ((await page.locator('.cond-row').count()) !== 2) bad('studio',  'does not add a condition');
     await page.getByRole('button', { name: 'Remove this condition' }).last().click();
-    await page.getByRole('button', { name: 'Save in the changes' }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.rule', { hasText: 'Weekend warrior' }).count())) bad('studio',  'the new badge does not appear in the gallery');
-    await page.locator('.rule', { hasText: 'Weekend warrior' }).getByRole('button', { name: /Delete/ }).click(); await page.getByRole('button', { name: 'Delete rule' }).click(); await page.waitForTimeout(200);
-    if (await page.locator('.rule', { hasText: 'Weekend warrior' }).count()) bad('studio',  'does not remove the badge');
+    await (await ruleName(page, 'EN')).fill('Weekend warrior');
+    await closeEditor(page, 'Create badge');
+    if ((await card('Weekend warrior').count()) !== 1) bad('studio',  'the badge made from scratch is not in the gallery');
+    if (!(await card('Weekend warrior').locator('img, image').count())) bad('studio',  'its own image is not shown');
+    await page.getByRole('link', { name: 'Edit Weekend warrior' }).first().click(); await page.waitForSelector('.modal');
+    await (await ruleName(page, 'EN')).fill('Weekend champion'); await closeEditor(page, 'Save');
+    if ((await card('Weekend champion').count()) !== 1 || (await card('Weekend warrior').count())) bad('studio',  'the new name is not saved');
+    await page.getByRole('link', { name: 'Duplicate Weekend champion' }).click(); await page.waitForSelector('.modal');
+    await closeEditor(page, 'Create badge');
+    if ((await card('Weekend champion (copy)').count()) !== 1) bad('studio',  'does not duplicate');
+    await page.getByRole('button', { name: 'Delete Weekend champion', exact: true }).click(); await page.getByRole('button', { name: 'Delete rule' }).click();
+    await card('Weekend champion').waitFor({ state: 'detached' }).catch(() => bad('studio',  'does not remove the badge'));
+    await page.reload(); await page.waitForSelector('.gallery');
+    await card('Night owl').waitFor({ timeout: 10000 }).catch(() => bad('studio',  'the badge of the template is lost on reload'));
+    if ((await card('Weekend champion (copy)').count()) !== 1 || (await card('Weekend champion').count())) bad('studio',  'the gallery is not the same after a reload');
+    if (!(await card('Weekend champion (copy)').locator('img, image').count())) bad('studio',  'the image is lost on reload');
     // import
     await page.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Import rules' }).click();
     await page.locator('#imp-text').fill('badges:\n  - { id: owl, icon: moon, rarity: 1, name: { en: Owl }, when: { metric: nightPct, gte: 40 } }\n  - { id: Bad Id, icon: moon, when: { metric: nightPct, gte: 1 } }\n');
     await page.waitForTimeout(200); await page.getByRole('button', { name: 'Import 1 rule' }).click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('studio',  'does not import'); else ok('studio: create, preview, remove and import');
+    if (!(await page.locator('.rule', { hasText: 'Owl' }).count())) bad('studio',  'does not import'); else ok('studio: template, from scratch with an image, edit, duplicate, delete, reload and import');
     // sign-in
     await click(page, 'link', 'Sign-in'); await page.waitForSelector('.pcard');
     const names = async () => page.locator('.pcard-main b').allInnerTexts();

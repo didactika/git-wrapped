@@ -19,6 +19,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 ### Fixed
 
+- Administration: a reload right after a change no longer undoes it.
 - Publishing after a save: the workflow of the settings repository names the branch of the instance (`BUILD_BRANCH`, `main` by default), so it no longer fails with “unable to determine default branch”. A push to another branch of the settings repository publishes nothing. Replace the copy of `publish.yml` in the settings repository with the one of this version.
 - A rules file with `replace_defaults` and no archetypes no longer breaks the story: the screen of the archetype is left out, and the summary and the share picture do without it.
 - Classic: an archetype name of one very long word fits its screen instead of being cut at the edge.

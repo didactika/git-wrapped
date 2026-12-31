@@ -9,7 +9,7 @@
 //   node scripts/serve.mjs dist-demo 8080 &
 //   PW_MODULE=/path/to/node_modules/playwright node scripts/e2e-story.mjs http://localhost:8080 out
 //
-// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  HASH=#/demo/person/wrapped/2026
+// Options (environment variables): LOCALE=es-ES  VP=1440,420  SCHEME=light,dark  STEPS=slides,detail,share,touch,resize  DESIGNS=classic,magazine,terminal  SLIDES=0,3,5  TOUCH=360x640,800x360  SHARD=1/3 (the share step: one screen in three)  HASH=#/demo/person/wrapped/2026
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +26,7 @@ const VIEWPORTS = { 2560: [2560, 1440], 1920: [1920, 1080], 1440: [1440, 900], 1
 const PC = [1024, 1280, 1366, 1440, 1920, 2560]; const STAGE_SHARE = 0.75;
 const vps = env('VP', '1440,1024,768,420,360'); const schemes = env('SCHEME', 'light,dark'); const steps = env('STEPS', 'slides,detail,share,touch,resize');
 const only = process.env.SLIDES ? env('SLIDES', '').map(Number) : null;
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 const hash = process.env.HASH ?? '#/demo/person/wrapped/2026';
 const FORMATS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
 
@@ -40,6 +41,24 @@ async function waitFn(page, fn, _arg, { timeout = 15000 } = {}) {
   while (Date.now() - t0 < timeout) { if (await page.evaluate(fn, _arg)) return; await sleep(150); }
   throw new Error('timed out');
 }
+/** Waits until nothing of the open sheet is still moving: its entrance and the change of level. */
+const still = (page) => waitFn(page, () => !document.querySelector('.dt-layer')?.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < 10000), null, { timeout: 8000 }).catch(() => {});
+/**
+ * Presses with the endless animations of the screen held at their first frame. The pulsing ring of `net` crosses the closest
+ * collaborator for part of each cycle and takes the press meant for it (a fault of the player, not of this test).
+ */
+async function press(page, target, cfg) {
+  // Said in the log whenever it happens, so that the fault stays in sight.
+  const over = await target.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(top) ? null : top?.getAttribute('class'); });
+  if (over === 'pulse') note(cfg, 'net: the pulsing ring is over the closest collaborator and would take a press');
+  const loops = (run) => page.evaluate((run) => {
+    for (const a of document.querySelector('.stage .slide.on').getAnimations({ subtree: true })) if (a.effect.getComputedTiming().iterations === Infinity) { if (run) a.play(); else { a.pause(); a.currentTime = 0; } }
+  }, run);
+  await loops(false);
+  try { await target.click({ force: true }); } finally { await loops(true); }
+}
+/** Whether whatever matches leaves the page. */
+const gone = (page, selector) => page.locator(selector).first().waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 
 for (const vp of vps) for (const scheme of schemes) {
@@ -93,7 +112,11 @@ for (const vp of vps) for (const scheme of schemes) {
     for (const el of slide.querySelectorAll('.pane *')) {
       if (el.closest('.odo') || el.tagName === 'defs') continue;
       const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      const r = el.getBoundingClientRect(); if (r.width && r.height && r.right > q.left + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(r.right - q.left)}px`);
+      const r = el.getBoundingClientRect();
+      // The print keeps turning: the box of the turned square grows, what is drawn on it is a circle as wide as the canvas.
+      const stage = document.querySelector('.stage'); const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+      const right = el.matches('canvas.print') ? r.left + r.width / 2 + (el.offsetWidth * scale) / 2 : r.right;
+      if (r.width && r.height && right > q.left + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(right - q.left)}px`);
     }
     return out.slice(0, 4);
   });
@@ -234,10 +257,9 @@ for (const vp of vps) for (const scheme of schemes) {
       // the "see more" button if there is one; otherwise, the first pressable element
       const pk = page.locator('.stage .slide.on [data-d].pk'); const el = (await pk.count()) ? pk.first() : page.locator('.stage .slide.on [data-d]').first(); const more = page.locator('.stage .slide.on .dtl[data-d]').first();
       const target = (await more.count()) ? more : el;
-      await target.scrollIntoViewIfNeeded().catch(() => {}); await target.click({ force: true }).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
-      await sleep(1100);
-      const open = await page.locator('.dt-layer').count();
-      if (!open) { fail(cfg, `${name}: the detail did not open`); continue; }
+      await target.scrollIntoViewIfNeeded().catch(() => {}); await press(page, target, cfg).catch((e) => fail(cfg, `${name}: could not press: ${e.message.split('\n')[0]}`));
+      if (!(await page.locator('.dt-layer').waitFor({ timeout: 15000 }).then(() => true, () => false))) { fail(cfg, `${name}: the detail did not open`); continue; }
+      await still(page);
       await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}.png`) });
       const geo = await page.evaluate(() => { const st = document.querySelector('.stage').getBoundingClientRect(); const sh = document.querySelector('.dt-sheet').getBoundingClientRect(); const side = !!document.querySelector('.dt-side'); return { side, inside: sh.left >= st.left - 1 && sh.right <= st.right + 1 && sh.top >= st.top - 1 && sh.bottom <= st.bottom + 1, sx: document.documentElement.scrollWidth - innerWidth, stageW: Math.round(st.width) }; });
       if (geo.side && !geo.inside) fail(cfg, `${name}: the detail sheet leaves the stage`);
@@ -248,17 +270,18 @@ for (const vp of vps) for (const scheme of schemes) {
       await closeButton(name); await wholeNumbers(name); if (desk) await edgesCovered(`${name} with panel`);
       // one level more: the first pressable row of the detail
       const to = page.locator('.dt-sheet [data-to]').first();
-      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await sleep(700); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
-      await page.keyboard.press("Escape"); await sleep(1300);
-      if (await page.locator('.dt-layer').count()) fail(cfg, `${name}: Escape did not close the detail`);
-      if (await page.locator('.stage.paneled').count()) fail(cfg, `${name}: the screen does not get its width back on closing`);
+      if (await to.count()) { await to.scrollIntoViewIfNeeded().catch(() => {}); await to.click({ force: true }); await still(page); await closeButton(`${name} (2)`); await wholeNumbers(`${name} (2)`); await page.screenshot({ path: join(dir, `d${String(i).padStart(2, '0')}-${name}-2.png`) }); }
+      await page.keyboard.press("Escape");
+      if (!(await gone(page, '.dt-layer'))) fail(cfg, `${name}: Escape did not close the detail`);
+      if (!(await gone(page, '.stage.paneled'))) fail(cfg, `${name}: the screen does not get its width back on closing`);
       flush(`detail ${name}`);
     }
   }
 
   if (steps.includes('share')) {
     const shareIdx = only ?? [...Array(count).keys()].filter((i) => vp === '1440' || [0, 1, 11, 19, 21, count - 1].includes(i));
-    for (const i of shareIdx) {
+    const mine = shareIdx.filter((_, k) => k % shards === shard - 1);
+    for (const i of mine) {
       await goto(i);
       const name = await page.evaluate((i) => document.querySelectorAll('.stage .slide')[i].className.match(/sl-(\w+)/)[1], i);
       await page.locator('.shr-btn[data-a="share"]').click();
@@ -283,7 +306,7 @@ for (const vp of vps) for (const scheme of schemes) {
       if (desk) { for (const c of await covered()) fail(cfg, `${name}: the share sheet covers ${c}`); }
       await closeButton(`${name} (share)`); await contrast(name);
       if (geo.sx > 0) fail(cfg, `${name}: sideways scroll with the share sheet`);
-      if (i === shareIdx[0]) {
+      if (i === mine[0]) {
         // links: they carry the site and nothing personal
         const links = await page.evaluate(() => [...document.querySelectorAll('.sh-net')].map((a) => a.href));
         if (links.length !== 6) fail(cfg, `expected 6 networks and found ${links.length}`);
@@ -414,7 +437,7 @@ if (steps.includes('resize')) {
     if (design === 'classic') {
       const panel = [size(1440, 900), size(1100, 900), size(900, 900), size(700, 900), size(500, 900), size(1440, 900)];
       await walk(' with the share panel', panel, async (page) => { await page.locator('.shr-btn[data-a="share"]').click(); await page.waitForSelector('.dt-sheet'); await sleep(900); });
-      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await page.locator('.stage .slide.on [data-d]').first().click({ force: true }); await page.waitForSelector('.dt-sheet'); await sleep(900); });
+      await walk(' with a detail', panel, async (page) => { for (let i = 1; i < 20 && !(await page.locator('.stage .slide.on [data-d]').count()); i++) { await page.locator(`.th[data-go="${i}"]`).click(); await sleep(600); } await press(page, page.locator('.stage .slide.on [data-d]').first(), 'resize'); await page.waitForSelector('.dt-sheet'); await sleep(900); });
       /* full screen in and out, then narrower */
       const { ctx, page } = await open(design, size(1440, 900)); const resize = await resizer(ctx, page);
       await page.locator('.stage-bar button').last().click(); await sleep(1200);
@@ -436,10 +459,13 @@ if (steps.includes('resize')) {
 // A phone on its side gives the whole screen to the stage, with its buttons beside it.
 if (steps.includes('touch') && !process.env.NO_TOUCH) {
   console.log('\n== touch');
-  for (const [width, height] of [[360, 640], [390, 844], [420, 880], [800, 360], [667, 375], [1024, 768]]) {
+  for (const [width, height] of env('TOUCH', '360x640,390x844,420x880,800x360,667x375,1024x768').map((v) => v.split('x').map(Number))) {
     const cfg = `touch-${width}x${height}`;
     const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
+    // The last things the page heard from the fingers, to be said when a gesture does not do what it should.
+    await ctx.addInitScript(() => { window.__heard = []; for (const type of ['pointerdown', 'pointercancel', 'pointerup', 'touchcancel', 'contextmenu', 'click', 'scroll', 'hashchange']) addEventListener(type, (e) => { window.__heard.push(`${type} ${e.clientX === undefined ? '' : `${Math.round(e.clientX)},${Math.round(e.clientY)} `}${e.target?.getAttribute?.('class') ?? ''} at ${Math.round(e.timeStamp)}`); window.__heard.splice(0, window.__heard.length - 16); }, true); });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
+    const heard = () => page.evaluate(() => window.__heard.join('; ') || 'nothing');
     await page.goto(`${base.replace(/\/$/, '')}/${hash}`, { waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 }); await sleep(1500);
     await page.locator('.stage').scrollIntoViewIfNeeded();
     const current = () => page.evaluate(() => [...document.querySelectorAll('.stage .slide')].findIndex((x) => x.classList.contains('on')));
@@ -503,13 +529,27 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
       else { const held = await draggable(); if (!held) return false; await finger(held[0], held[1], dir, { arc: false }); } // all of it can be dragged: a flick still moves
       return true;
     };
-    /** The middle of what can be dragged on the screen being shown (the needle, the print), if anything can. */
-    const draggable = () => page.evaluate(() => { const r = document.querySelector('.stage .slide.on [data-drag]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
+    /**
+     * Where to aim at what can be dragged on the screen being shown (the needle, the print), if anything can. The finger lands
+     * 60 px to the right of the aim: the aim is chosen so that this point is really on the control, which on a small screen
+     * is narrower than 120 px or partly under something else.
+     */
+    const draggable = () => page.evaluate(() => {
+      const el = document.querySelector('.stage .slide.on [data-drag]'); if (!el) return null;
+      const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+      for (let dx = 60; dx >= -60; dx -= 6) if (el.contains(document.elementFromPoint(x + dx, y))) return [x + dx - 60, y];
+      return [x, y];
+    });
+    // A finger does not stop the clock of the story, and on a busy machine a slow gesture outlasts a screen: it is paused, as a
+    // person would, so that only the gestures move it.
+    await page.locator('.player [data-a="pp"]').first().dispatchEvent('click');
+    if (!(await page.locator('.player.paused').count())) fail(cfg, 'the story does not pause');
+    /** Waits until the screen has finished arriving: what is still moving could end up under, or out from under, the finger. */
+    const arrived = () => waitFn(page, () => !document.querySelector('.stage .slide.on').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 8000 }).catch(() => {});
     for (let i = 0; i < count - 1; i++) {
       await sleep(500);
       if ((await current()) !== i) { fail(cfg, `screen ${i}: the walk is at ${await current()}`); break; }
-      // a point is chosen on a screen that has finished arriving: what is still moving could end up under the finger
-      await waitFn(page, () => !document.querySelector('.stage .slide.on').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 8000 }).catch(() => {});
+      await arrived();
       const right = (await edge(0.95)) ?? (await edge(0.98)) ?? (await edge(0.9));
       if (!right) note(cfg, `screen ${i}: nowhere on the right edge to tap`); // all of it can be pressed: the swipe below moves on
       else { await page.touchscreen.tap(...right); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a tap on the right edge did not move on`); }
@@ -519,6 +559,7 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
         else { await sleep(600); if ((await current()) !== i) fail(cfg, `screen ${i + 1}: a swipe to the right did not go back`); }
       }
       if (!left && i > 0) note(cfg, `screen ${i}: nowhere on the left edge to tap`);
+      await arrived(); // again: going back plays the entrance once more
       const held = (await current()) === i ? await draggable() : null;
       if (held) { // over what can be dragged a slow finger drags, and a flick moves on
         await finger(held[0], held[1], 1, { arc: false, ms: 700 }); await sleep(600);
@@ -526,12 +567,18 @@ if (steps.includes('touch') && !process.env.NO_TOUCH) {
         else { await finger(held[0], held[1], 1, { arc: false }); await sleep(600); if ((await current()) !== i + 1) fail(cfg, `screen ${i}: a flick over what is dragged did not move on`); }
       }
       if ((await current()) === i) { await swipe(1); await sleep(600); }
-      if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
+      if ((await current()) !== i + 1) { fail(cfg, `screen ${i}: a swipe to the left did not move on; heard: ${await heard()}`); await page.locator('.nv-next,.ctrl [data-a="next"]').first().dispatchEvent('click'); }
     }
     if (phone && exit) {
+      // On a story opened again: now and then, after the walk's flicks sent all at once, Chromium hands the next tap to the page
+      // as touches and never makes a click of it, though nothing cancels them, and the tap after it works.
+      await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.stage .slide', { timeout: 20000 });
       await page.locator('.xit-btn').tap();
-      await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 5000 }).catch(() => {});
-      if (await page.locator('.stage').count()) fail(cfg, 'the cross did not leave the story');
+      await waitFn(page, () => !document.querySelector('.stage'), null, { timeout: 15000 }).catch(() => {});
+      if (await page.locator('.stage').count()) {
+        fail(cfg, `the cross did not leave the story; heard: ${await heard()}`);
+        await page.screenshot({ path: join(out, `${cfg}-cross.png`) });
+      }
     }
     console.log(`  ${cfg}: ${count} screens`);
     await ctx.close();

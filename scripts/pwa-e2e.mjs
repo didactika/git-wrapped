@@ -3,7 +3,7 @@
 //   valid and linked manifest, service worker that controls the page, offline shell, nothing personal in Cache Storage
 //   (also after signing out), notice and application of a new version, install invitation (Chromium, iOS, Firefox, already installed),
 //   a second site under /sub/, colour of the bar, back with hash routes and no console errors or policy violations.
-// Not part of continuous integration (it needs a browser). It runs in Docker with the Playwright image, on a built site:
+// Continuous integration runs it (scripts/e2e/suites.mjs). By hand, in Docker with the Playwright image, on a built site:
 //
 //   docker run --rm -v "<repo>:/w" -v wrapped-pw:/pw -v "<screenshots folder>:/shots" -w /w \
 //     mcr.microsoft.com/playwright:v1.49.0-noble node scripts/pwa-e2e.mjs [site-folder=dist-demo] [--shots /shots] [--docs /docs/_assets]
@@ -151,6 +151,8 @@ console.log(`site ${site} served at ${base} and ${base}sub/`);
   ok(/offline|Sin conexión/i.test(off ?? ''), 'without a stored shell, a route that needs the network shows the “offline” page');
   ok(await page.evaluate(() => getComputedStyle(document.body).display === 'grid' && document.images[0].complete && document.images[0].naturalWidth > 0), 'the “offline” page shows with its styles and icon from the cache');
   await shot(page, 'offline-page');
+  // what the page asked for while there was no server fails before there is one again, not after
+  await page.waitForLoadState('networkidle');
   await start(); quiet = false;
   await ctx.close();
 }
@@ -404,6 +406,8 @@ for (const scheme of ['light', 'dark']) {
   quiet = true; await stop();
   await page.goto(`${base}sub/`); await page.waitForSelector('#app *', { timeout: 15000 });
   ok((await page.title()) === 'git-wrapped demo', 'under /sub/ the demo opens offline');
+  // what the page asked for while there was no server fails before there is one again, not after
+  await page.waitForLoadState('networkidle');
   await start(); quiet = false;
   await csp(page, 'sub');
   await ctx.close();

@@ -9,6 +9,7 @@ const fs = require('node:fs');
 
 const BASE = process.env.DEMO_BASE || 'http://localhost:8080';
 const OUT = process.env.OUT || 'dist-tmp/home-cards';
+const SCHEMES = (process.env.SCHEMES || 'light,dark').split(',');
 const WIDTHS = (process.env.WIDTHS || '360,390,420,600,768,850,1024,1440').split(',').map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -18,8 +19,9 @@ const bad = (where, what) => { problems.push(`${where}: ${what}`); console.log(`
 /** Holds every request that matches until it is let go. */
 async function gate(page, pattern) {
   let open; const wait = new Promise((r) => { open = r; });
-  await page.route(pattern, async (route) => { await wait; await route.continue(); });
-  return async () => { open(); await page.unroute(pattern); };
+  await page.route(pattern, async (route) => { await wait; await route.fallback(); });
+  // The route stays: once open it lets everything through. Removing it here would take away a request still being held.
+  return async () => open();
 }
 
 const boxes = (page, selectors) => page.evaluate((list) => Object.fromEntries(list.map((s) => { const e = document.querySelector(s); if (!e) return [s, null]; const r = e.getBoundingClientRect(); return [s, [r.left, r.top + scrollY, r.width, r.height].map(Math.round)]; })), selectors);
@@ -48,6 +50,10 @@ async function walk(browser, width, scheme) {
   const errors = [];
   // Service workers are blocked here so that held requests stay held; the page then finds no registration, which is not its fault.
   const note = (m) => { if (!m.includes("reading 'waiting'")) errors.push(m); };
+  // The dashboard says how long ago the site was generated. On a demo built a minute ago that text changes, and with it its
+  // number of lines, between the visit whose rows are remembered and the one measured: the date is set days back.
+  const generatedAt = new Date(Date.now() - 3 * 864e5).toISOString();
+  await page.route('**/data/config.json', async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), generatedAt } }); });
   page.on('console', (m) => { if (m.type() === 'error') note(m.text()); });
   page.on('pageerror', (e) => note(e.message));
   try {
@@ -129,7 +135,7 @@ async function walk(browser, width, scheme) {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const jobs = [];
-  for (const width of WIDTHS) for (const scheme of ['light', 'dark']) jobs.push(() => walk(browser, width, scheme));
+  for (const width of WIDTHS) for (const scheme of SCHEMES) jobs.push(() => walk(browser, width, scheme));
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));
   await browser.close();
   console.log(problems.length ? `${problems.length} problems` : 'all good');

@@ -2,7 +2,7 @@
  * The administration saving by itself. What is edited waits a moment, travels as operations over the version in view and, once
  * written, becomes part of the saved settings. Whatever the service refuses stays on the page until the person decides.
  */
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { applyOps, type Op } from '@git-wrapped/core';
 import type { Refusal, Saved, SettingsApi } from '../../admin/live';
 
@@ -86,9 +86,9 @@ export function useSaving(o: { api: SettingsApi | null; pending: Op[]; valid: { 
     return () => clearTimeout(id);
   }, [saved, o.pending, state, send]);
 
-  // Leaving with something unsaved asks first.
+  // Leaving with something unsaved asks first, from the moment the change is on the page.
   const unsaved = !!api && (o.pending.length > 0 || inflight.length > 0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!unsaved) return;
     const ask = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', ask);

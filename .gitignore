@@ -20,3 +20,4 @@ deploy/compose/secrets/*
 !deploy/compose/secrets/sources/
 deploy/compose/secrets/sources/*
 !deploy/compose/secrets/sources/.gitkeep
+e2e-out/
