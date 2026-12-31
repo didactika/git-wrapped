@@ -14,5 +14,12 @@
     "jsxImportSource": "preact",
     "types": ["node"]
   },
-  "include": ["packages/*/src/**/*.ts", "packages/web/build/*.ts", "packages/*/src/**/*.tsx", "packages/*/test/**/*.ts", "auth/worker/src/**/*.ts", "auth/worker/test/**/*.ts"]
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/web/build/*.ts",
+    "packages/*/src/**/*.tsx",
+    "packages/*/test/**/*.ts",
+    "auth/worker/src/**/*.ts",
+    "auth/worker/test/**/*.ts"
+  ]
 }
