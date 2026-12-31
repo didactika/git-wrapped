@@ -76,6 +76,6 @@
 
 /* archetypes with an image of their own */
 :is(.story-wrap,.snap)[data-design="cosmos"] .cos-art.picture .emblem{opacity:1;inset:22%;width:56%;height:56%;border-radius:50%;object-fit:cover}
-:is(.story-wrap,.snap)[data-design="arcade"] img.ar-picture{aspect-ratio:1;height:auto;object-fit:contain;image-rendering:auto}
+:is(.story-wrap,.snap)[data-design="arcade"] img.ar-picture{width:calc(var(--s) * 11);max-width:40%;aspect-ratio:1;height:auto;object-fit:contain;image-rendering:auto}
 :is(.story-wrap,.snap)[data-design="poster"] .po-seal img.emblem-img{border-radius:50%;object-fit:cover}
 :is(.story-wrap,.snap)[data-design="vinyl"] .vn-arc img.emblem-img{object-fit:contain}
