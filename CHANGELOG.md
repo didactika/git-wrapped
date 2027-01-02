@@ -8,6 +8,7 @@ Notable changes of git-wrapped, taken from the merged pull requests. The project
 
 - A webhook that fails no longer holds back the other notices of the same run.
 - `git-wrapped reminders` counts from the day in the `timezone` of the instance, not the day in UTC.
+- The code that reads the declarations of the modules is no longer built from values; they are passed to it as data.
 
 ## 1.3.0
 

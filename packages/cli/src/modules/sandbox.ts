@@ -24,8 +24,9 @@ export function open(parts: string[]): {
     const total = Number(vm.runInContext('(globalThis.__gitWrappedModules ?? []).length', ctx));
     while (owner.length < total) owner.push(k);
   });
+  sandbox.__gwMark = FUNCTION_MARK;
   const dump = vm.runInContext(
-    `JSON.stringify(globalThis.__gitWrappedModules ?? [], function (k, v) { return typeof v === 'function' ? ${JSON.stringify(FUNCTION_MARK)} : v; })`,
+    `JSON.stringify(globalThis.__gitWrappedModules ?? [], function (k, v) { return typeof v === 'function' ? globalThis.__gwMark : v; })`,
     ctx,
     { timeout: PROVIDER_TIMEOUT_MS },
   ) as string;
