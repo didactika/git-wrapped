@@ -35,8 +35,20 @@ export function crossing(x: Ctx): string {
     const u = want / lengths[i]!;
     const dx = pts[i + 1]![0] - pts[i]![0];
     const dy = pts[i + 1]![1] - pts[i]![1];
+    const at = [pts[i]![0] + u * dx, pts[i]![1] + u * dy] as const;
+    const dir = (j: number) =>
+      [(pts[j + 1]![0] - pts[j]![0]) / lengths[j]!, (pts[j + 1]![1] - pts[j]![1]) / lengths[j]!] as const;
+    // Next to a sharp right-hand bend the right hand is on top of the other segment: the number goes outside.
+    for (const j of [lengths[i]! - want <= 7 ? i : -1, want <= 7 ? i - 1 : -1]) {
+      if (j < 0 || j + 1 >= lengths.length) continue;
+      const [ax, ay] = dir(j);
+      const [bx, by] = dir(j + 1);
+      if (ax * by - ay * bx <= 0 || ax * bx + ay * by >= 0.5) continue;
+      const out = Math.hypot(ax + bx, ay + by);
+      return [...at, (ay + by) / out, -(ax + bx) / out];
+    }
     // The last two say where a number goes: beside the line, on the right hand of who travels it.
-    return [pts[i]![0] + u * dx, pts[i]![1] + u * dy, -dy / lengths[i]!, dx / lengths[i]!];
+    return [...at, -dy / lengths[i]!, dx / lengths[i]!];
   };
   const path = (cls: string, w: number, h: number, pts: [number, number][]) =>
     `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="ln c1 tr-fade" d="M${pts.map((p) => p.join(' ')).join('L')}"/></svg>`;
