@@ -14,6 +14,7 @@ import {
 } from '@git-wrapped/core';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS, loadDesign } from '../../../src/story/designs';
+import { crossing } from '../../../src/story/designs/transit/art/service';
 import { withTexts } from '../../../src/story/designs/use';
 import { figures, type Ctx } from '../../../src/story/shared/ctx';
 import { SCREENS, slideDef } from '../../../src/story/screens';
@@ -149,6 +150,15 @@ describe('the markup of every screen is balanced', () => {
       120_000,
     );
   }
+});
+
+it('the line of the streak numbers a stop next to a sharp right-hand bend on the outside of it', () => {
+  const b = bundle('full');
+  b.stats['streak.longest'] = 26;
+  const html = crossing({ b, s: b.stats, ...figures('en', createT(dicts, 'en', 'en')), locale: 'en', name: 'Ada' });
+  const stop = /--nx:([^;]+);--ny:([^;]+);[^>]*><span>21<\/span>/.exec(html)!;
+  expect(Number(stop[1])).toBeLessThan(0);
+  expect(Number(stop[2])).toBeLessThan(0);
 });
 
 it('a text of a design takes its plural form as the shared ones do', () => {
